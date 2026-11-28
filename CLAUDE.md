@@ -194,7 +194,7 @@ The rules that limit what a skin may do:
 
 | Rule (source) | What it means for every skin |
 | --- | --- |
-| Do not move, hide, cover, alter or resize Jcink's ads (Free ToS III.h, faq-ads). Ads are inside `<% BOARD HEADER %>`. | Keep `<% BOARD HEADER %>` in the wrapper. Never target the ad container with CSS or JS. Page shells, sidebars, fixed bars and overlays must not cover, clip, shrink or reposition the ad. Applies to free boards, which are most boards. |
+| Do not move, hide, cover, alter or resize Jcink's ads (Free ToS III.h, faq-ads). Ads are inside `<% BOARD HEADER %>`. | Keep `<% BOARD HEADER %>` in the wrapper. Never target the ad container with CSS or JS. Page shells, sidebars, fixed bars and overlays must not cover, clip, shrink or reposition the ad. Most buyers run Premium (no ads), but every skin must still look right and stay usable with the ads showing. Test every part in both states: ads on and ads off. |
 | Do not remove or interfere with Jcink's ToS agreements or copyright notices (Free and Premium ToS III.f / III.c). The notice comes from `<% COPYRIGHT %>`. | Keep `<% COPYRIGHT %>` in every wrapper, on free and premium boards. It must stay visible and readable: never hidden, off-screen, tiny, or the same color as its background. |
 | No heavy CPU use or "highly active scripts" (Free ToS IV). | The JS layer must not poll the server, fetch pages in loops, or make repeated requests. Matches our no-scraping rule. |
 | No contextual ads like AdSense on free boards. Own paid ads only on Premium (Free ToS III.c, premium page). | Skins never include ads. The footer credit is a plain credit, not an ad. Do not advertise Musewith's paid offers on a free Jcink board, including the test board. |
@@ -225,7 +225,7 @@ All three follow the same pattern as Jcink: never hide, move or alter the host's
 ### Conversion and our license
 
 - The Jcink wiki warns users to convert only skins they are permitted to convert. So our license must say it plainly.
-- Recommended license wording (pending Tracey's yes): buyers may use and convert their skin for any board they are root admin of, on any host. No resale or sharing.
+- License (approved 2026-11-28): buyers may use and convert their skin for any board they are root admin of, on any host. No resale or sharing.
 - Later feature: a MyBB renderer that builds a MyBB skin from the stored theme spec. Free for past buyers. Same idea as the Project Two renderer.
 
 ## 11. Go to market
@@ -430,7 +430,6 @@ Do not use it for live per-buyer previews. Jcink has no admin API, scripting the
 
 ## 18. Open items
 
-- License wording on converting skins to other hosts (section 10)
 - Merchant of record choice (check current fees)
 - Whether Tracey wants a separate tool for her own commissions beyond the order form
 - Final prices for tiers, layout-change fee and add-ons
