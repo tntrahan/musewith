@@ -2,7 +2,7 @@
 
 Owner: Tracey (handle "BrightMuse"). This is the single source of truth for the project. Every Claude Code session loads this file automatically. Record new decisions here, and say plainly when one reverses an earlier one.
 
-Status: discovery complete, waiting on Tracey's final yes. Next is Phase 1 (section 15).
+Status: discovery approved 2026-11-28. Phase 1 step 1 (platform rules review) done, see section 10. Next is the landing page and waitlist (section 15).
 
 History: built from a planning handoff dated 2026-11-27 and a discovery session on 2026-11-28. Where this file and older notes disagree, this file wins.
 
@@ -73,7 +73,7 @@ The AI never:
 
 Text sources instead:
 - Skin name: typed by the buyer
-- Prefixes: neutral defaults based on thread status and post type (Open, Closed, Private, Mature). Buyer renames or adds.
+- Prefixes: neutral defaults based on thread status and post type (Open, Closed, Private). Buyer renames or adds. A "Mature" prefix is offered only when the buyer says the board is Jcink Premium (section 10).
 - Placeholder copy: Lorem ipsum
 - Word suggestions: our own word lists, not AI, and not copied from other generators
 - Rules page: a standard rules list Tracey writes herself. Do not copy lists from directories (copyright). Claude must not write it, since that would be AI writing.
@@ -173,16 +173,60 @@ Policies:
 - Images: buyer uploads their own. Placeholder slots plus a size guide.
 - License enforcement: a small credit in the skin footer with the buyer's account ID in a comment.
 
-## 10. Platform rules and conversion
+## 10. Platform rules
 
-Required before building the generator:
-- Read Jcink's terms and rules in full: limits on skins, selling skins, allowed scripts
-- Lighter review of ProBoards, Forumotion and self-hosted MyBB
-- State in our license whether buyers may convert their skin to another host
+Reviewed 2026-11-28. This summarizes rules, it is not legal advice. Consider a one-time lawyer review of license and refund terms once there is revenue. Jcink can change its terms at any time without notice, so re-read them before every library release and at least every 3 months.
 
-This summarizes rules, it is not legal advice. Consider a one-time lawyer review of license and refund terms once there is revenue.
+### Jcink sources read
 
-Later feature: a MyBB renderer that builds a MyBB skin from the stored theme spec. Free for past buyers. Same idea as the Project Two renderer.
+- Terms of Service (Free): jcink.com/index.php?p=jfh_terms
+- Terms of Service (Premium): jcink.com/index.php?p=jfh_terms_premium
+- Terms of Sale (Premium): jcink.com/index.php?p=jfh_terms_of_sale
+- Premium page, report abuse page, DMCA page, privacy policies
+- Wiki: faq-tos, faq-ads, jfh-premium-service, jfb-skinning, jfb-skinning-board-wrappers, jfb-skinning-board-wrappers-advanced, jfb-skinning-importing-exporting, skinning-tips, third-party-image-hosting-for-jcink, mobile-mode
+- Not read: the Community Forum Guide and IRC rules on forum.jcink.com. That forum shows a human verification check to automated readers. These rules cover Jcink's own support forum, so they only matter if we post or promote there. Read them by hand before doing that.
+
+### What Jcink's terms say about skins
+
+Selling skins is not addressed. Skins are sold off-Jcink, on our own site, so the terms do not restrict it. Skinning itself is encouraged: the wiki says full HTML, CSS and JavaScript are permitted in board wrappers.
+
+The rules that limit what a skin may do:
+
+| Rule (source) | What it means for every skin |
+| --- | --- |
+| Do not move, hide, cover, alter or resize Jcink's ads (Free ToS III.h, faq-ads). Ads are inside `<% BOARD HEADER %>`. | Keep `<% BOARD HEADER %>` in the wrapper. Never target the ad container with CSS or JS. Page shells, sidebars, fixed bars and overlays must not cover, clip, shrink or reposition the ad. Applies to free boards, which are most boards. |
+| Do not remove or interfere with Jcink's ToS agreements or copyright notices (Free and Premium ToS III.f / III.c). The notice comes from `<% COPYRIGHT %>`. | Keep `<% COPYRIGHT %>` in every wrapper, on free and premium boards. It must stay visible and readable: never hidden, off-screen, tiny, or the same color as its background. |
+| No heavy CPU use or "highly active scripts" (Free ToS IV). | The JS layer must not poll the server, fetch pages in loops, or make repeated requests. Matches our no-scraping rule. |
+| No contextual ads like AdSense on free boards. Own paid ads only on Premium (Free ToS III.c, premium page). | Skins never include ads. The footer credit is a plain credit, not an ad. Do not advertise Musewith's paid offers on a free Jcink board, including the test board. |
+| Free boards are not file storage (Free ToS III.e). Free boards get 500MB in the File Manager. | The image size guide recommends uploading skin images to the board's File Manager, which Jcink recommends, and lists Jcink's approved third-party hosts. |
+| Free boards allow content up to PG-13. Mature content only on Premium, with age controls (faq-tos, Premium ToS). | Our sample preview content and gallery stay PG-13. Default prefixes leave out "Mature" unless the board is Premium, since a mature section on a free board is a violation and an aggravating factor in reports. |
+| Celebrity photos used as face claims are a copyright grey area (faq-tos). | Preview sample content never uses celebrity photos. Use our own placeholder art or properly licensed images. |
+| No infringement of copyright or trademarks (Free ToS II.i). | Matches our "reference skins are mood only" rule. Fonts and icons must have licenses that allow this use (Google Fonts and Phosphor do). |
+| Content stored on Jcink is licensed to Jcink (Free ToS V): non-exclusive, perpetual, can use, modify and distribute. | Any skin a buyer installs grants Jcink this license. Unavoidable. Our license must not promise buyers otherwise. |
+| Boards inactive for 60 days may be removed (Free ToS VIII). Jcink can terminate any board at any time for any reason. | Log in to the test board at least monthly. Keep every capture from the board in this repo, never only on the board. |
+| Users must be 13 or older (Free ToS III.g). | Musewith accounts also require 13+. Under 18 needs a parent for purchases, matching Jcink's Terms of Sale. |
+| Disputes under Missouri law, US (Free ToS X). | No action needed. Noted for the lawyer review. |
+
+### Test board facts
+
+- parrishrepository.jcink.net is a free board. It shows Jcink's Google ads, so it is the right place to check ad safety.
+- It loads for automated tools with no verification check, so page captures for the mock renderer can be scripted. Keep those captures light (a handful of pages per run) to respect the server-load rule.
+- Jcink's default wrapper loads jQuery 3.7.1 from files.jcink.net. Do not assume it is present in a buyer's wrapper. Our skins include what they need.
+- The wiki documents the export XML as having `<skinname>`, `<date>`, `<stylesheet>`, `<wrappers>` and `<macros>` sections. The handoff's real export showed `<templates>` too. Still get a fresh full export before building the generator, and match it exactly.
+
+### Other hosts (lighter review)
+
+All three follow the same pattern as Jcink: never hide, move or alter the host's ads, keep required copyright and legal footers, own ads only on paid tiers, and no heavy server load.
+
+- **Forumotion** (forumotion.com/terms-of-service): removing, hiding or making unreadable the mandatory notices, copyrights or ads is "strictly prohibited" except through their paid credits. Users must hold the rights to any code they publish.
+- **ProBoards** (proboards.com/tos, from search results, the site blocked direct reading): ads cannot be moved or altered. Legal footer links cannot be removed. Own ads only when paying for ad-free. Staff allowed a plugin that moved the forum below the ads because the ads were not targeted.
+- **MyBB** (mybb.com/about/license): self-hosted software under the LGPL v3. No hosted ads. Before building the MyBB renderer, check whether themes built on MyBB's default templates fall under the LGPL, which forbids adding restrictions like "no resale." Build MyBB templates from our own spec, not by modifying MyBB's defaults, to keep our license clean.
+
+### Conversion and our license
+
+- The Jcink wiki warns users to convert only skins they are permitted to convert. So our license must say it plainly.
+- Recommended license wording (pending Tracey's yes): buyers may use and convert their skin for any board they are root admin of, on any host. No resale or sharing.
+- Later feature: a MyBB renderer that builds a MyBB skin from the stored theme spec. Free for past buyers. Same idea as the Project Two renderer.
 
 ## 11. Go to market
 
@@ -190,6 +234,7 @@ Later feature: a MyBB renderer that builds a MyBB skin from the stored theme spe
 - The free templates are the main way to reach people. Every template page links to the builder and the waitlist.
 - Test demand before the main build: a landing page with a plain "how we use AI" note and a waitlist. Post through template users, Tumblr, Discord and directories.
 - Waitlist tool: Kit free plan (up to 10,000 subscribers, unlimited forms). One signup form per channel to see which channels work.
+- Signup goals (decided 2026-11-28): about 50 signups is the early signal that the AI message does not scare people off, so keep building the library. About 250 is the launch goal, enough to fill the 25 founding-buyer spots.
 - Waitlist benchmarks (vendor blogs and founder polls, not hard data): about 5 to 12% of a waitlist typically buys at an indie launch. It runs near 20% when people get access within a month and drops below 10% after three months. Keep the list warm with regular updates and early beta invites.
 - If the idea is scrapped, the library still serves Tracey's custom work.
 
@@ -336,6 +381,10 @@ Required mechanisms:
 | Macro whitelist | Hard | Every order |
 | Custom field scope (only the 4 valid templates) | Hard | Every order |
 | No raw macro or field output in HTML attributes | Hard | Every order |
+| Wrapper contains `<% COPYRIGHT %>` and `<% BOARD HEADER %>`, and no CSS or JS targets Jcink's ad container | Hard | Every order |
+| Copyright notice visible and readable (contrast, size, not hidden or off-screen) | Hard | Every order |
+| JS layer makes no repeated or polling requests to the board | Hard | Every order |
+| Jcink ad visible and unchanged in size and position at all 3 widths | Soft | Library changes (GitHub Actions) |
 | Contrast, every pair, every theme (4.5:1 body text) | Hard | Every order |
 | 12px computed font floor | Hard | Every order |
 | Buyer-typed custom CSS or HTML | Soft | Every order |
@@ -362,7 +411,7 @@ Then:
 
 ## 16. The Jcink test board
 
-Test board: parrishrepository.jcink.net. Tracey has ACP access.
+Test board: parrishrepository.jcink.net. Tracey has ACP access. It is a free board with ads (section 10). Log in at least monthly so Jcink's 60-day inactivity rule never applies.
 
 Use it for:
 - Capturing real Jcink page output for every template, native element and stock page. The mock renderer and the preview copy this, so previews match real Jcink.
@@ -381,7 +430,7 @@ Do not use it for live per-buyer previews. Jcink has no admin API, scripting the
 
 ## 18. Open items
 
-- Waitlist signup goal that would justify the full build
+- License wording on converting skins to other hosts (section 10)
 - Merchant of record choice (check current fees)
 - Whether Tracey wants a separate tool for her own commissions beyond the order form
 - Final prices for tiers, layout-change fee and add-ons
