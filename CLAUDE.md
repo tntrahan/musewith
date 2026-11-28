@@ -1,6 +1,6 @@
 # Musewith: Master Document
 
-Owner: Tracey (handle "Bright"). This is the single source of truth for the project. Every Claude Code session loads this file automatically. Record new decisions here, and say plainly when one reverses an earlier one.
+Owner: Tracey (handle "BrightMuse"). This is the single source of truth for the project. Every Claude Code session loads this file automatically. Record new decisions here, and say plainly when one reverses an earlier one.
 
 Status: discovery complete, waiting on Tracey's final yes. Next is Phase 1 (section 15).
 
