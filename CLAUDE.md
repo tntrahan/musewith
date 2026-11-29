@@ -270,7 +270,7 @@ Chosen so future sessions can maintain it. Every piece is mainstream and well do
 - `src/render/`: the Jcink renderer (`jcink.ts`), the token-to-CSS generator (`tokens.ts`) and the library placeholder language (`template.ts`, documented at its top)
 - `src/jcink/xml.ts`: reads and writes Jcink skin XML, matched byte for byte to real exports
 - `library/`: the component library. `library/base/` holds the shared wrapper frame, base CSS, scripts and Jcink button macros. `library/parts/<section>/<part>/` holds each part: `part.json` (templates it fills, custom field roles), template `.html` files, `style.css`, and `wrapper.html` for header and navigation parts. `library/jcink/macros.json` is the macro catalog. `library/specs/` holds example theme specs.
-- `samples/`: generated skins for testing on the test board. Rebuild with `npm run build:skin -- library/specs/foundation.json samples/foundation-port.xml`.
+- `samples/`: generated skins for testing on the test board. Rebuild with `npm run build:skin -- library/specs/foundation.json samples/foundation-port.xml --test`. Always use `--test` for samples: it names the skin "Foundation TEST <date time>" so Tracey can tell a test import from her original in the ACP.
 - `scripts/port_foundation_templates.py`: one-time port of Foundation's templates. Every fix is listed in it.
 - `scripts/build-macro-catalog.mjs`: rebuilds the macro catalog from `reference/jcink-wiki/`. `scripts/split-foundation.mjs`: one-time split of Foundation's stylesheet.
 - `reference/jcink-wiki/`: saved raw copies of the Jcink wiki pages we rely on. Read these instead of guessing.
@@ -293,7 +293,7 @@ Buyer brief → AI interpreter → theme spec ← fine-tune controls. Theme spec
 1. Account sign-up with verified email
 2. Brief: skin name, genre, vibe words, mood images, reference skins (mood only), palette, fonts, light/dark default. Only genre and vibe are required.
 3. Board setup: member groups, forum structure, stat/rank system if any, topic prefixes
-4. Custom fields: guided form, ACP screenshot read by AI, or recommended field set. Buyer confirms every mapping.
+4. Custom fields: the buyer's existing fields come in as an ACP screenshot (read by AI), a typed or pasted list, or the guided form. Or they adopt the skin's recommended field set. Buyer confirms every mapping. Every skin ships with its recommended field set and a field sheet that says what each field is for and how to set it up (type, required or not), built from the parts' field roles. Decorative details that use a field fall back to a Jcink macro when it is not mapped.
 5. Generate: AI turns the brief into a theme spec. The engine renders it.
 6. Fine-tune: live controls for colors, fonts, part picks, density, corner style, avatar settings, page shell. Contrast warnings inline. Works on phones, designed for desktop first.
 7. Preview: live, watermarked, in the browser (section 7)

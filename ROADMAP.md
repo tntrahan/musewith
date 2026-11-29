@@ -74,7 +74,8 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
 - [ ] Live preview in the browser (watermarked, scrambled class names, sample pages)
 - [ ] Fine-tune controls: colors, fonts, part picks, density, corners, avatars, page shell, inline contrast warnings
 - [ ] Guided brief and board setup (groups, forums, prefixes)
-- [ ] Custom field mapping: guided form and recommended set
+- [ ] Custom field mapping: screenshot of the ACP field list, typed or pasted list, guided form, or the skin's recommended field set. Buyer confirms every mapping.
+- [ ] Recommended field set and field sheet for every skin, built from the parts' field roles
 - [ ] AI brief reader (Sonnet builds, Haiku tweaks), image palette extraction with local fallback
 - [ ] ACP screenshot field reader
 - [ ] Uniqueness check in the flow
