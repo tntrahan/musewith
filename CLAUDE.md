@@ -213,6 +213,7 @@ The rules that limit what a skin may do:
 ### Test board facts
 
 - parrishrepository.jcink.net is a free board. It shows Jcink's Google ads, so it is the right place to check ad safety.
+- On phones, a free board's ads don't render with a desktop skin. They leave a blank space because the ad is too large and not scaled. Known Jcink bug, outside our control (Tracey, 2026-11-29). Check ad safety at phone width in the mock and on desktop.
 - It loads for automated tools with no verification check, so page captures for the mock renderer can be scripted. Keep those captures light (a handful of pages per run) to respect the server-load rule.
 - Jcink's default wrapper loads jQuery 3.7.1 from files.jcink.net. Do not assume it is present in a buyer's wrapper. Our skins include what they need.
 - The wiki documents the export XML as having `<skinname>`, `<date>`, `<stylesheet>`, `<wrappers>` and `<macros>` sections. The handoff's real export showed `<templates>` too. Still get a fresh full export before building the generator, and match it exactly.

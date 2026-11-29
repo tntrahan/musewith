@@ -5,7 +5,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 > **Where things are**
 > - Working branch: **`dev`**. All new work and test skins are here. `main` holds only what you approved.
 > - Test skin to import: `samples/foundation-port.xml` on `dev`, named "Foundation TEST Nov 28 9:49 PM". Delete older TEST skins first.
-> - Waiting on you: on your phone, check whether the menu button sits over the top ad (details in Phase 1 below). Then approval to merge `dev` into `main`.
+> - Waiting on you: nothing right now. Pick from your meanwhile list.
 
 **How to use this file**
 - **▶ NOW** marks the current step. Finish it before starting the next one.
@@ -39,7 +39,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 - [x] Mock Jcink renderer: capture skin, page assembler, screenshot script (proven on a hand-made page)
 - [x] First real captures from the test board: 8 guest pages covering all 12 templates (`reference/captures/`)
 - [x] Screenshot review of the Foundation port from real captures, both themes, 3 widths, with the ad showing. Rendered contrast: 0 failures on all 8 pages after three fixes (profile tags, footer links, topic title bar separators).
-- [ ] ▶ NOW: Phone check by Tracey: on a phone with ads showing, does the round menu button (top right) sit over the top ad? Covering an ad breaks Jcink's terms. In the mock the ad is a full-width box, so it overlaps, but real phone ads are usually smaller and centered. Foundation's original has the same button.
+- [x] Phone ad check: on free boards, Jcink's ads don't render on phones with a desktop skin. They leave a blank space. Known Jcink bug, outside our control (Tracey, 2026-11-29). Merged into `main` 2026-11-29.
 - [ ] Find which part of the capture wrapper Jcink rejects on import ("does not appear to have a valid Stylesheet"). The templates-only capture skin works meanwhile.
 - [x] Milestone: Foundation port matches the original in both themes, on phone and desktop. Merged into `main` 2026-11-29.
   - [x] Round 1 (desktop): dark mode lost the background dimming, and the mini profile showed an empty box with fields unmapped. Both fixed. Cards are see-through again, matching Foundation. Test board fields mapped.
@@ -65,7 +65,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 
 Each part gets tested on the test board: both themes, phone and desktop, ads on and off.
 
-- [ ] Page shell: 3 nav styles (top bar, left sidebar, right sidebar)
+- [ ] ▶ NOW: Page shell: 3 nav styles (top bar, left sidebar, right sidebar)
 - [ ] Headers: none, slim, hero
 - [ ] Index: rows, cards, grid. 2 subforum styles. 2 category heads.
 - [ ] Post row: 3 portrait styles, 2 info panels, 2 header strips
