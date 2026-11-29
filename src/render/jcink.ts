@@ -134,6 +134,17 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
     issues.push(...issueFor(t, [...checkHtmlComments(html), ...checkTemplate(t, html), ...checkScripts(html)]));
   }
   issues.push(...checkContrast(spec), ...checkFontFloor(spec), ...checkMaturePrefix(spec));
+  if (spec.images.background) {
+    const po = spec.tokens.panelOpacity;
+    const thin = (["light", "dark"] as const).filter((n) => themes[n] && Math.min(po[n].card, po[n].panel) < 0.9);
+    if (thin.length) {
+      issues.push({
+        check: "text-over-image",
+        severity: "soft",
+        message: `Text sits on see-through panels over the background image in the ${thin.join(" and ")} theme${thin.length > 1 ? "s" : ""}. Contrast depends on the photo, so a person should check readability.`,
+      });
+    }
+  }
 
   const fieldRoles: Record<string, FieldInfo> = {};
   for (const p of Object.values(parts)) Object.assign(fieldRoles, p.manifest.fields);

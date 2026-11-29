@@ -33,6 +33,9 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 - [x] Banned scripts check: no fetch, no hidden iframes, no polling
 - [ ] Mock Jcink renderer built from test board captures
 - [ ] ▶ NOW: Milestone: import `samples/foundation-port.xml` on the test board as a new skin and compare it with Foundation in both themes, on phone and desktop (Tracey). Claude starts the mock renderer meanwhile.
+  - [x] Round 1 (desktop): dark mode lost the background dimming, and the mini profile showed an empty box with fields unmapped. Both fixed. Cards are see-through again, matching Foundation. Test board fields mapped.
+  - [ ] Round 2: retest desktop, then the rest of the skin and mobile
+  - [ ] Check the top ad at page load: in the original's dark screenshot, the fixed userbar hides part of the top ad. Covering an ad breaks Jcink's terms, so the port must not do it.
 
 **Tracey, meanwhile**
 - [x] Export the full Foundation skin and upload the XML

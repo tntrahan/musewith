@@ -45,6 +45,8 @@ export function sampleSpec(): ThemeSpec {
       ornament: { family: "filigree", amount: 0.4, seed: 7 },
       extras: { fontSizeToggle: true, groupTheming: "names", prefixStyle: "pill", statSystem: false },
       groupColors: {},
+      backgroundDim: { light: { brightness: 1, saturation: 1 }, dark: { brightness: 0.25, saturation: 0.4 } },
+      panelOpacity: { light: { card: 0.85, panel: 0.8 }, dark: { card: 0.85, panel: 0.8 } },
       prefixes: [],
     },
     parts: {

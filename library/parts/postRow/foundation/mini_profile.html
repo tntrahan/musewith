@@ -4,7 +4,7 @@
     <!-- |avatar| -->
   </div>
 
-  <div class="mp-card">
+  {{#if field:pronouns|field:age|field:location}}<div class="mp-card">
     {{#if field:pronouns}}<div class="mp-field">
       <span class="mp-label">Pronouns</span>
       <span class="mp-value">{{field:pronouns}}</span>
@@ -19,7 +19,7 @@
       <span class="mp-label">Location</span>
       <span class="mp-value">{{field:location}}</span>
     </div>{{/if}}
-  </div>
+  </div>{{/if}}
 
   <div class="mp-actions">
     {{#if field:tracker}}<a href="#" data-mw-link class="mp-btn">{{fieldlink:tracker}}

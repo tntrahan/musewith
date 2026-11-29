@@ -9,8 +9,17 @@ function quoteFont(name: string): string {
   return /^[\w-]+$/.test(name) ? name : `'${name.replace(/'/g, "")}'`;
 }
 
-function colorVars(c: ColorRoles): string[] {
+function pct(n: number): string {
+  return `${Math.round(n * 1000) / 10}%`;
+}
+
+function colorVars(
+  c: ColorRoles,
+  dim: { brightness: number; saturation: number },
+  panels: { card: number; panel: number },
+): string[] {
   return [
+    `--bg-filter: brightness(${dim.brightness}) saturate(${dim.saturation});`,
     `--color-bg: ${c.background};`,
     `--color-white: ${c.surface};`,
     `--color-accent: ${c.surfaceAlt};`,
@@ -23,8 +32,8 @@ function colorVars(c: ColorRoles): string[] {
     `--color-link-hover: ${c.accent};`,
     `--color-border: ${c.border};`,
     `--color-border-dark: color-mix(in srgb, ${c.border} 70%, ${c.text});`,
-    `--color-card-bg: color-mix(in srgb, ${c.surfaceAlt} 85%, transparent);`,
-    `--color-card-bg-alt: color-mix(in srgb, ${c.surface} 80%, transparent);`,
+    `--color-card-bg: color-mix(in srgb, ${c.surfaceAlt} ${pct(panels.card)}, transparent);`,
+    `--color-card-bg-alt: color-mix(in srgb, ${c.surface} ${pct(panels.panel)}, transparent);`,
   ];
 }
 
@@ -75,10 +84,11 @@ export function tokensToCss(spec: ThemeSpec): string {
   const themes = t.themes;
   const def = themes[themes.defaultTheme]!;
   const lines: string[] = [];
-  lines.push(`:root {\n  ${[...base, ...colorVars(def)].join("\n  ")}\n}`);
+  const dim = t.backgroundDim;
+  lines.push(`:root {\n  ${[...base, ...colorVars(def, dim[themes.defaultTheme], t.panelOpacity[themes.defaultTheme])].join("\n  ")}\n}`);
   for (const name of ["light", "dark"] as const) {
     const roles = themes[name];
-    if (roles) lines.push(`:root[data-theme="${name}"] {\n  ${colorVars(roles).join("\n  ")}\n}`);
+    if (roles) lines.push(`:root[data-theme="${name}"] {\n  ${colorVars(roles, dim[name], t.panelOpacity[name]).join("\n  ")}\n}`);
   }
   // Group colors go through a variable per group, so per-theme colors switch with the theme.
   const groupVars = (theme: "light" | "dark") =>

@@ -10,6 +10,8 @@
 //   {{#if board.tagline}} ... {{/if}}    keep the block only when the text is not empty
 //   {{raw:name}}                         renderer-supplied content (wrapper slots, scripts), not escaped
 //   {{#if raw:name}} ... {{/if}}         keep the block only when that content is not empty
+//   {{#if field:age|field:location}}     "|" means either: keep the block when any of them is true
+//   Blocks may nest.
 //
 // Unknown placeholders throw, so typos fail loudly instead of shipping.
 
@@ -36,6 +38,7 @@ function rawValue(raw: Record<string, string>, key: string): string {
 }
 
 function truthy(spec: ThemeSpec, raw: Record<string, string>, key: string): boolean {
+  if (key.includes("|")) return key.split("|").some((k) => truthy(spec, raw, k));
   if (key.startsWith("raw:")) return rawValue(raw, key).trim() !== "";
   if (key.startsWith("field:")) return fieldMacro(spec, key.slice(6)) !== null;
   if (key === "board.tagline") return spec.board.tagline.trim() !== "";
@@ -44,10 +47,13 @@ function truthy(spec: ThemeSpec, raw: Record<string, string>, key: string): bool
 }
 
 export function fillTemplate(source: string, spec: ThemeSpec, raw: Record<string, string> = {}): string {
-  // Conditional blocks first. They do not nest.
-  let out = source.replace(/\{\{#if ([\w:.-]+)\}\}([\s\S]*?)\{\{\/if\}\}/g, (_m, key: string, body: string) =>
-    truthy(spec, raw, key) ? body : "",
-  );
+  // Conditional blocks first, innermost first, so blocks can nest.
+  const innermost = /\{\{#if ([\w:.|-]+)\}\}((?:(?!\{\{#if )[\s\S])*?)\{\{\/if\}\}/g;
+  let out = source;
+  for (let prev = ""; prev !== out; ) {
+    prev = out;
+    out = out.replace(innermost, (_m, key: string, body: string) => (truthy(spec, raw, key) ? body : ""));
+  }
   out = out.replace(/\{\{([\w:.-]+)\}\}/g, (_m, key: string) => {
     if (key.startsWith("raw:")) return rawValue(raw, key);
     if (key === "board.name") return escapeHtml(spec.board.name);

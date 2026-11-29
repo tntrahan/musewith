@@ -177,3 +177,15 @@ describe("balance checks", () => {
     expect(checkHtmlComments("<div><!-- open")[0]!.message).toBe("Comment never closed");
   });
 });
+
+describe("template placeholders", async () => {
+  const { fillTemplate } = await import("../render/template");
+  it("handles nested and either-or blocks", () => {
+    const s = sampleSpec();
+    s.fields = { age: 4 };
+    const t = "{{#if field:age|field:pronouns}}<box>{{#if field:pronouns}}P{{/if}}{{#if field:age}}A{{field:age}}{{/if}}</box>{{/if}}";
+    expect(fillTemplate(t, s)).toBe("<box>A<!-- |field_4| --></box>");
+    s.fields = {};
+    expect(fillTemplate(t, s)).toBe("");
+  });
+});

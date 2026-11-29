@@ -47,3 +47,28 @@ describe("Jcink renderer with the Foundation parts", () => {
     expect(r.skin.wrapper).toContain("<!-- Musewith license abc123 -->");
   });
 });
+
+describe("stylesheet variables", () => {
+  it("defines every CSS variable the skin uses", () => {
+    const r = renderJcinkSkin(foundation());
+    const all = r.skin.stylesheet + r.skin.wrapper + r.skin.templates.map(([, h]) => h).join("");
+    const used = new Set([...all.matchAll(/var\(\s*(--[\w-]+)/g)].map((m) => m[1]));
+    const defined = new Set([...all.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
+    expect([...used].filter((v) => !defined.has(v))).toEqual([]);
+  });
+
+  it("dims the background image per theme", () => {
+    const css = renderJcinkSkin(foundation()).skin.stylesheet;
+    expect(css).toMatch(/:root\[data-theme="dark"\] \{\n  --bg-filter: brightness\(0\.25\) saturate\(0\.4\);/);
+    expect(css).toMatch(/:root\[data-theme="light"\] \{\n  --bg-filter: brightness\(1\) saturate\(1\);/);
+  });
+});
+
+describe("mini profile", () => {
+  it("leaves out the field box when no field in it is mapped", () => {
+    const spec = foundation();
+    spec.fields = {};
+    const mini = renderJcinkSkin(spec).skin.templates.find(([n]) => n === "mini_profile")![1];
+    expect(mini).not.toContain("mp-card");
+  });
+});

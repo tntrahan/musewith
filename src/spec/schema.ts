@@ -99,6 +99,22 @@ export const tokensSchema = z.object({
   groupColors: z.record(z.string(), z.union([hexColor, z.object({ light: hexColor, dark: hexColor })])),
   // Topic prefixes the buyer named. Labels are the buyer's text, never AI text.
   prefixes: z.array(z.object({ label: z.string().min(1), color: hexColor })),
+  // How much the background image is dimmed in each theme. 1 means unchanged.
+  // Dark themes usually dim a light photo so text stays readable.
+  backgroundDim: z
+    .object({
+      light: z.object({ brightness: z.number().min(0.1).max(1.5), saturation: z.number().min(0).max(2) }),
+      dark: z.object({ brightness: z.number().min(0.1).max(1.5), saturation: z.number().min(0).max(2) }),
+    })
+    .default({ light: { brightness: 1, saturation: 1 }, dark: { brightness: 0.25, saturation: 0.4 } }),
+  // How solid cards and panels are, per theme. Below 1 the background image shows through.
+  // "card" tints with surfaceAlt, "panel" with surface.
+  panelOpacity: z
+    .object({
+      light: z.object({ card: z.number().min(0).max(1), panel: z.number().min(0).max(1) }),
+      dark: z.object({ card: z.number().min(0).max(1), panel: z.number().min(0).max(1) }),
+    })
+    .default({ light: { card: 0.85, panel: 0.8 }, dark: { card: 0.85, panel: 0.8 } }),
 });
 export type Tokens = z.infer<typeof tokensSchema>;
 

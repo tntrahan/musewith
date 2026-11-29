@@ -1,3 +1,6 @@
+# One-time port, already run on 2026-11-29. DO NOT RUN AGAIN: the library files are now
+# edited directly and this would overwrite those edits. Kept as a record of every fix.
+#
 # One-time port: copies Foundation's 12 templates into library parts with fixes.
 # Every change is listed here so the port can be audited against reference/foundation/.
 # Run: python3 scripts/port_foundation_templates.py
