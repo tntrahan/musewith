@@ -27,6 +27,18 @@
   }
   paint();
 
+  // Empty fields. Jcink prints "No Information" for a profile field the member left blank,
+  // so CSS alone cannot hide it. A value marked data-mw-empty hides when it is blank or
+  // exactly that text. If it sits inside a data-mw-empty-group (a label and value pair,
+  // or a whole section), the group hides with it.
+  var values = document.querySelectorAll("[data-mw-empty]");
+  for (var v = 0; v < values.length; v++) {
+    var text = values[v].textContent.replace(/\s+/g, " ").trim();
+    if (text === "" || text === "No Information") {
+      (values[v].closest("[data-mw-empty-group]") || values[v]).hidden = true;
+    }
+  }
+
   // Links whose address is a custom field. The field's text sits in a hidden span,
   // never in the href, so a field holding HTML or quotes cannot break the page.
   var links = document.querySelectorAll("a[data-mw-link]");

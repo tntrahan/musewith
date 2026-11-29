@@ -6,7 +6,8 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 > - Working branch: **`dev`**. All new work and test skins are here. `main` holds only what you approved.
 > - Test skins to import, all on `dev`. Delete older TEST skins first.
 >   - Post rows: `samples/post-side.xml`, `samples/post-top.xml`, `samples/post-icon.xml` (Nov 29 1:18 PM)
-> - Waiting on you: test the three post row skins (steps under Phase 2). Nothing blocks Claude.
+>   - Profiles: `samples/profile-single.xml`, `samples/profile-tabbed.xml`, `samples/profile-split.xml` (Nov 29)
+> - Waiting on you: test the post row and profile skins (steps under Phase 2). Nothing blocks Claude.
 
 **How to use this file**
 - **▶ NOW** marks the current step. Finish it before starting the next one.
@@ -83,7 +84,12 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
   - Info panel: list (label over value) or chips. Header: layered (writer's alias faded behind the name) or plain ("written by" the alias). Signatures shown or hidden.
   - Banner shows the portrait sharp over a blurred copy of itself, since Jcink avatars are too small to stretch. Empty fields hide.
 - [ ] Tracey's test of the post rows: import the three post skins and open a topic. Check desktop and phone, both themes. Side uses a left column, layered name, list. Banner uses plain name and chips. Icon uses layered name, chips, signatures hidden. Open and close "Character info" on the icon skin.
-- [ ] ▶ NOW: Profile: single page, tabbed, IC/OOC split. 2 headers.
+- [x] Profile: single page, tabbed, IC/OOC split. 2 headers (portrait beside the name, or banner).
+  - Empty fields hide, including Jcink's "No Information". A shared script handles it.
+  - "Played by" uses Jcink's linked parent account and hides on OOC accounts. Linked accounts switcher in the writer's section.
+  - Tabbed: Character, History, The writer. History tab disappears when empty. Arrow keys move between tabs.
+- [ ] Tracey's test of the profiles: import the three profile skins. Open your OOC profile and the linked Member Test profile. Check desktop and phone, both themes. Single and Split use the portrait header. Tabbed uses the banner.
+- [ ] ▶ NOW: Post row extras: alternating portrait sides and character info on hover. Ebon Ash proves both work on Jcink (posts are siblings, so `:nth-of-type(even)` alternates). Build our own version, not Ebon Ash's look.
 - [ ] Topic list: 2 variants
 - [ ] Member list: 2 variants
 - [ ] Board stats: 2 variants
@@ -185,4 +191,3 @@ Ideas that came up mid-task. Reviewed between phases.
 - Custom field labels (Age, Species, Face Claim and so on) are fixed English text in the parts. Buyers may want their own labels from their field setup. Consider in Phase 3 with field mapping.
 - Collapsible categories on the index. Needs Jcink's exact cat_head markup for its collapse script (`catcollapse.js`). Capture Jcink's default cat_head from a fresh board, or Tracey's own working example.
 - Index detail pass (Tracey: the index parts feel dry and basic). Once ornament families exist: ornament dividers on category heads, icons on stats, a full-width image top on cards, hover details. Small details make a skin feel unique.
-- Post row extras from the design space: alternating portrait sides, mini profile on hover. Alternating needs every post in a topic to share one parent element, which Jcink's topic page may not give. Check on a real multi-post topic first.

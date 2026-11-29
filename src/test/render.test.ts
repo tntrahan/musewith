@@ -192,3 +192,19 @@ describe("post row parts", () => {
     expect(row()).toContain('<div class="mwp-layer" aria-hidden="true"><!-- |author_name| --></div>');
   });
 });
+
+describe("profile parts", () => {
+  for (const part of ["profile.single", "profile.tabbed", "profile.split"]) {
+    for (const header of ["portrait", "banner"]) {
+      it(`${part} with a ${header} header passes every hard check`, () => {
+        const spec = foundation();
+        spec.parts.profile = { part, modifiers: { header } };
+        const r = renderJcinkSkin(spec);
+        expect(r.issues.filter((i) => i.severity !== "soft")).toEqual([]);
+        // "Played by" hides itself on accounts with no OOC parent (parent_id 0).
+        const html = r.skin.templates.find(([n]) => n === "profile")![1];
+        expect(html).toContain('class="mwpf-item mwpf-parent-<!-- |parent_id| -->"');
+      });
+    }
+  }
+});
