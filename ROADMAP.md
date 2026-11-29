@@ -8,7 +8,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 >   - Page shells and headers: `samples/hero-topbar.xml`, `samples/slim-sidebar-left.xml`, `samples/none-sidebar-right.xml` (Nov 28 10:31 PM)
 >   - Index layouts: `samples/index-rows.xml`, `samples/index-cards.xml`, `samples/index-grid.xml` (Nov 28 11:23 PM)
 >   - `samples/foundation-port.xml`: "Foundation TEST Nov 28 11:23 PM" (one bug fix, should look the same)
-> - Waiting on you: Kit account. Approval to merge the tested parts into `main`.
+> - Waiting on you: Kit account. Logo upload to `site/` on `dev`.
 
 **How to use this file**
 - **▶ NOW** marks the current step. Finish it before starting the next one.
