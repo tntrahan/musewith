@@ -1,0 +1,131 @@
+# Musewith Roadmap
+
+What's done, what's next, and what Tracey can do while Claude writes code. No dates. Work top to bottom.
+
+**How to use this file**
+- **▶ NOW** marks the current step. Finish it before starting the next one.
+- "Tracey, meanwhile" lists jobs that don't block Claude. Pick any of them while code is being written.
+- New idea mid-task? Add it to **Parked ideas** at the bottom and get back to ▶ NOW. Parked ideas get reviewed between phases.
+- Claude updates this file in every session: checks items off, moves ▶ NOW, adds what was learned.
+
+---
+
+## Phase 0: Setup
+
+- [x] Discovery and decisions (master doc: `CLAUDE.md`)
+- [x] Jcink and other host rules review
+- [x] Name: Musewith. Domain `musewith.app` bought.
+- [x] Private repo, business Gmail, email routing
+- [x] Reference skins in the repo (`reference/`)
+- [ ] Stripe Managed Payments application approved
+- [ ] Cloudflare account linked to the repo (framework preset: None)
+- [ ] Kit account created (free plan)
+
+## Phase 1: Engine and Foundation port
+
+- [x] Theme spec, uniqueness score, first checks
+- [x] Foundation stylesheet split into a shared base plus one stylesheet per section
+- [ ] ▶ NOW: Foundation templates become library parts, with slots for board name, tagline, staff list and custom fields
+- [ ] Token-to-CSS generator: light and dark themes, group colors, fonts, 12px floor
+- [ ] Renderer: theme spec in, wrapper plus stylesheet plus 12 templates out
+- [ ] XML packager (needs the fresh Foundation export, see below)
+- [ ] Remaining checks: macro whitelist, custom field scope, attribute safety, required wrapper tags, no polling scripts
+- [ ] Mock Jcink renderer built from test board captures
+- [ ] Milestone: a Foundation skin generated from a spec, imported to the test board, looks right in both themes on phone and desktop
+
+**Tracey, meanwhile**
+- [ ] Export the full Foundation skin from the test board ACP (Skins and Templates, Manage Skin Sets, Export) and upload the XML to `reference/foundation/`. The XML packager needs the real format.
+- [ ] Fill the test board with realistic PG-13 sample content: several categories and forums, subforums, a redirect forum, topics with prefixes, multi-post threads, 4 or more member profiles across 3 or more groups, a few custom profile fields. No celebrity photos.
+- [ ] Apply for Stripe Managed Payments
+- [ ] Link Cloudflare, create the Kit account
+- [ ] Tell Claude which board has the Sunshine & Summertime code
+
+## Phase 2: Library parts (launch minimum)
+
+Each part gets tested on the test board: both themes, phone and desktop, ads on and off.
+
+- [ ] Page shell: 3 nav styles (top bar, left sidebar, right sidebar)
+- [ ] Headers: none, slim, hero
+- [ ] Index: rows, cards, grid. 2 subforum styles. 2 category heads.
+- [ ] Post row: 3 portrait styles, 2 info panels, 2 header strips
+- [ ] Profile: single page, tabbed, IC/OOC split. 2 headers.
+- [ ] Topic list: 2 variants
+- [ ] Member list: 2 variants
+- [ ] Board stats: 2 variants
+- [ ] Ornament families: 4
+- [ ] JS layer: pagination, postlinks, search bar, mark-as-read, account switcher
+- [ ] Stock page styles: UserCP, PMs, search, calendar, shop
+- [ ] Screenshot checks on GitHub Actions at 375, 768 and 1280px
+
+**Tracey, meanwhile**
+- [ ] Test each part as it lands (Claude installs test skins you switch between with the skin selector)
+- [ ] Save the logged-in-only pages (UserCP, PM inbox) from the browser for stock page styling
+- [ ] Draft word lists for brief suggestions (vibe words, genre words), our own, not copied
+
+## Phase 3: The Skin Builder
+
+- [ ] Live preview in the browser (watermarked, scrambled class names, sample pages)
+- [ ] Fine-tune controls: colors, fonts, part picks, density, corners, avatars, page shell, inline contrast warnings
+- [ ] Guided brief and board setup (groups, forums, prefixes)
+- [ ] Custom field mapping: guided form and recommended set
+- [ ] AI brief reader (Sonnet builds, Haiku tweaks), image palette extraction with local fallback
+- [ ] ACP screenshot field reader
+- [ ] Uniqueness check in the flow
+
+**Tracey, meanwhile**
+- [ ] Try the builder on your phone and desktop, note anything confusing
+- [ ] Set final prices: tiers, layout-change fee, add-ons
+- [ ] Write the license, refund and AI disclosure wording (Claude can draft structure, the words are yours)
+
+## Phase 4: The site
+
+- [ ] Quiet landing page and waitlist (Kit), "how we use AI" note
+- [ ] Accounts (verified email)
+- [ ] Checkout with Stripe Managed Payments, downloads unlock on payment
+- [ ] Download package: full XML, templates-only XML, install guide PDF, field sheet, image size guide
+- [ ] Skin library: re-downloads, edits (free look changes, paid layout changes), update notices
+- [ ] QA queue for soft flags
+- [ ] Templates section (free post templates move here)
+- [ ] Commissions order form
+- [ ] Core + Posting tier: posting templates
+
+**Tracey, meanwhile**
+- [ ] Move the free templates' text and images into the site
+- [ ] Set up the support channel (likely Discord)
+
+## Phase 5: Beta
+
+- [ ] 5 to 10 real boards, each imported into the test board
+- [ ] Fix the library, not the outputs
+- [ ] Up to 3 beta skins released free on RPG-Directory and Tumblr (check RPG-Directory's rules first)
+- [ ] Promotion begins
+- [ ] Post "we've moved" on the old template board, then set it private
+
+## Phase 6: Launch
+
+- [ ] Launch with Core and Core + Posting
+- [ ] Founding-buyer offer live
+
+## Phase 7: After launch
+
+- [ ] Complete tier: webpages (guidebook, rules, claims, member directory), specialty templates, stat/rank system
+- [ ] MyBB renderer (free for past buyers)
+- [ ] Project Two: the PBP forum platform
+
+---
+
+## Foundation bugs found during the port
+
+Fixed in the library. The originals in `reference/` stay untouched. Worth fixing on Tracey's live boards too.
+
+- Topic list header divider: missing semicolon after `background: var(--color-border-dark)`, so the divider and its margin never applied.
+- Userbar greeting and userbar link labels: `font-family: var(--font-size-small) var(--font-display)` puts a size inside `font-family`, so browsers ignore the whole line and the display font never shows there. Should be `font:`.
+- The wrapper never loads Raleway, the body font, so body text falls back to the browser's default sans-serif.
+- The smallest text size is 0.7rem (about 11px), under the 12px floor. The port raises it.
+- Light theme muted text (#777 on #F1F2F4) is about 4.1:1 contrast, under 4.5:1. The port darkens it.
+
+## Parked ideas
+
+Ideas that came up mid-task. Reviewed between phases.
+
+- (empty)

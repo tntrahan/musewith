@@ -10,6 +10,7 @@ History: built from a planning handoff dated 2026-11-27 and a discovery session 
 
 ## 1. Working with Tracey
 
+- `ROADMAP.md` is the to-do list: what is done, what is ▶ NOW, and what Tracey can do meanwhile. Update it every session. Check items off, move ▶ NOW, and park side ideas under Parked ideas instead of chasing them. Tracey asked for this because she tends to hyperfocus and lose track of what comes next. When she drifts, point her back to ▶ NOW and her meanwhile list, kindly.
 - Short rounds, 3 questions or fewer. Recommend an answer and say why.
 - Writing style for anything she reads: direct, short sentences, active voice, no em dashes, no semicolons, no filler.
 - Flag it plainly when new evidence reverses an earlier decision.
