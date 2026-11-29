@@ -1,5 +1,5 @@
 // Cloudflare config for musewith.app. The site is plain files in site/, served free as static assets.
-// Deploy: Cloudflare runs `npx wrangler deploy` on every push to main. No build step.
+// Deploy: Cloudflare runs `npx wrangler deploy` on every push to main. No build step. (Checked 2026-11-29.)
 {
   "name": "musewith",
   "compatibility_date": "2026-11-01",
