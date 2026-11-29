@@ -373,16 +373,27 @@ Simulation of 200 skins (100 users, 2 each) on the 4 most visible surfaces:
 
 Difference score, compared against every sold skin and every free beta skin. Each dimension scores 0 (same) to 1 (fully different), then the weights add up. Weights are a starting point to tune in beta:
 
+Color counts more than fonts, and each major section of the skin carries its own share of the layout weight (Tracey, 2026-11-29):
+
 | Dimension | Weight |
 | --- | --- |
-| Layout part picks (page shell, index, post row, profile, lower templates) | 40% |
-| Color palette, both themes | 20% |
-| Typography (font pairing and type scale) | 15% |
+| **Layout, by section (40% total)** | |
+| Header | 6% |
+| Navigation and sidebar | 6% |
+| Index and forum layout | 8% |
+| Post row and mini profile | 10% |
+| Main profile | 6% |
+| Topic list | 2% |
+| Member list | 1% |
+| Board stats | 1% |
+| **Everything else (60% total)** | |
+| Color palette, both themes | 25% |
+| Typography (font pairing and type scale) | 12% |
 | Shape and density (radius, borders, shadows, spacing) | 10% |
-| Ornament motif set | 10% |
+| Ornament motif set | 8% |
 | Extras (group theming, prefix style, stat display, toggles) | 5% |
 
-A skin must score at least 40% different from every other skin. Example: an identical layout passes with a new palette, new fonts and a new ornament set (20 + 15 + 10 = 45%).
+A skin must score at least 40% different from every other skin. Example: an identical layout passes with a new palette, new fonts and a new ornament set (25 + 12 + 8 = 45%). A skin that changes only the header and post row (16%) also needs about 24% from color, fonts or shape.
 
 Required mechanisms:
 - Anti-repeat rule: track part usage. When two parts fit a brief equally, the less-used one wins.
