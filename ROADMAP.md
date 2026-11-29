@@ -4,8 +4,11 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 
 > **Where things are**
 > - Working branch: **`dev`**. All new work and test skins are here. `main` holds only what you approved.
-> - Test skin to import: `samples/foundation-port.xml` on `dev`, named "Foundation TEST Nov 28 9:49 PM". Delete older TEST skins first.
-> - Waiting on you: nothing right now. Pick from your meanwhile list.
+> - Test skins to import, all on `dev`. Delete older TEST skins first.
+>   - `samples/sidebar-left.xml`: "Foundation Sidebar Left TEST Nov 28 10:17 PM"
+>   - `samples/sidebar-right.xml`: "Foundation Sidebar Right TEST Nov 28 10:17 PM"
+>   - `samples/foundation-port.xml`: "Foundation TEST Nov 28 10:17 PM" (only the page frame changed, it should look the same)
+> - Waiting on you: test the two sidebar skins (steps under Phase 2, ▶ NOW).
 
 **How to use this file**
 - **▶ NOW** marks the current step. Finish it before starting the next one.
@@ -66,6 +69,9 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 Each part gets tested on the test board: both themes, phone and desktop, ads on and off.
 
 - [ ] ▶ NOW: Page shell: 3 nav styles (top bar, left sidebar, right sidebar)
+  - [x] Top bar: Foundation's. New option: the bar stays on screen while scrolling, or scrolls away.
+  - [x] Sidebar, left or right. Wide screens: its own column beside the board, so it never covers the ad. Under 1100px: a slim bar with a Menu button, and the sidebar slides over the page. Works by keyboard. The breadcrumb moves under the ad. Rendered contrast: 0 failures, both themes.
+  - [ ] Tracey's test: import both sidebar skins. Check desktop and phone, both themes, logged in and logged out, ad showing. On a phone, open and close the menu.
 - [ ] Headers: none, slim, hero
 - [ ] Index: rows, cards, grid. 2 subforum styles. 2 category heads.
 - [ ] Post row: 3 portrait styles, 2 info panels, 2 header strips

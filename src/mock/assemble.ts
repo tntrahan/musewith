@@ -43,9 +43,14 @@ function slotsFromPortWrapper(doc: Document): void {
     for (let n = start?.nextSibling ?? null; n && n !== end; n = n.nextSibling) out.push(n);
     return out;
   };
-  const navi = doc.querySelector("#navi");
+  const navi = doc.querySelector("#navi, #mw-crumbs");
   make("navigation", navi ? Array.from(navi.childNodes) : []);
-  make("board-header", siblingsBetween(doc.querySelector("#wrapper > #logo"), doc.querySelector("#innerwrapper")));
+  make(
+    "board-header",
+    siblingsBetween(doc.querySelector("#wrapper > #logo"), doc.querySelector("#innerwrapper")).filter(
+      (n) => (n as Element).id !== "mw-crumbs",
+    ),
+  );
   const border = doc.querySelector(".wrapper-border");
   const selector = doc.querySelector("#skin_selector");
   const board: Node[] = [];
