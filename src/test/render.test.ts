@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+import fs from "node:fs";
+import { renderJcinkSkin } from "../render/jcink";
+import { parseSkinXml } from "../jcink/xml";
+import type { ThemeSpec } from "../spec/schema";
+
+const foundation = () => JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8")) as ThemeSpec;
+
+describe("Jcink renderer with the Foundation parts", () => {
+  it("builds a skin that passes every hard check", () => {
+    const r = renderJcinkSkin(foundation(), { date: new Date(Date.UTC(2026, 10, 29)) });
+    const hard = r.issues.filter((i) => i.severity !== "soft");
+    if (process.env.SHOW_ISSUES) fs.writeFileSync(process.env.SHOW_ISSUES, r.issues.map((i) => `[${i.check}] ${i.message}`).join("\n") + "\n");
+    expect(hard).toEqual([]);
+  });
+
+  it("produces XML that parses back to all 12 templates", () => {
+    const r = renderJcinkSkin(foundation());
+    const back = parseSkinXml(r.xml);
+    expect(back.templates).toHaveLength(12);
+    expect(back.skinName).toBe("Foundation");
+    expect(back.wrapper).toContain("<% COPYRIGHT %>");
+  });
+
+  it("keeps hardcoded board details out and puts the buyer's name in", () => {
+    const spec = foundation();
+    spec.board = { name: "Tidewater & Co", tagline: "" };
+    spec.images = {};
+    const r = renderJcinkSkin(spec);
+    expect(r.xml).not.toMatch(/parrishrepository|Parrish Repository|placeholder\.com/i);
+    expect(r.skin.wrapper).toContain("Tidewater &amp; Co");
+    expect(r.skin.wrapper).not.toContain("fh-tagline");
+  });
+
+  it("only includes mapped custom fields", () => {
+    const spec = foundation();
+    spec.fields = { pronouns: 7, tracker: 9 };
+    const r = renderJcinkSkin(spec);
+    const mini = r.skin.templates.find(([n]) => n === "mini_profile")![1];
+    expect(mini).toContain("<!-- |field_7| -->");
+    expect(mini).toContain('<span class="mw-link-src" hidden><!-- |field_9| --></span>');
+    expect(mini).not.toContain(">Age<");
+  });
+
+  it("writes the license comment when a buyer id is given", () => {
+    const r = renderJcinkSkin(foundation(), { buyerId: "abc123" });
+    expect(r.skin.wrapper).toContain("<!-- Musewith license abc123 -->");
+  });
+});

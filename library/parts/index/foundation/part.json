@@ -1,0 +1,13 @@
+{
+  "id": "index.foundation",
+  "section": "index",
+  "name": "Foundation",
+  "source": "Ported from Tracey's Foundation skin",
+  "templates": [
+    "cat_head",
+    "subf_head",
+    "forum_row",
+    "redirect_row"
+  ],
+  "fields": {}
+}

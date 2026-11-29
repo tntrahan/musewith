@@ -54,6 +54,8 @@ export type Themes = z.infer<typeof themesSchema>;
 export const typographySchema = z.object({
   headingFont: z.string().min(1),
   bodyFont: z.string().min(1),
+  // Small labels and buttons. Defaults to the body font when not set.
+  labelFont: z.string().min(1).optional(),
   // Root size in px. The 12px floor is checked against the smallest step, not this.
   baseSizePx: z.number().min(12).max(24),
   // Ratio between type steps, for example 1.2 for a minor third.
@@ -92,8 +94,9 @@ export const tokensSchema = z.object({
   shape: shapeSchema,
   ornament: ornamentSchema,
   extras: extrasSchema,
-  // Member group id (as set in the buyer's ACP) to a hex color.
-  groupColors: z.record(z.string(), hexColor),
+  // Member group id (as set in the buyer's ACP) to a color. One color for both themes,
+  // or a color per theme when one color cannot read well on both backgrounds.
+  groupColors: z.record(z.string(), z.union([hexColor, z.object({ light: hexColor, dark: hexColor })])),
   // Topic prefixes the buyer named. Labels are the buyer's text, never AI text.
   prefixes: z.array(z.object({ label: z.string().min(1), color: hexColor })),
 });
@@ -116,9 +119,33 @@ export const partsSchema = z.object(
 );
 export type Parts = z.infer<typeof partsSchema>;
 
+// Text the buyer types. Never AI-written (CLAUDE.md section 5).
+export const boardSchema = z.object({
+  name: z.string().min(1).max(80),
+  tagline: z.string().max(160).default(""),
+});
+export type Board = z.infer<typeof boardSchema>;
+
+const imageUrl = z
+  .string()
+  .regex(/^https:\/\/[^\s"'<>()]+$/, "Images must be https URLs with no spaces, quotes or brackets");
+
+// Images the buyer uploads (usually to their Jcink File Manager).
+export const imagesSchema = z.object({
+  background: imageUrl.optional(),
+  header: imageUrl.optional(),
+});
+
+// Custom profile field roles mapped to the field numbers in the buyer's ACP.
+// A role with no number is left out of the skin. The buyer confirms every mapping.
+export const fieldsSchema = z.record(z.string(), z.number().int().positive());
+
 export const themeSpecSchema = z.object({
   specVersion: z.literal(SPEC_VERSION),
   skinName: z.string().min(1),
+  board: boardSchema,
+  images: imagesSchema.default({}),
+  fields: fieldsSchema.default({}),
   // Premium boards have no Jcink ads and may enable a Mature prefix (CLAUDE.md section 10).
   boardPremium: z.boolean(),
   tokens: tokensSchema,

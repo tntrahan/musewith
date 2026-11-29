@@ -1,0 +1,71 @@
+<!-- Replace your existing member list header template with this -->
+
+<div class="foundation-memberlist-header">
+  <h2 class="fml-header-title">Character Directory</h2>
+
+  <div class="fml-divider"></div>
+  
+  <form action='index.php' method='post'>
+    <input type='hidden' name='act' value='Members' />
+    <div class="fml-searchbar">
+      <input type="text"
+             id="memberSearch"
+             placeholder="Filter by name or group..."
+             aria-label="Filter members by name or group"
+             class="foundation-search">
+      <!-- |group_dropdown| -->
+      <input type="submit" value="Go" />
+    </div>
+  </form>
+</div>
+
+<div class="foundation-memberlist" id="memberListGrid">
+  <% MEMBERLIST_ROWS %>
+</div>
+
+<div class="fml-empty" id="emptyState" style="display: none;">
+  No members found matching your search.
+</div>
+<br><br><br>
+  <div class="fml-divider"></div>
+
+<script>
+(function () {
+  var input = document.getElementById("memberSearch");
+  var grid = document.getElementById("memberListGrid");
+  var empty = document.getElementById("emptyState");
+  var cards = document.querySelectorAll(".foundation-member-card");
+  if (!cards.length) return;
+
+  // Shrink very long names so they fit the card.
+  for (var i = 0; i < cards.length; i++) {
+    var nameEl = cards[i].querySelector(".fmc-name");
+    if (!nameEl) continue;
+    var len = nameEl.textContent.trim().length;
+    if (len > 20) nameEl.style.fontSize = Math.max(1, 1.5 - (len - 20) * 0.025) + "rem";
+  }
+
+  if (!input) return;
+  // Filters the members already on this page. Reads names from the page text, no requests.
+  input.addEventListener("input", function () {
+    var term = this.value.toLowerCase().trim();
+    var shown = 0;
+    for (var i = 0; i < cards.length; i++) {
+      var name = (cards[i].querySelector(".fmc-name") || {}).textContent || "";
+      var group = (cards[i].querySelector(".fmc-group") || {}).textContent || "";
+      var match = term === "" || name.toLowerCase().indexOf(term) !== -1 || group.toLowerCase().indexOf(term) !== -1;
+      cards[i].style.display = match ? "" : "none";
+      if (match) shown++;
+    }
+    if (empty) empty.style.display = shown === 0 ? "block" : "none";
+    if (grid) grid.style.display = shown === 0 ? "none" : "";
+  });
+  input.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      this.value = "";
+      this.dispatchEvent(new Event("input"));
+      this.blur();
+    }
+  });
+})();
+</script>

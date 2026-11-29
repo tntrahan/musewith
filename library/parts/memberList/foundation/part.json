@@ -1,0 +1,20 @@
+{
+  "id": "memberList.foundation",
+  "section": "memberList",
+  "name": "Foundation",
+  "source": "Ported from Tracey's Foundation skin",
+  "templates": [
+    "memberlist_head",
+    "memberlist_row"
+  ],
+  "fields": {
+    "age": {
+      "label": "Age",
+      "kind": "text"
+    },
+    "occupation": {
+      "label": "Occupation",
+      "kind": "text"
+    }
+  }
+}

@@ -35,7 +35,8 @@ export function checkContrast(spec: ThemeSpec): CheckIssue[] {
       }
     }
     // Group colors and prefix tags are text too. Check them on the main surfaces.
-    for (const [group, color] of Object.entries(spec.tokens.groupColors)) {
+    for (const [group, value] of Object.entries(spec.tokens.groupColors)) {
+      const color = typeof value === "string" ? value : value[name];
       for (const bg of ["background", "surface"] as const) {
         const ratio = contrastRatio(color, roles[bg]);
         if (ratio < MIN_BODY_CONTRAST) {

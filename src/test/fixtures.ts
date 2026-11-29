@@ -5,6 +5,9 @@ export function sampleSpec(): ThemeSpec {
   return {
     specVersion: 1,
     skinName: "Sample",
+    board: { name: "Sample Board", tagline: "A test board" },
+    images: {},
+    fields: { pronouns: 3, age: 4 },
     boardPremium: false,
     tokens: {
       themes: {

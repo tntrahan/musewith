@@ -1,0 +1,46 @@
+<!-- Replace your existing member list row template with this -->
+
+<div class="foundation-member-card" data-userid="<!-- |id| -->">
+
+  <div class="fmc-header">
+    <div class="fmc-avatar">
+      <!-- |avatar| -->
+    </div>
+    <div class="fmc-name group-<!-- |g_id| -->">
+      <!-- |name| -->
+    </div>
+    <div class="fmc-group"><!-- |g_title| --></div>
+  </div>
+
+  <div class="fmc-body">
+
+    <div class="fmc-meta">
+      <div><strong><!-- |posts| --></strong> posts</div>
+      <div><strong><!-- |points| --></strong> points</div>
+    </div>
+
+    <div class="fmc-stats">
+      <ul>
+        <!-- Edit field numbers to match your custom fields -->
+        {{#if field:age}}<li>
+          <strong>Age:</strong>
+          <span>{{field:age}}</span>
+        </li>{{/if}}
+        {{#if field:occupation}}<li>
+          <strong>Occupation:</strong>
+          <span>{{field:occupation}}</span>
+        </li>{{/if}}
+        <li>
+          <strong>Last Active:</strong>
+          <span><!-- |last_activity| --></span>
+        </li>
+      </ul>
+    </div>
+
+    <div class="fmc-recent">
+      <a href="index.php?act=Search&amp;CODE=getalluser&amp;mid=<!-- |id| -->">All posts</a>
+    </div>
+    
+  </div>
+  
+</div>

@@ -1,0 +1,36 @@
+{
+  "id": "postRow.foundation",
+  "section": "postRow",
+  "name": "Foundation",
+  "source": "Ported from Tracey's Foundation skin",
+  "templates": [
+    "post_row",
+    "mini_profile"
+  ],
+  "fields": {
+    "postLine": {
+      "label": "Short line under the name in posts, like a character title",
+      "kind": "text"
+    },
+    "pronouns": {
+      "label": "Pronouns",
+      "kind": "text"
+    },
+    "age": {
+      "label": "Age",
+      "kind": "text"
+    },
+    "location": {
+      "label": "Location",
+      "kind": "text"
+    },
+    "tracker": {
+      "label": "Thread tracker link (full web address)",
+      "kind": "url"
+    },
+    "development": {
+      "label": "Character development link (full web address)",
+      "kind": "url"
+    }
+  }
+}

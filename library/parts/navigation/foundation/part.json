@@ -1,0 +1,9 @@
+{
+  "id": "navigation.foundation",
+  "section": "navigation",
+  "name": "Foundation",
+  "source": "Ported from Tracey's Foundation skin",
+  "slot": "navigation",
+  "templates": [],
+  "fields": {}
+}

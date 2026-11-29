@@ -25,14 +25,14 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 
 - [x] Theme spec, uniqueness score, first checks
 - [x] Foundation stylesheet split into a shared base plus one stylesheet per section
-- [ ] ▶ NOW: Foundation templates become library parts, with slots for board name, tagline, staff list and custom fields
-- [ ] Token-to-CSS generator: light and dark themes, group colors, fonts, 12px floor
-- [ ] Renderer: theme spec in, wrapper plus stylesheet plus 12 templates out
+- [x] Foundation templates become library parts, with slots for board name, tagline, staff list and custom fields
+- [x] Token-to-CSS generator: light and dark themes, per-theme group colors, fonts, 12px floor
+- [x] Renderer: theme spec in, wrapper plus stylesheet plus 12 templates out (`samples/foundation-port.xml`)
 - [x] Macro catalog built from Jcink's wiki, plus checks: macro whitelist, custom field scope, attribute safety, required Jcink pieces
 - [x] XML packager: rebuilds Tracey's Foundation and Sunshine exports byte for byte
-- [ ] Remaining check: no polling scripts
+- [x] Banned scripts check: no fetch, no hidden iframes, no polling
 - [ ] Mock Jcink renderer built from test board captures
-- [ ] Milestone: a Foundation skin generated from a spec, imported to the test board, looks right in both themes on phone and desktop
+- [ ] ▶ NOW: Milestone: import `samples/foundation-port.xml` on the test board as a new skin and compare it with Foundation in both themes, on phone and desktop (Tracey). Claude starts the mock renderer meanwhile.
 
 **Tracey, meanwhile**
 - [x] Export the full Foundation skin and upload the XML
@@ -134,9 +134,13 @@ Fixed in the library. The originals in `reference/` stay untouched. Worth fixing
 - Member list rows and the profile put member names in `data-` attributes. A name with a quote mark breaks the filter.
 - Forum row puts the last poster's name in an image `alt` attribute. Same risk.
 - Board stats uses `total_topics`, which Jcink's docs don't list. It may show blank.
+- Mini profile PM button is hardcoded to `parrishrepository.jcink.net`, so on any other board it sends members to Parrish Repository.
+- Topic list header has no `<% ANNOUNCEMENTS %>`, so announcements never display.
+- Profile has a stray closing `</div>` after the Recent Posts box, a stray `data` attribute on the name, and an unquoted PM link.
+- Board stats "Staff List" links to member #1's profile. Jcink's staff page is `index.php?act=Stats&CODE=leaders`.
 
 ## Parked ideas
 
 Ideas that came up mid-task. Reviewed between phases.
 
-- (empty)
+- Custom field labels (Age, Species, Face Claim and so on) are fixed English text in the parts. Buyers may want their own labels from their field setup. Consider in Phase 3 with field mapping.

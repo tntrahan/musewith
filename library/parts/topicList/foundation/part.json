@@ -1,0 +1,11 @@
+{
+  "id": "topicList.foundation",
+  "section": "topicList",
+  "name": "Foundation",
+  "source": "Ported from Tracey's Foundation skin",
+  "templates": [
+    "topic_list_head",
+    "topic_row"
+  ],
+  "fields": {}
+}

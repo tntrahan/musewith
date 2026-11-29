@@ -45,6 +45,8 @@ const FIXES = [
   ["  font-family: var(--font-size-small) var(--font-display);", "  font: var(--font-size-small) var(--font-display);", "all"],
   // Hardcoded body font. Use the variable so the buyer's font choice applies.
   [" Raleway, sans-serif;", " var(--font-body);", "all"],
+  // The mobile sidebar's copy of the navigation is now a class, so ids stay unique.
+  [".sticky-sidebar-header #navi a", ".sticky-sidebar-header .ss-navi a"],
 ];
 
 let src = fs.readFileSync("reference/foundation/stylesheet.txt", "utf8").replace(/\r\n/g, "\n");
@@ -54,6 +56,19 @@ for (const [from, to, mode] of FIXES) {
 }
 const root = postcss.parse(src);
 root.walkComments((c) => c.remove());
+
+// Foundation writes text on primary-colored buttons as --color-white, which is also the
+// card color. Give that text its own variable so each theme can pick a readable color.
+root.walkRules((rule) => {
+  let onPrimary = false;
+  rule.walkDecls(/^background(-color)?$/, (d) => {
+    if (d.value.trim() === "var(--color-primary)") onPrimary = true;
+  });
+  if (!onPrimary) return;
+  rule.walkDecls("color", (d) => {
+    if (d.value.trim() === "var(--color-white)") d.value = "var(--color-on-primary)";
+  });
+});
 
 const out = Object.fromEntries(["base", ...Object.keys(SECTIONS)].map((k) => [k, postcss.root()]));
 const counts = {};

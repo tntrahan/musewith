@@ -1,0 +1,9 @@
+{
+  "id": "header.foundation",
+  "section": "header",
+  "name": "Foundation",
+  "source": "Ported from Tracey's Foundation skin",
+  "slot": "header",
+  "templates": [],
+  "fields": {}
+}

@@ -199,7 +199,7 @@
 
 .mp-btn:hover {
   background: var(--color-primary);
-  color: var(--color-white);
+  color: var(--color-on-primary);
   border-color: var(--color-primary);
   transform: translateY(-1px);
   box-shadow: var(--shadow-small);

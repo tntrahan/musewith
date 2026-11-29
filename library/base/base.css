@@ -159,7 +159,7 @@ a[href*="act=Post&CODE=02"],
 a[href*="javascript:ShowHide('qr_open','qr_closed')"] {
   display: inline-block !important;
   background: var(--color-primary);
-  color: var(--color-white) !important;
+  color: var(--color-on-primary) !important;
   border-radius: var(--radius-lg);
   border: none;
   padding: 1px 5px;
@@ -313,7 +313,7 @@ input[type="button"],
 input[type="reset"],
 .button-large {
   background: var(--color-primary);
-  color: var(--color-white);
+  color: var(--color-on-primary);
   border-radius: var(--radius-lg);
   border: none;
   padding: 6px 14px;
@@ -356,7 +356,7 @@ input[type="reset"]:hover,
   background-color: var(--color-primary);
   padding-left: 6px;
   padding-right: 6px;
-  color: var(--color-white);
+  color: var(--color-on-primary);
   text-decoration: none;
   box-shadow: 0 2px 3px rgba(0, 0, 0, 0.4);
 }
@@ -385,7 +385,7 @@ input[type="reset"]:hover,
   background: var(--color-primary);
   font: bold 1rem var(--font-display);
   padding: var(--spacing-sm) var(--spacing-md); 
-  color: var(--color-white);
+  color: var(--color-on-primary);
   border-radius: var(--radius-sm) var(--radius-sm) 0 0;
 }
 

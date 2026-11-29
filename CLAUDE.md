@@ -266,13 +266,17 @@ Chosen so future sessions can maintain it. Every piece is mainstream and well do
 
 - `src/spec/schema.ts`: the theme spec (tokens and part picks), validated with zod
 - `src/color/color.ts`: color math (WCAG contrast, CIELAB distance)
-- `src/checks/`: per-order checks (CSS braces, HTML comment nesting, contrast, font floor, Mature prefix soft flag, macro whitelist, custom field scope, attribute safety, required Jcink pieces)
-- `library/`: the component library. `library/base/` is shared, `library/parts/<section>/<part>/` holds each part. `library/jcink/macros.json` is the macro catalog.
+- `src/checks/`: per-order checks (CSS braces, HTML comment nesting, contrast, font floor, Mature prefix soft flag, macro whitelist, custom field scope, attribute safety, required Jcink pieces, banned scripts)
+- `src/render/`: the Jcink renderer (`jcink.ts`), the token-to-CSS generator (`tokens.ts`) and the library placeholder language (`template.ts`, documented at its top)
+- `src/jcink/xml.ts`: reads and writes Jcink skin XML, matched byte for byte to real exports
+- `library/`: the component library. `library/base/` holds the shared wrapper frame, base CSS, scripts and Jcink button macros. `library/parts/<section>/<part>/` holds each part: `part.json` (templates it fills, custom field roles), template `.html` files, `style.css`, and `wrapper.html` for header and navigation parts. `library/jcink/macros.json` is the macro catalog. `library/specs/` holds example theme specs.
+- `samples/`: generated skins for testing on the test board. Rebuild with `npm run build:skin -- library/specs/foundation.json samples/foundation-port.xml`.
+- `scripts/port_foundation_templates.py`: one-time port of Foundation's templates. Every fix is listed in it.
 - `scripts/build-macro-catalog.mjs`: rebuilds the macro catalog from `reference/jcink-wiki/`. `scripts/split-foundation.mjs`: one-time split of Foundation's stylesheet.
 - `reference/jcink-wiki/`: saved raw copies of the Jcink wiki pages we rely on. Read these instead of guessing.
 - `src/uniqueness/score.ts`: the 40% difference score. Its weights must match section 13.
 - `src/test/`: tests and a sample spec
-- Commands: `npm test` runs the tests, `npm run typecheck` checks types
+- Commands: `npm test` runs the tests, `npm run typecheck` checks types, `npm run build:skin -- <spec.json> <out.xml>` builds a skin and prints its check results
 
 ## 13. Skin Builder design
 

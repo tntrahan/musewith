@@ -1,0 +1,106 @@
+// Turns theme spec tokens into CSS variables.
+// The library CSS (ported from Foundation) reads Foundation's variable names, so this file
+// is the one place that maps spec roles onto them. Light and dark switch by the
+// data-theme attribute on <html>, which the base theme script sets before the page draws.
+
+import type { ColorRoles, ThemeSpec } from "../spec/schema";
+
+function quoteFont(name: string): string {
+  return /^[\w-]+$/.test(name) ? name : `'${name.replace(/'/g, "")}'`;
+}
+
+function colorVars(c: ColorRoles): string[] {
+  return [
+    `--color-bg: ${c.background};`,
+    `--color-white: ${c.surface};`,
+    `--color-accent: ${c.surfaceAlt};`,
+    `--color-primary: ${c.accent};`,
+    `--color-on-primary: ${c.onAccent};`,
+    `--color-secondary: ${c.link};`,
+    `--color-text: ${c.text};`,
+    `--color-text-light: ${c.textMuted};`,
+    `--color-link: ${c.link};`,
+    `--color-link-hover: ${c.accent};`,
+    `--color-border: ${c.border};`,
+    `--color-border-dark: color-mix(in srgb, ${c.border} 70%, ${c.text});`,
+    `--color-card-bg: color-mix(in srgb, ${c.surfaceAlt} 85%, transparent);`,
+    `--color-card-bg-alt: color-mix(in srgb, ${c.surface} 80%, transparent);`,
+  ];
+}
+
+const DENSITY = { compact: 0.75, cozy: 1, spacious: 1.3 } as const;
+const SHADOW_ALPHA = { none: 0, soft: 0.08, strong: 0.25 } as const;
+
+function px(n: number): string {
+  return `${Math.round(n * 100) / 100}px`;
+}
+
+export function tokensToCss(spec: ThemeSpec): string {
+  const t = spec.tokens;
+  const ty = t.typography;
+  const d = DENSITY[t.shape.density];
+  const a = SHADOW_ALPHA[t.shape.shadow];
+  const base = [
+    `--font-decorative: ${quoteFont(ty.headingFont)}, serif;`,
+    `--font-display: ${quoteFont(ty.labelFont ?? ty.bodyFont)}, sans-serif;`,
+    `--font-body: ${quoteFont(ty.bodyFont)}, sans-serif;`,
+    `--font-size-base: ${px(ty.baseSizePx)};`,
+    `--font-size-small: ${px(ty.baseSizePx / ty.scaleRatio)};`,
+    `--font-size-medium: ${px(ty.baseSizePx)};`,
+    `--font-size-large: ${px(ty.baseSizePx * ty.scaleRatio)};`,
+    `--font-shadow-small: none;`,
+    `--spacing-xs: ${px(4 * d)};`,
+    `--spacing-sm: ${px(8 * d)};`,
+    `--spacing-md: ${px(16 * d)};`,
+    `--spacing-lg: ${px(24 * d)};`,
+    `--spacing-xl: ${px(36 * d)};`,
+    `--avatar-userbar: 75px;`,
+    `--avatar-miniprofile: 200px;`,
+    `--avatar-topic: 36px;`,
+    `--width-wrapper: 1200px;`,
+    `--width-inner: 1100px;`,
+    `--radius-sm: ${px(t.shape.radiusPx)};`,
+    `--radius-md: ${px(t.shape.radiusPx * 1.25)};`,
+    `--radius-lg: 999px;`,
+    `--border-width: ${px(t.shape.borderWidthPx)};`,
+    `--transition-speed: 0.2s;`,
+    `--color-shadow: rgba(0, 0, 0, ${a});`,
+    `--shadow-small: 0 2px 8px rgba(0, 0, 0, ${a});`,
+    `--shadow-medium: -1px 3px 8px rgba(0, 0, 0, ${a * 2});`,
+    `--shadow-large: 5px 6px 8px rgba(0, 0, 0, ${a * 2});`,
+    `--bg-image: ${spec.images.background ? `url("${spec.images.background}")` : "none"};`,
+    `--header-image: ${spec.images.header ? `url("${spec.images.header}")` : "none"};`,
+  ];
+
+  const themes = t.themes;
+  const def = themes[themes.defaultTheme]!;
+  const lines: string[] = [];
+  lines.push(`:root {\n  ${[...base, ...colorVars(def)].join("\n  ")}\n}`);
+  for (const name of ["light", "dark"] as const) {
+    const roles = themes[name];
+    if (roles) lines.push(`:root[data-theme="${name}"] {\n  ${colorVars(roles).join("\n  ")}\n}`);
+  }
+  // Group colors go through a variable per group, so per-theme colors switch with the theme.
+  const groupVars = (theme: "light" | "dark") =>
+    Object.entries(t.groupColors).map(([g, c]) => `--group-${g}: ${typeof c === "string" ? c : c[theme]};`);
+  if (Object.keys(t.groupColors).length) {
+    lines.push(`:root {\n  ${groupVars(themes.defaultTheme).join("\n  ")}\n}`);
+    for (const name of ["light", "dark"] as const) {
+      if (themes[name]) lines.push(`:root[data-theme="${name}"] {\n  ${groupVars(name).join("\n  ")}\n}`);
+    }
+  }
+  for (const group of Object.keys(t.groupColors)) {
+    const g = `.group-${group}`;
+    lines.push(`${g},\n${g} a:link,\n${g} a:visited,\n${g} a:hover,\n${g} a:focus,\n${g} a:active {\n  color: var(--group-${group});\n}`);
+  }
+  return lines.join("\n\n") + "\n";
+}
+
+// One Google Fonts stylesheet link for every font the skin uses.
+export function googleFontsHref(spec: ThemeSpec): string {
+  const ty = spec.tokens.typography;
+  const families = [...new Set([ty.headingFont, ty.bodyFont, ty.labelFont].filter((f): f is string => !!f))];
+  // No weight list: Google Fonts rejects the whole request if any family lacks a listed weight.
+  const params = families.map((f) => `family=${encodeURIComponent(f).replace(/%20/g, "+")}`);
+  return `https://fonts.googleapis.com/css2?${params.join("&")}&display=swap`;
+}

@@ -1,0 +1,159 @@
+// The Jcink renderer: theme spec in, complete Jcink skin out (CLAUDE.md section 13).
+// It picks one library part per section, fills the placeholders, builds the stylesheet
+// from the tokens, packs everything in Jcink's exact XML format and runs every check.
+
+import fs from "node:fs";
+import path from "node:path";
+import type { LayoutSection, ThemeSpec } from "../spec/schema";
+import { LAYOUT_SECTIONS, parseThemeSpec } from "../spec/schema";
+import { fillTemplate } from "./template";
+import { googleFontsHref, tokensToCss } from "./tokens";
+import { buildSkinXml, jcinkDate, type SkinXml } from "../jcink/xml";
+import { checkCssBraces, checkHtmlComments, type CheckIssue } from "../checks/balance";
+import { checkContrast, checkFontFloor, checkMaturePrefix } from "../checks/tokens";
+import { checkTemplate, JCINK_TEMPLATES, type JcinkTemplate } from "../checks/macros";
+import { checkScripts } from "../checks/scripts";
+
+export interface FieldInfo {
+  label: string;
+  kind: "text" | "url" | "long";
+}
+
+export interface PartManifest {
+  id: string;
+  section: LayoutSection;
+  name: string;
+  slot?: "header" | "navigation";
+  templates: JcinkTemplate[];
+  fields: Record<string, FieldInfo>;
+}
+
+export interface LoadedPart {
+  manifest: PartManifest;
+  dir: string;
+  css: string;
+  wrapper?: string;
+  templates: Partial<Record<JcinkTemplate, string>>;
+}
+
+export interface RenderOptions {
+  libraryDir?: string;
+  // Musewith account id of the buyer, written in a comment for license enforcement.
+  buyerId?: string;
+  date?: Date;
+}
+
+export interface RenderResult {
+  skin: SkinXml;
+  xml: string;
+  issues: CheckIssue[];
+  // Every custom field role the chosen parts use, for the buyer's field sheet.
+  fieldRoles: Record<string, FieldInfo>;
+}
+
+function read(file: string): string {
+  return fs.readFileSync(file, "utf8");
+}
+
+export function loadPart(libraryDir: string, id: string): LoadedPart {
+  const [section, name] = id.split(".");
+  if (!section || !name || !/^[\w-]+$/.test(name)) throw new Error(`Bad part id: ${id}`);
+  const dir = path.join(libraryDir, "parts", section, name);
+  const manifest = JSON.parse(read(path.join(dir, "part.json"))) as PartManifest;
+  if (manifest.id !== id) throw new Error(`Part ${dir} says its id is ${manifest.id}, not ${id}`);
+  const templates: Partial<Record<JcinkTemplate, string>> = {};
+  for (const t of manifest.templates) templates[t] = read(path.join(dir, `${t}.html`));
+  const wrapperFile = path.join(dir, "wrapper.html");
+  return {
+    manifest,
+    dir,
+    css: read(path.join(dir, "style.css")),
+    wrapper: fs.existsSync(wrapperFile) ? read(wrapperFile) : undefined,
+    templates,
+    };
+}
+
+function issueFor(where: string, list: CheckIssue[]): CheckIssue[] {
+  return list.map((i) => ({ ...i, message: `${where}: ${i.message}` }));
+}
+
+export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): RenderResult {
+  const spec = parseThemeSpec(input);
+  const lib = options.libraryDir ?? "library";
+  const issues: CheckIssue[] = [];
+
+  const parts = {} as Record<LayoutSection, LoadedPart>;
+  for (const section of LAYOUT_SECTIONS) {
+    const part = loadPart(lib, spec.parts[section].part);
+    if (part.manifest.section !== section) {
+      throw new Error(`${part.manifest.id} is a ${part.manifest.section} part, not ${section}`);
+    }
+    parts[section] = part;
+  }
+
+  // Templates: each of Jcink's 12 must come from exactly one part.
+  const templates = {} as Record<JcinkTemplate, string>;
+  for (const part of Object.values(parts)) {
+    for (const [name, html] of Object.entries(part.templates) as [JcinkTemplate, string][]) {
+      if (templates[name]) throw new Error(`Two parts both provide ${name}`);
+      templates[name] = fillTemplate(html, spec);
+    }
+  }
+  for (const t of JCINK_TEMPLATES) if (!templates[t]) throw new Error(`No part provides the ${t} template`);
+
+  // Wrapper: the base frame with the header and navigation parts in their slots.
+  const slot = (s: "header" | "navigation") => {
+    const p = Object.values(parts).find((x) => x.manifest.slot === s);
+    return p?.wrapper ? fillTemplate(p.wrapper, spec) : "";
+  };
+  const themes = spec.tokens.themes;
+  const raw = {
+    "theme-init": read(path.join(lib, "base", "theme-init.js")).trim(),
+    "fonts-href": googleFontsHref(spec),
+    navigation: slot("navigation"),
+    header: slot("header"),
+    "theme-toggle": themes.light && themes.dark ? "yes" : "",
+    "license-comment": options.buyerId ? `\n          <!-- Musewith license ${options.buyerId.replace(/[^\w-]/g, "")} -->` : "",
+    "base-script": fillTemplate(read(path.join(lib, "base", "base.js")), spec, { "default-theme": themes.defaultTheme }).trim(),
+  };
+  const wrapper = fillTemplate(read(path.join(lib, "base", "wrapper.html")), spec, raw);
+
+  // Stylesheet: tokens first, then the shared base, then each part in section order.
+  const css = [
+    tokensToCss(spec),
+    read(path.join(lib, "base", "base.css")),
+    read(path.join(lib, "base", "extra.css")),
+    ...LAYOUT_SECTIONS.map((s) => parts[s].css),
+  ].join("\n");
+
+  // Checks. Hard issues block release, soft ones go to the QA queue.
+  issues.push(...issueFor("stylesheet", checkCssBraces(css)));
+  issues.push(...issueFor("wrapper", [...checkHtmlComments(wrapper), ...checkTemplate("wrapper", wrapper), ...checkScripts(wrapper)]));
+  for (const t of JCINK_TEMPLATES) {
+    const html = templates[t];
+    issues.push(...issueFor(t, [...checkHtmlComments(html), ...checkTemplate(t, html), ...checkScripts(html)]));
+  }
+  issues.push(...checkContrast(spec), ...checkFontFloor(spec), ...checkMaturePrefix(spec));
+
+  const fieldRoles: Record<string, FieldInfo> = {};
+  for (const p of Object.values(parts)) Object.assign(fieldRoles, p.manifest.fields);
+  for (const role of Object.keys(spec.fields)) {
+    if (!(role in fieldRoles)) {
+      issues.push({ check: "fields", severity: "soft", message: `Field "${role}" is mapped but no chosen part uses it` });
+    }
+  }
+
+  const macros = (JSON.parse(read(path.join(lib, "base", "macros.json"))) as { macros: [string, string][] }).macros;
+  const skin: SkinXml = {
+    skinName: spec.skinName,
+    date: jcinkDate(options.date ?? new Date()),
+    stylesheet: css,
+    wrapper,
+    macros,
+    // Same order as Jcink's own export.
+    templates: (["profile", "post_row", "cat_head", "mini_profile", "forum_row", "board_stats", "memberlist_head", "memberlist_row", "subf_head", "topic_list_head", "topic_row", "redirect_row"] as JcinkTemplate[]).map(
+      (t) => [t, templates[t]],
+    ),
+  };
+  return { skin, xml: buildSkinXml(skin), issues, fieldRoles };
+}

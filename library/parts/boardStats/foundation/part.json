@@ -1,0 +1,10 @@
+{
+  "id": "boardStats.foundation",
+  "section": "boardStats",
+  "name": "Foundation",
+  "source": "Ported from Tracey's Foundation skin",
+  "templates": [
+    "board_stats"
+  ],
+  "fields": {}
+}

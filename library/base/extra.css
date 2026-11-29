@@ -1,0 +1,20 @@
+[hidden] {
+  display: none !important;
+}
+
+.mw-credit {
+  display: block;
+  width: 100%;
+  margin-top: var(--spacing-sm);
+  text-align: center;
+  font: var(--font-size-small) var(--font-display);
+  color: var(--color-text-light);
+}
+
+.mw-credit a {
+  color: var(--color-link);
+}
+
+.fh-tagline:empty {
+  display: none;
+}
