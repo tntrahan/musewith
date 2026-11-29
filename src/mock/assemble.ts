@@ -26,10 +26,39 @@ function fill(template: string, values: Map<string, string>, cores: Map<string, 
     .replace(/<% ([A-Z_ ]+) %>/g, (m, name: string) => cores.get(name) ?? m);
 }
 
+// Captures come in two styles. The capture skin's own wrapper marks Jcink's pieces with
+// <mw-slot>. When a capture skin uses the library port's wrapper instead (Jcink rejected the
+// capture wrapper on import, 2026-11-29), find the same pieces inside that wrapper and wrap
+// them in <mw-slot> elements so the rest of the assembler works the same way.
+function slotsFromPortWrapper(doc: Document): void {
+  if (doc.querySelector("mw-slot")) return;
+  const make = (name: string, nodes: Node[]) => {
+    const slot = doc.createElement("mw-slot");
+    slot.setAttribute("n", name);
+    for (const n of nodes) slot.appendChild(n);
+    doc.body.appendChild(slot);
+  };
+  const siblingsBetween = (start: Element | null, end: Element | null): Node[] => {
+    const out: Node[] = [];
+    for (let n = start?.nextSibling ?? null; n && n !== end; n = n.nextSibling) out.push(n);
+    return out;
+  };
+  const navi = doc.querySelector("#navi");
+  make("navigation", navi ? Array.from(navi.childNodes) : []);
+  make("board-header", siblingsBetween(doc.querySelector("#wrapper > #logo"), doc.querySelector("#innerwrapper")));
+  const border = doc.querySelector(".wrapper-border");
+  const selector = doc.querySelector("#skin_selector");
+  const board: Node[] = [];
+  for (let n = border?.firstChild ?? null; n && n !== selector; n = n.nextSibling) board.push(n);
+  make("board", board);
+  make("copyright", siblingsBetween(doc.querySelector("#darkmode"), doc.querySelector(".mw-credit")));
+}
+
 export function assemblePage(capturedHtml: string, skin: SkinXml, options: AssembleOptions = {}): string {
   const dom = new JSDOM(capturedHtml);
   const doc = dom.window.document;
   const templates = new Map(skin.templates);
+  slotsFromPortWrapper(doc);
 
   // Rebuild templates deepest first, so a category's forum rows are already rebuilt
   // when the category itself is filled in.
@@ -49,6 +78,12 @@ export function assemblePage(capturedHtml: string, skin: SkinXml, options: Assem
   const wrapperValues = new Map(
     Array.from(doc.querySelectorAll("mw-wrapper > mw-m")).map((m) => [m.getAttribute("n")!, m.innerHTML]),
   );
+  // Captures taken through a port's wrapper carry no wrapper values. Fill in what Jcink
+  // gives a guest (group 2 is Jcink's Guests group) so show/hide classes behave as for a guest.
+  if (!doc.querySelector("mw-wrapper")) {
+    const guest: Record<string, string> = { g_id: "2", id: "0", name: "", avatar: "", new_msg: "0", msg_total: "0", new_alerts: "0", g_access_cp: "0", g_is_supmod: "0", is_mod: "0" };
+    for (const [k, v] of Object.entries(guest)) wrapperValues.set(k, v);
+  }
   for (const [k, v] of Object.entries(options.wrapperValues ?? {})) wrapperValues.set(k, v);
 
   // BOARD HEADER holds Jcink's own header (menu, guest links) and, on free boards, the ad.

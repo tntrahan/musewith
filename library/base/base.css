@@ -481,13 +481,16 @@ td.darkrow2 {
 .postlinksbar {
   padding: var(--spacing-xs) var(--spacing-sm); 
   background: var(--color-primary);
+  color: var(--color-on-primary);
   font-size: var(--font-size-small);
   border: solid 1px var(--color-primary);
   border-bottom: none;
 }
 
-.postlinksbar a {
-  color: var(--color-white);
+.postlinksbar a,
+.postlinksbar a:link,
+.postlinksbar a:visited {
+  color: var(--color-on-primary);
 }
 
 .activeuserstrip { 
@@ -596,9 +599,10 @@ td.darkrow2 {
   box-shadow: none;
 }
 
+#delcookiesrow,
 #delcookiesrow a,
 #mark-as-read-subto a {
-  color: #fff;
+  color: var(--color-on-primary);
   transition: opacity 0.2s ease;
 }
 

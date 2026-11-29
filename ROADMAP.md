@@ -4,8 +4,8 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 
 > **Where things are**
 > - Working branch: **`dev`**. All new work and test skins are here. `main` holds only what you approved.
-> - Test skin to import: `samples/foundation-port.xml` on `dev`, named "Foundation TEST Nov 28 9:26 PM". Delete older TEST skins first.
-> - Waiting on you: a few minutes for the capture skin (steps in Claude's last message).
+> - Test skin to import: `samples/foundation-port.xml` on `dev`, named "Foundation TEST Nov 28 9:49 PM". Delete older TEST skins first.
+> - Waiting on you: nothing right now. Pick from your meanwhile list.
 
 **How to use this file**
 - **▶ NOW** marks the current step. Finish it before starting the next one.
@@ -37,8 +37,10 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 - [x] XML packager: rebuilds Tracey's Foundation and Sunshine exports byte for byte
 - [x] Banned scripts check: no fetch, no hidden iframes, no polling
 - [x] Mock Jcink renderer: capture skin, page assembler, screenshot script (proven on a hand-made page)
-- [ ] ▶ NOW: First real captures from the test board (needs Tracey to switch the default skin for a few minutes)
-- [ ] Screenshot review of the Foundation port from real captures, both themes, 3 widths, ads on and off
+- [x] First real captures from the test board: 8 guest pages covering all 12 templates (`reference/captures/`)
+- [x] Screenshot review of the Foundation port from real captures, both themes, 3 widths, with the ad showing. Rendered contrast: 0 failures on all 8 pages after three fixes (profile tags, footer links, topic title bar separators).
+- [x] Phone ad check: on free boards, Jcink's ads don't render on phones with a desktop skin. They leave a blank space. Known Jcink bug, outside our control (Tracey, 2026-11-29). Merged into `main` 2026-11-29.
+- [ ] Find which part of the capture wrapper Jcink rejects on import ("does not appear to have a valid Stylesheet"). The templates-only capture skin works meanwhile.
 - [x] Milestone: Foundation port matches the original in both themes, on phone and desktop. Merged into `main` 2026-11-29.
   - [x] Round 1 (desktop): dark mode lost the background dimming, and the mini profile showed an empty box with fields unmapped. Both fixed. Cards are see-through again, matching Foundation. Test board fields mapped.
   - [x] Layered name in post headers: the faded text behind the name came from custom field 1, so it vanished when fields were unmapped. It now falls back to the member's name, so the effect always shows.
@@ -63,7 +65,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 
 Each part gets tested on the test board: both themes, phone and desktop, ads on and off.
 
-- [ ] Page shell: 3 nav styles (top bar, left sidebar, right sidebar)
+- [ ] ▶ NOW: Page shell: 3 nav styles (top bar, left sidebar, right sidebar)
 - [ ] Headers: none, slim, hero
 - [ ] Index: rows, cards, grid. 2 subforum styles. 2 category heads.
 - [ ] Post row: 3 portrait styles, 2 info panels, 2 header strips
@@ -153,6 +155,9 @@ Fixed in the library. The originals in `reference/` stay untouched. Worth fixing
 - Mini profile PM button is hardcoded to `parrishrepository.jcink.net`, so on any other board it sends members to Parrish Repository.
 - Topic list header has no `<% ANNOUNCEMENTS %>`, so announcements never display.
 - Profile has a stray closing `</div>` after the Recent Posts box, a stray `data` attribute on the name, and an unquoted PM link.
+- Profile tags (group, status, post count, PM) have a hardcoded light grey background `#f0f0f0` in both themes. In dark, the light text on it is about 2:1, unreadable.
+- "Mark all posts as read" and "Delete cookies" links are hardcoded white. On the dark slate, about 3.9:1.
+- Topic title bar: the "|" between Track, Email and Print inherits the page's dark text on the accent background, about 3:1 in light and 1.75:1 in dark.
 - Board stats "Staff List" links to member #1's profile. Jcink's staff page is `index.php?act=Stats&CODE=leaders`.
 - Userbar Register button (guests only): Foundation's general link color rule (`a:link`) is more specific than `.fub-btn-register`, so the button text is brown on green (about 1.3:1 in light). Fix: target `a.fub-btn-register:link` and `:visited` too.
 
