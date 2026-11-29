@@ -1,0 +1,219 @@
+/* Compact topic list: one tight line per thread, for busy boards with many threads.
+   Thread and starter on the left, reply count, then the last post. Under 768px each row stacks.
+   Option "prefix": pill (a small colored tag) or bracket ([TAG] in small capitals). */
+
+.mtl {
+  margin-bottom: var(--spacing-lg);
+  overflow: hidden;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-card-bg-alt);
+  text-align: left;
+}
+
+.mtl-forum {
+  margin: 0;
+  padding: var(--spacing-md) var(--spacing-lg);
+  border-bottom: 2px solid var(--color-border-dark);
+  background: var(--color-card-bg);
+  font: bold 1.8rem var(--font-decorative);
+  color: var(--color-secondary);
+}
+
+.mtl-cols,
+.mtl-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 90px 220px auto;
+  align-items: center;
+  gap: var(--spacing-md);
+  padding: var(--spacing-sm) var(--spacing-lg);
+}
+
+.mtl-cols {
+  border-bottom: 1px solid var(--color-border);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.mtl-row {
+  border-bottom: 1px solid var(--color-border);
+  border-left: 3px solid transparent;
+  color: var(--color-text);
+}
+
+.mtl-row:last-child {
+  border-bottom: none;
+}
+
+.mtl-row:hover {
+  background: color-mix(in srgb, var(--color-text) 4%, transparent);
+}
+
+/* Pinned threads, announcements and other special threads get an accent edge. */
+.mtl-row:not(.regular) {
+  border-left-color: var(--color-primary);
+}
+
+.mtl-main {
+  min-width: 0;
+}
+
+.mtl-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--spacing-sm);
+}
+
+.mtl-link,
+.mtl-link:link,
+.mtl-link:visited {
+  font: 600 1.05rem var(--font-display);
+  color: var(--color-secondary);
+  text-decoration: none;
+}
+
+.mtl-link:hover {
+  text-decoration: underline;
+}
+
+.mtl-prefix:empty,
+.mtl-pages:empty,
+.mtl-desc:empty {
+  display: none;
+}
+
+.mw-topiclist-prefix-pill .mtl-prefix {
+  padding: 1px var(--spacing-sm);
+  border-radius: var(--radius-lg);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.04em;
+}
+
+.mw-topiclist-prefix-pill .mtl-prefix a {
+  color: inherit;
+}
+
+.mw-topiclist-prefix-bracket .mtl-prefix {
+  font: 700 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text);
+}
+
+.mw-topiclist-prefix-bracket .mtl-prefix::before {
+  content: "[";
+}
+
+.mw-topiclist-prefix-bracket .mtl-prefix::after {
+  content: "]";
+}
+
+/* "New" tag. Jcink adds a new-post class to threads with unread posts. */
+.mtl-new {
+  display: none;
+  padding: 1px var(--spacing-sm);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-secondary);
+}
+
+.mtl-row[class*="new"] .mtl-new {
+  display: inline-block;
+}
+
+.mtl-pages {
+  font-size: var(--font-size-small);
+}
+
+.mtl-sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--spacing-sm);
+  margin-top: 2px;
+  font-size: var(--font-size-small);
+  color: var(--color-text-light);
+}
+
+.mtl-desc::after {
+  content: " ·";
+}
+
+.mtl-sub a,
+.mtl-last a {
+  color: var(--color-secondary);
+}
+
+.mtl-replies {
+  font-size: var(--font-size-small);
+  color: var(--color-text-light);
+}
+
+.mtl-replies strong {
+  display: block;
+  font-size: var(--font-size-large);
+  color: var(--color-text);
+}
+
+.mtl-last {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: var(--font-size-small);
+  color: var(--color-text-light);
+}
+
+.mtl-mod:empty {
+  display: none;
+}
+
+.mtl-foot {
+  padding: var(--spacing-sm) var(--spacing-lg);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--font-size-small);
+  color: var(--color-text-light);
+}
+
+/* Jcink's "users browsing" and sort boxes bring their own grey rows. Blend them in. */
+.mtl-foot [class^="darkrow"],
+.mtl-foot [class^="row"] {
+  padding: 4px 0 !important;
+  background: none;
+  color: inherit;
+}
+
+@media (max-width: 768px),
+       (max-device-width: 768px) {
+  .mtl-cols {
+    display: none;
+  }
+
+  .mtl-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--spacing-xs) var(--spacing-md);
+  }
+
+  .mtl-main {
+    flex: 1 1 100%;
+  }
+
+  .mtl-replies strong {
+    display: inline;
+    font-size: var(--font-size-base);
+  }
+
+  .mtl-last {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0 6px;
+  }
+}

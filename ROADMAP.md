@@ -7,7 +7,8 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 > - Test skins to import, all on `dev`. Delete older TEST skins first.
 >   - Post rows: `samples/post-side.xml`, `samples/post-top.xml`, `samples/post-icon.xml` (Nov 29 1:29 PM, rebuilt with alternating and hover)
 >   - Profiles: `samples/profile-single.xml`, `samples/profile-tabbed.xml`, `samples/profile-split.xml` (Nov 29)
-> - Waiting on you: test the post row and profile skins (steps under Phase 2). Nothing blocks Claude.
+>   - Topic list, member list, board stats: `samples/topic-compact.xml`, `samples/members-table.xml`, `samples/stats-strip.xml` (Nov 29 1:40 PM)
+> - Waiting on you: test the post row, profile, topic list, member list and board stats skins (steps under Phase 2). Nothing blocks Claude.
 
 **How to use this file**
 - **▶ NOW** marks the current step. Finish it before starting the next one.
@@ -90,10 +91,11 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
   - Tabbed: Character, History, The writer. History tab disappears when empty. Arrow keys move between tabs.
 - [ ] Tracey's test of the profiles: import the three profile skins. Open your OOC profile and the linked Member Test profile. Check desktop and phone, both themes. Single and Split use the portrait header. Tabbed uses the banner.
 - [x] Post row extras on the portrait column: alternate sides on every second post, and character info on hover. Hover also opens on keyboard focus. Phones and touch screens always show the info. Learned from Ebon Ash that Jcink prints posts side by side, our own design.
-- [ ] ▶ NOW: Topic list: 2 variants
-- [ ] Member list: 2 variants
-- [ ] Board stats: 2 variants
-- [ ] Ornament families: 4
+- [x] Topic list: 2 variants (Foundation's roomy rows, plus a compact list with pill or bracket prefixes)
+- [x] Member list: 2 variants (Foundation's filterable cards, plus a directory table using Jcink's own search and sort)
+- [x] Board stats: 2 variants (Foundation's block, plus a compact strip of big numbers)
+- [ ] Tracey's test of the topic list, member list and board stats: import the three skins. Open a forum, the member list and the index. Check desktop and phone, both themes.
+- [ ] ▶ NOW: Ornament families: 4
 - [ ] JS layer: pagination, postlinks, search bar, mark-as-read, account switcher
 - [ ] Stock page styles: UserCP, PMs, search, calendar, shop
 - [ ] Screenshot checks on GitHub Actions at 375, 768 and 1280px

@@ -1,0 +1,19 @@
+<tr class="mml-row">
+  <td>
+    <div class="mml-member">
+      <div class="mml-avatar"><!-- |avatar| --></div>
+      <div class="mml-who">
+        <span class="mml-name group-<!-- |g_id| -->"><!-- |name| --></span>
+        <span class="mml-group"><!-- |g_title| --></span>
+      </div>
+    </div>
+  </td>
+  <td class="mml-details">
+    {{#if field:pronouns}}<span class="mml-detail" data-mw-empty-group><span class="mml-label">Pronouns</span> <span data-mw-empty>{{field:pronouns}}</span></span>{{/if}}
+    {{#if field:age}}<span class="mml-detail" data-mw-empty-group><span class="mml-label">Age</span> <span data-mw-empty>{{field:age}}</span></span>{{/if}}
+    {{#if field:occupation}}<span class="mml-detail" data-mw-empty-group><span class="mml-label">Occupation</span> <span data-mw-empty>{{field:occupation}}</span></span>{{/if}}
+  </td>
+  <td class="mml-num" data-label="Posts"><!-- |posts| --></td>
+  <td class="mml-date" data-label="Joined"><!-- |joined| --></td>
+  <td class="mml-date" data-label="Last active"><!-- |last_activity| --></td>
+</tr>

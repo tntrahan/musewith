@@ -209,3 +209,19 @@ describe("profile parts", () => {
     }
   }
 });
+
+describe("topic list, member list and board stats parts", () => {
+  const picks: [keyof ThemeSpec["parts"], string, Record<string, string>][] = [
+    ["topicList", "topicList.compact", { prefix: "pill" }],
+    ["topicList", "topicList.compact", { prefix: "bracket" }],
+    ["memberList", "memberList.table", {}],
+    ["boardStats", "boardStats.strip", {}],
+  ];
+  for (const [section, part, modifiers] of picks) {
+    it(`${part} ${Object.values(modifiers).join(" ")} passes every hard check`, () => {
+      const spec = foundation();
+      spec.parts[section] = { part, modifiers };
+      expect(renderJcinkSkin(spec).issues.filter((i) => i.severity !== "soft")).toEqual([]);
+    });
+  }
+});

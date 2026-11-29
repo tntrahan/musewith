@@ -1,0 +1,12 @@
+{
+  "id": "memberList.table",
+  "section": "memberList",
+  "name": "Directory table",
+  "source": "MuseWith library",
+  "templates": ["memberlist_head", "memberlist_row"],
+  "fields": {
+    "pronouns": { "label": "Pronouns", "kind": "text" },
+    "age": { "label": "Age", "kind": "text" },
+    "occupation": { "label": "Occupation", "kind": "text" }
+  }
+}
