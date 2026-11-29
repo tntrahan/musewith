@@ -5,7 +5,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 > **Where things are**
 > - Working branch: **`dev`**. All new work and test skins are here. `main` holds only what you approved.
 > - Test skin to import: `samples/foundation-port.xml` on `dev`, named "Foundation TEST Nov 28 9:26 PM". Delete older TEST skins first.
-> - Waiting on you: a quick phone check of the port, approval to merge `dev` into `main`, and a few minutes for the capture skin.
+> - Waiting on you: a few minutes for the capture skin (steps in Claude's last message).
 
 **How to use this file**
 - **▶ NOW** marks the current step. Finish it before starting the next one.
@@ -37,9 +37,9 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 - [x] XML packager: rebuilds Tracey's Foundation and Sunshine exports byte for byte
 - [x] Banned scripts check: no fetch, no hidden iframes, no polling
 - [x] Mock Jcink renderer: capture skin, page assembler, screenshot script (proven on a hand-made page)
-- [ ] First real captures from the test board (needs Tracey to switch the default skin for a few minutes)
+- [ ] ▶ NOW: First real captures from the test board (needs Tracey to switch the default skin for a few minutes)
 - [ ] Screenshot review of the Foundation port from real captures, both themes, 3 widths, ads on and off
-- [ ] ▶ NOW: Milestone: import `samples/foundation-port.xml` on the test board as a new skin and compare it with Foundation in both themes, on phone and desktop (Tracey). Claude starts the mock renderer meanwhile.
+- [x] Milestone: Foundation port matches the original in both themes, on phone and desktop. Merged into `main` 2026-11-29.
   - [x] Round 1 (desktop): dark mode lost the background dimming, and the mini profile showed an empty box with fields unmapped. Both fixed. Cards are see-through again, matching Foundation. Test board fields mapped.
   - [x] Layered name in post headers: the faded text behind the name came from custom field 1, so it vanished when fields were unmapped. It now falls back to the member's name, so the effect always shows.
   - [x] Round 2 (desktop, index bottom): the large page panel was near-white in light, hiding the white border line. Foundation tints it with the background color in light and the card color in dark. Fixed with a per-theme panel color.
@@ -47,7 +47,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
   - [x] Round 3 (desktop, topic view, dark): dividers were grey instead of gold, cards sank instead of lifting, avatar ring and slate text used the wrong colors. Cause: the dark theme mapping. Fixed with card and strong-border colors and Foundation's exact dark values. A new compare tool now checks a port against the original, element by element. Light was already correct.
   - [x] Four of Foundation's colors fail readability, so each moved the minimum needed: light green #727D71 to #636D62, light muted #777777 to #6A6A6A, dark slate #5F6B72 to #798389, dark muted #6B7498 to #777FA0.
   - [x] Round 4 (desktop): no inconsistencies found between the original and the port (Tracey, 2026-11-29)
-  - [ ] Phone check: the port on a phone, both themes
+  - [x] Phone check: nothing broken (Tracey, 2026-11-29)
 
 **Tracey, meanwhile**
 - [x] Export the full Foundation skin and upload the XML
