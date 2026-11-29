@@ -144,6 +144,13 @@
   border-radius: var(--radius-sm);
 }
 
+.mwm-details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  min-width: 0;
+}
+
 .mwm-group {
   font: 600 var(--font-size-small) var(--font-display);
   letter-spacing: 0.08em;
@@ -255,6 +262,61 @@
   border-left: 1px solid var(--color-border);
 }
 
+/* Option "alternate": every second post mirrors, so portraits zigzag down the topic.
+   Jcink prints a topic's posts side by side, so CSS can count them. */
+.mw-postrow-alternate-true .mwp:nth-of-type(even) .mwp-body {
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 28%);
+}
+
+.mw-postrow-alternate-true .mwp:nth-of-type(even) .mwp-side {
+  order: 2;
+  border-right: none;
+  border-left: 1px solid var(--color-border);
+}
+
+.mw-postrow-side-right.mw-postrow-alternate-true .mwp:nth-of-type(even) .mwp-body {
+  grid-template-columns: minmax(180px, 28%) minmax(0, 1fr);
+}
+
+.mw-postrow-side-right.mw-postrow-alternate-true .mwp:nth-of-type(even) .mwp-side {
+  order: 0;
+  border-left: none;
+  border-right: 1px solid var(--color-border);
+}
+
+/* Option "reveal": hover. Only the portrait shows until the reader points at it or tabs
+   into it, then the character info slides over it on a near-solid panel, so text stays
+   readable on any portrait. Touch screens have no hover, so they always show the info. */
+@media (hover: hover) and (min-width: 769px) {
+  .mw-postrow-reveal-hover .mwm {
+    position: relative;
+  }
+
+  .mw-postrow-reveal-hover .mwm-details {
+    position: absolute;
+    inset: 0;
+    overflow-y: auto;
+    padding: var(--spacing-md);
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--color-white) 94%, transparent);
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+
+  .mw-postrow-reveal-hover .mwm:hover .mwm-details,
+  .mw-postrow-reveal-hover .mwm:focus-within .mwm-details {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mw-postrow-reveal-hover .mwm-details {
+    transition: none;
+  }
+}
+
 @media (max-width: 768px),
        (max-device-width: 768px) {
   .mwp-body,
@@ -275,9 +337,6 @@
     align-items: start;
   }
 
-  .mwm-portrait {
-    grid-row: span 4;
-  }
 
 
   .mwp-head {

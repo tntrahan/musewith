@@ -122,7 +122,9 @@
       "modifiers": {
         "side": "left",
         "header": "layered",
-        "info": "list"
+        "info": "list",
+        "alternate": true,
+        "reveal": "hover"
       }
     },
     "profile": {

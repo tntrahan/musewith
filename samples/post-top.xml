@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 		<skin>
 
-		<skinname>Post Portrait Banner TEST Nov 29 1:18 PM</skinname>
-		<date>Sunday 29th of November 2026 07:18:21 PM</date>
+		<skinname>Post Portrait Banner TEST Nov 29 1:29 PM</skinname>
+		<date>Sunday 29th of November 2026 07:29:25 PM</date>
 
 		<stylesheet>
 		:root {
@@ -2055,6 +2055,13 @@ a.fub-btn-register:visited {
   border-radius: var(--radius-sm);
 }
 
+.mwm-details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  min-width: 0;
+}
+
 .mwm-group {
   font: 600 var(--font-size-small) var(--font-display);
   letter-spacing: 0.08em;
@@ -2191,31 +2198,14 @@ a.fub-btn-register:visited {
   box-shadow: var(--shadow-large);
 }
 
-.mwm > :not(.mwm-portrait) {
-  padding: 0 var(--spacing-lg);
-}
-
-.mwm-group {
-  padding-top: var(--spacing-md) !important;
-}
-
-.mwm-info {
-  padding-top: var(--spacing-sm) !important;
+.mwm-details {
+  padding: var(--spacing-md) var(--spacing-lg);
 }
 
 .mw-postrow-info-list .mwm-info {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr));
   gap: 0 var(--spacing-md);
-}
-
-.mwm-stats {
-  padding-top: var(--spacing-sm) !important;
-}
-
-.mwm-actions {
-  padding-top: var(--spacing-sm) !important;
-  padding-bottom: var(--spacing-md) !important;
 }
 
 @media (max-width: 600px),
@@ -3555,6 +3545,18 @@ a.fub-btn-register:visited {
   }
   paint();
 
+  // Empty fields. Jcink prints "No Information" for a profile field the member left blank,
+  // so CSS alone cannot hide it. A value marked data-mw-empty hides when it is blank or
+  // exactly that text. If it sits inside a data-mw-empty-group (a label and value pair,
+  // or a whole section), the group hides with it.
+  var values = document.querySelectorAll("[data-mw-empty]");
+  for (var v = 0; v < values.length; v++) {
+    var text = values[v].textContent.replace(/\s+/g, " ").trim();
+    if (text === "" || text === "No Information") {
+      (values[v].closest("[data-mw-empty-group]") || values[v]).hidden = true;
+    }
+  }
+
   // Links whose address is a custom field. The field's text sits in a hidden span,
   // never in the href, so a field holding HTML or quotes cannot break the page.
   var links = document.querySelectorAll("a[data-mw-link]");
@@ -3730,20 +3732,22 @@ a.fub-btn-register:visited {
 </item>
  <item name='mini_profile'><div class="mwm">
   <div class="mwm-portrait"><span class="mwm-portrait-blur" aria-hidden="true"><!-- |avatar| --></span><!-- |avatar| --></div>
-  <div class="mwm-group group-<!-- |g_id| -->"><!-- |g_title| --></div>
-  <dl class="mwm-info">
-    <div class="mwm-item"><dt>Pronouns</dt><dd><!-- |field_2| --></dd></div>
-    <div class="mwm-item"><dt>Age</dt><dd><!-- |field_5| --></dd></div>
-    <div class="mwm-item"><dt>Species</dt><dd><!-- |field_6| --></dd></div>
-    <div class="mwm-item"><dt>Occupation</dt><dd><!-- |field_9| --></dd></div>
-    <div class="mwm-item"><dt>Location</dt><dd><!-- |field_11| --></dd></div>
-    <div class="mwm-item"><dt>Face claim</dt><dd><!-- |field_16| --></dd></div>
-  </dl>
-  <div class="mwm-stats"><strong><!-- |posts| --></strong> posts</div>
-  <div class="mwm-actions">
-    
-    <a href="#" data-mw-link class="mwm-btn"><span class="mw-link-src" hidden><!-- |field_10| --></span>Development</a>
-    <a href="index.php?act=Msg&amp;CODE=04&amp;MID=<!-- |id| -->" class="mwm-btn">Message</a>
+  <div class="mwm-details">
+    <div class="mwm-group group-<!-- |g_id| -->"><!-- |g_title| --></div>
+    <dl class="mwm-info">
+      <div class="mwm-item"><dt>Pronouns</dt><dd><!-- |field_2| --></dd></div>
+      <div class="mwm-item"><dt>Age</dt><dd><!-- |field_5| --></dd></div>
+      <div class="mwm-item"><dt>Species</dt><dd><!-- |field_6| --></dd></div>
+      <div class="mwm-item"><dt>Occupation</dt><dd><!-- |field_9| --></dd></div>
+      <div class="mwm-item"><dt>Location</dt><dd><!-- |field_11| --></dd></div>
+      <div class="mwm-item"><dt>Face claim</dt><dd><!-- |field_16| --></dd></div>
+    </dl>
+    <div class="mwm-stats"><strong><!-- |posts| --></strong> posts</div>
+    <div class="mwm-actions">
+      
+      <a href="#" data-mw-link class="mwm-btn"><span class="mw-link-src" hidden><!-- |field_10| --></span>Development</a>
+      <a href="index.php?act=Msg&amp;CODE=04&amp;MID=<!-- |id| -->" class="mwm-btn">Message</a>
+    </div>
   </div>
 </div>
 </item>

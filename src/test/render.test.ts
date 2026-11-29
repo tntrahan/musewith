@@ -166,9 +166,10 @@ describe("index parts", () => {
 });
 
 describe("post row parts", () => {
-  const combos: [string, Record<string, string>][] = [
+  const combos: [string, Record<string, string | boolean>][] = [
     ["postRow.side", { side: "left", header: "layered", info: "list", signature: "show" }],
     ["postRow.side", { side: "right", header: "plain", info: "chips", signature: "hide" }],
+    ["postRow.side", { side: "left", alternate: true, reveal: "hover" }],
     ["postRow.top", { header: "plain", info: "chips" }],
     ["postRow.icon", { header: "layered", info: "list", signature: "hide" }],
   ];
