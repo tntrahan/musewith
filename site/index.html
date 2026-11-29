@@ -6,15 +6,18 @@
   <title>Musewith</title>
   <meta name="description" content="Digital design tools for online roleplay forums.">
   <link rel="icon" type="image/png" href="/musewith-kit-profile-800.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@400..700&family=Inter:wght@400..700&display=swap" rel="stylesheet">
   <style>
-    /* Colors come from the Musewith mark: teal #0F4C55, coral #E0603F, cream #F5F1EA. */
+    /* Colors come from the Musewith mark: teal #0F4C55, coral #E0603F, cream #F5F1EA.
+       Fonts: Afacad Flux for the name and headings, Inter for body text and buttons. */
     :root {
       --bg: #f5f1ea;
       --surface: #ffffff;
       --text: #1d1b18;
       --muted: #55504a;
       --link: #0f4c55;
-      --rule: #e0603f;
       --border: #e3ddd2;
       --logo-plate: transparent;
       --on-link: #ffffff;
@@ -26,7 +29,6 @@
         --text: #f5f1ea;
         --muted: #c4bdb2;
         --link: #e8806a;
-        --rule: #e0603f;
         --border: #24434a;
         --logo-plate: #f5f1ea;
         --on-link: #0b1c20;
@@ -38,7 +40,7 @@
       padding: 48px 16px;
       background: var(--bg);
       color: var(--text);
-      font: 17px/1.6 Georgia, "Times New Roman", serif;
+      font: 17px/1.6 "Inter", system-ui, sans-serif;
     }
     main {
       max-width: 640px;
@@ -46,7 +48,6 @@
       padding: 32px;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-top: 4px solid var(--rule);
       border-radius: 8px;
     }
     .brand {
@@ -63,8 +64,10 @@
       border-radius: 6px;
       background: var(--logo-plate);
     }
-    h1 { margin: 0; font-size: 2.6rem; line-height: 1.1; }
-    h2 { margin: 32px 0 8px; font-size: 1.2rem; }
+    /* The name and all headings use Afacad Flux. Body text and buttons use Inter. */
+    h1, h2 { font-family: "Afacad Flux", system-ui, sans-serif; }
+    h1 { margin: 0; font-size: 2.8rem; font-weight: 600; line-height: 1.1; }
+    h2 { margin: 32px 0 8px; font-size: 1.4rem; font-weight: 600; }
     .status { margin: 4px 0 0; color: var(--muted); }
     a { color: var(--link); }
     .waitlist {
