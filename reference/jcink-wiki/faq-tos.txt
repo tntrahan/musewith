@@ -1,0 +1,132 @@
+Source: https://jcink.com/wiki/faq-tos (raw export, saved 2026-11-29)
+
+===== FAQS - Terms of Service =====
+Here is a list of questions and answers about the Terms of Service (ToS). The contract to which every user agrees to when they register a forum on Jcink.com. It is important to note that use of Jcink.com forums constitutes an acceptance of these terms. It is your responsibility to know these terms and adhere to them as ignorance is not a viable excuse.
+
+==== Why is there a ToS? ====
+The Terms of Service serve as legal protection for Jcink, Jcink.com, the staff of Jcink and, in part, Admins using Jcink services. 
+
+The ToS also serves to allow Jcink (and staff) to act to deal with malicious users, threats to other user's and the service. (Which keeps the service available to everyone.)
+
+There is also a ToS because there are rules imposed upon Jcink.com through Google Adsense (how Jcink.com is funded). Google Adsense is an advertising program that has its own set of rules which users are required to follow to be eligible for payments. And given that Jcink.com depends upon the revenue generated from Adsense, Jcink.com and all sites must follow the ToS. 
+
+For example, one major rule of Adsense is "No mature content." This is because advertisers do not want their ads associated with mature or adult content, so it is not permitted on the free service. 
+
+==== Two Terms of Service ====
+
+It's important to note that there are two versions of the Terms of Service. Most of the content-rating questions in this FAQ pertain to the **free service**. Each question is suffixed with with the associated terms of service. Questions related to [[jfh-premium-service|Premium Service]], which is paid, are also marked.
+
+To view the Terms of Service(s):
+
+  *[[http://jcink.com/index.php?p=jfh_terms_premium|Terms of Service (Premium)]]
+  *[[http://jcink.com/index.php?p=jfh_terms|Terms of Service (Free)]]
+
+==== What is the highest level of content allowed? (Free) ====
+The highest level of content allowed on a JFH forum is generally considered to be:
+  * PG-13 (Motion Pictures Rating system)
+  * TV-14 (TV rating system)
+  * T (Electronic Software Rating Board )
+
+Examples of popular media that fit within this level are: 
+  * Batman: The Dark Knight 
+  * Legend of Zelda: Twilight Princess
+  * Uncharted 3: Drake's Deception
+  * Criminal Minds
+
+
+
+==== What is the highest level of content allowed? (Premium) ====
+
+There are **no content rating restrictions** on the Premium Service, legal adult content (porn, mature writing, etc) is permitted.
+
+==== What is considered Mature? ====
+Mature content includes:
+  - full frontal nudity (typically images/video, though extremely detailed written works could qualify here too),
+  - graphic sex scenes,
+  - graphic violence (like detailed torture scenes or body mutilation),
+  - intense imagery (like surgery),
+  - full depictions of hard drug use (ex- Cocaine, Heroine, LSD).
+
+For the Terms of Service purposes, **it does not matter whether the content is written in story form, a picture, a video clip or an audio track**. 
+
+As a side reminder, Jcink.com (and by extension all Jcink Forum sites) go by the highest rating... So claiming to be PG-13 means you __cannot__ have content that is rated R to be classed PG-13. If it would get an R rating then you are not PG-13 and you are violating the ToS. 
+
+
+==== Can I have a mature section? (Free) ====
+
+**No.**
+
+Free forums may **not** contain mature content, period. It doesn't matter if you have a hidden, staff only, password-protected mature section... According to the Terms of Service you **are** in violation. And as a side note, if you are found with a mature section it can actually be an aggravating factor in deciding outcomes of any reports.
+
+==== Can I have a mature section? (Premium) ====
+
+Yes. Refer to [[http://jcink.com/main/wiki/jfh-premium-service#content_freedom|Premium Service: content freedom.]]
+
+==== What about cursing? ==== 
+On its own cursing is not much of an issue. It would require a __substantial__ amount of uncontrolled cursing for this to be a terms of service issue on its own. (So a dozen or so swear words in a topic wouldn't likely get a forum shut down on it's own. It would take a lot more than that.)
+
+==== What about cursing? (Premium) ==== 
+
+It is at your discretion. Refer to [[http://jcink.com/main/wiki/jfh-premium-service#content_freedom|Premium Service: content freedom.]]
+
+==== Will my board get deleted if I break ToS? ====
+This is a hard question to answer because every case is investigated separately and the resulting action will vary on a case by case basis. However standard procedure is to issue warnings first. Though if those get ignored or the board owner refuses to comply then yes, the forum will likely get erased.
+
+Massive violations, repeat offenses or illegal boards however may get erased with no notice given. 
+
+Remember, __it is your responsibility to ensure that your forum adheres to the Terms of Service.__ 
+
+
+==== Can I use celebrity pictures? ====
+
+This issue often arises on roleplay sites and is somewhat of a grey area but ultimately a copyright issue.
+
+In general, celebrities or their managers own the copyright to their image. This means that using any celebrity's image is potentially a copyright infringement (unless the image has been publicly declared free to use, or you have been granted special permission).
+
+Most celebrities either do not know or do not care enough about roleplay to send takedown requests (or perhaps even view it as free publicity). This does not mean it is okay to use their image.
+
+It is within their rights to send takedown notices to stop use of their image, and if one is received, we comply and remove the images per the take down request.
+More info [[http://forum.jcink.com/index.php?showtopic=21905&view=findpost&p=167786|here]].
+
+==== What should I file a report for? ====
+
+Generally, you should file a report if someone is blatantly violating the Terms of Service. For example if a forum is being used to sell drugs, share pirated software, or child pornography, you should report it immediately as neither are permitted on the free service or premium service. The premium service does permit legal adult content.
+
+Sexually explicit content involving fictional characters under the age of 18 can raise significant legal and policy issues. This is because sexually explicit depictions of minors can be illegal, even if only text, and even if only fictional.
+
+Because of this, any explicit sexual content should be limited to characters who are clearly 18 or older. Forums that have younger characters, intimate situations should be handled with "fade-to-black." Glorification of pedophilia is prohibited.
+
+==== What is proper procedure for reporting? ====
+When a situation arises that you have determined needs to be reported, here are the things you should do:
+  * Gather links to offending content and include them all in the report. The more evidence you provide the better. It saves JFH staff time to hunt down issues and determine whether there really is an issue going on or not.
+  * Take the time and explain what the issue is.
+  * Submit only 1 report. 
+
+Here are some things NOT to do:
+  * Send vague reports. (More evidence is better.)
+  * Contact sites you've reported. (Or are about to report.) Contacting the site's staff only tends to make matters worse. 
+  * Send multiple reports or get your friends to mass-report a site either. It only slows the investigation down. Plus many reports of poor quality may hurt your case.
+  * Fabricate evidence or issues. JFH staff can tell when things don't look right or make sense. 
+
+
+==== What if someone's stolen content from me? ====
+If someone has stolen original content from you (that you own the rights to) and posted it on a Jcink board... Your first step should be to contact that person and request the content removed. However if that fails (EX- they refuse to remove the content) then you should:
+  - Gather evidence. (Collect links of the offending content. Take screenshots for comparison purposes. Gather all correspondence with the member showing that you asked them to remove the content but that they didn't. Make sure to include datestamps to provide a timeline.)
+  - file a [[http://jcink.com/?p=copyright|Digital Millenium Copyright Act (DMCA)]] report //with the information provided//. (This report authorizes Jcink, or an entity acting on behalf of Jcink.com, to forcibly remove the offending content.) 
+
+
+==== What happens if I get reported but haven't violated ToS? ====
+If you've done nothing wrong then the report gets closed and you'll never heard from us about it. We're smart enough to see when people are being set up and know better than to fall for such traps or schemes. 
+
+==== What happens if I file a report but nothing happens? ====
+First off, every report that is file is investigated thoroughly by Jcink.com staff. That means reports can take anywhere from 24 hours to a week or more to do a thorough investigation.  So be patient, Jcink.com staff is investigating the matter thoroughly.
+Once an investigation is concluded, a decision is reached. If it's deemed necessary to contact the reported board, they will be sent an email from an official Jcink.com email address. You, as the reporter, will not likely be contacted about any results.
+
+If the report is deemed not to need action (EX- no sufficient evidence, falsified, or otherwise a non-issue ) then nothing will happen and no one will be contacted about this matter. Furthermore repeat reports will get ignored. 
+ 
+Every report submitted to Jcink.com is treated seriously and confidentially (within ToS provisions). 
+
+WARNING - Submitting multiple and/or falsified reports can get you blocked/banned from sending reports or quite possibly from all of Jcink.com... 
+
+==== If a board is deleted for ToS violation... Can I dispute that action? ====
+Yes. You can dispute it (politely of course, because sending an irate email will not get you what you seek) however do not get your hopes up. Boards that were deleted for gross violations (ex- illegal content) will not likely be reinstated.

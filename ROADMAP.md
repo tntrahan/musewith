@@ -29,7 +29,8 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 - [ ] Token-to-CSS generator: light and dark themes, group colors, fonts, 12px floor
 - [ ] Renderer: theme spec in, wrapper plus stylesheet plus 12 templates out
 - [ ] XML packager (needs the fresh Foundation export, see below)
-- [ ] Remaining checks: macro whitelist, custom field scope, attribute safety, required wrapper tags, no polling scripts
+- [x] Macro catalog built from Jcink's wiki, plus checks: macro whitelist, custom field scope, attribute safety, required Jcink pieces
+- [ ] Remaining check: no polling scripts
 - [ ] Mock Jcink renderer built from test board captures
 - [ ] Milestone: a Foundation skin generated from a spec, imported to the test board, looks right in both themes on phone and desktop
 
@@ -38,7 +39,8 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 - [ ] Fill the test board with realistic PG-13 sample content: several categories and forums, subforums, a redirect forum, topics with prefixes, multi-post threads, 4 or more member profiles across 3 or more groups, a few custom profile fields. No celebrity photos.
 - [ ] Apply for Stripe Managed Payments
 - [ ] Link Cloudflare, create the Kit account
-- [ ] Tell Claude which board has the Sunshine & Summertime code
+- [ ] Export Sunshine & Summertime and Foundation: Nocturne from the test board too (guests can't switch skins, so Claude can't view them) and upload the XMLs to `reference/`
+- [ ] On your live board with Foundation active, check board stats: does "posts in __ topics" show a number? It uses `total_topics`, which Jcink's docs don't list. If it's blank, the macro doesn't exist.
 
 ## Phase 2: Library parts (launch minimum)
 
@@ -123,6 +125,11 @@ Fixed in the library. The originals in `reference/` stay untouched. Worth fixing
 - The wrapper never loads Raleway, the body font, so body text falls back to the browser's default sans-serif.
 - The smallest text size is 0.7rem (about 11px), under the 12px floor. The port raises it.
 - Light theme muted text (#777 on #F1F2F4) is about 4.1:1 contrast, under 4.5:1. The port darkens it.
+- Post row is missing Jcink's required anchor `<a name='entry<!-- |pid| -->'></a>`, so links to a single post don't jump to that post.
+- Mini profile puts custom fields inside `href` (Tracker and Dev buttons). A field holding HTML or a quote breaks the link.
+- Member list rows and the profile put member names in `data-` attributes. A name with a quote mark breaks the filter.
+- Forum row puts the last poster's name in an image `alt` attribute. Same risk.
+- Board stats uses `total_topics`, which Jcink's docs don't list. It may show blank.
 
 ## Parked ideas
 

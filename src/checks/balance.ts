@@ -56,8 +56,15 @@ export function checkCssBraces(css: string): CheckIssue[] {
   return issues;
 }
 
+// Jcink macros look like comments (<!-- |name| -->) but Jcink replaces them with
+// values before the page reaches the browser. Jcink's required quick-edit block even
+// nests one inside a real comment. So macros are swapped for plain text first.
+const MACRO = /<!-- \|[a-zA-Z0-9_#]+\| -->/g;
+
 // Every <!-- must close with --> before the next <!-- opens.
-export function checkHtmlComments(html: string): CheckIssue[] {
+export function checkHtmlComments(rawHtml: string): CheckIssue[] {
+  // Same length replacement keeps line numbers right.
+  const html = rawHtml.replace(MACRO, (m) => "M".repeat(m.length));
   const issues: CheckIssue[] = [];
   let i = 0;
   let openAt = -1;

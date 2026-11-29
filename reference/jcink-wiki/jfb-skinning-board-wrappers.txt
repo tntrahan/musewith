@@ -1,0 +1,75 @@
+Source: https://jcink.com/wiki/jfb-skinning-board-wrappers (raw export, saved 2026-11-29)
+
+====== JFH >> Skinning >> Board Wrappers ======
+
+The board wrappers section of JFH is the primary place you can customize the HTML, and add custom codes to the board. Our wrappers are kept all in one area for you to have greater customization.
+
+
+==== Board Wrappers Default Copy ====
+Here is a copy of the board wrappers showing where the header and footer sections are. Along with several of the additional features in place.
+
+<code><!DOCTYPE html>
+<html>
+    <head> 
+	<title><% TITLE %></title> 
+	<% CSS %> 
+        <script src="https://files.jcink.net/html/jquery-3.7.1.min.js"></script> 
+        <script src="https://files.jcink.net/html/catcollapse.js"></script> 
+    </head> 
+    <body>
+	<div id="wrapper">
+	    <div id="logo">
+		<a href="index.php"><!-- |board_name| --></a>
+		<div id="searchbar">
+		    <div class="search-container">
+		     <form action="index.php?act=Search&amp;CODE=01" method="post">
+		     <input type="hidden" name="forums" value="all">
+		     <input type="text" name="keywords" class="search-input" onfocus="this.value=''" value="Search...">
+		     <input type="submit" class="search-button">
+		        </form>
+		    </div>
+		</div>
+	    </div>
+	    <% BOARD HEADER %>
+	    <div id="innerwrapper"> 
+	    	<div id="navi">
+		    <% NAVIGATION %>
+	    	</div>
+	    	<% DSHOUTBOX %> 
+	    	<% BOARD %> 
+	    	<div id="skin_selector">
+	    	    <% SKIN_SELECTOR %>
+	    	</div>
+	    	<% COPYRIGHT %>    
+	    </div>
+	</div>
+    </body> 
+</html></code>
+
+==== Basic Wrapper bits ====
+
+^                                             ^^
+|  <% TITLE %>   |  The title of the board as grabbed from "General settings." \\ Typically this is left alone in the <title> tag of the wrapper  |
+|  <% CSS %>  |  Without this tag your skin will not work.  |
+|  <% BOARD HEADER %>  |  This is the header of the board. It contains: \\ the navigation, the logo, the menu, the ads and everything else you see in the "head" or header of the page.  |
+|  <% NAVIGATION %>  |  The navigation links that you see while viewing, such as, for example: \\ "Your forums >> A forum >> Viewing a topic."  |
+|  <% PM %>  |   Displays new Personal Messages at the top of the forum when recieved. \\ Requires Inline PMs to be enabled. See [[jfb-acp-extramods#the_inline_pm_mod|here]] for setup info.  | 
+|  <% DSHOUTBOX %>  |  The shoutbox, IF enabled for global viewing in wrappers, will appear. \\ You should delete this bit if you are not using it.  |
+|  <% BOARD %>  |  The entire board area itself, the categories and forums, in between the navigation and the copyright area.  |
+|  <% SKIN_SELECTOR %>  |  The skin selector code alone (does not display any stats). \\ Requires that users be allowed to switch skins and that "Show skin dropdown?" is turned on.  | 
+|  <% AFFS %>  |  This is the global affiliates bar. \\ It requires affiliates mod enabled, the global affiliate bar enabled and atleast 1 affiliate banner before it will display. \\ For more info see [[jfb-acp-affiliates#enabling_the_affiliate_box_at_the_top_of_the_page|here]]  |
+|  <% COPYRIGHT %>  |  The board copyright. \\ When people reference footers for codes, BELOW the copyright is considered the footers.  |
+
+==== Global Variables ====
+
+These are more advanced wrapper bits that coders can use to make their work easier or add various interesting additions to their forums. Variables below can be called as such and are pulled from the board itself. 
+
+You can read more about these [[jfb-skinning-board-wrappers-advanced|here]]
+
+
+
+==== Deprecated Variables ====
+
+  * <% STATS %> -- this used to be for system debug information and the skin selector, but it is not configurable anymore. Please usse <% SKIN_SELECTOR %> instead. 
+  * <% JAVASCRIPT %> -- This contains an old version of jQuery (version 1.7.x) and jquery cookie and cat collapse js. It is not recommended to use this to include jQuery in your skins. 
+  * <% GENERATOR %> -- This contained several removed functions from the original code \\ It is no longer necessary and should be removed.

@@ -1,0 +1,477 @@
+Source: https://jcink.com/wiki/jfh-html-templates (raw export, saved 2026-11-29)
+
+====== Jcink Forum Hosting: HTML Templates ======
+
+HTML templates allow use of variables for your convenience to restructure the board layout.
+
+To use the templates, go to Admin CP >> Skins and Templates >> HTML Templates. The system will now be active. You can create a new template set for your board skins that will be unallocated. Allocate the template under "skins & templates" -> Manage skin sets. You should see your template sets as an option now in the skin assets.
+
+The HTML Templates are your "blank canvas" to work with the design of a particular section in any way you wish. You do not have to use any of the current styling, class names, if that's what you desire: full control over the template itself is provided.
+
+Resources and images are provided with a highlight of each section to show what that particular template will modify and change. You can either download the entire default template set (if applicable) or view the template via the linked documentation for each one
+
+======  Category Headers ======
+
+{{https://jcink.com/wiki/i/category_header.png?|Forum Rows)}}
+
+^ Variable    ^ Information contained      ^
+| <code> <!-- |cat_id| --> </code> | The category ID number. |
+| <code> <!-- |cat_name| --> </code> | The category name. |
+| <code> <!-- |collapsed_class| --> </code> | The collapsed/expanded category class name. |
+| <code> <!-- |collapse_img| --> </code> | The collapsed/expanded category image macro. |
+| <code> <!-- |collapsed_style| --> </code> | The collapsed/expanded style attribute (display: none; or nothing). |
+
+^ Core Variable    ^ Information contained      ^
+| <code> <% FORUM_ROWS %> </code> | The forum row set for the category; this is required or no forum rows will display. |
+
+  * **[[jfh-skinning-default-templates#category_list_header|Default HTML Template]]**
+
+
+====== Subforum Headers =====
+
+{{https://jcink.com/wiki/i/subforum_header.png?|Subforum Headers)}}
+
+^ Variable    ^ Information contained      ^
+| <code> <!-- |forum_id| --> </code> | The current forum ID |
+
+^ Core Variable    ^ Information contained      ^
+| <code> <% FORUM_ROWS %> </code> | The subforum row set for the category; this is required or no subforum rows will display. |
+
+  * **[[jfh-skinning-default-templates#subforum_list_header|Default HTML Template]]**
+
+
+
+
+======  Forum Rows ======
+
+{{https://jcink.com/wiki/i/forum_row.png?|Forum Rows)}}
+
+^ Variable    ^ Information contained      ^
+| <code> <!-- |img_new_post| --> </code> | Forum marker image macro from the skin set. |
+| <code> <!-- |class_new_post| --> </code> | Returns a string 'forum-new-post' that can be used as a class |
+| <code> <!-- |name| --> </code> | A link to the forum, with the forum's name. |
+| <code> <!-- |name_text| --> </code> | The forum's name with no link |
+| <code> <!-- |forum_url| --> </code> | The full link to the forum |
+| <code> <!-- |forum_id| --> </code> | The forum's numerical ID number. |
+| <code> <!-- |cat_id| --> </code> | The forum's category ID number. |
+| <code> <!-- |description| --> </code> | The forum's description with HTML included |
+| <code> <!-- |description_clean| --> </code> | The forum's description with all HTML stripped |
+| <code> <!-- |topics| --> </code> | Current number of topics in the forum |
+| <code> <!-- |replies| --> </code> | Current number of replies in the forum |
+| <code> <!-- |total_posts| --> </code> | Current number of combined topics and replies in the forum  |
+| <code> <!-- |last_post| --> </code> | The last post date in the forum  |
+| <code> <!-- |last_topic| --> </code> | The last topic title with a link to the last unread post (if any) |
+| <code> <!-- |last_topic_text| --> </code> | The last topic title (truncated) with no link to topic |
+| <code> <!-- |last_topic_fulltext| --> </code> | The last topic title with no link to topic |
+| <code> <!-- |last_topic_url| --> </code> | The full link to the topic |
+| <code> <!-- |last_topic_id| --> </code> | The topic's numerical ID # in the database |
+| <code> <!-- |last_poster| --> </code> | The last post author with a link to profile (or text for guests) |
+| <code> <!-- |last_poster_avatar| --> </code> | The last poster avatar image tag included |
+| <code> <!-- |last_poster_avatar_url| --> </code> | The last poster full url |
+| <code> <!-- |last_poster_text| --> </code> | The last post author with no link to profile  |
+| <code> <!-- |last_poster_prefix| --> </code> | The last post author group prefix  |
+| <code> <!-- |last_poster_suffix| --> </code> | The last post author group suffix  |
+| <code> <!-- |last_poster_url| --> </code> | The full link to the the last poster's profile |
+| <code> <!-- |last_poster_id| --> </code> | The last poster's numerical ID # |
+| <code> <!-- |last_poster_g_id| --> </code> | The last poster's numerical group ID # |
+| <code> <!-- |last_unread| --> </code> | The "Go To Last Unread" '>>' topic macro / marker |
+| <code> <!-- |subforums| --> </code> | The "subforums: (list)" string, if available |
+| <code> <!-- |subforums_list| --> </code> | The subforums list string, WITHOUT the "subforums:" prefix. |
+| <code> <!-- |moderators| --> </code> | The moderator list for this forum, members and groups |
+| <code> <!-- |viewing| --> </code> | The (x viewing) statistic near the forum's title, if enabled |
+
+  * **[[jfh-skinning-default-templates#forum_row|Default HTML Template]]**
+
+
+======  Redirect Rows ======
+
+See 'Forum Rows' above for other redirect row values -- they are the same as the forum rows except where not applicable. Values only used by redirect rows shown below. Redirect row macro can be referenced by inserting <{BR_REDIRECT}>. Don't use the redirect_url if you want hits to be counted, it is provided only for convenience.
+
+
+^ Variable    ^ Information contained      ^
+| <code> <!-- |redirect_on| --> </code> | The on/off boolean value for redirects. |
+| <code> <!-- |redirect_url| --> </code> | The full URL that the user will be redirected to. |
+| <code> <!-- |redirect_hits| --> </code> | The total number of clicks/hits redirected. |
+
+
+======  Topic List Headers ======
+
+{{https://jcink.com/wiki/i/topic_list_header.png?|Forum Rows)}}
+
+
+^ Variable    ^ Information contained      ^
+| <code> <!-- |forum_id| --> </code> | The forum ID number. |
+| <code> <!-- |forum_name| --> </code> | The forum name. |
+| <code> <!-- |mod_form_end| --> </code> | The end of the moderation form (invisible to you, but required) |
+| <code> <!-- |forum_active| --> </code> | User(s) browsing this forum row |
+| <code> <!-- |sort_options| --> </code> | The sort keys / dropdown options |
+
+^ Core Variable    ^ Information contained      ^
+| <code> <% TOPIC_ROWS %> </code> | The topic row set for the forum; this is required or no topic rows will display. |
+| <code> <% ANNOUNCEMENTS %> </code> | The announcements for the forum if any; this is not required but without it, no announcements will display. |
+
+  * **[[jfh-skinning-default-templates#topic_list_header|Default HTML Template]]**
+
+
+
+
+====== Topic Rows ======
+
+{{https://jcink.com/wiki/i/topic_row.png?|Topic Rows)}}
+
+^ Variable    ^ Information contained      ^
+| <code> <!-- |tid| --> </code> | The topic id number |
+| <code> <!-- |macro_img| --> </code> | The topic's macro/marker icon. |
+| <code> <!-- |posticon| --> </code> | The topic's post icon. |
+| <code> <!-- |topic| --> </code> | A link to the topic, with the title. |
+| <code> <!-- |topic_text| --> </code> | The topic's title, with no link. |
+| <code> <!-- |topic_url| --> </code> | The full link to the topic |
+| <code> <!-- |pages| --> </code> | Pagination links (Pages: 1, 2, 3... etc.). |
+| <code> <!-- |topic_desc| --> </code> | The topic's description. |
+| <code> <!-- |starter| --> </code> | A link to the profile of the topic's starter and their name. |
+| <code> <!-- |starter_name| --> </code> | The topic starter's name in plain text |
+| <code> <!-- |starter_id| --> </code> | The topic starter's member number |
+| <code> <!-- |starter_g_id| --> </code> | The starter member's group id number |
+| <code> <!-- |starter_avatar| --> </code> | The starter member's avatar image tag included |
+| <code> <!-- |starter_avatar_url| --> </code> | The starter member's full avatar url |
+| <code> <!-- |start_date| --> </code> | The topic's start date. |
+| <code> <!-- |replies| --> </code> | The number of replies in the topic (with 'who posted' link) |
+| <code> <!-- |replies_int| --> </code> | The number of replies in the topic (integer) |
+| <code> <!-- |views| --> </code> | The number of times the topic has been viewed |
+| <code> <!-- |last_post| --> </code> | The date of the most recent post |
+| <code> <!-- |last_poster| --> </code> | A link to the profile of the last poster and their name |
+| <code> <!-- |last_poster_text| --> </code> | A link to the profile of the last poster name, plain text  |
+| <code> <!-- |last_poster_avatar| --> </code> | The last poster avatar image tag included |
+| <code> <!-- |last_poster_avatar_url| --> </code> | The last poster full avatar url |
+| <code> <!-- |last_post_url| --> </code> | A url to the last post in the topic (Last Post by) |
+| <code> <!-- |last_poster_id| --> </code> | The last poster in the topic's numerical ID # in the database |
+| <code> <!-- |last_poster_g_id| --> </code> | The last poster group id |
+| <code> <!-- |prefix| --> </code> | Sets the "Pinned:" or other topic prefix |
+| <code> <!-- |go_new_post| --> </code> | A link and image macro to go to the newest post (only appears IF there's a new post) |
+| <code> <!-- |class_new_post| -->  </code> | Returns a string 'topic-new-post' that can be used as a class |
+| <code> <!-- |mod_checkbox| --> </code> | Multi-moderation checkbox (blank for non-mods) |
+| <code> <!-- |type| --> </code> | A string - either 'announcement', 'pinned', or 'regular' -- good for CSS classes. |
+
+
+^ Macro Key      ^ Macro Replacements      ^ 
+| T_ANNO_SUBHEAD | <div class='topic-title-row'>Announcements</div> |
+| T_PIN_SUBHEAD | <div class='topic-title-row'>Important Topics</div> |
+| T_REG_SUBHEAD | <div class='topic-title-row'>Forum Topics</div> |
+| NO_TOPICS     | <div class='no-topics-row'>No topics were found. This is either because there are no topics in this forum, or the topics are older than the current age cut-off.</div> |
+
+  * **[[jfh-skinning-default-templates#topic_row|Default HTML Template]]**
+
+
+
+
+
+
+====== Board Statistics ======
+
+{{https://jcink.com/wiki/i/board_stats.png?|Board Stats)}}
+
+^ Variable    ^ Information contained      ^
+| <code> <!-- |total_users| --> </code> | The total number of users online. (guests, members, anons)|
+| <code> <!-- |total_guests| --> </code> | The total number of guests online. |
+| <code> <!-- |total_anons| --> </code> | The total number of anonymous users online. |
+| <code> <!-- |total_mems| --> </code> | The total number of members users online. |
+| <code> <!-- |online_list| --> </code> | Complete online list in last x minutes list, with profile links, separated by commas |
+| <code> <!-- |online_legend| --> </code> | The group legend links (if enabled) |
+| <code> <!-- |list_links| --> </code> | Show detailed by: Last Click, Member Name links text |
+| <code> <!-- |events| --> </code> | The list of events being observed. |
+| <code> <!-- |events_limit| --> </code> | The number of forthcoming events in days. |
+| <code> <!-- |birthdays| --> </code> | The number of birthdays today. |
+| <code> <!-- |birthdays_list| --> </code> | The list of members celebrating their birthday today with age. |
+| <code> <!-- |total_posts| --> </code> | The total number of posts forum-wide. |
+| <code> <!-- |total_mem_reg| --> </code> | The total number of registered members. |
+| <code> <!-- |newest_member| --> </code> | The newest registered member's profile link. |
+| <code> <!-- |most_online| --> </code> | The number of Most users (guests AND members) online in the active user list. |
+| <code> <!-- |most_online_date| --> </code> | The date of Most users (guests AND members) online in the active user list. |
+| <code> <!-- |online_today| --> </code> | The number of registered members online TODAY. |
+| <code> <!-- |online_today_list| --> </code> | The registered member list with profile links, separated by commas online TODAY |
+| <code> <!-- |most_online_oneday| --> </code> | The number of registered member accounts online TODAY |
+| <code> <!-- |most_online_oneday_date| --> </code> | The date when the most registered accounts recorded online TODAY |
+| <code> <!-- |store_products| --> </code> | The total number of items in the store. |
+| <code> <!-- |store_value| --> </code> | The total value of all the items in the store. |
+| <code> <!-- |points_total| --> </code> | The total amount of the currency on the forum. |
+| <code> <!-- |points_banked| --> </code> | The amount of currency in the forum's bank. |
+| <code> <!-- |points_circulated| --> </code> | The amount of currency not held in the forum's bank. |
+| <code> <!-- |richest_member| --> </code> | The richest registered member's profile link. |
+| <code> <!-- |richest_member_total| --> </code> | The richest registered member's worth number. |
+| <code> <!-- |quick_login| --> </code> | The quick-login HTML form, only appears when logged out. |
+| <code> <!-- |toplinks| --> </code> | The 'top x' links that sit on or above the board stats main header. |
+
+^ JSON variable    ^ Information contained      ^
+| <code> <!-- |member_groups| --> </code> | JSON string with all permissible group legend data.  [[member_legend|(Usage Guide)]] |
+
+  * **[[jfh-skinning-default-templates#board_statistics|Default Board Statistics HTML Template]]**
+
+
+
+
+====== Main Profiles ======
+
+The main profile template encompasses the entire area and fully replaces it, so we are not providing an image of the default profile.
+
+^ Variable    ^ Information contained      ^
+| <code> <!-- |id| --> </code> | The profile's id number, as displayed in the URL(/index.php?showuser=x) |
+| <code> <!-- |parent_id| --> </code> 	| Displays profile's parent id member number |
+| <code> <!-- |parent_name| --> </code> | Displays profile's parent member name |
+| <code> <!-- |g_id| --> </code> | The profile's group id number |
+| <code> <!-- |avatar| --> </code> | The profile's avatar with image tag included. |
+| <code> <!-- |avatar_url| --> </code> | The profile's full avatar URL. |
+| <code> <!-- |name| --> </code> | The profile's user name. |
+| <code> <!-- |group| --> </code> | The profile's group name. |
+| <code> <!-- |photo| --> </code> | The profile's photo with image tag included. |
+| <code> <!-- |photo_url| --> </code> | The profile's full photo URL. |
+| <code> <!-- |reputation| --> </code> | The profile's reputation info. |
+| <code> <!-- |title| --> </code> | The profile's custom title. |
+| <code> <!-- |location| --> </code> | The profile's location. |
+| <code> <!-- |birthday| --> </code> | The profile's birthday. |
+| <code> <!-- |age| --> </code> | The profile's age based on their birthday. |
+| <code> <!-- |website| --> </code> | The profile's website link tag. |
+| <code> <!-- |website_url| --> </code> | The profile's website text URL. |
+| <code> <!-- |interests| --> </code> | The profile's interests. |
+| <code> <!-- |joined| --> </code> | The profile's join date. |
+| <code> <!-- |local_time| --> </code> | The profile's local time. |
+| <code> <!-- |posts_day| --> </code> | The profile's posts per day value. |
+| <code> <!-- |status| --> </code> | The profile's "Online"/"Offline" status. |
+| <code> <!-- |activity| --> </code> | The profile's current activity. |
+| <code> <!-- |last_activity| --> </code> | The profile's last activity date. |
+| <code> <!-- |last_post| --> </code> | The profile's last post date. |
+| <code> <!-- |awards| --> </code> | The profile's award images/badges. |
+| <code> <!-- |awards_total| --> </code> | The profile's total awards. |
+| <code> <!-- |posts| --> </code> | The profile's total post count. |
+| <code> <!-- |points| --> </code> | The profile's store points count. |
+| <code> <!-- |pm| --> </code> | The full URL to send the member a PM. |
+| <code> <!-- |email| --> </code> | The full URL to send the member an email.  |
+| <code> <!-- |signature| --> </code> | The profile's signature. |
+| <code> <!-- |visitors| --> </code> | The profile's recent visitors in JSON format. |
+| <code> <!-- |comments| --> </code> | The profile's recent comments in JSON format. |
+| <code> <!-- |comment_form| --> </code> | The profile's comment form HTML. |
+| <code> <!-- |friends| --> </code> | The profile's recent friends in JSON format. |
+| <code> <!-- |subaccounts| --> </code> | The subaccount dropdown menu for this user |
+
+====  Custom Fields ====
+
+You can call the custom profile fields in the **Main Profile template** by their corresponding field_# in the Admin CP.
+
+^ Variable    ^ Information contained      ^
+| <code> <!-- |field_#| --> </code> | Returns value of 'field_#' as show in Admin CP |
+
+Below is an example, where our field is "FIELD_1":
+
+^ Example Variable    ^ Example Information contained      ^
+| <code> <!-- |field_1| --> </code> | Returns value of 'field_1' as show in Admin CP |
+
+
+==== JSON variables ====
+
+Some of the variables in the main profile, such as <!-- |comments| --> are not returned as a regular text string or boolean value, but rather a **JavaScript Object Notation** string. For concrete examples of working with JSON variables for the main profiles, please see: [[jfh-main-profile-json|'Main Profile' HTML Templates: JSON Variables]]
+
+
+
+
+
+====== Member List Headers ======
+
+{{https://jcink.com/wiki/i/memberlist_header.png?|Member List Headers)}}
+
+^ Variable    ^ Information contained      ^
+| <code> <!-- |search_input| --> </code> | The search input box for names |
+| <code> <!-- |group_dropdown| --> </code> | The group dropdown selector |
+| <code> <!-- |sortby_dropdown| --> </code> | The sort key dropdown selector |
+| <code> <!-- |order_dropdown| --> </code> | The order dropdown selector |
+| <code> <!-- |max_dropdown| --> </code> | The max members per page dropdown selector |
+| <code> <!-- |pages| --> </code> | Pagination links (Pages: 1, 2, 3… etc.) |
+| <code> <!-- |photoonly_checkbox| --> </code> | Checkbox for filtering by photo only |
+
+
+^ JSON variable    ^ Information contained      ^
+| <code> <!-- |member_groups| --> </code> | JSON string with all permissible group legend data.  [[member_legend|(Usage Guide)]] |
+
+^ Core Variable    ^ Information contained      ^
+| <code> <% MEMBERLIST_ROWS %> </code> | The member list row set; this is required or no members will display. |
+
+* **[[jfh-skinning-default-templates#member_list_header|Default Member List Headers HTML Template]]**
+
+
+
+
+
+
+====== Member List Rows ======
+
+^ Variable    ^ Information contained      ^
+| <code> <!-- |id| --> </code> | The listed member's id, as displayed in the URL(/index.php?showuser=x) |
+| <code> <!-- |parent_id| --> </code> 	| Displays listed member's parent number |
+| <code> <!-- |g_id| --> </code> | The listed member's group id number |
+| <code> <!-- |avatar| --> </code> | The listed member's avatar with image tag included. |
+| <code> <!-- |avatar_url| --> </code> | The listed member's full avatar URL. |
+| <code> <!-- |name| --> </code> | The list member's name linked, with group prefix/suffixes |
+| <code> <!-- |member_name| --> </code> | The listed member's user name in plain text. |
+| <code> <!-- |prefix| --> </code> 	| The listed member's group prefix |
+| <code> <!-- |suffix| --> </code> 	| The listed member's group suffix |
+| <code> <!-- |group| --> </code> | The listed member's group name. (g_title also works) |
+| <code> <!-- |pips| --> </code> | The listed member's rank |
+| <code> <!-- |photo_macro| --> </code> | The member list image macro for photos. |
+| <code> <!-- |email_macro| --> </code> | The member list image macro for email. |
+| <code> <!-- |title| --> </code> | The listed member's title - custom or rank based. |
+| <code> <!-- |location| --> </code> | The listed member's location. |
+| <code> <!-- |birthday| --> </code> | The listed member's birthday. |
+| <code> <!-- |age| --> </code> |The listed member's age based on their birthday. |
+| <code> <!-- |website| --> </code> | The listed member's website link. |
+| <code> <!-- |interests| --> </code> | The listed member's interests. |
+| <code> <!-- |joined| --> </code> | The listed member's join date. |
+| <code> <!-- |last_activity| --> </code> | The listed member's last activity date. |
+| <code> <!-- |last_post| --> </code> | The listed member's last post date. |
+| <code> <!-- |posts| --> </code> | The listed member's total post count. |
+| <code> <!-- |points| --> </code> | The listed member's total points count. |
+| <code> <!-- |pm| --> </code> | The full URL to send the listed member a PM. |
+| <code> <!-- |email| --> </code> | The full URL to send the listed member an email.  |
+| <code> <!-- |website_url| --> </code> | The full URL to the member's website.  |
+
+  * **[[jfh-skinning-default-templates#member_list_row|Default HTML Template]]**
+
+====  Custom Fields ====
+
+You can call the custom profile fields in the **Member List Row template** by their corresponding field_# in the Admin CP.
+
+^ Variable    ^ Information contained      ^
+| <code> <!-- |field_#| --> </code> | Returns value of 'field_#' as show in Admin CP |
+
+Below is an example, where our field is "FIELD_1":
+
+^ Example Variable    ^ Example Information contained      ^
+| <code> <!-- |field_1| --> </code> | Returns value of 'field_1' as show in Admin CP |
+
+
+
+
+
+
+
+====== Mini Profiles ======
+
+{{https://jcink.com/wiki/i/mini_prof.png?|Mini Profile)}}
+
+^ Variable    ^ Information contained      ^
+| <code> <!-- |author_name| --> </code> 	| Displays author name in plain text |
+| <code> <!-- |name| --> </code> 	| Displays author name linked, with group prefix/suffixes |
+| <code> <!-- |avatar| --> </code> 	| Displays author avatar with img tag |
+| <code> <!-- |avatar_url| --> </code> 	| Displays author avatar URL |
+| <code> <!-- |id| --> </code> 	| Displays author member number |
+| <code> <!-- |topic_id| --> </code> 	| Displays topic ID number|
+| <code> <!-- |forum_id| --> </code> 	| Displays forum ID number|
+| <code> <!-- |parent_id| --> </code> 	| Displays parent id member number |
+| <code> <!-- |posts| --> </code> 	| Displays author post count |
+| <code> <!-- |points| --> </code> 	| Displays author points total |
+| <code> <!-- |title| --> </code> 	| Displays author title |
+| <code> <!-- |signature| --> </code> 	| Displays author signature |
+| <code> <!-- |age| --> </code> 	| Displays author age (if available) |
+| <code> <!-- |member_joined| --> </code> 	| Displays author join date |
+| <code> <!-- |website| --> </code> 	| Displays author website link |
+| <code> <!-- |email| --> </code> 	| Displays author email |
+| <code> <!-- |name_prefix| --> </code> 	| Displays store-purchased name prefix html |
+| <code> <!-- |name_suffix| --> </code> 	| Displays store-purchased name suffix html |
+| <code> <!-- |g_id| --> </code> 	| Displays group id number|
+| <code> <!-- |prefix| --> </code> 	| Displays group prefix|
+| <code> <!-- |suffix| --> </code> 	| Displays group suffix|
+| <code> <!-- |g_title| --> </code> 	| Displays group name|
+| <code> <!-- |g_icon| --> </code> 	| Displays group icon URL only |
+| <code> <!-- |member_rank_img| --> </code> | Displays group icon img tag, or pips |
+| <code> <!-- |icon_id| --> </code> 	| Displays icon id used |
+| <code> <!-- |warn_text| --> </code> 	| Displays warn text |
+| <code> <!-- |warn_minus| --> </code> 	| Displays subtract from warn image |
+| <code> <!-- |warn_img| --> </code> 	| Displays warn bar image. |
+| <code> <!-- |warn_add| --> </code> 	| Displays add to warn image |
+| <code> <!-- |member_inventory| --> </code> 	| Displays member inventory (if enabled. |
+| <code> <!-- |status| --> </code> 	| Displays online/offline status |
+| <code> <!-- |rep| --> </code> 	| Displays reputation system status | 
+| <code> <!-- |awards_total| --> </code> | Displays "Awards: #" with link | 
+| <code> <!-- |awards| --> </code> | The profile's award images/badges. |
+| <code> <!-- |rep| --> </code> 	| Displays reputation system status | 
+
+====  Custom Fields ====
+
+You can call the custom profile fields in the **Mini Profile template** by their corresponding field_# in the Admin CP.
+
+^ Variable    ^ Information contained      ^
+| <code> <!-- |field_#| --> </code> | Returns value of 'field_#' as show in Admin CP |
+
+Below is an example, where our field is "FIELD_1":
+
+^ Example Variable    ^ Example Information contained      ^
+| <code> <!-- |field_1| --> </code> | Returns value of 'field_1' as show in Admin CP |
+
+
+  * **[[jfh-skinning-default-templates#mini_profile|Default HTML Template]]**
+
+
+
+====== Post Rows ======
+
+{{https://jcink.com/wiki/i/post_row.png?|Post Row)}}
+
+^ Variable    ^ Information contained      ^
+| <code> <!-- |pid| --> </code> 	| The post's numerical id. |
+| <code> <!-- |topic_id| --> </code> 	| The post's topic ID number |
+| <code> <!-- |forum_id| --> </code> 	| The post's forum ID number |
+| <code> <!-- |poster_id| --> </code> 	| The author's numerical id. |
+| <code> <!-- |g_id| --> </code> 	| The group id number of the author. |
+| <code> <!-- |name_prefix| --> </code> 	| Displays author's group prefix |
+| <code> <!-- |author_name| --> </code> 	| Displays author's name in plain text |
+| <code> <!-- |name| --> </code> 	| Displays author's name linked, with group prefix/suffixes  |
+| <code> <!-- |avatar| --> </code> 	| Displays author avatar with img tag |
+| <code> <!-- |avatar_url| --> </code> 	| Displays author avatar URL |
+| <code> <!-- |name_suffix| --> </code> | Displays author's group suffix |
+| <code> <!-- |post_css| --> </code> 	| string post1 or post2 is printed for use in class attributes |
+| <code> <!-- |posticon| --> </code> | The post icon |
+| <code> <!-- |permalink| --> </code> 	| A full link to the post |
+| <code> <!-- |post_date| --> </code> 	| The date the post was made. |
+| <code> <!-- |mod_checkbox| --> </code>  |  	The checkbox used for moderating a post. Not visible to non-moderators.  |
+| <code> <!-- |mini_profile| --> </code>  | The mini profile template |
+| <code> <!-- |signature| --> </code>  | The poster's signature |
+| <code> <!-- |attachments| --> </code>  | The poster's attachments (if any) |
+| <code> <!-- |post| --> </code>  | The actual post's content |
+| <code> <!-- |ip_address| --> </code>  | The post's ip address. Not visible to non-staff. |
+| <code> <!-- |report_link| --> </code>  | The post's report button |
+| <code> <!-- |delete_button| --> </code>  | The post's delete button (if enabled) |
+| <code> <!-- |edit_button| --> </code>  | The post's edit button (if permitted) |
+| <code> <!-- |quote_button| --> </code>  | The post's quote button  |
+| <code> <!-- |pm| --> </code> | The author's PM button |
+| <code> <!-- |email| --> </code> | The author's email button  |
+| <code> <!-- |rep_options| --> </code> | The post's reputation system options |
+| <code> <!-- |posts| --> </code> 	| The poster's post count |
+| <code> <!-- |points| --> </code> 	| The poster's points total |
+| <code> <!-- |g_title| --> </code> 	| The poster's group title |
+| <code> <!-- |awards| --> </code> 	| The poster's awards |
+
+  * **[[jfh-skinning-default-templates#post_row|Default HTML Template]]**
+
+
+
+=====  Custom Fields =====
+
+You can call the custom profile fields in the **Post Row template** by their corresponding field_# in the Admin CP.
+
+^ Variable    ^ Information contained      ^
+| <code> <!-- |field_#| --> </code> | Returns value of 'field_#' as show in Admin CP |
+
+Below is an example, where our field is "FIELD_1":
+
+^ Example Variable    ^ Example Information contained      ^
+| <code> <!-- |field_1| --> </code> | Returns value of 'field_1' as show in Admin CP |
+
+
+
+
+===== Important Notes (Post Rows) =====
+
+  * For permalinks/direct post links to work, your post row template MUST contain the anchor: <code><a name='entry<!-- |pid| -->'></a></code>
+
+  * For quick-edit to function, your post row template's post content area MUST be formed exactly like this: <code><div id="pid_<!-- |pid| -->"><!-- THE POST <!-- |pid| --> --><div class='postcolor'><!-- |post| --></div><!-- |signature| --><!-- THE POST --></div></code> Copy this code exactly to ensure usability of quick-edit.
+
+  * <nowiki><!-- |mini_profile| --></nowiki> is not mandatory in post row templates, but the mini profile variable has access to some user variables that the post rows do not. Try to structure your post rows using the mini profiles to hold most of the user data.
+
+  * Please ensure that the <nowiki><div id="pid_<!-- |pid| -->"></nowiki> tag is only used once, or issues with Quick Edit will arise.

@@ -1,0 +1,57 @@
+Source: https://jcink.com/wiki/faq-ads (raw export, saved 2026-11-29)
+
+====== Ads on the Free Service ======
+
+The free service of Jcink Forum Hosting is supported by the Google Adsense platform. The ads are what allow us to offer free forum hosting services. 
+
+Here are several common questions asked regarding Ads on Jcink Forum Hosting:
+
+===== Can I move/cover or alter the ads? =====
+
+**No.**
+
+The ads are positioned to be minimally intrusive already and moving/covering or altering them (which includes resizing ) is a Terms of Service violation.
+
+
+===== Can I block ads? =====
+
+You can, but please don't if you can. Jcink Forum Hosting depends on revenue generated from ads to pay for things like bandwidth, servers, and most importantly, it helps fund further software development time. 
+
+==== Ad-blockers: Myths ====
+
+There is a misconception about ad-blockers in that if you use one that the page owner still gets revenue for your visit. 
+
+//This is false.// 
+
+Revenue is only generated for sites where ads actually display. But adblockers prevent the ads from loading so no revenue is generated. 
+
+So please whitelist .jcink.net (and google) to allow ads to display and to keep Jcink.com free and available for all users.
+
+===== Can ads harm my computer? =====
+
+Under most circumstances simply viewing ads will not harm your computer. 
+
+Ads do not have the power/permission to install or interact with your site/computer. Clicking on them and ending up on another site however may not be as safe. (So always be careful/cautious about what, if any, ads you click on.) 
+
+It is possible though, in extremely rare cases, for a rogue ad to make it through Google's screening process and get displayed. If this happens please follow the steps listed under [[faq-ads#rogue_ad|rogue ad]].  
+ 
+ 
+===== A program is saying JFH is infected, What do I do? =====
+
+Jcink.com is not infected by a virus. Jcink.com is tested and checked regularly to prevent infection by viruses or other malware. What most likely is happening is:
+
+  - Your computer was infected before visiting a Jcink site, but is responding now. (Some malware are time-delayed or keyword sensitive.)
+  - Your computer is picking up a false positive. (More likely if your security settings are set to high.)
+  - The ad that has been displayed is a rogue ad and is infected. (Extremely rare, but does occur.)
+
+==== False Positives ====
+False positives occur when a system responds to an innocent like it were a threat. (This happens in the human body too. Allergies are one type of the body's false positives.) In this case your security program is associating Jcink with something threatening. This could be due to content on the page (including meta tags that admins have set) or code that the admin has installed. 
+
+You can usually check to see if it's a false positive by:
+  - visiting another Jcink forum (try the support forum). If this site:
+    * also gets blocked/marked then it's likely a false positive targeting Jcink sites.
+    * doesn't get blocked then it is likely just something with that particular site so try number 2...
+  - disabling javascript on that site (to remove any active scripts interfering with the site which may cause issues). If this fixes the issue then you may have to contact that site's admin to let them know a script on their site is causing issues. Alternatively you may want to consider making a special exception for Jcink.com sites you trust in your firewall/anti-virus/anti-malware. 
+
+===== An ad contains inappropriate content, what do I do? =====
+If you see an ad that contains Terms of Service violating content, [[http://take-a-screenshot.org/|take a screenshot]] of the ad then contact us at admin@jcink.com with the ad in question. Our ad provider (Google) is the only one who can remove these rogue ads from circulation, but we can forward it to them.

@@ -266,7 +266,10 @@ Chosen so future sessions can maintain it. Every piece is mainstream and well do
 
 - `src/spec/schema.ts`: the theme spec (tokens and part picks), validated with zod
 - `src/color/color.ts`: color math (WCAG contrast, CIELAB distance)
-- `src/checks/`: per-order checks (CSS braces, HTML comment nesting, contrast, font floor, Mature prefix soft flag)
+- `src/checks/`: per-order checks (CSS braces, HTML comment nesting, contrast, font floor, Mature prefix soft flag, macro whitelist, custom field scope, attribute safety, required Jcink pieces)
+- `library/`: the component library. `library/base/` is shared, `library/parts/<section>/<part>/` holds each part. `library/jcink/macros.json` is the macro catalog.
+- `scripts/build-macro-catalog.mjs`: rebuilds the macro catalog from `reference/jcink-wiki/`. `scripts/split-foundation.mjs`: one-time split of Foundation's stylesheet.
+- `reference/jcink-wiki/`: saved raw copies of the Jcink wiki pages we rely on. Read these instead of guessing.
 - `src/uniqueness/score.ts`: the 40% difference score. Its weights must match section 13.
 - `src/test/`: tests and a sample spec
 - Commands: `npm test` runs the tests, `npm run typecheck` checks types
@@ -316,9 +319,10 @@ Buyer brief → AI interpreter → theme spec ← fine-tune controls. Theme spec
 ### Defensive build rules
 
 - `|avatar|` outputs a full img tag. Never put it inside a src attribute.
-- Custom fields resolve only in the wrapper (viewer's own values), mini profile, profile and post row.
+- Custom fields resolve only in the wrapper (viewer's own values), mini profile, profile, post row and member list row. Jcink's wiki lists custom fields for member list rows too (found 2026-11-29). This reverses the earlier list, which left member list rows out.
 - Never put custom field output or any text macro in an HTML attribute. Render to a hidden element and read textContent in JS.
-- Exception (approved 2026-11-29): macros that always output a number or a true/false flag may go in attributes, such as `class="m-<!-- |g_id| -->"`. This is a standard Jcink show/hide technique Foundation relies on. Allowed: member, group, post and topic ids, message and alert counts, post counts, and the `g_*` permission flags. The macro whitelist check marks which macros are attribute-safe. Everything else stays banned from attributes.
+- Exception (approved 2026-11-29): macros whose values Jcink generates itself may go in attributes. These are numbers (ids, counts), true/false flags (the `g_*` permissions), class names Jcink documents for CSS (`type`, `class_new_post`, `post_css`, `collapsed_class`), style values (`collapsed_style`) and Jcink URLs (`*_url`, `permalink`, avatar and photo URLs). Example: `class="m-<!-- |g_id| -->"`. Never in attributes: custom fields, names, titles, `website_url` and any other member-typed text. `library/jcink/macros.json` marks each macro's attribute class, built from Jcink's wiki.
+- Post rows must contain `<a name='entry<!-- |pid| -->'></a>` (permalinks) and Jcink's exact quick-edit block, used once. Both are required by Jcink's wiki. The required-pieces check enforces them.
 - Field values may contain HTML. Match by contains, not equals.
 - Use compareDocumentPosition for native element detection, not sibling-walking.
 - UTF-8 characters, not CSS escape sequences.

@@ -167,8 +167,13 @@ describe("balance checks", () => {
     expect(checkHtmlComments("<div><!-- |name| --> <!-- |field_1| --></div>")).toEqual([]);
   });
 
+  it("accepts Jcink's required quick-edit block, which nests a macro in a comment", () => {
+    const quickEdit = `<div id="pid_<!-- |pid| -->"><!-- THE POST <!-- |pid| --> --><div class='postcolor'><!-- |post| --></div><!-- |signature| --><!-- THE POST --></div>`;
+    expect(checkHtmlComments(quickEdit)).toEqual([]);
+  });
+
   it("finds nested and unclosed comments", () => {
-    expect(checkHtmlComments("<!-- a <!-- |name| --> -->")[0]!.message).toContain("inside another");
+    expect(checkHtmlComments("<!-- a <!-- b --> -->")[0]!.message).toContain("inside another");
     expect(checkHtmlComments("<div><!-- open")[0]!.message).toBe("Comment never closed");
   });
 });

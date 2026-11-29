@@ -1,0 +1,1408 @@
+{
+  "source": "reference/jcink-wiki (Jcink wiki raw exports)",
+  "templates": {
+    "cat_head": {
+      "core": [
+        "FORUM_ROWS"
+      ],
+      "macros": {
+        "cat_id": {
+          "attr": "number",
+          "desc": "The category ID number."
+        },
+        "cat_name": {
+          "attr": null,
+          "desc": "The category name."
+        },
+        "collapsed_class": {
+          "attr": "class",
+          "desc": "The collapsed/expanded category class name."
+        },
+        "collapse_img": {
+          "attr": null,
+          "desc": "The collapsed/expanded category image macro."
+        },
+        "collapsed_style": {
+          "attr": "style",
+          "desc": "The collapsed/expanded style attribute (display: none; or nothing)."
+        }
+      }
+    },
+    "subf_head": {
+      "core": [
+        "FORUM_ROWS"
+      ],
+      "macros": {
+        "forum_id": {
+          "attr": "number",
+          "desc": "The current forum ID"
+        }
+      }
+    },
+    "forum_row": {
+      "core": [],
+      "macros": {
+        "img_new_post": {
+          "attr": null,
+          "desc": "Forum marker image macro from the skin set."
+        },
+        "class_new_post": {
+          "attr": "class",
+          "desc": "Returns a string 'forum-new-post' that can be used as a class"
+        },
+        "name": {
+          "attr": null,
+          "desc": "A link to the forum, with the forum's name."
+        },
+        "name_text": {
+          "attr": null,
+          "desc": "The forum's name with no link"
+        },
+        "forum_url": {
+          "attr": "url",
+          "desc": "The full link to the forum"
+        },
+        "forum_id": {
+          "attr": "number",
+          "desc": "The forum's numerical ID number."
+        },
+        "cat_id": {
+          "attr": "number",
+          "desc": "The forum's category ID number."
+        },
+        "description": {
+          "attr": null,
+          "desc": "The forum's description with HTML included"
+        },
+        "description_clean": {
+          "attr": null,
+          "desc": "The forum's description with all HTML stripped"
+        },
+        "topics": {
+          "attr": "number",
+          "desc": "Current number of topics in the forum"
+        },
+        "replies": {
+          "attr": "number",
+          "desc": "Current number of replies in the forum"
+        },
+        "total_posts": {
+          "attr": "number",
+          "desc": "Current number of combined topics and replies in the forum"
+        },
+        "last_post": {
+          "attr": null,
+          "desc": "The last post date in the forum"
+        },
+        "last_topic": {
+          "attr": null,
+          "desc": "The last topic title with a link to the last unread post (if any)"
+        },
+        "last_topic_text": {
+          "attr": null,
+          "desc": "The last topic title (truncated) with no link to topic"
+        },
+        "last_topic_fulltext": {
+          "attr": null,
+          "desc": "The last topic title with no link to topic"
+        },
+        "last_topic_url": {
+          "attr": "url",
+          "desc": "The full link to the topic"
+        },
+        "last_topic_id": {
+          "attr": "number",
+          "desc": "The topic's numerical ID # in the database"
+        },
+        "last_poster": {
+          "attr": null,
+          "desc": "The last post author with a link to profile (or text for guests)"
+        },
+        "last_poster_avatar": {
+          "attr": null,
+          "desc": "The last poster avatar image tag included"
+        },
+        "last_poster_avatar_url": {
+          "attr": "url",
+          "desc": "The last poster full url"
+        },
+        "last_poster_text": {
+          "attr": null,
+          "desc": "The last post author with no link to profile"
+        },
+        "last_poster_prefix": {
+          "attr": null,
+          "desc": "The last post author group prefix"
+        },
+        "last_poster_suffix": {
+          "attr": null,
+          "desc": "The last post author group suffix"
+        },
+        "last_poster_url": {
+          "attr": "url",
+          "desc": "The full link to the the last poster's profile"
+        },
+        "last_poster_id": {
+          "attr": "number",
+          "desc": "The last poster's numerical ID #"
+        },
+        "last_poster_g_id": {
+          "attr": "number",
+          "desc": "The last poster's numerical group ID #"
+        },
+        "last_unread": {
+          "attr": null,
+          "desc": "The \"Go To Last Unread\" '>>' topic macro / marker"
+        },
+        "subforums": {
+          "attr": null,
+          "desc": "The \"subforums: (list)\" string, if available"
+        },
+        "subforums_list": {
+          "attr": null,
+          "desc": "The subforums list string, WITHOUT the \"subforums:\" prefix."
+        },
+        "moderators": {
+          "attr": null,
+          "desc": "The moderator list for this forum, members and groups"
+        },
+        "viewing": {
+          "attr": null,
+          "desc": "The (x viewing) statistic near the forum's title, if enabled"
+        }
+      }
+    },
+    "redirect_row": {
+      "core": [],
+      "macros": {
+        "img_new_post": {
+          "attr": null,
+          "desc": "Forum marker image macro from the skin set."
+        },
+        "class_new_post": {
+          "attr": "class",
+          "desc": "Returns a string 'forum-new-post' that can be used as a class"
+        },
+        "name": {
+          "attr": null,
+          "desc": "A link to the forum, with the forum's name."
+        },
+        "name_text": {
+          "attr": null,
+          "desc": "The forum's name with no link"
+        },
+        "forum_url": {
+          "attr": "url",
+          "desc": "The full link to the forum"
+        },
+        "forum_id": {
+          "attr": "number",
+          "desc": "The forum's numerical ID number."
+        },
+        "cat_id": {
+          "attr": "number",
+          "desc": "The forum's category ID number."
+        },
+        "description": {
+          "attr": null,
+          "desc": "The forum's description with HTML included"
+        },
+        "description_clean": {
+          "attr": null,
+          "desc": "The forum's description with all HTML stripped"
+        },
+        "topics": {
+          "attr": "number",
+          "desc": "Current number of topics in the forum"
+        },
+        "replies": {
+          "attr": "number",
+          "desc": "Current number of replies in the forum"
+        },
+        "total_posts": {
+          "attr": "number",
+          "desc": "Current number of combined topics and replies in the forum"
+        },
+        "last_post": {
+          "attr": null,
+          "desc": "The last post date in the forum"
+        },
+        "last_topic": {
+          "attr": null,
+          "desc": "The last topic title with a link to the last unread post (if any)"
+        },
+        "last_topic_text": {
+          "attr": null,
+          "desc": "The last topic title (truncated) with no link to topic"
+        },
+        "last_topic_fulltext": {
+          "attr": null,
+          "desc": "The last topic title with no link to topic"
+        },
+        "last_topic_url": {
+          "attr": "url",
+          "desc": "The full link to the topic"
+        },
+        "last_topic_id": {
+          "attr": "number",
+          "desc": "The topic's numerical ID # in the database"
+        },
+        "last_poster": {
+          "attr": null,
+          "desc": "The last post author with a link to profile (or text for guests)"
+        },
+        "last_poster_avatar": {
+          "attr": null,
+          "desc": "The last poster avatar image tag included"
+        },
+        "last_poster_avatar_url": {
+          "attr": "url",
+          "desc": "The last poster full url"
+        },
+        "last_poster_text": {
+          "attr": null,
+          "desc": "The last post author with no link to profile"
+        },
+        "last_poster_prefix": {
+          "attr": null,
+          "desc": "The last post author group prefix"
+        },
+        "last_poster_suffix": {
+          "attr": null,
+          "desc": "The last post author group suffix"
+        },
+        "last_poster_url": {
+          "attr": "url",
+          "desc": "The full link to the the last poster's profile"
+        },
+        "last_poster_id": {
+          "attr": "number",
+          "desc": "The last poster's numerical ID #"
+        },
+        "last_poster_g_id": {
+          "attr": "number",
+          "desc": "The last poster's numerical group ID #"
+        },
+        "last_unread": {
+          "attr": null,
+          "desc": "The \"Go To Last Unread\" '>>' topic macro / marker"
+        },
+        "subforums": {
+          "attr": null,
+          "desc": "The \"subforums: (list)\" string, if available"
+        },
+        "subforums_list": {
+          "attr": null,
+          "desc": "The subforums list string, WITHOUT the \"subforums:\" prefix."
+        },
+        "moderators": {
+          "attr": null,
+          "desc": "The moderator list for this forum, members and groups"
+        },
+        "viewing": {
+          "attr": null,
+          "desc": "The (x viewing) statistic near the forum's title, if enabled"
+        },
+        "redirect_on": {
+          "attr": "flag",
+          "desc": "The on/off boolean value for redirects."
+        },
+        "redirect_url": {
+          "attr": "url",
+          "desc": "The full URL that the user will be redirected to."
+        },
+        "redirect_hits": {
+          "attr": "number",
+          "desc": "The total number of clicks/hits redirected."
+        }
+      }
+    },
+    "topic_list_head": {
+      "core": [
+        "TOPIC_ROWS",
+        "ANNOUNCEMENTS"
+      ],
+      "macros": {
+        "forum_id": {
+          "attr": "number",
+          "desc": "The forum ID number."
+        },
+        "forum_name": {
+          "attr": null,
+          "desc": "The forum name."
+        },
+        "mod_form_end": {
+          "attr": null,
+          "desc": "The end of the moderation form (invisible to you, but required)"
+        },
+        "forum_active": {
+          "attr": null,
+          "desc": "User(s) browsing this forum row"
+        },
+        "sort_options": {
+          "attr": null,
+          "desc": "The sort keys / dropdown options"
+        }
+      }
+    },
+    "topic_row": {
+      "core": [],
+      "macros": {
+        "tid": {
+          "attr": "number",
+          "desc": "The topic id number"
+        },
+        "macro_img": {
+          "attr": null,
+          "desc": "The topic's macro/marker icon."
+        },
+        "posticon": {
+          "attr": null,
+          "desc": "The topic's post icon."
+        },
+        "topic": {
+          "attr": null,
+          "desc": "A link to the topic, with the title."
+        },
+        "topic_text": {
+          "attr": null,
+          "desc": "The topic's title, with no link."
+        },
+        "topic_url": {
+          "attr": "url",
+          "desc": "The full link to the topic"
+        },
+        "pages": {
+          "attr": null,
+          "desc": "Pagination links (Pages: 1, 2, 3... etc.)."
+        },
+        "topic_desc": {
+          "attr": null,
+          "desc": "The topic's description."
+        },
+        "starter": {
+          "attr": null,
+          "desc": "A link to the profile of the topic's starter and their name."
+        },
+        "starter_name": {
+          "attr": null,
+          "desc": "The topic starter's name in plain text"
+        },
+        "starter_id": {
+          "attr": "number",
+          "desc": "The topic starter's member number"
+        },
+        "starter_g_id": {
+          "attr": "number",
+          "desc": "The starter member's group id number"
+        },
+        "starter_avatar": {
+          "attr": null,
+          "desc": "The starter member's avatar image tag included"
+        },
+        "starter_avatar_url": {
+          "attr": "url",
+          "desc": "The starter member's full avatar url"
+        },
+        "start_date": {
+          "attr": null,
+          "desc": "The topic's start date."
+        },
+        "replies": {
+          "attr": null,
+          "desc": "The number of replies in the topic (with 'who posted' link)"
+        },
+        "replies_int": {
+          "attr": "number",
+          "desc": "The number of replies in the topic (integer)"
+        },
+        "views": {
+          "attr": "number",
+          "desc": "The number of times the topic has been viewed"
+        },
+        "last_post": {
+          "attr": null,
+          "desc": "The date of the most recent post"
+        },
+        "last_poster": {
+          "attr": null,
+          "desc": "A link to the profile of the last poster and their name"
+        },
+        "last_poster_text": {
+          "attr": null,
+          "desc": "A link to the profile of the last poster name, plain text"
+        },
+        "last_poster_avatar": {
+          "attr": null,
+          "desc": "The last poster avatar image tag included"
+        },
+        "last_poster_avatar_url": {
+          "attr": "url",
+          "desc": "The last poster full avatar url"
+        },
+        "last_post_url": {
+          "attr": "url",
+          "desc": "A url to the last post in the topic (Last Post by)"
+        },
+        "last_poster_id": {
+          "attr": "number",
+          "desc": "The last poster in the topic's numerical ID # in the database"
+        },
+        "last_poster_g_id": {
+          "attr": "number",
+          "desc": "The last poster group id"
+        },
+        "prefix": {
+          "attr": null,
+          "desc": "Sets the \"Pinned:\" or other topic prefix"
+        },
+        "go_new_post": {
+          "attr": null,
+          "desc": "A link and image macro to go to the newest post (only appears IF there's a new post)"
+        },
+        "class_new_post": {
+          "attr": "class",
+          "desc": "Returns a string 'topic-new-post' that can be used as a class"
+        },
+        "mod_checkbox": {
+          "attr": null,
+          "desc": "Multi-moderation checkbox (blank for non-mods)"
+        },
+        "type": {
+          "attr": "class",
+          "desc": "A string - either 'announcement', 'pinned', or 'regular' -- good for CSS classes."
+        }
+      }
+    },
+    "board_stats": {
+      "core": [],
+      "macros": {
+        "total_users": {
+          "attr": "number",
+          "desc": "The total number of users online. (guests, members, anons)"
+        },
+        "total_guests": {
+          "attr": "number",
+          "desc": "The total number of guests online."
+        },
+        "total_anons": {
+          "attr": "number",
+          "desc": "The total number of anonymous users online."
+        },
+        "total_mems": {
+          "attr": "number",
+          "desc": "The total number of members users online."
+        },
+        "online_list": {
+          "attr": null,
+          "desc": "Complete online list in last x minutes list, with profile links, separated by commas"
+        },
+        "online_legend": {
+          "attr": null,
+          "desc": "The group legend links (if enabled)"
+        },
+        "list_links": {
+          "attr": null,
+          "desc": "Show detailed by: Last Click, Member Name links text"
+        },
+        "events": {
+          "attr": null,
+          "desc": "The list of events being observed."
+        },
+        "events_limit": {
+          "attr": "number",
+          "desc": "The number of forthcoming events in days."
+        },
+        "birthdays": {
+          "attr": "number",
+          "desc": "The number of birthdays today."
+        },
+        "birthdays_list": {
+          "attr": null,
+          "desc": "The list of members celebrating their birthday today with age."
+        },
+        "total_posts": {
+          "attr": "number",
+          "desc": "The total number of posts forum-wide."
+        },
+        "total_mem_reg": {
+          "attr": "number",
+          "desc": "The total number of registered members."
+        },
+        "newest_member": {
+          "attr": null,
+          "desc": "The newest registered member's profile link."
+        },
+        "most_online": {
+          "attr": null,
+          "desc": "The number of Most users (guests AND members) online in the active user list."
+        },
+        "most_online_date": {
+          "attr": null,
+          "desc": "The date of Most users (guests AND members) online in the active user list."
+        },
+        "online_today": {
+          "attr": "number",
+          "desc": "The number of registered members online TODAY."
+        },
+        "online_today_list": {
+          "attr": null,
+          "desc": "The registered member list with profile links, separated by commas online TODAY"
+        },
+        "most_online_oneday": {
+          "attr": "number",
+          "desc": "The number of registered member accounts online TODAY"
+        },
+        "most_online_oneday_date": {
+          "attr": null,
+          "desc": "The date when the most registered accounts recorded online TODAY"
+        },
+        "store_products": {
+          "attr": "number",
+          "desc": "The total number of items in the store."
+        },
+        "store_value": {
+          "attr": "number",
+          "desc": "The total value of all the items in the store."
+        },
+        "points_total": {
+          "attr": "number",
+          "desc": "The total amount of the currency on the forum."
+        },
+        "points_banked": {
+          "attr": null,
+          "desc": "The amount of currency in the forum's bank."
+        },
+        "points_circulated": {
+          "attr": null,
+          "desc": "The amount of currency not held in the forum's bank."
+        },
+        "richest_member": {
+          "attr": null,
+          "desc": "The richest registered member's profile link."
+        },
+        "richest_member_total": {
+          "attr": "number",
+          "desc": "The richest registered member's worth number."
+        },
+        "quick_login": {
+          "attr": null,
+          "desc": "The quick-login HTML form, only appears when logged out."
+        },
+        "toplinks": {
+          "attr": null,
+          "desc": "The 'top x' links that sit on or above the board stats main header."
+        },
+        "member_groups": {
+          "attr": null,
+          "desc": "JSON string with all permissible group legend data.  [[member_legend|(Usage Guide)]]"
+        }
+      }
+    },
+    "profile": {
+      "core": [],
+      "macros": {
+        "id": {
+          "attr": "number",
+          "desc": "The profile's id number, as displayed in the URL(/index.php?showuser=x)"
+        },
+        "parent_id": {
+          "attr": "number",
+          "desc": "Displays profile's parent id member number"
+        },
+        "parent_name": {
+          "attr": null,
+          "desc": "Displays profile's parent member name"
+        },
+        "g_id": {
+          "attr": "number",
+          "desc": "The profile's group id number"
+        },
+        "avatar": {
+          "attr": null,
+          "desc": "The profile's avatar with image tag included."
+        },
+        "avatar_url": {
+          "attr": "url",
+          "desc": "The profile's full avatar URL."
+        },
+        "name": {
+          "attr": null,
+          "desc": "The profile's user name."
+        },
+        "group": {
+          "attr": null,
+          "desc": "The profile's group name."
+        },
+        "photo": {
+          "attr": null,
+          "desc": "The profile's photo with image tag included."
+        },
+        "photo_url": {
+          "attr": "url",
+          "desc": "The profile's full photo URL."
+        },
+        "reputation": {
+          "attr": null,
+          "desc": "The profile's reputation info."
+        },
+        "title": {
+          "attr": null,
+          "desc": "The profile's custom title."
+        },
+        "location": {
+          "attr": null,
+          "desc": "The profile's location."
+        },
+        "birthday": {
+          "attr": null,
+          "desc": "The profile's birthday."
+        },
+        "age": {
+          "attr": null,
+          "desc": "The profile's age based on their birthday."
+        },
+        "website": {
+          "attr": null,
+          "desc": "The profile's website link tag."
+        },
+        "website_url": {
+          "attr": null,
+          "desc": "The profile's website text URL."
+        },
+        "interests": {
+          "attr": null,
+          "desc": "The profile's interests."
+        },
+        "joined": {
+          "attr": null,
+          "desc": "The profile's join date."
+        },
+        "local_time": {
+          "attr": null,
+          "desc": "The profile's local time."
+        },
+        "posts_day": {
+          "attr": null,
+          "desc": "The profile's posts per day value."
+        },
+        "status": {
+          "attr": null,
+          "desc": "The profile's \"Online\"/\"Offline\" status."
+        },
+        "activity": {
+          "attr": null,
+          "desc": "The profile's current activity."
+        },
+        "last_activity": {
+          "attr": null,
+          "desc": "The profile's last activity date."
+        },
+        "last_post": {
+          "attr": null,
+          "desc": "The profile's last post date."
+        },
+        "awards": {
+          "attr": null,
+          "desc": "The profile's award images/badges."
+        },
+        "awards_total": {
+          "attr": "number",
+          "desc": "The profile's total awards."
+        },
+        "posts": {
+          "attr": "number",
+          "desc": "The profile's total post count."
+        },
+        "points": {
+          "attr": "number",
+          "desc": "The profile's store points count."
+        },
+        "pm": {
+          "attr": "url",
+          "desc": "The full URL to send the member a PM."
+        },
+        "email": {
+          "attr": "url",
+          "desc": "The full URL to send the member an email."
+        },
+        "signature": {
+          "attr": null,
+          "desc": "The profile's signature."
+        },
+        "visitors": {
+          "attr": null,
+          "desc": "The profile's recent visitors in JSON format."
+        },
+        "comments": {
+          "attr": null,
+          "desc": "The profile's recent comments in JSON format."
+        },
+        "comment_form": {
+          "attr": null,
+          "desc": "The profile's comment form HTML."
+        },
+        "friends": {
+          "attr": null,
+          "desc": "The profile's recent friends in JSON format."
+        },
+        "subaccounts": {
+          "attr": null,
+          "desc": "The subaccount dropdown menu for this user"
+        },
+        "field_#": {
+          "attr": null,
+          "desc": "Returns value of 'field_#' as show in Admin CP"
+        }
+      }
+    },
+    "memberlist_head": {
+      "core": [
+        "MEMBERLIST_ROWS"
+      ],
+      "macros": {
+        "search_input": {
+          "attr": null,
+          "desc": "The search input box for names"
+        },
+        "group_dropdown": {
+          "attr": null,
+          "desc": "The group dropdown selector"
+        },
+        "sortby_dropdown": {
+          "attr": null,
+          "desc": "The sort key dropdown selector"
+        },
+        "order_dropdown": {
+          "attr": null,
+          "desc": "The order dropdown selector"
+        },
+        "max_dropdown": {
+          "attr": null,
+          "desc": "The max members per page dropdown selector"
+        },
+        "pages": {
+          "attr": null,
+          "desc": "Pagination links (Pages: 1, 2, 3… etc.)"
+        },
+        "photoonly_checkbox": {
+          "attr": null,
+          "desc": "Checkbox for filtering by photo only"
+        },
+        "member_groups": {
+          "attr": null,
+          "desc": "JSON string with all permissible group legend data.  [[member_legend|(Usage Guide)]]"
+        }
+      }
+    },
+    "memberlist_row": {
+      "core": [],
+      "macros": {
+        "id": {
+          "attr": "number",
+          "desc": "The listed member's id, as displayed in the URL(/index.php?showuser=x)"
+        },
+        "parent_id": {
+          "attr": "number",
+          "desc": "Displays listed member's parent number"
+        },
+        "g_id": {
+          "attr": "number",
+          "desc": "The listed member's group id number"
+        },
+        "avatar": {
+          "attr": null,
+          "desc": "The listed member's avatar with image tag included."
+        },
+        "avatar_url": {
+          "attr": "url",
+          "desc": "The listed member's full avatar URL."
+        },
+        "name": {
+          "attr": null,
+          "desc": "The list member's name linked, with group prefix/suffixes"
+        },
+        "member_name": {
+          "attr": null,
+          "desc": "The listed member's user name in plain text."
+        },
+        "prefix": {
+          "attr": null,
+          "desc": "The listed member's group prefix"
+        },
+        "suffix": {
+          "attr": null,
+          "desc": "The listed member's group suffix"
+        },
+        "group": {
+          "attr": null,
+          "desc": "The listed member's group name. (g_title also works)"
+        },
+        "pips": {
+          "attr": null,
+          "desc": "The listed member's rank"
+        },
+        "photo_macro": {
+          "attr": null,
+          "desc": "The member list image macro for photos."
+        },
+        "email_macro": {
+          "attr": null,
+          "desc": "The member list image macro for email."
+        },
+        "title": {
+          "attr": null,
+          "desc": "The listed member's title - custom or rank based."
+        },
+        "location": {
+          "attr": null,
+          "desc": "The listed member's location."
+        },
+        "birthday": {
+          "attr": null,
+          "desc": "The listed member's birthday."
+        },
+        "age": {
+          "attr": null,
+          "desc": "The listed member's age based on their birthday."
+        },
+        "website": {
+          "attr": null,
+          "desc": "The listed member's website link."
+        },
+        "interests": {
+          "attr": null,
+          "desc": "The listed member's interests."
+        },
+        "joined": {
+          "attr": null,
+          "desc": "The listed member's join date."
+        },
+        "last_activity": {
+          "attr": null,
+          "desc": "The listed member's last activity date."
+        },
+        "last_post": {
+          "attr": null,
+          "desc": "The listed member's last post date."
+        },
+        "posts": {
+          "attr": "number",
+          "desc": "The listed member's total post count."
+        },
+        "points": {
+          "attr": "number",
+          "desc": "The listed member's total points count."
+        },
+        "pm": {
+          "attr": "url",
+          "desc": "The full URL to send the listed member a PM."
+        },
+        "email": {
+          "attr": "url",
+          "desc": "The full URL to send the listed member an email."
+        },
+        "website_url": {
+          "attr": null,
+          "desc": "The full URL to the member's website."
+        },
+        "field_#": {
+          "attr": null,
+          "desc": "Returns value of 'field_#' as show in Admin CP"
+        },
+        "g_title": {
+          "attr": null,
+          "desc": "Alias of group. The listed member's group name. (g_title also works)"
+        }
+      }
+    },
+    "mini_profile": {
+      "core": [],
+      "macros": {
+        "author_name": {
+          "attr": null,
+          "desc": "Displays author name in plain text"
+        },
+        "name": {
+          "attr": null,
+          "desc": "Displays author name linked, with group prefix/suffixes"
+        },
+        "avatar": {
+          "attr": null,
+          "desc": "Displays author avatar with img tag"
+        },
+        "avatar_url": {
+          "attr": "url",
+          "desc": "Displays author avatar URL"
+        },
+        "id": {
+          "attr": "number",
+          "desc": "Displays author member number"
+        },
+        "topic_id": {
+          "attr": "number",
+          "desc": "Displays topic ID number"
+        },
+        "forum_id": {
+          "attr": "number",
+          "desc": "Displays forum ID number"
+        },
+        "parent_id": {
+          "attr": "number",
+          "desc": "Displays parent id member number"
+        },
+        "posts": {
+          "attr": "number",
+          "desc": "Displays author post count"
+        },
+        "points": {
+          "attr": "number",
+          "desc": "Displays author points total"
+        },
+        "title": {
+          "attr": null,
+          "desc": "Displays author title"
+        },
+        "signature": {
+          "attr": null,
+          "desc": "Displays author signature"
+        },
+        "age": {
+          "attr": null,
+          "desc": "Displays author age (if available)"
+        },
+        "member_joined": {
+          "attr": null,
+          "desc": "Displays author join date"
+        },
+        "website": {
+          "attr": null,
+          "desc": "Displays author website link"
+        },
+        "email": {
+          "attr": null,
+          "desc": "Displays author email"
+        },
+        "name_prefix": {
+          "attr": null,
+          "desc": "Displays store-purchased name prefix html"
+        },
+        "name_suffix": {
+          "attr": null,
+          "desc": "Displays store-purchased name suffix html"
+        },
+        "g_id": {
+          "attr": "number",
+          "desc": "Displays group id number"
+        },
+        "prefix": {
+          "attr": null,
+          "desc": "Displays group prefix"
+        },
+        "suffix": {
+          "attr": null,
+          "desc": "Displays group suffix"
+        },
+        "g_title": {
+          "attr": null,
+          "desc": "Displays group name"
+        },
+        "g_icon": {
+          "attr": "url",
+          "desc": "Displays group icon URL only"
+        },
+        "member_rank_img": {
+          "attr": null,
+          "desc": "Displays group icon img tag, or pips"
+        },
+        "icon_id": {
+          "attr": "number",
+          "desc": "Displays icon id used"
+        },
+        "warn_text": {
+          "attr": null,
+          "desc": "Displays warn text"
+        },
+        "warn_minus": {
+          "attr": null,
+          "desc": "Displays subtract from warn image"
+        },
+        "warn_img": {
+          "attr": null,
+          "desc": "Displays warn bar image."
+        },
+        "warn_add": {
+          "attr": null,
+          "desc": "Displays add to warn image"
+        },
+        "member_inventory": {
+          "attr": null,
+          "desc": "Displays member inventory (if enabled."
+        },
+        "status": {
+          "attr": null,
+          "desc": "Displays online/offline status"
+        },
+        "rep": {
+          "attr": null,
+          "desc": "Displays reputation system status"
+        },
+        "awards_total": {
+          "attr": null,
+          "desc": "Displays \"Awards: #\" with link"
+        },
+        "awards": {
+          "attr": null,
+          "desc": "The profile's award images/badges."
+        },
+        "field_#": {
+          "attr": null,
+          "desc": "Returns value of 'field_#' as show in Admin CP"
+        }
+      }
+    },
+    "post_row": {
+      "core": [],
+      "macros": {
+        "pid": {
+          "attr": "number",
+          "desc": "The post's numerical id."
+        },
+        "topic_id": {
+          "attr": "number",
+          "desc": "The post's topic ID number"
+        },
+        "forum_id": {
+          "attr": "number",
+          "desc": "The post's forum ID number"
+        },
+        "poster_id": {
+          "attr": "number",
+          "desc": "The author's numerical id."
+        },
+        "g_id": {
+          "attr": "number",
+          "desc": "The group id number of the author."
+        },
+        "name_prefix": {
+          "attr": null,
+          "desc": "Displays author's group prefix"
+        },
+        "author_name": {
+          "attr": null,
+          "desc": "Displays author's name in plain text"
+        },
+        "name": {
+          "attr": null,
+          "desc": "Displays author's name linked, with group prefix/suffixes"
+        },
+        "avatar": {
+          "attr": null,
+          "desc": "Displays author avatar with img tag"
+        },
+        "avatar_url": {
+          "attr": "url",
+          "desc": "Displays author avatar URL"
+        },
+        "name_suffix": {
+          "attr": null,
+          "desc": "Displays author's group suffix"
+        },
+        "post_css": {
+          "attr": "class",
+          "desc": "string post1 or post2 is printed for use in class attributes"
+        },
+        "posticon": {
+          "attr": null,
+          "desc": "The post icon"
+        },
+        "permalink": {
+          "attr": "url",
+          "desc": "A full link to the post"
+        },
+        "post_date": {
+          "attr": null,
+          "desc": "The date the post was made."
+        },
+        "mod_checkbox": {
+          "attr": null,
+          "desc": "The checkbox used for moderating a post. Not visible to non-moderators."
+        },
+        "mini_profile": {
+          "attr": null,
+          "desc": "The mini profile template"
+        },
+        "signature": {
+          "attr": null,
+          "desc": "The poster's signature"
+        },
+        "attachments": {
+          "attr": null,
+          "desc": "The poster's attachments (if any)"
+        },
+        "post": {
+          "attr": null,
+          "desc": "The actual post's content"
+        },
+        "ip_address": {
+          "attr": null,
+          "desc": "The post's ip address. Not visible to non-staff."
+        },
+        "report_link": {
+          "attr": null,
+          "desc": "The post's report button"
+        },
+        "delete_button": {
+          "attr": null,
+          "desc": "The post's delete button (if enabled)"
+        },
+        "edit_button": {
+          "attr": null,
+          "desc": "The post's edit button (if permitted)"
+        },
+        "quote_button": {
+          "attr": null,
+          "desc": "The post's quote button"
+        },
+        "pm": {
+          "attr": null,
+          "desc": "The author's PM button"
+        },
+        "email": {
+          "attr": null,
+          "desc": "The author's email button"
+        },
+        "rep_options": {
+          "attr": null,
+          "desc": "The post's reputation system options"
+        },
+        "posts": {
+          "attr": "number",
+          "desc": "The poster's post count"
+        },
+        "points": {
+          "attr": "number",
+          "desc": "The poster's points total"
+        },
+        "g_title": {
+          "attr": null,
+          "desc": "The poster's group title"
+        },
+        "awards": {
+          "attr": null,
+          "desc": "The poster's awards"
+        },
+        "field_#": {
+          "attr": null,
+          "desc": "Returns value of 'field_#' as show in Admin CP"
+        }
+      }
+    }
+  },
+  "wrapper": {
+    "name": {
+      "attr": null,
+      "desc": "Stores logged-in member name."
+    },
+    "id": {
+      "attr": "number",
+      "desc": "Stores logged-in member id number."
+    },
+    "parent_id": {
+      "attr": "number",
+      "desc": "Stores logged-in member parent id (returns 0 if not a child)"
+    },
+    "avatar": {
+      "attr": null,
+      "desc": "Stores logged-in member avatar."
+    },
+    "posts": {
+      "attr": "number",
+      "desc": "Stores logged-in member post number."
+    },
+    "email": {
+      "attr": null,
+      "desc": "Stores logged-in member email address."
+    },
+    "view_sigs": {
+      "attr": "flag",
+      "desc": "Stores logged-in member view signatures setting (boolean)."
+    },
+    "view_avs": {
+      "attr": "flag",
+      "desc": "Stores logged-in member view avatars setting. (boolean)"
+    },
+    "new_msg": {
+      "attr": "number",
+      "desc": "Total number of new messages, if any."
+    },
+    "msg_total": {
+      "attr": "number",
+      "desc": "Total number of messages saved in the inbox."
+    },
+    "input_IP_ADDRESS": {
+      "attr": null,
+      "desc": "Member's IP address"
+    },
+    "new_alerts": {
+      "attr": "number",
+      "desc": "Total number of new alerts."
+    },
+    "field_#": {
+      "attr": null,
+      "desc": "Returns value of 'field_#' as show in Admin CP"
+    },
+    "skin_name": {
+      "attr": null,
+      "desc": "Stores logged-in member skin name choice."
+    },
+    "skin_id": {
+      "attr": "number",
+      "desc": "Stores logged-in member skin id number."
+    },
+    "skin_hidden": {
+      "attr": "flag",
+      "desc": "Stores logged-in member skin setting: hidden or not? (boolean)"
+    },
+    "skin_default": {
+      "attr": null,
+      "desc": "The default skin id for the forum"
+    },
+    "joined": {
+      "attr": null,
+      "desc": "Stores logged-in member join date."
+    },
+    "last_post": {
+      "attr": null,
+      "desc": "Stores logged-in member last post date."
+    },
+    "last_visit": {
+      "attr": null,
+      "desc": "Stores logged-in member last visit."
+    },
+    "last_activity": {
+      "attr": null,
+      "desc": "Stores logged-in member last activity."
+    },
+    "time_offset": {
+      "attr": null,
+      "desc": "Member's date/time offset in numbers."
+    },
+    "g_id": {
+      "attr": "number",
+      "desc": "Stores logged-in member group id number."
+    },
+    "prefix": {
+      "attr": null,
+      "desc": "Stores logged-in member group prefix."
+    },
+    "suffix": {
+      "attr": null,
+      "desc": "Stores logged-in member group suffix"
+    },
+    "g_title": {
+      "attr": null,
+      "desc": "Stores logged-in member group title."
+    },
+    "g_icon": {
+      "attr": "url",
+      "desc": "Stores logged-in member group icon."
+    },
+    "g_view_board": {
+      "attr": "flag",
+      "desc": "Stores logged-in member group setting to view the board or not (boolean)."
+    },
+    "g_edit_profile": {
+      "attr": "flag",
+      "desc": "Stores logged-in member group setting to edit profile (boolean)"
+    },
+    "g_subacct_max": {
+      "attr": "flag",
+      "desc": "Stores logged-in member group setting for max subaccounts allowed"
+    },
+    "modcp_issues": {
+      "attr": "number",
+      "desc": "Total number Mod CP issues needing attention, 0 if none"
+    },
+    "g_is_supmod": {
+      "attr": "flag",
+      "desc": "Is supermod? (boolean)"
+    },
+    "is_mod": {
+      "attr": "flag",
+      "desc": "Is regular moderator? (boolean)"
+    },
+    "g_access_cp": {
+      "attr": "flag",
+      "desc": "Can access the AdminCP? (boolean)"
+    },
+    "g_post_new_topics": {
+      "attr": "flag",
+      "desc": "Can post new topics?"
+    },
+    "g_reply_own_topics": {
+      "attr": "flag",
+      "desc": "Can reply to own topics?"
+    },
+    "g_reply_other_topics": {
+      "attr": "flag",
+      "desc": "Can reply to others topics?"
+    },
+    "g_delete_own_posts": {
+      "attr": "flag",
+      "desc": "Can delete own posts"
+    },
+    "g_open_close_posts": {
+      "attr": "flag",
+      "desc": "Can open/close posts?"
+    },
+    "g_edit_posts": {
+      "attr": "flag",
+      "desc": "Can edit their posts?"
+    },
+    "g_vote_polls": {
+      "attr": "flag",
+      "desc": "Can vote in polls?"
+    },
+    "g_use_pm": {
+      "attr": "flag",
+      "desc": "Can send PMs?"
+    },
+    "g_access_offline": {
+      "attr": "flag",
+      "desc": "Can view offline board?"
+    },
+    "g_avoid_q": {
+      "attr": "flag",
+      "desc": "Can avoid moderation queue?"
+    },
+    "g_avoid_flood": {
+      "attr": "flag",
+      "desc": "Can avoid flood control?"
+    },
+    "g_avatar_upload": {
+      "attr": "flag",
+      "desc": "Can upload avatars?"
+    },
+    "g_calendar_post": {
+      "attr": "flag",
+      "desc": "Can post to the calendar?"
+    },
+    "g_max_messages": {
+      "attr": "flag",
+      "desc": "Max no. of messages in PM inbox"
+    },
+    "g_max_mass_pm": {
+      "attr": "flag",
+      "desc": "Max no. of members to be mass PMed"
+    },
+    "g_hide_from_list": {
+      "attr": "flag",
+      "desc": "Hidden from member list?"
+    },
+    "g_dohtml": {
+      "attr": "flag",
+      "desc": "Can use [doHTML] tags where allowed?"
+    }
+  }
+}

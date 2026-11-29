@@ -1,0 +1,146 @@
+Source: https://jcink.com/wiki/jfb-skinning-board-wrappers-advanced (raw export, saved 2026-11-29)
+
+====== Board Wrappers======
+
+The board wrappers section of JFH is a central area of customization; full HTML, JavaScript, and CSS usage is permitted. In addition, all of the variables listed below can be used within the scope of the board wrapper. 
+
+For variables scoped to the HTML Templates, please see the seperate [[jfh-html-templates|HTML Templates]] reference guide for each template.
+
+
+===== Wrapper Variables =====
+
+(boolean) indicates that the setting either returns 0 for false, or 1 for true.
+
+==== Member Vars ====
+
+^ Variable    ^ Information contained      ^
+| <code> <!-- |name| --> </code> | Stores logged-in member name. |
+| <code> <!-- |id| --> </code> | Stores logged-in member id number. |
+| <code> <!-- |parent_id| --> </code> | Stores logged-in member parent id (returns 0 if not a child) |
+| <code> <!-- |avatar| --> </code> | Stores logged-in member avatar. |
+| <code> <!-- |posts| --> </code> | Stores logged-in member post number. |
+| <code> <!-- |email| --> </code> | Stores logged-in member email address. |
+| <code> <!-- |view_sigs| --> </code> | Stores logged-in member view signatures setting (boolean). |
+| <code> <!-- |view_avs| --> </code> | Stores logged-in member view avatars setting. (boolean) |
+| <code> <!-- |new_msg| --> </code> | Total number of new messages, if any. |
+| <code> <!-- |msg_total| --> </code> | Total number of messages saved in the inbox. |
+| <code> <!-- |input_IP_ADDRESS| --> </code> | Member's IP address |
+| <code> <!-- |new_alerts| --> </code> | Total number of new alerts. |
+
+====  Custom Fields ====
+
+You can call the custom profile fields by their corresponding field_# in the Admin CP.
+
+^ Variable    ^ Information contained      ^
+| <code> <!-- |field_#| --> </code> | Returns value of 'field_#' as show in Admin CP |
+
+Below is an example, where our field is "FIELD_1":
+
+^ Example Variable    ^ Example Information contained      ^
+| <code> <!-- |field_1| --> </code> | Returns value of 'field_1' as show in Admin CP |
+
+==== Skin-data Vars ====
+
+^ Variable    ^ Information contained      ^
+| <code> <!-- |skin_name| --> </code> | Stores logged-in member skin name choice. |
+| <code> <!-- |skin_id| --> </code> | Stores logged-in member skin id number. |
+| <code> <!-- |skin_hidden| --> </code> | Stores logged-in member skin setting: hidden or not? (boolean) |
+| <code> <!-- |skin_default| --> </code> | The default skin id for the forum |
+| <code> <!-- |server_load| -->> </code> | Shows server load text |
+
+
+==== Date-based Vars ====
+
+^ Variable    ^ Information contained      ^
+| <code> <!-- |joined| --> </code> | Stores logged-in member join date. |
+| <code> <!-- |last_post| --> </code> | Stores logged-in member last post date. |
+| <code> <!-- |last_visit| --> </code> | Stores logged-in member last visit. |
+| <code> <!-- |last_activity| --> </code> | Stores logged-in member last activity. |
+| <code> <!-- |time_offset| --> </code> | Member's date/time offset in numbers. |
+
+
+==== Group Vars ====
+
+^ Variable    ^ Information contained      ^
+| <code> <!-- |g_id| --> </code> | Stores logged-in member group id number. |
+| <code> <!-- |prefix| --> </code> | Stores logged-in member group prefix. |
+| <code> <!-- |suffix| --> </code> | Stores logged-in member group suffix |
+| <code> <!-- |g_title| --> </code> | Stores logged-in member group title. |
+| <code> <!-- |g_icon| --> </code> | Stores logged-in member group icon. |
+| <code> <!-- |g_view_board| --> </code> | Stores logged-in member group setting to view the board or not (boolean). |
+| <code> <!-- |g_edit_profile| --> </code> | Stores logged-in member group setting to edit profile (boolean) |
+| <code> <!-- |g_subacct_max| --> </code> | Stores logged-in member group setting for max subaccounts allowed |
+
+
+==== Admin & Moderator Vars ====
+
+^ Variable    ^ Information contained      ^
+| <code> <!-- |modcp_issues| --> </code> | Total number Mod CP issues needing attention, 0 if none |
+| <code> <!-- |g_is_supmod| --> </code> | Is supermod? (boolean) |
+| <code> <!-- |is_mod| --> </code> | Is regular moderator? (boolean) |
+| <code> <!-- |g_access_cp| --> </code> | Can access the AdminCP? (boolean) |
+
+
+==== Group Posting Permissions (Mainly boolean)====
+
+These are a few permissions that can be set via the ACP for the groups. You can use these to make custom permission based codes but please be advised that since it's only javascript, you can't count on these for serious group permission settings. However, they are good for basic use.
+
+^ Variable    ^ Information contained      ^
+| <code> <!-- |g_post_new_topics| --> </code> | Can post new topics? |
+| <code> <!-- |g_reply_own_topics| --> </code> | Can reply to own topics? |
+| <code> <!-- |g_reply_other_topics| --> </code> | Can reply to others topics?  |
+| <code> <!-- |g_delete_own_posts| --> </code> | Can delete own posts |
+| <code> <!-- |g_open_close_posts| --> </code> | Can open/close posts? |
+| <code> <!-- |g_edit_posts| --> </code> | Can edit their posts? |
+| <code> <!-- |g_vote_polls| --> </code> | Can vote in polls? |
+| <code> <!-- |g_use_pm| --> </code> | Can send PMs? |
+| <code> <!-- |g_access_offline| --></code> | Can view offline board? |
+| <code> <!-- |g_avoid_q| --> </code> | Can avoid moderation queue? |
+| <code> <!-- |g_avoid_flood| --> </code> | Can avoid flood control? |
+| <code> <!-- |g_avatar_upload| --> </code> | Can upload avatars? |
+| <code> <!-- |g_calendar_post| --> </code> | Can post to the calendar? |
+| <code> <!-- |g_max_messages| --> </code> | Max no. of messages in PM inbox |
+| <code> <!-- |g_max_mass_pm| --> </code> | Max no. of members to be mass PMed |
+| <code> <!-- |g_hide_from_list| --> </code> | Hidden from member list? |
+| <code> <!-- |g_dohtml| --> </code> | Can use [doHTML] tags where allowed? |
+
+===== Input Wrapper Variables =====
+
+One feature of the wrapper variables is the ability to call input information on the fly. This means that POST and GET content can be called. Here is an example. Pretend you want to make a custom message appear, but only if the person visits a link called...
+
+<code>?act=idx&display=contest</code>
+
+How would you use this? See this javascript example below:
+
+<code><script>
+if('<!-- |input_display| -->' == 'contest') {
+document.write("<b>Hey!</b> Welcome to our contest information text! You have found the hidden contest!");
+}
+</script></code>
+
+If they visited the link, they would see that text. For even more example use of all the variables, see the sections below.
+
+Please remember however that since you are using javascript, never trust it for anything serious. A member could, for example, easily view source of the page and find the contest text. Had you been storing something that you didn't want anyone else to see unless they knew the link, that would be insecure. Just keep that in mind when you write codes using this.
+
+===== Example Use =====
+
+== Basic name display ==
+<code>Hi, <!-- |name| -->! Welcome to our forums.</code>
+
+== Custom alert for a specific name(s) ==
+
+<code>
+<script>
+if('<!-- |name| -->'=='Jcink') { 
+alert('<!-- |name| -->! Please check the forums!');
+}
+</script>
+</code>
+
+== Postcount Checker ==
+
+<code>
+<script>
+if('<!-- |posts| -->' > '500') { document.write("Nice! You're a super poster. You have <!-- |posts| --> posts!");}
+</script>
+</code>

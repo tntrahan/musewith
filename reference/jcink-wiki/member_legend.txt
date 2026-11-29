@@ -1,0 +1,291 @@
+Source: https://jcink.com/wiki/member_legend (raw export, saved 2026-11-29)
+
+====== User Group Indicator / Member Legend ====== 
+
+Your forum can be configured to display user groups in a configurable legend.
+
+{{https://jcink.com/wiki/legend-guide/member_legend.png?450x120|Member Legend Default Skin}}
+
+With HTML Templates, you can completely restyle it in the **Board Statistics** or **Member List**: 
+
+{{https://jcink.com/wiki/legend-guide/member_legend_superstyle_memberlist.png?500x140|Member Legend Customized}}
+
+===== Enabling Group/Member Legend =====
+
+In Admin CP >> System Settings >> General Configuration >> **Show the Group Name Indicator?** 
+
+Set to //Yes//.
+
+When using the //default skin templates//, the group legend display will appear as shown above in the online list; no other action is required. However, for customization in an HTML Template, further steps follow; see "Enabling HTML Template Variable: member_groups."
+
+===== Ordering the Group/Member Legend =====
+
+Admin CP >> Users & Groups >> **Legend Display Order?**  
+
+To re-order the the member groups in the Group Name Legend, choose the position number from the drop down box next to each group title. The sort order is ascending for the legend, and the order applies to the variables. 
+
+
+
+===== Hiding Groups from the Legend =====
+
+To hide any group from appearing in the legend/group name indicator:
+
+Admin CP >> Users & Groups >> Manage User Groups >> Edit the desired group
+
+**Hide this group from the Group Name Indicator legend?** 
+
+Set to //Yes//.
+
+===== HTML Template Variable member_groups =====
+
+Member legend data, with suffix, prefix, title, and user count is accessible via an HTML Template variable:
+
+^ Variable    ^ Output      ^ HTML Template(s) Availability   ^
+| <code> <!-- |member_groups| --> </code> | JSON string with all permissive group statistics.| [[https://jcink.com/wiki/jfh-html-templates?s=html%20template#board_statistics|Board Statistics]][[https://jcink.com/wiki/jfh-html-templates?s=html%20template#member_list_headers|Member List Header]] |
+
+Output is a JavaScript Object Notation string; granting the ability to iterate through and/or retrieve group data.  
+
+===== Enable HTML Template Variable member_groups =====
+
+**Step #1. **
+
+Navigate to Admin CP -> System Settings -> General Configuration -> Board Statistics Set-up
+
+Set the option **Show the Group Name Indicator**? to **Yes.**
+
+This activates the member group legend data, which is required to access the variable with the member group totals.
+
+If not enabled, the variable will be 'empty', returning: <code>{}</code>
+
+**Step #2.** 
+
+Navigate to Admin CP -> Users & Groups -> Manage User Groups
+
+{{https://jcink.com/wiki/legend-guide/resync_member_groups.png?650x270 Resynchronize Member Groups)}}
+
+Click the button **[Resynchronize User Group Member Totals]**
+
+Necessary updates to your board's group database for total group members in the legend will be completed. 
+
+//(IF you don't complete this step, then member totals will show zero in the variable data set!)//
+
+//(Also, this will only be needed once, __not__ regularly. The board will keep an accurate count.)//
+
+
+
+===== Using HTML Template Variable member_groups =====
+
+One way to start using the <!-- |member_groups| --> variable is to embed it within script tags, and define as a constant.
+
+<code><script>const groups = <!-- |member_groups| -->;</script></code>
+
+Available attributes and their contents with this definition:
+
+^ Attribute    ^ Information contained      ^
+| <code>${groups[g_id].id}</code> | Group ID number |
+| <code>${groups[g_id].title}</code> | Group title/name |
+| <code>${groups[g_id].prefix}</code> | Group prefix |
+| <code>${groups[g_id].prefix}</code> | Group suffix |
+| <code>${groups[g_id].total}</code> | Group total members numeric |
+| <code>${groups[g_id].url}</code> | Group relative url to member list "index.php?act=Members&filter=id" |
+
+This variable is available in **Board Statistics** or **Member List Header**s (not Board Wrappers).
+
+==== Display Member Groups  ====
+ 
+**To print all of the groups enabled for viewing & ordered by Admin CP settings**, with a div for each:
+
+<code><!-- Start Member Group Legend with Totals -->
+<style>#legend { display: flex;  flex-direction: row; }</style>
+<div id='legend'></div>
+<script>
+  const groups = <!-- |member_groups| -->;   var legend = ``;
+  for (g_id in groups) {
+	legend += `<div class='group-info'><a href="${groups[g_id].url}">${groups[g_id].title}</a> 
+        (${groups[g_id].total})</div>`;
+  }
+  $('#legend').html(legend);
+</script>
+<!-- End Member Group Legend with Totals -->
+</code>
+
+The above will output something similar to this (but with your board's group titles & stats):
+
+<code>Admin(3) Moderators(2) Members(5) Validating(0)</code>
+
+__**This copy & paste ready example is likely the best starting point to work with for a custom group legend display.**__ 
+
+  - It defines a constant 'groups' using the <!-- |member_groups| --> variable.
+  - The for (g_id in groups) starts a loop to print each group in the data set line-by-line.
+  - The legend variable contains the HTML to parse; basically a "data set row" per-group.
+We're printing the following data in the final output:
+  - <div> tag with the class .group-info, for each group which you can reference in your stylesheet.
+  - Group title: ${groups[g_id].title}
+  - <a> tag with URL to the group: ${groups[g_id].url} on the Member List
+  - Total members in the group: ${groups[g_id].total}
+  - Flexbox with 'row' display configuration for the <div>
+
+The last action, $('#legend').html through jQuery, clips the HTML to the legend div tag (<div id='legend'></div>).
+
+==== Display Member Groups (Prefixes/Suffixes) ====
+
+In this example, everything that the prior code outputs, with the addition of:
+
+  - ${groups[g_id].prefix} 
+  - ${groups[g_id].suffix}
+
+This example will show the prefix/suffix contents.
+
+<code><!-- Start Member Group Legend with Totals -->
+<style>#legend { display: flex;  flex-direction: row; }</style>
+<div id='legend'></div>
+<script>
+  const groups = <!-- |member_groups| -->;   var legend = ``;
+  for (g_id in groups) {
+	legend += `<div class='group-info'><a 
+        href="${groups[g_id].url}">${groups[g_id].prefix}${groups[g_id].title}${groups[g_id].suffix}</a> 
+        (${groups[g_id].total})</div>`;
+  }
+  $('#legend').html(legend);
+</script>
+<!-- End Member Group Legend with Totals -->
+</code>
+
+
+ ==== Styled Example with Flexbox (Row) ====
+
+This example using the default skin CSS is to show what a stylized group legend could look like using flexbox set to a 'row' format, including the group titles, totals, and clickable links to the member list.
+
+{{https://jcink.com/wiki/legend-guide/member_legend_stylized.png?820x70|Member Legend Stylized Flexbox Row}}
+
+<code><!-- Start Member Group Legend with Totals (Styled: Row) -->
+<style>
+#legend { 
+	display: flex; 
+	flex-direction: row;
+	justify-content: center;
+}
+.group-info {
+	border: 2px solid #C0C0C0;
+	border-radius: 5px;
+	background-color: #EFEFEF;;
+	width: 100%;
+	text-align: center;
+	margin-right: 2px;
+	padding: 5px;
+}
+</style>
+
+<script>
+  const groups = <!-- |member_groups| -->;   var legend = ``;
+  for (g_id in groups) {
+	legend += `<div class='group-info'>`;
+	legend += `<a href="${groups[g_id].url}">${groups[g_id].title}</a> (${groups[g_id].total})`; 
+        legend += `</div>`;
+  }
+  $('#legend').html(legend);
+</script>
+<!-- End Member Group Legend with Totals (Styled: Row) --></code>
+
+
+==== Styled Example with Flexbox (Column) ====
+
+This example using the default skin CSS is to show what a stylized group legend could look like using flexbox set to a 'column' format, including the group titles, totals, and clickable links to the member list.
+
+{{https://jcink.com/wiki/legend-guide/member_legend_stylized_column.png?700x200|Member Legend Stylized Flexbox Column)}}
+
+<code><div class="tableborder" style="width: 20%;">
+ <div class="maintitle">Member Group Legend</div>
+ <div class="tablepad">
+  <div id='legend'></div>
+ </div>
+</div>
+
+<!-- Start Member Group Legend with Totals (Styled: Column) -->
+<style>
+#legend { 
+	display: flex; 
+	flex-direction: column;
+	justify-content: center;
+}
+.group-data {
+	border: 2px solid #C0C0C0;
+	border-radius: 5px;
+	background-color: #EFEFEF;;
+	width:95%;
+	text-align: center;
+	margin-bottom: 2px;
+	padding: 5px;
+}
+</style>
+<script>
+  const groups = <!-- |member_groups| -->;   var legend = ``;
+  for (g_id in groups) {
+	legend += `<div class='group-data'>`;
+	legend += `<a href="${groups[g_id].url}">${groups[g_id].title}</a> (${groups[g_id].total})`; 
+        legend += `</div> `;
+  }
+  $('#legend').html(legend);
+</script>
+<!-- End Member Group Legend with Totals (Styled: Column) -->
+</code>
+
+
+
+
+==== Styled Example with Flexbox (CSS Shapes) ====
+
+This example shows what a stylized group legend could look like using flexbox set to a 'row' format, and circle or square shape display. It includes the group titles, totals, and clickable links to the member list.
+
+{{https://jcink.com/wiki/legend-guide/member_legend_stylized_circle.png?550x120|Member Legend Customized Circle Shapes)}}
+
+<code><!-- Start Member Group Legend with Totals (CSS Shape) -->
+<div id='legend'></div>
+<style>
+#legend { 
+	display: flex; 
+	flex-direction: row;
+  	justify-content: center;
+}
+
+.group-data {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background-color: #EFEFEF;
+  height: 80px;
+  width: 80px;
+  margin-left: 2px;
+}
+
+.group-circle {
+  border-radius: 50%;
+  border: 2px solid #C0C0C0;
+}
+
+.group-square {
+  border-radius: 0%;
+  border: 2px solid #C0C0C0;
+}
+
+.group-data a:link {
+  font-size: 14px;
+  font-weight: bold;
+}
+.group-total {
+  font-size: 10px;
+}
+
+</style>
+
+<script>
+  const groups = <!-- |member_groups| -->;   var legend = ``;
+  for (g_id in groups) {
+	legend += `<div class='group-data group-circle'>`;
+	legend += `<div><a href="${groups[g_id].url}">${groups[g_id].title}</a></div><div class='group-total'>${groups[g_id].total} users</div>`; 
+        legend += `</div>`;
+  }
+  $('#legend').html(legend);
+</script>
+<!-- End Member Group Legend with Totals (CSS Shape) --></code>
