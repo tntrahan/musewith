@@ -8,9 +8,10 @@
     "mini_profile"
   ],
   "fields": {
-    "nameBackdrop": {
-      "label": "Large faded text behind the name in posts. Leave unmapped to use the member's name.",
-      "kind": "text"
+    "writerAlias": {
+      "label": "Writer's alias: the OOC account name of the person writing this character. Shown faded behind the character's name in posts. Unmapped, it shows the character's name instead.",
+      "kind": "text",
+      "recommended": true
     },
     "pronouns": {
       "label": "Pronouns",

@@ -331,7 +331,12 @@ Buyer brief → AI interpreter → theme spec ← fine-tune controls. Theme spec
 - Use compareDocumentPosition for native element detection, not sibling-walking.
 - UTF-8 characters, not CSS escape sequences.
 - Minimal, admin-actionable comments only in shipped files.
-- Small visual details are what make a skin feel unique (Tracey, 2026-11-29). Carry every one over in a port. When a detail depends on optional data like a custom field, give it a fallback from a Jcink macro so it still shows when the field is not mapped. Example: Foundation's faded name behind the post header falls back to `author_name`.
+- Small visual details are what make a skin feel unique (Tracey, 2026-11-29). Carry every one over in a port. When a detail depends on optional data like a custom field, give it a fallback from a Jcink macro so it still shows when the field is not mapped. Example: Foundation's faded writer's alias behind the post header falls back to the character's name (`author_name`).
+
+### How PBP boards are set up (Tracey, 2026-11-29)
+
+- Each writer first makes an OOC (out of character) account. They then make one account per character and connect them with Jcink's native account linking (parent and child accounts, macros `parent_id` and `parent_name`).
+- Boards almost always have a custom field holding the writer's alias, so readers can tell who is writing a character in a thread. Design parts around this. Foundation's post header shows the character's name large in front and the writer's alias faded behind it. Jcink's post row has no macro for the linked OOC account's name, so the alias must come from a custom field. Every skin's recommended field set includes it.
 
 ### Design space: buyer choices, no house style
 

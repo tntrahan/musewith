@@ -79,10 +79,10 @@ describe("post row name backdrop", () => {
     spec.fields = fields;
     return renderJcinkSkin(spec).skin.templates.find(([n]) => n === "post_row")![1];
   };
-  it("falls back to the member's name so the layered effect always shows", () => {
+  it("falls back to the character name so the layered effect always shows", () => {
     expect(postRow({})).toContain('<div class="post-user-group" aria-hidden="true"><!-- |author_name| --></div>');
   });
   it("uses the mapped field when there is one", () => {
-    expect(postRow({ nameBackdrop: 1 })).toContain('<div class="post-user-group" aria-hidden="true"><!-- |field_1| --></div>');
+    expect(postRow({ writerAlias: 1 })).toContain('<div class="post-user-group" aria-hidden="true"><!-- |field_1| --></div>');
   });
 });
