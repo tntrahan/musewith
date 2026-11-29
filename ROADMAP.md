@@ -8,7 +8,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 >   - Page shells and headers: `samples/hero-topbar.xml`, `samples/slim-sidebar-left.xml`, `samples/none-sidebar-right.xml` (Nov 28 10:31 PM)
 >   - Index layouts: `samples/index-rows.xml`, `samples/index-cards.xml`, `samples/index-grid.xml` (Nov 28 11:23 PM)
 >   - `samples/foundation-port.xml`: "Foundation TEST Nov 28 11:23 PM" (one bug fix, should look the same)
-> - Waiting on you: Kit account. Logo upload to `site/` on `dev`.
+> - Waiting on you: approval to merge the logo page into `main`. Then a Kit signup form link for the waitlist.
 
 **How to use this file**
 - **▶ NOW** marks the current step. Finish it before starting the next one.
@@ -27,7 +27,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 - [x] Reference skins in the repo (`reference/`)
 - [x] Stripe Managed Payments approved (account set up 2026-11-29 with "Accept online payments" and "Simplify digital sales". Product category: downloadable software. Stripe's agent prompt saved in `reference/stripe/` for Phase 4. Cleared 2026-11-29. Products get created in Phase 4, once prices are set.)
 - [x] Cloudflare linked to the repo: project `musewith`, production branch `main`, no build command, deploy command `npx wrangler deploy`. Then add the custom domain `musewith.app`. Placeholder page in `site/` (merged 2026-11-29). Live at musewith.app (2026-11-29).
-- [ ] Kit account created (free plan)
+- [x] Kit account created (free plan, 2026-11-29)
 
 ## Phase 1: Engine and Foundation port
 
@@ -58,7 +58,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 - [x] Export the full Foundation skin and upload the XML
 - [ ] Fill the test board with realistic PG-13 sample content: several categories and forums, subforums, a redirect forum, topics with prefixes, multi-post threads, 4 or more member profiles across 3 or more groups, a few custom profile fields. No celebrity photos.
 - [x] Apply for Stripe Managed Payments
-- [ ] Link Cloudflare, create the Kit account
+- [x] Link Cloudflare, create the Kit account
 - [x] Export Sunshine & Summertime
 - [ ] Export Foundation: Nocturne (skin #3 on the test board) and upload the XML to `reference/`
 - [ ] **Urgent, on your live boards:** remove the Recent Posts scripts from Foundation's profile and member list templates, and the online-status fetch from the member list header (see the bug list). They run hidden Jcink searches on every view, which risks Jcink's server-load rule.

@@ -5,23 +5,29 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Musewith</title>
   <meta name="description" content="Digital design tools for online roleplay forums.">
+  <link rel="icon" type="image/png" href="/musewith-kit-profile-800.png">
   <style>
+    /* Colors come from the Musewith mark: teal #0F4C55, coral #E0603F, cream #F5F1EA. */
     :root {
-      --bg: #f6f4f0;
+      --bg: #f5f1ea;
       --surface: #ffffff;
       --text: #1d1b18;
       --muted: #55504a;
-      --accent: #6b4f00;
-      --border: #d8d3ca;
+      --link: #0f4c55;
+      --rule: #e0603f;
+      --border: #e3ddd2;
+      --logo-plate: transparent;
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #121417;
-        --surface: #1c1f24;
-        --text: #e8e6e3;
-        --muted: #b4b0aa;
-        --accent: #e3c766;
-        --border: #3a3f47;
+        --bg: #0b1c20;
+        --surface: #12292e;
+        --text: #f5f1ea;
+        --muted: #c4bdb2;
+        --link: #e8806a;
+        --rule: #e0603f;
+        --border: #24434a;
+        --logo-plate: #f5f1ea;
       }
     }
     * { box-sizing: border-box; }
@@ -38,20 +44,45 @@
       padding: 32px;
       background: var(--surface);
       border: 1px solid var(--border);
+      border-top: 4px solid var(--rule);
       border-radius: 8px;
     }
-    h1 { margin: 0 0 4px; font-size: 2.4rem; }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+    .brand img {
+      display: block;
+      width: auto;
+      height: 128px;
+      padding: 6px;
+      border-radius: 6px;
+      background: var(--logo-plate);
+    }
+    h1 { margin: 0; font-size: 2.6rem; line-height: 1.1; }
     h2 { margin: 32px 0 8px; font-size: 1.2rem; }
-    .status { margin: 0 0 24px; color: var(--muted); }
-    a { color: var(--accent); }
+    .status { margin: 4px 0 0; color: var(--muted); }
+    a { color: var(--link); }
     footer { max-width: 640px; margin: 16px auto 0; color: var(--muted); font-size: 0.9rem; text-align: center; }
-    @media (max-width: 480px) { main { padding: 20px; } h1 { font-size: 2rem; } }
+    @media (max-width: 480px) {
+      main { padding: 20px; }
+      h1 { font-size: 2rem; }
+      .brand { gap: 16px; }
+      .brand img { height: 96px; }
+    }
   </style>
 </head>
 <body>
   <main>
-    <h1>Musewith</h1>
-    <p class="status">Coming soon.</p>
+    <div class="brand">
+      <img src="/musewith-mark-teal-light.png" alt="Musewith logo">
+      <div>
+        <h1>Musewith</h1>
+        <p class="status">Coming soon.</p>
+      </div>
+    </div>
 
     <p>Musewith sells digital design tools for online roleplay forums. Customers use our web app to build a custom forum theme ("skin") for Jcink-hosted forums, preview it free, then pay once to download the theme files. We also offer free post templates and paid custom theme design. All products are delivered digitally. Nothing ships physically.</p>
 
