@@ -112,7 +112,33 @@
     cell.appendChild(short);
   });
 
-  // 7. Account switcher. Jcink prints it inside #userlinks, which skins hide.
+  // 7. Image frames. Admins paste an image anywhere in a forum's description. Move the first
+  // one into the part's fixed frame, where CSS scales and trims it to fit, so no upload size
+  // can cause scrolling. Sizes typed into the image are dropped. A broken image hides its frame.
+  each("[data-mw-frame]", function (frame) {
+    var scope = frame.closest("[data-mw-frame-scope]");
+    var source = scope && scope.querySelector("[data-mw-frame-source]");
+    var img = source && source.querySelector("img");
+    if (!img) return;
+    img.removeAttribute("width");
+    img.removeAttribute("height");
+    img.removeAttribute("style");
+    frame.appendChild(img);
+    frame.hidden = false;
+    scope.classList.add("mw-has-image");
+    function broken() {
+      frame.hidden = true;
+      scope.classList.remove("mw-has-image");
+    }
+    if (img.complete && img.naturalWidth === 0) broken();
+    img.addEventListener("error", broken);
+    // A description that held only the image is now empty. Hide it so no blank box remains.
+    if (source.textContent.replace(/\s+/g, "") === "" && !source.querySelector("img, iframe, video")) {
+      source.hidden = true;
+    }
+  });
+
+  // 8. Account switcher. Jcink prints it inside #userlinks, which skins hide.
   // Show it in every spot the navigation part saves for it, marked data-mw-switcher
   // (a top bar and its phone menu, for example). The first spot gets Jcink's own form,
   // the others an exact copy, which submits the same way.

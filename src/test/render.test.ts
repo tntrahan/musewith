@@ -303,3 +303,32 @@ describe("ornaments", async () => {
     expect(plain.skin.stylesheet).toContain("--orn-divider: none;");
   });
 });
+
+describe("forum image frames", () => {
+  it("uses each index part's own style on auto, and the buyer's pick otherwise", () => {
+    const pick = (part: string, style?: string) => {
+      const spec = foundation();
+      spec.parts.index = { part, modifiers: {} };
+      if (style) spec.tokens.forumImages = { style: style as "none", shape: "wide", focus: "top" };
+      return renderJcinkSkin(spec).skin.wrapper;
+    };
+    expect(pick("index.rows")).toContain("mw-forumimg-thumbnail mw-forumimg-shape-landscape mw-forumimg-focus-center");
+    expect(pick("index.cards")).toContain("mw-forumimg-banner");
+    expect(pick("index.grid")).toContain("mw-forumimg-tile");
+    expect(pick("index.rows", "none")).toContain("mw-forumimg-none mw-forumimg-shape-wide mw-forumimg-focus-top");
+  });
+
+  it("gives every index part a frame, a source and a scope in its forum rows", () => {
+    for (const part of ["index.rows", "index.cards", "index.grid", "index.foundation"]) {
+      const spec = foundation();
+      spec.parts.index = { part, modifiers: {} };
+      const t = renderJcinkSkin(spec).skin.templates;
+      for (const name of ["forum_row", "redirect_row"]) {
+        const html = t.find(([n]) => n === name)![1];
+        expect(html).toContain("data-mw-frame-scope");
+        expect(html).toContain("data-mw-frame-source");
+        expect(html).toContain("data-mw-frame hidden");
+      }
+    }
+  });
+});

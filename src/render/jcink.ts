@@ -38,6 +38,8 @@ export interface PartManifest {
   modifiers?: Record<string, ModifierInfo>;
   // Images this part shows, with the size to upload. Feeds the buyer's image size guide.
   images?: Record<string, string>;
+  // Index parts: the forum image style used when the buyer leaves it on "auto".
+  forumImageDefault?: "none" | "thumbnail" | "banner" | "tile";
   templates: JcinkTemplate[];
   fields: Record<string, FieldInfo>;
 }
@@ -147,6 +149,11 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
     .join("");
   const bodyClasses = LAYOUT_SECTIONS.flatMap((s) => modifierClasses(s, parts[s].manifest, spec.parts[s].modifiers));
 
+  // Forum images: style, shape and focus as body classes. The frames' CSS reads them.
+  const fi = spec.tokens.forumImages;
+  const imageStyle = fi.style === "auto" ? (parts.index.manifest.forumImageDefault ?? "banner") : fi.style;
+  bodyClasses.push(`mw-forumimg-${imageStyle}`, `mw-forumimg-shape-${fi.shape}`, `mw-forumimg-focus-${fi.focus}`);
+
   // Ornaments: three SVG motifs as CSS variables, and body classes for family and level.
   const ornament = spec.tokens.ornament;
   const motifs = buildOrnaments(ornament);
@@ -183,6 +190,7 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
     read(path.join(lib, "base", "base.css")),
     read(path.join(lib, "base", "extra.css")),
     read(path.join(lib, "base", "native.css")),
+    read(path.join(lib, "base", "frames.css")),
     read(path.join(lib, "base", "stock.css")),
     ornamentCss + read(path.join(lib, "base", "ornament.css")),
     ...LAYOUT_SECTIONS.map((s) => parts[s].css),

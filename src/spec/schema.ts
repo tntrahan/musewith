@@ -92,6 +92,16 @@ export const ornamentSchema = z.object({
 });
 export type Ornament = z.infer<typeof ornamentSchema>;
 
+// Forum images (CLAUDE.md "Images in a skin"). A look setting, free to change after purchase.
+// style "auto" uses the index part's own default (rows: thumbnail, cards: banner, grid: tile).
+export const forumImagesSchema = z.object({
+  style: z.enum(["auto", "none", "thumbnail", "banner", "tile"]).default("auto"),
+  shape: z.enum(["wide", "landscape", "square"]).default("landscape"),
+  // What stays in view when the frame trims the image.
+  focus: z.enum(["top", "center", "bottom"]).default("center"),
+});
+export type ForumImages = z.infer<typeof forumImagesSchema>;
+
 export const extrasSchema = z.object({
   fontSizeToggle: z.boolean(),
   groupTheming: z.enum(["none", "names", "full"]),
@@ -105,6 +115,7 @@ export const tokensSchema = z.object({
   typography: typographySchema,
   shape: shapeSchema,
   ornament: ornamentSchema,
+  forumImages: forumImagesSchema.default({ style: "auto", shape: "landscape", focus: "center" }),
   extras: extrasSchema,
   // Member group id (as set in the buyer's ACP) to a color. One color for both themes,
   // or a color per theme when one color cannot read well on both backgrounds.

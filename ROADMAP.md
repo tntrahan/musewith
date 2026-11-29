@@ -105,11 +105,14 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
 - [x] Stock page styles: User CP, private messages (inbox and reading), search results. Every bar and row uses the skin's colors. User CP stacks on phones. Captures from Tracey, 2026-11-29 (security key and email scrubbed).
   - Calendar: done (capture from Tracey, 2026-11-29). Day cells, today outlined, events as chips, short day names on phones. Event markup not seen yet (no events on the test board), so add an event sometime and check it.
   - Shop: Tracey is setting one up in the ACP. Styles wait for that capture.
+- [x] Forum images (decided 2026-11-29): fixed frames so no image ever scrolls. Styles none, thumbnail, banner, square tile. Shapes wide, landscape, square. Keep-in-view top, center, bottom. The JS layer moves the first description image into the frame and hides broken ones. Free to change after purchase. Foundation's scrolling index fixed the same way. Built: shared frames in `library/base/frames.css`, JS step 7 in `native.js`, settings in `tokens.forumImages`. Test skins: index-rows (square thumbnail), index-cards (wide banner), index-grid (landscape tile, top in view).
+- [ ] Tracey's test of forum images: in the gallery first, then on the board. Paste an image into a forum's description (any size), and try a broken image link.
+- [ ] ▶ NOW: Next fix from Tracey's testing (send what you find)
 - [ ] Tracey's test of the stock pages, logged in: User CP, inbox, an open PM, a search with results, and the calendar. Both themes, phone and desktop.
 - [x] Ornament families: Botanical, Celestial, Art Deco, Minimal line. Each skin gets three SVG motifs (divider, heading mark, card corner) built from family, seed and detail level. Amount sets where they show: light = dividers, medium = + marks, heavy = + card corners. They fill with the skin's own colors in every theme.
 - [ ] Tracey's test of the ornaments: import `orn-botanical`, `orn-celestial`, `orn-deco` and `orn-minimal`. Check the index, a profile, a forum, the member list and stats, both themes, phone and desktop. Celestial and Art Deco are heavy (corners), Botanical is medium, Minimal is light.
 - [x] Review gallery and automatic checks. `npm run gallery` photographs every test skin on the captured pages (desktop and phone, light and dark, mock ad) and checks contrast and the ad on every shot. GitHub Actions runs it on every library push to `dev` and saves the gallery on the run. Faster testing: review the gallery first, then import only what the mock cannot show (logged-in views, real ads, tapping menus and toggles).
-- [ ] ▶ NOW: Free holiday post templates for the landing page, before Christmas (Dec 25, 2026)
+- [ ] Free holiday post templates for the landing page, before Christmas (Dec 25, 2026)
 
 **Tracey, meanwhile**
 - [ ] Test each part as it lands (Claude installs test skins you switch between with the skin selector)
@@ -118,6 +121,7 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
 
 ## Phase 3: The Skin Builder
 
+- [ ] Idea to scope (Tracey, 2026-11-29): drag and drop on the live preview. The buyer drags parts around a mock Jcink board: move the sidebar to the other side, drop a different header or post style into place, drag a forum image style onto the index. Each drop swaps a part pick or option, so every result is still built from tested library parts and passes the checks. Builds on the preview and fine-tune controls, so it comes after them.
 - [ ] Live preview in the browser (watermarked, scrambled class names, sample pages)
 - [ ] Fine-tune controls: colors, fonts, part picks, density, corners, avatars, page shell, inline contrast warnings
 - [ ] Guided brief and board setup (groups, forums, prefixes)
@@ -138,6 +142,7 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
 - [ ] Accounts (verified email)
 - [ ] Checkout with Stripe Managed Payments, downloads unlock on payment
 - [ ] Download package: full XML, templates-only XML, install guide PDF, field sheet, image size guide
+  - Install guide (Tracey, 2026-11-29): short, clear directions, separate from the XML, for every image spot on the board: where to paste it, in what form (HTML, BBCode, plain address, [dohtml] or not), and the exact upload size for the buyer's chosen frame. Built from the image spots each part declares.
 - [ ] Skin library: re-downloads, edits (free look changes, paid layout changes), update notices
 - [ ] QA queue for soft flags
 - [ ] Templates section (free post templates move here)
@@ -197,6 +202,7 @@ Fixed in the library. The originals in `reference/` stay untouched. Worth fixing
 - "Users browsing" strip text is hardcoded dark red (#900), unreadable in dark. Fixed.
 - Stock page bars and rows: section bars painted with the border color (unreadable in dark), black "pformstrip" text, hardcoded light greys (#EFEFEF, #D6D6D6), red-on-yellow search highlights. All replaced in `library/base/stock.css`.
 - Fake bold on the script heading font: Ephesis has only one weight, but headings asked for bold, so browsers drew a fake bold. On Android it shows hollow spots where strokes overlap (the "d" in "Board stats"). Found by Tracey 2026-11-29 on the Stats Strip skin. Fixed library-wide: the heading font always draws at its own weight.
+- Index: forum description images sat in a 100px box that scrolled. Fixed: they move into a fixed frame and never scroll.
 - Board stats "Staff List" links to member #1's profile. Jcink's staff page is `index.php?act=Stats&CODE=leaders`.
 - Userbar Register button (guests only): Foundation's general link color rule (`a:link`) is more specific than `.fub-btn-register`, so the button text is brown on green (about 1.3:1 in light). Fix: target `a.fub-btn-register:link` and `:visited` too.
 

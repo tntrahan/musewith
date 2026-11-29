@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 		<skin>
 
-		<skinname>Topic Compact TEST Nov 29 3:38 PM</skinname>
-		<date>Sunday 29th of November 2026 09:38:06 PM</date>
+		<skinname>Topic Compact TEST Nov 29 3:51 PM</skinname>
+		<date>Sunday 29th of November 2026 09:51:57 PM</date>
 
 		<stylesheet>
 		:root {
@@ -1238,6 +1238,70 @@ a.mw-pill-link:focus-visible {
   width: auto !important;
 }
 
+/* Image frames. Every image spot has a frame of a fixed shape. The image is scaled and
+   trimmed to fill it (object-fit: cover), so any upload size works and nothing scrolls.
+   The JS layer moves the image in. Sizes typed into the image code are overridden here.
+
+   Forum image settings arrive as <body> classes (theme spec tokens.forumImages):
+     mw-forumimg-none | thumbnail | banner | tile     the style (index parts place the frame)
+     mw-forumimg-shape-wide | landscape | square      the frame's shape
+     mw-forumimg-focus-top | center | bottom          what stays in view when trimmed */
+
+.mw-frame {
+  --frame-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-text) 6%, var(--color-white));
+}
+
+.mw-frame img {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  object-fit: cover;
+  object-position: center;
+}
+
+.mw-forumimg-shape-wide .mw-frame {
+  --frame-ratio: 8 / 3;
+}
+
+.mw-forumimg-shape-square .mw-frame {
+  --frame-ratio: 1 / 1;
+}
+
+.mw-forumimg-focus-top .mw-frame img {
+  object-position: center top;
+}
+
+.mw-forumimg-focus-bottom .mw-frame img {
+  object-position: center bottom;
+}
+
+/* Banner and tile: the full width of the spot, in the chosen shape. */
+.mw-forumimg-banner .mw-frame,
+.mw-forumimg-tile .mw-frame {
+  width: 100%;
+  aspect-ratio: var(--frame-ratio);
+}
+
+/* Thumbnail: a small frame, 84px tall, as wide as its shape needs. */
+.mw-forumimg-thumbnail .mw-frame {
+  flex-shrink: 0;
+  height: 84px;
+  aspect-ratio: var(--frame-ratio);
+}
+
+/* None: forum images stay hidden, even when one was pasted. */
+.mw-forumimg-none .mw-frame {
+  display: none !important;
+}
+
 /* Stock pages: Jcink's own pages that no template controls (User CP, private messages,
    search results, and the shared bars and rows they use). Jcink builds them from classic
    class names. Loads after the base styles, so these win. Everything uses the skin's own
@@ -2286,9 +2350,12 @@ a.fub-btn-register:visited {
   color: var(--color-secondary);
   line-height: 1.5;
   opacity: 0.8;
-  max-height: 100px;
-  overflow: auto;
-  scrollbar-width: none;
+}
+
+/* Foundation's forum image: a banner under the forum name, in the shared frame
+   (library/base/frames.css). Before, the image sat in a 100px box that scrolled. */
+.foundation-forum-row .mw-frame {
+  order: 1;
 }
 .ff-meta {
   display: flex;
@@ -3911,7 +3978,7 @@ a.fub-btn-register:visited {
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Ephesis&family=Raleway&family=Zain&display=swap" rel="stylesheet">
   </head>
-  <body class="mw-navigation-sticky-true mw-topiclist-prefix-pill mw-ornament-none">
+  <body class="mw-navigation-sticky-true mw-topiclist-prefix-pill mw-forumimg-banner mw-forumimg-shape-landscape mw-forumimg-focus-center mw-ornament-none">
     <div id="mw-shell">
     
     <div id="foundation-userbar">
@@ -4523,7 +4590,33 @@ a.fub-btn-register:visited {
     cell.appendChild(short);
   });
 
-  // 7. Account switcher. Jcink prints it inside #userlinks, which skins hide.
+  // 7. Image frames. Admins paste an image anywhere in a forum's description. Move the first
+  // one into the part's fixed frame, where CSS scales and trims it to fit, so no upload size
+  // can cause scrolling. Sizes typed into the image are dropped. A broken image hides its frame.
+  each("[data-mw-frame]", function (frame) {
+    var scope = frame.closest("[data-mw-frame-scope]");
+    var source = scope && scope.querySelector("[data-mw-frame-source]");
+    var img = source && source.querySelector("img");
+    if (!img) return;
+    img.removeAttribute("width");
+    img.removeAttribute("height");
+    img.removeAttribute("style");
+    frame.appendChild(img);
+    frame.hidden = false;
+    scope.classList.add("mw-has-image");
+    function broken() {
+      frame.hidden = true;
+      scope.classList.remove("mw-has-image");
+    }
+    if (img.complete && img.naturalWidth === 0) broken();
+    img.addEventListener("error", broken);
+    // A description that held only the image is now empty. Hide it so no blank box remains.
+    if (source.textContent.replace(/\s+/g, "") === "" && !source.querySelector("img, iframe, video")) {
+      source.hidden = true;
+    }
+  });
+
+  // 8. Account switcher. Jcink prints it inside #userlinks, which skins hide.
   // Show it in every spot the navigation part saves for it, marked data-mw-switcher
   // (a top bar and its phone menu, for example). The first spot gets Jcink's own form,
   // the others an exact copy, which submits the same way.
@@ -4772,14 +4865,16 @@ a.fub-btn-register:visited {
   
 </div>
 </item>
- <item name='forum_row'><div class="foundation-forum-row">
+ <item name='forum_row'><div class="foundation-forum-row" data-mw-frame-scope>
   
   <h3 class="ff-title">
     <a href="<!-- |forum_url| -->"><!-- |name_text| --></a>
   </h3>
 
+  <div class="mw-frame" data-mw-frame hidden></div>
+
   <div class="ff-main">
-    <div class="ff-desc">
+    <div class="ff-desc" data-mw-frame-source>
       <!-- |description| -->
     </div>
   </div>
@@ -5026,14 +5121,16 @@ a.fub-btn-register:visited {
   <div class="mtl-mod"><!-- |mod_checkbox| --></div>
 </div>
 </item>
- <item name='redirect_row'><div class="foundation-forum-row">
+ <item name='redirect_row'><div class="foundation-forum-row" data-mw-frame-scope>
   
   <h3 class="ff-title">
     <a href="<!-- |forum_url| -->"><!-- |name_text| --></a>
   </h3>
 
+  <div class="mw-frame" data-mw-frame hidden></div>
+
   <div class="ff-main">
-    <div class="ff-desc">
+    <div class="ff-desc" data-mw-frame-source>
       <!-- |description| -->
     </div>
   </div>

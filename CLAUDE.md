@@ -313,6 +313,13 @@ Buyer brief → AI interpreter → theme spec ← fine-tune controls. Theme spec
 11. Edits: per section 8
 12. Updates: library bug fixes trigger a notice and a fresh download
 
+### Images in a skin (decided 2026-11-29)
+
+- Every image spot has a fixed frame. Images of any size are scaled and trimmed to fit it (object-fit: cover), so an upload never causes scrolling or breaks the layout. A broken image link hides its frame.
+- Forum images: the admin pastes an image anywhere in the forum description. The JS layer moves the first image into the frame. Buyers pick the style (none, thumbnail, banner, square tile), the shape (wide, landscape, square) and what stays in view (top, center, bottom). More options get added as the library grows.
+- Image settings are look settings: free to change after purchase (Tracey: free changes matter while the library keeps growing). They live in the theme spec's tokens, not the part picks.
+- Install guide (Tracey, 2026-11-29): short, clear, easy-to-read setup directions, separate from the XML. For every image spot on the board (wrapper and header images, images in macros, forum images, profile and post images, anything else), say where to paste it, in what form (HTML, BBCode or a plain address, and whether the spot needs [dohtml]), and the exact size to upload for the frame the buyer chose. Parts declare their image spots in `part.json` so the guide is built from the skin's own parts.
+
 ### Package contents (every skin)
 
 - Full skin XML in Jcink's real export schema, plus a templates-only XML (some imports drop templates)

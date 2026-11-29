@@ -93,13 +93,12 @@
   line-height: 1.5;
 }
 
-/* Many boards put an image in the forum description. Keep it inside the card. */
+/* Any further images in a description stay inside the card. The first one moves to the frame. */
 .mi-desc img {
   display: block;
   max-width: 100%;
   height: auto;
   margin: var(--spacing-xs) 0;
-  border-radius: var(--radius-sm);
 }
 
 /* Subforums. Option "subforums": inline (one line) or list (one per line). Hidden when there are none. */
@@ -254,10 +253,13 @@
   border-bottom: 2px solid var(--color-border-dark);
 }
 
-.mi-desc img {
-  width: 100%;
-  aspect-ratio: 16 / 7;
-  object-fit: cover;
+/* Forum image frame. Banner or tile: edge to edge across the top of the card.
+   Thumbnail: small, at the top left. */
+.mw-forumimg-banner .mi-forum .mw-frame,
+.mw-forumimg-tile .mi-forum .mw-frame {
+  width: auto;
+  margin: calc(-1 * var(--spacing-md)) calc(-1 * var(--spacing-md)) 0;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
 }
 
 .mi-stats {

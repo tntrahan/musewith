@@ -43,6 +43,7 @@ export function sampleSpec(): ThemeSpec {
       },
       shape: { radiusPx: 6, borderWidthPx: 1, shadow: "soft", density: "cozy" },
       ornament: { family: "filigree", amount: 0.4, seed: 7 },
+      forumImages: { style: "auto", shape: "landscape", focus: "center" },
       extras: { fontSizeToggle: true, groupTheming: "names", prefixStyle: "pill", statSystem: false },
       groupColors: {},
       backgroundDim: { light: { brightness: 1, saturation: 1 }, dark: { brightness: 0.25, saturation: 0.4 } },
