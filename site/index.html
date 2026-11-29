@@ -9,86 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@400..700&family=Inter:wght@400..700&display=swap" rel="stylesheet">
-  <style>
-    /* Colors come from the Musewith mark: teal #0F4C55, coral #E0603F, cream #F5F1EA.
-       Fonts: Afacad Flux for the name and headings, Inter for body text and buttons. */
-    :root {
-      --bg: #f5f1ea;
-      --surface: #ffffff;
-      --text: #1d1b18;
-      --muted: #55504a;
-      --link: #0f4c55;
-      --border: #e3ddd2;
-      --logo-plate: transparent;
-      --on-link: #ffffff;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #0b1c20;
-        --surface: #12292e;
-        --text: #f5f1ea;
-        --muted: #c4bdb2;
-        --link: #e8806a;
-        --border: #24434a;
-        --logo-plate: #f5f1ea;
-        --on-link: #0b1c20;
-      }
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      padding: 48px 16px;
-      background: var(--bg);
-      color: var(--text);
-      font: 17px/1.6 "Inter", system-ui, sans-serif;
-    }
-    main {
-      max-width: 640px;
-      margin: 0 auto;
-      padding: 32px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 24px;
-      margin-bottom: 24px;
-    }
-    .brand img {
-      display: block;
-      width: auto;
-      height: 128px;
-      padding: 6px;
-      border-radius: 6px;
-      background: var(--logo-plate);
-    }
-    /* The name and all headings use Afacad Flux. Body text and buttons use Inter. */
-    h1, h2 { font-family: "Afacad Flux", system-ui, sans-serif; }
-    h1 { margin: 0; font-size: 2.8rem; font-weight: 600; line-height: 1.1; }
-    h2 { margin: 32px 0 8px; font-size: 1.4rem; font-weight: 600; }
-    .status { margin: 4px 0 0; color: var(--muted); }
-    a { color: var(--link); }
-    .waitlist {
-      display: inline-block;
-      margin: 8px 0 24px;
-      padding: 12px 24px;
-      border-radius: 999px;
-      background: var(--link);
-      color: var(--on-link);
-      font-weight: bold;
-      text-decoration: none;
-    }
-    .waitlist:hover, .waitlist:focus-visible { opacity: 0.85; }
-    footer { max-width: 640px; margin: 16px auto 0; color: var(--muted); font-size: 0.9rem; text-align: center; }
-    @media (max-width: 480px) {
-      main { padding: 20px; }
-      h1 { font-size: 2rem; }
-      .brand { gap: 16px; }
-      .brand img { height: 96px; }
-    }
-  </style>
+  <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <main>
@@ -102,7 +23,14 @@
 
     <p>Musewith sells digital design tools for online roleplay forums. Customers use our web app to build a custom forum theme ("skin") for Jcink-hosted forums, preview it free, then pay once to download the theme files. We also offer free post templates and paid custom theme design. All products are delivered digitally. Nothing ships physically.</p>
 
-    <a class="waitlist" href="https://musewith.kit.com/5325be2bc2">Join the waitlist</a>
+    <form class="signup" action="https://app.kit.com/forms/10257962/subscriptions" method="post">
+      <label for="email">Join the waitlist for build updates and beta invites</label>
+      <div class="signup-row">
+        <input id="email" type="email" name="email_address" required autocomplete="email" placeholder="you@example.com">
+        <button type="submit" class="button">Join</button>
+      </div>
+      <p class="small">Form not working? Use <a href="https://musewith.kit.com/5325be2bc2">Kit's signup page</a> instead.</p>
+    </form>
 
     <h2>Refunds</h2>
     <p>Every skin can be previewed in full before purchase. Refund requests are accepted before or at the preview stage. Once theme files are delivered, sales are final.</p>

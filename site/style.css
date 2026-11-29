@@ -1,0 +1,97 @@
+/* Shared styles for every musewith.app page.
+   Colors come from the Musewith mark: teal #0F4C55, coral #E0603F, cream #F5F1EA.
+   Fonts: Afacad Flux for the name and headings, Inter for body text and buttons. */
+:root {
+  --bg: #f5f1ea;
+  --surface: #ffffff;
+  --text: #1d1b18;
+  --muted: #55504a;
+  --link: #0f4c55;
+  --border: #e3ddd2;
+  --logo-plate: transparent;
+  --on-link: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b1c20;
+    --surface: #12292e;
+    --text: #f5f1ea;
+    --muted: #c4bdb2;
+    --link: #e8806a;
+    --border: #24434a;
+    --logo-plate: #f5f1ea;
+    --on-link: #0b1c20;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 48px 16px;
+  background: var(--bg);
+  color: var(--text);
+  font: 17px/1.6 "Inter", system-ui, sans-serif;
+}
+main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 32px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+.brand img {
+  display: block;
+  width: auto;
+  height: 128px;
+  padding: 6px;
+  border-radius: 6px;
+  background: var(--logo-plate);
+}
+/* The name and all headings use Afacad Flux. Body text and buttons use Inter. */
+h1, h2 { font-family: "Afacad Flux", system-ui, sans-serif; }
+h1 { margin: 0; font-size: 2.8rem; font-weight: 600; line-height: 1.1; }
+h2 { margin: 32px 0 8px; font-size: 1.4rem; font-weight: 600; }
+.status { margin: 4px 0 0; color: var(--muted); }
+a { color: var(--link); }
+.button {
+  display: inline-block;
+  padding: 12px 24px;
+  border: none;
+  border-radius: 999px;
+  background: var(--link);
+  color: var(--on-link);
+  font: bold 1rem "Inter", system-ui, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+.button:hover, .button:focus-visible { opacity: 0.85; }
+
+/* Waitlist signup. Posts straight to Kit, no Kit script on our pages. */
+.signup { margin: 8px 0 24px; }
+.signup label { display: block; margin-bottom: 6px; font-weight: 600; }
+.signup-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.signup input {
+  flex: 1 1 220px;
+  min-width: 0;
+  padding: 11px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text);
+  font: 1rem "Inter", system-ui, sans-serif;
+}
+.signup input:focus { outline: 2px solid var(--link); outline-offset: 1px; }
+.small { font-size: 0.9rem; color: var(--muted); }
+footer { max-width: 640px; margin: 16px auto 0; color: var(--muted); font-size: 0.9rem; text-align: center; }
+@media (max-width: 480px) {
+  main { padding: 20px; }
+  h1 { font-size: 2rem; }
+  .brand { gap: 16px; }
+  .brand img { height: 96px; }
+}
