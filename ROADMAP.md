@@ -25,7 +25,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 - [x] Name: Musewith. Domain `musewith.app` bought.
 - [x] Private repo, business Gmail, email routing
 - [x] Reference skins in the repo (`reference/`)
-- [ ] Stripe Managed Payments application approved
+- [ ] Stripe Managed Payments application approved (account set up 2026-11-29 with "Accept online payments" and "Simplify digital sales". Stripe's agent prompt saved in `reference/stripe/` for Phase 4.)
 - [ ] Cloudflare account linked to the repo (framework preset: None)
 - [ ] Kit account created (free plan)
 
