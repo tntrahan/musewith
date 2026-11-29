@@ -26,7 +26,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 - [x] Name: Musewith. Domain `musewith.app` bought.
 - [x] Private repo, business Gmail, email routing
 - [x] Reference skins in the repo (`reference/`)
-- [ ] Stripe Managed Payments application approved (account set up 2026-11-29 with "Accept online payments" and "Simplify digital sales". Product category: downloadable software. Stripe's agent prompt saved in `reference/stripe/` for Phase 4.)
+- [x] Stripe Managed Payments approved (account set up 2026-11-29 with "Accept online payments" and "Simplify digital sales". Product category: downloadable software. Stripe's agent prompt saved in `reference/stripe/` for Phase 4. Cleared 2026-11-29. Products get created in Phase 4, once prices are set.)
 - [x] Cloudflare linked to the repo: project `musewith`, production branch `main`, no build command, deploy command `npx wrangler deploy`. Then add the custom domain `musewith.app`. Placeholder page in `site/` (merged 2026-11-29). Live at musewith.app (2026-11-29).
 - [ ] Kit account created (free plan)
 
@@ -58,7 +58,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 **Tracey, meanwhile**
 - [x] Export the full Foundation skin and upload the XML
 - [ ] Fill the test board with realistic PG-13 sample content: several categories and forums, subforums, a redirect forum, topics with prefixes, multi-post threads, 4 or more member profiles across 3 or more groups, a few custom profile fields. No celebrity photos.
-- [ ] Apply for Stripe Managed Payments
+- [x] Apply for Stripe Managed Payments
 - [ ] Link Cloudflare, create the Kit account
 - [x] Export Sunshine & Summertime
 - [ ] Export Foundation: Nocturne (skin #3 on the test board) and upload the XML to `reference/`
