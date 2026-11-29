@@ -316,7 +316,8 @@ Buyer brief → AI interpreter → theme spec ← fine-tune controls. Theme spec
 
 - `|avatar|` outputs a full img tag. Never put it inside a src attribute.
 - Custom fields resolve only in the wrapper (viewer's own values), mini profile, profile and post row.
-- Never put raw field or macro output in an HTML attribute. Render to a hidden element and read textContent in JS.
+- Never put custom field output or any text macro in an HTML attribute. Render to a hidden element and read textContent in JS.
+- Exception (approved 2026-11-29): macros that always output a number or a true/false flag may go in attributes, such as `class="m-<!-- |g_id| -->"`. This is a standard Jcink show/hide technique Foundation relies on. Allowed: member, group, post and topic ids, message and alert counts, post counts, and the `g_*` permission flags. The macro whitelist check marks which macros are attribute-safe. Everything else stays banned from attributes.
 - Field values may contain HTML. Match by contains, not equals.
 - Use compareDocumentPosition for native element detection, not sibling-walking.
 - UTF-8 characters, not CSS escape sequences.
@@ -419,7 +420,7 @@ Required mechanisms:
 | XML schema match | Hard | Every order |
 | Macro whitelist | Hard | Every order |
 | Custom field scope (only the 4 valid templates) | Hard | Every order |
-| No raw macro or field output in HTML attributes | Hard | Every order |
+| No custom field or text macro output in HTML attributes (numeric and true/false macros allowed) | Hard | Every order |
 | Wrapper contains `<% COPYRIGHT %>` and `<% BOARD HEADER %>`, and no CSS or JS targets Jcink's ad container | Hard | Every order |
 | Copyright notice visible and readable (contrast, size, not hidden or off-screen) | Hard | Every order |
 | JS layer makes no repeated or polling requests to the board | Hard | Every order |
@@ -497,6 +498,16 @@ Use it for:
 Do not use it for live per-buyer previews. Jcink has no admin API, scripting the ACP is fragile and may break Jcink's rules, and it would expose previews publicly.
 
 ## 17. References
+
+### Reference skins in this repo (`reference/`)
+
+Exact copies of Tracey's own files, uploaded 2026-11-29. Read these, never Drive's text conversions, which add escapes and break emoji.
+
+- `reference/foundation/`: Foundation, the base library. Board wrapper, stylesheet, all 12 templates, screenshots. Port this.
+- `reference/sunshine-summertime/`: an unfinished hobby skin, screenshots only. Tracey's own, fair to learn from and use.
+- `reference/ebon-ash/ebon-ash-complete-code.txt`: Ebon Ash code and training report. **Exclusive to its client (Cole).** Learn techniques and pitfalls from it. Never copy its design, layout or distinctive features into the library.
+- Foundation Nocturne: the dark scheme lives in Foundation's wrapper script. No separate Nocturne files arrived yet.
+
 
 - jcink-skin-builder skill: platform reference, native element JS patterns, pitfalls, verify_balance.py, contrast_check.py. Its rp-forum-design.md reflects one client's choices. Treat those as options, not defaults.
 - Jcink macro docs: jcink.com/wiki/jfh-html-templates and jcink.com/wiki/member_legend
