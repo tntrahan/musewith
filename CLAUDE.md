@@ -2,7 +2,7 @@
 
 Owner: Tracey (handle "BrightMuse"). This is the single source of truth for the project. Every Claude Code session loads this file automatically. Record new decisions here, and say plainly when one reverses an earlier one.
 
-Status: discovery approved 2026-11-28. Platform rules review done (section 10). Timeline set 2026-11-29 (section 15). Next: weeks 1 to 3, the engine, the Foundation port and a quiet landing page.
+Status: discovery approved 2026-11-28. Platform rules review done (section 10). Build started 2026-11-29: no cap, full release as fast as possible (section 15).
 
 History: built from a planning handoff dated 2026-11-27 and a discovery session on 2026-11-28. Where this file and older notes disagree, this file wins.
 
@@ -256,10 +256,19 @@ Chosen so future sessions can maintain it. Every piece is mainstream and well do
 | Previews | Rendered in the buyer's browser | $0 per preview |
 | Per-order checks | Static checks (section 14) | Cheap, run on every order |
 | Screenshot checks | Playwright on GitHub Actions at 375, 768 and 1280px, run when the library changes | Free. Per-order screenshots would need a paid server. Testing the parts covers most of the risk. |
-| Payments | A merchant of record that handles global sales tax and VAT | Chosen when checkout is built |
+| Payments | Stripe Managed Payments (Stripe as merchant of record) | Tracey knows Stripe. Handles global sales tax and VAT. Standard Stripe fees plus 3.5%, no monthly cost. Lemon Squeezy stopped new sign-ups and shuts down 2027-03-31. Decided 2026-11-29. |
 | Waitlist | Kit free plan | Section 11 |
 | Email | Cloudflare Email Routing: hello@musewith.app forwards to a business Gmail | Free. Sending as that address set up at launch. |
 | Domain | musewith.app via Cloudflare Registrar | At cost |
+
+### Code map
+
+- `src/spec/schema.ts`: the theme spec (tokens and part picks), validated with zod
+- `src/color/color.ts`: color math (WCAG contrast, CIELAB distance)
+- `src/checks/`: per-order checks (CSS braces, HTML comment nesting, contrast, font floor, Mature prefix soft flag)
+- `src/uniqueness/score.ts`: the 40% difference score. Its weights must match section 13.
+- `src/test/`: tests and a sample spec
+- Commands: `npm test` runs the tests, `npm run typecheck` checks types
 
 ## 13. Skin Builder design
 
@@ -427,7 +436,9 @@ Hard fails block release. Soft flags go to Tracey's QA queue. A mock Jcink rende
 
 ## 15. Timeline and build order
 
-Set 2026-11-29. Planning assumes about 10 hours a week of Tracey's time. Her time is the limit, not Claude's: she starts sessions, reviews, merges and tests every part on the test board in both themes, at phone and desktop width, with ads on and off.
+**Pace decision (Tracey, 2026-11-29): no capped launch and no fixed hours budget. Power through and reach full release as fast as possible.** This reverses the 14 to 16 week plan below, which stays only as a reference for scope and order. Do not re-argue the pace. Build in the order below and keep Tracey's checks short and mobile-friendly.
+
+Original estimate, set 2026-11-29. Planning assumed about 10 hours a week of Tracey's time. Her time is the limit, not Claude's: she starts sessions, reviews, merges and tests every part on the test board in both themes, at phone and desktop width, with ads on and off.
 
 ### Minimum library at launch
 
@@ -493,7 +504,6 @@ Do not use it for live per-buyer previews. Jcink has no admin API, scripting the
 
 ## 18. Open items
 
-- Merchant of record choice (check current fees)
 - Whether Tracey wants a separate tool for her own commissions beyond the order form
 - Final prices for tiers, layout-change fee and add-ons
 - Founding-buyer offer details and support channel (likely Discord)

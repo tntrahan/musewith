@@ -1,0 +1,152 @@
+// Uniqueness score (CLAUDE.md section 13).
+// Two skins may share a layout as long as about 40% of the whole package differs.
+// Each dimension scores 0 (same) to 1 (fully different). Weights add up to 1.
+
+import type {
+  ColorRoles,
+  Extras,
+  LayoutSection,
+  Ornament,
+  PartPick,
+  Shape,
+  ThemeSpec,
+  Typography,
+} from "../spec/schema";
+import { LAYOUT_SECTIONS } from "../spec/schema";
+import { deltaE } from "../color/color";
+
+export const MIN_DIFFERENCE = 0.4;
+
+// Keep in sync with the weights table in CLAUDE.md section 13.
+export const LAYOUT_WEIGHTS: Record<LayoutSection, number> = {
+  header: 0.06,
+  navigation: 0.06,
+  index: 0.08,
+  postRow: 0.1,
+  profile: 0.06,
+  topicList: 0.02,
+  memberList: 0.01,
+  boardStats: 0.01,
+};
+
+export const TOKEN_WEIGHTS = {
+  color: 0.25,
+  typography: 0.12,
+  shape: 0.1,
+  ornament: 0.08,
+  extras: 0.05,
+} as const;
+
+export interface DifferenceReport {
+  total: number;
+  passes: boolean;
+  layout: Record<LayoutSection, number>;
+  color: number;
+  typography: number;
+  shape: number;
+  ornament: number;
+  extras: number;
+}
+
+// A different part counts fully. The same part with different modifiers counts at most half.
+export function partDifference(a: PartPick, b: PartPick): number {
+  if (a.part !== b.part) return 1;
+  const keys = new Set([...Object.keys(a.modifiers), ...Object.keys(b.modifiers)]);
+  if (keys.size === 0) return 0;
+  let changed = 0;
+  for (const k of keys) if (a.modifiers[k] !== b.modifiers[k]) changed++;
+  return 0.5 * (changed / keys.size);
+}
+
+// Colors this far apart (CIELAB delta E) or more count as fully different.
+const COLOR_FULL_DIFFERENCE = 30;
+
+function rolesDifference(a: ColorRoles, b: ColorRoles): number {
+  const roles = Object.keys(a) as (keyof ColorRoles)[];
+  let sum = 0;
+  for (const r of roles) sum += Math.min(1, deltaE(a[r], b[r]) / COLOR_FULL_DIFFERENCE);
+  return sum / roles.length;
+}
+
+export function colorDifference(a: ThemeSpec, b: ThemeSpec): number {
+  const names = ["light", "dark"] as const;
+  let sum = 0;
+  let count = 0;
+  for (const n of names) {
+    const ta = a.tokens.themes[n];
+    const tb = b.tokens.themes[n];
+    if (!ta && !tb) continue;
+    count++;
+    // A theme only one skin has is fully different.
+    sum += ta && tb ? rolesDifference(ta, tb) : 1;
+  }
+  return count === 0 ? 0 : sum / count;
+}
+
+export function typographyDifference(a: Typography, b: Typography): number {
+  const heading = a.headingFont.toLowerCase() === b.headingFont.toLowerCase() ? 0 : 1;
+  const body = a.bodyFont.toLowerCase() === b.bodyFont.toLowerCase() ? 0 : 1;
+  const size = Math.min(1, Math.abs(a.baseSizePx - b.baseSizePx) / 4);
+  const scale = Math.min(1, Math.abs(a.scaleRatio - b.scaleRatio) / 0.2);
+  return 0.4 * heading + 0.4 * body + 0.1 * size + 0.1 * scale;
+}
+
+export function shapeDifference(a: Shape, b: Shape): number {
+  const radius = Math.min(1, Math.abs(a.radiusPx - b.radiusPx) / 12);
+  const border = Math.min(1, Math.abs(a.borderWidthPx - b.borderWidthPx) / 2);
+  const shadow = a.shadow === b.shadow ? 0 : 1;
+  const density = a.density === b.density ? 0 : 1;
+  return (radius + border + shadow + density) / 4;
+}
+
+export function ornamentDifference(a: Ornament, b: Ornament): number {
+  if (a.family !== b.family) return 1;
+  // Same family: amount matters, and a new seed changes the motif set somewhat.
+  const amount = Math.abs(a.amount - b.amount);
+  const seed = a.seed === b.seed ? 0 : 0.5;
+  return Math.min(1, Math.max(amount, seed));
+}
+
+export function extrasDifference(a: Extras, b: Extras): number {
+  const keys = Object.keys(a) as (keyof Extras)[];
+  let changed = 0;
+  for (const k of keys) if (a[k] !== b[k]) changed++;
+  return changed / keys.length;
+}
+
+export function compareSpecs(a: ThemeSpec, b: ThemeSpec): DifferenceReport {
+  const layout = {} as Record<LayoutSection, number>;
+  let total = 0;
+  for (const s of LAYOUT_SECTIONS) {
+    layout[s] = partDifference(a.parts[s], b.parts[s]);
+    total += LAYOUT_WEIGHTS[s] * layout[s];
+  }
+  const color = colorDifference(a, b);
+  const typography = typographyDifference(a.tokens.typography, b.tokens.typography);
+  const shape = shapeDifference(a.tokens.shape, b.tokens.shape);
+  const ornament = ornamentDifference(a.tokens.ornament, b.tokens.ornament);
+  const extras = extrasDifference(a.tokens.extras, b.tokens.extras);
+  total +=
+    TOKEN_WEIGHTS.color * color +
+    TOKEN_WEIGHTS.typography * typography +
+    TOKEN_WEIGHTS.shape * shape +
+    TOKEN_WEIGHTS.ornament * ornament +
+    TOKEN_WEIGHTS.extras * extras;
+  // Round away floating point noise so 0.4 really means 0.4.
+  total = Math.round(total * 10000) / 10000;
+  return { total, passes: total >= MIN_DIFFERENCE, layout, color, typography, shape, ornament, extras };
+}
+
+// Check a candidate against every existing skin (sold and free beta).
+// Returns the closest match so the engine knows what to re-pick.
+export function checkUniqueness(
+  candidate: ThemeSpec,
+  existing: { id: string; spec: ThemeSpec }[],
+): { passes: boolean; closest?: { id: string; report: DifferenceReport } } {
+  let closest: { id: string; report: DifferenceReport } | undefined;
+  for (const e of existing) {
+    const report = compareSpecs(candidate, e.spec);
+    if (!closest || report.total < closest.report.total) closest = { id: e.id, report };
+  }
+  return { passes: !closest || closest.report.passes, closest };
+}
