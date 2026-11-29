@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 		<skin>
 
-		<skinname>Profile Single TEST Nov 29 3:51 PM</skinname>
-		<date>Sunday 29th of November 2026 09:51:55 PM</date>
+		<skinname>Profile Single TEST Nov 29 5:17 PM</skinname>
+		<date>Sunday 29th of November 2026 11:17:35 PM</date>
 
 		<stylesheet>
 		:root {
@@ -305,7 +305,8 @@ td.darkrow1[align="right"] br {
 }
 
 .fc-title {
-  font: 4.5rem Ephesis, cursive;
+  font: clamp(2.6rem, 9vw, 4.5rem) var(--font-decorative);
+  overflow-wrap: break-word;
   color: var(--color-secondary);
   position: relative;
   top: 17px;
@@ -2566,7 +2567,6 @@ a.fub-btn-register:visited {
   
   .ff-desc {
     font-size: 0.75rem;
-    max-height: 80px;
   }
   
   .ff-subs {
