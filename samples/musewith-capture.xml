@@ -2,7 +2,7 @@
 		<skin>
 
 		<skinname>Musewith Capture (temporary)</skinname>
-		<date>Sunday 29th of November 2026 02:27:16 AM</date>
+		<date>Sunday 29th of November 2026 03:34:59 AM</date>
 
 		<stylesheet>
 		mw-m, mw-wrapper { display: none; }
@@ -593,6 +593,7 @@
 <mw-m n="quick_login"><!-- |quick_login| --></mw-m>
 <mw-m n="toplinks"><!-- |toplinks| --></mw-m>
 <mw-m n="member_groups"><!-- |member_groups| --></mw-m>
+<mw-m n="total_topics"><!-- |total_topics| --></mw-m>
 
 </mw-tpl></item>
 
