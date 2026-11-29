@@ -2,7 +2,7 @@
 
 Owner: Tracey (handle "BrightMuse"). This is the single source of truth for the project. Every Claude Code session loads this file automatically. Record new decisions here, and say plainly when one reverses an earlier one.
 
-Status: discovery approved 2026-11-28. Phase 1 step 1 (platform rules review) done, see section 10. Next is the landing page and waitlist (section 15).
+Status: discovery approved 2026-11-28. Platform rules review done (section 10). Timeline set 2026-11-29 (section 15). Next: weeks 1 to 3, the engine, the Foundation port and a quiet landing page.
 
 History: built from a planning handoff dated 2026-11-27 and a discovery session on 2026-11-28. Where this file and older notes disagree, this file wins.
 
@@ -159,6 +159,7 @@ Pricing:
 | Core + Posting | Core plus matching posting templates (standard post, letter, wanted ad, tracker post) | $89 |
 | Complete | Core + Posting plus webpages (guidebook, rules, claims, member directory), specialty templates, stat/rank system | $119 |
 
+- Launch with Core and Core + Posting. Complete ships about 4 weeks after launch (decided 2026-11-29). This reverses "all tiers at launch."
 - Build the merchant of record fee and the 5% maintenance reserve into final prices.
 - Founding price idea: $59 Core for the first 25 buyers. Their boards become the public gallery.
 - Market context: unlimited-sale premades sell for $45 to $80. Custom commissions start around $135 to $150 and take weeks.
@@ -232,7 +233,10 @@ All three follow the same pattern as Jcink: never hide, move or alter the host's
 
 - Tracey's presence is small: a well-known RPer 7 to 10 years ago, a small network, a Tumblr with a few premades, a Ko-fi page, access to the main RP directories and Discords. Ebon Ash was her first paid skin.
 - The free templates are the main way to reach people. Every template page links to the builder and the waitlist.
-- Test demand before the main build: a landing page with a plain "how we use AI" note and a waitlist. Post through template users, Tumblr, Discord and directories.
+- Build first, promote later (decided 2026-11-29). This reverses "test demand before the main build." The reason: Tracey's rule is that a waitlist runs no longer than 8 weeks before people get access, and the build takes about 15 weeks.
+  - A quiet landing page goes up in weeks 1 to 3, with a plain "how we use AI" note and a waitlist. It is linked from the template pages but not promoted. Signups that arrive on their own are an honest early signal.
+  - Promotion through Tumblr, Discord and directories starts when beta starts, about week 8, so launch lands about 8 weeks later.
+- Free beta skins: Tracey releases up to 3 beta results as free-to-use skins on RPG-Directory and Tumblr to build traction. Each carries the Musewith footer credit. Their fingerprints count against every paid skin under the uniqueness rule (section 13). Check RPG-Directory's rules on posting resources that link to a paid product before posting.
 - Waitlist tool: Kit free plan (up to 10,000 subscribers, unlimited forms). One signup form per channel to see which channels work.
 - Signup goals (decided 2026-11-28): about 50 signups is the early signal that the AI message does not scare people off, so keep building the library. About 250 is the launch goal, enough to fill the 25 founding-buyer spots.
 - Waitlist benchmarks (vendor blogs and founder polls, not hard data): about 5 to 12% of a waitlist typically buys at an indie launch. It runs near 20% when people get access within a month and drops below 10% after three months. Keep the list warm with regular updates and early beta invites.
@@ -365,10 +369,25 @@ Simulation of 200 skins (100 users, 2 each) on the 4 most visible surfaces:
 | Composable parts | 14,400 | 1% | 41% |
 | Composable parts + anti-repeat rule | 14,400 | about 1% | about 1% |
 
+**Uniqueness rule (decided 2026-11-29).** Two paid skins may share the same layout, as long as about 40% of the whole package is different. This replaces "no other buyer gets the same combination."
+
+Difference score, compared against every sold skin and every free beta skin. Each dimension scores 0 (same) to 1 (fully different), then the weights add up. Weights are a starting point to tune in beta:
+
+| Dimension | Weight |
+| --- | --- |
+| Layout part picks (page shell, index, post row, profile, lower templates) | 40% |
+| Color palette, both themes | 20% |
+| Typography (font pairing and type scale) | 15% |
+| Shape and density (radius, borders, shadows, spacing) | 10% |
+| Ornament motif set | 10% |
+| Extras (group theming, prefix style, stat display, toggles) | 5% |
+
+A skin must score at least 40% different from every other skin. Example: an identical layout passes with a new palette, new fonts and a new ornament set (20 + 15 + 10 = 45%).
+
 Required mechanisms:
 - Anti-repeat rule: track part usage. When two parts fit a brief equally, the less-used one wins.
-- Fingerprint check: compare each new skin's layout and token fingerprint with every sold skin before preview. Too close means re-pick secondary parts.
-- Uniqueness promise at checkout: no other buyer gets the same combination.
+- Fingerprint check: score each new skin against every sold and free skin before preview, and again after any paid layout edit. Under 40% means re-pick secondary parts or adjust tokens until it passes.
+- Uniqueness promise at checkout: every skin is at least about 40% different from every other skin we have made.
 - Signature ornament: each skin gets an SVG motif set picked from a constrained shape grammar and validated by the checks. The AI picks grammar parameters, it does not draw.
 - The library grows on a schedule. Owners get new parts through updates.
 
@@ -395,19 +414,52 @@ Required mechanisms:
 
 Hard fails block release. Soft flags go to Tracey's QA queue. A mock Jcink renderer with sample macro output for every template lets skins be checked without a live board.
 
-## 15. Build order
+## 15. Timeline and build order
 
-Phase 1 (next):
-1. Platform rules review (Jcink in full, others lighter)
-2. Landing page and waitlist on Cloudflare Pages with Kit
-3. Theme spec schema and Foundation library port
+Set 2026-11-29. Planning assumes about 10 hours a week of Tracey's time. Her time is the limit, not Claude's: she starts sessions, reviews, merges and tests every part on the test board in both themes, at phone and desktop width, with ads on and off.
 
-Then:
-4. Jcink renderer and checks: spec in, XML package out. Mock renderer, check suite, live preview.
-5. Add-on generators: posting templates, webpages, specialty templates, install guide PDF, field sheet, image size guide
-6. AI layer: brief to spec, image palette extraction (local fallback when the AI declines an image), reference skins for mood only, ACP screenshot field reader, edit requests to spec changes
-7. Hub: accounts, Templates section, Skin Builder wizard and fine-tune controls, tiers, payment, library, edits, QA queue, update notices, Commissions order form
-8. Beta: 5 to 10 real boards. Import each into the test board. Fix the library, not the outputs.
+### Minimum library at launch
+
+About 35 parts, giving about 3,900 layout combinations before tokens:
+
+| Area | Parts at launch |
+| --- | --- |
+| Page shell | 3 nav styles (top bar, left sidebar, right sidebar) × 3 headers (none, slim, hero) |
+| Index (forum row) | 3 layouts (rows, cards, grid) × 2 subforum styles, plus 2 category heads |
+| Post row with mini profile | 3 portrait styles × 2 info panels × 2 header strips |
+| Profile | 3 layouts (single page, tabbed, IC/OOC split) × 2 headers |
+| Topic list, member list, board stats | 2 variants each |
+| Ornament families | 4 |
+
+Built once on top of the parts: theme spec, renderer, checks, preview, the 5-script JS layer and stock page styles.
+
+### Hours estimate
+
+| Work | Tracey's hours |
+| --- | --- |
+| Engine: theme spec, renderer, XML package, checks, mock renderer | about 20 |
+| Foundation port, JS layer, stock page styles | about 15 |
+| 35 parts at about 1 hour each | about 35 |
+| Preview, fine-tune controls, AI brief reader | about 20 |
+| Site: accounts, payment, downloads, QA queue, edits | about 15 |
+| Landing page and template move | about 5 |
+| Beta: 5 to 10 boards, fixes | about 20 |
+| Total | about 130, plan for 14 to 16 weeks |
+
+The Complete tier adds about 30 hours.
+
+### Schedule
+
+| Weeks | Work |
+| --- | --- |
+| 1 to 3 | Theme spec, renderer core, check suite, mock renderer, Foundation port. Quiet landing page and waitlist (Cloudflare Pages, Kit). |
+| 4 to 7 | The 35 launch parts, JS layer, stock page styles |
+| 8 to 10 | Preview, fine-tune controls, AI brief reader. Beta starts with 5 to 10 real boards. Up to 3 free skins go out. Promotion begins. |
+| 11 to 14 | Hub: accounts, Templates section, wizard, tiers, payment, library, edits, QA queue, update notices, Commissions order form. Beta fixes. Fix the library, not the outputs. |
+| 15 to 16 | Launch with Core and Core + Posting |
+| about 20 | Complete tier: webpages, specialty templates, stat/rank system |
+
+Add-on generators (posting templates, install guide PDF, field sheet, image size guide) are built alongside weeks 8 to 14. The AI layer covers brief to spec, image palette extraction (local fallback when the AI declines an image), reference skins for mood only, the ACP screenshot field reader and edit requests to spec changes.
 
 ## 16. The Jcink test board
 
