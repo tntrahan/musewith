@@ -17,7 +17,7 @@ async function get(url: string): Promise<string> {
 }
 
 function isCapture(html: string): boolean {
-  return html.includes('<mw-slot n="board">');
+  return html.includes('<mw-tpl n=');
 }
 
 function firstId(html: string, param: string): string | undefined {
