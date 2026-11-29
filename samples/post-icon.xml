@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 		<skin>
 
-		<skinname>Post Small Icon TEST Nov 29 2:02 PM</skinname>
-		<date>Sunday 29th of November 2026 08:02:18 PM</date>
+		<skinname>Post Small Icon TEST Nov 29 2:06 PM</skinname>
+		<date>Sunday 29th of November 2026 08:06:20 PM</date>
 
 		<stylesheet>
 		:root {
@@ -2457,6 +2457,28 @@ a.fub-btn-register:visited {
   }
 }
 
+/* Narrow screens: the date drops to its own line, so the name and the faded alias
+   behind it get the full width and are never cut off. */
+@media (max-width: 600px),
+       (max-device-width: 600px) {
+  .mwp-names {
+    flex: 1 1 0;
+  }
+
+  .mwp-date {
+    flex-basis: 100%;
+  }
+
+  .mwp-name {
+    font-size: 1.7rem;
+  }
+
+  .mwp-layer {
+    font-size: 1.9rem;
+    letter-spacing: 0.08em;
+  }
+}
+
 .foundation-profile {
   max-width: 900px;
   margin: 0 auto;
@@ -3794,6 +3816,35 @@ a.fub-btn-register:visited {
     var text = values[v].textContent.replace(/\s+/g, " ").trim();
     if (text === "" || text === "No Information") {
       (values[v].closest("[data-mw-empty-group]") || values[v]).hidden = true;
+    }
+  }
+
+  // Character info that opens on tap. When a post row part hides the info behind the
+  // portrait (option "reveal": hover), tapping or pressing Enter on the portrait opens and
+  // closes it. Phones have no hover, and this also lets desktop readers pin it open.
+  if (document.body.classList.contains("mw-postrow-reveal-hover")) {
+    var portraits = document.querySelectorAll(".mwm-portrait");
+    for (var p = 0; p < portraits.length; p++) {
+      (function (portrait) {
+        var card = portrait.closest(".mwm");
+        if (!card) return;
+        portrait.setAttribute("role", "button");
+        portrait.setAttribute("tabindex", "0");
+        portrait.setAttribute("aria-expanded", "false");
+        portrait.setAttribute("aria-label", "Show character info");
+        function toggle() {
+          var open = card.classList.toggle("is-open");
+          portrait.setAttribute("aria-expanded", open ? "true" : "false");
+          portrait.setAttribute("aria-label", open ? "Hide character info" : "Show character info");
+        }
+        portrait.addEventListener("click", toggle);
+        portrait.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            toggle();
+          }
+        });
+      })(portraits[p]);
     }
   }
 

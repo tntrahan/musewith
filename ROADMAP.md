@@ -5,7 +5,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 > **Where things are**
 > - Working branch: **`dev`**. All new work and test skins are here. `main` holds only what you approved.
 > - Test skins to import, all on `dev`, all rebuilt Nov 29 2:02 PM with the JS layer. Delete older TEST skins first.
->   - Post rows: `samples/post-side.xml`, `samples/post-top.xml`, `samples/post-icon.xml`
+>   - Post rows: `samples/post-side.xml`, `samples/post-top.xml`, `samples/post-icon.xml` (rebuilt 2:06 PM with the phone fixes)
 >   - Profiles: `samples/profile-single.xml`, `samples/profile-tabbed.xml`, `samples/profile-split.xml`
 >   - Topic list, member list, board stats: `samples/topic-compact.xml`, `samples/members-table.xml`, `samples/stats-strip.xml`
 >   - JS layer: any skin, logged in. `samples/foundation-port.xml` (top bar) and `samples/slim-sidebar-left.xml` (sidebar) cover both switcher spots.
@@ -86,7 +86,7 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
   - Portrait column (left or right), portrait banner, small icon with a "Character info" toggle.
   - Info panel: list (label over value) or chips. Header: layered (writer's alias faded behind the name) or plain ("written by" the alias). Signatures shown or hidden.
   - Banner shows the portrait sharp over a blurred copy of itself, since Jcink avatars are too small to stretch. Empty fields hide.
-- [ ] Tracey's test of the post rows: import the three post skins and open a topic. Check desktop and phone, both themes. Side uses a left column, layered name, list, alternating sides and hover info (open a topic with 2 or more posts). Banner uses plain name and chips. Icon uses layered name, chips, signatures hidden. Open and close "Character info" on the icon skin.
+- [ ] Tracey's test of the post rows. Round 1 (2026-11-29): Portrait Column failed on phones. Info showed as a big block, and the faded name was cut off by the date. Fixed: on phones the portrait shows alone with "Tap for info", the date drops to its own line, and alternating is desktop only. Retest all three on a phone.
 - [x] Profile: single page, tabbed, IC/OOC split. 2 headers (portrait beside the name, or banner).
   - Empty fields hide, including Jcink's "No Information". A shared script handles it.
   - "Played by" uses Jcink's linked parent account and hides on OOC accounts. Linked accounts switcher in the writer's section.

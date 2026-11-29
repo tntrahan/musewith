@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 		<skin>
 
-		<skinname>Post Portrait Column TEST Nov 29 2:02 PM</skinname>
-		<date>Sunday 29th of November 2026 08:02:18 PM</date>
+		<skinname>Post Portrait Column TEST Nov 29 2:06 PM</skinname>
+		<date>Sunday 29th of November 2026 08:06:20 PM</date>
 
 		<stylesheet>
 		:root {
@@ -2423,31 +2423,45 @@ a.fub-btn-register:visited {
 }
 
 /* Option "alternate": every second post mirrors, so portraits zigzag down the topic.
-   Jcink prints a topic's posts side by side, so CSS can count them. */
-.mw-postrow-alternate-true .mwp:nth-of-type(even) .mwp-body {
-  grid-template-columns: minmax(0, 1fr) minmax(180px, 28%);
+   Jcink prints a topic's posts side by side, so CSS can count them. Desktop only:
+   on phones every portrait sits above its post. */
+@media (min-width: 769px) {
+  .mw-postrow-alternate-true .mwp:nth-of-type(even) .mwp-body {
+    grid-template-columns: minmax(0, 1fr) minmax(180px, 28%);
+  }
+
+  .mw-postrow-alternate-true .mwp:nth-of-type(even) .mwp-side {
+    order: 2;
+    border-right: none;
+    border-left: 1px solid var(--color-border);
+  }
+
+  .mw-postrow-side-right.mw-postrow-alternate-true .mwp:nth-of-type(even) .mwp-body {
+    grid-template-columns: minmax(180px, 28%) minmax(0, 1fr);
+  }
+
+  .mw-postrow-side-right.mw-postrow-alternate-true .mwp:nth-of-type(even) .mwp-side {
+    order: 0;
+    border-left: none;
+    border-right: 1px solid var(--color-border);
+  }
 }
 
-.mw-postrow-alternate-true .mwp:nth-of-type(even) .mwp-side {
-  order: 2;
-  border-right: none;
-  border-left: 1px solid var(--color-border);
+/* Option "reveal": hover. Only the portrait shows until the reader points at it, tabs to it
+   or taps it. On desktop the info slides over the portrait on a near-solid panel, so text
+   stays readable on any portrait. On phones (no hover) a tap opens it below the portrait. */
+.mw-postrow-reveal-hover .mwm-portrait {
+  position: relative;
+  cursor: pointer;
 }
 
-.mw-postrow-side-right.mw-postrow-alternate-true .mwp:nth-of-type(even) .mwp-body {
-  grid-template-columns: minmax(180px, 28%) minmax(0, 1fr);
+.mw-postrow-reveal-hover .mwm-portrait:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
 }
 
-.mw-postrow-side-right.mw-postrow-alternate-true .mwp:nth-of-type(even) .mwp-side {
-  order: 0;
-  border-left: none;
-  border-right: 1px solid var(--color-border);
-}
-
-/* Option "reveal": hover. Only the portrait shows until the reader points at it or tabs
-   into it, then the character info slides over it on a near-solid panel, so text stays
-   readable on any portrait. Touch screens have no hover, so they always show the info. */
-@media (hover: hover) and (min-width: 769px) {
+@media (min-width: 769px) {
   .mw-postrow-reveal-hover .mwm {
     position: relative;
   }
@@ -2460,13 +2474,16 @@ a.fub-btn-register:visited {
     border-radius: var(--radius-sm);
     background: color-mix(in srgb, var(--color-white) 94%, transparent);
     opacity: 0;
+    pointer-events: none;
     transform: translateY(8px);
     transition: opacity 0.25s ease, transform 0.25s ease;
   }
 
   .mw-postrow-reveal-hover .mwm:hover .mwm-details,
-  .mw-postrow-reveal-hover .mwm:focus-within .mwm-details {
+  .mw-postrow-reveal-hover .mwm:focus-within .mwm-details,
+  .mw-postrow-reveal-hover .mwm.is-open .mwm-details {
     opacity: 1;
+    pointer-events: auto;
     transform: none;
   }
 }
@@ -2497,10 +2514,62 @@ a.fub-btn-register:visited {
     align-items: start;
   }
 
+  /* Reveal on tap: the portrait shows alone, centered, with a small hint under it.
+     A tap opens the info below it, and another tap closes it. */
+  .mw-postrow-reveal-hover .mwm {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
 
+  .mw-postrow-reveal-hover .mwm-portrait {
+    width: min(220px, 70%);
+  }
 
-  .mwp-head {
-    flex-wrap: wrap;
+  .mw-postrow-reveal-hover .mwm-portrait::after {
+    content: "Tap for info";
+    display: block;
+    margin-top: var(--spacing-xs);
+    font: 600 var(--font-size-small) var(--font-display);
+    letter-spacing: 0.08em;
+    text-align: center;
+    text-transform: uppercase;
+    color: var(--color-text-light);
+  }
+
+  .mw-postrow-reveal-hover .mwm.is-open .mwm-portrait::after {
+    content: "Tap to hide";
+  }
+
+  .mw-postrow-reveal-hover .mwm-details {
+    display: none;
+    width: 100%;
+  }
+
+  .mw-postrow-reveal-hover .mwm.is-open .mwm-details {
+    display: flex;
+  }
+}
+
+/* Narrow screens: the date drops to its own line, so the name and the faded alias
+   behind it get the full width and are never cut off. */
+@media (max-width: 600px),
+       (max-device-width: 600px) {
+  .mwp-names {
+    flex: 1 1 0;
+  }
+
+  .mwp-date {
+    flex-basis: 100%;
+  }
+
+  .mwp-name {
+    font-size: 1.7rem;
+  }
+
+  .mwp-layer {
+    font-size: 1.9rem;
+    letter-spacing: 0.08em;
   }
 }
 
@@ -3841,6 +3910,35 @@ a.fub-btn-register:visited {
     var text = values[v].textContent.replace(/\s+/g, " ").trim();
     if (text === "" || text === "No Information") {
       (values[v].closest("[data-mw-empty-group]") || values[v]).hidden = true;
+    }
+  }
+
+  // Character info that opens on tap. When a post row part hides the info behind the
+  // portrait (option "reveal": hover), tapping or pressing Enter on the portrait opens and
+  // closes it. Phones have no hover, and this also lets desktop readers pin it open.
+  if (document.body.classList.contains("mw-postrow-reveal-hover")) {
+    var portraits = document.querySelectorAll(".mwm-portrait");
+    for (var p = 0; p < portraits.length; p++) {
+      (function (portrait) {
+        var card = portrait.closest(".mwm");
+        if (!card) return;
+        portrait.setAttribute("role", "button");
+        portrait.setAttribute("tabindex", "0");
+        portrait.setAttribute("aria-expanded", "false");
+        portrait.setAttribute("aria-label", "Show character info");
+        function toggle() {
+          var open = card.classList.toggle("is-open");
+          portrait.setAttribute("aria-expanded", open ? "true" : "false");
+          portrait.setAttribute("aria-label", open ? "Hide character info" : "Show character info");
+        }
+        portrait.addEventListener("click", toggle);
+        portrait.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            toggle();
+          }
+        });
+      })(portraits[p]);
     }
   }
 
