@@ -9,7 +9,7 @@
 
 .mi-cat-title {
   margin: 0 0 var(--spacing-md);
-  font: bold var(--font-size-large) var(--font-decorative);
+  font: var(--font-size-large) var(--font-decorative);
   line-height: 1.2;
 }
 

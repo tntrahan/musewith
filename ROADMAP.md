@@ -98,7 +98,7 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
 - [x] Topic list: 2 variants (Foundation's roomy rows, plus a compact list with pill or bracket prefixes)
 - [x] Member list: 2 variants (Foundation's filterable cards, plus a directory table using Jcink's own search and sort)
 - [x] Board stats: 2 variants (Foundation's block, plus a compact strip of big numbers)
-- [ ] Tracey's test of the topic list, member list and board stats: import the three skins. Open a forum, the member list and the index. Check desktop and phone, both themes.
+- [ ] Tracey's test of the topic list, member list and board stats: import the three skins. Open a forum, the member list and the index. Check desktop and phone, both themes. Round 1 (2026-11-29): Stats Strip had a hollow "d" in the heading on phones (fake bold, fixed everywhere) and an empty box in the number grid (fixed, the last row now stretches).
 - [x] JS layer: pagination, postlinks, search bar, mark-as-read, account switcher. Also fixes Foundation's 7px "mark as read" text and hardcoded red "browsing" text.
 - [ ] Tracey's test of the JS layer, logged in: on a forum with 2+ pages, check the page numbers. Check Reply, New Topic and New Poll, Track/Email/Print, the forum search, "Mark this forum as read", and the account switcher in the top bar (desktop) and the phone menu. The switcher and multi-page markup are built from a live board's class names, not our captures, so this test matters.
 - [x] Scroll to top and bottom buttons in every skin, stacked above the light and dark switch (Tracey's suggestion, 2026-11-29). Extra space at the page bottom on narrow screens keeps Jcink's copyright clear of them.
@@ -196,6 +196,7 @@ Fixed in the library. The originals in `reference/` stay untouched. Worth fixing
 - "Mark this forum as read" and "Mark all posts as read" text is 0.45rem (about 7px) in a hardcoded font. Fixed in the JS layer's styles.
 - "Users browsing" strip text is hardcoded dark red (#900), unreadable in dark. Fixed.
 - Stock page bars and rows: section bars painted with the border color (unreadable in dark), black "pformstrip" text, hardcoded light greys (#EFEFEF, #D6D6D6), red-on-yellow search highlights. All replaced in `library/base/stock.css`.
+- Fake bold on the script heading font: Ephesis has only one weight, but headings asked for bold, so browsers drew a fake bold. On Android it shows hollow spots where strokes overlap (the "d" in "Board stats"). Found by Tracey 2026-11-29 on the Stats Strip skin. Fixed library-wide: the heading font always draws at its own weight.
 - Board stats "Staff List" links to member #1's profile. Jcink's staff page is `index.php?act=Stats&CODE=leaders`.
 - Userbar Register button (guests only): Foundation's general link color rule (`a:link`) is more specific than `.fub-btn-register`, so the button text is brown on green (about 1.3:1 in light). Fix: target `a.fub-btn-register:link` and `:visited` too.
 

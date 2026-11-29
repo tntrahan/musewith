@@ -17,7 +17,7 @@
   padding: var(--spacing-md) var(--spacing-lg);
   border-bottom: 2px solid var(--color-border-dark);
   background: var(--color-card-bg);
-  font: bold 1.8rem var(--font-decorative);
+  font: 1.8rem var(--font-decorative);
   color: var(--color-secondary);
 }
 

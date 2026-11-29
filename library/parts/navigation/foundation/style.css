@@ -26,7 +26,7 @@
 }
 
 .fub-logo {
-  font: bold 1.5rem var(--font-decorative);
+  font: 1.5rem var(--font-decorative);
   color: var(--color-secondary);
   text-decoration: none;
   text-shadow: var(--font-shadow-small);
@@ -357,7 +357,7 @@ a.fub-btn-register:visited {
 
 .sticky-sidebar-header h3 {
   margin: 0;
-  font: bold 2rem var(--font-decorative);
+  font: 2rem var(--font-decorative);
   color: var(--color-white);
 }
 

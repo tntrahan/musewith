@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 		<skin>
 
-		<skinname>No Header Sidebar Right TEST Nov 29 3:14 PM</skinname>
-		<date>Sunday 29th of November 2026 09:14:38 PM</date>
+		<skinname>No Header Sidebar Right TEST Nov 29 3:38 PM</skinname>
+		<date>Sunday 29th of November 2026 09:38:01 PM</date>
 
 		<stylesheet>
 		:root {
@@ -1646,7 +1646,7 @@ a.linkthru:visited {
 .msb-name,
 .msb-name:link,
 .msb-name:visited {
-  font: bold 1.5rem var(--font-decorative);
+  font: 1.5rem var(--font-decorative);
   line-height: 1.15;
   color: var(--color-secondary);
   text-decoration: none;
@@ -1842,7 +1842,7 @@ a.linkthru:visited {
   .msb-mobile-name,
   .msb-mobile-name:link,
   .msb-mobile-name:visited {
-    font: bold 1.25rem var(--font-decorative);
+    font: 1.25rem var(--font-decorative);
     color: var(--color-secondary);
     text-decoration: none;
     overflow-wrap: anywhere;
@@ -2285,7 +2285,7 @@ a.linkthru:visited {
   position: relative;
   z-index: 2;
 
-  font: 700 3.5rem var(--font-decorative);
+  font: 3.5rem var(--font-decorative);
   letter-spacing: 0.02em;
   line-height: 1;
 
@@ -2967,7 +2967,7 @@ a.linkthru:visited {
 .fml-header-title {
   position: relative;
   margin: 0 0 var(--spacing-sm) 0;
-  font: bold 3rem var(--font-decorative);
+  font: 3rem var(--font-decorative);
   color: var(--color-secondary);
   text-shadow: var(--font-shadow-small);
   z-index: 1;

@@ -60,7 +60,7 @@
 .mhh-name a,
 .mhh-name a:link,
 .mhh-name a:visited {
-  font: bold 3rem var(--font-decorative);
+  font: 3rem var(--font-decorative);
   color: var(--color-secondary);
   text-decoration: none;
   overflow-wrap: anywhere;

@@ -66,7 +66,7 @@
 .msb-name,
 .msb-name:link,
 .msb-name:visited {
-  font: bold 1.5rem var(--font-decorative);
+  font: 1.5rem var(--font-decorative);
   line-height: 1.15;
   color: var(--color-secondary);
   text-decoration: none;
@@ -262,7 +262,7 @@
   .msb-mobile-name,
   .msb-mobile-name:link,
   .msb-mobile-name:visited {
-    font: bold 1.25rem var(--font-decorative);
+    font: 1.25rem var(--font-decorative);
     color: var(--color-secondary);
     text-decoration: none;
     overflow-wrap: anywhere;

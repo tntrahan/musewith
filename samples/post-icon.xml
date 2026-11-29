@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 		<skin>
 
-		<skinname>Post Small Icon TEST Nov 29 3:14 PM</skinname>
-		<date>Sunday 29th of November 2026 09:14:40 PM</date>
+		<skinname>Post Small Icon TEST Nov 29 3:38 PM</skinname>
+		<date>Sunday 29th of November 2026 09:38:03 PM</date>
 
 		<stylesheet>
 		:root {
@@ -1610,7 +1610,7 @@ a.linkthru:visited {
 }
 
 .fh-site-name a {
-  font: bold 3.5rem var(--font-decorative);
+  font: 3.5rem var(--font-decorative);
   color: var(--color-secondary);
   text-decoration: none;
   text-shadow: var(--font-shadow-small);
@@ -1795,7 +1795,7 @@ a.linkthru:visited {
 }
 
 .fub-logo {
-  font: bold 1.5rem var(--font-decorative);
+  font: 1.5rem var(--font-decorative);
   color: var(--color-secondary);
   text-decoration: none;
   text-shadow: var(--font-shadow-small);
@@ -2126,7 +2126,7 @@ a.fub-btn-register:visited {
 
 .sticky-sidebar-header h3 {
   margin: 0;
-  font: bold 2rem var(--font-decorative);
+  font: 2rem var(--font-decorative);
   color: var(--color-white);
 }
 
@@ -2600,7 +2600,7 @@ a.fub-btn-register:visited {
 .mwp-name {
   position: relative;
   z-index: 1;
-  font: bold 2rem var(--font-decorative);
+  font: 2rem var(--font-decorative);
   line-height: 1.1;
   overflow-wrap: break-word;
 }
@@ -3208,7 +3208,7 @@ a.fub-btn-register:visited {
 .fml-header-title {
   position: relative;
   margin: 0 0 var(--spacing-sm) 0;
-  font: bold 3rem var(--font-decorative);
+  font: 3rem var(--font-decorative);
   color: var(--color-secondary);
   text-shadow: var(--font-shadow-small);
   z-index: 1;
