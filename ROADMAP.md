@@ -27,7 +27,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 - [x] Private repo, business Gmail, email routing
 - [x] Reference skins in the repo (`reference/`)
 - [ ] Stripe Managed Payments application approved (account set up 2026-11-29 with "Accept online payments" and "Simplify digital sales". Product category: downloadable software. Stripe's agent prompt saved in `reference/stripe/` for Phase 4.)
-- [ ] Cloudflare account linked to the repo (framework preset: None)
+- [ ] Cloudflare linked to the repo: project `musewith`, production branch `main`, no build command, deploy command `npx wrangler deploy`. Then add the custom domain `musewith.app`. Placeholder page in `site/` (merged 2026-11-29).
 - [ ] Kit account created (free plan)
 
 ## Phase 1: Engine and Foundation port
