@@ -28,18 +28,20 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 - [ ] ▶ NOW: Foundation templates become library parts, with slots for board name, tagline, staff list and custom fields
 - [ ] Token-to-CSS generator: light and dark themes, group colors, fonts, 12px floor
 - [ ] Renderer: theme spec in, wrapper plus stylesheet plus 12 templates out
-- [ ] XML packager (needs the fresh Foundation export, see below)
 - [x] Macro catalog built from Jcink's wiki, plus checks: macro whitelist, custom field scope, attribute safety, required Jcink pieces
+- [x] XML packager: rebuilds Tracey's Foundation and Sunshine exports byte for byte
 - [ ] Remaining check: no polling scripts
 - [ ] Mock Jcink renderer built from test board captures
 - [ ] Milestone: a Foundation skin generated from a spec, imported to the test board, looks right in both themes on phone and desktop
 
 **Tracey, meanwhile**
-- [ ] Export the full Foundation skin from the test board ACP (Skins and Templates, Manage Skin Sets, Export) and upload the XML to `reference/foundation/`. The XML packager needs the real format.
+- [x] Export the full Foundation skin and upload the XML
 - [ ] Fill the test board with realistic PG-13 sample content: several categories and forums, subforums, a redirect forum, topics with prefixes, multi-post threads, 4 or more member profiles across 3 or more groups, a few custom profile fields. No celebrity photos.
 - [ ] Apply for Stripe Managed Payments
 - [ ] Link Cloudflare, create the Kit account
-- [ ] Export Sunshine & Summertime and Foundation: Nocturne from the test board too (guests can't switch skins, so Claude can't view them) and upload the XMLs to `reference/`
+- [x] Export Sunshine & Summertime
+- [ ] Export Foundation: Nocturne (skin #3 on the test board) and upload the XML to `reference/`
+- [ ] **Urgent, on your live boards:** remove the Recent Posts scripts from Foundation's profile and member list templates, and the online-status fetch from the member list header (see the bug list). They run hidden Jcink searches on every view, which risks Jcink's server-load rule.
 - [ ] On your live board with Foundation active, check board stats: does "posts in __ topics" show a number? It uses `total_topics`, which Jcink's docs don't list. If it's blank, the macro doesn't exist.
 
 ## Phase 2: Library parts (launch minimum)
@@ -117,6 +119,8 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
 ---
 
 ## Foundation bugs found during the port
+
+**Most serious first:** the profile and every member list card run a hidden Jcink search in an iframe to scrape "Recent Posts," checking every half second until it loads. A member list page with 30 members starts 30 searches. The member list header also downloads the Who's Online page on every view to draw status dots. This breaks our no-scraping rule and risks Jcink's ban on highly active scripts (Free ToS IV). The port drops both and links to Jcink's own "all posts by this member" search instead.
 
 Fixed in the library. The originals in `reference/` stay untouched. Worth fixing on Tracey's live boards too.
 
