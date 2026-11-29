@@ -107,8 +107,8 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
 - [ ] Tracey's test of the stock pages, logged in: User CP, inbox, an open PM, a search with results, and the calendar. Both themes, phone and desktop.
 - [x] Ornament families: Botanical, Celestial, Art Deco, Minimal line. Each skin gets three SVG motifs (divider, heading mark, card corner) built from family, seed and detail level. Amount sets where they show: light = dividers, medium = + marks, heavy = + card corners. They fill with the skin's own colors in every theme.
 - [ ] Tracey's test of the ornaments: import `orn-botanical`, `orn-celestial`, `orn-deco` and `orn-minimal`. Check the index, a profile, a forum, the member list and stats, both themes, phone and desktop. Celestial and Art Deco are heavy (corners), Botanical is medium, Minimal is light.
-- [ ] ▶ NOW: Screenshot checks on GitHub Actions at 375, 768 and 1280px
-- [ ] **Before Christmas (Dec 25, 2026):** a few free holiday-themed post templates on the landing page. Comes right after the base offering components are done (Tracey, 2026-11-29). Sample text stays Lorem ipsum. Same free-template rules as the Templates section.
+- [x] Review gallery and automatic checks. `npm run gallery` photographs every test skin on the captured pages (desktop and phone, light and dark, mock ad) and checks contrast and the ad on every shot. GitHub Actions runs it on every library push to `dev` and saves the gallery on the run. Faster testing: review the gallery first, then import only what the mock cannot show (logged-in views, real ads, tapping menus and toggles).
+- [ ] ▶ NOW: Free holiday post templates for the landing page, before Christmas (Dec 25, 2026)
 
 **Tracey, meanwhile**
 - [ ] Test each part as it lands (Claude installs test skins you switch between with the skin selector)
