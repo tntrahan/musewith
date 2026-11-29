@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 		<skin>
 
-		<skinname>Foundation TEST Nov 28 8:48 PM</skinname>
-		<date>Sunday 29th of November 2026 02:48:20 AM</date>
+		<skinname>Foundation TEST Nov 28 9:26 PM</skinname>
+		<date>Sunday 29th of November 2026 03:26:09 AM</date>
 
 		<stylesheet>
 		:root {
@@ -39,15 +39,15 @@
   --color-bg: #F1F2F4;
   --color-white: #FFFFFF;
   --color-accent: #F5DBCB;
-  --color-primary: #5E685D;
+  --color-primary: #636D62;
   --color-on-primary: #FFFFFF;
   --color-secondary: #6D4C3D;
   --color-text: #222222;
-  --color-text-light: #666666;
+  --color-text-light: #6A6A6A;
   --color-link: #6D4C3D;
-  --color-link-hover: #5E685D;
+  --color-link-hover: #636D62;
   --color-border: #E0E0E0;
-  --color-border-dark: color-mix(in srgb, #E0E0E0 70%, #222222);
+  --color-border-dark: #CEB3AB;
   --color-card-bg: color-mix(in srgb, #F5DBCB 40%, transparent);
   --color-card-bg-alt: color-mix(in srgb, #F1F2F4 73%, transparent);
 }
@@ -57,15 +57,15 @@
   --color-bg: #F1F2F4;
   --color-white: #FFFFFF;
   --color-accent: #F5DBCB;
-  --color-primary: #5E685D;
+  --color-primary: #636D62;
   --color-on-primary: #FFFFFF;
   --color-secondary: #6D4C3D;
   --color-text: #222222;
-  --color-text-light: #666666;
+  --color-text-light: #6A6A6A;
   --color-link: #6D4C3D;
-  --color-link-hover: #5E685D;
+  --color-link-hover: #636D62;
   --color-border: #E0E0E0;
-  --color-border-dark: color-mix(in srgb, #E0E0E0 70%, #222222);
+  --color-border-dark: #CEB3AB;
   --color-card-bg: color-mix(in srgb, #F5DBCB 40%, transparent);
   --color-card-bg-alt: color-mix(in srgb, #F1F2F4 73%, transparent);
 }
@@ -74,30 +74,30 @@
   --bg-filter: brightness(0.25) saturate(0.4);
   --color-bg: #0D0F14;
   --color-white: #141720;
-  --color-accent: #1B1F2B;
-  --color-primary: #678AA1;
-  --color-on-primary: #0D0F14;
+  --color-accent: #678AA1;
+  --color-primary: #798389;
+  --color-on-primary: #141720;
   --color-secondary: #C8A97E;
   --color-text: #A8AEBE;
-  --color-text-light: #8A92B2;
+  --color-text-light: #777FA0;
   --color-link: #C8A97E;
-  --color-link-hover: #678AA1;
+  --color-link-hover: #798389;
   --color-border: #C8A97E;
-  --color-border-dark: color-mix(in srgb, #C8A97E 70%, #A8AEBE);
-  --color-card-bg: color-mix(in srgb, #1B1F2B 7%, transparent);
+  --color-border-dark: #C8A97E;
+  --color-card-bg: color-mix(in srgb, #696D81 7%, transparent);
   --color-card-bg-alt: color-mix(in srgb, #141720 95%, transparent);
 }
 
 :root {
-  --group-4: #5E685D;
+  --group-4: #636D62;
 }
 
 :root[data-theme="light"] {
-  --group-4: #5E685D;
+  --group-4: #636D62;
 }
 
 :root[data-theme="dark"] {
-  --group-4: #678AA1;
+  --group-4: #798389;
 }
 
 .group-4,

@@ -40,6 +40,11 @@ export const colorRolesSchema = z.object({
   // Tint of the large page panel behind the content. Defaults to surface.
   // Foundation uses the background color here in light and the surface color in dark.
   panel: hexColor.optional(),
+  // Tint of cards (forum rows, post bodies, info boxes). Defaults to surfaceAlt.
+  // Foundation's dark theme uses a grey-blue here, separate from its accent.
+  card: hexColor.optional(),
+  // Divider lines and strong borders. Defaults to a blend of border and text.
+  borderStrong: hexColor.optional(),
 });
 export type ColorRoles = z.infer<typeof colorRolesSchema>;
 

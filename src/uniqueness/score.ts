@@ -63,7 +63,12 @@ const COLOR_FULL_DIFFERENCE = 30;
 
 // Optional roles fall back the same way the CSS does, so a missing value compares fairly.
 function resolved(c: ColorRoles): Required<ColorRoles> {
-  return { ...c, panel: c.panel ?? c.surface };
+  return {
+    ...c,
+    panel: c.panel ?? c.surface,
+    card: c.card ?? c.surfaceAlt,
+    borderStrong: c.borderStrong ?? c.border,
+  };
 }
 
 function rolesDifference(a: ColorRoles, b: ColorRoles): number {

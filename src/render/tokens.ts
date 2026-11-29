@@ -31,8 +31,8 @@ function colorVars(
     `--color-link: ${c.link};`,
     `--color-link-hover: ${c.accent};`,
     `--color-border: ${c.border};`,
-    `--color-border-dark: color-mix(in srgb, ${c.border} 70%, ${c.text});`,
-    `--color-card-bg: color-mix(in srgb, ${c.surfaceAlt} ${pct(panels.card)}, transparent);`,
+    `--color-border-dark: ${c.borderStrong ?? `color-mix(in srgb, ${c.border} 70%, ${c.text})`};`,
+    `--color-card-bg: color-mix(in srgb, ${c.card ?? c.surfaceAlt} ${pct(panels.card)}, transparent);`,
     `--color-card-bg-alt: color-mix(in srgb, ${c.panel ?? c.surface} ${pct(panels.panel)}, transparent);`,
   ];
 }

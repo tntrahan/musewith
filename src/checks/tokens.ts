@@ -2,7 +2,7 @@
 // (CLAUDE.md sections 13 and 14).
 
 import type { ColorRoles, ThemeSpec } from "../spec/schema";
-import { contrastRatio } from "../color/color";
+import { contrastRatio, mix } from "../color/color";
 import type { CheckIssue } from "./balance";
 
 export const MIN_BODY_CONTRAST = 4.5;
@@ -12,7 +12,7 @@ export const MIN_FONT_PX = 12;
 const TEXT_PAIRS: [keyof ColorRoles, keyof ColorRoles][] = [
   ["text", "background"],
   ["text", "surface"],
-  ["text", "surfaceAlt"],
+  ["text", "card"],
   ["textMuted", "background"],
   ["textMuted", "surface"],
   ["link", "background"],
@@ -26,9 +26,16 @@ export function checkContrast(spec: ThemeSpec): CheckIssue[] {
   for (const name of ["light", "dark"] as const) {
     const set = spec.tokens.themes[name];
     if (!set) continue;
-    const roles = { ...set, panel: set.panel ?? set.surface };
+    // Cards and panels can be see-through. Check text against what actually shows:
+    // the tint blended over the page background (photo backgrounds get a separate soft flag).
+    const po = spec.tokens.panelOpacity[name];
+    const roles = {
+      ...set,
+      panel: mix(set.background, set.panel ?? set.surface, po.panel),
+      card: mix(set.background, set.card ?? set.surfaceAlt, po.card),
+    };
     for (const [fg, bg] of TEXT_PAIRS) {
-      const ratio = contrastRatio(roles[fg], roles[bg]);
+      const ratio = contrastRatio(roles[fg]!, roles[bg]!);
       if (ratio < MIN_BODY_CONTRAST) {
         issues.push({
           check: "contrast",

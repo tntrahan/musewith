@@ -53,3 +53,29 @@ export function deltaE(a: string, b: string): number {
   const q = hexToLab(b);
   return Math.hypot(p.l - q.l, p.a - q.a, p.b - q.b);
 }
+
+function rgbToHex({ r, g, b }: Rgb): string {
+  const h = (n: number) => Math.round(Math.max(0, Math.min(255, n))).toString(16).padStart(2, "0");
+  return `#${h(r)}${h(g)}${h(b)}`;
+}
+
+// Mixes two colors. amount 0 gives a, 1 gives b.
+export function mix(a: string, b: string, amount: number): string {
+  const x = hexToRgb(a);
+  const y = hexToRgb(b);
+  return rgbToHex({ r: x.r + (y.r - x.r) * amount, g: x.g + (y.g - x.g) * amount, b: x.b + (y.b - x.b) * amount });
+}
+
+// The smallest change to a color that makes it pass contrast against every background given.
+// It moves toward white on dark backgrounds and toward black on light ones, keeping the hue,
+// in 1% steps, and returns the first color that passes. Used to keep a designer's palette as
+// close as possible while meeting WCAG.
+export function nudgeForContrast(color: string, backgrounds: string[], target = 4.5): string {
+  const darkBgs = backgrounds.every((bg) => relativeLuminance(bg) < 0.18);
+  const toward = darkBgs ? "#ffffff" : "#000000";
+  for (let i = 0; i <= 100; i++) {
+    const c = mix(color, toward, i / 100);
+    if (backgrounds.every((bg) => contrastRatio(c, bg) >= target)) return c;
+  }
+  return toward;
+}

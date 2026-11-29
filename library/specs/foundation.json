@@ -29,24 +29,27 @@
         "surface": "#FFFFFF",
         "surfaceAlt": "#F5DBCB",
         "text": "#222222",
-        "textMuted": "#666666",
-        "accent": "#5E685D",
+        "textMuted": "#6A6A6A",
+        "accent": "#636D62",
         "onAccent": "#FFFFFF",
         "link": "#6D4C3D",
         "border": "#E0E0E0",
-        "panel": "#F1F2F4"
+        "panel": "#F1F2F4",
+        "borderStrong": "#CEB3AB"
       },
       "dark": {
         "background": "#0D0F14",
         "surface": "#141720",
-        "surfaceAlt": "#1B1F2B",
+        "surfaceAlt": "#678AA1",
         "text": "#A8AEBE",
-        "textMuted": "#8A92B2",
-        "accent": "#678AA1",
-        "onAccent": "#0D0F14",
+        "textMuted": "#777FA0",
+        "accent": "#798389",
+        "onAccent": "#141720",
         "link": "#C8A97E",
         "border": "#C8A97E",
-        "panel": "#141720"
+        "panel": "#141720",
+        "card": "#696D81",
+        "borderStrong": "#C8A97E"
       }
     },
     "typography": {
@@ -75,8 +78,8 @@
     },
     "groupColors": {
       "4": {
-        "light": "#5E685D",
-        "dark": "#678AA1"
+        "light": "#636D62",
+        "dark": "#798389"
       }
     },
     "prefixes": [],
@@ -134,5 +137,6 @@
       "part": "boardStats.foundation",
       "modifiers": {}
     }
-  }
+  },
+  "_notes": "Foundation's own colors. Four are nudged the minimum needed to pass WCAG 4.5:1 (same hue, lightness only): light accent #727D71 -> #636D62, light textMuted #777777 -> #6A6A6A, dark accent #5F6B72 -> #798389, dark textMuted #6B7498 -> #777FA0."
 }

@@ -4,8 +4,8 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 
 > **Where things are**
 > - Working branch: **`dev`**. All new work and test skins are here. `main` holds only what you approved.
-> - Test skin to import: `samples/foundation-port.xml` on `dev`, named "Foundation TEST Nov 28 8:48 PM". Delete older TEST skins first.
-> - Waiting on you: round 3 testing of the Foundation port, then approval to merge `dev` into `main`.
+> - Test skin to import: `samples/foundation-port.xml` on `dev`, named "Foundation TEST Nov 28 9:26 PM". Delete older TEST skins first.
+> - Waiting on you: round 4 testing of the Foundation port, then approval to merge `dev` into `main`.
 
 **How to use this file**
 - **▶ NOW** marks the current step. Finish it before starting the next one.
@@ -44,7 +44,9 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
   - [x] Layered name in post headers: the faded text behind the name came from custom field 1, so it vanished when fields were unmapped. It now falls back to the member's name, so the effect always shows.
   - [x] Round 2 (desktop, index bottom): the large page panel was near-white in light, hiding the white border line. Foundation tints it with the background color in light and the card color in dark. Fixed with a per-theme panel color.
   - [x] Found by the new rendered contrast check: the Register button (logged-out view) had brown text on green in both themes. Fixed.
-  - [ ] Round 3: retest desktop, then the rest of the skin and mobile
+  - [x] Round 3 (desktop, topic view, dark): dividers were grey instead of gold, cards sank instead of lifting, avatar ring and slate text used the wrong colors. Cause: the dark theme mapping. Fixed with card and strong-border colors and Foundation's exact dark values. A new compare tool now checks a port against the original, element by element. Light was already correct.
+  - [x] Four of Foundation's colors fail readability, so each moved the minimum needed: light green #727D71 to #636D62, light muted #777777 to #6A6A6A, dark slate #5F6B72 to #798389, dark muted #6B7498 to #777FA0.
+  - [ ] Round 4: retest desktop, then the rest of the skin and mobile
 
 **Tracey, meanwhile**
 - [x] Export the full Foundation skin and upload the XML
