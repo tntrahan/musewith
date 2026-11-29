@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 		<skin>
 
-		<skinname>Profile Single TEST Nov 29 2:02 PM</skinname>
-		<date>Sunday 29th of November 2026 08:02:19 PM</date>
+		<skinname>Profile Single TEST Nov 29 2:15 PM</skinname>
+		<date>Sunday 29th of November 2026 08:15:14 PM</date>
 
 		<stylesheet>
 		:root {
@@ -920,6 +920,73 @@ td.darkrow2 {
 
 .fh-tagline:empty {
   display: none;
+}
+
+/* Scroll to top and bottom buttons, stacked just above the floating light and dark switch. */
+.mw-scroll {
+  position: fixed;
+  right: 34px;
+  bottom: 108px;
+  z-index: 998;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mw-scroll-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-white);
+  color: var(--color-secondary);
+  box-shadow: var(--shadow-small);
+  cursor: pointer;
+  transition: transform var(--transition-speed) ease, background-color var(--transition-speed) ease;
+}
+
+.mw-scroll-btn:hover,
+.mw-scroll-btn:focus-visible {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  transform: translateY(-2px);
+}
+
+.mw-scroll-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* On narrow screens the floating buttons could sit over the last lines of the page, which
+   hold Jcink's copyright notice. Extra space at the bottom lets those lines scroll clear. */
+@media (max-width: 900px),
+       (max-device-width: 900px) {
+  #mw-shell {
+    padding-bottom: 220px;
+  }
+}
+
+@media (max-width: 600px),
+       (max-device-width: 600px) {
+  .mw-scroll {
+    right: 28px;
+    bottom: 104px;
+  }
+
+  .mw-scroll-btn {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mw-scroll-btn {
+    transition: none;
+  }
 }
 
 /* The JS layer's styles: Jcink's own page parts, tidied by native.js.
@@ -3977,6 +4044,14 @@ a.mwpf-tag-link:focus-visible {
       </div>
     </div>
     </div>
+    <nav class="mw-scroll" aria-label="Scroll the page">
+      <button type="button" class="mw-scroll-btn" data-mw-scroll="top" aria-label="Back to top">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="18 15 12 9 6 15"></polyline></svg>
+      </button>
+      <button type="button" class="mw-scroll-btn" data-mw-scroll="bottom" aria-label="Go to bottom">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+      </button>
+    </nav>
     <script>(function () {
   var root = document.documentElement;
   var DEFAULT_THEME = "light";
@@ -4016,6 +4091,53 @@ a.mwpf-tag-link:focus-visible {
     if (text === "" || text === "No Information") {
       (values[v].closest("[data-mw-empty-group]") || values[v]).hidden = true;
     }
+  }
+
+  // Character info that opens on tap. When a post row part hides the info behind the
+  // portrait (option "reveal": hover), tapping or pressing Enter on the portrait opens and
+  // closes it. Phones have no hover, and this also lets desktop readers pin it open.
+  if (document.body.classList.contains("mw-postrow-reveal-hover")) {
+    var portraits = document.querySelectorAll(".mwm-portrait");
+    for (var p = 0; p < portraits.length; p++) {
+      (function (portrait) {
+        var card = portrait.closest(".mwm");
+        if (!card) return;
+        portrait.setAttribute("role", "button");
+        portrait.setAttribute("tabindex", "0");
+        portrait.setAttribute("aria-expanded", "false");
+        portrait.setAttribute("aria-label", "Show character info");
+        function toggle() {
+          var open = card.classList.toggle("is-open");
+          portrait.setAttribute("aria-expanded", open ? "true" : "false");
+          portrait.setAttribute("aria-label", open ? "Hide character info" : "Show character info");
+        }
+        portrait.addEventListener("click", toggle);
+        portrait.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            toggle();
+          }
+        });
+      })(portraits[p]);
+    }
+  }
+
+  // Scroll to top and bottom buttons. Some skins scroll inside the body instead of the
+  // window, so this scrolls whichever one actually moves.
+  var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function scroller() {
+    var b = document.body;
+    var style = window.getComputedStyle(b);
+    if (b.scrollHeight > b.clientHeight && /(auto|scroll)/.test(style.overflowY)) return b;
+    return document.scrollingElement || document.documentElement;
+  }
+  var scrollButtons = document.querySelectorAll("[data-mw-scroll]");
+  for (var sb = 0; sb < scrollButtons.length; sb++) {
+    scrollButtons[sb].addEventListener("click", function () {
+      var el = scroller();
+      var top = this.getAttribute("data-mw-scroll") === "top" ? 0 : el.scrollHeight;
+      el.scrollTo({ top: top, behavior: calm ? "auto" : "smooth" });
+    });
   }
 
   // Links whose address is a custom field. The field's text sits in a hidden span,

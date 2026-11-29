@@ -68,6 +68,24 @@
     }
   }
 
+  // Scroll to top and bottom buttons. Some skins scroll inside the body instead of the
+  // window, so this scrolls whichever one actually moves.
+  var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function scroller() {
+    var b = document.body;
+    var style = window.getComputedStyle(b);
+    if (b.scrollHeight > b.clientHeight && /(auto|scroll)/.test(style.overflowY)) return b;
+    return document.scrollingElement || document.documentElement;
+  }
+  var scrollButtons = document.querySelectorAll("[data-mw-scroll]");
+  for (var sb = 0; sb < scrollButtons.length; sb++) {
+    scrollButtons[sb].addEventListener("click", function () {
+      var el = scroller();
+      var top = this.getAttribute("data-mw-scroll") === "top" ? 0 : el.scrollHeight;
+      el.scrollTo({ top: top, behavior: calm ? "auto" : "smooth" });
+    });
+  }
+
   // Links whose address is a custom field. The field's text sits in a hidden span,
   // never in the href, so a field holding HTML or quotes cannot break the page.
   var links = document.querySelectorAll("a[data-mw-link]");

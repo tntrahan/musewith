@@ -4,8 +4,8 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 
 > **Where things are**
 > - Working branch: **`dev`**. All new work and test skins are here. `main` holds only what you approved.
-> - Test skins to import, all on `dev`, all rebuilt Nov 29 2:02 PM with the JS layer. Delete older TEST skins first.
->   - Post rows: `samples/post-side.xml`, `samples/post-top.xml`, `samples/post-icon.xml` (rebuilt 2:06 PM with the phone fixes)
+> - Test skins to import, all on `dev`, all rebuilt Nov 29 with the JS layer and scroll buttons. Delete older TEST skins first.
+>   - Post rows: `samples/post-side.xml`, `samples/post-top.xml`, `samples/post-icon.xml` (with the phone fixes)
 >   - Profiles: `samples/profile-single.xml`, `samples/profile-tabbed.xml`, `samples/profile-split.xml`
 >   - Topic list, member list, board stats: `samples/topic-compact.xml`, `samples/members-table.xml`, `samples/stats-strip.xml`
 >   - JS layer: any skin, logged in. `samples/foundation-port.xml` (top bar) and `samples/slim-sidebar-left.xml` (sidebar) cover both switcher spots.
@@ -100,7 +100,8 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
 - [ ] Ornament families: 4. Approved 2026-11-29: Botanical, Celestial, Art Deco, Minimal line.
 - [x] JS layer: pagination, postlinks, search bar, mark-as-read, account switcher. Also fixes Foundation's 7px "mark as read" text and hardcoded red "browsing" text.
 - [ ] Tracey's test of the JS layer, logged in: on a forum with 2+ pages, check the page numbers. Check Reply, New Topic and New Poll, Track/Email/Print, the forum search, "Mark this forum as read", and the account switcher in the top bar (desktop) and the phone menu. The switcher and multi-page markup are built from a live board's class names, not our captures, so this test matters.
-- [ ] ▶ NOW: Stock page styles: UserCP, PMs, search, calendar, shop
+- [x] Scroll to top and bottom buttons in every skin, stacked above the light and dark switch (Tracey's suggestion, 2026-11-29). Extra space at the page bottom on narrow screens keeps Jcink's copyright clear of them.
+- [ ] ▶ NOW: Stock page styles: UserCP, PMs, search, calendar, shop. Waiting on Tracey's logged-in captures (saved with the Foundation TEST skin) for all but search.
 - [ ] Screenshot checks on GitHub Actions at 375, 768 and 1280px
 - [ ] **Before Christmas (Dec 25, 2026):** a few free holiday-themed post templates on the landing page. Comes right after the base offering components are done (Tracey, 2026-11-29). Sample text stays Lorem ipsum. Same free-template rules as the Templates section.
 

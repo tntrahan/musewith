@@ -18,3 +18,70 @@
 .fh-tagline:empty {
   display: none;
 }
+
+/* Scroll to top and bottom buttons, stacked just above the floating light and dark switch. */
+.mw-scroll {
+  position: fixed;
+  right: 34px;
+  bottom: 108px;
+  z-index: 998;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mw-scroll-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-white);
+  color: var(--color-secondary);
+  box-shadow: var(--shadow-small);
+  cursor: pointer;
+  transition: transform var(--transition-speed) ease, background-color var(--transition-speed) ease;
+}
+
+.mw-scroll-btn:hover,
+.mw-scroll-btn:focus-visible {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  transform: translateY(-2px);
+}
+
+.mw-scroll-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* On narrow screens the floating buttons could sit over the last lines of the page, which
+   hold Jcink's copyright notice. Extra space at the bottom lets those lines scroll clear. */
+@media (max-width: 900px),
+       (max-device-width: 900px) {
+  #mw-shell {
+    padding-bottom: 220px;
+  }
+}
+
+@media (max-width: 600px),
+       (max-device-width: 600px) {
+  .mw-scroll {
+    right: 28px;
+    bottom: 104px;
+  }
+
+  .mw-scroll-btn {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mw-scroll-btn {
+    transition: none;
+  }
+}

@@ -242,3 +242,12 @@ describe("JS layer", () => {
     }
   });
 });
+
+describe("scroll buttons", () => {
+  it("ship in every wrapper, outside the board, with labels", () => {
+    const w = renderJcinkSkin(foundation()).skin.wrapper;
+    expect(w).toContain('data-mw-scroll="top" aria-label="Back to top"');
+    expect(w).toContain('data-mw-scroll="bottom" aria-label="Go to bottom"');
+    expect(w.indexOf('class="mw-scroll"')).toBeGreaterThan(w.indexOf("<% COPYRIGHT %>"));
+  });
+});
