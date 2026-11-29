@@ -1,0 +1,51 @@
+<div class="mwpf">
+  <header class="mwpf-head">
+    <div class="mwpf-portrait"><span class="mwpf-blur" aria-hidden="true"><!-- |avatar| --></span><!-- |avatar| --></div>
+    <div class="mwpf-id">
+      <h1 class="mwpf-name group-<!-- |g_id| -->"><!-- |name| --></h1>
+      {{#if field:quote}}<p class="mwpf-quote" data-mw-empty>{{field:quote}}</p>{{/if}}
+      <div class="mwpf-tags">
+        <span class="mwpf-tag"><!-- |group| --></span>
+        <span class="mwpf-tag"><!-- |status| --></span>
+        <span class="mwpf-tag"><strong><!-- |posts| --></strong> posts</span>
+        <a class="mwpf-tag mwpf-tag-link" href="<!-- |pm| -->">Message</a>
+      </div>
+    </div>
+  </header>
+  <div class="mwpf-body">
+      {{#if field:pronouns|field:age|field:species|field:occupation|field:location|field:faceClaim}}<dl class="mwpf-facts">
+        {{#if field:pronouns}}<div class="mwpf-item" data-mw-empty-group><dt>Pronouns</dt><dd data-mw-empty>{{field:pronouns}}</dd></div>{{/if}}
+        {{#if field:age}}<div class="mwpf-item" data-mw-empty-group><dt>Age</dt><dd data-mw-empty>{{field:age}}</dd></div>{{/if}}
+        {{#if field:species}}<div class="mwpf-item" data-mw-empty-group><dt>Species</dt><dd data-mw-empty>{{field:species}}</dd></div>{{/if}}
+        {{#if field:occupation}}<div class="mwpf-item" data-mw-empty-group><dt>Occupation</dt><dd data-mw-empty>{{field:occupation}}</dd></div>{{/if}}
+        {{#if field:location}}<div class="mwpf-item" data-mw-empty-group><dt>Location</dt><dd data-mw-empty>{{field:location}}</dd></div>{{/if}}
+        {{#if field:faceClaim}}<div class="mwpf-item" data-mw-empty-group><dt>Face claim</dt><dd data-mw-empty>{{field:faceClaim}}</dd></div>{{/if}}
+      </dl>{{/if}}
+      {{#if field:about}}<section class="mwpf-section" data-mw-empty-group>
+        <h2>About</h2>
+        <div class="mwpf-text" data-mw-empty>{{field:about}}</div>
+      </section>{{/if}}
+      {{#if field:history}}<section class="mwpf-section" data-mw-empty-group>
+        <h2>History</h2>
+        <div class="mwpf-text" data-mw-empty>{{field:history}}</div>
+      </section>{{/if}}
+      <section class="mwpf-section mwpf-ooc">
+        <h2>The writer</h2>
+        <dl class="mwpf-facts mwpf-account">
+        <div class="mwpf-item mwpf-parent-<!-- |parent_id| -->"><dt>Played by</dt><dd><a href="index.php?showuser=<!-- |parent_id| -->"><!-- |parent_name| --></a></dd></div>
+        {{#if field:writerAlias}}<div class="mwpf-item" data-mw-empty-group><dt>Writer</dt><dd data-mw-empty>{{field:writerAlias}}</dd></div>{{/if}}
+        <div class="mwpf-item"><dt>Joined</dt><dd><!-- |joined| --></dd></div>
+        <div class="mwpf-item"><dt>Last active</dt><dd><!-- |last_activity| --></dd></div>
+      </dl>
+      {{#if field:ooc}}<div class="mwpf-sub" data-mw-empty-group>
+        <h3>Out of character</h3>
+        <div class="mwpf-text" data-mw-empty>{{field:ooc}}</div>
+      </div>{{/if}}
+      <div class="mwpf-accounts">
+        <h3>Linked accounts</h3>
+        <!-- |subaccounts| -->
+      </div>
+      </section>
+      <p class="mwpf-posts"><a class="mwpf-btn" href="index.php?act=Search&amp;CODE=getalluser&amp;mid=<!-- |id| -->">All posts by <!-- |name| --></a></p>
+  </div>
+</div>

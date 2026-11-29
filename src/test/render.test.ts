@@ -164,3 +164,48 @@ describe("index parts", () => {
     }
   }
 });
+
+describe("post row parts", () => {
+  const combos: [string, Record<string, string | boolean>][] = [
+    ["postRow.side", { side: "left", header: "layered", info: "list", signature: "show" }],
+    ["postRow.side", { side: "right", header: "plain", info: "chips", signature: "hide" }],
+    ["postRow.side", { side: "left", alternate: true, reveal: "hover" }],
+    ["postRow.top", { header: "plain", info: "chips" }],
+    ["postRow.icon", { header: "layered", info: "list", signature: "hide" }],
+  ];
+  for (const [part, modifiers] of combos) {
+    it(`${part} ${Object.values(modifiers).join(" ")} passes every hard check`, () => {
+      const spec = foundation();
+      spec.parts.postRow = { part, modifiers };
+      const r = renderJcinkSkin(spec);
+      expect(r.issues.filter((i) => i.severity !== "soft")).toEqual([]);
+    });
+  }
+
+  it("shows 'written by' only when the writer's alias field is mapped", () => {
+    const spec = foundation();
+    spec.parts.postRow = { part: "postRow.side", modifiers: {} };
+    const row = () => renderJcinkSkin(spec).skin.templates.find(([n]) => n === "post_row")![1];
+    expect(row()).toContain("written by <!-- |field_1| -->");
+    delete spec.fields.writerAlias;
+    expect(row()).not.toContain("written by");
+    // The faded name still shows, using the character's name.
+    expect(row()).toContain('<div class="mwp-layer" aria-hidden="true"><!-- |author_name| --></div>');
+  });
+});
+
+describe("profile parts", () => {
+  for (const part of ["profile.single", "profile.tabbed", "profile.split"]) {
+    for (const header of ["portrait", "banner"]) {
+      it(`${part} with a ${header} header passes every hard check`, () => {
+        const spec = foundation();
+        spec.parts.profile = { part, modifiers: { header } };
+        const r = renderJcinkSkin(spec);
+        expect(r.issues.filter((i) => i.severity !== "soft")).toEqual([]);
+        // "Played by" hides itself on accounts with no OOC parent (parent_id 0).
+        const html = r.skin.templates.find(([n]) => n === "profile")![1];
+        expect(html).toContain('class="mwpf-item mwpf-parent-<!-- |parent_id| -->"');
+      });
+    }
+  }
+});

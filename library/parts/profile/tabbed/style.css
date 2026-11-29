@@ -1,0 +1,298 @@
+/* Tabbed profile: Character, History and The writer, one tab at a time.
+   The History tab disappears when the member left it empty. Arrow keys move between tabs. */
+
+/* ---- Profile card ---- */
+
+.mwpf {
+  overflow: hidden;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-card-bg-alt);
+  box-shadow: var(--shadow-small);
+  color: var(--color-text);
+  text-align: left;
+}
+
+/* ---- Header. Option "header": portrait (portrait beside the name) or banner
+   (the portrait sharp over a blurred copy of itself, name centered below). ---- */
+
+.mwpf-head {
+  display: grid;
+  grid-template-columns: minmax(160px, 240px) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--spacing-lg);
+  padding: var(--spacing-lg);
+  border-bottom: 2px solid var(--color-border-dark);
+  background: var(--color-card-bg);
+}
+
+.mwpf-portrait img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-sm);
+}
+
+.mwpf-blur {
+  display: none;
+}
+
+.mw-profile-header-banner .mwpf-head {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  padding: 0 0 var(--spacing-lg);
+  text-align: center;
+}
+
+.mw-profile-header-banner .mwpf-portrait {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  height: 320px;
+  padding: var(--spacing-lg) 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.mw-profile-header-banner .mwpf-blur {
+  display: block;
+  position: absolute;
+  inset: -40px;
+  z-index: -1;
+}
+
+.mw-profile-header-banner .mwpf-blur img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0;
+  filter: blur(24px) saturate(1.1) var(--bg-filter);
+}
+
+.mw-profile-header-banner .mwpf-portrait > img {
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  object-fit: cover;
+  box-shadow: var(--shadow-large);
+}
+
+.mw-profile-header-banner .mwpf-id {
+  padding: 0 var(--spacing-lg);
+}
+
+.mw-profile-header-banner .mwpf-tags {
+  justify-content: center;
+}
+
+.mwpf-name {
+  margin: 0;
+  font: bold 3rem var(--font-decorative);
+  line-height: 1.05;
+  color: var(--color-secondary);
+  overflow-wrap: break-word;
+}
+
+.mwpf-quote {
+  margin: var(--spacing-sm) 0 0;
+  font-style: italic;
+  color: var(--color-text);
+}
+
+.mwpf-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+  margin-top: var(--spacing-md);
+}
+
+.mwpf-tag,
+a.mwpf-tag:link,
+a.mwpf-tag:visited {
+  padding: 3px var(--spacing-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-white);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.04em;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+a.mwpf-tag-link:link,
+a.mwpf-tag-link:visited {
+  border-color: var(--color-primary);
+  color: var(--color-secondary);
+}
+
+a.mwpf-tag-link:hover,
+a.mwpf-tag-link:focus-visible {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+/* ---- Body ---- */
+
+.mwpf-body,
+.mwpf-ic,
+.mwpf-oc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  padding: var(--spacing-lg);
+}
+
+.mwpf-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+  gap: var(--spacing-sm) var(--spacing-md);
+  margin: 0;
+}
+
+.mwpf-item {
+  padding-bottom: var(--spacing-xs);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.mwpf-item dt {
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.mwpf-item dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* "Played by" shows only on a character linked to an OOC account. */
+.mwpf-parent-0 {
+  display: none;
+}
+
+.mwpf-section h2,
+.mwpf-accounts h2,
+.mwpf-accounts h3,
+.mwpf-sub h3 {
+  margin: 0 0 var(--spacing-sm);
+  font: bold var(--font-size-large) var(--font-display);
+  color: var(--color-secondary);
+}
+
+.mwpf-section > h2 {
+  padding-bottom: var(--spacing-xs);
+  border-bottom: 2px solid var(--color-border-dark);
+  font-family: var(--font-decorative);
+  font-size: 1.8rem;
+}
+
+.mwpf-text {
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.mwpf-ooc,
+.mwpf-sub,
+.mwpf-accounts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.mwpf-accounts select {
+  max-width: 100%;
+}
+
+.mwpf-posts {
+  margin: 0;
+}
+
+.mwpf-btn,
+.mwpf-btn:link,
+.mwpf-btn:visited {
+  display: inline-block;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--radius-lg);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+.mwpf-btn:hover,
+.mwpf-btn:focus-visible {
+  opacity: 0.85;
+}
+
+@media (max-width: 600px),
+       (max-device-width: 600px) {
+  .mwpf-head {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
+  }
+
+  .mwpf-portrait {
+    max-width: 200px;
+  }
+
+  .mw-profile-header-banner .mwpf-portrait {
+    max-width: none;
+    height: 260px;
+  }
+
+  .mwpf-tags {
+    justify-content: center;
+  }
+
+  .mwpf-name {
+    font-size: 2.4rem;
+  }
+}
+
+/* ---- Tabs ---- */
+
+.mwpf-tablist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-sm) var(--spacing-lg) 0;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-card-bg);
+}
+
+.mwpf-tablist [role="tab"] {
+  margin-bottom: -1px;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: none;
+  color: var(--color-secondary);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.mwpf-tablist [role="tab"][aria-selected="true"] {
+  border-color: var(--color-border);
+  border-bottom-color: var(--color-card-bg-alt);
+  background: var(--color-card-bg-alt);
+  color: var(--color-text);
+}
+
+.mwpf-tablist [role="tab"]:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.mwpf-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+}

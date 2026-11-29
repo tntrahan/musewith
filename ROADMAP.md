@@ -5,10 +5,9 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 > **Where things are**
 > - Working branch: **`dev`**. All new work and test skins are here. `main` holds only what you approved.
 > - Test skins to import, all on `dev`. Delete older TEST skins first.
->   - Page shells and headers: `samples/hero-topbar.xml`, `samples/slim-sidebar-left.xml`, `samples/none-sidebar-right.xml` (Nov 28 10:31 PM)
->   - Index layouts: `samples/index-rows.xml`, `samples/index-cards.xml`, `samples/index-grid.xml` (Nov 28 11:23 PM)
->   - `samples/foundation-port.xml`: "Foundation TEST Nov 28 11:23 PM" (one bug fix, should look the same)
-> - Waiting on you: test a waitlist signup on musewith.app (Kit redirect to /thanks is set). Nothing blocks Claude.
+>   - Post rows: `samples/post-side.xml`, `samples/post-top.xml`, `samples/post-icon.xml` (Nov 29 1:29 PM, rebuilt with alternating and hover)
+>   - Profiles: `samples/profile-single.xml`, `samples/profile-tabbed.xml`, `samples/profile-split.xml` (Nov 29)
+> - Waiting on you: test the post row and profile skins (steps under Phase 2). Nothing blocks Claude.
 
 **How to use this file**
 - **▶ NOW** marks the current step. Finish it before starting the next one.
@@ -80,15 +79,25 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
   - Same markup in all three, so a layout change only swaps the stylesheet. Shows a "New" tag on forums with unread posts, hides the last post on empty forums, and keeps description images inside the card.
   - Collapsible categories are left out for now. Jcink's collapse script needs exact markup that isn't documented. Parked.
 - [x] Tracey's test of the index layouts (passed 2026-11-29, "a little dry and basic, an alright start"): import the three index skins. Check desktop and phone, both themes. Add a subforum with a name to see the subforum styles. Rows uses inline subforums and banner headings. Cards uses list and line. Grid uses list and banner.
-- [ ] ▶ NOW: Post row: 3 portrait styles, 2 info panels, 2 header strips
-- [ ] Profile: single page, tabbed, IC/OOC split. 2 headers.
-- [ ] Topic list: 2 variants
+- [x] Post row: 3 portrait styles, 2 info panels, 2 header strips
+  - Portrait column (left or right), portrait banner, small icon with a "Character info" toggle.
+  - Info panel: list (label over value) or chips. Header: layered (writer's alias faded behind the name) or plain ("written by" the alias). Signatures shown or hidden.
+  - Banner shows the portrait sharp over a blurred copy of itself, since Jcink avatars are too small to stretch. Empty fields hide.
+- [ ] Tracey's test of the post rows: import the three post skins and open a topic. Check desktop and phone, both themes. Side uses a left column, layered name, list, alternating sides and hover info (open a topic with 2 or more posts). Banner uses plain name and chips. Icon uses layered name, chips, signatures hidden. Open and close "Character info" on the icon skin.
+- [x] Profile: single page, tabbed, IC/OOC split. 2 headers (portrait beside the name, or banner).
+  - Empty fields hide, including Jcink's "No Information". A shared script handles it.
+  - "Played by" uses Jcink's linked parent account and hides on OOC accounts. Linked accounts switcher in the writer's section.
+  - Tabbed: Character, History, The writer. History tab disappears when empty. Arrow keys move between tabs.
+- [ ] Tracey's test of the profiles: import the three profile skins. Open your OOC profile and the linked Member Test profile. Check desktop and phone, both themes. Single and Split use the portrait header. Tabbed uses the banner.
+- [x] Post row extras on the portrait column: alternate sides on every second post, and character info on hover. Hover also opens on keyboard focus. Phones and touch screens always show the info. Learned from Ebon Ash that Jcink prints posts side by side, our own design.
+- [ ] ▶ NOW: Topic list: 2 variants
 - [ ] Member list: 2 variants
 - [ ] Board stats: 2 variants
 - [ ] Ornament families: 4
 - [ ] JS layer: pagination, postlinks, search bar, mark-as-read, account switcher
 - [ ] Stock page styles: UserCP, PMs, search, calendar, shop
 - [ ] Screenshot checks on GitHub Actions at 375, 768 and 1280px
+- [ ] **Before Christmas (Dec 25, 2026):** a few free holiday-themed post templates on the landing page. Comes right after the base offering components are done (Tracey, 2026-11-29). Sample text stays Lorem ipsum. Same free-template rules as the Templates section.
 
 **Tracey, meanwhile**
 - [ ] Test each part as it lands (Claude installs test skins you switch between with the skin selector)
