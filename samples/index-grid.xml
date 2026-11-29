@@ -1,0 +1,4143 @@
+<?xml version="1.0"?>
+		<skin>
+
+		<skinname>Index Grid TEST Nov 28 11:23 PM</skinname>
+		<date>Sunday 29th of November 2026 05:23:37 AM</date>
+
+		<stylesheet>
+		:root {
+  --font-decorative: Ephesis, serif;
+  --font-display: Zain, sans-serif;
+  --font-body: Raleway, sans-serif;
+  --font-size-base: 15px;
+  --font-size-small: 12.5px;
+  --font-size-medium: 15px;
+  --font-size-large: 18px;
+  --font-shadow-small: none;
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 36px;
+  --avatar-userbar: 75px;
+  --avatar-miniprofile: 200px;
+  --avatar-topic: 36px;
+  --width-wrapper: 1200px;
+  --width-inner: 1100px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 999px;
+  --border-width: 1px;
+  --transition-speed: 0.2s;
+  --color-shadow: rgba(0, 0, 0, 0.08);
+  --shadow-small: 0 2px 8px rgba(0, 0, 0, 0.08);
+  --shadow-medium: -1px 3px 8px rgba(0, 0, 0, 0.16);
+  --shadow-large: 5px 6px 8px rgba(0, 0, 0, 0.16);
+  --bg-image: url("https://files.jcink.net/uploads2/parrishrepository/chua_bing_quan_Sg7eWHKrxrA_unsplash.jpg");
+  --header-image: none;
+  --bg-filter: brightness(1) saturate(1);
+  --color-bg: #F1F2F4;
+  --color-white: #FFFFFF;
+  --color-accent: #F5DBCB;
+  --color-primary: #636D62;
+  --color-on-primary: #FFFFFF;
+  --color-secondary: #6D4C3D;
+  --color-text: #222222;
+  --color-text-light: #6A6A6A;
+  --color-link: #6D4C3D;
+  --color-link-hover: #636D62;
+  --color-border: #E0E0E0;
+  --color-border-dark: #CEB3AB;
+  --color-card-bg: color-mix(in srgb, #F5DBCB 40%, transparent);
+  --color-card-bg-alt: color-mix(in srgb, #F1F2F4 73%, transparent);
+}
+
+:root[data-theme="light"] {
+  --bg-filter: brightness(1) saturate(1);
+  --color-bg: #F1F2F4;
+  --color-white: #FFFFFF;
+  --color-accent: #F5DBCB;
+  --color-primary: #636D62;
+  --color-on-primary: #FFFFFF;
+  --color-secondary: #6D4C3D;
+  --color-text: #222222;
+  --color-text-light: #6A6A6A;
+  --color-link: #6D4C3D;
+  --color-link-hover: #636D62;
+  --color-border: #E0E0E0;
+  --color-border-dark: #CEB3AB;
+  --color-card-bg: color-mix(in srgb, #F5DBCB 40%, transparent);
+  --color-card-bg-alt: color-mix(in srgb, #F1F2F4 73%, transparent);
+}
+
+:root[data-theme="dark"] {
+  --bg-filter: brightness(0.25) saturate(0.4);
+  --color-bg: #0D0F14;
+  --color-white: #141720;
+  --color-accent: #678AA1;
+  --color-primary: #798389;
+  --color-on-primary: #141720;
+  --color-secondary: #C8A97E;
+  --color-text: #A8AEBE;
+  --color-text-light: #777FA0;
+  --color-link: #C8A97E;
+  --color-link-hover: #798389;
+  --color-border: #C8A97E;
+  --color-border-dark: #C8A97E;
+  --color-card-bg: color-mix(in srgb, #696D81 7%, transparent);
+  --color-card-bg-alt: color-mix(in srgb, #141720 95%, transparent);
+}
+
+:root {
+  --group-4: #636D62;
+}
+
+:root[data-theme="light"] {
+  --group-4: #636D62;
+}
+
+:root[data-theme="dark"] {
+  --group-4: #798389;
+}
+
+.group-4,
+.group-4 a:link,
+.group-4 a:visited,
+.group-4 a:hover,
+.group-4 a:focus,
+.group-4 a:active {
+  color: var(--group-4);
+}
+
+html { 
+  overflow-x: auto;
+  height: 100%;
+  max-width: 100%;
+}
+
+body { 
+  font: var(--font-size-base) var(--font-body);
+  color: var(--color-text);
+  margin: 0;
+  padding: 0; 
+  text-align: center;
+  height: 100%;
+  min-width: 100%;
+  overflow-x: hidden;
+}
+
+@media (max-width: 768px), 
+       (max-device-width: 768px) {
+  body {
+    font-size: 14px; 
+  }
+  #wrapper {
+    margin: 10px auto;
+    padding-left: 5px;
+    padding-right: 5px;
+  }
+  
+  #innerwrapper {
+    margin: 20px auto;
+    padding: var(--spacing-md);
+  }
+
+  #CODE-WRAP {
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-basis: 100%;
+    overflow: auto;
+    box-sizing: border-box;
+  }
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-image: var(--bg-image);
+  background-repeat: no-repeat;
+  background-position: center top;
+  background-size: cover;
+  filter: var(--bg-filter);
+}
+
+table, tr, td {
+  font: var(--font-size-base) var(--font-body);
+  color: var(--color-text); 
+}
+a, a:link, a:visited, a:hover, a:active {
+  text-decoration: none;
+  color: var(--color-link);
+  transition: opacity var(--transition-speed) ease;
+}
+
+img {
+  vertical-align: middle;
+  border: 0;
+}
+
+#wrapper { 
+  text-align: left;
+  max-width: var(--width-wrapper);
+  margin: 20px auto 30px;
+  background: none;
+  padding-bottom: 5px;
+  padding-left: 10px;
+  padding-right: 10px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+#innerwrapper { 
+  padding: var(--spacing-xl);
+  background: var(--color-card-bg-alt);
+  margin: 10px auto 40px;
+  max-width: var(--width-inner);
+  box-shadow: var(--shadow-large);
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.wrapper-border {
+  border: 2px solid var(--color-white);
+  padding: var(--spacing-md);
+}
+.floating-darkmode-btn {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 999;
+  width: 75px;
+  height: 75px;
+  border-radius: 50%;
+  color: var(--color-white);
+  border: 2px solid var(--color-border);
+  font-size: 1.5rem;
+  cursor: pointer;
+  box-shadow: var(--shadow-large);
+  transition: all var(--transition-speed) ease;
+}
+
+.floating-darkmode-btn:hover {
+  font-size: 1.5rem;
+  transform: translateY(-2px);
+}
+
+.floating-darkmode-btn.icon-only {
+  font-size: 2.5rem;
+  line-height: 50px;
+  background: none;
+}
+
+body.dark-mode .floating-darkmode-btn {
+  background: none;
+}
+.mcp-0, .acp-0, .m-2 { display: none; }
+.g-2 { display: block !important; }
+.nm-0 { display: none !important; }
+#logostrip,
+#userlinks {
+  display: none;
+}
+
+#navstrip {
+  font-weight: bold;
+  padding: 4px 10px;
+}
+
+#submenu {
+  display: none;
+}
+
+.post-buttons-top,
+td.darkrow1[align="right"] {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.post-buttons-top a,
+td.darkrow1[align="right"] a {
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: var(--spacing-sm);
+}
+
+a[href*="act=Post&CODE=00"],
+a[href*="act=Post&CODE=10"],
+a[href*="act=Post&CODE=02"],
+a[href*="javascript:ShowHide('qr_open','qr_closed')"] {
+  display: inline-block !important;
+  background: var(--color-primary);
+  color: var(--color-on-primary) !important;
+  border-radius: var(--radius-lg);
+  border: none;
+  padding: 1px 5px;
+  font: bold var(--font-size-medium) var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: opacity var(--transition-speed) ease;
+  margin: 3px;
+}
+
+a[href*="act=Post&CODE=00"]:hover,
+a[href*="act=Post&CODE=10"]:hover {
+  opacity: 0.85;
+  color: var(--color-white) !important;
+}
+
+.post-buttons-top br,
+td.darkrow1[align="right"] br {
+  display: none;
+}
+
+.foundation-category {
+  padding: var(--spacing-md);
+  margin: var(--spacing-md);
+  max-width: 1100px;
+  text-align: center;
+}
+
+.fc-inner-div {
+  padding: 15px;
+}
+
+.fc-title {
+  font: 4.5rem Ephesis, cursive;
+  color: var(--color-secondary);
+  position: relative;
+  top: 17px;
+  text-align: left;
+  line-height: 1;
+  text-shadow: var(--font-shadow-small);
+}
+
+.fc-divider {
+  width: auto;
+  height: 2px;
+  background: var(--color-border-dark);
+  margin: 0 auto 16px;
+  border-radius: 2px;
+}
+
+.fc-divider:last-child {
+  margin: 16px auto;
+}
+
+.fc-forum-row {
+  max-width: 95%;
+  margin: 0;
+  font: 0.5rem Zain, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-primary);
+  line-height: 1.6;
+}
+
+.foundation-subforum {
+  padding: 20px 24px;
+  margin-bottom: 16px;
+}
+
+.fp-recent-posts {
+  font: bold 0.85rem var(--font-body);
+  line-height: 1.6;
+  color: var(--color-primary);
+  margin: 2px;
+}
+
+.fp-post-item,
+.fp-post-item a:link {
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+.fp-post-item a:hover {
+  text-decoration: none;
+  opacity: 0.8;
+}
+
+.foundation-search {
+  position: relative;
+  padding-left: var(--spacing-xl);
+  background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="%23727D71" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35"></path></svg>');
+  background-repeat: no-repeat;
+  background-position: var(--spacing-sm) center;
+  background-size: 16px;
+}
+
+input[type="text"],
+input[type="password"],
+input[type="email"],
+input[type="search"],
+input[type="url"],
+input[type="number"],
+textarea,
+select {
+  max-width: 100%;
+  padding: var(--spacing-sm) 10px;
+  font: var(--font-size-medium) var(--font-body);
+  color: var(--color-text);
+  background: var(--color-card-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+  transition: border-color var(--transition-speed) ease, background-color var(--transition-speed) ease;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  background: var(--color-white);
+}
+
+textarea {
+  min-height: 120px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+select {
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--color-primary) 50%),
+    linear-gradient(135deg, var(--color-primary) 50%, transparent 50%);
+  background-position: calc(100% - 18px) calc(50% - 3px),
+    calc(100% - 12px) calc(50% - 3px);
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
+  padding-right: 36px;
+  cursor: pointer;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+input[type="submit"],
+input[type="button"],
+input[type="reset"],
+.button-large {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border-radius: var(--radius-lg);
+  border: none;
+  padding: 6px 14px;
+  font: bold var(--font-size-medium) var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow: none;
+  transition: opacity var(--transition-speed) ease;
+  cursor: pointer;
+  max-width: fit-content;
+}
+
+input[type="submit"]:hover,
+input[type="button"]:hover,
+input[type="reset"]:hover,
+.button-large:hover {
+  opacity: 0.85;
+}
+
+.button-small {
+  color: var(--color-secondary);
+  font: bold var(--font-size-large) var(--font-display);
+  margin: 3px;
+  padding: var(--spacing-xs) 7px;
+  text-decoration: none;
+  min-width: 50px;
+  max-width: 80px;
+}
+
+.pagination .pagination_current,
+.pagination a {
+  padding: 2px 5px;
+}
+
+.pagination a:link,
+.pagination a:visited,
+.pagination a:active {
+  border: 1px solid var(--color-primary);
+  border-radius: 3px;
+  background-color: var(--color-primary);
+  padding-left: 6px;
+  padding-right: 6px;
+  color: var(--color-on-primary);
+  text-decoration: none;
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.4);
+}
+
+.pagination a:hover {
+  background: var(--color-accent);
+  text-decoration: none;
+  color: var(--color-secondary);
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.4);
+}
+
+.pagination .pagination_current {
+  background: var(--color-white);
+  border: 1px solid var(--color-primary);
+  border-radius: 3px;
+  padding-left: 6px;
+  padding-right: 6px;
+  color: var(--color-secondary);
+}
+
+.pagination_pagetxt {
+  display: none;
+}
+
+.maintitle { 
+  background: var(--color-primary);
+  font: bold 1rem var(--font-display);
+  padding: var(--spacing-sm) var(--spacing-md); 
+  color: var(--color-on-primary);
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+
+.maintitle a:link, 
+.maintitle a:visited, 
+.maintitle a:active { 
+  text-decoration: none;
+  color: var(--color-white) !important; 
+}
+
+.maintitle a:hover { 
+  text-decoration: none;
+  opacity: 0.8;
+}
+
+.titlemedium { 
+  color: var(--color-text); 
+  padding: var(--spacing-xs) var(--spacing-sm);
+  margin: 0;
+  background: var(--color-border);
+  font: bold var(--font-size-small) var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.titlemedium a:link, 
+.titlemedium a:visited, 
+.titlemedium a:active { 
+  text-decoration: none; 
+  color: var(--color-text); 
+}
+
+.darkrow1 { 
+  background: var(--color-card-bg);
+  color: var(--color-text);
+  padding: var(--spacing-sm);
+}
+
+.darkrow2 { 
+  background: var(--color-card-bg-alt);
+  color: var(--color-text);
+  padding: var(--spacing-sm);
+}
+
+td.darkrow2 { 
+  display: table-cell;
+}
+
+.darkrow3 { 
+  background: var(--color-border);
+  color: var(--color-text); 
+  padding: var(--spacing-xs); 
+}
+
+.tableborder { 
+  background: none;
+  margin: 5px auto;
+}
+
+.tablefill { 
+  background: none;
+  border: solid 1px var(--color-primary); 
+  padding: var(--spacing-sm); 
+}
+
+.tablepad {
+  background: var(--color-card-bg-alt); 
+  padding: var(--spacing-sm);
+}
+
+.tablebasic {
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0; 
+}
+
+.plainborder { 
+  border: 1px solid var(--color-border); 
+  background: var(--color-card-bg-alt); 
+}
+
+.post1, .post2 { 
+  background: var(--color-card-bg-alt); 
+  padding: var(--spacing-sm);
+}
+
+.postdetails { 
+  font-size: var(--font-size-small); 
+  color: var(--color-text-light);
+}
+
+.postlinksbar {
+  padding: var(--spacing-xs) var(--spacing-sm); 
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: var(--font-size-small);
+  border: solid 1px var(--color-primary);
+  border-bottom: none;
+}
+
+.postlinksbar a,
+.postlinksbar a:link,
+.postlinksbar a:visited {
+  color: var(--color-on-primary);
+}
+
+.activeuserstrip { 
+  background: var(--color-card-bg);
+  padding: var(--spacing-sm);
+  font-size: var(--font-size-small);
+  border-top: solid 1px var(--color-border-dark);
+  border-left: none;
+  border-right: none;
+}
+
+.activeuserstrip .row2 {
+  background: var(--color-card-bg);
+}
+
+.activeuserstrip ~ .activeuserstrip {
+  border-top: none;
+  border-bottom: solid 1px var(--color-border-dark);
+}
+
+.normalname { 
+  font-size: var(--font-size-base); 
+  font-weight: bold; 
+  color: var(--color-secondary); 
+}
+
+.normalname a { 
+  font-size: var(--font-size-base);
+  color: var(--color-secondary);
+}
+
+.unreg { 
+  font-size: var(--font-size-small); 
+  font-weight: bold; 
+  color: #900; 
+}
+
+.wrapmini {
+  display: none;
+}
+
+#board-message {
+  background: none;
+  border: solid 1px var(--color-primary);
+  border-radius: var(--radius-md);
+  border-top: none;
+  margin-bottom: var(--spacing-sm);
+}
+
+#board-message .tableborder, 
+#board-message .tablefill {
+  background: none;
+  border: none;
+}
+
+.tableborder .row4 .copyright {
+  border: none;
+}
+
+.row1, .row2, .row3, .row4 {
+  background: none;
+  padding: 5px;
+}
+
+#boardstats .row2 {
+  text-align: center;
+}
+
+.darkrow1,
+.darkrow2 {
+  background-color: #D6D6D6;
+  color: black;
+}
+
+td.darkrow2 {
+  display: none;
+}
+
+.darkrow3 {
+  background-color: #D6D6D6;
+  color: #000;
+  padding: 3px;
+}
+
+.hlight {
+  background-color: #EFEFEF;
+}
+
+.dlight {
+  background-color: #EFEFEF;
+}
+
+#delcookiesrow,
+#mark-as-read-subto {
+  width: 260px;
+  margin-top: -3px;
+  float: right;
+  background: var(--color-primary);
+  border-radius: 999px;
+  border: none;
+  padding: 6px 18px 6px 6px;
+  font: 0.45rem Zain, sans-serif;
+  color: #fff;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow: none;
+}
+
+#delcookiesrow,
+#delcookiesrow a,
+#mark-as-read-subto a {
+  color: var(--color-on-primary);
+  transition: opacity 0.2s ease;
+}
+
+#mark-as-read-subto {
+  float: none;
+  padding-top: 3px;
+}
+
+.toplinks a {
+  line-height: 1.6;
+  color: var(--color-link);
+  margin: 2px 0;
+  font: 0.85rem Zain, sans-serif;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+}
+
+.toplinks {
+  margin: 0 11px -37px 0;
+  text-align: center;
+  color: transparent;
+}
+
+.postbit {
+  border-bottom: solid 1px #C0C0C0;
+  color: black;
+  background: #EFEFEF;
+  font-size: 11px;
+  padding: 6px 7px;
+}
+
+#QUOTE {
+  white-space: normal;
+  font: var(--font-size-base) var(--font-body);
+  color: #333;
+  background-color: #EFEFEF;
+  border: 1px solid #555;
+  padding: 2px;
+  margin-top: 2px;
+}
+
+#CODE {
+  white-space: normal;
+  font: var(--font-size-base) var(--font-body);
+  color: #333;
+  background-color: #EFEFEF;
+  padding: 2px;
+  margin-top: 2px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+#ucpmenu {
+  border: solid 1px var(--color-primary);
+  border-radius: var(--radius-md);
+  line-height: 150%;
+  width: 22%;
+}
+
+#ucpmenu p {
+  padding: 2px 5px 6px 9px;
+  margin: 0;
+}
+
+#ucpcontent {
+  background: none;
+  border: solid 1px var(--color-primary);
+  border-radius: var(--radius-md);
+  line-height: 150%;
+  width: auto;
+}
+
+#ucpcontent p {
+  padding: 10px;
+  margin: 0;
+}
+
+.pformstrip {
+  color: black;
+  font-weight: bold;
+  padding: 2px 5px;
+  margin-top: 1px;
+}
+
+.pformleft {
+  background-color: #EFEFEF;
+  padding: 6px;
+  margin-top: 1px;
+  width: 25%;
+  border-top: 1px solid #545454;
+  border-right: 1px solid #545454;
+}
+
+.pformleftw {
+  background-color: #EFEFEF;
+  padding: 6px;
+  margin-top: 1px;
+  width: 40%;
+  border-top: 1px solid #232323;
+  border-right: 1px solid #232323;
+}
+
+.pformright {
+  background-color: #EFEFEF;
+  padding: 6px;
+  margin-top: 1px;
+  border-top: 1px solid #232323;
+}
+
+.normalname {
+  font-size: 12px;
+  font-weight: bold;
+  color: #003;
+}
+
+.normalname a {
+  font-size: 12px;
+}
+
+.unreg {
+  font-size: 11px;
+  font-weight: bold;
+  color: #900;
+}
+
+.desc {
+  font-size: 11px;
+  color: #000;
+}
+
+.edit {
+  font-size: 9px;
+}
+
+.signature {
+  font-size: var(--font-size-small);
+  color: var(--color-text-light);
+  line-height: 150%;
+}
+
+#searchbar {
+  float: right;
+  margin: var(--spacing-sm);
+}
+
+.searchlite {
+  color: #F00;
+  font-weight: bold;
+  background-color: #FF0;
+}
+
+.warngood {
+  color: green;
+}
+
+.warnbad {
+  color: red;
+}
+
+#skin_selector {
+  margin-top: 15px;
+}
+
+.newstext {
+  display: none;
+}
+
+@media (max-width: 900px), 
+       (max-device-width: 900px) {
+  #foundation-userbar,
+  #foundation-header {
+    display: none !important;
+  }
+
+  .fp-post-name {
+    font-size: 4rem;
+  }
+}
+
+@media (max-width: 600px), 
+       (max-device-width: 600px) {
+
+  .fp-post-name {
+    font-size: 4rem;
+  }
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.mw-credit {
+  display: block;
+  width: 100%;
+  margin-top: var(--spacing-sm);
+  text-align: center;
+  font: var(--font-size-small) var(--font-display);
+  color: var(--color-text-light);
+}
+
+.mw-credit a {
+  color: var(--color-link);
+}
+
+.fh-tagline:empty {
+  display: none;
+}
+
+#logo {
+  min-height: auto;
+  text-align: left;
+  margin: 0;
+  padding: 0;
+}
+
+#foundation-header {
+  background: var(--color-white);
+  padding: var(--spacing-lg) var(--spacing-xl);
+  margin-bottom: var(--spacing-lg);
+  box-shadow: var(--shadow-small);
+}
+
+.fh-container {
+  max-width: var(--width-wrapper);
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--spacing-xl);
+}
+.fh-branding {
+  flex: 1;
+  max-width: 40%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.fh-site-name {
+  margin: 0 0 var(--spacing-xs) 0;
+  padding: 0;
+  line-height: 1;
+}
+
+.fh-site-name a {
+  font: bold 3.5rem var(--font-decorative);
+  color: var(--color-secondary);
+  text-decoration: none;
+  text-shadow: var(--font-shadow-small);
+  transition: opacity var(--transition-speed) ease;
+}
+
+.fh-site-name a:hover {
+  opacity: 0.8;
+}
+
+.fh-tagline {
+  margin: 0;
+  font: var(--font-size-medium) var(--font-display);
+  color: var(--color-text-light);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  min-height: 100px;
+}
+.fh-info {
+  flex: 1;
+  max-width: 55%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.fh-info h4 {
+  margin: 0 0 var(--spacing-sm) 0;
+  font: bold var(--font-size-small) var(--font-display);
+  color: var(--color-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  border-bottom: 2px solid var(--color-border-dark);
+  padding-bottom: var(--spacing-xs);
+}
+.fh-quicklinks {
+  background: var(--color-card-bg);
+  padding: var(--spacing-md);
+  border-radius: var(--radius-sm);
+}
+
+.fh-links-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--spacing-xs);
+}
+
+.fh-links-grid a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: var(--spacing-xs) var(--spacing-sm);
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font: 0.7rem var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-secondary);
+  text-decoration: none;
+  transition: all var(--transition-speed) ease;
+}
+
+.fh-links-grid a:hover {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border-color: var(--color-primary);
+}
+
+.fh-links-grid a svg {
+  flex-shrink: 0;
+}
+.fh-staff {
+  background: var(--color-card-bg);
+  padding: var(--spacing-md);
+  border-radius: var(--radius-sm);
+}
+
+.fh-staff-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.fh-staff-member {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-xs) var(--spacing-sm);
+  background: var(--color-white);
+  border: 1px solid var(--color-secondary);
+  border-radius: var(--radius-lg);
+  text-decoration: none;
+  transition: all var(--transition-speed) ease;
+}
+
+.fh-staff-member:hover {
+  background: var(--color-accent);
+  border-color: var(--color-secondary);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-small);
+}
+
+.fh-staff-member img {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--color-accent);
+}
+
+.fh-staff-member span {
+  font: 600 0.75rem var(--font-display);
+}
+
+@media (max-width: 900px), 
+       (max-device-width: 900px) {
+
+  .fh-container {
+    flex-direction: column;
+  }
+
+  .fh-branding,
+  .fh-info {
+    max-width: 100%;
+  }
+
+  .fh-links-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px), 
+       (max-device-width: 600px) {
+
+  #foundation-header {
+    padding: var(--spacing-md);
+  }
+
+  .fh-site-name a {
+    font-size: 2.5rem;
+  }
+
+  .fh-links-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .fh-staff-list {
+    flex-direction: column;
+  }
+
+  .fh-staff-member {
+    justify-content: flex-start;
+  }
+}
+
+#foundation-userbar {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  width: 100%;
+  background: var(--color-white);
+  border-bottom: 2px solid var(--color-primary);
+  box-shadow: var(--shadow-small);
+  font-family: var(--font-body);
+}
+
+.mw-navigation-sticky-false #foundation-userbar {
+  position: relative;
+}
+
+.fub-container {
+  max-width: var(--width-wrapper);
+  margin: 0 auto;
+  padding: var(--spacing-sm) var(--spacing-lg);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xl);
+}
+.fub-left {
+  flex-shrink: 0;
+}
+
+.fub-logo {
+  font: bold 1.5rem var(--font-decorative);
+  color: var(--color-secondary);
+  text-decoration: none;
+  text-shadow: var(--font-shadow-small);
+  transition: opacity var(--transition-speed) ease;
+}
+
+.fub-logo:hover {
+  opacity: 0.8;
+}
+.fub-right {
+  flex: 1;
+}
+
+.fub-right .m-4 {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-md);
+}
+
+.fub-user-info {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+}
+
+.fub-avatar {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid var(--color-accent);
+  flex-shrink: 0;
+}
+
+.fub-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.fub-welcome {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.fub-greeting {
+  color: var(--color-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font: var(--font-size-small) var(--font-display);
+}
+
+.fub-username {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-secondary);
+}
+.fub-links {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding-left: var(--spacing-md);
+  border-left: 1px solid var(--color-border);
+}
+
+.fub-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-medium);
+  color: var(--color-primary);
+  text-decoration: none;
+  transition: background-color var(--transition-speed) ease, color var(--transition-speed) ease;
+  position: relative;
+}
+
+.fub-link:hover {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.fub-link svg {
+  flex-shrink: 0;
+}
+
+.fub-link span {
+  font: var(--font-size-small) var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.fub-admin {
+  color: var(--color-secondary);
+  font-weight: 600;
+}
+
+.fub-admin:hover {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+.fub-badge {
+  position: absolute;
+  top: -10px;
+  right: 4px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: 0.65rem;
+  font-weight: bold;
+  padding: 2px 5px;
+  border-radius: var(--radius-lg);
+  min-width: 18px;
+  text-align: center;
+  line-height: 1;
+}
+.fub-guest-links {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.fub-btn-login,
+.fub-btn-register {
+  padding: 6px var(--spacing-md);
+  border-radius: var(--radius-lg);
+  font: 600 var(--font-size-small) var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  transition: opacity var(--transition-speed) ease, background-color var(--transition-speed) ease;
+}
+
+.fub-btn-login {
+  color: var(--color-primary);
+  background: transparent;
+  border: 1px solid var(--color-primary);
+}
+
+.fub-btn-login:hover {
+  background: var(--color-accent);
+  color: var(--color-secondary);
+  border-color: var(--color-secondary);
+}
+
+.fub-btn-register,
+a.fub-btn-register:link,
+a.fub-btn-register:visited {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border: 1px solid var(--color-primary);
+}
+
+.fub-btn-register:hover {
+  opacity: 0.85;
+}
+.fub-dropdown {
+  position: relative;
+}
+
+.fub-dropdown-toggle {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-primary);
+  transition: background-color var(--transition-speed) ease;
+  font: var(--font-size-medium) var(--font-body);
+}
+
+.fub-dropdown-toggle:hover {
+  background: var(--color-accent);
+  color: var(--color-secondary);
+}
+
+.fub-dropdown-toggle span {
+  font: var(--font-size-small) var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.fub-chevron {
+  transition: transform var(--transition-speed) ease;
+}
+
+.fub-dropdown:hover .fub-chevron {
+  transform: rotate(180deg);
+}
+
+.fub-dropdown-menu {
+  display: none !important;
+}
+
+#navi br {
+  display: none;
+}
+
+.sticky-toggle {
+  position: fixed;
+  top: 15px;
+  right: 15px;
+  z-index: 999;
+  width: 50px;
+  height: 50px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border: none;
+  border-radius: 50%;
+  box-shadow: var(--shadow-large);
+  cursor: pointer;
+  display: none; 
+  align-items: center;
+  justify-content: center;
+  transition: background-color var(--transition-speed) ease;
+}
+
+.sticky-toggle:hover {
+  background: var(--color-secondary);
+}
+
+.sticky-toggle svg {
+  width: 24px;
+  height: 24px;
+  stroke: var(--color-white);
+}
+
+@media (max-width: 900px), 
+       (max-device-width: 900px) {
+  .sticky-toggle {
+    display: flex !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+
+  .fub-container {
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px 20px;
+  }
+
+  .fub-links {
+    border-left: none;
+    padding-left: 0;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .fub-link span {
+    display: none;
+  }
+
+  .fub-link {
+    padding: 8px;
+  }
+
+  .fub-dropdown-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    margin-top: 8px;
+    background: #ffffff;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    min-width: 180px;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-10px);
+    transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
+  }
+
+  .fub-dropdown:hover .fub-dropdown-menu {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+  }
+
+  .fub-dropdown-menu a {
+    display: block;
+    padding: 10px 16px;
+    color: var(--color-primary);
+    text-decoration: none;
+    font-size: 0.85rem;
+    transition: background-color 0.2s ease;
+  }
+
+  .fub-dropdown-menu a:hover {
+    background: var(--color-accent);
+    color: var(--color-link);
+  }
+}
+
+.sticky-sidebar {
+  position: fixed;
+  top: 0;
+  right: -320px; 
+  width: 320px;
+  height: 100vh;
+  background: var(--color-white);
+  box-shadow: -4px 0 24px rgba(0, 0, 0, 0.2);
+  z-index: 1001;
+  transition: right 0.3s ease;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.sticky-sidebar.open {
+  right: 0; 
+}
+
+.sticky-sidebar-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--spacing-lg) var(--spacing-md);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border-bottom: 2px solid var(--color-secondary);
+}
+
+.sticky-sidebar-header h3 {
+  margin: 0;
+  font: bold 2rem var(--font-decorative);
+  color: var(--color-white);
+}
+
+.sticky-sidebar-close {
+  background: none;
+  border: none;
+  color: var(--color-white);
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity var(--transition-speed) ease;
+}
+
+.sticky-sidebar-close:hover {
+  opacity: 0.7;
+}
+
+.sticky-sidebar-close svg {
+  width: 24px;
+  height: 24px;
+}
+
+.sticky-sidebar-header .ss-navi a {
+  color: var(--color-white);
+}
+
+.sticky-sidebar-content {
+  flex: 1;
+  padding: var(--spacing-md);
+  overflow-y: auto;
+}
+
+.ss-section {
+  margin-bottom: var(--spacing-lg);
+  padding-bottom: var(--spacing-md);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.ss-section:last-child {
+  border-bottom: none;
+}
+
+.ss-section h4 {
+  margin: 0 0 var(--spacing-sm) 0;
+  font: bold var(--font-size-small) var(--font-display);
+  color: var(--color-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.ss-section a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: var(--spacing-sm) var(--spacing-sm);
+  margin-bottom: var(--spacing-xs);
+  border-radius: var(--radius-sm);
+  font: var(--font-size-medium) var(--font-display);
+  color: var(--color-secondary);
+  text-decoration: none;
+  transition: background-color var(--transition-speed) ease,
+              color var(--transition-speed) ease;
+}
+
+.ss-section a:hover {
+  background: var(--color-accent);
+  color: var(--color-secondary);
+}
+
+.ss-section a svg {
+  flex-shrink: 0;
+  stroke: currentColor;
+}
+
+.ss-admin, .ss-mod {
+  font-weight: 600;
+}
+
+.sticky-sidebar-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--color-bg);
+  opacity: 0.75;
+  z-index: 1000;
+  visibility: hidden;
+  transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+.sticky-sidebar-overlay.visible {
+  visibility: visible;
+}
+
+@media (max-width: 480px), 
+       (max-device-width: 480px) {
+  .sticky-sidebar {
+    width: 280px;
+  }
+  
+  .sticky-toggle {
+    width: 45px;
+    height: 45px;
+    top: 15px;
+    right: 15px;
+  }
+}
+
+@media (max-width: 600px), 
+       (max-device-width: 600px) {
+  .fub-welcome {
+    display: none;
+  }
+
+  .fub-user-info {
+    gap: 0;
+  }
+}
+
+/* Grid tiles: small square-ish tiles, three or four across on desktop, two on phones.
+   Tiles show the name, the description image or a short description, and counts. */
+
+/* ---- Category headings. Option "category": banner (a colored band) or line (a title over a rule). ---- */
+
+.mi-cat {
+  margin: 0 0 var(--spacing-xl);
+  text-align: left;
+}
+
+.mi-cat-title {
+  margin: 0 0 var(--spacing-md);
+  font: bold var(--font-size-large) var(--font-decorative);
+  line-height: 1.2;
+}
+
+.mw-index-category-banner .mi-cat-title {
+  padding: var(--spacing-sm) var(--spacing-md);
+  font-size: 1.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.mw-index-category-line .mi-cat-title {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  font-size: 2rem;
+  color: var(--color-secondary);
+}
+
+.mw-index-category-line .mi-cat-title::after {
+  content: "";
+  flex: 1;
+  height: 2px;
+  background: var(--color-border-dark);
+}
+
+/* ---- Pieces every layout shares ---- */
+
+.mi-forum {
+  box-sizing: border-box;
+  min-width: 0;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-card-bg);
+  color: var(--color-text);
+}
+
+.mi-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs) var(--spacing-sm);
+  margin: 0;
+  font: bold 1.15rem var(--font-display);
+  line-height: 1.3;
+}
+
+.mi-name a,
+.mi-name a:link,
+.mi-name a:visited {
+  color: var(--color-secondary);
+  text-decoration: none;
+}
+
+.mi-name a:hover {
+  text-decoration: underline;
+}
+
+/* "New" tag. Jcink adds the forum-new-post class when there are unread posts. */
+.mi-new {
+  display: none;
+  padding: 1px var(--spacing-sm);
+  border-radius: var(--radius-lg);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.forum-new-post .mi-new {
+  display: inline-block;
+}
+
+.mi-redirect-icon {
+  color: var(--color-text-light);
+}
+
+.mi-desc {
+  color: var(--color-text);
+  line-height: 1.5;
+}
+
+/* Many boards put an image in the forum description. Keep it inside the card. */
+.mi-desc img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: var(--spacing-xs) 0;
+  border-radius: var(--radius-sm);
+}
+
+/* Subforums. Option "subforums": inline (one line) or list (one per line). Hidden when there are none. */
+.mi-subs {
+  display: none;
+  font-size: var(--font-size-small);
+  color: var(--color-text);
+}
+
+.mi-subs:has(a) {
+  display: block;
+}
+
+.mi-subs-label {
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.mi-subs a,
+.mi-subs a:link,
+.mi-subs a:visited {
+  color: var(--color-secondary);
+}
+
+.mw-index-subforums-list .mi-subs-label {
+  display: block;
+  margin-bottom: var(--spacing-xs);
+}
+
+/* List style: each link on its own line. Jcink's separators between links are hidden. */
+.mw-index-subforums-list .mi-subs .subforums {
+  display: flex;
+  flex-direction: column;
+  font-size: 0;
+  line-height: 0;
+}
+
+.mw-index-subforums-list .mi-subs .subforums a {
+  display: block;
+  padding: 2px 0 2px var(--spacing-md);
+  position: relative;
+  font-size: var(--font-size-small);
+  line-height: 1.4;
+}
+
+/* Jcink puts an empty "last post" link before each subforum name. */
+.mw-index-subforums-list .mi-subs .subforums a:empty {
+  display: none;
+}
+
+.mw-index-subforums-list .mi-subs .subforums a::before {
+  content: "↳";
+  position: absolute;
+  left: 0;
+  color: var(--color-text-light);
+}
+
+.mi-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs) var(--spacing-md);
+  font: var(--font-size-small) var(--font-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.mi-stats strong {
+  color: var(--color-text);
+  font-size: var(--font-size-medium);
+}
+
+.mi-last {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-width: 0;
+  font-size: var(--font-size-small);
+  color: var(--color-text-light);
+}
+
+/* A forum with no posts has no last post to show. */
+.mi-posts-0 .mi-last {
+  display: none;
+}
+
+.mi-last-avatar {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+.mi-last-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mi-last-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.mi-last-topic,
+.mi-last-topic:link,
+.mi-last-topic:visited {
+  overflow: hidden;
+  font-weight: 600;
+  color: var(--color-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mi-last-by a,
+.mi-last-by a:link,
+.mi-last-by a:visited {
+  color: var(--color-secondary);
+}
+
+/* ---- Grid layout ---- */
+
+.mi-forums {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: var(--spacing-sm);
+}
+
+@media (max-width: 600px),
+       (max-device-width: 600px) {
+  .mi-forums {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.mi-forum {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-sm);
+  text-align: center;
+}
+
+.mi-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  flex: 1;
+}
+
+.mi-name {
+  justify-content: center;
+  font-size: 1rem;
+}
+
+.mi-desc img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+/* Long descriptions are cut short and fade out, so tiles stay small. */
+.mi-desc {
+  max-height: 11em;
+  overflow: hidden;
+  font-size: var(--font-size-small);
+  -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent);
+  mask-image: linear-gradient(to bottom, #000 70%, transparent);
+}
+
+.mi-stats {
+  justify-content: center;
+}
+
+.mi-last {
+  justify-content: center;
+}
+
+.mi-last-avatar {
+  display: none;
+}
+
+.mi-last-text {
+  align-items: center;
+}
+
+.mi-last-topic {
+  max-width: 100%;
+}
+
+.mi-last-by {
+  display: none;
+}
+
+.mw-index-subforums-list .mi-subs .subforums a {
+  padding-left: 0;
+}
+
+.mw-index-subforums-list .mi-subs .subforums a::before {
+  content: none;
+}
+
+.foundation-post {
+  max-width: 1100px;
+  margin: 0 auto var(--spacing-lg);
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-top: none;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  overflow: hidden;
+  box-shadow: var(--shadow-small);
+}
+
+.post-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--spacing-md);
+  background: var(--color-card-bg);
+  border-bottom: 2px solid var(--color-border-dark);
+}
+
+.post-header-left {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  flex: 1;
+  min-width: 0;
+}
+
+.post-user-avatar {
+  display: none;
+}
+
+.post-user-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.post-user-info {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  min-height: 2.8rem; 
+}
+
+.post-username {
+  position: relative;
+  z-index: 2;
+
+  font: 700 3.5rem var(--font-decorative);
+  letter-spacing: 0.02em;
+  line-height: 1;
+
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.post-user-group {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-47%);
+
+  z-index: 1;
+  
+  font: 800 2.5rem var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  opacity: 0.10;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.post-user-info {
+  min-width: 0;
+}
+
+.post-header-right {
+  text-align: right;
+}
+
+.post-date {
+  font: 400 0.7rem var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-text-light);
+}
+
+.post-date a {
+  color: var(--color-text-light);
+  text-decoration: none;
+  transition: color var(--transition-speed) ease;
+}
+
+.post-date a:hover {
+  color: var(--color-primary);
+}
+
+.post-body {
+  display: grid;
+  grid-template-columns: 250px minmax(25%, 75%);
+  gap: 0;
+  min-height: 300px;
+  width: 100%;       
+  overflow: hidden;  
+  box-sizing: border-box;
+}
+
+.post-miniprofile {
+  padding: var(--spacing-lg) var(--spacing-md);
+  background: var(--color-card-bg);
+  border-right: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.mini-profile {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.mp-avatar {
+  width: 100%;
+  margin: 0 auto;
+}
+
+.mp-avatar img {
+  width: 100%;
+  max-width: 180px;
+  height: auto;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: 3px solid var(--color-border-dark);
+  box-shadow: var(--shadow-medium);
+}
+
+.mp-card {
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: var(--spacing-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.mp-field {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--spacing-xs) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.mp-field:last-child {
+  border-bottom: none;
+}
+
+.mp-label {
+  font: 600 0.65rem var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-primary);
+}
+
+.mp-value {
+  font: 500 0.8rem var(--font-body);
+  color: var(--color-secondary);
+}
+
+.mp-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  width: 100%;
+}
+
+.mp-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: var(--spacing-xs) var(--spacing-sm);
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font: 600 0.7rem var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-secondary);
+  text-decoration: none;
+  transition: all var(--transition-speed) ease;
+}
+
+.mp-btn:hover {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border-color: var(--color-primary);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-small);
+}
+
+.mp-btn svg {
+  flex-shrink: 0;
+}
+
+.post-content-wrapper {
+  display: flex;
+  flex-direction: column;
+  padding: var(--spacing-lg);
+}
+
+.post-content {
+  font: 0.95rem var(--font-body);
+  line-height: 1.8;
+  color: var(--color-text);
+  margin-bottom: var(--spacing-md);
+}
+
+.post-signature {
+  margin-top: var(--spacing-lg);
+  padding-top: var(--spacing-md);
+  border-top: 2px solid var(--color-border-dark);
+  font: 0.85rem var(--font-body);
+  color: var(--color-text-light);
+  text-align: center;
+}
+.post-signature:empty {
+  display: none;
+}
+.post-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  padding: var(--spacing-sm) var(--spacing-md);
+  background: var(--color-card-bg);
+  border-top: 1px solid var(--color-border);
+}
+
+.post-user-stats {
+  display: flex;
+  gap: var(--spacing-md);
+  font: 400 0.7rem var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-text-light);
+  margin: 0 auto;
+}
+
+.post-user-stats strong {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.post-actions {
+  display: flex;
+  gap: var(--spacing-xs);
+  align-items: center;
+  text-align: center;
+}
+
+.post-actions a,
+.post-actions input {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px var(--spacing-sm);
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font: 600 0.65rem var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-secondary);
+  text-decoration: none;
+  cursor: pointer;
+  transition: all var(--transition-speed) ease;
+}
+
+.post-actions a:hover,
+.post-actions input:hover {
+  background: var(--color-accent);
+  color: var(--color-link-hover);
+  border-color: var(--color-secondary);
+}
+
+@media (max-width: 768px), 
+       (max-device-width: 768px) {
+  .post-body {
+    grid-template-columns: 100%;
+    width: 100%;
+  }
+
+  .post-miniprofile,
+  .post-content-wrapper,
+  .post-content {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  
+  .post-miniprofile {
+    border-right: none;
+    border-bottom: 1px solid var(--color-border);
+    padding: var(--spacing-md);
+  }
+
+  .post-user-avatar {
+    display: inline;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 3px solid var(--color-accent);
+    flex-shrink: 0;
+    box-shadow: var(--shadow-small);
+  }
+  
+  .mp-avatar {
+    display: none;
+  }
+  
+  .mp-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  
+  .mp-btn {
+    flex: 1;
+    min-width: 80px;
+  }
+}
+
+@media (max-width: 600px), 
+       (max-device-width: 600px) {
+  .post-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-sm);
+  }
+  
+  .post-header-right {
+    text-align: left;
+    width: 100%;
+  }
+  
+  .post-user-avatar {
+    width: 50px;
+    height: 50px;
+  }
+  
+  .post-content-wrapper {
+    padding: var(--spacing-md);
+  }
+  
+  .post-footer {
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    align-items: flex-start;
+  }
+  
+  .post-actions {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .post-username {
+    font-size: 2.4rem;
+  }
+
+  .post-user-group {
+    font-size: 1.8rem;
+    opacity: 0.12;
+  }
+  
+  .mp-group {
+    font-size: 2.5rem;
+  }
+}
+
+.postcolor { 
+  font-size: var(--font-size-base);
+  line-height: 1.6; 
+  color: var(--color-text);
+}
+
+@media (max-width: 900px), 
+       (max-device-width: 900px) {
+
+  .foundation-post {
+    flex-direction: column;
+  }
+  
+  .mp-group {
+    font-size: 5rem;
+  }
+}
+
+.foundation-profile {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 24px;
+  font-family: var(--font-body);
+  color: var(--color-text);
+}
+
+.fp-header {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+  margin-bottom: 24px;
+}
+
+.fp-basic {
+  flex: 1;
+}
+
+.fp-avatar {
+  min-width: 200px;
+  min-height: 200px;
+}
+
+.fp-avatar img {
+  max-width: 500px;
+  max-height: 500px;
+  object-fit: cover;
+  border: 2px solid var(--color-accent);
+  border-radius: 12px;
+}
+
+.fp-name,
+.fp-name a {
+  font: bold 7em Ephesis, cursive;
+  text-shadow: -2px 1px 3px #5b5b5b;
+  border-bottom: 2px solid var(--color-secondary);
+}
+
+.fp-quote {
+  font: 0.85rem Zain, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text);
+  margin-top: 4px;
+}
+
+.fp-tags {
+  margin-top: 12px;
+}
+
+.fp-tag {
+  display: inline-block;
+  padding: 4px 10px;
+  margin-right: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-text) 8%, var(--color-white));
+  color: var(--color-text);
+  font-size: 0.75rem;
+}
+
+.fp-tag a:hover {
+  opacity: 0.8;
+}
+
+.fp-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.fp-stats div {
+  background: var(--color-card-bg);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 0.8rem;
+}
+
+.fp-stats strong {
+  display: block;
+  font: bold 0.65rem Zain, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-primary);
+}
+
+.fp-section {
+  line-height: 1.6;
+  padding: 5px;
+  max-height: 150px;
+  margin-bottom: 24px;
+}
+
+.fp-section h2 {
+  font: bold 1.1rem Zain, sans-serif;
+  color: var(--color-primary);
+  margin-bottom: 8px;
+  border-bottom: 2px solid var(--color-secondary);
+  padding-bottom: 6px;
+}
+
+.fp-section p {
+  overflow: auto;
+  scrollbar-width: none;
+  line-height: 1.6;
+  max-height: 100px;
+}
+
+.fp-ooc {
+  margin-top: 50px;
+  background: var(--color-card-bg);
+  border-radius: 8px;
+  padding: 16px;
+}
+
+@media (max-width: 900px), 
+       (max-device-width: 900px) {
+
+  .fp-miniprofile {
+    width: 100%;
+    border-right: none;
+    border-bottom: 2px solid #e0e0e0;
+    padding-bottom: 16px;
+  }
+}
+
+@media (max-width: 768px), 
+       (max-device-width: 768px) {
+  .fp-header {
+    flex-direction: column;
+    text-align: center;
+    align-items: center;
+  }
+
+  .fp-stats {
+    grid-template-columns: 1fr;
+  }
+}
+
+.foundation-topic-header {
+  max-width: 1100px;
+  margin: 14px auto 10px;
+  padding: 34px;
+}
+
+.foundation-topic-header .darkrow2 {
+  background: var(--color-card-bg);
+  border-top: solid 1px var(--color-border-dark);
+  border-left: none;
+  border-right: none;
+}
+
+.foundation-topic-header .row2 {
+  background: none;
+}
+
+.foundation-topic-header form .darkrow2 {
+  background: none;
+  border-top: none;
+  border-bottom: solid 1px var(--color-border-dark);
+}
+
+.fth-title {
+  font: 3.5rem Ephesis, cursive;
+  color: var(--color-secondary);
+  text-align: left;
+  margin-bottom: 10px;
+  position: relative;
+  z-index: 1;
+}
+
+.fth-divider {
+  width: auto;
+  height: 2px;
+  background: var(--color-border-dark);
+  margin: 0 auto 16px;
+  position: relative;
+  top: -32px;
+}
+
+.fth-columns {
+  display: grid;
+  grid-template-columns: 40% 20% 15% 25%;
+  font: bold 0.75rem Zain, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-primary);
+}
+
+.foundation-topic-row {
+  max-width: 1100px;
+  margin: 0 auto 16px;
+  padding: 18px;
+  background: var(--color-card-bg);
+  border-radius: 14px;
+  display: grid;
+  grid-template-columns: 35% 20% 15% 20% 10%;
+  align-items: center;
+  gap: 10px;
+}
+
+.foundation-topic-row.announcement {
+  background: var(--color-card-bg);
+  opacity: 0.6;
+}
+
+.foundation-topic-row.pinned {
+  border-left: 4px solid var(--color-primary);
+}
+
+.foundation-topic-row.topic-new-post {
+  box-shadow: 0 0 0 2px var(--color-primary) inset;
+}
+
+.ftr-title {
+  font: bold 1rem Zain, sans-serif;
+}
+
+.ftr-title a {
+  color: var(--color-primary);
+}
+
+.ftr-title a:hover {
+  opacity: 0.8;
+}
+
+.ftr-desc {
+  font: 0.75rem Zain, sans-serif;
+  color: var(--color-secondary);
+  opacity: 0.8;
+  margin-top: 6px;
+}
+
+.ftr-pages {
+  font-size: 0.7rem;
+  margin-top: 6px;
+}
+
+.ftr-starter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ftr-avatar img {
+  width: 36px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.ftr-name {
+  font: 0.75rem Zain, sans-serif;
+  color: var(--color-secondary);
+}
+
+.ftr-name span {
+  display: block;
+  font-size: 0.65rem;
+  opacity: 0.7;
+}
+
+.ftr-stats {
+  font: 0.75rem Zain, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-secondary);
+}
+
+.ftr-stats strong {
+  color: var(--color-primary);
+}
+
+.ftr-last {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ftr-last-avatar img {
+  width: 36px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.ftr-last-meta {
+  font: 0.7rem Zain, sans-serif;
+  color: var(--color-secondary);
+}
+
+.ftr-last-label {
+  display: block;
+  font: bold 0.65rem Zain, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-primary);
+}
+
+@media (max-width: 768px), 
+       (max-device-width: 768px) {
+
+  .foundation-topic-row {
+    grid-template-columns: 100%;
+    justify-items: center;
+  }
+
+  .ftr-main {
+    width: 100%;
+    text-align: center;
+  }
+
+  .ftr-title {
+    border-bottom: solid 1px var(--color-border-dark);
+  }
+}
+
+.foundation-memberlist-header {
+  max-width: var(--width-wrapper);
+  margin: 0 auto var(--spacing-lg);
+  padding: var(--spacing-lg) var(--spacing-xl);
+  border-radius: var(--radius-sm);
+}
+
+.fml-header-title {
+  position: relative;
+  margin: 0 0 var(--spacing-sm) 0;
+  font: bold 3rem var(--font-decorative);
+  color: var(--color-secondary);
+  text-shadow: var(--font-shadow-small);
+  z-index: 1;
+}
+
+.fml-divider {
+  width: auto;
+  height: 2px;
+  background: var(--color-border-dark);
+  margin: 0 auto 16px;
+  position: relative;
+  top: -27px;
+}
+
+.fml-searchbar {
+  display: flex;
+  gap: var(--spacing-sm);
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.fml-searchbar input[type="text"],
+.fml-searchbar select {
+  flex: 1;
+  min-width: 200px;
+  max-width: 300px;
+}
+
+.fml-searchbar input[type="submit"] {
+  flex-shrink: 0;
+}
+
+.foundation-memberlist {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: var(--spacing-lg);
+  margin: var(--spacing-lg) auto;
+  max-width: var(--width-wrapper);
+}
+
+.foundation-member-card {
+  background: var(--color-white);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  box-shadow: var(--shadow-small);
+  transition: transform var(--transition-speed) ease, box-shadow var(--transition-speed) ease;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.foundation-member-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-medium);
+}
+
+.fmc-header {
+  background: var(--color-card-bg);
+  padding: var(--spacing-lg) var(--spacing-md) var(--spacing-md);
+  text-align: center;
+  position: relative;
+}
+
+.fmc-avatar {
+  margin: 0 auto var(--spacing-md);
+  position: relative;
+  width: fit-content;
+  min-height: 120px;
+  min-width: 120px;
+}
+
+.fmc-avatar img {
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 4px solid var(--color-white);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.fmc-status {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 3px solid var(--color-white);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  display: none;
+}
+
+.fmc-status.online {
+  background: var(--color-primary);
+  display: block;
+}
+
+.fmc-status.offline {
+  background: var(--color-text-light);
+  opacity: 0.5;
+  display: block;
+}
+
+.fmc-name {
+  margin: 0 0 var(--spacing-xs) 0;
+  font: bold 1.5rem var(--font-display);
+  line-height: 1.2;
+  word-break: break-word;
+  text-align: center;
+}
+
+.fmc-name a {
+  text-decoration: none;
+  transition: opacity var(--transition-speed) ease;
+}
+
+.fmc-name a:hover {
+  opacity: 0.7;
+}
+
+.fmc-group {
+  display: inline-block;
+  padding: var(--spacing-xs) var(--spacing-sm);
+  margin-top: var(--spacing-xs);
+  background: var(--color-white);
+  border-radius: var(--radius-lg);
+  font: 600 0.65rem var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-text-light);
+  border: 1px solid var(--color-border);
+}
+
+.fmc-body {
+  padding: var(--spacing-md);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.fmc-meta {
+  display: flex;
+  gap: var(--spacing-xs);
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.fmc-meta div {
+  padding: var(--spacing-xs) var(--spacing-sm);
+  background: var(--color-card-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  font: 0.7rem var(--font-display);
+  color: var(--color-secondary);
+  white-space: nowrap;
+}
+
+.fmc-meta div strong {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.fmc-stats {
+  flex: 1;
+  padding: var(--spacing-md) 0 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.fmc-stats ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.fmc-stats li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--spacing-xs) 0;
+  font-size: 0.8rem;
+  color: var(--color-text);
+}
+
+.fmc-stats strong {
+  font: 600 0.7rem var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-primary);
+  min-width: 100px;
+}
+
+.fmc-stats span {
+  text-align: right;
+  color: var(--color-secondary);
+}
+
+.fmc-recent {
+  padding: var(--spacing-sm) var(--spacing-md);
+  background: var(--color-card-bg);
+  border-top: 1px solid var(--color-border);
+}
+
+.fmc-recent h5 {
+  margin: 0 0 var(--spacing-xs) 0;
+  font: 600 var(--font-size-small) var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-primary);
+}
+
+.fmc-recent-posts {
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.fmc-recent-posts .fp-post-item {
+  margin-bottom: var(--spacing-xs);
+}
+
+.fmc-recent-posts .fp-post-item:last-child {
+  margin-bottom: 0;
+}
+
+.fmc-recent-posts a {
+  color: var(--color-secondary);
+  text-decoration: none;
+  transition: color var(--transition-speed) ease;
+}
+
+.fmc-recent-posts a:hover {
+  color: var(--color-primary);
+}
+
+.fmc-recent-posts em {
+  color: var(--color-text-light);
+  font-style: normal;
+}
+
+.fml-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: var(--spacing-xl);
+  color: var(--color-text-light);
+  font-family: var(--font-display);
+}
+
+.fmc-loading {
+  display: none;
+  text-align: center;
+  padding: var(--spacing-md);
+  color: var(--color-text-light);
+  font-size: 0.8rem;
+}
+
+.fmc-loading.active {
+  display: block;
+}
+
+@media (max-width: 768px), 
+       (max-device-width: 768px) {
+  .foundation-memberlist {
+    grid-template-columns: 1fr;
+  }
+
+  .fml-searchbar {
+    flex-direction: column;
+  }
+
+  .fml-searchbar input[type="text"],
+  .fml-searchbar select {
+    max-width: 100%;
+  }
+
+  .fmc-name {
+    font-size: 1.25rem;
+  }
+
+  .fmc-stats li {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .fmc-stats span {
+    text-align: left;
+  }
+}
+
+.fs-border {
+  padding: var(--spacing-md);
+  margin: var(--spacing-sm) auto;
+  max-width: 1100px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.foundation-stats {
+  padding: var(--spacing-lg);
+  max-width: 1100px;
+  box-sizing: border-box;
+}
+
+.fs-sec-name {
+  font: 4.5rem Ephesis, cursive;
+  color: var(--color-secondary);
+  text-align: left;
+  line-height: 1;
+  text-shadow: var(--font-shadow-small);
+  margin: 0 auto -14px;
+}
+.fs-divider {
+  width: 100%;
+  height: 2px;
+  background: var(--color-border-dark);
+  margin: var(--spacing-md) 0;
+  border-radius: 2px;
+}
+.fs-info-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md);
+  background: var(--color-card-bg);
+  border-radius: 14px;
+  min-height: auto;
+}
+.fs-alpha,
+.fs-beta {
+  display: flex;
+  flex-direction: column;
+  padding: var(--spacing-sm);
+  background: var(--color-white);
+  opacity: 0.5;
+  border-radius: var(--radius-sm);
+}
+.fs-alpha {
+  text-align: center;
+  line-height: 1.6;
+  color: var(--color-primary);
+  font: 0.85rem Zain, sans-serif;
+  letter-spacing: 0.08em;
+  flex-shrink: 1;
+  flex-basis:
+}
+
+.fs-alpha div {
+  margin: var(--spacing-xs) 0;
+}
+
+.fs-alpha h4 {
+  font: 2rem var(--font-decorative);
+  margin-bottom: var(--spacing-xs);
+  color: var(--color-secondary);
+}
+
+.fs-alpha strong {
+  color: var(--color-secondary);
+  font-weight: 600;
+}
+.fs-beta {
+  text-align: center;
+  flex-grow: 1;
+  flex-basis: 30%;
+}
+
+.fs-beta div {
+  font: bold 1rem Zain, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-primary);
+  margin-bottom: var(--spacing-xs);
+}
+
+.fs-beta p {
+  line-height: 1.6;
+  color: var(--color-primary);
+  margin: 0;
+  font: 0.85rem Zain, sans-serif;
+  letter-spacing: 0.05em;
+  padding: var(--spacing-xs);
+  max-height: 100px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+.fs-beta p::-webkit-scrollbar {
+  width: 6px;
+}
+
+.fs-beta p::-webkit-scrollbar-track {
+  background: var(--color-white);
+  opacity: 0.3;
+  border-radius: 3px;
+}
+
+.fs-beta p::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 3px;
+}
+
+.fs-beta p::-webkit-scrollbar-thumb:hover {
+  background: var(--color-border-dark);
+}
+
+.fs-beta strong {
+  color: var(--color-secondary);
+  font-weight: 600;
+}
+.fs-gamma {
+  text-align: center;
+  padding: var(--spacing-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.fs-gamma a:link,
+.fs-gamma a:active,
+.fs-gamma a:visited {
+  display: inline-block;
+  padding: var(--spacing-xs) var(--spacing-md);
+  margin: var(--spacing-xs);
+  font: 0.85rem Zain, sans-serif;
+  color: var(--color-secondary);
+  text-decoration: none;
+  background: var(--color-white);
+  opacity: 0.5;
+  border-radius: var(--radius-sm);
+  transition: all var(--transition-speed) ease;
+}
+
+.fs-gamma a:hover {
+  opacity: 0.8;
+  background: var(--color-white);
+  opacity: 0.8;
+  transform: translateY(-2px);
+}
+
+@media (max-width: 900px), 
+       (max-device-width: 900px) {
+  .fs-sec-name {
+    font-size: 3.5rem;
+  }
+  
+  .fs-info-block {
+    padding: var(--spacing-sm);
+  }
+  
+  .fs-alpha,
+  .fs-beta {
+    flex-basis: 100%;
+    padding: var(--spacing-md);
+  }
+}
+
+@media (min-width: 901px) {
+  .fs-info-block {
+    flex-direction: row;
+    flex-wrap: wrap;
+    min-height: 125px;
+    align-items: stretch;
+    width: 97%;
+  }
+    
+  .fs-beta div {
+    text-align: left;
+  }
+  
+  .fs-beta p {
+    text-align: left;
+    border-top: 2px solid var(--color-secondary);
+    padding-top: var(--spacing-xs);
+  }
+  .fs-gamma {
+    flex-basis: 100%;
+    flex-direction: row;
+    justify-content: center;
+    margin-top: var(--spacing-sm);
+  }
+}
+
+@media (max-width: 600px), 
+       (max-device-width: 600px) {
+  .fs-border {
+    padding: var(--spacing-xs);
+    margin: var(--spacing-xs) auto;
+  }
+  
+  .foundation-stats {
+    padding: var(--spacing-md);
+  }
+  
+  .fs-sec-name {
+    font-size: 3rem;
+  }
+  
+  .fs-alpha {
+    font-size: 0.8rem;
+  }
+  
+  .fs-alpha h4 {
+    font-size: 1.75rem;
+  }
+  
+  .fs-beta div {
+    font-size: 0.9rem;
+  }
+  
+  .fs-beta p {
+    font-size: 0.75rem;
+    max-height: 80px;
+  }
+  
+  .fs-gamma a {
+    font-size: 0.75rem;
+    padding: var(--spacing-xs);
+  }
+}
+
+@media (max-width: 480px), 
+       (max-device-width: 480px) {
+  .fs-sec-name {
+    font-size: 2.5rem;
+  }
+  
+  .fs-alpha {
+    font-size: 0.75rem;
+  }
+  
+  .fs-alpha h4 {
+    font-size: 1.5rem;
+  }
+  
+  .fs-beta div {
+    font-size: 0.85rem;
+  }
+  
+  .fs-beta p {
+    font-size: 0.7rem;
+  }
+  
+  .fs-gamma {
+    gap: var(--spacing-xs);
+  }
+  
+  .fs-gamma a {
+    font-size: 0.7rem;
+    margin: 2px;
+  }
+}
+
+		</stylesheet>
+
+		<wrappers>
+		<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title><% TITLE %></title>
+    <script>(function () {
+  try {
+    var saved = localStorage.getItem("mw-theme");
+    if (saved === "light" || saved === "dark") document.documentElement.setAttribute("data-theme", saved);
+  } catch (e) {}
+})();</script>
+    <% CSS %>
+    <script src="https://files.jcink.net/html/jquery-3.7.1.min.js"></script>
+    <script src="https://files.jcink.net/html/catcollapse.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Ephesis&family=Raleway&family=Zain&display=swap" rel="stylesheet">
+  </head>
+  <body class="mw-navigation-sticky-true mw-index-category-banner mw-index-subforums-list">
+    <div id="mw-shell">
+    
+    <div id="foundation-userbar">
+      <div class="fub-container">
+        
+        <div class="fub-left">
+          <a href="/index.php" class="fub-logo">Parrish Repository</a>
+        </div>
+        
+        <div class="fub-right">
+          
+          <div class="m-<!-- |g_id| -->">
+            <div class="fub-user-info">
+              <div class="fub-avatar">
+                <!-- |avatar| -->
+              </div>
+              <div class="fub-welcome">
+                <span class="fub-greeting">Welcome back,</span>
+                <span class="fub-username group-<!-- |g_id| -->">
+                  <!-- |name| -->
+                </span>
+              </div>
+            </div>
+            <div class="fub-links">
+              
+              <a href="index.php?act=UserCP" class="fub-link" title="User Control Panel">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+                <span>Settings</span>
+              </a>
+              
+              <a href="index.php?act=Msg&CODE=01" class="fub-link fub-link-notif" title="Private Messages">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                </svg>
+                <span>Messages</span>
+                <span class="fub-badge nm-<!-- |new_msg| -->">
+                  <!-- |new_msg| -->
+                </span>
+              </a>
+              
+              <a href="admin.php" class="fub-link fub-admin acp-<!-- |g_access_cp| -->" title="Admin CP">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                  <line x1="9" y1="3" x2="9" y2="21"></line>
+                </svg>
+                <span>Admin CP</span>
+              </a>
+              
+              <a href="index.php?act=modcp" class="mcp-<!-- |g_is_supmod| --> fub-link fub-admin" title="Mod CP">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                </svg>
+                <span>Mod CP</span>
+              </a>
+              
+              <a href="index.php?act=Login&CODE=03" class="fub-link" title="Log Out">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                  <polyline points="16 17 21 12 16 7"></polyline>
+                  <line x1="21" y1="12" x2="9" y2="12"></line>
+                </svg>
+              </a>
+            </div>
+          </div>
+          
+          <div class="fub-guest-links g-<!-- |g_id| -->" style="display: none;">
+            <a href="index.php?act=Login&CODE=00" class="fub-btn-login">Log In</a>
+            <a href="index.php?act=Reg&CODE=00" class="fub-btn-register">Register</a>
+          </div>
+        </div>
+      </div>
+      <div id="navi">
+        <% NAVIGATION %>
+      </div>
+    </div>
+
+    <button id="sticky-menu-toggle" class="sticky-toggle" aria-label="Open Menu">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="3" y1="12" x2="21" y2="12"></line>
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <line x1="3" y1="18" x2="21" y2="18"></line>
+      </svg>
+    </button>
+    
+    <div id="sticky-sidebar" class="sticky-sidebar">
+      <div class="sticky-sidebar-header">
+        <h3>Menu</h3>
+        <button id="sticky-sidebar-close" class="sticky-sidebar-close" aria-label="Close Menu">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      <div class="ss-navi">
+        <% NAVIGATION %>
+      </div>
+      </div>
+      <div class="sticky-sidebar-content">
+        
+        <div class="ss-section m-<!-- |g_id| -->">
+          <div class="fub-user-info" style="padding: var(--spacing-md) 0; justify-content: center;">
+            <div class="fub-avatar">
+              <!-- |avatar| -->
+            </div>
+            <div class="fub-welcome">
+              <span class="fub-greeting">Welcome back,</span>
+              <span class="fub-username group-<!-- |g_id| -->">
+                <!-- |name| -->
+              </span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="ss-section">
+          <h4>Navigate</h4>
+          <a href="/index.php">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+              <polyline points="9 22 9 12 15 12 15 22"></polyline>
+            </svg>
+            Home
+          </a>
+          <a href="/index.php?act=Help">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            Help
+          </a>
+          <a href="/index.php?act=Search&CODE=getactive">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+            Active Topics
+          </a>
+          <a href="/index.php?act=Search&CODE=getnew">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+            </svg>
+            New Posts
+          </a>
+          <a href="/index.php?act=Stats">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+            Stats
+          </a>
+          <a href="/index.php?act=Members">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            Members
+          </a>
+        </div>
+        
+        <div class="ss-section m-<!-- |g_id| -->">
+          <h4>Account</h4>
+          <a href="/index.php?act=UserCP">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M12 1v6m0 6v6m5.196-13.196L13.5 9.5m-3 3l-3.696 3.696m0-10.392L10.5 9.5m3 3l3.696 3.696"></path>
+            </svg>
+            Settings
+          </a>
+          <a href="/index.php?act=Msg&CODE=01">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+              <polyline points="22,6 12,13 2,6"></polyline>
+            </svg>
+            Messages
+          </a>
+          <a href="/index.php?act=Login&CODE=03">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+            Logout
+          </a>
+        </div>
+        
+        <div class="ss-section acp-<!-- |g_access_cp| -->">
+          <h4>Administration</h4>
+          <a href="/admin.php" class="ss-admin">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+              <polyline points="2 17 12 22 22 17"></polyline>
+              <polyline points="2 12 12 17 22 12"></polyline>
+            </svg>
+            Admin CP
+          </a>
+        </div>
+        <div class="ss-section mcp-<!-- |g_is_supmod| -->">
+          <h4>Moderation</h4>
+          <a href="/index.php?act=modcp" class="ss-mod">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            </svg>
+            Mod CP
+          </a>
+        </div>
+        
+        <div class="ss-section g-<!-- |g_id| -->" style="display:none">
+          <h4>Account</h4>
+          <a href="/index.php?act=Login&CODE=00">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+              <polyline points="10 17 15 12 10 7"></polyline>
+              <line x1="15" y1="12" x2="3" y2="12"></line>
+            </svg>
+            Log In
+          </a>
+          <a href="/index.php?act=Reg&CODE=00">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="8.5" cy="7" r="4"></circle>
+              <line x1="20" y1="8" x2="20" y2="14"></line>
+              <line x1="23" y1="11" x2="17" y2="11"></line>
+            </svg>
+            Register
+          </a>
+        </div>
+      </div>
+    </div>
+    
+    <div id="sticky-sidebar-overlay" class="sticky-sidebar-overlay"></div>
+    <script>
+      // ===================================
+      // MOBILE SIDEBAR FUNCTIONALITY
+      // ===================================
+      (function() {
+        const stickyToggle = document.getElementById('sticky-menu-toggle');
+        const sidebar = document.getElementById('sticky-sidebar');
+        const sidebarClose = document.getElementById('sticky-sidebar-close');
+        const overlay = document.getElementById('sticky-sidebar-overlay');
+        
+        if (!stickyToggle || !sidebar) return;
+        
+        // Open sidebar
+        function openSidebar() {
+          sidebar.classList.add('open');
+          overlay.classList.add('visible');
+          document.body.style.overflow = 'hidden';
+        }
+        
+        // Close sidebar
+        function closeSidebar() {
+          sidebar.classList.remove('open');
+          overlay.classList.remove('visible');
+          document.body.style.overflow = '';
+        }
+        
+        // Event listeners
+        stickyToggle.addEventListener('click', openSidebar);
+        sidebarClose.addEventListener('click', closeSidebar);
+        overlay.addEventListener('click', closeSidebar);
+        
+        // Close on ESC key
+        document.addEventListener('keydown', function(e) {
+          if (e.key === 'Escape' && sidebar.classList.contains('open')) {
+            closeSidebar();
+          }
+        });
+      })();
+    </script>
+
+    <div id="wrapper">
+      <div id="logo">
+        
+        <div id="foundation-header">
+          <div class="fh-container">
+            
+            <div class="fh-branding">
+              <h1 class="fh-site-name">
+                <a href="/index.php">Parrish Repository</a>
+              </h1>
+              <p class="fh-tagline">where Parrish drops things she makes</p>
+	      <div id="searchbar">
+                <div class="search-container">
+                  <form action="index.php?act=Search&amp;CODE=01" method="post">
+                    <input type="hidden" name="forums" value="all">
+                    <input type="text" name="keywords" class="search-input" placeholder="Search..." aria-label="Search the board">
+                    <input type="submit" class="search-button">
+                  </form>
+                </div>
+              </div>
+            </div>
+            
+            <div class="fh-info">
+              
+              <div class="fh-quicklinks">
+                <h4>Quick Links</h4>
+                <div class="fh-links-grid">
+                  <a href="/index.php?act=Help">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                      <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    </svg>
+                    Help
+                  </a>
+                  <a href="/index.php?act=Search&CODE=getactive">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                    </svg>
+                    Active Topics
+                  </a>
+                  <a href="/index.php?act=Search&CODE=getnew">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                    </svg>
+                    New Posts
+                  </a>
+                  <a href="/index.php?act=Stats">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <line x1="18" y1="20" x2="18" y2="10"></line>
+                      <line x1="12" y1="20" x2="12" y2="4"></line>
+                      <line x1="6" y1="20" x2="6" y2="14"></line>
+                    </svg>
+                    Stats
+                  </a>
+                  <a href="/index.php?act=Members">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                      <circle cx="9" cy="7" r="4"></circle>
+                      <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                      <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                    </svg>
+                    Members
+                  </a>
+                  <!-- Set this link to your site plot page -->
+                <a href="index.php">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M3 6.5C3 5.7 3.7 5 4.5 5H10c1.2 0 2 .8 2 2v11c-.5-.6-1.3-1-2.2-1H4.5C3.7 17 3 16.3 3 15.5v-9Z"/>
+                      <path d="M21 6.5C21 5.7 20.3 5 19.5 5H14c-1.2 0-2 .8-2 2v11c.5-.6 1.3-1 2.2-1h5.3c.8 0 1.5-.7 1.5-1.5v-9Z"/>
+                      <line x1="12" y1="7" x2="12" y2="17" opacity="0.35"/>
+                    </svg>
+                    Site Plot
+                  </a>
+                </div>
+              </div>
+              
+              <div class="fh-staff">
+                <h4>Staff Team</h4>
+                <!-- Edit each staff entry: profile link, avatar image and name -->
+              <div class="fh-staff-list">
+                  <a href="/index.php?showuser=1" class="fh-staff-member group-4">
+                  <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='20' fill='%23999'/%3E%3C/svg%3E" alt="Admin Name">
+                  <span>Admin Name</span>
+                  </a>
+                  <a href="/index.php?showuser=2" class="fh-staff-member group-4">
+                  <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='20' fill='%23999'/%3E%3C/svg%3E" alt="Admin Name 2">
+                  <span>Admin Name 2</span>
+                  </a>
+                  <a href="/index.php?showuser=3" class="fh-staff-member group-3">
+                  <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='20' fill='%23999'/%3E%3C/svg%3E" alt="Mod Name">
+                  <span>Mod Name</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+      <% BOARD HEADER %>
+
+      <div id="innerwrapper">
+        <div class="wrapper-border">
+          <% BOARD %>
+          <div id="skin_selector">
+            <% SKIN_SELECTOR %>
+          </div>
+          <button type="button" id="darkmode" class="floating-darkmode-btn icon-only" aria-label="Switch between light and dark theme">🌙</button>
+          <% COPYRIGHT %>
+          <span class="mw-credit">Skin made with <a href="https://musewith.app">Musewith</a></span>
+        </div>
+      </div>
+    </div>
+    </div>
+    <script>(function () {
+  var root = document.documentElement;
+  var DEFAULT_THEME = "light";
+
+  // Light and dark switch. The choice is remembered in this browser only.
+  var button = document.getElementById("darkmode");
+  function current() {
+    return root.getAttribute("data-theme") || DEFAULT_THEME;
+  }
+  function paint() {
+    var dark = current() === "dark";
+    document.body.classList.toggle("dark-mode", dark);
+    if (button) {
+      button.textContent = dark ? "☀️" : "🌙";
+      button.setAttribute("aria-pressed", dark ? "true" : "false");
+    }
+  }
+  if (button) {
+    button.addEventListener("click", function () {
+      var next = current() === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      try {
+        localStorage.setItem("mw-theme", next);
+      } catch (e) {}
+      paint();
+    });
+  }
+  paint();
+
+  // Links whose address is a custom field. The field's text sits in a hidden span,
+  // never in the href, so a field holding HTML or quotes cannot break the page.
+  var links = document.querySelectorAll("a[data-mw-link]");
+  for (var i = 0; i < links.length; i++) {
+    var src = links[i].querySelector(".mw-link-src");
+    var url = src ? src.textContent.trim() : "";
+    if (/^(https?:\/\/|\/|index\.php)/i.test(url)) links[i].setAttribute("href", url);
+    else links[i].hidden = true;
+  }
+})();</script>
+  </body>
+</html>
+
+		</wrappers>
+
+		<macros>
+		<item name='A_LOCKED_B'><div class='button-large closed'>Closed</div></item>
+			<item name='A_POLLONLY_B'><div class='button-large closed'>Closed</div></item>
+			<item name='A_POST'><div class='button-large'>New Topic</div></item>
+			<item name='A_REPLY'><div class='button-large'>Add Reply</div></item>
+			<item name='A_POLL'><div class='button-large'>New Poll</div></item>
+			<item name='A_STAR'><img src='//files.jcink.net/themes/default/red-pip.png' /></item>
+			<item name='B_HOT'><img alt="No New Posts" title="No New Posts" src="//files.jcink.net/themes/default/red-cube-small.png" /></item>
+			<item name='B_HOT_NN'><img alt="No New Posts" title="No New Posts" src="//files.jcink.net/themes/default/white-cube-small.png" /></item>
+			<item name='B_LOCKED'><img alt="Closed" title="Closed" src="//files.jcink.net/themes/default/closed.png" /></item>
+			<item name='B_MOVED'><img alt="Moved Topic" title="Moved Topic" src='//files.jcink.net/themes/default/red-moved.png' /></item>
+			<item name='B_NEW'><img alt="New Posts" title="New Posts" src="//files.jcink.net/themes/default/red-cube-small.png" /></item>
+			<item name='B_NORM'><img alt="No New Posts" title="No New Posts" src="//files.jcink.net/themes/default/white-cube-small.png" /></item>
+			<item name='B_PIN'><img alt="Pinned" title="Pinned" src="//files.jcink.net/themes/default/white-cube-small.png" /></item>
+			<item name='B_POLL'><img alt="New Votes / Posts" title="New Votes / Posts" src="//files.jcink.net/themes/default/red-cube-small.png" /></item>
+			<item name='B_POLL_NN'><img alt="No New Votes / Posts" title="No New Votes / Posts" src="//files.jcink.net/themes/default/white-cube-small.png" /></item>
+			<item name='C_LOCKED'><img alt="Read Only" title="Read Only" src="//files.jcink.net/themes/default/red-read-only.png" /></item>
+			<item name='C_OFF'><img alt="No New Posts" title="No New Posts" src="//files.jcink.net/themes/default/white-cube-large.png" /></item>
+			<item name='C_OFF_CAT'><img alt="No New Posts" title="No New Posts" src="//files.jcink.net/themes/default/white-cube-large.png" /></item>
+			<item name='C_OFF_RES'><img alt="No New Posts" title="No New Posts" src="//files.jcink.net/themes/default/white-cube-large.png" /></item>
+			<item name='C_ON'><img alt="New Posts" title="New Posts" src="//files.jcink.net/themes/default/red-cube-large.png" /></item>
+			<item name='C_ON_CAT'><img alt="New Posts" title="New Posts" src="//files.jcink.net/themes/default/red-cube-large.png" /></item>
+			<item name='C_ON_RES'><img alt="New Posts" title="New Posts" src="//files.jcink.net/themes/default/red-cube-large.png" /></item>
+			<item name='F_ACTIVE'><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material Symbols Rounded:opsz,wght,FILL,GRAD@24,200,0,0&icon_names=groups" /></item>
+			<item name='F_NAV_SEP'>&nbsp;&rarr;&nbsp;</item>
+			<item name='F_NAV'> &raquo; </item>
+			<item name='F_STATS'><img alt="Statistics" title="Statistics" src="//files.jcink.net/themes/default/statistics.png" /></item>
+			<item name='NO_PHOTO'><img src='//files.jcink.net/themes/default/active-users.png'></item>
+			<item name='CAMERA'>View</item>
+			<item name='M_READ'><img alt="Read Message" title="Read Message" src="//files.jcink.net/themes/default/white-cube-small.png" /></item>
+			<item name='M_UNREAD'><img alt="Unread Message" title="Unread Message" src="//files.jcink.net/themes/default/red-cube-small.png" /></item>
+			<item name='P_DELETE'><span class='button-small'>Delete</span></item>
+			<item name='P_EDIT'><span class='button-small'>Edit</span></item>
+			<item name='P_EMAIL'><span class='button-small'>Email</span></item>
+			<item name='P_MSG'><span class='button-small'>PM</span></item>
+			<item name='P_QUOTE'><span class='button-small'>Quote</span></item>
+			<item name='P_WEBSITE'><span class='button-small'>Website</span></item>
+			<item name='P_REPORT'><span class='button-small'>Report</span></item>
+			<item name='CAT_IMG'></item>
+			<item name='NEW_POST'><img src="//files.jcink.net/themes/default/double-arrow.gif" /></item>
+			<item name='LAST_POST'><img src="//files.jcink.net/themes/default/double-arrow.gif" /></item>
+			<item name='BR_REDIRECT'><img alt="Redirect" title="Redirect" src="//files.jcink.net/themes/default/red-redirect.png" /></item>
+			<item name='ADDRESS_CARD'><span class='button-small'>Card</span></item>
+			<item name='T_QREPLY'><div class='button-large'>Fast Reply</div></item>
+			<item name='T_OPTS'><div class='button-large'>Topic Options</div></item>
+			<item name='CAL_NEWEVENT'><div class='button-large'>Add Event</div></item>
+			<item name='F_RULES'><img src='//files.jcink.net/html/acp/rules.png' alt='Forum Rules'></item>
+			<item name='WARN_0'> <img src='//files.jcink.net/themes/default/gray-block.png'> <img src='//files.jcink.net/themes/default/gray-block.png'> <img src='//files.jcink.net/themes/default/gray-block.png'> <img src='//files.jcink.net/themes/default/gray-block.png'> <img src='//files.jcink.net/themes/default/gray-block.png'> </item>
+			<item name='WARN_1'> <img src='//files.jcink.net/themes/default/red-block.png'> <img src='//files.jcink.net/themes/default/gray-block.png'> <img src='//files.jcink.net/themes/default/gray-block.png'> <img src='//files.jcink.net/themes/default/gray-block.png'> <img src='//files.jcink.net/themes/default/gray-block.png'> </item>
+			<item name='WARN_2'> <img src='//files.jcink.net/themes/default/red-block.png'> <img src='//files.jcink.net/themes/default/red-block.png'> <img src='//files.jcink.net/themes/default/gray-block.png'> <img src='//files.jcink.net/themes/default/gray-block.png'> <img src='//files.jcink.net/themes/default/gray-block.png'> </item>
+			<item name='WARN_3'> <img src='//files.jcink.net/themes/default/red-block.png'> <img src='//files.jcink.net/themes/default/red-block.png'> <img src='//files.jcink.net/themes/default/red-block.png'> <img src='//files.jcink.net/themes/default/gray-block.png'> <img src='//files.jcink.net/themes/default/gray-block.png'> </item>
+			<item name='WARN_4'> <img src='//files.jcink.net/themes/default/red-block.png'> <img src='//files.jcink.net/themes/default/red-block.png'> <img src='//files.jcink.net/themes/default/red-block.png'> <img src='//files.jcink.net/themes/default/red-block.png'> <img src='//files.jcink.net/themes/default/gray-block.png'> </item>
+			<item name='WARN_5'> <img src='//files.jcink.net/themes/default/red-block.png'> <img src='//files.jcink.net/themes/default/red-block.png'> <img src='//files.jcink.net/themes/default/red-block.png'> <img src='//files.jcink.net/themes/default/red-block.png'> <img src='//files.jcink.net/themes/default/red-block.png'> </item>
+			<item name='WARN_ADD'><img src='//files.jcink.net/themes/default/red-block-plus.png'></item>
+			<item name='WARN_MINUS'><img src='//files.jcink.net/themes/default/red-block-minus.png'></item>
+			<item name='LOGO'><!-- To use this, add <{LOGO}> tag to the Board Wrapper, or this will NOT take effect -->	</item>
+			<item name='CUST_PROF'><div class="postbit"><div align='center'><!-- |avatar| --><br><!-- |title| --><br></div></div><div class="postbit"><img src='//files.jcink.net/themes/default/users.png'> Group: <!-- |member_group| --> </div><div class="postbit"><img src='//files.jcink.net/themes/default/posts.png'> Posts: <!-- |posts| --></div><div class="postbit"><img src='//files.jcink.net/themes/default/joined.png'> Joined: <!-- |member_joined| --></div><div class="postbit">Age: <!-- |age| --><br>Location: <!-- |location| --><br>Status: <!-- |status| --><br></div><br><div style="margin-left: 14px;"><!-- |warn_text| --> <!-- |warn_minus| --><!-- |warn_img| --><!-- |warn_add| --></div></item>
+			<item name='B_PLUS_SHOW'><img alt='Expand' title='Expand' src='//files.jcink.net/themes/default/cat-expand.png' /></item>
+			<item name='B_MINUS_HIDE'><img alt='Collapse' title='Collapse' src='//files.jcink.net/themes/default/cat-collapse.png' /></item>
+			
+		</macros>
+
+		<templates>
+		 <item name='profile'><div class="foundation-profile">
+<div class="fp-profile-border">
+
+<section class="fp-header">
+  <div class="fp-avatar">
+      <!-- |avatar| -->
+  </div>
+
+  <div class="fp-basic">
+    <h1 class="fp-name group-<!-- |g_id| -->"><!-- |name| --></h1>
+    
+
+    <div class="fp-tags">
+      <span class="fp-tag"><!-- |group| --></span>
+      <span class="fp-tag"><!-- |status| --></span>
+      <span class="fp-tag">Post Count: <!-- |posts| --></span>
+      <span class="fp-tag"><a href="<!-- |pm| -->"><span class="group-<!-- |g_id| -->">PM</span></a></span>
+    </div>
+
+    <div class="fp-stats">
+      <div><strong>Age</strong><span><!-- |field_5| --></span></div>
+      <div><strong>Pronouns</strong><span><!-- |field_2| --></span></div>
+      <div><strong>Species</strong><span><!-- |field_6| --></span></div>
+      <div><strong>Occupation</strong><span><!-- |field_9| --></span></div>
+      <div><strong>Location</strong><span><!-- |field_11| --></span></div>
+      <div><strong>Face Claim</strong><span><!-- |field_16| --></span></div>
+    </div>
+
+  </div>
+</section>
+
+  <section class="fp-section">
+    <h2>About</h2>
+    <p>
+      <!-- |field_18| -->
+    </p>
+  </section>
+
+  <section class="fp-section">
+    <h2>History</h2>
+    <p>
+      <!-- |field_17| -->
+    </p>
+  </section>
+
+  
+
+  <section class="fp-section fp-recent">
+    <h2>Posts</h2>
+    <a class="fp-all-posts" href="index.php?act=Search&amp;CODE=getalluser&amp;mid=<!-- |id| -->">All posts by <!-- |name| --></a>
+  </section>
+
+</div>
+</div>
+</item>
+ <item name='post_row'><div class="foundation-post">
+  <a name='entry<!-- |pid| -->'></a>
+
+  <header class="post-header">
+    <div class="post-header-left">
+      <div class="post-user-avatar">
+        <!-- |avatar| -->
+      </div>
+      <div class="post-user-info">
+        <div class="post-username group-<!-- |g_id| -->"><!-- |name| --></div>
+        <div class="post-user-group" aria-hidden="true"><!-- |field_1| --></div>
+      </div>
+    </div>
+    <div class="post-header-right">
+      <div class="post-date">
+        <a href="<!-- |permalink| -->"><!-- |post_date| --></a>
+      </div>
+    </div>
+  </header>
+
+  <div class="post-body">
+
+    <aside class="post-miniprofile">
+      <!-- |mini_profile| -->
+    </aside>
+
+    <div class="post-content-wrapper">
+
+      <div class="post-content">
+        <div id="pid_<!-- |pid| -->"><!-- THE POST <!-- |pid| --> --><div class='postcolor'><!-- |post| --></div><!-- |signature| --><!-- THE POST --></div>
+      </div>
+      
+    </div>
+    
+  </div>
+
+  <footer class="post-footer">
+    <div class="post-actions">
+      <!-- |report_link| -->
+      <!-- |delete_button| -->
+      <!-- |edit_button| -->
+      <!-- |quote_button| -->
+    </div>
+  </footer>
+  
+</div>
+</item>
+ <item name='cat_head'><section class="mi-cat">
+  <h2 class="mi-cat-title"><span><!-- |cat_name| --></span></h2>
+  <div class="mi-forums">
+    <% FORUM_ROWS %>
+  </div>
+</section>
+</item>
+ <item name='mini_profile'><div class="mini-profile">
+
+  <div class="mp-avatar">
+    <!-- |avatar| -->
+  </div>
+
+  <div class="mp-card">
+    <div class="mp-field">
+      <span class="mp-label">Pronouns</span>
+      <span class="mp-value"><!-- |field_2| --></span>
+    </div>
+    
+    <div class="mp-field">
+      <span class="mp-label">Age</span>
+      <span class="mp-value"><!-- |field_5| --></span>
+    </div>
+    
+    <div class="mp-field">
+      <span class="mp-label">Location</span>
+      <span class="mp-value"><!-- |field_11| --></span>
+    </div>
+  </div>
+
+  <div class="mp-actions">
+    
+    <a href="#" data-mw-link class="mp-btn"><span class="mw-link-src" hidden><!-- |field_10| --></span>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+      </svg>
+      Dev
+    </a>
+    <a href="index.php?act=Msg&amp;CODE=04&amp;MID=<!-- |id| -->" class="mp-btn">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+      </svg>
+      PM
+    </a>
+  </div>
+  <div class="post-user-stats">
+    <span><strong><!-- |posts| --></strong> posts</span>
+    <span><strong><!-- |points| --></strong> points</span>
+  </div>
+  
+</div>
+</item>
+ <item name='forum_row'><div class="mi-forum mi-posts-<!-- |total_posts| --> <!-- |class_new_post| -->">
+  <div class="mi-main">
+    <h3 class="mi-name">
+      <a href="<!-- |forum_url| -->"><!-- |name_text| --></a>
+      <span class="mi-new">New</span>
+    </h3>
+    <div class="mi-desc"><!-- |description| --></div>
+    <div class="mi-subs"><span class="mi-subs-label">Subforums</span> <!-- |subforums_list| --></div>
+  </div>
+  <div class="mi-stats">
+    <span><strong><!-- |topics| --></strong> topics</span>
+    <span><strong><!-- |replies| --></strong> replies</span>
+  </div>
+  <div class="mi-last">
+    <div class="mi-last-avatar"><!-- |last_poster_avatar| --></div>
+    <div class="mi-last-text">
+      <a class="mi-last-topic" href="<!-- |last_topic_url| -->"><!-- |last_topic_text| --></a>
+      <span class="mi-last-by">by <!-- |last_poster| --></span>
+      <span class="mi-last-date"><!-- |last_post| --></span>
+    </div>
+  </div>
+</div>
+</item>
+ <item name='board_stats'><div class="fs-border">
+  <div class="foundation-stats">
+
+    <div class="fs-sec-name">Board Stats</div>
+    <div class="fc-divider"></div>
+
+    <div class="fs-info-block">
+
+      <div class="fs-alpha">
+        <h4>Activity</h4>
+        <div>
+          <strong><!-- |total_posts| --></strong> posts in
+          <strong><!-- |total_topics| --></strong> topics
+        </div>
+        <div>
+          <strong><!-- |total_mem_reg| --></strong> members
+        </div>
+        <div>
+          Welcome, <!-- |newest_member| -->!
+        </div>
+      </div>
+
+      <div class="fs-beta">
+        <div>Online Now</div>
+        <p><!-- |list_links| -->: <!-- |online_list| --></p>
+      </div>
+
+      <div class="fs-beta">
+        <div>Online Today</div>
+        <p><!-- |online_today_list| --></p>
+      </div>
+
+      <div class="fs-gamma">
+        <a href="/index.php?act=Members">Member List</a>
+        <a href="/index.php?act=Search&CODE=getactive">Active Topics</a>
+        <a href="/index.php?act=Stats&amp;CODE=leaders">Staff List</a>
+      </div>
+      
+    </div>
+    
+    <div class="fc-divider"></div>
+  </div>
+</div>
+</item>
+ <item name='memberlist_head'><!-- Replace your existing member list header template with this -->
+
+<div class="foundation-memberlist-header">
+  <h2 class="fml-header-title">Character Directory</h2>
+
+  <div class="fml-divider"></div>
+  
+  <form action='index.php' method='post'>
+    <input type='hidden' name='act' value='Members' />
+    <div class="fml-searchbar">
+      <input type="text"
+             id="memberSearch"
+             placeholder="Filter by name or group..."
+             aria-label="Filter members by name or group"
+             class="foundation-search">
+      <!-- |group_dropdown| -->
+      <input type="submit" value="Go" />
+    </div>
+  </form>
+</div>
+
+<div class="foundation-memberlist" id="memberListGrid">
+  <% MEMBERLIST_ROWS %>
+</div>
+
+<div class="fml-empty" id="emptyState" style="display: none;">
+  No members found matching your search.
+</div>
+<br><br><br>
+  <div class="fml-divider"></div>
+
+<script>
+(function () {
+  var input = document.getElementById("memberSearch");
+  var grid = document.getElementById("memberListGrid");
+  var empty = document.getElementById("emptyState");
+  var cards = document.querySelectorAll(".foundation-member-card");
+  if (!cards.length) return;
+
+  // Shrink very long names so they fit the card.
+  for (var i = 0; i < cards.length; i++) {
+    var nameEl = cards[i].querySelector(".fmc-name");
+    if (!nameEl) continue;
+    var len = nameEl.textContent.trim().length;
+    if (len > 20) nameEl.style.fontSize = Math.max(1, 1.5 - (len - 20) * 0.025) + "rem";
+  }
+
+  if (!input) return;
+  // Filters the members already on this page. Reads names from the page text, no requests.
+  input.addEventListener("input", function () {
+    var term = this.value.toLowerCase().trim();
+    var shown = 0;
+    for (var i = 0; i < cards.length; i++) {
+      var name = (cards[i].querySelector(".fmc-name") || {}).textContent || "";
+      var group = (cards[i].querySelector(".fmc-group") || {}).textContent || "";
+      var match = term === "" || name.toLowerCase().indexOf(term) !== -1 || group.toLowerCase().indexOf(term) !== -1;
+      cards[i].style.display = match ? "" : "none";
+      if (match) shown++;
+    }
+    if (empty) empty.style.display = shown === 0 ? "block" : "none";
+    if (grid) grid.style.display = shown === 0 ? "none" : "";
+  });
+  input.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      this.value = "";
+      this.dispatchEvent(new Event("input"));
+      this.blur();
+    }
+  });
+})();
+</script>
+</item>
+ <item name='memberlist_row'><!-- Replace your existing member list row template with this -->
+
+<div class="foundation-member-card" data-userid="<!-- |id| -->">
+
+  <div class="fmc-header">
+    <div class="fmc-avatar">
+      <!-- |avatar| -->
+    </div>
+    <div class="fmc-name group-<!-- |g_id| -->">
+      <!-- |name| -->
+    </div>
+    <div class="fmc-group"><!-- |g_title| --></div>
+  </div>
+
+  <div class="fmc-body">
+
+    <div class="fmc-meta">
+      <div><strong><!-- |posts| --></strong> posts</div>
+      <div><strong><!-- |points| --></strong> points</div>
+    </div>
+
+    <div class="fmc-stats">
+      <ul>
+        <!-- Edit field numbers to match your custom fields -->
+        <li>
+          <strong>Age:</strong>
+          <span><!-- |field_5| --></span>
+        </li>
+        <li>
+          <strong>Occupation:</strong>
+          <span><!-- |field_9| --></span>
+        </li>
+        <li>
+          <strong>Last Active:</strong>
+          <span><!-- |last_activity| --></span>
+        </li>
+      </ul>
+    </div>
+
+    <div class="fmc-recent">
+      <a href="index.php?act=Search&amp;CODE=getalluser&amp;mid=<!-- |id| -->">All posts</a>
+    </div>
+    
+  </div>
+  
+</div>
+</item>
+ <item name='subf_head'><section class="mi-cat mi-subforum-head">
+  <h2 class="mi-cat-title"><span>Subforums</span></h2>
+  <div class="mi-forums">
+    <% FORUM_ROWS %>
+  </div>
+</section>
+</item>
+ <item name='topic_list_head'><div class="foundation-topic-header">
+ <div class="fth-title">
+  <!-- |forum_name| -->   
+ </div>
+    <div class="fth-divider"></div>
+    <% ANNOUNCEMENTS %>
+    <% TOPIC_ROWS %>
+    <br><br><br><br>
+    <div class="fth-divider"></div>
+<!-- |mod_form_end| -->
+<!-- |forum_active| -->
+<!-- |sort_options| -->
+</div>
+</item>
+ <item name='topic_row'><div class="foundation-topic-row <!-- |type| --> <!-- |class_new_post| -->">
+  <div class="ftr-main">
+
+    <div class="ftr-title">
+      <!-- |prefix| -->
+      <!-- |topic| -->
+      <!-- |go_new_post| -->
+    </div>
+
+    <div class="ftr-desc">
+      <!-- |topic_desc| -->
+    </div>
+
+    <div class="ftr-pages">
+      <!-- |pages| -->
+    </div>
+
+  </div>
+
+  <div class="ftr-starter">
+    <div class="ftr-avatar">
+      <img src="<!-- |starter_avatar_url| -->" alt="">
+    </div>
+    <div class="ftr-name">
+      <span class="ftr-last-label">Started By</span>
+      <!-- |starter| -->
+      <span><!-- |start_date| --></span>
+    </div>
+  </div>
+
+  <div class="ftr-stats">
+    <div><strong><!-- |replies| --></strong> Replies</div>
+    <div><strong><!-- |views| --></strong> Views</div>
+  </div>
+
+  <div class="ftr-last">
+    <div class="ftr-last-avatar">
+      <img src="<!-- |last_poster_avatar_url| -->" alt="">
+    </div>
+    <div class="ftr-last-meta">
+      <span class="ftr-last-label">Last Post</span>
+      <a href="<!-- |last_post_url| -->"><!-- |last_post| --></a>
+      <div><!-- |last_poster| --></div>
+    </div>
+  </div>
+  <div><!-- |mod_checkbox| --></div>
+</div>
+</item>
+ <item name='redirect_row'><div class="mi-forum mi-redirect">
+  <div class="mi-main">
+    <h3 class="mi-name">
+      <a href="<!-- |forum_url| -->"><!-- |name_text| --></a>
+      <span class="mi-redirect-icon" aria-hidden="true">↗</span>
+    </h3>
+    <div class="mi-desc"><!-- |description| --></div>
+  </div>
+  <div class="mi-stats">
+    <span><strong><!-- |redirect_hits| --></strong> visits</span>
+  </div>
+</div>
+</item>
+
+		</templates>
+		
+		</skin>

@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 		<skin>
 
-		<skinname>Foundation TEST Nov 28 10:17 PM</skinname>
-		<date>Sunday 29th of November 2026 04:17:32 AM</date>
+		<skinname>Foundation TEST Nov 28 11:23 PM</skinname>
+		<date>Sunday 29th of November 2026 05:23:37 AM</date>
 
 		<stylesheet>
 		:root {
@@ -849,8 +849,8 @@ td.darkrow2 {
 }
 
 .signature {
-  font-size: 10px;
-  color: #339;
+  font-size: var(--font-size-small);
+  color: var(--color-text-light);
   line-height: 150%;
 }
 
@@ -3883,7 +3883,7 @@ a.fub-btn-register:visited {
  <item name='forum_row'><div class="foundation-forum-row">
   
   <h3 class="ff-title">
-    <a href="<!-- |forum_url| -->"><!-- |name| --></a>
+    <a href="<!-- |forum_url| -->"><!-- |name_text| --></a>
   </h3>
 
   <div class="ff-main">
@@ -4161,7 +4161,7 @@ a.fub-btn-register:visited {
  <item name='redirect_row'><div class="foundation-forum-row">
   
   <h3 class="ff-title">
-    <a href="<!-- |forum_url| -->"><!-- |name| --></a>
+    <a href="<!-- |forum_url| -->"><!-- |name_text| --></a>
   </h3>
 
   <div class="ff-main">

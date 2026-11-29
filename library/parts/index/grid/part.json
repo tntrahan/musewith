@@ -1,0 +1,12 @@
+{
+  "id": "index.grid",
+  "section": "index",
+  "name": "Grid tiles",
+  "source": "Musewith library",
+  "modifiers": {
+    "category": { "label": "Category heading style", "values": ["banner", "line"], "default": "banner" },
+    "subforums": { "label": "Subforum links", "values": ["inline", "list"], "default": "inline" }
+  },
+  "templates": ["cat_head", "subf_head", "forum_row", "redirect_row"],
+  "fields": {}
+}

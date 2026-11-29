@@ -147,3 +147,20 @@ describe("header parts", () => {
     expect(w).toContain("mw-header-align-left mw-header-search-false");
   });
 });
+
+describe("index parts", () => {
+  for (const part of ["index.rows", "index.cards", "index.grid"]) {
+    for (const modifiers of [{ category: "banner", subforums: "inline" }, { category: "line", subforums: "list" }]) {
+      it(`${part} with ${modifiers.category} and ${modifiers.subforums} passes every hard check`, () => {
+        const spec = foundation();
+        spec.parts.index = { part, modifiers };
+        const r = renderJcinkSkin(spec);
+        expect(r.issues.filter((i) => i.severity !== "soft")).toEqual([]);
+        expect(r.skin.wrapper).toContain(`mw-index-category-${modifiers.category} mw-index-subforums-${modifiers.subforums}`);
+        // Jcink's name macro is already a link. Nesting it in another link breaks the page.
+        const row = r.skin.templates.find(([n]) => n === "forum_row")![1];
+        expect(row).not.toContain("<!-- |name| -->");
+      });
+    }
+  }
+});
