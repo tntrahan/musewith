@@ -1,0 +1,88 @@
+<!-- FOUNDATION MEMBER LIST ROW -->
+<!-- Replace your existing member list row template with this -->
+
+<div class="foundation-member-card"
+     data-name="<!-- |member_name| -->"
+     data-group="<!-- |g_title| -->"
+     data-userid="<!-- |id| -->">
+  
+  <!-- Card Header with Avatar -->
+  <div class="fmc-header">
+    <div class="fmc-avatar">
+      <!-- |avatar| -->
+      <div class="fmc-status"></div>
+    </div>
+    <div class="fmc-name group-<!-- |g_id| -->">
+      <!-- |name| -->
+    </div>
+    <div class="fmc-group"><!-- |g_title| --></div>
+  </div>
+  
+  <!-- Card Body -->
+  <div class="fmc-body">
+    
+    <!-- Meta Info -->
+    <div class="fmc-meta">
+      <div><strong><!-- |posts| --></strong> posts</div>
+      <div><strong><!-- |points| --></strong> points</div>
+    </div>
+    
+    <!-- Stats -->
+    <div class="fmc-stats">
+      <ul>
+        <!-- Edit field numbers to match your custom fields -->
+        <li>
+          <strong>Age:</strong>
+          <span><!-- |field_#| --></span>
+        </li>
+        <li>
+          <strong>Occupation:</strong>
+          <span><!-- |field_#| --></span>
+        </li>
+        <li>
+          <strong>Last Active:</strong>
+          <span><!-- |last_activity| --></span>
+        </li>
+      </ul>
+    </div>
+    
+    <!-- Recent Posts Section -->
+    <div class="fmc-recent">
+      <h5>Recent Posts</h5>
+      <div class="fmc-recent-posts fp-recent-posts" 
+           data-user="<!-- |member_name| -->" 
+           data-userid="<!-- |id| -->">
+        <em>Loading...</em>
+      </div>
+    </div>
+    
+  </div>
+  
+</div>
+
+<script>
+// ===================================
+// Dynamic Name Sizing
+// Adjust font size for long names
+// ===================================
+(function() {
+  const card = document.currentScript.previousElementSibling;
+  if (!card) return;
+  
+  const nameEl = card.querySelector('.fmc-name');
+  if (!nameEl) return;
+  
+  const textLength = nameEl.textContent.trim().length;
+  
+  if (textLength > 20) {
+    const maxSize = 1.5;
+    const minSize = 1;
+    // Scale down for longer names
+    const scale = Math.max(
+      minSize,
+      maxSize - ((textLength - 20) * 0.025)
+    );
+    nameEl.style.fontSize = scale + 'rem';
+  }
+})();
+</script>

@@ -1,0 +1,47 @@
+<div class="foundation-topic-row <!-- |type| --> <!-- |class_new_post| -->">
+  <div class="ftr-main">
+
+    <div class="ftr-title">
+      <!-- |prefix| -->
+      <!-- |topic| -->
+      <!-- |go_new_post| -->
+    </div>
+
+    <div class="ftr-desc">
+      <!-- |topic_desc| -->
+    </div>
+
+    <div class="ftr-pages">
+      <!-- |pages| -->
+    </div>
+
+  </div>
+
+  <div class="ftr-starter">
+    <div class="ftr-avatar">
+      <img src="<!-- |starter_avatar_url| -->" />
+    </div>
+    <div class="ftr-name">
+      <span class="ftr-last-label">Started By</span>
+      <!-- |starter| -->
+      <span><!-- |start_date| --></span>
+    </div>
+  </div>
+
+  <div class="ftr-stats">
+    <div><strong><!-- |replies| --></strong> Replies</div>
+    <div><strong><!-- |views| --></strong> Views</div>
+  </div>
+
+  <div class="ftr-last">
+    <div class="ftr-last-avatar">
+      <img src="<!-- |last_poster_avatar_url| -->" />
+    </div>
+    <div class="ftr-last-meta">
+      <span class="ftr-last-label">Last Post</span>
+      <a href="<!-- |last_post_url| -->"><!-- |last_post| --></a>
+      <div><!-- |last_poster| --></div>
+    </div>
+  </div>
+  <div><!-- |mod_checkbox| --></div>
+</div>

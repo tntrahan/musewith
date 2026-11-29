@@ -1,0 +1,228 @@
+<div class="foundation-profile">
+<div class="fp-profile-border">
+<!-- CHARACTER HEADER -->
+<section class="fp-header">
+  <div class="fp-avatar">
+      <!-- |avatar| -->
+  </div>
+
+  <div class="fp-basic">
+    <h1 data class="fp-name group-<!-- |g_id| -->"><!-- |name| --></h1>
+    <div class="fp-quote"><!-- |field_#| -->REMOVE THIS TEXT ONLY, IT IS AN EXAMPLE PLACEHOLDER. LEAVE ONLY THE VARIABLE.</div>
+
+    <div class="fp-tags">
+      <span class="fp-tag"><!-- |group| --></span>
+      <span class="fp-tag"><!-- |status| --></span>
+      <span class="fp-tag">Post Count: <!-- |posts| --></span>
+      <span class="fp-tag"><a href=<!-- |pm| -->><span class="group-<!-- |g_id| -->">PM</span></a></span>
+    </div>
+
+    <!-- STAT GRID -->
+    <div class="fp-stats">
+      <div><strong>Age</strong><span><!-- |field_#| -->25</span></div>
+      <div><strong>Pronouns</strong><span><!-- |field_#| -->She/They</span></div>
+      <div><strong>Species</strong><span><!-- |field_#| -->Human</span></div>
+      <div><strong>Occupation</strong><span><!-- |field_#| -->Journalist</span></div>
+      <div><strong>Location</strong><span><!-- |field_#| -->New Orleans</span></div>
+      <div><strong>Face Claim</strong><span><!-- |field_#| -->Face Claim Variable Here</span></div>
+    </div>
+
+  </div>
+</section>
+
+  <!-- ABOUT -->
+  <section class="fp-section">
+    <h2>About</h2>
+    <p>
+      <!-- |field_#| -->A brief character overview. Personality, vibes, and a quick snapshot
+      of who they are in the world. Lorem ipsum dolor sit amet consectetur adipiscing elit. Quisque faucibus ex sapien vitae pellentesque sem placerat. In id cursus mi pretium tellus duis convallis. Tempus leo eu aenean sed diam urna tempor. Pulvinar vivamus fringilla lacus nec metus bibendum egestas. Iaculis massa nisl malesuada lacinia integer nunc posuere. Ut hendrerit semper vel class aptent taciti sociosqu. Ad litora torquent per conubia nostra inceptos himenaeos.<br>
+<br>
+Lorem ipsum dolor sit amet consectetur adipiscing elit. Quisque faucibus ex sapien vitae pellentesque sem placerat. In id cursus mi pretium tellus duis convallis. Tempus leo eu aenean sed diam urna tempor. Pulvinar vivamus fringilla lacus nec metus bibendum egestas. Iaculis massa nisl malesuada lacinia integer nunc posuere. Ut hendrerit semper vel class aptent taciti sociosqu. Ad litora torquent per conubia nostra inceptos himenaeos.
+    </p>
+  </section>
+
+  <!-- HISTORY -->
+  <section class="fp-section">
+    <h2>History</h2>
+    <p>
+      <!-- |field_#| -->Long-form character history. This can be several paragraphs and will
+      naturally expand the card height. Lorem ipsum dolor sit amet consectetur adipiscing elit. Quisque faucibus ex sapien vitae pellentesque sem placerat. In id cursus mi pretium tellus duis convallis. Tempus leo eu aenean sed diam urna tempor. Pulvinar vivamus fringilla lacus nec metus bibendum egestas. Iaculis massa nisl malesuada lacinia integer nunc posuere. Ut hendrerit semper vel class aptent taciti sociosqu. Ad litora torquent per conubia nostra inceptos himenaeos.<br>
+<br>
+
+Lorem ipsum dolor sit amet consectetur adipiscing elit. Quisque faucibus ex sapien vitae pellentesque sem placerat. In id cursus mi pretium tellus duis convallis. Tempus leo eu aenean sed diam urna tempor. Pulvinar vivamus fringilla lacus nec metus bibendum egestas. Iaculis massa nisl malesuada lacinia integer nunc posuere. Ut hendrerit semper vel class aptent taciti sociosqu. Ad litora torquent per conubia nostra inceptos himenaeos.<br>
+<br>
+
+Lorem ipsum dolor sit amet consectetur adipiscing elit. Quisque faucibus ex sapien vitae pellentesque sem placerat. In id cursus mi pretium tellus duis convallis. Tempus leo eu aenean sed diam urna tempor. Pulvinar vivamus fringilla lacus nec metus bibendum egestas. Iaculis massa nisl malesuada lacinia integer nunc posuere. Ut hendrerit semper vel class aptent taciti sociosqu. Ad litora torquent per conubia nostra inceptos himenaeos.
+    </p>
+  </section>
+
+  <!-- OOC -->
+  <section class="fp-section fp-ooc">
+    <h2>Out of Character</h2>
+    <p>
+     <!-- |field_#| --> Player name, pronouns, limits, plotting preferences, timezone, etc.
+    </p>
+  </section>
+
+  <!-- RECENT POSTS LIST -->
+  <section class="fp-section fp-recent">
+    <h2>Recent Posts</h2>
+    <div class="fp-recent-posts" data-user="<!-- |name| -->" data-userid="<!-- |id| -->"></div>
+    </div>
+  </section>
+
+
+</div>
+</div>
+
+
+
+<script>
+// Function to load posts via iframe with redirect handling
+function loadRecentPosts(container) {
+  return new Promise((resolve, reject) => {
+    const username = container.dataset.user;
+    const userId = container.dataset.userid;
+    
+    if (!username && !userId) {
+      reject('No user identifier');
+      return;
+    }
+    
+    // Create hidden iframe
+    const iframe = document.createElement('iframe');
+    iframe.style.cssText = 'position:absolute;width:0;height:0;border:0;visibility:hidden';
+    
+    // Build initial search URL
+    let searchURL;
+    if (userId) {
+      searchURL = `/index.php?act=Search&CODE=getalluser&mid=${userId}&type=posts`;
+    } else {
+      searchURL = `/index.php?act=Search&q=&f=&u=${encodeURIComponent(username)}&rt=topics&sort_key=last_post&sort_order=desc`;
+    }
+    
+    iframe.src = searchURL;
+    
+    let redirectDetected = false;
+    let checkAttempts = 0;
+    const maxAttempts = 20; // Check for up to 10 seconds
+    
+    const timeout = setTimeout(() => {
+      if (iframe.parentNode) {
+        document.body.removeChild(iframe);
+      }
+      reject('Timeout waiting for results');
+    }, 12000);
+    
+    // Check if we've reached the results page
+    const checkForResults = setInterval(() => {
+      checkAttempts++;
+      
+      try {
+        const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+        const currentURL = iframeDoc.location.href;
+        
+        // Check if we're on the results page (has searchid in URL)
+        if (currentURL.includes('searchid=') || currentURL.includes('CODE=show')) {
+          clearInterval(checkForResults);
+          clearTimeout(timeout);
+          redirectDetected = true;
+          
+          // Wait a bit more for page to fully render
+          setTimeout(() => {
+            try {
+              const topicLinks = iframeDoc.querySelectorAll('.maintitle a[href*="showtopic"]');
+              
+              const posts = [];
+              Array.from(topicLinks).slice(0, 5).forEach(link => {
+                posts.push({
+                  title: link.textContent.trim(),
+                  url: link.getAttribute('href')
+                });
+              });
+              
+              if (iframe.parentNode) {
+                document.body.removeChild(iframe);
+              }
+              
+              resolve(posts);
+            } catch (err) {
+              if (iframe.parentNode) {
+                document.body.removeChild(iframe);
+              }
+              reject('Failed to parse results: ' + err.message);
+            }
+          }, 500);
+        }
+        
+        // Give up after max attempts
+        if (checkAttempts >= maxAttempts) {
+          clearInterval(checkForResults);
+          clearTimeout(timeout);
+          if (iframe.parentNode) {
+            document.body.removeChild(iframe);
+          }
+          reject('Results page never loaded');
+        }
+        
+      } catch (err) {
+        // Can't access iframe yet, keep trying
+        if (checkAttempts >= maxAttempts) {
+          clearInterval(checkForResults);
+          clearTimeout(timeout);
+          if (iframe.parentNode) {
+            document.body.removeChild(iframe);
+          }
+          reject('Cannot access iframe: ' + err.message);
+        }
+      }
+    }, 500); // Check every 500ms
+    
+    iframe.onerror = () => {
+      clearInterval(checkForResults);
+      clearTimeout(timeout);
+      if (iframe.parentNode) {
+        document.body.removeChild(iframe);
+      }
+      reject('Load error');
+    };
+    
+    document.body.appendChild(iframe);
+  });
+}
+
+// Process all containers
+(async function() {
+  const containers = document.querySelectorAll('.fp-recent-posts');
+  
+  for (const container of containers) {
+    try {
+      container.innerHTML = '<em>Loading...</em>';
+      
+      const posts = await loadRecentPosts(container);
+      
+      if (posts.length === 0) {
+        container.innerHTML = '<em>No recent posts found.</em>';
+      } else {
+        container.innerHTML = '';
+        posts.forEach(post => {
+          const div = document.createElement('div');
+          div.className = 'fp-post-item';
+          const link = document.createElement('a');
+          link.href = post.url;
+          link.textContent = post.title;
+          div.appendChild(link);
+          container.appendChild(div);
+        });
+      }
+      
+      // Rate limiting - wait between requests
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      
+    } catch (err) {
+      console.warn('Failed to load posts for user:', err);
+      container.innerHTML = '<em>Unable to load posts.</em>';
+    }
+  }
+})();
+</script>

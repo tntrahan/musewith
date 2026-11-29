@@ -1,0 +1,51 @@
+<div class="foundation-post">
+  
+  <!-- POST HEADER: User info bar -->
+  <header class="post-header">
+    <div class="post-header-left">
+      <div class="post-user-avatar">
+        <!-- |avatar| -->
+      </div>
+      <div class="post-user-info">
+        <div class="post-username group-<!-- |g_id| -->"><!-- |name| --></div>
+        <div class="post-user-group"><!-- |field_1| --></div>
+      </div>
+    </div>
+    <div class="post-header-right">
+      <div class="post-date">
+        <a href="<!-- |permalink| -->"><!-- |post_date| --></a>
+      </div>
+    </div>
+  </header>
+  
+  <!-- POST BODY: Two-column layout -->
+  <div class="post-body">
+    
+    <!-- MINI PROFILE: Left sidebar -->
+    <aside class="post-miniprofile">
+      <!-- |mini_profile| -->
+    </aside>
+    
+    <!-- POST CONTENT: Right side -->
+    <div class="post-content-wrapper">
+      
+      <!-- The actual post -->
+      <div class="post-content">
+        <div id="pid_<!-- |pid| -->"><!-- THE POST <!-- |pid| --> --><div class='postcolor'><!-- |post| --></div><!-- |signature| --><!-- THE POST --></div>
+      </div>
+      
+    </div>
+    
+  </div>
+  
+  <!-- POST FOOTER: Action buttons -->
+  <footer class="post-footer">
+    <div class="post-actions">
+      <!-- |report_link| -->
+      <!-- |delete_button| -->
+      <!-- |edit_button| -->
+      <!-- |quote_button| -->
+    </div>
+  </footer>
+  
+</div>

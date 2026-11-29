@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title><% TITLE %></title>
+    <% CSS %> 
+    <script src="https://files.jcink.net/html/jquery-3.7.1.min.js"></script> 
+    <script src="https://files.jcink.net/html/catcollapse.js"></script> 
+    <!--Font Codes-->
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Ephesis&family=Zain:ital,wght@0,200;0,300;0,400;0,700;0,800;0,900;1,300;1,400&display=swap" rel="stylesheet">
+  </head>
+  <body>
+    <!-- FOUNDATION USERBAR -->
+    <div id="foundation-userbar">
+      <div class="fub-container">
+        <!-- LEFT SIDE: LOGO/SITE NAME -->
+        <div class="fub-left">
+          <a href="/index.php" class="fub-logo">Parrish Repository</a>
+        </div>
+        <!-- RIGHT SIDE: USER INFO + LINKS -->
+        <div class="fub-right">
+          <!-- FOR LOGGED IN USERS -->
+          <div class="m-<!-- |g_id| -->">
+            <div class="fub-user-info">
+              <div class="fub-avatar">
+                <!-- |avatar| -->
+              </div>
+              <div class="fub-welcome">
+                <span class="fub-greeting">Welcome back,</span>
+                <span class="fub-username group-<!-- |g_id| -->">
+                  <!-- |name| -->
+                </span>
+              </div>
+            </div>
+            <div class="fub-links">
+              <!-- USER CP -->
+              <a href="index.php?act=UserCP" class="fub-link" title="User Control Panel">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+                <span>Settings</span>
+              </a>
+              <!-- MESSAGES -->
+              <a href="index.php?act=Msg&CODE=01" class="fub-link fub-link-notif" title="Private Messages">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                </svg>
+                <span>Messages</span>
+                <span class="fub-badge nm-<!-- |new_msg| -->">
+                  <!-- |new_msg| -->
+                </span>
+              </a>
+              <!-- ADMIN CP -->
+              <a href="admin.php" class="fub-link fub-admin acp-<!-- |g_access_cp| -->" title="Admin CP">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                  <line x1="9" y1="3" x2="9" y2="21"></line>
+                </svg>
+                <span>Admin CP</span>
+              </a>
+              <!-- MODERATOR CP -->
+              <a href="index.php?act=modcp" class="mcp-<!-- |g_is_supmod| --> fub-link fub-admin" title="Mod CP">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                </svg>
+                <span>Mod CP</span>
+              </a>
+              <!-- LOGOUT -->
+              <a href="index.php?act=Login&CODE=03" class="fub-link" title="Log Out">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                  <polyline points="16 17 21 12 16 7"></polyline>
+                  <line x1="21" y1="12" x2="9" y2="12"></line>
+                </svg>
+              </a>
+            </div>
+          </div>
+          <!-- FOR GUESTS -->
+          <div class="fub-guest-links g-<!-- |g_id| -->" style="display: none;">
+            <a href="index.php?act=Login&CODE=00" class="fub-btn-login">Log In</a>
+            <a href="index.php?act=Reg&CODE=00" class="fub-btn-register">Register</a>
+          </div>
+        </div>
+      </div>
+      <div id="navi">
+        <% NAVIGATION %>
+      </div>
+    </div>
+    <!-- END OF USERBAR -->
+    <!-- MOBILE SIDEBAR TOGGLE BUTTON -->
+    <button id="sticky-menu-toggle" class="sticky-toggle" aria-label="Open Menu">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="3" y1="12" x2="21" y2="12"></line>
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <line x1="3" y1="18" x2="21" y2="18"></line>
+      </svg>
+    </button>
+    <!-- MOBILE SIDEBAR -->
+    <div id="sticky-sidebar" class="sticky-sidebar">
+      <div class="sticky-sidebar-header">
+        <h3>Menu</h3>
+        <button id="sticky-sidebar-close" class="sticky-sidebar-close" aria-label="Close Menu">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      <div id="navi">
+        <% NAVIGATION %>
+      </div>
+      </div>
+      <div class="sticky-sidebar-content">
+        <!-- User Info Section (for logged in users) -->
+        <div class="ss-section m-<!-- |g_id| -->">
+          <div class="fub-user-info" style="padding: var(--spacing-md) 0; justify-content: center;">
+            <div class="fub-avatar">
+              <!-- |avatar| -->
+            </div>
+            <div class="fub-welcome">
+              <span class="fub-greeting">Welcome back,</span>
+              <span class="fub-username group-<!-- |g_id| -->">
+                <!-- |name| -->
+              </span>
+            </div>
+          </div>
+        </div>
+        <!-- Navigation Links -->
+        <div class="ss-section">
+          <h4>Navigate</h4>
+          <a href="/index.php">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+              <polyline points="9 22 9 12 15 12 15 22"></polyline>
+            </svg>
+            Home
+          </a>
+          <a href="/index.php?act=Help">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            Help
+          </a>
+          <a href="/index.php?act=Search&CODE=getactive">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+            Active Topics
+          </a>
+          <a href="/index.php?act=Search&CODE=getnew">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+            </svg>
+            New Posts
+          </a>
+          <a href="/index.php?act=Stats">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+            Stats
+          </a>
+          <a href="/index.php?act=Members">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            Members
+          </a>
+        </div>
+        <!-- Account Links (if logged in) -->
+        <div class="ss-section m-<!-- |g_id| -->">
+          <h4>Account</h4>
+          <a href="/index.php?act=UserCP">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M12 1v6m0 6v6m5.196-13.196L13.5 9.5m-3 3l-3.696 3.696m0-10.392L10.5 9.5m3 3l3.696 3.696"></path>
+            </svg>
+            Settings
+          </a>
+          <a href="/index.php?act=Msg&CODE=01">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+              <polyline points="22,6 12,13 2,6"></polyline>
+            </svg>
+            Messages
+          </a>
+          <a href="/index.php?act=Login&CODE=03">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+            Logout
+          </a>
+        </div>
+        <!-- Admin/Mod Links (if applicable) -->
+        <div class="ss-section acp-<!-- |g_access_cp| -->">
+          <h4>Administration</h4>
+          <a href="/admin.php" class="ss-admin">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+              <polyline points="2 17 12 22 22 17"></polyline>
+              <polyline points="2 12 12 17 22 12"></polyline>
+            </svg>
+            Admin CP
+          </a>
+        </div>
+        <div class="ss-section mcp-<!-- |g_is_supmod| -->">
+          <h4>Moderation</h4>
+          <a href="/index.php?act=modcp" class="ss-mod">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            </svg>
+            Mod CP
+          </a>
+        </div>
+        <!-- Guest Links -->
+        <div class="ss-section g-<!-- |g_id| -->" style="display:none">
+          <h4>Account</h4>
+          <a href="/index.php?act=Login&CODE=00">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+              <polyline points="10 17 15 12 10 7"></polyline>
+              <line x1="15" y1="12" x2="3" y2="12"></line>
+            </svg>
+            Log In
+          </a>
+          <a href="/index.php?act=Reg&CODE=00">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="8.5" cy="7" r="4"></circle>
+              <line x1="20" y1="8" x2="20" y2="14"></line>
+              <line x1="23" y1="11" x2="17" y2="11"></line>
+            </svg>
+            Register
+          </a>
+        </div>
+      </div>
+    </div>
+    <!-- Sidebar Background Overlay -->
+    <div id="sticky-sidebar-overlay" class="sticky-sidebar-overlay"></div>
+    <script>
+      // ===================================
+      // MOBILE SIDEBAR FUNCTIONALITY
+      // ===================================
+      (function() {
+        const stickyToggle = document.getElementById('sticky-menu-toggle');
+        const sidebar = document.getElementById('sticky-sidebar');
+        const sidebarClose = document.getElementById('sticky-sidebar-close');
+        const overlay = document.getElementById('sticky-sidebar-overlay');
+        
+        if (!stickyToggle || !sidebar) return;
+        
+        // Open sidebar
+        function openSidebar() {
+          sidebar.classList.add('open');
+          overlay.classList.add('visible');
+          document.body.style.overflow = 'hidden';
+        }
+        
+        // Close sidebar
+        function closeSidebar() {
+          sidebar.classList.remove('open');
+          overlay.classList.remove('visible');
+          document.body.style.overflow = '';
+        }
+        
+        // Event listeners
+        stickyToggle.addEventListener('click', openSidebar);
+        sidebarClose.addEventListener('click', closeSidebar);
+        overlay.addEventListener('click', closeSidebar);
+        
+        // Close on ESC key
+        document.addEventListener('keydown', function(e) {
+          if (e.key === 'Escape' && sidebar.classList.contains('open')) {
+            closeSidebar();
+          }
+        });
+      })();
+    </script>
+    <div id="wrapper">
+      <div id="logo">
+        <!-- FOUNDATION HEADER -->
+        <div id="foundation-header">
+          <div class="fh-container">
+            <!-- Left Side: Site Name & Tagline -->
+            <div class="fh-branding">
+              <h1 class="fh-site-name">
+                <a href="/index.php">Parrish Repository</a>
+              </h1>
+              <p class="fh-tagline">where Parrish drops things she makes</p>
+	      <div id="searchbar">
+                <div class="search-container">
+                  <form action="index.php?act=Search&amp;CODE=01" method="post">
+                    <input type="hidden" name="forums" value="all">
+                    <input type="text" name="keywords" class="search-input" onfocus="this.value=''" value="Search...">
+                    <input type="submit" class="search-button">
+                  </form>
+                </div>
+              </div>
+            </div>
+            <!-- Right Side: Quick Info -->
+            <div class="fh-info">
+              <!-- Quick Links -->
+              <div class="fh-quicklinks">
+                <h4>Quick Links</h4>
+                <div class="fh-links-grid">
+                  <a href="/index.php?act=Help">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                      <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    </svg>
+                    Help
+                  </a>
+                  <a href="/index.php?act=Search&CODE=getactive">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                    </svg>
+                    Active Topics
+                  </a>
+                  <a href="/index.php?act=Search&CODE=getnew">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                    </svg>
+                    New Posts
+                  </a>
+                  <a href="/index.php?act=Stats">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <line x1="18" y1="20" x2="18" y2="10"></line>
+                      <line x1="12" y1="20" x2="12" y2="4"></line>
+                      <line x1="6" y1="20" x2="6" y2="14"></line>
+                    </svg>
+                    Stats
+                  </a>
+                  <a href="/index.php?act=Members">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                      <circle cx="9" cy="7" r="4"></circle>
+                      <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                      <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                    </svg>
+                    Members
+                  </a>
+                  <a href="/index.php?act=Search&CODE=<!-- PLACE LINK TO PLOT POST HERE -->">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M3 6.5C3 5.7 3.7 5 4.5 5H10c1.2 0 2 .8 2 2v11c-.5-.6-1.3-1-2.2-1H4.5C3.7 17 3 16.3 3 15.5v-9Z"/>
+                      <path d="M21 6.5C21 5.7 20.3 5 19.5 5H14c-1.2 0-2 .8-2 2v11c.5-.6 1.3-1 2.2-1h5.3c.8 0 1.5-.7 1.5-1.5v-9Z"/>
+                      <line x1="12" y1="7" x2="12" y2="17" opacity="0.35"/>
+                    </svg>
+                    Site Plot
+                  </a>
+                </div>
+              </div>
+              <!-- Staff List -->
+              <div class="fh-staff">
+                <h4>Staff Team</h4>
+                <div class="fh-staff-list">
+                  <a href="/index.php?showuser=1" class="fh-staff-member group-4">
+                  <img src="https://via.placeholder.com/40" alt="Admin Name">
+                  <span>Admin Name</span>
+                  </a>
+                  <a href="/index.php?showuser=2" class="fh-staff-member group-4">
+                  <img src="https://via.placeholder.com/40" alt="Admin Name 2">
+                  <span>Admin Name 2</span>
+                  </a>
+                  <a href="/index.php?showuser=3" class="fh-staff-member group-3">
+                  <img src="https://via.placeholder.com/40" alt="Mod Name">
+                  <span>Mod Name</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <% BOARD HEADER %>
+      <div id="innerwrapper">
+        <div class="wrapper-border">
+          <% BOARD %> 
+          <div id="skin_selector">
+            <% SKIN_SELECTOR %>
+          </div>
+          <input type="button" value="🌙" id="darkmode" class="floating-darkmode-btn icon-only">
+          <% COPYRIGHT %>
+          <span class="parrish">
+          Skin created by Parrish. Email bug reports <a href="mailto:parrishrepository@gmail.com&subject=Foundation%20bug%20report">here</a>
+          </span>
+        </div>
+      </div>
+    </div>
+
+<!-- Parrish dark mode toggle script -->
+<script>
+// Dark mode color scheme (Nocturne)
+const darkColors = {
+  '--bg-filter': 'brightness(0.25) saturate(0.4)',
+  '--color-bg': '#0D0F14',
+  '--color-accent': '#678AA1',
+  '--color-primary': '#5F6B72',
+  '--color-secondary': '#C8A97E',
+  '--color-text': '#A8AEBE',
+  '--color-text-light': '#6B7498',
+  '--color-link': '#C8A97E',
+  '--color-link-hover': '#141720',
+  '--color-white': '#141720',
+  '--color-border': '#C8A97E',
+  '--color-border-dark': '#C8A97E',
+  '--color-card-bg': 'rgba(105, 109, 129, 0.07)',
+  '--color-card-bg-alt': 'rgba(20, 23, 32, 0.95)',
+  '--color-shadow': 'rgba(0, 0, 0, 0.5)',
+  '--shadow-small': '0 2px 12px rgba(0, 0, 0, 0.4)',
+  '--shadow-medium': '0 4px 24px rgba(0, 0, 0, 0.6)',
+  '--shadow-large': '0 8px 40px rgba(0, 0, 0, 0.7)'
+};
+
+// Light mode color scheme (Foundation default)
+const lightColors = {
+  '--bg-filter': 'brightness(1) saturate(1)',
+  '--color-bg': '#F1F2F4',
+  '--color-accent': '#F5DBCB',
+  '--color-primary': '#727D71',
+  '--color-secondary': '#6D4C3D',
+  '--color-text': '#222',
+  '--color-text-light': '#777',
+  '--color-link': '#6D4C3D',
+  '--color-link-hover': '#727D71',
+  '--color-white': '#ffffff',
+  '--color-border': '#e0e0e0',
+  '--color-border-dark': '#CEB3AB',
+  '--color-card-bg': 'rgba(245, 219, 203, 0.4)',
+  '--color-card-bg-alt': 'rgb(241, 242, 244, 0.073)',
+  '--color-shadow': 'rgba(0, 0, 0, 0.05)',
+  '--shadow-small': '0 2px 8px rgba(0, 0, 0, 0.05)',
+  '--shadow-medium': '-1px 3px 8px rgba(0, 0, 0, 0.2)',
+  '--shadow-large': '5px 6px 8px rgba(0, 0, 0, 0.2)'
+};
+
+document.addEventListener('DOMContentLoaded', function() {
+  const savedMode = localStorage.getItem('foundationDarkMode');
+  const darkModeBtn = document.getElementById('darkmode');
+  
+  if (savedMode === 'true') {
+    applyDarkMode();
+    if (darkModeBtn) darkModeBtn.value = '☀️';
+  }
+  
+  if (darkModeBtn) darkModeBtn.onclick = toggleDarkMode;
+});
+
+function toggleDarkMode() {
+  const isDarkMode = localStorage.getItem('foundationDarkMode') === 'true';
+  const darkModeBtn = document.getElementById('darkmode');
+  
+  if (isDarkMode) {
+    applyLightMode();
+    localStorage.setItem('foundationDarkMode', 'false');
+    if (darkModeBtn) darkModeBtn.value = '🌙';
+  } else {
+    applyDarkMode();
+    localStorage.setItem('foundationDarkMode', 'true');
+    if (darkModeBtn) darkModeBtn.value = '☀️';
+  }
+}
+
+function applyDarkMode() {
+  const root = document.documentElement;
+  Object.keys(darkColors).forEach(key => {
+    root.style.setProperty(key, darkColors[key]);
+  });
+  document.body.classList.add('dark-mode');
+}
+
+function applyLightMode() {
+  const root = document.documentElement;
+  Object.keys(lightColors).forEach(key => {
+    root.style.setProperty(key, lightColors[key]);
+  });
+  document.body.classList.remove('dark-mode');
+}
+</script>
+
+  </body>
+</html>

@@ -1,0 +1,23 @@
+<div class="foundation-forum-row">
+  <!-- Forum Title -->
+  <h3 class="ff-title">
+    <a href="<!-- |forum_url| -->"><!-- |name| --></a>
+  </h3>
+  
+  <!-- Forum Description -->
+  <div class="ff-main">
+    <div class="ff-desc">
+      <!-- |description| -->
+    </div>
+  </div>
+  
+  <!-- Meta Information -->
+  <div class="ff-meta">
+    
+    <!-- Forum Stats -->
+    <div class="ff-stats">
+      <span><!-- |redirect_hits| --> hits</span>
+    </div>
+    
+  </div>
+</div>

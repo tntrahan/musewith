@@ -1,0 +1,49 @@
+<div class="foundation-forum-row">
+  <!-- Forum Title -->
+  <h3 class="ff-title">
+    <a href="<!-- |forum_url| -->"><!-- |name| --></a>
+  </h3>
+  
+  <!-- Forum Description -->
+  <div class="ff-main">
+    <div class="ff-desc">
+      <!-- |description| -->
+    </div>
+  </div>
+  
+  <!-- Meta Information (Stats, Last Post, Subforums) -->
+  <div class="ff-meta">
+    
+    <!-- Subforums (if any) -->
+    <div class="ff-subs">
+      <!-- |subforums_list| -->
+    </div>
+    
+    <!-- Forum Stats -->
+    <div class="ff-stats">
+      <span><!-- |topics| --> Topics</span>
+      <span><!-- |total_posts| --> Posts</span>
+      <span><!-- |viewing| --> Viewing</span>
+    </div>
+    
+    <!-- Last Post Information -->
+    <div class="ff-lastpost">
+      <div class="ff-last-wrapper ff-last-<!-- |total_posts| -->">
+        <span class="ff-last-label">Last Post:</span>
+        
+        <div class="ff-last-info">
+          <a href="<!-- |last_topic_url| -->"><!-- |last_topic_text| --></a>
+          <br>
+          by <a href="index.php?showuser=<!-- |last_poster_id| -->"><!-- |last_poster_text| --></a>
+        </div>
+        
+        <div class="ff-last-avatar">
+          <a href="index.php?showuser=<!-- |last_poster_id| -->">
+            <img src="<!-- |last_poster_avatar_url| -->" alt="<!-- |last_poster_text| -->">
+          </a>
+        </div>
+      </div>
+    </div>
+    
+  </div>
+</div>
