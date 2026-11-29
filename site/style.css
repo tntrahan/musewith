@@ -1,30 +1,37 @@
 /* Shared styles for every musewith.app page.
-   Colors come from the MuseWith mark: teal #0F4C55, coral #E0603F, cream #F5F1EA.
-   Fonts: Afacad Flux for the name and headings, Inter for body text and buttons.
-   The page background is coral in both themes. Only the content panel changes for dark mode.
-   On coral: the name is cream (large text, 3.15:1), small text is dark teal (4.9:1). */
+   Colors come from the MuseWith mark: teal #0F4C55, coral #E0603F.
+   Page background #E5F3F8: OKLCH 0.955 / 0.016 / 220. A light cool tint whose hue sits next
+   to the teal and opposite the coral, so neither logo color fights it. Not grey, not cream.
+   Checked: coral "With" 3.13:1 (large text), teal 8.5:1, body text 15:1.
+   Dark mode uses the same hue, deep. "Muse" lightens to #388B94 (4.5:1) there.
+   Fonts: Afacad Flux for the name and headings, Inter for body text and buttons. */
 :root {
-  --page: #e0603f;
-  --on-page: #0b1c20;
-  --name: #f5f1ea;
-  --bg: #f5f1ea;
+  --page: #e5f3f8;
+  --on-page: #0f4c55;
+  --muse: #0f4c55;
+  --with: #e0603f;
+  --logo-plate: transparent;
+  --bg: #f5f8fa;
   --surface: #ffffff;
   --text: #1d1b18;
   --muted: #55504a;
   --link: #0f4c55;
-  --border: #e3ddd2;
-  --logo-plate: transparent;
+  --border: #cadbe1;
   --on-link: #ffffff;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0b1c20;
-    --surface: #12292e;
+    --page: #08191e;
+    --on-page: #c9d4da;
+    --muse: #388b94;
+    --with: #e8806a;
+    --logo-plate: #e5f3f8;
+    --bg: #08191e;
+    --surface: #13252a;
     --text: #f5f1ea;
     --muted: #c4bdb2;
     --link: #e8806a;
     --border: #24434a;
-    --logo-plate: #f5f1ea;
     --on-link: #0b1c20;
   }
 }
@@ -44,9 +51,10 @@ main {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 8px;
+  box-shadow: 0 2px 12px rgba(15, 76, 85, 0.08);
 }
-/* Logo and name sit on the coral page, centered above the panel.
-   The logo keeps a cream panel, or its coral half would vanish into the page. */
+/* Logo and name sit on the page, centered above the panel. The name is about as tall as the logo.
+   In dark mode the logo gets a light backing, or its teal half would vanish. */
 .brand {
   display: flex;
   align-items: center;
@@ -58,11 +66,18 @@ main {
   display: block;
   width: auto;
   height: 128px;
-  padding: 8px;
+  padding: 6px;
   border-radius: 8px;
-  background: #f5f1ea;
+  background: var(--logo-plate);
 }
-.brand h1 { color: var(--name); }
+.brand h1 {
+  font-size: 7rem;
+  font-weight: 600;
+  line-height: 0.9;
+  letter-spacing: -0.01em;
+}
+.brand .muse { color: var(--muse); }
+.brand .with { color: var(--with); }
 /* The name and all headings use Afacad Flux. Body text and buttons use Inter. */
 h1, h2 { font-family: "Afacad Flux", system-ui, sans-serif; }
 h1 { margin: 0; font-size: 3.6rem; font-weight: 600; line-height: 1.05; }
@@ -107,9 +122,9 @@ a { color: var(--link); }
 footer { margin: 16px auto 0; color: var(--on-page); font-size: 0.9rem; text-align: center; }
 @media (max-width: 480px) {
   main { padding: 20px; }
-  h1 { font-size: 2.6rem; }
   .status { font-size: 2rem; }
-  .brand { gap: 14px; }
-  .brand img { height: 96px; }
+  .brand { gap: 12px; }
+  .brand img { height: 80px; }
+  .brand h1 { font-size: 3.6rem; }
   
 }
