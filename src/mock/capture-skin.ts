@@ -98,3 +98,18 @@ export function buildCaptureSkin(date = new Date()): SkinXml {
 export function buildCaptureSkinXml(date = new Date()): string {
   return buildSkinXml(buildCaptureSkin(date));
 }
+
+// Same capture wrapper and templates, but inside a known-good skin: the stylesheet and macros
+// of a skin that already imported successfully. Used because Jcink rejected the plain capture
+// skin with "does not appear to have a valid Stylesheet".
+export function buildCaptureSkinFrom(base: SkinXml, date = new Date()): SkinXml {
+  const capture = buildCaptureSkin(date);
+  return {
+    ...base,
+    skinName: capture.skinName,
+    date: capture.date,
+    stylesheet: base.stylesheet + "\n\nmw-m,\nmw-wrapper {\n  display: none;\n}\n",
+    wrapper: capture.wrapper,
+    templates: capture.templates,
+  };
+}
