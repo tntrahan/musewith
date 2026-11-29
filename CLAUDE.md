@@ -82,6 +82,8 @@ Text sources instead:
 
 The AI disclosure appears on account sign-up, the terms of service, the home page and the Skin Builder. Not on every page.
 
+Home page note: Tracey's own words, approved 2026-11-29, live on musewith.app under "How Musewith uses AI." Honesty rule for every disclosure: the library code is written with Claude Code under Tracey's design, direction, review and testing. Never claim a human wrote the library code. "Designed and personally tested" is accurate.
+
 Confirm Anthropic's current API data-use wording before publishing any claim about training.
 
 ## 6. AI models and cost
