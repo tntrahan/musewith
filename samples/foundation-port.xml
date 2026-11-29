@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 		<skin>
 
-		<skinname>Foundation TEST Nov 28 9:26 PM</skinname>
-		<date>Sunday 29th of November 2026 03:26:09 AM</date>
+		<skinname>Foundation TEST Nov 28 9:49 PM</skinname>
+		<date>Sunday 29th of November 2026 03:49:37 AM</date>
 
 		<stylesheet>
 		:root {
@@ -592,13 +592,16 @@ td.darkrow2 {
 .postlinksbar {
   padding: var(--spacing-xs) var(--spacing-sm); 
   background: var(--color-primary);
+  color: var(--color-on-primary);
   font-size: var(--font-size-small);
   border: solid 1px var(--color-primary);
   border-bottom: none;
 }
 
-.postlinksbar a {
-  color: var(--color-white);
+.postlinksbar a,
+.postlinksbar a:link,
+.postlinksbar a:visited {
+  color: var(--color-on-primary);
 }
 
 .activeuserstrip { 
@@ -707,9 +710,10 @@ td.darkrow2 {
   box-shadow: none;
 }
 
+#delcookiesrow,
 #delcookiesrow a,
 #mark-as-read-subto a {
-  color: #fff;
+  color: var(--color-on-primary);
   transition: opacity 0.2s ease;
 }
 
@@ -2360,7 +2364,8 @@ a.fub-btn-register:visited {
   padding: 4px 10px;
   margin-right: 6px;
   border-radius: 999px;
-  background: #f0f0f0;
+  background: color-mix(in srgb, var(--color-text) 8%, var(--color-white));
+  color: var(--color-text);
   font-size: 0.75rem;
 }
 

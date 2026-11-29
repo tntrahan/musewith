@@ -58,7 +58,8 @@
     if (cs.visibility === "hidden" || cs.display === "none" || Number(cs.opacity) === 0) continue;
     const rect = el.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) continue;
-    if (el.closest("[aria-hidden='true'], .mw-mock-ad")) continue;
+    // Skip decoration, the mock ad, and post bodies: posts hold member-written HTML, not the skin.
+    if (el.closest("[aria-hidden='true'], .mw-mock-ad, .postcolor")) continue;
     const fg = rgba(cs.color);
     if (!fg) continue;
     const { color: bg, image } = backgroundOf(el);
