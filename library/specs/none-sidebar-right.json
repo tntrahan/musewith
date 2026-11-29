@@ -1,6 +1,6 @@
 {
   "specVersion": 1,
-  "skinName": "Foundation Sidebar Right",
+  "skinName": "No Header Sidebar Right",
   "board": {
     "name": "Parrish Repository",
     "tagline": "where Parrish drops things she makes"
@@ -106,7 +106,7 @@
   },
   "parts": {
     "header": {
-      "part": "header.foundation",
+      "part": "header.none",
       "modifiers": {}
     },
     "navigation": {

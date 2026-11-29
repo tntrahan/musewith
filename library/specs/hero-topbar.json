@@ -1,12 +1,13 @@
 {
   "specVersion": 1,
-  "skinName": "Foundation Sidebar Left",
+  "skinName": "Hero Top Bar",
   "board": {
     "name": "Parrish Repository",
     "tagline": "where Parrish drops things she makes"
   },
   "images": {
-    "background": "https://files.jcink.net/uploads2/parrishrepository/chua_bing_quan_Sg7eWHKrxrA_unsplash.jpg"
+    "background": "https://files.jcink.net/uploads2/parrishrepository/chua_bing_quan_Sg7eWHKrxrA_unsplash.jpg",
+    "header": "https://files.jcink.net/uploads2/parrishrepository/chua_bing_quan_Sg7eWHKrxrA_unsplash.jpg"
   },
   "fields": {
     "writerAlias": 1,
@@ -106,14 +107,12 @@
   },
   "parts": {
     "header": {
-      "part": "header.foundation",
+      "part": "header.hero",
       "modifiers": {}
     },
     "navigation": {
-      "part": "navigation.sidebar",
-      "modifiers": {
-        "side": "left"
-      }
+      "part": "navigation.foundation",
+      "modifiers": {}
     },
     "index": {
       "part": "index.foundation",

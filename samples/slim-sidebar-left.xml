@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 		<skin>
 
-		<skinname>Foundation Sidebar Right TEST Nov 28 10:17 PM</skinname>
-		<date>Sunday 29th of November 2026 04:17:32 AM</date>
+		<skinname>Slim Sidebar Left TEST Nov 28 10:31 PM</skinname>
+		<date>Sunday 29th of November 2026 04:31:10 AM</date>
 
 		<stylesheet>
 		:root {
@@ -34,7 +34,7 @@
   --shadow-medium: -1px 3px 8px rgba(0, 0, 0, 0.16);
   --shadow-large: 5px 6px 8px rgba(0, 0, 0, 0.16);
   --bg-image: url("https://files.jcink.net/uploads2/parrishrepository/chua_bing_quan_Sg7eWHKrxrA_unsplash.jpg");
-  --header-image: none;
+  --header-image: url("https://files.jcink.net/uploads2/parrishrepository/chua_bing_quan_Sg7eWHKrxrA_unsplash.jpg");
   --bg-filter: brightness(1) saturate(1);
   --color-bg: #F1F2F4;
   --color-white: #FFFFFF;
@@ -849,8 +849,8 @@ td.darkrow2 {
 }
 
 .signature {
-  font-size: 10px;
-  color: #339;
+  font-size: var(--font-size-small);
+  color: var(--color-text-light);
   line-height: 150%;
 }
 
@@ -922,198 +922,123 @@ td.darkrow2 {
   display: none;
 }
 
+/* Slim banner: one band with the board name, tagline and search.
+   An optional thin image strip sits above it. Text never sits on the image. */
+
 #logo {
-  min-height: auto;
-  text-align: left;
   margin: 0;
   padding: 0;
 }
 
-#foundation-header {
+.mhs {
+  margin-bottom: var(--spacing-md);
+  overflow: hidden;
+  border-radius: var(--radius-sm);
   background: var(--color-white);
-  padding: var(--spacing-lg) var(--spacing-xl);
-  margin-bottom: var(--spacing-lg);
   box-shadow: var(--shadow-small);
+  text-align: left;
 }
 
-.fh-container {
-  max-width: var(--width-wrapper);
-  margin: 0 auto;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: var(--spacing-xl);
+.mhs-strip {
+  height: 120px;
+  background: var(--header-image) center / cover no-repeat;
+  /* Same per-theme dimming as the page background, so a bright photo calms down in dark. */
+  filter: var(--bg-filter);
 }
-.fh-branding {
-  flex: 1;
-  max-width: 40%;
+
+.mhs-bar {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: var(--spacing-sm) var(--spacing-lg);
+  padding: var(--spacing-md) var(--spacing-lg);
+  border-bottom: 2px solid var(--color-primary);
 }
 
-.fh-site-name {
-  margin: 0 0 var(--spacing-xs) 0;
-  padding: 0;
-  line-height: 1;
+.mhs-brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--spacing-xs) var(--spacing-md);
+  min-width: 0;
 }
 
-.fh-site-name a {
-  font: bold 3.5rem var(--font-decorative);
+.mhs-name,
+.mhs-name:link,
+.mhs-name:visited {
+  font: bold 2rem var(--font-decorative);
+  line-height: 1.1;
   color: var(--color-secondary);
   text-decoration: none;
-  text-shadow: var(--font-shadow-small);
-  transition: opacity var(--transition-speed) ease;
+  overflow-wrap: anywhere;
 }
 
-.fh-site-name a:hover {
+.mhs-name:hover {
   opacity: 0.8;
 }
 
-.fh-tagline {
-  margin: 0;
-  font: var(--font-size-medium) var(--font-display);
+.mhs-tagline {
+  font: var(--font-size-small) var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--color-text-light);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  min-height: 100px;
 }
-.fh-info {
-  flex: 1;
-  max-width: 55%;
+
+.mw-header-search-false .mh-search {
+  display: none;
+}
+
+.mh-search {
   display: flex;
-  flex-direction: column;
-  gap: var(--spacing-md);
-}
-
-.fh-info h4 {
-  margin: 0 0 var(--spacing-sm) 0;
-  font: bold var(--font-size-small) var(--font-display);
-  color: var(--color-primary);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  border-bottom: 2px solid var(--color-border-dark);
-  padding-bottom: var(--spacing-xs);
-}
-.fh-quicklinks {
-  background: var(--color-card-bg);
-  padding: var(--spacing-md);
-  border-radius: var(--radius-sm);
-}
-
-.fh-links-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
   gap: var(--spacing-xs);
+  margin: 0;
 }
 
-.fh-links-grid a {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: var(--spacing-xs) var(--spacing-sm);
-  background: var(--color-white);
-  border: 1px solid var(--color-border);
+.mh-search input[type="text"] {
+  width: 200px;
+  min-width: 0;
+}
+
+.mh-search button {
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: none;
   border-radius: var(--radius-sm);
-  font: 0.7rem var(--font-display);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--color-secondary);
-  text-decoration: none;
-  transition: all var(--transition-speed) ease;
-}
-
-.fh-links-grid a:hover {
   background: var(--color-primary);
   color: var(--color-on-primary);
-  border-color: var(--color-primary);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
 }
 
-.fh-links-grid a svg {
-  flex-shrink: 0;
-}
-.fh-staff {
-  background: var(--color-card-bg);
-  padding: var(--spacing-md);
-  border-radius: var(--radius-sm);
+.mh-search button:hover {
+  opacity: 0.85;
 }
 
-.fh-staff-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--spacing-sm);
-}
-
-.fh-staff-member {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-xs);
-  padding: var(--spacing-xs) var(--spacing-sm);
-  background: var(--color-white);
-  border: 1px solid var(--color-secondary);
-  border-radius: var(--radius-lg);
-  text-decoration: none;
-  transition: all var(--transition-speed) ease;
-}
-
-.fh-staff-member:hover {
-  background: var(--color-accent);
-  border-color: var(--color-secondary);
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-small);
-}
-
-.fh-staff-member img {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 2px solid var(--color-accent);
-}
-
-.fh-staff-member span {
-  font: 600 0.75rem var(--font-display);
-}
-
-@media (max-width: 900px), 
-       (max-device-width: 900px) {
-
-  .fh-container {
-    flex-direction: column;
-  }
-
-  .fh-branding,
-  .fh-info {
-    max-width: 100%;
-  }
-
-  .fh-links-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (max-width: 600px), 
+@media (max-width: 600px),
        (max-device-width: 600px) {
-
-  #foundation-header {
-    padding: var(--spacing-md);
+  .mhs-strip {
+    height: 80px;
   }
 
-  .fh-site-name a {
-    font-size: 2.5rem;
+  .mhs-bar {
+    padding: var(--spacing-sm) var(--spacing-md);
   }
 
-  .fh-links-grid {
-    grid-template-columns: 1fr;
+  .mhs-name,
+  .mhs-name:link,
+  .mhs-name:visited {
+    font-size: 1.6rem;
   }
 
-  .fh-staff-list {
-    flex-direction: column;
+  .mh-search {
+    width: 100%;
   }
 
-  .fh-staff-member {
-    justify-content: flex-start;
+  .mh-search input[type="text"] {
+    flex: 1;
+    width: auto;
   }
 }
 
@@ -3085,7 +3010,7 @@ td.darkrow2 {
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Ephesis&family=Raleway&family=Zain&display=swap" rel="stylesheet">
   </head>
-  <body class="mw-shell-sidebar mw-navigation-side-right">
+  <body class="mw-header-search-true mw-shell-sidebar mw-navigation-side-left">
     <div id="mw-shell">
     <!-- Phones and tablets: a slim bar with a menu button. The sidebar opens over the page. -->
     <div class="msb-mobilebar">
@@ -3251,101 +3176,20 @@ td.darkrow2 {
 
     <div id="wrapper">
       <div id="logo">
-        
-        <div id="foundation-header">
-          <div class="fh-container">
-            
-            <div class="fh-branding">
-              <h1 class="fh-site-name">
-                <a href="/index.php">Parrish Repository</a>
-              </h1>
-              <p class="fh-tagline">where Parrish drops things she makes</p>
-	      <div id="searchbar">
-                <div class="search-container">
-                  <form action="index.php?act=Search&amp;CODE=01" method="post">
-                    <input type="hidden" name="forums" value="all">
-                    <input type="text" name="keywords" class="search-input" placeholder="Search..." aria-label="Search the board">
-                    <input type="submit" class="search-button">
-                  </form>
-                </div>
-              </div>
-            </div>
-            
-            <div class="fh-info">
-              
-              <div class="fh-quicklinks">
-                <h4>Quick Links</h4>
-                <div class="fh-links-grid">
-                  <a href="/index.php?act=Help">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <circle cx="12" cy="12" r="10"></circle>
-                      <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
-                      <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                    </svg>
-                    Help
-                  </a>
-                  <a href="/index.php?act=Search&CODE=getactive">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-                    </svg>
-                    Active Topics
-                  </a>
-                  <a href="/index.php?act=Search&CODE=getnew">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
-                    </svg>
-                    New Posts
-                  </a>
-                  <a href="/index.php?act=Stats">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <line x1="18" y1="20" x2="18" y2="10"></line>
-                      <line x1="12" y1="20" x2="12" y2="4"></line>
-                      <line x1="6" y1="20" x2="6" y2="14"></line>
-                    </svg>
-                    Stats
-                  </a>
-                  <a href="/index.php?act=Members">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                      <circle cx="9" cy="7" r="4"></circle>
-                      <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-                      <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-                    </svg>
-                    Members
-                  </a>
-                  <!-- Set this link to your site plot page -->
-                <a href="index.php">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M3 6.5C3 5.7 3.7 5 4.5 5H10c1.2 0 2 .8 2 2v11c-.5-.6-1.3-1-2.2-1H4.5C3.7 17 3 16.3 3 15.5v-9Z"/>
-                      <path d="M21 6.5C21 5.7 20.3 5 19.5 5H14c-1.2 0-2 .8-2 2v11c.5-.6 1.3-1 2.2-1h5.3c.8 0 1.5-.7 1.5-1.5v-9Z"/>
-                      <line x1="12" y1="7" x2="12" y2="17" opacity="0.35"/>
-                    </svg>
-                    Site Plot
-                  </a>
-                </div>
-              </div>
-              
-              <div class="fh-staff">
-                <h4>Staff Team</h4>
-                <!-- Edit each staff entry: profile link, avatar image and name -->
-              <div class="fh-staff-list">
-                  <a href="/index.php?showuser=1" class="fh-staff-member group-4">
-                  <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='20' fill='%23999'/%3E%3C/svg%3E" alt="Admin Name">
-                  <span>Admin Name</span>
-                  </a>
-                  <a href="/index.php?showuser=2" class="fh-staff-member group-4">
-                  <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='20' fill='%23999'/%3E%3C/svg%3E" alt="Admin Name 2">
-                  <span>Admin Name 2</span>
-                  </a>
-                  <a href="/index.php?showuser=3" class="fh-staff-member group-3">
-                  <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='20' fill='%23999'/%3E%3C/svg%3E" alt="Mod Name">
-                  <span>Mod Name</span>
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
+    <header class="mhs">
+      <div class="mhs-strip"></div>
+      <div class="mhs-bar">
+        <div class="mhs-brand">
+          <a href="/index.php" class="mhs-name">Parrish Repository</a>
+          <span class="mhs-tagline">where Parrish drops things she makes</span>
         </div>
+        <form class="mh-search" role="search" action="index.php?act=Search&amp;CODE=01" method="post">
+          <input type="hidden" name="forums" value="all">
+          <input type="text" name="keywords" placeholder="Search..." aria-label="Search the board">
+          <button type="submit">Search</button>
+        </form>
+      </div>
+    </header>
 
       </div>
       <% BOARD HEADER %>

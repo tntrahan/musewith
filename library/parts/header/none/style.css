@@ -1,0 +1,5 @@
+/* No header: the board starts right under the navigation. */
+#logo {
+  margin: 0;
+  padding: 0;
+}

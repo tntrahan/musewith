@@ -738,8 +738,8 @@ td.darkrow2 {
 }
 
 .signature {
-  font-size: 10px;
-  color: #339;
+  font-size: var(--font-size-small);
+  color: var(--color-text-light);
   line-height: 150%;
 }
 

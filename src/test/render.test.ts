@@ -121,3 +121,29 @@ describe("sidebar navigation", () => {
     });
   }
 });
+
+describe("header parts", () => {
+  const withHeader = (part: string, modifiers: Record<string, string | boolean> = {}, image = false) => {
+    const spec = foundation();
+    spec.parts.header = { part, modifiers };
+    spec.images = image ? { header: "https://files.jcink.net/uploads2/test/header.jpg" } : {};
+    return spec;
+  };
+
+  for (const part of ["header.none", "header.slim", "header.hero"]) {
+    it(`${part} passes every hard check`, () => {
+      const r = renderJcinkSkin(withHeader(part, {}, true));
+      expect(r.issues.filter((i) => i.severity !== "soft")).toEqual([]);
+    });
+  }
+
+  it("shows the slim banner's image strip only when there is a header image", () => {
+    expect(renderJcinkSkin(withHeader("header.slim", {}, true)).skin.wrapper).toContain("mhs-strip");
+    expect(renderJcinkSkin(withHeader("header.slim")).skin.wrapper).not.toContain("mhs-strip");
+  });
+
+  it("puts the hero's options on <body>", () => {
+    const w = renderJcinkSkin(withHeader("header.hero", { align: "left", search: false })).skin.wrapper;
+    expect(w).toContain("mw-header-align-left mw-header-search-false");
+  });
+});

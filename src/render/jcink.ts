@@ -35,6 +35,8 @@ export interface PartManifest {
   // Classes this part needs on <body>, for page shells that change the whole layout.
   bodyClass?: string;
   modifiers?: Record<string, ModifierInfo>;
+  // Images this part shows, with the size to upload. Feeds the buyer's image size guide.
+  images?: Record<string, string>;
   templates: JcinkTemplate[];
   fields: Record<string, FieldInfo>;
 }

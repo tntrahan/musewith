@@ -1,0 +1,14 @@
+{
+  "id": "header.hero",
+  "section": "header",
+  "name": "Hero image",
+  "source": "Musewith library",
+  "slot": "header",
+  "modifiers": {
+    "align": { "label": "Board name position", "values": ["center", "left"], "default": "center" },
+    "search": { "label": "Search box in the header", "values": [true, false], "default": true }
+  },
+  "images": { "header": "Large header image. 1600 × 600 px, landscape. Keep the middle calm: the board name sits on a solid panel there. Without an image, the header uses a blend of the skin's accent colors." },
+  "templates": [],
+  "fields": {}
+}

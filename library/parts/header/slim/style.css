@@ -1,0 +1,119 @@
+/* Slim banner: one band with the board name, tagline and search.
+   An optional thin image strip sits above it. Text never sits on the image. */
+
+#logo {
+  margin: 0;
+  padding: 0;
+}
+
+.mhs {
+  margin-bottom: var(--spacing-md);
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+  box-shadow: var(--shadow-small);
+  text-align: left;
+}
+
+.mhs-strip {
+  height: 120px;
+  background: var(--header-image) center / cover no-repeat;
+  /* Same per-theme dimming as the page background, so a bright photo calms down in dark. */
+  filter: var(--bg-filter);
+}
+
+.mhs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm) var(--spacing-lg);
+  padding: var(--spacing-md) var(--spacing-lg);
+  border-bottom: 2px solid var(--color-primary);
+}
+
+.mhs-brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--spacing-xs) var(--spacing-md);
+  min-width: 0;
+}
+
+.mhs-name,
+.mhs-name:link,
+.mhs-name:visited {
+  font: bold 2rem var(--font-decorative);
+  line-height: 1.1;
+  color: var(--color-secondary);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.mhs-name:hover {
+  opacity: 0.8;
+}
+
+.mhs-tagline {
+  font: var(--font-size-small) var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.mw-header-search-false .mh-search {
+  display: none;
+}
+
+.mh-search {
+  display: flex;
+  gap: var(--spacing-xs);
+  margin: 0;
+}
+
+.mh-search input[type="text"] {
+  width: 200px;
+  min-width: 0;
+}
+
+.mh-search button {
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.mh-search button:hover {
+  opacity: 0.85;
+}
+
+@media (max-width: 600px),
+       (max-device-width: 600px) {
+  .mhs-strip {
+    height: 80px;
+  }
+
+  .mhs-bar {
+    padding: var(--spacing-sm) var(--spacing-md);
+  }
+
+  .mhs-name,
+  .mhs-name:link,
+  .mhs-name:visited {
+    font-size: 1.6rem;
+  }
+
+  .mh-search {
+    width: 100%;
+  }
+
+  .mh-search input[type="text"] {
+    flex: 1;
+    width: auto;
+  }
+}
