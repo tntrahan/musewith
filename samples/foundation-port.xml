@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 		<skin>
 
-		<skinname>Foundation TEST Nov 28 9:49 PM</skinname>
-		<date>Sunday 29th of November 2026 03:49:37 AM</date>
+		<skinname>Foundation TEST Nov 28 10:17 PM</skinname>
+		<date>Sunday 29th of November 2026 04:17:32 AM</date>
 
 		<stylesheet>
 		:root {
@@ -1126,6 +1126,10 @@ td.darkrow2 {
   border-bottom: 2px solid var(--color-primary);
   box-shadow: var(--shadow-small);
   font-family: var(--font-body);
+}
+
+.mw-navigation-sticky-false #foundation-userbar {
+  position: relative;
 }
 
 .fub-container {
@@ -3215,7 +3219,8 @@ a.fub-btn-register:visited {
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Ephesis&family=Raleway&family=Zain&display=swap" rel="stylesheet">
   </head>
-  <body>
+  <body class="mw-navigation-sticky-true">
+    <div id="mw-shell">
     
     <div id="foundation-userbar">
       <div class="fub-container">
@@ -3590,6 +3595,7 @@ a.fub-btn-register:visited {
 
       </div>
       <% BOARD HEADER %>
+
       <div id="innerwrapper">
         <div class="wrapper-border">
           <% BOARD %>
@@ -3601,6 +3607,7 @@ a.fub-btn-register:visited {
           <span class="mw-credit">Skin made with <a href="https://musewith.app">Musewith</a></span>
         </div>
       </div>
+    </div>
     </div>
     <script>(function () {
   var root = document.documentElement;

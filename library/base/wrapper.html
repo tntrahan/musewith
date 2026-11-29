@@ -12,13 +12,15 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="{{raw:fonts-href}}" rel="stylesheet">
   </head>
-  <body>
+  <body class="{{raw:body-class}}">
+    <div id="mw-shell">
 {{raw:navigation}}
     <div id="wrapper">
       <div id="logo">
 {{raw:header}}
       </div>
       <% BOARD HEADER %>
+{{raw:crumbs}}
       <div id="innerwrapper">
         <div class="wrapper-border">
           <% BOARD %>
@@ -30,6 +32,7 @@
           <span class="mw-credit">Skin made with <a href="https://musewith.app">Musewith</a></span>{{raw:license-comment}}
         </div>
       </div>
+    </div>
     </div>
     <script>{{raw:base-script}}</script>
   </body>

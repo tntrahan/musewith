@@ -1,0 +1,344 @@
+/* Sidebar navigation: a menu column beside the board.
+   Wide screens: the sidebar sits in its own column, so it never covers the board or Jcink's ad.
+   Below 1100px: a slim bar with a Menu button, and the sidebar opens over the page.
+   Option "side" (left or right) sets which side it sits on. */
+
+:root {
+  --sidebar-width: 260px;
+}
+
+/* Wide screens: two columns. The board column keeps at least 760px, wider than Jcink's 728px ad. */
+.mw-shell-sidebar #mw-shell {
+  display: grid;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  align-items: start;
+}
+
+.mw-navigation-side-right #mw-shell {
+  grid-template-columns: minmax(0, 1fr) var(--sidebar-width);
+}
+
+.mw-shell-sidebar #mw-sidebar {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.mw-shell-sidebar #wrapper {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.mw-navigation-side-right #mw-sidebar {
+  grid-column: 2;
+}
+
+.mw-navigation-side-right #wrapper {
+  grid-column: 1;
+}
+
+.msb {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: var(--spacing-lg) var(--spacing-md);
+  background: var(--color-white);
+  border-right: 2px solid var(--color-primary);
+  box-shadow: var(--shadow-small);
+  text-align: left;
+  font-family: var(--font-body);
+}
+
+.mw-navigation-side-right .msb {
+  border-right: none;
+  border-left: 2px solid var(--color-primary);
+}
+
+.msb-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-lg);
+}
+
+.msb-name,
+.msb-name:link,
+.msb-name:visited {
+  font: bold 1.5rem var(--font-decorative);
+  line-height: 1.15;
+  color: var(--color-secondary);
+  text-decoration: none;
+}
+
+.msb-name:hover {
+  opacity: 0.8;
+}
+
+.msb-close {
+  display: none;
+}
+
+.msb-user {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm);
+  margin-bottom: var(--spacing-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.msb-avatar {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid var(--color-primary);
+}
+
+.msb-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.msb-welcome {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.msb-greeting {
+  font: var(--font-size-small) var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text);
+}
+
+.msb-username {
+  font-weight: 600;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.msb-guest {
+  display: flex;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-md);
+}
+
+.msb-btn,
+.msb-btn:link,
+.msb-btn:visited {
+  flex: 1;
+  padding: var(--spacing-sm);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.msb-btn-outline,
+.msb-btn-outline:link,
+.msb-btn-outline:visited {
+  color: var(--color-secondary);
+  background: transparent;
+}
+
+.msb-btn-solid,
+.msb-btn-solid:link,
+.msb-btn-solid:visited {
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+}
+
+.msb-btn:hover {
+  opacity: 0.85;
+}
+
+.msb-section {
+  padding: var(--spacing-sm) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.msb-heading {
+  margin: var(--spacing-xs) 0 var(--spacing-sm);
+  font: bold var(--font-size-small) var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text);
+}
+
+.msb-section a,
+.msb-section a:link,
+.msb-section a:visited {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: var(--spacing-sm);
+  border-radius: var(--radius-sm);
+  font: var(--font-size-medium) var(--font-display);
+  color: var(--color-secondary);
+  text-decoration: none;
+  transition: background-color var(--transition-speed) ease;
+}
+
+.msb-section a:hover,
+.msb-section a:focus-visible {
+  background: color-mix(in srgb, var(--color-text) 8%, var(--color-white));
+}
+
+.msb-section a svg {
+  flex-shrink: 0;
+}
+
+/* Show and hide by group keep working on links inside the sidebar. */
+.msb-section a.acp-0,
+.msb-section a.mcp-0 {
+  display: none;
+}
+
+.msb-badge {
+  margin-left: auto;
+  min-width: 18px;
+  padding: 2px 6px;
+  border-radius: var(--radius-lg);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: bold var(--font-size-small) var(--font-body);
+  line-height: 1.2;
+  text-align: center;
+}
+
+/* Breadcrumb, under Jcink's board header. */
+#mw-crumbs {
+  margin: var(--spacing-sm) 0;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+  box-shadow: var(--shadow-small);
+  color: var(--color-text);
+}
+
+#mw-crumbs #navstrip {
+  padding: 0;
+}
+
+#mw-crumbs br {
+  display: none;
+}
+
+.msb-mobilebar,
+.msb-overlay {
+  display: none;
+}
+
+/* Phones and tablets. The bar sits in the page flow, so it never covers the ad. */
+@media (max-width: 1099px),
+       (max-device-width: 1099px) {
+  .mw-shell-sidebar #mw-shell {
+    display: block;
+  }
+
+  .msb-mobilebar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-sm) var(--spacing-md);
+    background: var(--color-white);
+    border-bottom: 2px solid var(--color-primary);
+    box-shadow: var(--shadow-small);
+    text-align: left;
+  }
+
+  .msb-mobile-name,
+  .msb-mobile-name:link,
+  .msb-mobile-name:visited {
+    font: bold 1.25rem var(--font-decorative);
+    color: var(--color-secondary);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  .msb-open {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    padding: var(--spacing-sm) var(--spacing-md);
+    border: none;
+    border-radius: var(--radius-lg);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    font: 600 var(--font-size-small) var(--font-display);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .msb {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1001;
+    width: min(300px, 85vw);
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform 0.3s ease, visibility 0.3s ease;
+  }
+
+  .mw-navigation-side-right .msb {
+    left: auto;
+    right: 0;
+    transform: translateX(100%);
+  }
+
+  /* Visible at once when opening, so the close button can take keyboard focus. */
+  .msb-is-open .msb {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.3s ease, visibility 0s;
+  }
+
+  .msb-close {
+    display: flex;
+    flex-shrink: 0;
+    padding: 6px;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--color-text);
+    cursor: pointer;
+  }
+
+  .msb-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: var(--color-bg);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+  }
+
+  .msb-is-open .msb-overlay {
+    opacity: 0.75;
+    visibility: visible;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .msb,
+  .msb-overlay {
+    transition: none;
+  }
+}

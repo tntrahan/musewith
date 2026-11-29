@@ -86,3 +86,64 @@ describe("post row name backdrop", () => {
     expect(postRow({ writerAlias: 1 })).toContain('<div class="post-user-group" aria-hidden="true"><!-- |field_1| --></div>');
   });
 });
+
+describe("part options", () => {
+  const withNav = (part: string, modifiers: Record<string, string | boolean>) => {
+    const spec = foundation();
+    spec.parts.navigation = { part, modifiers };
+    return spec;
+  };
+
+  it("puts each option on <body> as a class, with defaults filled in", () => {
+    const r = renderJcinkSkin(withNav("navigation.foundation", {}));
+    expect(r.skin.wrapper).toContain('<body class="mw-navigation-sticky-true">');
+    expect(renderJcinkSkin(withNav("navigation.foundation", { sticky: false })).skin.wrapper).toContain("mw-navigation-sticky-false");
+  });
+
+  it("rejects an option the part does not have, or a value it does not allow", () => {
+    expect(() => renderJcinkSkin(withNav("navigation.foundation", { side: "left" }))).toThrow(/no option "side"/);
+    expect(() => renderJcinkSkin(withNav("navigation.sidebar", { side: "top" }))).toThrow(/must be one of left, right/);
+  });
+});
+
+describe("sidebar navigation", () => {
+  for (const side of ["left", "right"]) {
+    it(`builds a ${side} sidebar skin that passes every hard check`, () => {
+      const spec = foundation();
+      spec.parts.navigation = { part: "navigation.sidebar", modifiers: { side } };
+      const r = renderJcinkSkin(spec);
+      expect(r.issues.filter((i) => i.severity !== "soft")).toEqual([]);
+      expect(r.skin.wrapper).toContain(`class="mw-shell-sidebar mw-navigation-side-${side}"`);
+      // The breadcrumb moves under Jcink's board header, which stays in the board column.
+      const w = r.skin.wrapper;
+      expect(w.indexOf("<% BOARD HEADER %>")).toBeLessThan(w.indexOf('id="mw-crumbs"'));
+      expect(w.indexOf('id="mw-sidebar"')).toBeLessThan(w.indexOf('id="wrapper"'));
+    });
+  }
+});
+
+describe("header parts", () => {
+  const withHeader = (part: string, modifiers: Record<string, string | boolean> = {}, image = false) => {
+    const spec = foundation();
+    spec.parts.header = { part, modifiers };
+    spec.images = image ? { header: "https://files.jcink.net/uploads2/test/header.jpg" } : {};
+    return spec;
+  };
+
+  for (const part of ["header.none", "header.slim", "header.hero"]) {
+    it(`${part} passes every hard check`, () => {
+      const r = renderJcinkSkin(withHeader(part, {}, true));
+      expect(r.issues.filter((i) => i.severity !== "soft")).toEqual([]);
+    });
+  }
+
+  it("shows the slim banner's image strip only when there is a header image", () => {
+    expect(renderJcinkSkin(withHeader("header.slim", {}, true)).skin.wrapper).toContain("mhs-strip");
+    expect(renderJcinkSkin(withHeader("header.slim")).skin.wrapper).not.toContain("mhs-strip");
+  });
+
+  it("puts the hero's options on <body>", () => {
+    const w = renderJcinkSkin(withHeader("header.hero", { align: "left", search: false })).skin.wrapper;
+    expect(w).toContain("mw-header-align-left mw-header-search-false");
+  });
+});

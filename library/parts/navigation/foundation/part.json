@@ -4,6 +4,9 @@
   "name": "Foundation",
   "source": "Ported from Tracey's Foundation skin",
   "slot": "navigation",
+  "modifiers": {
+    "sticky": { "label": "Top bar stays on screen while scrolling", "values": [true, false], "default": true }
+  },
   "templates": [],
   "fields": {}
 }

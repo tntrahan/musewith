@@ -19,11 +19,24 @@ export interface FieldInfo {
   kind: "text" | "url" | "long";
 }
 
+// A part option the buyer or the AI can pick, like which side a sidebar sits on.
+// Each choice becomes a class on <body>: mw-<section>-<option>-<value>.
+export interface ModifierInfo {
+  label: string;
+  values: (string | boolean)[];
+  default: string | boolean;
+}
+
 export interface PartManifest {
   id: string;
   section: LayoutSection;
   name: string;
   slot?: "header" | "navigation";
+  // Classes this part needs on <body>, for page shells that change the whole layout.
+  bodyClass?: string;
+  modifiers?: Record<string, ModifierInfo>;
+  // Images this part shows, with the size to upload. Feeds the buyer's image size guide.
+  images?: Record<string, string>;
   templates: JcinkTemplate[];
   fields: Record<string, FieldInfo>;
 }
@@ -33,6 +46,9 @@ export interface LoadedPart {
   dir: string;
   css: string;
   wrapper?: string;
+  // Breadcrumb block placed under Jcink's board header. Only parts that move the
+  // breadcrumb out of their main markup have one.
+  crumbs?: string;
   templates: Partial<Record<JcinkTemplate, string>>;
 }
 
@@ -64,13 +80,32 @@ export function loadPart(libraryDir: string, id: string): LoadedPart {
   const templates: Partial<Record<JcinkTemplate, string>> = {};
   for (const t of manifest.templates) templates[t] = read(path.join(dir, `${t}.html`));
   const wrapperFile = path.join(dir, "wrapper.html");
+  const crumbsFile = path.join(dir, "crumbs.html");
   return {
     manifest,
     dir,
     css: read(path.join(dir, "style.css")),
     wrapper: fs.existsSync(wrapperFile) ? read(wrapperFile) : undefined,
+    crumbs: fs.existsSync(crumbsFile) ? read(crumbsFile) : undefined,
     templates,
-    };
+  };
+}
+
+// Checks the spec's modifier picks against the part's list and returns the body classes.
+export function modifierClasses(section: LayoutSection, part: PartManifest, picked: Record<string, string | number | boolean>): string[] {
+  const declared = part.modifiers ?? {};
+  for (const key of Object.keys(picked)) {
+    if (!(key in declared)) throw new Error(`${part.id} has no option "${key}"`);
+  }
+  const classes = part.bodyClass ? [part.bodyClass] : [];
+  for (const [key, info] of Object.entries(declared)) {
+    const value = picked[key] ?? info.default;
+    if (!info.values.includes(value as string | boolean)) {
+      throw new Error(`${part.id} option "${key}" must be one of ${info.values.join(", ")}, not ${String(value)}`);
+    }
+    classes.push(`mw-${section.toLowerCase()}-${key}-${String(value)}`);
+  }
+  return classes;
 }
 
 function issueFor(where: string, list: CheckIssue[]): CheckIssue[] {
@@ -106,12 +141,18 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
     const p = Object.values(parts).find((x) => x.manifest.slot === s);
     return p?.wrapper ? fillTemplate(p.wrapper, spec) : "";
   };
+  const crumbs = Object.values(parts)
+    .map((p) => (p.crumbs ? fillTemplate(p.crumbs, spec) : ""))
+    .join("");
+  const bodyClasses = LAYOUT_SECTIONS.flatMap((s) => modifierClasses(s, parts[s].manifest, spec.parts[s].modifiers));
   const themes = spec.tokens.themes;
   const raw = {
     "theme-init": read(path.join(lib, "base", "theme-init.js")).trim(),
     "fonts-href": googleFontsHref(spec),
     navigation: slot("navigation"),
     header: slot("header"),
+    crumbs,
+    "body-class": bodyClasses.join(" "),
     "theme-toggle": themes.light && themes.dark ? "yes" : "",
     "license-comment": options.buyerId ? `\n          <!-- Musewith license ${options.buyerId.replace(/[^\w-]/g, "")} -->` : "",
     "base-script": fillTemplate(read(path.join(lib, "base", "base.js")), spec, { "default-theme": themes.defaultTheme }).trim(),

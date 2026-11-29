@@ -1,0 +1,13 @@
+{
+  "id": "header.slim",
+  "section": "header",
+  "name": "Slim banner",
+  "source": "Musewith library",
+  "slot": "header",
+  "modifiers": {
+    "search": { "label": "Search box in the banner", "values": [true, false], "default": true }
+  },
+  "images": { "header": "Optional thin strip above the banner. 1600 × 200 px, landscape. Text never sits on it." },
+  "templates": [],
+  "fields": {}
+}

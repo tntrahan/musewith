@@ -1,0 +1,9 @@
+{
+  "id": "header.none",
+  "section": "header",
+  "name": "No header",
+  "source": "Musewith library",
+  "slot": "header",
+  "templates": [],
+  "fields": {}
+}

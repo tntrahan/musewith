@@ -1,0 +1,13 @@
+{
+  "id": "navigation.sidebar",
+  "section": "navigation",
+  "name": "Sidebar",
+  "source": "Musewith library",
+  "slot": "navigation",
+  "bodyClass": "mw-shell-sidebar",
+  "modifiers": {
+    "side": { "label": "Sidebar side", "values": ["left", "right"], "default": "left" }
+  },
+  "templates": [],
+  "fields": {}
+}

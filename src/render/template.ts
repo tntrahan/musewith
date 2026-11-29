@@ -8,6 +8,7 @@
 //                                        field's text into href, so field output never sits in an attribute.
 //   {{#if field:pronouns}} ... {{/if}}   keep the block only when the field is mapped
 //   {{#if board.tagline}} ... {{/if}}    keep the block only when the text is not empty
+//   {{#if image:header}} ... {{/if}}     keep the block only when the buyer gave that image
 //   {{raw:name}}                         renderer-supplied content (wrapper slots, scripts), not escaped
 //   {{#if raw:name}} ... {{/if}}         keep the block only when that content is not empty
 //   {{#if field:age|field:location}}     "|" means either: keep the block when any of them is true
@@ -44,6 +45,11 @@ function truthy(spec: ThemeSpec, raw: Record<string, string>, key: string): bool
   if (key.startsWith("field:")) return fieldMacro(spec, key.slice(6)) !== null;
   if (key === "board.tagline") return spec.board.tagline.trim() !== "";
   if (key === "board.name") return true;
+  if (key.startsWith("image:")) {
+    const name = key.slice(6);
+    if (name !== "header" && name !== "background") throw new Error(`Unknown image {{#if ${key}}}`);
+    return Boolean(spec.images[name]);
+  }
   throw new Error(`Unknown condition {{#if ${key}}}`);
 }
 

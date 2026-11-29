@@ -9,6 +9,10 @@
   font-family: var(--font-body);
 }
 
+.mw-navigation-sticky-false #foundation-userbar {
+  position: relative;
+}
+
 .fub-container {
   max-width: var(--width-wrapper);
   margin: 0 auto;
