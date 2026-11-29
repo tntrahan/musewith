@@ -4,6 +4,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 
 > **Where things are**
 > - Working branch: **`dev`**. All new work and test skins are here. `main` holds only what you approved.
+> - Review gallery (check it before importing anything): https://claude.ai/artifact/U68Xtq6eUrWKEHhf3ZhG66
 > - Test skins to import, all on `dev`, all rebuilt Nov 29 3:14 PM. Delete older TEST skins first.
 >   - Ornaments (new): `samples/orn-botanical.xml`, `samples/orn-celestial.xml`, `samples/orn-deco.xml`, `samples/orn-minimal.xml`
 >   - Post rows: `samples/post-side.xml`, `samples/post-top.xml`, `samples/post-icon.xml` (with the phone fixes)
