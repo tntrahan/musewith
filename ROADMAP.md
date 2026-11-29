@@ -2,6 +2,11 @@
 
 What's done, what's next, and what Tracey can do while Claude writes code. No dates. Work top to bottom.
 
+> **Where things are**
+> - Working branch: **`dev`**. All new work and test skins are here. `main` holds only what you approved.
+> - Test skin to import: `samples/foundation-port.xml` on `dev`, named "Foundation TEST Nov 28 8:33 PM". Delete older TEST skins first.
+> - Waiting on you: round 3 testing of the Foundation port, then approval to merge `dev` into `main`.
+
 **How to use this file**
 - **▶ NOW** marks the current step. Finish it before starting the next one.
 - "Tracey, meanwhile" lists jobs that don't block Claude. Pick any of them while code is being written.

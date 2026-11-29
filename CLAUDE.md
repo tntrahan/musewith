@@ -16,7 +16,8 @@ History: built from a planning handoff dated 2026-11-27 and a discovery session 
 - Flag it plainly when new evidence reverses an earlier decision.
 - Complete file replacements, never diffs, when handing her template code.
 - Run balance and contrast checks before handing over any skin code. Check every fix in all themes and on every page where the element appears.
-- She works repo-only and reviews, commits and merges from anywhere, including her phone. Work goes on branches for her to merge.
+- She works repo-only and reviews, commits and merges from anywhere, including her phone.
+- Branches (decided 2026-11-29, because too many branches confused her): only two. `main` holds what Tracey approved. `dev` is the single working branch: all Claude work goes there, and every test skin she downloads comes from `dev`. When she approves, merge `dev` into `main` and keep working on `dev`. Never create other branches. Keep the "Where things are" box at the top of `ROADMAP.md` current.
 - Her skills: advanced HTML, basic CSS, basic to intermediate JS. She does not maintain code alone. A dedicated Claude Code session handles maintenance, so keep the code mainstream and well documented.
 
 ## 2. What Musewith is
