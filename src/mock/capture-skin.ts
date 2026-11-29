@@ -39,6 +39,30 @@ function macroBlock(scope: MacroScope): string {
     .join("\n");
 }
 
+const CAPTURE_STYLESHEET = `/* Musewith capture skin. Temporary. Labels macro values for the mock renderer. */
+
+body {
+  margin: 0;
+  padding: 8px;
+  font: 14px Arial, sans-serif;
+  color: #222222;
+  background: #ffffff;
+}
+
+a {
+  color: #0645ad;
+}
+
+table {
+  border-collapse: collapse;
+}
+
+mw-m,
+mw-wrapper {
+  display: none;
+}
+`;
+
 export function buildCaptureSkin(date = new Date()): SkinXml {
   const c = catalog as unknown as Catalog;
   const templates: [string, string][] = JCINK_TEMPLATES.map((t) => {
@@ -60,9 +84,11 @@ export function buildCaptureSkin(date = new Date()): SkinXml {
     "</html>",
   ].join("\n");
   return {
-    skinName: "Musewith Capture (temporary)",
+    skinName: "Musewith Capture TEMP",
     date: jcinkDate(date),
-    stylesheet: "mw-m, mw-wrapper { display: none; }",
+    // Jcink rejects a stylesheet that is too short or unusual ("does not appear to have a
+    // valid Stylesheet"), so this is a small but ordinary stylesheet.
+    stylesheet: CAPTURE_STYLESHEET,
     wrapper,
     macros: (macrosFile as unknown as { macros: [string, string][] }).macros,
     templates,

@@ -1,11 +1,33 @@
 <?xml version="1.0"?>
 		<skin>
 
-		<skinname>Musewith Capture (temporary)</skinname>
-		<date>Sunday 29th of November 2026 03:34:59 AM</date>
+		<skinname>Musewith Capture TEMP</skinname>
+		<date>Sunday 29th of November 2026 03:37:27 AM</date>
 
 		<stylesheet>
-		mw-m, mw-wrapper { display: none; }
+		/* Musewith capture skin. Temporary. Labels macro values for the mock renderer. */
+
+body {
+  margin: 0;
+  padding: 8px;
+  font: 14px Arial, sans-serif;
+  color: #222222;
+  background: #ffffff;
+}
+
+a {
+  color: #0645ad;
+}
+
+table {
+  border-collapse: collapse;
+}
+
+mw-m,
+mw-wrapper {
+  display: none;
+}
+
 		</stylesheet>
 
 		<wrappers>
