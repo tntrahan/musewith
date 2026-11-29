@@ -2,7 +2,7 @@
 // to scroll through, so most testing happens here instead of importing every skin.
 //
 // For each skin and page: desktop (1280px) and phone (390px), light and dark, with the mock ad.
-// Each shot runs the rendered contrast check and an ad check (the mock ad must be fully
+// Each shot runs the rendered contrast check, an overlap check (text drawn on top of text) and an ad check (the mock ad must be fully
 // visible, not covered, and keep its size). Problems are listed at the top of the page.
 //
 // Run:  npx tsx scripts/gallery.ts [spec.json ...] [--pages index,topic] [--out gallery]
@@ -37,6 +37,7 @@ function loadPlaywright(): typeof import("playwright") {
 }
 const { chromium } = loadPlaywright();
 const contrastScript = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "rendered-contrast.js"), "utf8").trim().replace(/^\/\/.*\n/gm, "");
+const overlapScript = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "rendered-overlap.js"), "utf8").trim().replace(/^\/\/.*\n/gm, "");
 
 type Fail = { selector: string; text: string; ratio: number; need: number; overImage: boolean; faded: boolean };
 type Problem = { skin: string; page: string; view: string; what: string };
@@ -104,6 +105,10 @@ for (const specFile of specs) {
           problems.push({ skin: id, page, view, what: `Contrast ${f.ratio}:1, needs ${f.need}: ${f.selector} "${f.text}"` });
         }
 
+        // Text drawn on top of other text, like a description spilling over the counts.
+        const overlaps = (await tab.evaluate(`(${overlapScript})()`)) as { first: string; second: string; text: string }[];
+        for (const o of overlaps) problems.push({ skin: id, page, view, what: `Text overlaps text: ${o.first} and ${o.second} ("${o.text}")` });
+
         const file = `img/${id}-${page}-${label}-${theme}.jpg`;
         await tab.screenshot({ path: path.join(outDir, file), type: "jpeg", quality: 70, clip: { x: 0, y: 0, width, height: Math.min(shotHeight, height) } });
         await tab.close();
@@ -149,7 +154,7 @@ figure img { display: block; height: auto; border: 1px solid var(--line); border
 <body>
 <header>
 <h1>Skin review gallery</h1>
-<p class="meta">Built ${esc(when)} · ${specs.length} skins · ${pages.length} pages each · desktop and phone, light and dark, with the mock ad. Text over photos is not checked, so look at it yourself.</p>
+<p class="meta">Built ${esc(when)} · ${specs.length} skins · ${pages.length} pages each · desktop and phone, light and dark, with the mock ad. Checks contrast, text overlapping text, and the ad. Text over photos is not checked, so look at it yourself.</p>
 <h2>Problems</h2>
 ${problemList}
 <nav>${sections.length ? specs.map((s) => `<a href="#${esc(path.basename(s, ".json"))}">${esc(path.basename(s, ".json"))}</a>`).join("") : ""}</nav>
