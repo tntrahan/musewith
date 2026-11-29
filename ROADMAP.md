@@ -5,10 +5,8 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 > **Where things are**
 > - Working branch: **`dev`**. All new work and test skins are here. `main` holds only what you approved.
 > - Test skins to import, all on `dev`. Delete older TEST skins first.
->   - Page shells and headers: `samples/hero-topbar.xml`, `samples/slim-sidebar-left.xml`, `samples/none-sidebar-right.xml` (Nov 28 10:31 PM)
->   - Index layouts: `samples/index-rows.xml`, `samples/index-cards.xml`, `samples/index-grid.xml` (Nov 28 11:23 PM)
->   - `samples/foundation-port.xml`: "Foundation TEST Nov 28 11:23 PM" (one bug fix, should look the same)
-> - Waiting on you: test a waitlist signup on musewith.app (Kit redirect to /thanks is set). Nothing blocks Claude.
+>   - Post rows: `samples/post-side.xml`, `samples/post-top.xml`, `samples/post-icon.xml` (Nov 29 1:18 PM)
+> - Waiting on you: test the three post row skins (steps under Phase 2). Nothing blocks Claude.
 
 **How to use this file**
 - **▶ NOW** marks the current step. Finish it before starting the next one.
@@ -80,8 +78,12 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
   - Same markup in all three, so a layout change only swaps the stylesheet. Shows a "New" tag on forums with unread posts, hides the last post on empty forums, and keeps description images inside the card.
   - Collapsible categories are left out for now. Jcink's collapse script needs exact markup that isn't documented. Parked.
 - [x] Tracey's test of the index layouts (passed 2026-11-29, "a little dry and basic, an alright start"): import the three index skins. Check desktop and phone, both themes. Add a subforum with a name to see the subforum styles. Rows uses inline subforums and banner headings. Cards uses list and line. Grid uses list and banner.
-- [ ] ▶ NOW: Post row: 3 portrait styles, 2 info panels, 2 header strips
-- [ ] Profile: single page, tabbed, IC/OOC split. 2 headers.
+- [x] Post row: 3 portrait styles, 2 info panels, 2 header strips
+  - Portrait column (left or right), portrait banner, small icon with a "Character info" toggle.
+  - Info panel: list (label over value) or chips. Header: layered (writer's alias faded behind the name) or plain ("written by" the alias). Signatures shown or hidden.
+  - Banner shows the portrait sharp over a blurred copy of itself, since Jcink avatars are too small to stretch. Empty fields hide.
+- [ ] Tracey's test of the post rows: import the three post skins and open a topic. Check desktop and phone, both themes. Side uses a left column, layered name, list. Banner uses plain name and chips. Icon uses layered name, chips, signatures hidden. Open and close "Character info" on the icon skin.
+- [ ] ▶ NOW: Profile: single page, tabbed, IC/OOC split. 2 headers.
 - [ ] Topic list: 2 variants
 - [ ] Member list: 2 variants
 - [ ] Board stats: 2 variants
@@ -182,3 +184,4 @@ Ideas that came up mid-task. Reviewed between phases.
 - Custom field labels (Age, Species, Face Claim and so on) are fixed English text in the parts. Buyers may want their own labels from their field setup. Consider in Phase 3 with field mapping.
 - Collapsible categories on the index. Needs Jcink's exact cat_head markup for its collapse script (`catcollapse.js`). Capture Jcink's default cat_head from a fresh board, or Tracey's own working example.
 - Index detail pass (Tracey: the index parts feel dry and basic). Once ornament families exist: ornament dividers on category heads, icons on stats, a full-width image top on cards, hover details. Small details make a skin feel unique.
+- Post row extras from the design space: alternating portrait sides, mini profile on hover. Alternating needs every post in a topic to share one parent element, which Jcink's topic page may not give. Check on a real multi-post topic first.

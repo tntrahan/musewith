@@ -1,0 +1,286 @@
+/* Portrait column: a tall portrait with character info beside the post.
+   Option "side" puts the column on the left or right. Under 768px the portrait moves above the post. */
+
+/* ---- The post card ---- */
+
+.mwp,
+.mwp.post1,
+.mwp.post2 {
+  margin: 0 0 var(--spacing-lg);
+  padding: 0;
+  overflow: hidden;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-card-bg-alt);
+  box-shadow: var(--shadow-small);
+  text-align: left;
+}
+
+/* ---- Name strip. Option "header": layered (the writer's alias faded large behind the name)
+   or plain (the name, with "written by" under it when the alias field is mapped). ---- */
+
+.mwp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md) var(--spacing-lg);
+  border-bottom: 2px solid var(--color-border-dark);
+  background: var(--color-card-bg);
+}
+
+.mwp-names {
+  position: relative;
+  flex: 1 1 140px;
+  min-width: 0;
+  padding: var(--spacing-xs) 0;
+}
+
+.mwp-name {
+  position: relative;
+  z-index: 1;
+  font: bold 2rem var(--font-decorative);
+  line-height: 1.1;
+  overflow-wrap: break-word;
+}
+
+.mwp-name a,
+.mwp-name a:link,
+.mwp-name a:visited {
+  color: var(--color-secondary);
+  text-decoration: none;
+}
+
+.mwp-layer {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  overflow: hidden;
+  max-width: 100%;
+  font: 800 2.6rem var(--font-display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--color-text);
+  opacity: 0.1;
+  pointer-events: none;
+}
+
+.mw-postrow-header-layered .mwp-layer {
+  display: block;
+}
+
+.mwp-writer {
+  margin-top: 2px;
+  font: var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.mw-postrow-header-layered .mwp-writer {
+  display: none;
+}
+
+.mwp-date,
+.mwp-date:link,
+.mwp-date:visited {
+  flex-shrink: 0;
+  font-size: var(--font-size-small);
+  color: var(--color-text-light);
+  text-decoration: none;
+}
+
+.mwp-date:hover {
+  text-decoration: underline;
+}
+
+/* ---- Post text ---- */
+
+.mwp-content {
+  min-width: 0;
+  padding: var(--spacing-lg);
+}
+
+.mwp-content .postcolor {
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.mwp-content .postcolor img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Option "signature": hide. The signature is whatever Jcink prints after the post text. */
+.mw-postrow-signature-hide .mwp-content [id^="pid_"] > :not(.postcolor) {
+  display: none;
+}
+
+.mwp-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-sm) var(--spacing-lg);
+  border-top: 1px solid var(--color-border);
+}
+
+/* ---- Mini profile. Option "info": list (label above value) or chips (small tags). ---- */
+
+.mwm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  color: var(--color-text);
+}
+
+.mwm-portrait img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-sm);
+}
+
+.mwm-group {
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text);
+}
+
+.mwm-info {
+  margin: 0;
+}
+
+.mwm-item dt {
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.mwm-item dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A field the member left empty hides, label and all. */
+.mwm-item:has(> dd:empty) {
+  display: none;
+}
+
+/* A blurred copy of the portrait, used only by the banner layout. */
+.mwm-portrait-blur {
+  display: none;
+}
+
+.mw-postrow-info-list .mwm-item {
+  padding: var(--spacing-xs) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.mw-postrow-info-chips .mwm-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+}
+
+.mw-postrow-info-chips .mwm-item {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 3px var(--spacing-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-white);
+  font-size: var(--font-size-small);
+}
+
+.mwm-stats {
+  font-size: var(--font-size-small);
+  color: var(--color-text-light);
+}
+
+.mwm-stats strong {
+  color: var(--color-text);
+}
+
+.mwm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+}
+
+.mwm-btn,
+.mwm-btn:link,
+.mwm-btn:visited {
+  padding: 4px var(--spacing-sm);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.04em;
+  color: var(--color-secondary);
+  text-decoration: none;
+}
+
+.mwm-btn:hover,
+.mwm-btn:focus-visible {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+/* ---- Portrait column layout ---- */
+
+.mwp-body {
+  display: grid;
+  grid-template-columns: minmax(180px, 28%) minmax(0, 1fr);
+}
+
+.mwp-side {
+  padding: var(--spacing-lg) var(--spacing-md);
+  border-right: 1px solid var(--color-border);
+  background: var(--color-card-bg);
+}
+
+.mw-postrow-side-right .mwp-body {
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 28%);
+}
+
+.mw-postrow-side-right .mwp-side {
+  order: 2;
+  border-right: none;
+  border-left: 1px solid var(--color-border);
+}
+
+@media (max-width: 768px),
+       (max-device-width: 768px) {
+  .mwp-body,
+  .mw-postrow-side-right .mwp-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mwp-side,
+  .mw-postrow-side-right .mwp-side {
+    order: 0;
+    border: none;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .mwm {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .mwm-portrait {
+    grid-row: span 4;
+  }
+
+
+  .mwp-head {
+    flex-wrap: wrap;
+  }
+}

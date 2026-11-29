@@ -164,3 +164,31 @@ describe("index parts", () => {
     }
   }
 });
+
+describe("post row parts", () => {
+  const combos: [string, Record<string, string>][] = [
+    ["postRow.side", { side: "left", header: "layered", info: "list", signature: "show" }],
+    ["postRow.side", { side: "right", header: "plain", info: "chips", signature: "hide" }],
+    ["postRow.top", { header: "plain", info: "chips" }],
+    ["postRow.icon", { header: "layered", info: "list", signature: "hide" }],
+  ];
+  for (const [part, modifiers] of combos) {
+    it(`${part} ${Object.values(modifiers).join(" ")} passes every hard check`, () => {
+      const spec = foundation();
+      spec.parts.postRow = { part, modifiers };
+      const r = renderJcinkSkin(spec);
+      expect(r.issues.filter((i) => i.severity !== "soft")).toEqual([]);
+    });
+  }
+
+  it("shows 'written by' only when the writer's alias field is mapped", () => {
+    const spec = foundation();
+    spec.parts.postRow = { part: "postRow.side", modifiers: {} };
+    const row = () => renderJcinkSkin(spec).skin.templates.find(([n]) => n === "post_row")![1];
+    expect(row()).toContain("written by <!-- |field_1| -->");
+    delete spec.fields.writerAlias;
+    expect(row()).not.toContain("written by");
+    // The faded name still shows, using the character's name.
+    expect(row()).toContain('<div class="mwp-layer" aria-hidden="true"><!-- |author_name| --></div>');
+  });
+});
