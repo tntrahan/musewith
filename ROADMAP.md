@@ -8,7 +8,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 >   - Page shells and headers: `samples/hero-topbar.xml`, `samples/slim-sidebar-left.xml`, `samples/none-sidebar-right.xml` (Nov 28 10:31 PM)
 >   - Index layouts: `samples/index-rows.xml`, `samples/index-cards.xml`, `samples/index-grid.xml` (Nov 28 11:23 PM)
 >   - `samples/foundation-port.xml`: "Foundation TEST Nov 28 11:23 PM" (one bug fix, should look the same)
-> - Waiting on you: approval to merge the logo page into `main`. Then a Kit signup form link for the waitlist.
+> - Waiting on you: your "how we use AI" note for the landing page (Claude can outline it). Nothing else blocks Claude.
 
 **How to use this file**
 - **▶ NOW** marks the current step. Finish it before starting the next one.
@@ -113,7 +113,7 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
 
 ## Phase 4: The site
 
-- [ ] Quiet landing page and waitlist (Kit), "how we use AI" note
+- [ ] Quiet landing page and waitlist (Kit), "how we use AI" note. Page, logo and waitlist button live 2026-11-29. Still needs Tracey's AI note.
 - [ ] Accounts (verified email)
 - [ ] Checkout with Stripe Managed Payments, downloads unlock on payment
 - [ ] Download package: full XML, templates-only XML, install guide PDF, field sheet, image size guide
