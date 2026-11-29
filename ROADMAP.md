@@ -97,11 +97,14 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
 - [x] Member list: 2 variants (Foundation's filterable cards, plus a directory table using Jcink's own search and sort)
 - [x] Board stats: 2 variants (Foundation's block, plus a compact strip of big numbers)
 - [ ] Tracey's test of the topic list, member list and board stats: import the three skins. Open a forum, the member list and the index. Check desktop and phone, both themes.
-- [ ] Ornament families: 4. Approved 2026-11-29: Botanical, Celestial, Art Deco, Minimal line.
 - [x] JS layer: pagination, postlinks, search bar, mark-as-read, account switcher. Also fixes Foundation's 7px "mark as read" text and hardcoded red "browsing" text.
 - [ ] Tracey's test of the JS layer, logged in: on a forum with 2+ pages, check the page numbers. Check Reply, New Topic and New Poll, Track/Email/Print, the forum search, "Mark this forum as read", and the account switcher in the top bar (desktop) and the phone menu. The switcher and multi-page markup are built from a live board's class names, not our captures, so this test matters.
 - [x] Scroll to top and bottom buttons in every skin, stacked above the light and dark switch (Tracey's suggestion, 2026-11-29). Extra space at the page bottom on narrow screens keeps Jcink's copyright clear of them.
-- [ ] ▶ NOW: Stock page styles: UserCP, PMs, search, calendar, shop. Waiting on Tracey's logged-in captures (saved with the Foundation TEST skin) for all but search.
+- [x] Stock page styles: User CP, private messages (inbox and reading), search results. Every bar and row uses the skin's colors. User CP stacks on phones. Captures from Tracey, 2026-11-29 (security key and email scrubbed).
+  - Calendar: the test board's calendar wouldn't open. Probably turned off in the ACP. Styles wait for a capture.
+  - Shop: the test board has no shop. Parked until a board with a shop is available (a beta board, maybe).
+- [ ] Tracey's test of the stock pages, logged in: User CP, inbox, an open PM, and a search with results. Both themes, phone and desktop.
+- [ ] ▶ NOW: Ornament families: Botanical, Celestial, Art Deco, Minimal line
 - [ ] Screenshot checks on GitHub Actions at 375, 768 and 1280px
 - [ ] **Before Christmas (Dec 25, 2026):** a few free holiday-themed post templates on the landing page. Comes right after the base offering components are done (Tracey, 2026-11-29). Sample text stays Lorem ipsum. Same free-template rules as the Templates section.
 
@@ -189,6 +192,7 @@ Fixed in the library. The originals in `reference/` stay untouched. Worth fixing
 - Forum row puts Jcink's `name` macro (already a link) inside another link. Nested links break in some browsers. Fixed with `name_text`.
 - "Mark this forum as read" and "Mark all posts as read" text is 0.45rem (about 7px) in a hardcoded font. Fixed in the JS layer's styles.
 - "Users browsing" strip text is hardcoded dark red (#900), unreadable in dark. Fixed.
+- Stock page bars and rows: section bars painted with the border color (unreadable in dark), black "pformstrip" text, hardcoded light greys (#EFEFEF, #D6D6D6), red-on-yellow search highlights. All replaced in `library/base/stock.css`.
 - Board stats "Staff List" links to member #1's profile. Jcink's staff page is `index.php?act=Stats&CODE=leaders`.
 - Userbar Register button (guests only): Foundation's general link color rule (`a:link`) is more specific than `.fub-btn-register`, so the button text is brown on green (about 1.3:1 in light). Fix: target `a.fub-btn-register:link` and `:visited` too.
 
@@ -199,3 +203,4 @@ Ideas that came up mid-task. Reviewed between phases.
 - Custom field labels (Age, Species, Face Claim and so on) are fixed English text in the parts. Buyers may want their own labels from their field setup. Consider in Phase 3 with field mapping.
 - Collapsible categories on the index. Needs Jcink's exact cat_head markup for its collapse script (`catcollapse.js`). Capture Jcink's default cat_head from a fresh board, or Tracey's own working example.
 - Index detail pass (Tracey: the index parts feel dry and basic). Once ornament families exist: ornament dividers on category heads, icons on stats, a full-width image top on cards, hover details. Small details make a skin feel unique.
+- Scroll button variants for more varied skins (Tracey, 2026-11-29): square buttons, a switch-style control, and buttons that sit in the sidebar instead of floating.

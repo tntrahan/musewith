@@ -1,0 +1,117 @@
+/* Stock pages: Jcink's own pages that no template controls (User CP, private messages,
+   search results, and the shared bars and rows they use). Jcink builds them from classic
+   class names. Loads after the base styles, so these win. Everything uses the skin's own
+   colors, so every theme stays readable. */
+
+/* ---- Section bars ---- */
+
+.titlemedium,
+.pformstrip {
+  padding: var(--spacing-xs) var(--spacing-sm);
+  background: color-mix(in srgb, var(--color-text) 8%, var(--color-white));
+  color: var(--color-text);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.titlemedium a,
+.titlemedium a:link,
+.titlemedium a:visited,
+.pformstrip a {
+  color: var(--color-secondary);
+}
+
+.darkrow3 {
+  padding: var(--spacing-xs) var(--spacing-sm);
+  background: color-mix(in srgb, var(--color-text) 6%, var(--color-white));
+  color: var(--color-text);
+}
+
+.dlight {
+  background: color-mix(in srgb, var(--color-text) 4%, var(--color-white));
+  color: var(--color-text);
+}
+
+/* ---- User CP ---- */
+
+#ucpmenu,
+#ucpcontent {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-card-bg-alt);
+  color: var(--color-text);
+}
+
+#ucpmenu {
+  min-width: 200px;
+}
+
+#ucpmenu .pformstrip {
+  margin-top: var(--spacing-sm);
+}
+
+#ucpmenu a,
+#ucpmenu a:link,
+#ucpmenu a:visited {
+  color: var(--color-secondary);
+}
+
+#ucpcontent {
+  padding-bottom: var(--spacing-sm);
+}
+
+#ucpcontent table {
+  max-width: 100%;
+}
+
+/* Profile pictures shown beside a private message. Jcink prints them at full size. */
+#ucpcontent .miniprofile img {
+  max-width: min(100%, 180px);
+  height: auto;
+}
+
+/* ---- Search results ---- */
+
+.searchlite {
+  padding: 0 3px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--color-primary) 22%, var(--color-white));
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.tablepad {
+  color: var(--color-text);
+}
+
+a.linkthru,
+a.linkthru:link,
+a.linkthru:visited {
+  color: inherit;
+}
+
+/* ---- Phones: the User CP menu stacks above its content, and wide tables
+   (like the message list) scroll sideways inside their box. ---- */
+
+@media (max-width: 768px),
+       (max-device-width: 768px) {
+  table:has(> tbody > tr > #ucpmenu),
+  table:has(> tbody > tr > #ucpmenu) > tbody,
+  table:has(> tbody > tr > #ucpmenu) > tbody > tr {
+    display: block;
+    width: 100%;
+  }
+
+  #ucpmenu,
+  #ucpcontent {
+    display: block;
+    width: auto !important;
+    margin-bottom: var(--spacing-md);
+  }
+
+  #ucpcontent {
+    overflow-x: auto;
+  }
+}

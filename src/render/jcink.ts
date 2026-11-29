@@ -168,6 +168,7 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
     read(path.join(lib, "base", "base.css")),
     read(path.join(lib, "base", "extra.css")),
     read(path.join(lib, "base", "native.css")),
+    read(path.join(lib, "base", "stock.css")),
     ...LAYOUT_SECTIONS.map((s) => parts[s].css),
   ].join("\n");
 

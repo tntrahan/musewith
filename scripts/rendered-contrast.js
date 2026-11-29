@@ -59,7 +59,8 @@
     const rect = el.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) continue;
     // Skip decoration, the mock ad, and post bodies: posts hold member-written HTML, not the skin.
-    if (el.closest("[aria-hidden='true'], .mw-mock-ad, .postcolor")) continue;
+    // Post bodies are .postcolor on topics, and the second td.post1 of each search result.
+    if (el.closest("[aria-hidden='true'], .mw-mock-ad, .postcolor, .tablebasic td.post1 + td.post1")) continue;
     const fg = rgba(cs.color);
     if (!fg) continue;
     const { color: bg, image } = backgroundOf(el);

@@ -251,3 +251,13 @@ describe("scroll buttons", () => {
     expect(w.indexOf('class="mw-scroll"')).toBeGreaterThan(w.indexOf("<% COPYRIGHT %>"));
   });
 });
+
+describe("stock page styles", () => {
+  it("ship in every stylesheet, after the base styles", () => {
+    const css = renderJcinkSkin(foundation()).skin.stylesheet;
+    expect(css).toContain("Stock pages: Jcink's own pages");
+    // Hardcoded base colors must be overridden later in the sheet.
+    expect(css.lastIndexOf(".searchlite {")).toBeGreaterThan(css.indexOf("background-color: #FF0;"));
+    expect(css.lastIndexOf(".dlight {")).toBeGreaterThan(css.indexOf("background-color: #EFEFEF;"));
+  });
+});
