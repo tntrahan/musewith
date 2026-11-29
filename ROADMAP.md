@@ -5,11 +5,10 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 > **Where things are**
 > - Working branch: **`dev`**. All new work and test skins are here. `main` holds only what you approved.
 > - Test skins to import, all on `dev`. Delete older TEST skins first.
->   - `samples/hero-topbar.xml`: "Hero Top Bar TEST Nov 28 10:31 PM"
->   - `samples/slim-sidebar-left.xml`: "Slim Sidebar Left TEST Nov 28 10:31 PM"
->   - `samples/none-sidebar-right.xml`: "No Header Sidebar Right TEST Nov 28 10:31 PM"
->   - `samples/foundation-port.xml`: "Foundation TEST Nov 28 10:17 PM" (only the page frame changed, it should look the same)
-> - Waiting on you: test the three new skins (steps under Phase 2, ▶ NOW).
+>   - Page shells and headers: `samples/hero-topbar.xml`, `samples/slim-sidebar-left.xml`, `samples/none-sidebar-right.xml` (Nov 28 10:31 PM)
+>   - Index layouts: `samples/index-rows.xml`, `samples/index-cards.xml`, `samples/index-grid.xml` (Nov 28 11:23 PM)
+>   - `samples/foundation-port.xml`: "Foundation TEST Nov 28 11:23 PM" (one bug fix, should look the same)
+> - Waiting on you: Kit account. Approval to merge the tested parts into `main`.
 
 **How to use this file**
 - **▶ NOW** marks the current step. Finish it before starting the next one.
@@ -26,8 +25,8 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 - [x] Name: Musewith. Domain `musewith.app` bought.
 - [x] Private repo, business Gmail, email routing
 - [x] Reference skins in the repo (`reference/`)
-- [ ] Stripe Managed Payments application approved (account set up 2026-11-29 with "Accept online payments" and "Simplify digital sales". Product category: downloadable software. Stripe's agent prompt saved in `reference/stripe/` for Phase 4.)
-- [ ] Cloudflare linked to the repo: project `musewith`, production branch `main`, no build command, deploy command `npx wrangler deploy`. Then add the custom domain `musewith.app`. Placeholder page in `site/` (merged 2026-11-29).
+- [x] Stripe Managed Payments approved (account set up 2026-11-29 with "Accept online payments" and "Simplify digital sales". Product category: downloadable software. Stripe's agent prompt saved in `reference/stripe/` for Phase 4. Cleared 2026-11-29. Products get created in Phase 4, once prices are set.)
+- [x] Cloudflare linked to the repo: project `musewith`, production branch `main`, no build command, deploy command `npx wrangler deploy`. Then add the custom domain `musewith.app`. Placeholder page in `site/` (merged 2026-11-29). Live at musewith.app (2026-11-29).
 - [ ] Kit account created (free plan)
 
 ## Phase 1: Engine and Foundation port
@@ -58,7 +57,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 **Tracey, meanwhile**
 - [x] Export the full Foundation skin and upload the XML
 - [ ] Fill the test board with realistic PG-13 sample content: several categories and forums, subforums, a redirect forum, topics with prefixes, multi-post threads, 4 or more member profiles across 3 or more groups, a few custom profile fields. No celebrity photos.
-- [ ] Apply for Stripe Managed Payments
+- [x] Apply for Stripe Managed Payments
 - [ ] Link Cloudflare, create the Kit account
 - [x] Export Sunshine & Summertime
 - [ ] Export Foundation: Nocturne (skin #3 on the test board) and upload the XML to `reference/`
@@ -76,9 +75,12 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
   - Slim: one band with name, tagline and search. Optional thin photo strip above it. Text never sits on the photo.
   - Hero: large photo with the name on a solid panel, so any photo stays readable. Without a photo it shows a blend of the skin's accent colors. Options: name centered or left, search on or off.
   - Header photos dim in dark like the page background.
-- [ ] ▶ NOW: Tracey's test of the page shells and headers: import the three new skins. Check desktop and phone, both themes, logged in and logged out, ad showing. On a phone, open and close the sidebar menu.
-- [ ] Index: rows, cards, grid. 2 subforum styles. 2 category heads.
-- [ ] Post row: 3 portrait styles, 2 info panels, 2 header strips
+- [x] Tracey's test of the page shells and headers (passed 2026-11-29): import the three new skins. Check desktop and phone, both themes, logged in and logged out, ad showing. On a phone, open and close the sidebar menu.
+- [x] Index: rows, cards, grid. 2 subforum styles (inline, list). 2 category heads (banner, line).
+  - Same markup in all three, so a layout change only swaps the stylesheet. Shows a "New" tag on forums with unread posts, hides the last post on empty forums, and keeps description images inside the card.
+  - Collapsible categories are left out for now. Jcink's collapse script needs exact markup that isn't documented. Parked.
+- [x] Tracey's test of the index layouts (passed 2026-11-29, "a little dry and basic, an alright start"): import the three index skins. Check desktop and phone, both themes. Add a subforum with a name to see the subforum styles. Rows uses inline subforums and banner headings. Cards uses list and line. Grid uses list and banner.
+- [ ] ▶ NOW: Post row: 3 portrait styles, 2 info panels, 2 header strips
 - [ ] Profile: single page, tabbed, IC/OOC split. 2 headers.
 - [ ] Topic list: 2 variants
 - [ ] Member list: 2 variants
@@ -169,6 +171,7 @@ Fixed in the library. The originals in `reference/` stay untouched. Worth fixing
 - "Mark all posts as read" and "Delete cookies" links are hardcoded white. On the dark slate, about 3.9:1.
 - Topic title bar: the "|" between Track, Email and Print inherits the page's dark text on the accent background, about 3:1 in light and 1.75:1 in dark.
 - Signature text was 10px in a hardcoded blue (#339): under the 12px floor and unreadable in dark.
+- Forum row puts Jcink's `name` macro (already a link) inside another link. Nested links break in some browsers. Fixed with `name_text`.
 - Board stats "Staff List" links to member #1's profile. Jcink's staff page is `index.php?act=Stats&CODE=leaders`.
 - Userbar Register button (guests only): Foundation's general link color rule (`a:link`) is more specific than `.fub-btn-register`, so the button text is brown on green (about 1.3:1 in light). Fix: target `a.fub-btn-register:link` and `:visited` too.
 
@@ -177,3 +180,5 @@ Fixed in the library. The originals in `reference/` stay untouched. Worth fixing
 Ideas that came up mid-task. Reviewed between phases.
 
 - Custom field labels (Age, Species, Face Claim and so on) are fixed English text in the parts. Buyers may want their own labels from their field setup. Consider in Phase 3 with field mapping.
+- Collapsible categories on the index. Needs Jcink's exact cat_head markup for its collapse script (`catcollapse.js`). Capture Jcink's default cat_head from a fresh board, or Tracey's own working example.
+- Index detail pass (Tracey: the index parts feel dry and basic). Once ornament families exist: ornament dividers on category heads, icons on stats, a full-width image top on cards, hover details. Small details make a skin feel unique.
