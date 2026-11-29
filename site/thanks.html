@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Thank you | Musewith</title>
+  <title>Thank you | MuseWith</title>
   <meta name="robots" content="noindex">
   <link rel="icon" type="image/png" href="/musewith-kit-profile-800.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,21 +15,21 @@
   <!-- One thank-you page for every flow. Each flow links here with ?for=<name>, and the
        matching message shows. No ?for= shows the waitlist message.
        To add a flow (like purchases), add a <div data-for="purchase" hidden> block below. -->
+
+  <header class="brand">
+    <img src="/musewith-mark-teal-light.png" alt="MuseWith logo">
+    <h1>MuseWith</h1>
+  </header>
   <main>
-    <div class="brand">
-      <img src="/musewith-mark-teal-light.png" alt="Musewith logo">
-      <div>
-        <h1>Thank you</h1>
-      </div>
-    </div>
+    <p class="status">Thank you</p>
 
     <div data-for="waitlist">
-      <p>You're on the Musewith waitlist. Check your inbox for a confirmation email and click the link inside to finish signing up.</p>
+      <p>You're on the MuseWith waitlist. Check your inbox for a confirmation email and click the link inside to finish signing up.</p>
     </div>
 
-    <p><a class="button" href="/">Back to Musewith</a></p>
+    <p><a class="button" href="/">Back to MuseWith</a></p>
   </main>
-  <footer>© 2026 Musewith</footer>
+  <footer>© 2026 MuseWith</footer>
   <script>
     (function () {
       var want = new URLSearchParams(location.search).get("for") || "waitlist";

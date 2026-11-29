@@ -46,7 +46,7 @@ Known unavoidable costs:
 
 ## 4. Name
 
-**Musewith.** "Muse" is RP slang for a character. Writing your muse with others. Collaboration is the most unique part of PBP writing.
+**MuseWith**, with a capital W (Tracey, 2026-11-29: more visually striking). This reverses the earlier "Musewith" spelling. Use MuseWith in everything users see. The domain stays lowercase: musewith.app. "Muse" is RP slang for a character. Writing your muse with others. Collaboration is the most unique part of PBP writing.
 
 Checks done 2026-11-28: no USPTO marks, no active business found in a web search, `musewith.app` available at $14.20 per year.
 
