@@ -1,0 +1,4521 @@
+
+		<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>Welcome to your control panel</title>
+    <script>(function () {
+  try {
+    var saved = localStorage.getItem("mw-theme");
+    if (saved === "light" || saved === "dark") document.documentElement.setAttribute("data-theme", saved);
+  } catch (e) {}
+})();</script>
+    <style type='text/css'>
+
+		:root {
+  --font-decorative: Ephesis, serif;
+  --font-display: Zain, sans-serif;
+  --font-body: Raleway, sans-serif;
+  --font-size-base: 15px;
+  --font-size-small: 12.5px;
+  --font-size-medium: 15px;
+  --font-size-large: 18px;
+  --font-shadow-small: none;
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 36px;
+  --avatar-userbar: 75px;
+  --avatar-miniprofile: 200px;
+  --avatar-topic: 36px;
+  --width-wrapper: 1200px;
+  --width-inner: 1100px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 999px;
+  --border-width: 1px;
+  --transition-speed: 0.2s;
+  --color-shadow: rgba(0, 0, 0, 0.08);
+  --shadow-small: 0 2px 8px rgba(0, 0, 0, 0.08);
+  --shadow-medium: -1px 3px 8px rgba(0, 0, 0, 0.16);
+  --shadow-large: 5px 6px 8px rgba(0, 0, 0, 0.16);
+  --bg-image: url("https://files.jcink.net/uploads2/parrishrepository/chua_bing_quan_Sg7eWHKrxrA_unsplash.jpg");
+  --header-image: none;
+  --bg-filter: brightness(1) saturate(1);
+  --color-bg: #F1F2F4;
+  --color-white: #FFFFFF;
+  --color-accent: #F5DBCB;
+  --color-primary: #636D62;
+  --color-on-primary: #FFFFFF;
+  --color-secondary: #6D4C3D;
+  --color-text: #222222;
+  --color-text-light: #6A6A6A;
+  --color-link: #6D4C3D;
+  --color-link-hover: #636D62;
+  --color-border: #E0E0E0;
+  --color-border-dark: #CEB3AB;
+  --color-card-bg: color-mix(in srgb, #F5DBCB 40%, transparent);
+  --color-card-bg-alt: color-mix(in srgb, #F1F2F4 73%, transparent);
+}
+
+:root[data-theme="light"] {
+  --bg-filter: brightness(1) saturate(1);
+  --color-bg: #F1F2F4;
+  --color-white: #FFFFFF;
+  --color-accent: #F5DBCB;
+  --color-primary: #636D62;
+  --color-on-primary: #FFFFFF;
+  --color-secondary: #6D4C3D;
+  --color-text: #222222;
+  --color-text-light: #6A6A6A;
+  --color-link: #6D4C3D;
+  --color-link-hover: #636D62;
+  --color-border: #E0E0E0;
+  --color-border-dark: #CEB3AB;
+  --color-card-bg: color-mix(in srgb, #F5DBCB 40%, transparent);
+  --color-card-bg-alt: color-mix(in srgb, #F1F2F4 73%, transparent);
+}
+
+:root[data-theme="dark"] {
+  --bg-filter: brightness(0.25) saturate(0.4);
+  --color-bg: #0D0F14;
+  --color-white: #141720;
+  --color-accent: #678AA1;
+  --color-primary: #798389;
+  --color-on-primary: #141720;
+  --color-secondary: #C8A97E;
+  --color-text: #A8AEBE;
+  --color-text-light: #777FA0;
+  --color-link: #C8A97E;
+  --color-link-hover: #798389;
+  --color-border: #C8A97E;
+  --color-border-dark: #C8A97E;
+  --color-card-bg: color-mix(in srgb, #696D81 7%, transparent);
+  --color-card-bg-alt: color-mix(in srgb, #141720 95%, transparent);
+}
+
+:root {
+  --group-4: #636D62;
+}
+
+:root[data-theme="light"] {
+  --group-4: #636D62;
+}
+
+:root[data-theme="dark"] {
+  --group-4: #798389;
+}
+
+.group-4,
+.group-4 a:link,
+.group-4 a:visited,
+.group-4 a:hover,
+.group-4 a:focus,
+.group-4 a:active {
+  color: var(--group-4);
+}
+
+html { 
+  overflow-x: auto;
+  height: 100%;
+  max-width: 100%;
+}
+
+body { 
+  font: var(--font-size-base) var(--font-body);
+  color: var(--color-text);
+  margin: 0;
+  padding: 0; 
+  text-align: center;
+  height: 100%;
+  min-width: 100%;
+  overflow-x: hidden;
+}
+
+@media (max-width: 768px), 
+       (max-device-width: 768px) {
+  body {
+    font-size: 14px; 
+  }
+  #wrapper {
+    margin: 10px auto;
+    padding-left: 5px;
+    padding-right: 5px;
+  }
+  
+  #innerwrapper {
+    margin: 20px auto;
+    padding: var(--spacing-md);
+  }
+
+  #CODE-WRAP {
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-basis: 100%;
+    overflow: auto;
+    box-sizing: border-box;
+  }
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-image: var(--bg-image);
+  background-repeat: no-repeat;
+  background-position: center top;
+  background-size: cover;
+  filter: var(--bg-filter);
+}
+
+table, tr, td {
+  font: var(--font-size-base) var(--font-body);
+  color: var(--color-text); 
+}
+a, a:link, a:visited, a:hover, a:active {
+  text-decoration: none;
+  color: var(--color-link);
+  transition: opacity var(--transition-speed) ease;
+}
+
+img {
+  vertical-align: middle;
+  border: 0;
+}
+
+#wrapper { 
+  text-align: left;
+  max-width: var(--width-wrapper);
+  margin: 20px auto 30px;
+  background: none;
+  padding-bottom: 5px;
+  padding-left: 10px;
+  padding-right: 10px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+#innerwrapper { 
+  padding: var(--spacing-xl);
+  background: var(--color-card-bg-alt);
+  margin: 10px auto 40px;
+  max-width: var(--width-inner);
+  box-shadow: var(--shadow-large);
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.wrapper-border {
+  border: 2px solid var(--color-white);
+  padding: var(--spacing-md);
+}
+.floating-darkmode-btn {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 999;
+  width: 75px;
+  height: 75px;
+  border-radius: 50%;
+  color: var(--color-white);
+  border: 2px solid var(--color-border);
+  font-size: 1.5rem;
+  cursor: pointer;
+  box-shadow: var(--shadow-large);
+  transition: all var(--transition-speed) ease;
+}
+
+.floating-darkmode-btn:hover {
+  font-size: 1.5rem;
+  transform: translateY(-2px);
+}
+
+.floating-darkmode-btn.icon-only {
+  font-size: 2.5rem;
+  line-height: 50px;
+  background: none;
+}
+
+body.dark-mode .floating-darkmode-btn {
+  background: none;
+}
+.mcp-0, .acp-0, .m-2 { display: none; }
+.g-2 { display: block !important; }
+.nm-0 { display: none !important; }
+#logostrip,
+#userlinks {
+  display: none;
+}
+
+#navstrip {
+  font-weight: bold;
+  padding: 4px 10px;
+}
+
+#submenu {
+  display: none;
+}
+
+.post-buttons-top,
+td.darkrow1[align="right"] {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.post-buttons-top a,
+td.darkrow1[align="right"] a {
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: var(--spacing-sm);
+}
+
+a[href*="act=Post&CODE=00"],
+a[href*="act=Post&CODE=10"],
+a[href*="act=Post&CODE=02"],
+a[href*="javascript:ShowHide('qr_open','qr_closed')"] {
+  display: inline-block !important;
+  background: var(--color-primary);
+  color: var(--color-on-primary) !important;
+  border-radius: var(--radius-lg);
+  border: none;
+  padding: 1px 5px;
+  font: bold var(--font-size-medium) var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: opacity var(--transition-speed) ease;
+  margin: 3px;
+}
+
+a[href*="act=Post&CODE=00"]:hover,
+a[href*="act=Post&CODE=10"]:hover {
+  opacity: 0.85;
+  color: var(--color-white) !important;
+}
+
+.post-buttons-top br,
+td.darkrow1[align="right"] br {
+  display: none;
+}
+
+.foundation-category {
+  padding: var(--spacing-md);
+  margin: var(--spacing-md);
+  max-width: 1100px;
+  text-align: center;
+}
+
+.fc-inner-div {
+  padding: 15px;
+}
+
+.fc-title {
+  font: 4.5rem Ephesis, cursive;
+  color: var(--color-secondary);
+  position: relative;
+  top: 17px;
+  text-align: left;
+  line-height: 1;
+  text-shadow: var(--font-shadow-small);
+}
+
+.fc-divider {
+  width: auto;
+  height: 2px;
+  background: var(--color-border-dark);
+  margin: 0 auto 16px;
+  border-radius: 2px;
+}
+
+.fc-divider:last-child {
+  margin: 16px auto;
+}
+
+.fc-forum-row {
+  max-width: 95%;
+  margin: 0;
+  font: 0.5rem Zain, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-primary);
+  line-height: 1.6;
+}
+
+.foundation-subforum {
+  padding: 20px 24px;
+  margin-bottom: 16px;
+}
+
+.fp-recent-posts {
+  font: bold 0.85rem var(--font-body);
+  line-height: 1.6;
+  color: var(--color-primary);
+  margin: 2px;
+}
+
+.fp-post-item,
+.fp-post-item a:link {
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+.fp-post-item a:hover {
+  text-decoration: none;
+  opacity: 0.8;
+}
+
+.foundation-search {
+  position: relative;
+  padding-left: var(--spacing-xl);
+  background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="%23727D71" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35"></path></svg>');
+  background-repeat: no-repeat;
+  background-position: var(--spacing-sm) center;
+  background-size: 16px;
+}
+
+input[type="text"],
+input[type="password"],
+input[type="email"],
+input[type="search"],
+input[type="url"],
+input[type="number"],
+textarea,
+select {
+  max-width: 100%;
+  padding: var(--spacing-sm) 10px;
+  font: var(--font-size-medium) var(--font-body);
+  color: var(--color-text);
+  background: var(--color-card-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+  transition: border-color var(--transition-speed) ease, background-color var(--transition-speed) ease;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  background: var(--color-white);
+}
+
+textarea {
+  min-height: 120px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+select {
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--color-primary) 50%),
+    linear-gradient(135deg, var(--color-primary) 50%, transparent 50%);
+  background-position: calc(100% - 18px) calc(50% - 3px),
+    calc(100% - 12px) calc(50% - 3px);
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
+  padding-right: 36px;
+  cursor: pointer;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+input[type="submit"],
+input[type="button"],
+input[type="reset"],
+.button-large {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border-radius: var(--radius-lg);
+  border: none;
+  padding: 6px 14px;
+  font: bold var(--font-size-medium) var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow: none;
+  transition: opacity var(--transition-speed) ease;
+  cursor: pointer;
+  max-width: fit-content;
+}
+
+input[type="submit"]:hover,
+input[type="button"]:hover,
+input[type="reset"]:hover,
+.button-large:hover {
+  opacity: 0.85;
+}
+
+.button-small {
+  color: var(--color-secondary);
+  font: bold var(--font-size-large) var(--font-display);
+  margin: 3px;
+  padding: var(--spacing-xs) 7px;
+  text-decoration: none;
+  min-width: 50px;
+  max-width: 80px;
+}
+
+.pagination .pagination_current,
+.pagination a {
+  padding: 2px 5px;
+}
+
+.pagination a:link,
+.pagination a:visited,
+.pagination a:active {
+  border: 1px solid var(--color-primary);
+  border-radius: 3px;
+  background-color: var(--color-primary);
+  padding-left: 6px;
+  padding-right: 6px;
+  color: var(--color-on-primary);
+  text-decoration: none;
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.4);
+}
+
+.pagination a:hover {
+  background: var(--color-accent);
+  text-decoration: none;
+  color: var(--color-secondary);
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.4);
+}
+
+.pagination .pagination_current {
+  background: var(--color-white);
+  border: 1px solid var(--color-primary);
+  border-radius: 3px;
+  padding-left: 6px;
+  padding-right: 6px;
+  color: var(--color-secondary);
+}
+
+.pagination_pagetxt {
+  display: none;
+}
+
+.maintitle { 
+  background: var(--color-primary);
+  font: bold 1rem var(--font-display);
+  padding: var(--spacing-sm) var(--spacing-md); 
+  color: var(--color-on-primary);
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+
+.maintitle a:link, 
+.maintitle a:visited, 
+.maintitle a:active { 
+  text-decoration: none;
+  color: var(--color-white) !important; 
+}
+
+.maintitle a:hover { 
+  text-decoration: none;
+  opacity: 0.8;
+}
+
+.titlemedium { 
+  color: var(--color-text); 
+  padding: var(--spacing-xs) var(--spacing-sm);
+  margin: 0;
+  background: var(--color-border);
+  font: bold var(--font-size-small) var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.titlemedium a:link, 
+.titlemedium a:visited, 
+.titlemedium a:active { 
+  text-decoration: none; 
+  color: var(--color-text); 
+}
+
+.darkrow1 { 
+  background: var(--color-card-bg);
+  color: var(--color-text);
+  padding: var(--spacing-sm);
+}
+
+.darkrow2 { 
+  background: var(--color-card-bg-alt);
+  color: var(--color-text);
+  padding: var(--spacing-sm);
+}
+
+td.darkrow2 { 
+  display: table-cell;
+}
+
+.darkrow3 { 
+  background: var(--color-border);
+  color: var(--color-text); 
+  padding: var(--spacing-xs); 
+}
+
+.tableborder { 
+  background: none;
+  margin: 5px auto;
+}
+
+.tablefill { 
+  background: none;
+  border: solid 1px var(--color-primary); 
+  padding: var(--spacing-sm); 
+}
+
+.tablepad {
+  background: var(--color-card-bg-alt); 
+  padding: var(--spacing-sm);
+}
+
+.tablebasic {
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0; 
+}
+
+.plainborder { 
+  border: 1px solid var(--color-border); 
+  background: var(--color-card-bg-alt); 
+}
+
+.post1, .post2 { 
+  background: var(--color-card-bg-alt); 
+  padding: var(--spacing-sm);
+}
+
+.postdetails { 
+  font-size: var(--font-size-small); 
+  color: var(--color-text-light);
+}
+
+.postlinksbar {
+  padding: var(--spacing-xs) var(--spacing-sm); 
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: var(--font-size-small);
+  border: solid 1px var(--color-primary);
+  border-bottom: none;
+}
+
+.postlinksbar a,
+.postlinksbar a:link,
+.postlinksbar a:visited {
+  color: var(--color-on-primary);
+}
+
+.activeuserstrip { 
+  background: var(--color-card-bg);
+  padding: var(--spacing-sm);
+  font-size: var(--font-size-small);
+  border-top: solid 1px var(--color-border-dark);
+  border-left: none;
+  border-right: none;
+}
+
+.activeuserstrip .row2 {
+  background: var(--color-card-bg);
+}
+
+.activeuserstrip ~ .activeuserstrip {
+  border-top: none;
+  border-bottom: solid 1px var(--color-border-dark);
+}
+
+.normalname { 
+  font-size: var(--font-size-base); 
+  font-weight: bold; 
+  color: var(--color-secondary); 
+}
+
+.normalname a { 
+  font-size: var(--font-size-base);
+  color: var(--color-secondary);
+}
+
+.unreg { 
+  font-size: var(--font-size-small); 
+  font-weight: bold; 
+  color: #900; 
+}
+
+.wrapmini {
+  display: none;
+}
+
+#board-message {
+  background: none;
+  border: solid 1px var(--color-primary);
+  border-radius: var(--radius-md);
+  border-top: none;
+  margin-bottom: var(--spacing-sm);
+}
+
+#board-message .tableborder, 
+#board-message .tablefill {
+  background: none;
+  border: none;
+}
+
+.tableborder .row4 .copyright {
+  border: none;
+}
+
+.row1, .row2, .row3, .row4 {
+  background: none;
+  padding: 5px;
+}
+
+#boardstats .row2 {
+  text-align: center;
+}
+
+.darkrow1,
+.darkrow2 {
+  background-color: #D6D6D6;
+  color: black;
+}
+
+td.darkrow2 {
+  display: none;
+}
+
+.darkrow3 {
+  background-color: #D6D6D6;
+  color: #000;
+  padding: 3px;
+}
+
+.hlight {
+  background-color: #EFEFEF;
+}
+
+.dlight {
+  background-color: #EFEFEF;
+}
+
+#delcookiesrow,
+#mark-as-read-subto {
+  width: 260px;
+  margin-top: -3px;
+  float: right;
+  background: var(--color-primary);
+  border-radius: 999px;
+  border: none;
+  padding: 6px 18px 6px 6px;
+  font: 0.45rem Zain, sans-serif;
+  color: #fff;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow: none;
+}
+
+#delcookiesrow,
+#delcookiesrow a,
+#mark-as-read-subto a {
+  color: var(--color-on-primary);
+  transition: opacity 0.2s ease;
+}
+
+#mark-as-read-subto {
+  float: none;
+  padding-top: 3px;
+}
+
+.toplinks a {
+  line-height: 1.6;
+  color: var(--color-link);
+  margin: 2px 0;
+  font: 0.85rem Zain, sans-serif;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+}
+
+.toplinks {
+  margin: 0 11px -37px 0;
+  text-align: center;
+  color: transparent;
+}
+
+.postbit {
+  border-bottom: solid 1px #C0C0C0;
+  color: black;
+  background: #EFEFEF;
+  font-size: 11px;
+  padding: 6px 7px;
+}
+
+#QUOTE {
+  white-space: normal;
+  font: var(--font-size-base) var(--font-body);
+  color: #333;
+  background-color: #EFEFEF;
+  border: 1px solid #555;
+  padding: 2px;
+  margin-top: 2px;
+}
+
+#CODE {
+  white-space: normal;
+  font: var(--font-size-base) var(--font-body);
+  color: #333;
+  background-color: #EFEFEF;
+  padding: 2px;
+  margin-top: 2px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+#ucpmenu {
+  border: solid 1px var(--color-primary);
+  border-radius: var(--radius-md);
+  line-height: 150%;
+  width: 22%;
+}
+
+#ucpmenu p {
+  padding: 2px 5px 6px 9px;
+  margin: 0;
+}
+
+#ucpcontent {
+  background: none;
+  border: solid 1px var(--color-primary);
+  border-radius: var(--radius-md);
+  line-height: 150%;
+  width: auto;
+}
+
+#ucpcontent p {
+  padding: 10px;
+  margin: 0;
+}
+
+.pformstrip {
+  color: black;
+  font-weight: bold;
+  padding: 2px 5px;
+  margin-top: 1px;
+}
+
+.pformleft {
+  background-color: #EFEFEF;
+  padding: 6px;
+  margin-top: 1px;
+  width: 25%;
+  border-top: 1px solid #545454;
+  border-right: 1px solid #545454;
+}
+
+.pformleftw {
+  background-color: #EFEFEF;
+  padding: 6px;
+  margin-top: 1px;
+  width: 40%;
+  border-top: 1px solid #232323;
+  border-right: 1px solid #232323;
+}
+
+.pformright {
+  background-color: #EFEFEF;
+  padding: 6px;
+  margin-top: 1px;
+  border-top: 1px solid #232323;
+}
+
+.normalname {
+  font-size: 12px;
+  font-weight: bold;
+  color: #003;
+}
+
+.normalname a {
+  font-size: 12px;
+}
+
+.unreg {
+  font-size: 11px;
+  font-weight: bold;
+  color: #900;
+}
+
+.desc {
+  font-size: 11px;
+  color: #000;
+}
+
+.edit {
+  font-size: 9px;
+}
+
+.signature {
+  font-size: var(--font-size-small);
+  color: var(--color-text-light);
+  line-height: 150%;
+}
+
+#searchbar {
+  float: right;
+  margin: var(--spacing-sm);
+}
+
+.searchlite {
+  color: #F00;
+  font-weight: bold;
+  background-color: #FF0;
+}
+
+.warngood {
+  color: green;
+}
+
+.warnbad {
+  color: red;
+}
+
+#skin_selector {
+  margin-top: 15px;
+}
+
+.newstext {
+  display: none;
+}
+
+@media (max-width: 900px), 
+       (max-device-width: 900px) {
+  #foundation-userbar,
+  #foundation-header {
+    display: none !important;
+  }
+
+  .fp-post-name {
+    font-size: 4rem;
+  }
+}
+
+@media (max-width: 600px), 
+       (max-device-width: 600px) {
+
+  .fp-post-name {
+    font-size: 4rem;
+  }
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.mw-credit {
+  display: block;
+  width: 100%;
+  margin-top: var(--spacing-sm);
+  text-align: center;
+  font: var(--font-size-small) var(--font-display);
+  color: var(--color-text-light);
+}
+
+.mw-credit a {
+  color: var(--color-link);
+}
+
+.fh-tagline:empty {
+  display: none;
+}
+
+/* Scroll to top and bottom buttons, stacked just above the floating light and dark switch. */
+.mw-scroll {
+  position: fixed;
+  right: 34px;
+  bottom: 108px;
+  z-index: 998;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mw-scroll-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-white);
+  color: var(--color-secondary);
+  box-shadow: var(--shadow-small);
+  cursor: pointer;
+  transition: transform var(--transition-speed) ease, background-color var(--transition-speed) ease;
+}
+
+.mw-scroll-btn:hover,
+.mw-scroll-btn:focus-visible {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  transform: translateY(-2px);
+}
+
+.mw-scroll-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* On narrow screens the floating buttons could sit over the last lines of the page, which
+   hold Jcink's copyright notice. Extra space at the bottom lets those lines scroll clear. */
+@media (max-width: 900px),
+       (max-device-width: 900px) {
+  #mw-shell {
+    padding-bottom: 220px;
+  }
+}
+
+@media (max-width: 600px),
+       (max-device-width: 600px) {
+  .mw-scroll {
+    right: 28px;
+    bottom: 104px;
+  }
+
+  .mw-scroll-btn {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mw-scroll-btn {
+    transition: none;
+  }
+}
+
+/* The JS layer's styles: Jcink's own page parts, tidied by native.js.
+   Loads after the base styles, so these win. Everything uses the skin's own colors and fonts. */
+
+/* ---- Reply, New Topic and New Poll ---- */
+
+.mw-action-bar {
+  margin: var(--spacing-sm) 0;
+}
+
+.mw-action-bar td {
+  vertical-align: middle;
+}
+
+/* Foundation-style base rules paint the link itself as a button (matched by its address).
+   Reset the link so only Jcink's inner button shows, one button per action. */
+a.mw-action,
+a.mw-action:hover {
+  margin: 0 0 var(--spacing-xs) var(--spacing-xs);
+  padding: 0;
+  border: none;
+  background: none;
+  text-decoration: none;
+}
+
+.mw-action .button-large {
+  display: inline-block;
+  max-width: none;
+  padding: var(--spacing-sm) var(--spacing-md);
+  font-size: var(--font-size-small);
+}
+
+.mw-action-quiet .button-large {
+  border: 1px solid var(--color-primary);
+  background: transparent;
+  color: var(--color-secondary);
+}
+
+.mw-action:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-lg);
+}
+
+/* Phones: Jcink puts pages and buttons in one table row. Stack them instead. */
+@media (max-width: 600px),
+       (max-device-width: 600px) {
+  .mw-action-bar,
+  .mw-action-bar tbody,
+  .mw-action-bar tr,
+  .mw-action-bar td {
+    display: block;
+    width: auto !important;
+    text-align: left !important;
+  }
+
+  .mw-action-bar td + td {
+    margin-top: var(--spacing-xs);
+  }
+
+  a.mw-action {
+    margin: 0 var(--spacing-xs) var(--spacing-xs) 0;
+  }
+}
+
+/* ---- Pagination ---- */
+
+.pagination.mw-empty {
+  display: none;
+}
+
+.pagination[role="navigation"] {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.pagination .pagination_pagetxt {
+  display: inline;
+  margin-right: 4px;
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.pagination a:link,
+.pagination a:visited,
+.pagination a:active,
+.pagination .pagination_current {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  box-sizing: border-box;
+  padding: 0 var(--spacing-sm);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+  font: 600 var(--font-size-small) var(--font-display);
+  text-decoration: none;
+}
+
+.pagination a:link,
+.pagination a:visited,
+.pagination a:active {
+  background: transparent;
+  color: var(--color-secondary);
+}
+
+.pagination a:hover,
+.pagination a:focus-visible {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  box-shadow: none;
+}
+
+.pagination .pagination_current {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+/* ---- Topic tools (Track, Email, Print) ---- */
+
+.postlinksbar .mw-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--spacing-xs) var(--spacing-md);
+}
+
+.postlinksbar a.mw-tool,
+.postlinksbar a.mw-tool:link,
+.postlinksbar a.mw-tool:visited {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.04em;
+  color: var(--color-on-primary);
+  text-decoration: none;
+}
+
+.postlinksbar a.mw-tool:hover,
+.postlinksbar a.mw-tool:focus-visible {
+  text-decoration: underline;
+}
+
+/* ---- Forum search and jump menu ---- */
+
+.mw-forum-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--spacing-sm);
+  margin: var(--spacing-md) 0;
+}
+
+.mw-forum-tools form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+  margin: 0;
+}
+
+.mw-forum-tools br {
+  display: none;
+}
+
+/* ---- Mark as read ---- */
+
+#delcookiesrow,
+#mark-as-read-subto {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--spacing-xs) var(--spacing-md);
+  width: auto;
+  margin: var(--spacing-sm) 0;
+  padding: 0;
+  float: none;
+  border-radius: 0;
+  background: none;
+  font: var(--font-size-small) var(--font-display);
+  color: var(--color-text);
+}
+
+#mark-as-read-subto a.mw-pill-link,
+#delcookiesrow a.mw-pill-link,
+a.mw-pill-link,
+a.mw-pill-link:link,
+a.mw-pill-link:visited {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px var(--spacing-md);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-secondary);
+  text-decoration: none;
+}
+
+#mark-as-read-subto a.mw-pill-link:hover,
+#delcookiesrow a.mw-pill-link:hover,
+a.mw-pill-link:focus-visible {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+/* ---- Who is browsing ---- */
+
+.activeuserstrip {
+  color: var(--color-text);
+}
+
+/* ---- Account switcher, moved into the navigation by native.js ---- */
+
+.mw-switcher:empty {
+  display: none;
+}
+
+.mw-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.mw-switcher form {
+  margin: 0;
+}
+
+.mw-switcher-label {
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.mw-switcher select {
+  max-width: 200px;
+  width: auto !important;
+}
+
+#logo {
+  min-height: auto;
+  text-align: left;
+  margin: 0;
+  padding: 0;
+}
+
+#foundation-header {
+  background: var(--color-white);
+  padding: var(--spacing-lg) var(--spacing-xl);
+  margin-bottom: var(--spacing-lg);
+  box-shadow: var(--shadow-small);
+}
+
+.fh-container {
+  max-width: var(--width-wrapper);
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--spacing-xl);
+}
+.fh-branding {
+  flex: 1;
+  max-width: 40%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.fh-site-name {
+  margin: 0 0 var(--spacing-xs) 0;
+  padding: 0;
+  line-height: 1;
+}
+
+.fh-site-name a {
+  font: bold 3.5rem var(--font-decorative);
+  color: var(--color-secondary);
+  text-decoration: none;
+  text-shadow: var(--font-shadow-small);
+  transition: opacity var(--transition-speed) ease;
+}
+
+.fh-site-name a:hover {
+  opacity: 0.8;
+}
+
+.fh-tagline {
+  margin: 0;
+  font: var(--font-size-medium) var(--font-display);
+  color: var(--color-text-light);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  min-height: 100px;
+}
+.fh-info {
+  flex: 1;
+  max-width: 55%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.fh-info h4 {
+  margin: 0 0 var(--spacing-sm) 0;
+  font: bold var(--font-size-small) var(--font-display);
+  color: var(--color-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  border-bottom: 2px solid var(--color-border-dark);
+  padding-bottom: var(--spacing-xs);
+}
+.fh-quicklinks {
+  background: var(--color-card-bg);
+  padding: var(--spacing-md);
+  border-radius: var(--radius-sm);
+}
+
+.fh-links-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--spacing-xs);
+}
+
+.fh-links-grid a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: var(--spacing-xs) var(--spacing-sm);
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font: 0.7rem var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-secondary);
+  text-decoration: none;
+  transition: all var(--transition-speed) ease;
+}
+
+.fh-links-grid a:hover {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border-color: var(--color-primary);
+}
+
+.fh-links-grid a svg {
+  flex-shrink: 0;
+}
+.fh-staff {
+  background: var(--color-card-bg);
+  padding: var(--spacing-md);
+  border-radius: var(--radius-sm);
+}
+
+.fh-staff-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.fh-staff-member {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-xs) var(--spacing-sm);
+  background: var(--color-white);
+  border: 1px solid var(--color-secondary);
+  border-radius: var(--radius-lg);
+  text-decoration: none;
+  transition: all var(--transition-speed) ease;
+}
+
+.fh-staff-member:hover {
+  background: var(--color-accent);
+  border-color: var(--color-secondary);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-small);
+}
+
+.fh-staff-member img {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--color-accent);
+}
+
+.fh-staff-member span {
+  font: 600 0.75rem var(--font-display);
+}
+
+@media (max-width: 900px), 
+       (max-device-width: 900px) {
+
+  .fh-container {
+    flex-direction: column;
+  }
+
+  .fh-branding,
+  .fh-info {
+    max-width: 100%;
+  }
+
+  .fh-links-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px), 
+       (max-device-width: 600px) {
+
+  #foundation-header {
+    padding: var(--spacing-md);
+  }
+
+  .fh-site-name a {
+    font-size: 2.5rem;
+  }
+
+  .fh-links-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .fh-staff-list {
+    flex-direction: column;
+  }
+
+  .fh-staff-member {
+    justify-content: flex-start;
+  }
+}
+
+#foundation-userbar {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  width: 100%;
+  background: var(--color-white);
+  border-bottom: 2px solid var(--color-primary);
+  box-shadow: var(--shadow-small);
+  font-family: var(--font-body);
+}
+
+.mw-navigation-sticky-false #foundation-userbar {
+  position: relative;
+}
+
+.fub-container {
+  max-width: var(--width-wrapper);
+  margin: 0 auto;
+  padding: var(--spacing-sm) var(--spacing-lg);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xl);
+}
+.fub-left {
+  flex-shrink: 0;
+}
+
+.fub-logo {
+  font: bold 1.5rem var(--font-decorative);
+  color: var(--color-secondary);
+  text-decoration: none;
+  text-shadow: var(--font-shadow-small);
+  transition: opacity var(--transition-speed) ease;
+}
+
+.fub-logo:hover {
+  opacity: 0.8;
+}
+.fub-right {
+  flex: 1;
+}
+
+.fub-right .m-4 {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-md);
+}
+
+.fub-user-info {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+}
+
+.fub-avatar {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid var(--color-accent);
+  flex-shrink: 0;
+}
+
+.fub-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.fub-welcome {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.fub-greeting {
+  color: var(--color-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font: var(--font-size-small) var(--font-display);
+}
+
+.fub-username {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-secondary);
+}
+.fub-links {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding-left: var(--spacing-md);
+  border-left: 1px solid var(--color-border);
+}
+
+.fub-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-medium);
+  color: var(--color-primary);
+  text-decoration: none;
+  transition: background-color var(--transition-speed) ease, color var(--transition-speed) ease;
+  position: relative;
+}
+
+.fub-link:hover {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.fub-link svg {
+  flex-shrink: 0;
+}
+
+.fub-link span {
+  font: var(--font-size-small) var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.fub-admin {
+  color: var(--color-secondary);
+  font-weight: 600;
+}
+
+.fub-admin:hover {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+.fub-badge {
+  position: absolute;
+  top: -10px;
+  right: 4px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: 0.65rem;
+  font-weight: bold;
+  padding: 2px 5px;
+  border-radius: var(--radius-lg);
+  min-width: 18px;
+  text-align: center;
+  line-height: 1;
+}
+.fub-guest-links {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.fub-btn-login,
+.fub-btn-register {
+  padding: 6px var(--spacing-md);
+  border-radius: var(--radius-lg);
+  font: 600 var(--font-size-small) var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  transition: opacity var(--transition-speed) ease, background-color var(--transition-speed) ease;
+}
+
+.fub-btn-login {
+  color: var(--color-primary);
+  background: transparent;
+  border: 1px solid var(--color-primary);
+}
+
+.fub-btn-login:hover {
+  background: var(--color-accent);
+  color: var(--color-secondary);
+  border-color: var(--color-secondary);
+}
+
+.fub-btn-register,
+a.fub-btn-register:link,
+a.fub-btn-register:visited {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border: 1px solid var(--color-primary);
+}
+
+.fub-btn-register:hover {
+  opacity: 0.85;
+}
+.fub-dropdown {
+  position: relative;
+}
+
+.fub-dropdown-toggle {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-primary);
+  transition: background-color var(--transition-speed) ease;
+  font: var(--font-size-medium) var(--font-body);
+}
+
+.fub-dropdown-toggle:hover {
+  background: var(--color-accent);
+  color: var(--color-secondary);
+}
+
+.fub-dropdown-toggle span {
+  font: var(--font-size-small) var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.fub-chevron {
+  transition: transform var(--transition-speed) ease;
+}
+
+.fub-dropdown:hover .fub-chevron {
+  transform: rotate(180deg);
+}
+
+.fub-dropdown-menu {
+  display: none !important;
+}
+
+#navi br {
+  display: none;
+}
+
+.sticky-toggle {
+  position: fixed;
+  top: 15px;
+  right: 15px;
+  z-index: 999;
+  width: 50px;
+  height: 50px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border: none;
+  border-radius: 50%;
+  box-shadow: var(--shadow-large);
+  cursor: pointer;
+  display: none; 
+  align-items: center;
+  justify-content: center;
+  transition: background-color var(--transition-speed) ease;
+}
+
+.sticky-toggle:hover {
+  background: var(--color-secondary);
+}
+
+.sticky-toggle svg {
+  width: 24px;
+  height: 24px;
+  stroke: var(--color-white);
+}
+
+@media (max-width: 900px), 
+       (max-device-width: 900px) {
+  .sticky-toggle {
+    display: flex !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+
+  .fub-container {
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px 20px;
+  }
+
+  .fub-links {
+    border-left: none;
+    padding-left: 0;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .fub-link span {
+    display: none;
+  }
+
+  .fub-link {
+    padding: 8px;
+  }
+
+  .fub-dropdown-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    margin-top: 8px;
+    background: #ffffff;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    min-width: 180px;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-10px);
+    transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
+  }
+
+  .fub-dropdown:hover .fub-dropdown-menu {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+  }
+
+  .fub-dropdown-menu a {
+    display: block;
+    padding: 10px 16px;
+    color: var(--color-primary);
+    text-decoration: none;
+    font-size: 0.85rem;
+    transition: background-color 0.2s ease;
+  }
+
+  .fub-dropdown-menu a:hover {
+    background: var(--color-accent);
+    color: var(--color-link);
+  }
+}
+
+.sticky-sidebar {
+  position: fixed;
+  top: 0;
+  right: -320px; 
+  width: 320px;
+  height: 100vh;
+  background: var(--color-white);
+  box-shadow: -4px 0 24px rgba(0, 0, 0, 0.2);
+  z-index: 1001;
+  transition: right 0.3s ease;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.sticky-sidebar.open {
+  right: 0; 
+}
+
+.sticky-sidebar-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--spacing-lg) var(--spacing-md);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border-bottom: 2px solid var(--color-secondary);
+}
+
+.sticky-sidebar-header h3 {
+  margin: 0;
+  font: bold 2rem var(--font-decorative);
+  color: var(--color-white);
+}
+
+.sticky-sidebar-close {
+  background: none;
+  border: none;
+  color: var(--color-white);
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity var(--transition-speed) ease;
+}
+
+.sticky-sidebar-close:hover {
+  opacity: 0.7;
+}
+
+.sticky-sidebar-close svg {
+  width: 24px;
+  height: 24px;
+}
+
+.sticky-sidebar-header .ss-navi a {
+  color: var(--color-white);
+}
+
+.sticky-sidebar-content {
+  flex: 1;
+  padding: var(--spacing-md);
+  overflow-y: auto;
+}
+
+.ss-section {
+  margin-bottom: var(--spacing-lg);
+  padding-bottom: var(--spacing-md);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.ss-section:last-child {
+  border-bottom: none;
+}
+
+.ss-section h4 {
+  margin: 0 0 var(--spacing-sm) 0;
+  font: bold var(--font-size-small) var(--font-display);
+  color: var(--color-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.ss-section a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: var(--spacing-sm) var(--spacing-sm);
+  margin-bottom: var(--spacing-xs);
+  border-radius: var(--radius-sm);
+  font: var(--font-size-medium) var(--font-display);
+  color: var(--color-secondary);
+  text-decoration: none;
+  transition: background-color var(--transition-speed) ease,
+              color var(--transition-speed) ease;
+}
+
+.ss-section a:hover {
+  background: var(--color-accent);
+  color: var(--color-secondary);
+}
+
+.ss-section a svg {
+  flex-shrink: 0;
+  stroke: currentColor;
+}
+
+.ss-admin, .ss-mod {
+  font-weight: 600;
+}
+
+.sticky-sidebar-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--color-bg);
+  opacity: 0.75;
+  z-index: 1000;
+  visibility: hidden;
+  transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+.sticky-sidebar-overlay.visible {
+  visibility: visible;
+}
+
+@media (max-width: 480px), 
+       (max-device-width: 480px) {
+  .sticky-sidebar {
+    width: 280px;
+  }
+  
+  .sticky-toggle {
+    width: 45px;
+    height: 45px;
+    top: 15px;
+    right: 15px;
+  }
+}
+
+@media (max-width: 600px), 
+       (max-device-width: 600px) {
+  .fub-welcome {
+    display: none;
+  }
+
+  .fub-user-info {
+    gap: 0;
+  }
+}
+
+.foundation-forum-row {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: auto;
+  margin: 0 auto 16px;
+  padding: var(--spacing-md);
+  background: var(--color-card-bg);
+  border-radius: 14px;
+  gap: var(--spacing-sm);
+}
+.ff-title {
+  margin: 0 0 var(--spacing-xs) 0;
+  padding-bottom: var(--spacing-xs);
+  font: bold 1.1rem Zain, sans-serif;
+  border-bottom: 2px solid var(--color-border-dark);
+  width: 100%;
+  order: 1;
+}
+
+.ff-title a {
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+.ff-title a:hover {
+  opacity: 0.8;
+}
+.ff-main {
+  flex-basis: 100%;
+  width: 100%;
+  order: 2;
+}
+
+.ff-desc {
+  font: 0.85rem var(--font-body);
+  letter-spacing: 0.05em;
+  color: var(--color-secondary);
+  line-height: 1.5;
+  opacity: 0.8;
+  max-height: 100px;
+  overflow: auto;
+  scrollbar-width: none;
+}
+.ff-meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  width: 100%;
+  order: 3;
+}
+
+.ff-meta a {
+  color: var(--color-link);
+}
+
+.ff-meta a:hover {
+  opacity: 0.8;
+}
+.ff-subs {
+  font: 0.7rem Zain, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-secondary);
+  padding: var(--spacing-xs);
+  border-radius: var(--radius-sm);
+  line-height: 1.4;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+.ff-subs::-webkit-scrollbar {
+  height: 4px;
+}
+
+.ff-subs::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.ff-subs::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 2px;
+}
+
+.ff-subs::-webkit-scrollbar-thumb:hover {
+  background: var(--color-border-dark);
+}
+.ff-stats {
+  display: flex;
+  gap: var(--spacing-md);
+  justify-content: center;
+  width: 100%;
+  font: 0.75rem Zain, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-primary);
+  padding: var(--spacing-xs);
+  background: var(--color-card-bg-alt);
+  opacity: 0.75;
+  border-radius: var(--radius-sm);
+}
+
+.ff-stats span {
+  white-space: nowrap;
+}
+.ff-lastpost {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.ff-last-wrapper {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  width: 100%;
+}
+
+.ff-last-0 {
+  display: none;
+}
+
+.ff-last-label {
+  font: bold 0.75rem Zain, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-primary);
+  flex-shrink: 0;
+}
+
+.ff-last-info {
+  font-size: 0.75rem;
+  line-height: 1.4;
+  flex: 1;
+}
+
+.ff-last-avatar {
+  flex-shrink: 0;
+  width: 50px;
+  height: 50px;
+}
+
+.ff-last-avatar img {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--color-accent);
+}
+
+@media (min-width: 901px) {
+  .foundation-forum-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    min-height: 125px;
+  }
+  
+  .ff-title {
+    flex-basis: 100%;
+  }
+   
+  .ff-meta {
+    flex: 1;
+    align-items: flex-end;
+    text-align: right;
+  }
+  
+  .ff-stats {
+    justify-content: flex-end;
+  }
+  
+  .ff-last-wrapper {
+    justify-content: flex-end;
+    flex-direction: row;
+  }
+  
+  .ff-lastpost {
+    align-items: flex-end;
+  }
+}
+
+@media (max-width: 900px), 
+       (max-device-width: 900px) {
+  .foundation-forum-row {
+    padding: var(--spacing-md);
+  }
+  
+  .ff-title {
+    font-size: 1rem;
+  }
+  
+  .ff-desc {
+    font-size: 0.8rem;
+  }
+  
+  .ff-subs {
+    font-size: 0.65rem;
+    text-align: center;
+  }
+  
+  .ff-stats {
+    font-size: 0.7rem;
+  }
+  
+  .ff-last-wrapper {
+    flex-direction: row;
+    align-items: center;
+  }
+  
+  .ff-last-label {
+    font-size: 0.7rem;
+  }
+  
+  .ff-last-info {
+    font-size: 0.7rem;
+  }
+  .ff-last-avatar {
+    width: 40px;
+    height: 40px;
+  }
+  
+  .ff-last-avatar img {
+    width: 40px;
+    height: 40px;
+  }
+  .fsf-row-container {
+  flex-wrap: wrap;
+}
+
+  .ff-meta {
+    width: 100%;
+  }
+
+  .ff-last-avatar {
+    display: none;
+  }
+}
+
+@media (max-width: 600px), 
+       (max-device-width: 600px) {
+  .foundation-forum-row {
+    padding: var(--spacing-sm);
+  }
+  
+  .ff-title {
+    font-size: 0.95rem;
+  }
+  
+  .ff-desc {
+    font-size: 0.75rem;
+    max-height: 80px;
+  }
+  
+  .ff-subs {
+    font-size: 0.6rem;
+  }
+  
+  .ff-stats {
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    width: 96%;
+  }
+  
+  .ff-last-wrapper {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .ff-last-avatar {
+    display: none;
+  }
+}
+
+@media (max-width: 480px), 
+       (max-device-width: 480px) {
+  .ff-title {
+    font-size: 0.9rem;
+  }
+  
+  .ff-desc {
+    font-size: 0.7rem;
+  }
+}
+
+.fsf-main {
+  padding: 16px;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.fsf-row-container {
+  display: flex;
+  gap: 16px;
+  flex: 1;
+}
+
+.fsf-title {
+  margin: 0;
+  font: bold 1.75rem Ephesis, cursive;
+  width: 100%;
+  color: var(--color-secondary);
+}
+
+.fsf-title a {
+  text-decoration: none;
+}
+
+.fsf-title a:hover {
+  opacity: 0.75;
+}
+
+.foundation-post {
+  max-width: 1100px;
+  margin: 0 auto var(--spacing-lg);
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-top: none;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  overflow: hidden;
+  box-shadow: var(--shadow-small);
+}
+
+.post-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--spacing-md);
+  background: var(--color-card-bg);
+  border-bottom: 2px solid var(--color-border-dark);
+}
+
+.post-header-left {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  flex: 1;
+  min-width: 0;
+}
+
+.post-user-avatar {
+  display: none;
+}
+
+.post-user-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.post-user-info {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  min-height: 2.8rem; 
+}
+
+.post-username {
+  position: relative;
+  z-index: 2;
+
+  font: 700 3.5rem var(--font-decorative);
+  letter-spacing: 0.02em;
+  line-height: 1;
+
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.post-user-group {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-47%);
+
+  z-index: 1;
+  
+  font: 800 2.5rem var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  opacity: 0.10;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.post-user-info {
+  min-width: 0;
+}
+
+.post-header-right {
+  text-align: right;
+}
+
+.post-date {
+  font: 400 0.7rem var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-text-light);
+}
+
+.post-date a {
+  color: var(--color-text-light);
+  text-decoration: none;
+  transition: color var(--transition-speed) ease;
+}
+
+.post-date a:hover {
+  color: var(--color-primary);
+}
+
+.post-body {
+  display: grid;
+  grid-template-columns: 250px minmax(25%, 75%);
+  gap: 0;
+  min-height: 300px;
+  width: 100%;       
+  overflow: hidden;  
+  box-sizing: border-box;
+}
+
+.post-miniprofile {
+  padding: var(--spacing-lg) var(--spacing-md);
+  background: var(--color-card-bg);
+  border-right: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.mini-profile {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.mp-avatar {
+  width: 100%;
+  margin: 0 auto;
+}
+
+.mp-avatar img {
+  width: 100%;
+  max-width: 180px;
+  height: auto;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: 3px solid var(--color-border-dark);
+  box-shadow: var(--shadow-medium);
+}
+
+.mp-card {
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: var(--spacing-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.mp-field {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--spacing-xs) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.mp-field:last-child {
+  border-bottom: none;
+}
+
+.mp-label {
+  font: 600 0.65rem var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-primary);
+}
+
+.mp-value {
+  font: 500 0.8rem var(--font-body);
+  color: var(--color-secondary);
+}
+
+.mp-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  width: 100%;
+}
+
+.mp-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: var(--spacing-xs) var(--spacing-sm);
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font: 600 0.7rem var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-secondary);
+  text-decoration: none;
+  transition: all var(--transition-speed) ease;
+}
+
+.mp-btn:hover {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border-color: var(--color-primary);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-small);
+}
+
+.mp-btn svg {
+  flex-shrink: 0;
+}
+
+.post-content-wrapper {
+  display: flex;
+  flex-direction: column;
+  padding: var(--spacing-lg);
+}
+
+.post-content {
+  font: 0.95rem var(--font-body);
+  line-height: 1.8;
+  color: var(--color-text);
+  margin-bottom: var(--spacing-md);
+}
+
+.post-signature {
+  margin-top: var(--spacing-lg);
+  padding-top: var(--spacing-md);
+  border-top: 2px solid var(--color-border-dark);
+  font: 0.85rem var(--font-body);
+  color: var(--color-text-light);
+  text-align: center;
+}
+.post-signature:empty {
+  display: none;
+}
+.post-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  padding: var(--spacing-sm) var(--spacing-md);
+  background: var(--color-card-bg);
+  border-top: 1px solid var(--color-border);
+}
+
+.post-user-stats {
+  display: flex;
+  gap: var(--spacing-md);
+  font: 400 0.7rem var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-text-light);
+  margin: 0 auto;
+}
+
+.post-user-stats strong {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.post-actions {
+  display: flex;
+  gap: var(--spacing-xs);
+  align-items: center;
+  text-align: center;
+}
+
+.post-actions a,
+.post-actions input {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px var(--spacing-sm);
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font: 600 0.65rem var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-secondary);
+  text-decoration: none;
+  cursor: pointer;
+  transition: all var(--transition-speed) ease;
+}
+
+.post-actions a:hover,
+.post-actions input:hover {
+  background: var(--color-accent);
+  color: var(--color-link-hover);
+  border-color: var(--color-secondary);
+}
+
+@media (max-width: 768px), 
+       (max-device-width: 768px) {
+  .post-body {
+    grid-template-columns: 100%;
+    width: 100%;
+  }
+
+  .post-miniprofile,
+  .post-content-wrapper,
+  .post-content {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  
+  .post-miniprofile {
+    border-right: none;
+    border-bottom: 1px solid var(--color-border);
+    padding: var(--spacing-md);
+  }
+
+  .post-user-avatar {
+    display: inline;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 3px solid var(--color-accent);
+    flex-shrink: 0;
+    box-shadow: var(--shadow-small);
+  }
+  
+  .mp-avatar {
+    display: none;
+  }
+  
+  .mp-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  
+  .mp-btn {
+    flex: 1;
+    min-width: 80px;
+  }
+}
+
+@media (max-width: 600px), 
+       (max-device-width: 600px) {
+  .post-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-sm);
+  }
+  
+  .post-header-right {
+    text-align: left;
+    width: 100%;
+  }
+  
+  .post-user-avatar {
+    width: 50px;
+    height: 50px;
+  }
+  
+  .post-content-wrapper {
+    padding: var(--spacing-md);
+  }
+  
+  .post-footer {
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    align-items: flex-start;
+  }
+  
+  .post-actions {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .post-username {
+    font-size: 2.4rem;
+  }
+
+  .post-user-group {
+    font-size: 1.8rem;
+    opacity: 0.12;
+  }
+  
+  .mp-group {
+    font-size: 2.5rem;
+  }
+}
+
+.postcolor { 
+  font-size: var(--font-size-base);
+  line-height: 1.6; 
+  color: var(--color-text);
+}
+
+@media (max-width: 900px), 
+       (max-device-width: 900px) {
+
+  .foundation-post {
+    flex-direction: column;
+  }
+  
+  .mp-group {
+    font-size: 5rem;
+  }
+}
+
+.foundation-profile {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 24px;
+  font-family: var(--font-body);
+  color: var(--color-text);
+}
+
+.fp-header {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+  margin-bottom: 24px;
+}
+
+.fp-basic {
+  flex: 1;
+}
+
+.fp-avatar {
+  min-width: 200px;
+  min-height: 200px;
+}
+
+.fp-avatar img {
+  max-width: 500px;
+  max-height: 500px;
+  object-fit: cover;
+  border: 2px solid var(--color-accent);
+  border-radius: 12px;
+}
+
+.fp-name,
+.fp-name a {
+  font: bold 7em Ephesis, cursive;
+  text-shadow: -2px 1px 3px #5b5b5b;
+  border-bottom: 2px solid var(--color-secondary);
+}
+
+.fp-quote {
+  font: 0.85rem Zain, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text);
+  margin-top: 4px;
+}
+
+.fp-tags {
+  margin-top: 12px;
+}
+
+.fp-tag {
+  display: inline-block;
+  padding: 4px 10px;
+  margin-right: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-text) 8%, var(--color-white));
+  color: var(--color-text);
+  font-size: 0.75rem;
+}
+
+.fp-tag a:hover {
+  opacity: 0.8;
+}
+
+.fp-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.fp-stats div {
+  background: var(--color-card-bg);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 0.8rem;
+}
+
+.fp-stats strong {
+  display: block;
+  font: bold 0.65rem Zain, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-primary);
+}
+
+.fp-section {
+  line-height: 1.6;
+  padding: 5px;
+  max-height: 150px;
+  margin-bottom: 24px;
+}
+
+.fp-section h2 {
+  font: bold 1.1rem Zain, sans-serif;
+  color: var(--color-primary);
+  margin-bottom: 8px;
+  border-bottom: 2px solid var(--color-secondary);
+  padding-bottom: 6px;
+}
+
+.fp-section p {
+  overflow: auto;
+  scrollbar-width: none;
+  line-height: 1.6;
+  max-height: 100px;
+}
+
+.fp-ooc {
+  margin-top: 50px;
+  background: var(--color-card-bg);
+  border-radius: 8px;
+  padding: 16px;
+}
+
+@media (max-width: 900px), 
+       (max-device-width: 900px) {
+
+  .fp-miniprofile {
+    width: 100%;
+    border-right: none;
+    border-bottom: 2px solid #e0e0e0;
+    padding-bottom: 16px;
+  }
+}
+
+@media (max-width: 768px), 
+       (max-device-width: 768px) {
+  .fp-header {
+    flex-direction: column;
+    text-align: center;
+    align-items: center;
+  }
+
+  .fp-stats {
+    grid-template-columns: 1fr;
+  }
+}
+
+.foundation-topic-header {
+  max-width: 1100px;
+  margin: 14px auto 10px;
+  padding: 34px;
+}
+
+.foundation-topic-header .darkrow2 {
+  background: var(--color-card-bg);
+  border-top: solid 1px var(--color-border-dark);
+  border-left: none;
+  border-right: none;
+}
+
+.foundation-topic-header .row2 {
+  background: none;
+}
+
+.foundation-topic-header form .darkrow2 {
+  background: none;
+  border-top: none;
+  border-bottom: solid 1px var(--color-border-dark);
+}
+
+.fth-title {
+  font: 3.5rem Ephesis, cursive;
+  color: var(--color-secondary);
+  text-align: left;
+  margin-bottom: 10px;
+  position: relative;
+  z-index: 1;
+}
+
+.fth-divider {
+  width: auto;
+  height: 2px;
+  background: var(--color-border-dark);
+  margin: 0 auto 16px;
+  position: relative;
+  top: -32px;
+}
+
+.fth-columns {
+  display: grid;
+  grid-template-columns: 40% 20% 15% 25%;
+  font: bold 0.75rem Zain, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-primary);
+}
+
+.foundation-topic-row {
+  max-width: 1100px;
+  margin: 0 auto 16px;
+  padding: 18px;
+  background: var(--color-card-bg);
+  border-radius: 14px;
+  display: grid;
+  grid-template-columns: 35% 20% 15% 20% 10%;
+  align-items: center;
+  gap: 10px;
+}
+
+.foundation-topic-row.announcement {
+  background: var(--color-card-bg);
+  opacity: 0.6;
+}
+
+.foundation-topic-row.pinned {
+  border-left: 4px solid var(--color-primary);
+}
+
+.foundation-topic-row.topic-new-post {
+  box-shadow: 0 0 0 2px var(--color-primary) inset;
+}
+
+.ftr-title {
+  font: bold 1rem Zain, sans-serif;
+}
+
+.ftr-title a {
+  color: var(--color-primary);
+}
+
+.ftr-title a:hover {
+  opacity: 0.8;
+}
+
+.ftr-desc {
+  font: 0.75rem Zain, sans-serif;
+  color: var(--color-secondary);
+  opacity: 0.8;
+  margin-top: 6px;
+}
+
+.ftr-pages {
+  font-size: 0.7rem;
+  margin-top: 6px;
+}
+
+.ftr-starter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ftr-avatar img {
+  width: 36px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.ftr-name {
+  font: 0.75rem Zain, sans-serif;
+  color: var(--color-secondary);
+}
+
+.ftr-name span {
+  display: block;
+  font-size: 0.65rem;
+  opacity: 0.7;
+}
+
+.ftr-stats {
+  font: 0.75rem Zain, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-secondary);
+}
+
+.ftr-stats strong {
+  color: var(--color-primary);
+}
+
+.ftr-last {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ftr-last-avatar img {
+  width: 36px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.ftr-last-meta {
+  font: 0.7rem Zain, sans-serif;
+  color: var(--color-secondary);
+}
+
+.ftr-last-label {
+  display: block;
+  font: bold 0.65rem Zain, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-primary);
+}
+
+@media (max-width: 768px), 
+       (max-device-width: 768px) {
+
+  .foundation-topic-row {
+    grid-template-columns: 100%;
+    justify-items: center;
+  }
+
+  .ftr-main {
+    width: 100%;
+    text-align: center;
+  }
+
+  .ftr-title {
+    border-bottom: solid 1px var(--color-border-dark);
+  }
+}
+
+.foundation-memberlist-header {
+  max-width: var(--width-wrapper);
+  margin: 0 auto var(--spacing-lg);
+  padding: var(--spacing-lg) var(--spacing-xl);
+  border-radius: var(--radius-sm);
+}
+
+.fml-header-title {
+  position: relative;
+  margin: 0 0 var(--spacing-sm) 0;
+  font: bold 3rem var(--font-decorative);
+  color: var(--color-secondary);
+  text-shadow: var(--font-shadow-small);
+  z-index: 1;
+}
+
+.fml-divider {
+  width: auto;
+  height: 2px;
+  background: var(--color-border-dark);
+  margin: 0 auto 16px;
+  position: relative;
+  top: -27px;
+}
+
+.fml-searchbar {
+  display: flex;
+  gap: var(--spacing-sm);
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.fml-searchbar input[type="text"],
+.fml-searchbar select {
+  flex: 1;
+  min-width: 200px;
+  max-width: 300px;
+}
+
+.fml-searchbar input[type="submit"] {
+  flex-shrink: 0;
+}
+
+.foundation-memberlist {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: var(--spacing-lg);
+  margin: var(--spacing-lg) auto;
+  max-width: var(--width-wrapper);
+}
+
+.foundation-member-card {
+  background: var(--color-white);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  box-shadow: var(--shadow-small);
+  transition: transform var(--transition-speed) ease, box-shadow var(--transition-speed) ease;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.foundation-member-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-medium);
+}
+
+.fmc-header {
+  background: var(--color-card-bg);
+  padding: var(--spacing-lg) var(--spacing-md) var(--spacing-md);
+  text-align: center;
+  position: relative;
+}
+
+.fmc-avatar {
+  margin: 0 auto var(--spacing-md);
+  position: relative;
+  width: fit-content;
+  min-height: 120px;
+  min-width: 120px;
+}
+
+.fmc-avatar img {
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 4px solid var(--color-white);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.fmc-status {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 3px solid var(--color-white);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  display: none;
+}
+
+.fmc-status.online {
+  background: var(--color-primary);
+  display: block;
+}
+
+.fmc-status.offline {
+  background: var(--color-text-light);
+  opacity: 0.5;
+  display: block;
+}
+
+.fmc-name {
+  margin: 0 0 var(--spacing-xs) 0;
+  font: bold 1.5rem var(--font-display);
+  line-height: 1.2;
+  word-break: break-word;
+  text-align: center;
+}
+
+.fmc-name a {
+  text-decoration: none;
+  transition: opacity var(--transition-speed) ease;
+}
+
+.fmc-name a:hover {
+  opacity: 0.7;
+}
+
+.fmc-group {
+  display: inline-block;
+  padding: var(--spacing-xs) var(--spacing-sm);
+  margin-top: var(--spacing-xs);
+  background: var(--color-white);
+  border-radius: var(--radius-lg);
+  font: 600 0.65rem var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-text-light);
+  border: 1px solid var(--color-border);
+}
+
+.fmc-body {
+  padding: var(--spacing-md);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.fmc-meta {
+  display: flex;
+  gap: var(--spacing-xs);
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.fmc-meta div {
+  padding: var(--spacing-xs) var(--spacing-sm);
+  background: var(--color-card-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  font: 0.7rem var(--font-display);
+  color: var(--color-secondary);
+  white-space: nowrap;
+}
+
+.fmc-meta div strong {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.fmc-stats {
+  flex: 1;
+  padding: var(--spacing-md) 0 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.fmc-stats ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.fmc-stats li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--spacing-xs) 0;
+  font-size: 0.8rem;
+  color: var(--color-text);
+}
+
+.fmc-stats strong {
+  font: 600 0.7rem var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-primary);
+  min-width: 100px;
+}
+
+.fmc-stats span {
+  text-align: right;
+  color: var(--color-secondary);
+}
+
+.fmc-recent {
+  padding: var(--spacing-sm) var(--spacing-md);
+  background: var(--color-card-bg);
+  border-top: 1px solid var(--color-border);
+}
+
+.fmc-recent h5 {
+  margin: 0 0 var(--spacing-xs) 0;
+  font: 600 var(--font-size-small) var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-primary);
+}
+
+.fmc-recent-posts {
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.fmc-recent-posts .fp-post-item {
+  margin-bottom: var(--spacing-xs);
+}
+
+.fmc-recent-posts .fp-post-item:last-child {
+  margin-bottom: 0;
+}
+
+.fmc-recent-posts a {
+  color: var(--color-secondary);
+  text-decoration: none;
+  transition: color var(--transition-speed) ease;
+}
+
+.fmc-recent-posts a:hover {
+  color: var(--color-primary);
+}
+
+.fmc-recent-posts em {
+  color: var(--color-text-light);
+  font-style: normal;
+}
+
+.fml-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: var(--spacing-xl);
+  color: var(--color-text-light);
+  font-family: var(--font-display);
+}
+
+.fmc-loading {
+  display: none;
+  text-align: center;
+  padding: var(--spacing-md);
+  color: var(--color-text-light);
+  font-size: 0.8rem;
+}
+
+.fmc-loading.active {
+  display: block;
+}
+
+@media (max-width: 768px), 
+       (max-device-width: 768px) {
+  .foundation-memberlist {
+    grid-template-columns: 1fr;
+  }
+
+  .fml-searchbar {
+    flex-direction: column;
+  }
+
+  .fml-searchbar input[type="text"],
+  .fml-searchbar select {
+    max-width: 100%;
+  }
+
+  .fmc-name {
+    font-size: 1.25rem;
+  }
+
+  .fmc-stats li {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .fmc-stats span {
+    text-align: left;
+  }
+}
+
+.fs-border {
+  padding: var(--spacing-md);
+  margin: var(--spacing-sm) auto;
+  max-width: 1100px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.foundation-stats {
+  padding: var(--spacing-lg);
+  max-width: 1100px;
+  box-sizing: border-box;
+}
+
+.fs-sec-name {
+  font: 4.5rem Ephesis, cursive;
+  color: var(--color-secondary);
+  text-align: left;
+  line-height: 1;
+  text-shadow: var(--font-shadow-small);
+  margin: 0 auto -14px;
+}
+.fs-divider {
+  width: 100%;
+  height: 2px;
+  background: var(--color-border-dark);
+  margin: var(--spacing-md) 0;
+  border-radius: 2px;
+}
+.fs-info-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md);
+  background: var(--color-card-bg);
+  border-radius: 14px;
+  min-height: auto;
+}
+.fs-alpha,
+.fs-beta {
+  display: flex;
+  flex-direction: column;
+  padding: var(--spacing-sm);
+  background: var(--color-white);
+  opacity: 0.5;
+  border-radius: var(--radius-sm);
+}
+.fs-alpha {
+  text-align: center;
+  line-height: 1.6;
+  color: var(--color-primary);
+  font: 0.85rem Zain, sans-serif;
+  letter-spacing: 0.08em;
+  flex-shrink: 1;
+  flex-basis:
+}
+
+.fs-alpha div {
+  margin: var(--spacing-xs) 0;
+}
+
+.fs-alpha h4 {
+  font: 2rem var(--font-decorative);
+  margin-bottom: var(--spacing-xs);
+  color: var(--color-secondary);
+}
+
+.fs-alpha strong {
+  color: var(--color-secondary);
+  font-weight: 600;
+}
+.fs-beta {
+  text-align: center;
+  flex-grow: 1;
+  flex-basis: 30%;
+}
+
+.fs-beta div {
+  font: bold 1rem Zain, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-primary);
+  margin-bottom: var(--spacing-xs);
+}
+
+.fs-beta p {
+  line-height: 1.6;
+  color: var(--color-primary);
+  margin: 0;
+  font: 0.85rem Zain, sans-serif;
+  letter-spacing: 0.05em;
+  padding: var(--spacing-xs);
+  max-height: 100px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+.fs-beta p::-webkit-scrollbar {
+  width: 6px;
+}
+
+.fs-beta p::-webkit-scrollbar-track {
+  background: var(--color-white);
+  opacity: 0.3;
+  border-radius: 3px;
+}
+
+.fs-beta p::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 3px;
+}
+
+.fs-beta p::-webkit-scrollbar-thumb:hover {
+  background: var(--color-border-dark);
+}
+
+.fs-beta strong {
+  color: var(--color-secondary);
+  font-weight: 600;
+}
+.fs-gamma {
+  text-align: center;
+  padding: var(--spacing-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.fs-gamma a:link,
+.fs-gamma a:active,
+.fs-gamma a:visited {
+  display: inline-block;
+  padding: var(--spacing-xs) var(--spacing-md);
+  margin: var(--spacing-xs);
+  font: 0.85rem Zain, sans-serif;
+  color: var(--color-secondary);
+  text-decoration: none;
+  background: var(--color-white);
+  opacity: 0.5;
+  border-radius: var(--radius-sm);
+  transition: all var(--transition-speed) ease;
+}
+
+.fs-gamma a:hover {
+  opacity: 0.8;
+  background: var(--color-white);
+  opacity: 0.8;
+  transform: translateY(-2px);
+}
+
+@media (max-width: 900px), 
+       (max-device-width: 900px) {
+  .fs-sec-name {
+    font-size: 3.5rem;
+  }
+  
+  .fs-info-block {
+    padding: var(--spacing-sm);
+  }
+  
+  .fs-alpha,
+  .fs-beta {
+    flex-basis: 100%;
+    padding: var(--spacing-md);
+  }
+}
+
+@media (min-width: 901px) {
+  .fs-info-block {
+    flex-direction: row;
+    flex-wrap: wrap;
+    min-height: 125px;
+    align-items: stretch;
+    width: 97%;
+  }
+    
+  .fs-beta div {
+    text-align: left;
+  }
+  
+  .fs-beta p {
+    text-align: left;
+    border-top: 2px solid var(--color-secondary);
+    padding-top: var(--spacing-xs);
+  }
+  .fs-gamma {
+    flex-basis: 100%;
+    flex-direction: row;
+    justify-content: center;
+    margin-top: var(--spacing-sm);
+  }
+}
+
+@media (max-width: 600px), 
+       (max-device-width: 600px) {
+  .fs-border {
+    padding: var(--spacing-xs);
+    margin: var(--spacing-xs) auto;
+  }
+  
+  .foundation-stats {
+    padding: var(--spacing-md);
+  }
+  
+  .fs-sec-name {
+    font-size: 3rem;
+  }
+  
+  .fs-alpha {
+    font-size: 0.8rem;
+  }
+  
+  .fs-alpha h4 {
+    font-size: 1.75rem;
+  }
+  
+  .fs-beta div {
+    font-size: 0.9rem;
+  }
+  
+  .fs-beta p {
+    font-size: 0.75rem;
+    max-height: 80px;
+  }
+  
+  .fs-gamma a {
+    font-size: 0.75rem;
+    padding: var(--spacing-xs);
+  }
+}
+
+@media (max-width: 480px), 
+       (max-device-width: 480px) {
+  .fs-sec-name {
+    font-size: 2.5rem;
+  }
+  
+  .fs-alpha {
+    font-size: 0.75rem;
+  }
+  
+  .fs-alpha h4 {
+    font-size: 1.5rem;
+  }
+  
+  .fs-beta div {
+    font-size: 0.85rem;
+  }
+  
+  .fs-beta p {
+    font-size: 0.7rem;
+  }
+  
+  .fs-gamma {
+    gap: var(--spacing-xs);
+  }
+  
+  .fs-gamma a {
+    font-size: 0.7rem;
+    margin: 2px;
+  }
+}
+
+		
+</style>
+    <script src="https://files.jcink.net/html/jquery-3.7.1.min.js"></script>
+    <script src="https://files.jcink.net/html/catcollapse.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Ephesis&family=Raleway&family=Zain&display=swap" rel="stylesheet">
+  </head>
+  <body class="mw-navigation-sticky-true">
+    <div id="mw-shell">
+    
+    <div id="foundation-userbar">
+      <div class="fub-container">
+        
+        <div class="fub-left">
+          <a href="/index.php" class="fub-logo">Parrish Repository</a>
+        </div>
+        
+        <div class="fub-right">
+          
+          <div class="m-4">
+            <div class="fub-user-info">
+              <div class="fub-avatar">
+                <img src='https://files.jcink.net/uploads2/parrishrepository//av-1.png?1769796285' border='0' width='250' height='375' alt='' />
+              </div>
+              <div class="fub-welcome">
+                <span class="fub-greeting">Welcome back,</span>
+                <span class="fub-username group-4">
+                  Parrish
+                </span>
+              </div>
+            </div>
+            <div class="fub-links">
+              
+              <a href="index.php?act=UserCP" class="fub-link" title="User Control Panel">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+                <span>Settings</span>
+              </a>
+              
+              <a href="index.php?act=Msg&CODE=01" class="fub-link fub-link-notif" title="Private Messages">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                </svg>
+                <span>Messages</span>
+                <span class="fub-badge nm-0">
+                  0
+                </span>
+              </a>
+              
+              <a href="admin.php" class="fub-link fub-admin acp-1" title="Admin CP">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                  <line x1="9" y1="3" x2="9" y2="21"></line>
+                </svg>
+                <span>Admin CP</span>
+              </a>
+              
+              <a href="index.php?act=modcp" class="mcp-1 fub-link fub-admin" title="Mod CP">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                </svg>
+                <span>Mod CP</span>
+              </a>
+              
+              <a href="index.php?act=Login&CODE=03" class="fub-link" title="Log Out">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                  <polyline points="16 17 21 12 16 7"></polyline>
+                  <line x1="21" y1="12" x2="9" y2="12"></line>
+                </svg>
+              </a>
+            </div>
+            <div class="mw-switcher fub-switcher" data-mw-switcher></div>
+          </div>
+          
+          <div class="fub-guest-links g-4" style="display: none;">
+            <a href="index.php?act=Login&CODE=00" class="fub-btn-login">Log In</a>
+            <a href="index.php?act=Reg&CODE=00" class="fub-btn-register">Register</a>
+          </div>
+        </div>
+      </div>
+      <div id="navi">
+        <div id='navstrip' align='left'> &raquo; &nbsp;<a href='https://parrishrepository.jcink.net/index.php?act=idx'>Parrish Repository</a>&nbsp;&rarr;&nbsp;<a href='https://parrishrepository.jcink.net/index.php?act=UserCP&amp;CODE=00'>Your control panel</a></div>
+<br />
+<br />
+      </div>
+    </div>
+
+    <button id="sticky-menu-toggle" class="sticky-toggle" aria-label="Open Menu">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="3" y1="12" x2="21" y2="12"></line>
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <line x1="3" y1="18" x2="21" y2="18"></line>
+      </svg>
+    </button>
+    
+    <div id="sticky-sidebar" class="sticky-sidebar">
+      <div class="sticky-sidebar-header">
+        <h3>Menu</h3>
+        <button id="sticky-sidebar-close" class="sticky-sidebar-close" aria-label="Close Menu">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      <div class="ss-navi">
+        <div id='navstrip' align='left'> &raquo; &nbsp;<a href='https://parrishrepository.jcink.net/index.php?act=idx'>Parrish Repository</a>&nbsp;&rarr;&nbsp;<a href='https://parrishrepository.jcink.net/index.php?act=UserCP&amp;CODE=00'>Your control panel</a></div>
+<br />
+<br />
+      </div>
+      </div>
+      <div class="sticky-sidebar-content">
+        
+        <div class="ss-section m-4">
+          <div class="fub-user-info" style="padding: var(--spacing-md) 0; justify-content: center;">
+            <div class="fub-avatar">
+              <img src='https://files.jcink.net/uploads2/parrishrepository//av-1.png?1769796285' border='0' width='250' height='375' alt='' />
+            </div>
+            <div class="fub-welcome">
+              <span class="fub-greeting">Welcome back,</span>
+              <span class="fub-username group-4">
+                Parrish
+              </span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="ss-section">
+          <h4>Navigate</h4>
+          <a href="/index.php">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+              <polyline points="9 22 9 12 15 12 15 22"></polyline>
+            </svg>
+            Home
+          </a>
+          <a href="/index.php?act=Help">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            Help
+          </a>
+          <a href="/index.php?act=Search&CODE=getactive">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+            Active Topics
+          </a>
+          <a href="/index.php?act=Search&CODE=getnew">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+            </svg>
+            New Posts
+          </a>
+          <a href="/index.php?act=Stats">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+            Stats
+          </a>
+          <a href="/index.php?act=Members">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            Members
+          </a>
+        </div>
+        
+        <div class="ss-section m-4">
+          <h4>Account</h4>
+          <div class="mw-switcher" data-mw-switcher></div>
+          <a href="/index.php?act=UserCP">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M12 1v6m0 6v6m5.196-13.196L13.5 9.5m-3 3l-3.696 3.696m0-10.392L10.5 9.5m3 3l3.696 3.696"></path>
+            </svg>
+            Settings
+          </a>
+          <a href="/index.php?act=Msg&CODE=01">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+              <polyline points="22,6 12,13 2,6"></polyline>
+            </svg>
+            Messages
+          </a>
+          <a href="/index.php?act=Login&CODE=03">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+            Logout
+          </a>
+        </div>
+        
+        <div class="ss-section acp-1">
+          <h4>Administration</h4>
+          <a href="/admin.php" class="ss-admin">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+              <polyline points="2 17 12 22 22 17"></polyline>
+              <polyline points="2 12 12 17 22 12"></polyline>
+            </svg>
+            Admin CP
+          </a>
+        </div>
+        <div class="ss-section mcp-1">
+          <h4>Moderation</h4>
+          <a href="/index.php?act=modcp" class="ss-mod">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            </svg>
+            Mod CP
+          </a>
+        </div>
+        
+        <div class="ss-section g-4" style="display:none">
+          <h4>Account</h4>
+          <a href="/index.php?act=Login&CODE=00">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+              <polyline points="10 17 15 12 10 7"></polyline>
+              <line x1="15" y1="12" x2="3" y2="12"></line>
+            </svg>
+            Log In
+          </a>
+          <a href="/index.php?act=Reg&CODE=00">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="8.5" cy="7" r="4"></circle>
+              <line x1="20" y1="8" x2="20" y2="14"></line>
+              <line x1="23" y1="11" x2="17" y2="11"></line>
+            </svg>
+            Register
+          </a>
+        </div>
+      </div>
+    </div>
+    
+    <div id="sticky-sidebar-overlay" class="sticky-sidebar-overlay"></div>
+    <script>
+      // ===================================
+      // MOBILE SIDEBAR FUNCTIONALITY
+      // ===================================
+      (function() {
+        const stickyToggle = document.getElementById('sticky-menu-toggle');
+        const sidebar = document.getElementById('sticky-sidebar');
+        const sidebarClose = document.getElementById('sticky-sidebar-close');
+        const overlay = document.getElementById('sticky-sidebar-overlay');
+        
+        if (!stickyToggle || !sidebar) return;
+        
+        // Open sidebar
+        function openSidebar() {
+          sidebar.classList.add('open');
+          overlay.classList.add('visible');
+          document.body.style.overflow = 'hidden';
+        }
+        
+        // Close sidebar
+        function closeSidebar() {
+          sidebar.classList.remove('open');
+          overlay.classList.remove('visible');
+          document.body.style.overflow = '';
+        }
+        
+        // Event listeners
+        stickyToggle.addEventListener('click', openSidebar);
+        sidebarClose.addEventListener('click', closeSidebar);
+        overlay.addEventListener('click', closeSidebar);
+        
+        // Close on ESC key
+        document.addEventListener('keydown', function(e) {
+          if (e.key === 'Escape' && sidebar.classList.contains('open')) {
+            closeSidebar();
+          }
+        });
+      })();
+    </script>
+
+    <div id="wrapper">
+      <div id="logo">
+        
+        <div id="foundation-header">
+          <div class="fh-container">
+            
+            <div class="fh-branding">
+              <h1 class="fh-site-name">
+                <a href="/index.php">Parrish Repository</a>
+              </h1>
+              <p class="fh-tagline">where Parrish drops things she makes</p>
+	      <div id="searchbar">
+                <div class="search-container">
+                  <form action="index.php?act=Search&amp;CODE=01" method="post">
+                    <input type="hidden" name="forums" value="all">
+                    <input type="text" name="keywords" class="search-input" placeholder="Search..." aria-label="Search the board">
+                    <input type="submit" class="search-button">
+                  </form>
+                </div>
+              </div>
+            </div>
+            
+            <div class="fh-info">
+              
+              <div class="fh-quicklinks">
+                <h4>Quick Links</h4>
+                <div class="fh-links-grid">
+                  <a href="/index.php?act=Help">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                      <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    </svg>
+                    Help
+                  </a>
+                  <a href="/index.php?act=Search&CODE=getactive">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                    </svg>
+                    Active Topics
+                  </a>
+                  <a href="/index.php?act=Search&CODE=getnew">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                    </svg>
+                    New Posts
+                  </a>
+                  <a href="/index.php?act=Stats">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <line x1="18" y1="20" x2="18" y2="10"></line>
+                      <line x1="12" y1="20" x2="12" y2="4"></line>
+                      <line x1="6" y1="20" x2="6" y2="14"></line>
+                    </svg>
+                    Stats
+                  </a>
+                  <a href="/index.php?act=Members">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                      <circle cx="9" cy="7" r="4"></circle>
+                      <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                      <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                    </svg>
+                    Members
+                  </a>
+                  <!-- Set this link to your site plot page -->
+                <a href="index.php">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M3 6.5C3 5.7 3.7 5 4.5 5H10c1.2 0 2 .8 2 2v11c-.5-.6-1.3-1-2.2-1H4.5C3.7 17 3 16.3 3 15.5v-9Z"/>
+                      <path d="M21 6.5C21 5.7 20.3 5 19.5 5H14c-1.2 0-2 .8-2 2v11c.5-.6 1.3-1 2.2-1h5.3c.8 0 1.5-.7 1.5-1.5v-9Z"/>
+                      <line x1="12" y1="7" x2="12" y2="17" opacity="0.35"/>
+                    </svg>
+                    Site Plot
+                  </a>
+                </div>
+              </div>
+              
+              <div class="fh-staff">
+                <h4>Staff Team</h4>
+                <!-- Edit each staff entry: profile link, avatar image and name -->
+              <div class="fh-staff-list">
+                  <a href="/index.php?showuser=1" class="fh-staff-member group-4">
+                  <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='20' fill='%23999'/%3E%3C/svg%3E" alt="Admin Name">
+                  <span>Admin Name</span>
+                  </a>
+                  <a href="/index.php?showuser=2" class="fh-staff-member group-4">
+                  <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='20' fill='%23999'/%3E%3C/svg%3E" alt="Admin Name 2">
+                  <span>Admin Name 2</span>
+                  </a>
+                  <a href="/index.php?showuser=3" class="fh-staff-member group-3">
+                  <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='20' fill='%23999'/%3E%3C/svg%3E" alt="Mod Name">
+                  <span>Mod Name</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+      <script language='JavaScript' type="text/javascript">
+<!--
+function buddy_pop() { window.open('index.php?act=buddy&s=','BrowserBuddy','width=250,height=500,resizable=yes,scrollbars=yes'); }
+function chat_pop(cw,ch)  { window.open('index.php?s=&act=chat&pop=1','Chat','width='+cw+',height='+ch+',resizable=yes,scrollbars=yes'); }
+function multi_page_jump( url_bit, total_posts, per_page )
+{
+pages = 1; cur_st = parseInt(""); cur_page  = 1;
+if ( total_posts % per_page == 0 ) { pages = total_posts / per_page; }
+ else { pages = Math.ceil( total_posts / per_page ); }
+msg = "Please enter a page number to jump to between 1 and" + " " + pages;
+if ( cur_st > 0 ) { cur_page = cur_st / per_page; cur_page = cur_page -1; }
+show_page = 1;
+if ( cur_page < pages )  { show_page = cur_page + 1; }
+if ( cur_page >= pages ) { show_page = cur_page - 1; }
+ else { show_page = cur_page + 1; }
+userPage = prompt( msg, show_page );
+if ( userPage > 0  ) {
+	if ( userPage < 1 )     {    userPage = 1;  }
+	if ( userPage > pages ) { userPage = pages; }
+	if ( userPage == 1 )    {     start = 0;    }
+	else { start = (userPage - 1) * per_page; }
+	window.location = url_bit + "&st=" + start;
+}
+}
+
+Collapse=`<img alt='Collapse' title='Collapse' src='//files.jcink.net/themes/default/cat-collapse.png' />`;
+Expand=`<img alt='Expand' title='Expand' src='//files.jcink.net/themes/default/cat-expand.png' />`;
+
+
+
+//-->
+</script>
+
+<!--IBF.BANNER-->
+<div id='logostrip'>
+  <a href='https://parrishrepository.jcink.net/index.php?' title='Board Home'><!-- To use this, add <{LOGO}> tag to the Board Wrapper, or this will NOT take effect -->	</a>
+</div>
+<table  width="100%" cellspacing="6" id="submenu">
+<tr>
+ <td><a href='index.php'>Home</a><!--IBF.RULES--></td>
+ <td align="right">
+	<img src="https://files.jcink.net/style_images/1/atb_help.gif" border="0" alt="" />&nbsp;<a href='https://parrishrepository.jcink.net/index.php?act=Help'>Help</a>&nbsp; &nbsp;&nbsp;<img src="https://files.jcink.net/style_images/1/atb_search.gif" border="0" alt="" />&nbsp;<a href='https://parrishrepository.jcink.net/index.php?act=Search&amp;f='>Search</a>&nbsp; &nbsp;&nbsp;<img src="https://files.jcink.net/style_images/1/atb_members.gif" border="0" alt="" />&nbsp;<a href='https://parrishrepository.jcink.net/index.php?act=Members'>Members</a>&nbsp; &nbsp;&nbsp;<img src="https://files.jcink.net/style_images/1/atb_calendar.gif" border="0" alt="" />&nbsp;<a href='https://parrishrepository.jcink.net/index.php?act=calendar'>Calendar</a>
+ </td>
+</tr>
+</table>
+
+<div align='center'>
+
+<div align='center' style='margin-bottom:3px;'><table width='100%'><td class='row4' align='center'>
+		<script type="text/javascript"><!--
+		google_ad_client = "pub-6157690437594429";
+		google_ad_width = 728;
+		google_ad_height = 90;
+		google_ad_format = "728x90_as";
+		google_ad_type = "text/image";
+		google_color_border = "";
+		google_color_bg = "";
+		google_color_link = "";
+		google_color_url = "";
+		google_color_text = "";
+		google_alternate_ad_url = "https://files.jcink.net/alternate_ad.html";
+		google_ad_channel="7887076200";
+		//--></script>
+		<script type="text/javascript"
+		src="https://pagead2.googlesyndication.com/pagead/show_ads.js">
+		</script></td></table></div>
+
+</div>
+
+
+<span id='sub_bar' style="display:none;"> &middot; <span id='subaccounts_menu'>
+<form action='https://parrishrepository.jcink.net/index.php?&act=Login&CODE=01&CookieDate=1' name='subswitch' method='POST'>
+<input type='hidden' name='auth_key' value='5b0a3ed06c02f595064d7d46093ce53e'>
+<input type='hidden' name='UserName' value='subacct'>
+<input type='hidden' name='PassWord' value='subacct'>
+<input type='hidden' name='referer' value='act=Msg&CODE=01' />
+<select class='forminput' name='sub_id' onchange='this.form.submit()'>
+<option value='------------' selected='selected'>Switch Account</option>
+<option value='2'>Member Test</option>
+</select>
+</form>
+</span></span>
+<table width="100%" id="userlinks" cellspacing="6">
+   <tr>
+    <td><strong>Logged in as:  <a href='https://parrishrepository.jcink.net/index.php?showuser=1' id='logged-in-as'>Parrish</a></strong> ( <a href='https://parrishrepository.jcink.net/index.php?act=Login&amp;CODE=03&amp;key=5b0a3ed06c02f595064d7d46093ce53e' id='log-out'>Log Out</a><span id='subacct_link'> &middot; <a href='javascript:void(0);'  onclick="document.getElementById('subacct_link').innerHTML=document.getElementById('sub_bar').innerHTML;">Switch Account</a></span>&nbsp;&middot; <b><a href='https://parrishrepository.jcink.net/admin.php' id='admin-link' target='_blank'>Admin CP</a></b> &middot; <b><a href='https://parrishrepository.jcink.net/index.php?act=modcp' id='modcp-link'>Mod CP</a></b>   )</td>
+    <td align='right'>
+      <b><a href='https://parrishrepository.jcink.net/index.php?act=UserCP&amp;CODE=00' title='Edit my settings, such as signature, avatar and more...' id='my-controls'>My Controls</a></b> &middot; <a href='https://parrishrepository.jcink.net/index.php?act=Msg&amp;CODE=01' id='x-new-messages'>0 New Messages</a>
+      &middot; <a href='https://parrishrepository.jcink.net/index.php?act=Search&amp;CODE=getnew' id='view-new-posts'>View New Posts</a> &middot; <a href='https://parrishrepository.jcink.net/index.php?act=UserCP&amp;CODE=alerts' title='Alerts' class='alerts-indicator' id='alerts-indicator'>Alerts (0)</a> 
+	  
+	 <div id='recent-alerts' style='display: none;'>
+	<div class='tableborder'>
+		<div class="pformstrip"> Recent Alerts <div style="float: right;"><a href="javascript:document.getElementById('recent-alerts').style.display='none';void(0);">[x]</a></div></div>
+			<span id='recent-alerts-data'></span>
+			<div class='pformstrip' style='text-align: center;'>
+				<a href='https://parrishrepository.jcink.net/index.php?act=UserCP&CODE=alerts' title='View All Alerts'>View All Alerts</a> &middot; <a  href='javascript:read_alerts();'  title='Mark All Read'>Mark All Read</a>
+			</div>
+		</div>
+	</div>
+	
+	  &middot; <a href="javascript:window.open('index.php?showuser=1&CODE=friends','Friends','width=620,height=460,resizable=yes,scrollbars=yes');void(0);" id='my-friends'>My Friends</a><br />	  
+	 </td>
+   </tr>
+  </table>
+  
+<br />
+
+
+      <div id="innerwrapper">
+        <div class="wrapper-border">
+          <table cellspacing="0" cellpadding="0" width='100%'>
+<tr>
+ <td id="ucpmenu" valign="top">
+    <div class='maintitle'>Menu</div>
+     <!--IBF.TSLLINKS-->
+	 <!-- Messenger -->
+	 <div class='pformstrip'>Messenger</div>
+	 <p>
+	 &middot; <a href='https://parrishrepository.jcink.net/index.php?act=Msg&amp;CODE=04'><strong>Compose New Message</strong></a><br />
+	 &middot; <a href='https://parrishrepository.jcink.net/index.php?act=Msg&amp;CODE=01'><strong>Go to Inbox</strong></a><br />
+	 &nbsp; &#039;&#8212 <a href='https://parrishrepository.jcink.net/index.php?act=Msg&amp;CODE=01&amp;VID=sent'>Sent Items</a><br />
+	 &middot; <a href='https://parrishrepository.jcink.net/index.php?act=Msg&amp;CODE=delete'>Empty PM Folders</a><br />
+	 &middot; <a href='https://parrishrepository.jcink.net/index.php?act=Msg&amp;CODE=07'>Edit Storage Folders</a><br />
+	 &middot; <a href="javascript:window.open('index.php?showuser=1&amp;CODE=friends','Friends','width=620,height=460,resizable=yes,scrollbars=yes');void(0);">My Friends/Contacts</a><br />
+	 &middot; <a href='https://parrishrepository.jcink.net/index.php?act=Msg&amp;CODE=14'>Archive Messages</a><br />
+	 &middot; <a href='https://parrishrepository.jcink.net/index.php?act=Msg&amp;CODE=20'>Saved (Unsent) PMs</a><br />
+	 &middot; <a href='https://parrishrepository.jcink.net/index.php?act=Msg&amp;CODE=30'>Message Tracker</a><br />
+	 </p>
+	 <!-- End Messenger -->
+	 <!-- Topic Tracker -->
+	 <div class='pformstrip'>Subscriptions</div>
+	 <p>
+	 &middot; <a href='https://parrishrepository.jcink.net/index.php?act=UserCP&amp;CODE=26'>View Topics</a><br />
+	 &middot; <a href='https://parrishrepository.jcink.net/index.php?act=UserCP&amp;CODE=50'>View Forums</a><br />
+	 </p>
+	 <!-- Profile -->
+	 <div class='pformstrip'>Personal Profile</div>
+	 <p>
+	 &middot; <a href='https://parrishrepository.jcink.net/index.php?act=UserCP&amp;CODE=01'>Edit Profile info</a><br />
+	 &middot; <a href='https://parrishrepository.jcink.net/index.php?act=UserCP&amp;CODE=22'>Edit Signature</a><br />
+	 <!--JFB.SUB_ACCOUNTS-->
+	 &middot; <a href='https://parrishrepository.jcink.net/index.php?act=UserCP&amp;CODE=24'>Edit Avatar Settings</a><br />
+	 &middot; <a href='https://parrishrepository.jcink.net/index.php?act=UserCP&amp;CODE=52'>Change Username</a><br />
+	 &middot; <a href='https://parrishrepository.jcink.net/index.php?act=UserCP&amp;CODE=photo'>Change Personal Photo</a><br />
+	 </p>
+	 <!-- Options -->
+	 <div class='pformstrip'>Options</div>
+	 <p>
+	 <!--IBF.OPTION_LINKS-->
+	 &middot; <a href='https://parrishrepository.jcink.net/index.php?act=UserCP&CODE=alerts_settings'>Alert Settings</a><br />
+	 &middot; <a href='https://parrishrepository.jcink.net/index.php?act=UserCP&amp;CODE=02'>Email Settings</a><br />
+	 &middot; <a href='https://parrishrepository.jcink.net/index.php?act=UserCP&amp;CODE=04'>Board Settings</a><br />
+	 &middot; <a href='https://parrishrepository.jcink.net/index.php?act=UserCP&CODE=40'>Shoutbox Settings</a><br />
+	 &middot; <a href='https://parrishrepository.jcink.net/index.php?act=UserCP&amp;CODE=06'>Skin and Languages</a><br />
+	 &middot; <a href='https://parrishrepository.jcink.net/index.php?act=UserCP&amp;CODE=08'>Change Email Address</a><br />
+	 &middot; <a href='https://parrishrepository.jcink.net/index.php?act=UserCP&amp;CODE=28'>Change Password</a>
+	 </p>
+ </td>
+ <td style='padding:2px'><!-- --></td>
+<!-- Start main CP area -->
+ <td id="ucpcontent" valign="top">
+  <div class='maintitle'>Welcome to your control panel </div>            
+			     <!-- inbox folder -->
+<script language='JavaScript' type="text/javascript">
+<!--
+
+var ie  = document.all  ? 1 : 0;
+//var ns4 = document.layers ? 1 : 0;
+
+function hl(cb)
+{
+   if (ie)
+   {
+	   while (cb.tagName != "TR")
+	   {
+		   cb = cb.parentElement;
+	   }
+   }
+   else
+   {
+	   while (cb.tagName != "TR")
+	   {
+		   cb = cb.parentNode;
+	   }
+   }
+   cb.className = 'hlight';
+}
+
+function dl(cb) {
+   if (ie)
+   {
+	   while (cb.tagName != "TR")
+	   {
+		   cb = cb.parentElement;
+	   }
+   }
+   else
+   {
+	   while (cb.tagName != "TR")
+	   {
+		   cb = cb.parentNode;
+	   }
+   }
+   cb.className = 'dlight';
+}
+
+function cca(cb) {
+   if (cb.checked)
+   {
+	   hl(cb);
+   }
+   else
+   {
+	   dl(cb);
+   }
+}
+	   
+function CheckAll(cb) {
+	var fmobj = document.mutliact;
+	for (var i=0;i<fmobj.elements.length;i++) {
+		var e = fmobj.elements[i];
+		if ((e.name != 'allbox') && (e.type=='checkbox') && (!e.disabled)) {
+			e.checked = fmobj.allbox.checked;
+			if (fmobj.allbox.checked)
+			{
+			   hl(e);
+			}
+			else
+			{
+			   dl(e);
+			}
+		}
+	}
+}
+function CheckCheckAll(cb) {	
+	var fmobj = document.mutliact;
+	var TotalBoxes = 0;
+	var TotalOn = 0;
+	for (var i=0;i<fmobj.elements.length;i++) {
+		var e = fmobj.elements[i];
+		if ((e.name != 'allbox') && (e.type=='checkbox')) {
+			TotalBoxes++;
+			if (e.checked) {
+				TotalOn++;
+			}
+		}
+	}
+	if (TotalBoxes==TotalOn) {fmobj.allbox.checked=true;}
+	else {fmobj.allbox.checked=false;}
+}
+
+function select_read() {	
+	var fmobj = document.mutliact;
+	for (var i=0;i<fmobj.elements.length;i++) {
+		var e = fmobj.elements[i];
+		if ((e.type=='hidden') && (e.value == 1) && (! isNaN(e.name) ))
+		{
+			eval("fmobj.msgid_" + e.name + ".checked=true;");
+			hl(e);
+		}
+	}
+}
+
+function unselect_all() {	
+	var fmobj = document.mutliact;
+	for (var i=0;i<fmobj.elements.length;i++) {
+		var e = fmobj.elements[i];
+		if (e.type=='checkbox') {
+			e.checked=false;
+			dl(e);
+		}
+	}
+}
+
+//-->
+</script>
+<div class="pformstrip">Inbox</div>
+<table width="100%" style="padding:6px">
+<tr>
+ <td valign="middle">
+  <!-- LEFT -->
+  <table style="width:250px" cellspacing="1" class="tableborder">
+   <tr>
+	<td class='row1' align='left' colspan='3'>Your folders are 2% full</td>
+   </tr>
+   <tr>
+	<td align='left' valign='middle' class='row2' colspan='3'><img src='style_images/1/bar_left.gif' border='0' width='4' height='11' align='middle' alt='' /><img src='style_images/1/bar.gif' border='0' width='4.8' height='11' align='middle' alt='' /><img src='style_images/1/bar_right.gif' border='0' width='4' height='11' align='middle' alt='' /></td>
+   </tr>
+   <tr>
+	 <td class='row1' width='33%' align='left' valign='middle'>0%</td>
+	 <td class='row1' width='33%' align='center' valign='middle'>50%</td>
+	 <td class='row1' width='33%' align='right' valign='middle'>100%</td>
+   </tr>
+  </table>
+ </td>
+ <!-- RIGHT -->
+ <td align="right" valign="bottom" style="line-height:100%;">
+  <br /><br />
+  <a href='javascript:select_read()'>Select read messages</a> :: <a href='javascript:unselect_all()'>Unselect all</a><br /><br />
+  <form action="https://parrishrepository.jcink.net/index.php?CODE=01&amp;act=Msg" name='jump' method="post">
+  <b>Jump to folder: </b>&nbsp; <select name='VID' class='forminput'>
+<option value='in' selected='selected'>Inbox</option>
+<option value='sent'>Sent Items</option>
+<!--EXTRA--></select>
+
+ <input type='submit' name='submit' value='Go!' class='forminput' />
+  </form>
+ </td>
+</tr>
+</table>
+
+<!-- INBOX TABLE -->
+  
+<form action="https://parrishrepository.jcink.net/index.php?CODE=06&amp;act=Msg" name='mutliact' method="post">
+<div class="tableborder">
+  <table cellpadding='4' cellspacing='1' width="100%">
+  <tr>
+	<th width='5%'  class='titlemedium'>&nbsp;</th>
+	<th width='35%' class='titlemedium'><a href='https://parrishrepository.jcink.net/index.php?act=Msg&amp;CODE=01&amp;VID=in&amp;sort=title&amp;st='><b>Message Title</b></a></th>
+	<th width='30%' class='titlemedium'><a href='https://parrishrepository.jcink.net/index.php?act=Msg&amp;CODE=01&amp;VID=in&amp;sort=name&amp;st='><b>Sender</b></a></th>
+	<th width='25%' class='titlemedium'><a href='https://parrishrepository.jcink.net/index.php?act=Msg&amp;CODE=01&amp;VID=in&amp;sort=msg_date&amp;st='><b>Date</b></a></th>
+	<th width='5%'  class='titlemedium'><input name="allbox" type="checkbox" value="Check All" onclick="CheckAll();" /></th>
+  </tr>  <tr class="dlight">
+	<td align="center" valign='middle'><img alt="Read Message" title="Read Message" src="//files.jcink.net/themes/default/white-cube-small.png" /></td>
+	<td><a href='https://parrishrepository.jcink.net/index.php?act=Msg&amp;CODE=03&amp;VID=in&amp;MSID=4'>tttt</a></td>
+	<td><a href='https://parrishrepository.jcink.net/index.php?showuser=2'>Member Test</a></td>
+	<td>Feb 12 2026, 07:26 PM</td>
+	<td align="center"><input type='hidden' name='4' value='1' /><input type='checkbox' name='msgid_4' value='yes' class='forminput' onclick="cca(this);" /></td>
+  </tr>  <tr>
+   <td align='right' class='titlemedium' colspan='5'> 	
+	<div style="float: left;"><input type='text' name='search' placeholder='Search this folder...' size='20' maxlength='60' class='textinput' onfocus="this.value=''" />&nbsp;<input type='submit' name='go_search_folder' value='Go' class='forminput' /></div>
+	 <input type='submit' name='move' value='move to' class='forminput' /> <select name='VID' class='forminput'>
+<option value='in' selected='selected'>Inbox</option>
+<option value='sent'>Sent Items</option>
+<!--EXTRA--></select>
+
+ or <input type='submit' name='delete' value='delete' class='forminput' /> the selected messages
+  </td>
+</tr>
+</table>
+</div>
+</form>
+<div class="wrapmini" style="padding:6px"><img alt="Read Message" title="Read Message" src="//files.jcink.net/themes/default/white-cube-small.png" />&nbsp;Read messages<br /><img alt="Unread Message" title="Unread Message" src="//files.jcink.net/themes/default/red-cube-small.png" />&nbsp;Unread messages</div>
+<div align="right" style="padding:6px"><br /><i>You have 1 messages out of 50 maximum storable messages</i></div> </td>
+</tr>
+</table>
+<!-- end main CP area -->
+<br clear="all" /><div align='right'><form onsubmit="if(document.jumpmenu.f.value == -1){return false;}" action='https://parrishrepository.jcink.net/index.php?act=SF' method='get' name='jumpmenu'>
+			             <input type='hidden' name='act' value='SF' />
+<input type='hidden' name='s' value='' />
+			             <select name='f' onchange="if(this.options[this.selectedIndex].value != -1){ document.jumpmenu.submit() }" class='forminput'>
+			             <optgroup label="Site Jump">
+			              <option value='sj_home'>Forum Home</option>
+			              <option value='sj_search'>Search</option>
+			              <option value='sj_help'>Help</option>
+			             </optgroup>
+			             <optgroup label="Forum Jump"><option value='-1'>Template Repository</option>
+<option value="1">&nbsp;&nbsp;- The Free Templates </option><!--fx:1-->
+<option value="3">&nbsp;&nbsp;- Second Test Forum With Longer Name </option><!--fx:3-->
+<option value="4">  ---- A Little Test Subforum To See What Happens</option>
+<option value="5">  ---- Another Sub</option>
+<option value="6">&nbsp;&nbsp;- Parrish Repository Shop  (Redirect Forum)</option><!--fx:6-->
+<option value='-1'>Trashcan</option>
+<option value="2">&nbsp;&nbsp;- Trash Can </option><!--fx:2-->
+</optgroup>
+</select>&nbsp;<input type='submit' value='Go' class='forminput' /></form></div>
+          <div id="skin_selector">
+            <form name='skin'><select name='selector' class='forminput' onchange='window.location.href = "https://parrishrepository.jcink.net/index.php?&auth_key=5b0a3ed06c02f595064d7d46093ce53e&setskin="+document.skin.selector.options[document.skin.selector.selectedIndex].value'>
+<optgroup label='Skin Selector'><option value='5'>Ebon Ash</option>
+<option value='2'>Foundation</option>
+<option value='6' selected>Foundation TEST Nov 29 2:15 PM</option>
+<option value='3'>Foundation: Nocturne</option>
+<option value='1'>Jcink Forum Hosting Default</option>
+<option value='4'>Sunshine &amp; Summertime</option>
+</select></form><br />
+
+          </div>
+          <button type="button" id="darkmode" class="floating-darkmode-btn icon-only" aria-label="Switch between light and dark theme">🌙</button>
+          <!-- Copyright Information -->
+
+<div align='center' class='tableborder'><div class='row4' style='font-size: 7.5pt; padding-top: 1px; padding-bottom: 1px; line-height: 8pt;'><div align='center' class='copyright'>Powered by <a href="https://www.invisionboard.com" target='_blank'>Invision Power Board</a> (<a href="http://jcink.com" target="_blank">Jcink.com </a> <a href="https://jcink.com" target="_blank">Forum Hosting</a>) &copy; 2026 &nbsp;<a href='https://www.invisionpower.com' target='_blank'>IPS, Inc.</a> <br />Page creation time: 0.1789 <!-- http://parrishrepository.b1.jcink.com -->  &middot; <a href='index.php?act=Mobile'>Mobile Version</a> &middot; <a href='index.php?act=privacy'>Privacy Policy</a></div></div></div> <script src='//files.jcink.net/html/quickedit/qe.js?v=1.01'></script> 
+          <span class="mw-credit">Skin made with <a href="https://musewith.app">MuseWith</a></span>
+        </div>
+      </div>
+    </div>
+    </div>
+    <nav class="mw-scroll" aria-label="Scroll the page">
+      <button type="button" class="mw-scroll-btn" data-mw-scroll="top" aria-label="Back to top">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="18 15 12 9 6 15"></polyline></svg>
+      </button>
+      <button type="button" class="mw-scroll-btn" data-mw-scroll="bottom" aria-label="Go to bottom">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+      </button>
+    </nav>
+    <script>(function () {
+  var root = document.documentElement;
+  var DEFAULT_THEME = "light";
+
+  // Light and dark switch. The choice is remembered in this browser only.
+  var button = document.getElementById("darkmode");
+  function current() {
+    return root.getAttribute("data-theme") || DEFAULT_THEME;
+  }
+  function paint() {
+    var dark = current() === "dark";
+    document.body.classList.toggle("dark-mode", dark);
+    if (button) {
+      button.textContent = dark ? "☀️" : "🌙";
+      button.setAttribute("aria-pressed", dark ? "true" : "false");
+    }
+  }
+  if (button) {
+    button.addEventListener("click", function () {
+      var next = current() === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      try {
+        localStorage.setItem("mw-theme", next);
+      } catch (e) {}
+      paint();
+    });
+  }
+  paint();
+
+  // Empty fields. Jcink prints "No Information" for a profile field the member left blank,
+  // so CSS alone cannot hide it. A value marked data-mw-empty hides when it is blank or
+  // exactly that text. If it sits inside a data-mw-empty-group (a label and value pair,
+  // or a whole section), the group hides with it.
+  var values = document.querySelectorAll("[data-mw-empty]");
+  for (var v = 0; v < values.length; v++) {
+    var text = values[v].textContent.replace(/\s+/g, " ").trim();
+    if (text === "" || text === "No Information") {
+      (values[v].closest("[data-mw-empty-group]") || values[v]).hidden = true;
+    }
+  }
+
+  // Character info that opens on tap. When a post row part hides the info behind the
+  // portrait (option "reveal": hover), tapping or pressing Enter on the portrait opens and
+  // closes it. Phones have no hover, and this also lets desktop readers pin it open.
+  if (document.body.classList.contains("mw-postrow-reveal-hover")) {
+    var portraits = document.querySelectorAll(".mwm-portrait");
+    for (var p = 0; p < portraits.length; p++) {
+      (function (portrait) {
+        var card = portrait.closest(".mwm");
+        if (!card) return;
+        portrait.setAttribute("role", "button");
+        portrait.setAttribute("tabindex", "0");
+        portrait.setAttribute("aria-expanded", "false");
+        portrait.setAttribute("aria-label", "Show character info");
+        function toggle() {
+          var open = card.classList.toggle("is-open");
+          portrait.setAttribute("aria-expanded", open ? "true" : "false");
+          portrait.setAttribute("aria-label", open ? "Hide character info" : "Show character info");
+        }
+        portrait.addEventListener("click", toggle);
+        portrait.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            toggle();
+          }
+        });
+      })(portraits[p]);
+    }
+  }
+
+  // Scroll to top and bottom buttons. Some skins scroll inside the body instead of the
+  // window, so this scrolls whichever one actually moves.
+  var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function scroller() {
+    var b = document.body;
+    var style = window.getComputedStyle(b);
+    if (b.scrollHeight > b.clientHeight && /(auto|scroll)/.test(style.overflowY)) return b;
+    return document.scrollingElement || document.documentElement;
+  }
+  var scrollButtons = document.querySelectorAll("[data-mw-scroll]");
+  for (var sb = 0; sb < scrollButtons.length; sb++) {
+    scrollButtons[sb].addEventListener("click", function () {
+      var el = scroller();
+      var top = this.getAttribute("data-mw-scroll") === "top" ? 0 : el.scrollHeight;
+      el.scrollTo({ top: top, behavior: calm ? "auto" : "smooth" });
+    });
+  }
+
+  // Links whose address is a custom field. The field's text sits in a hidden span,
+  // never in the href, so a field holding HTML or quotes cannot break the page.
+  var links = document.querySelectorAll("a[data-mw-link]");
+  for (var i = 0; i < links.length; i++) {
+    var src = links[i].querySelector(".mw-link-src");
+    var url = src ? src.textContent.trim() : "";
+    if (/^(https?:\/\/|\/|index\.php)/i.test(url)) links[i].setAttribute("href", url);
+    else links[i].hidden = true;
+  }
+})();</script>
+    <script>// The JS layer: tidies Jcink's own page parts that no template can reach.
+// Each step finds its part by a class or ID Jcink prints, or by its text, never by its exact
+// position, because Jcink nests these differently on different pages. Every step does nothing
+// when its part is not on the page. Nothing here requests pages from the board.
+(function () {
+  function each(selector, fn) {
+    var list = document.querySelectorAll(selector);
+    for (var i = 0; i < list.length; i++) fn(list[i]);
+  }
+
+  function svg(paths) {
+    return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' + paths + "</svg>";
+  }
+
+  var ICONS = {
+    eye: svg('<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>'),
+    mail: svg('<path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline>'),
+    print: svg('<polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect>'),
+    up: svg('<polyline points="18 15 12 9 6 15"></polyline>'),
+    check: svg('<polyline points="20 6 9 17 4 12"></polyline>'),
+  };
+
+  // 1. Pagination. Jcink prints an empty .pagination when there is only one page.
+  // Hide those, and label the real ones so screen readers announce the current page.
+  each(".pagination", function (pages) {
+    var hasLinks = pages.querySelector("a");
+    var current = pages.querySelector(".pagination_current");
+    if (!hasLinks && !current) {
+      pages.classList.add("mw-empty");
+      return;
+    }
+    pages.setAttribute("role", "navigation");
+    pages.setAttribute("aria-label", "Pages");
+    if (current) current.setAttribute("aria-current", "page");
+  });
+
+  // 2. Reply, New Topic and New Poll buttons. Mark them so they line up as one set of pills.
+  each(".button-large", function (button) {
+    var link = button.closest("a");
+    if (!link) return;
+    link.classList.add("mw-action");
+    if (/poll/i.test(button.textContent)) link.classList.add("mw-action-quiet");
+    var bar = link.closest("table");
+    if (bar) bar.classList.add("mw-action-bar");
+  });
+
+  // 3. Topic tools (Track, Email, Print and others). Jcink separates them with "|" text
+  // between the links. Give each link an icon, keep its words, and drop the separators.
+  var TOOLS = [
+    { match: /track/i, icon: "eye" },
+    { match: /email|forward/i, icon: "mail" },
+    { match: /print/i, icon: "print" },
+    { match: /bump/i, icon: "up" },
+  ];
+  each(".postlinksbar", function (bar) {
+    var links = bar.querySelectorAll("a");
+    if (!links.length) return;
+    var row = document.createElement("div");
+    row.className = "mw-tools";
+    for (var i = 0; i < links.length; i++) {
+      var link = links[i];
+      link.classList.add("mw-tool");
+      for (var t = 0; t < TOOLS.length; t++) {
+        if (TOOLS[t].match.test(link.textContent)) {
+          link.insertAdjacentHTML("afterbegin", ICONS[TOOLS[t].icon]);
+          break;
+        }
+      }
+      row.appendChild(link);
+    }
+    // What is left is the separators and empty wrappers. Keep anything else Jcink adds.
+    var rest = Array.prototype.slice.call(bar.childNodes);
+    for (var r = 0; r < rest.length; r++) {
+      if (rest[r].textContent.replace(/[\s|]/g, "") === "" && !(rest[r].querySelector && rest[r].querySelector("input, select, img"))) {
+        bar.removeChild(rest[r]);
+      }
+    }
+    bar.insertBefore(row, bar.firstChild);
+  });
+
+  // 4. "Search this forum" and the forum jump menu. Add the labels Jcink leaves out.
+  each("#search-this-forum", function (form) {
+    var box = form.querySelector("input[name='keywords']");
+    if (box) box.setAttribute("aria-label", "Search this forum");
+    var wrap = form.parentElement;
+    if (wrap && wrap !== document.body) wrap.classList.add("mw-forum-tools");
+  });
+  each("form[name='jumpmenu'] select", function (select) {
+    select.setAttribute("aria-label", "Jump to a forum");
+  });
+
+  // 5. "Mark this forum as read" and "Mark all posts as read". Turn the links into pills.
+  each("#mark-as-read-subto a, #delcookiesrow a", function (link) {
+    link.classList.add("mw-pill-link");
+    if (/read/i.test(link.textContent)) link.insertAdjacentHTML("afterbegin", ICONS.check);
+  });
+
+  // 6. Account switcher. Jcink prints it inside #userlinks, which skins hide.
+  // Show it in every spot the navigation part saves for it, marked data-mw-switcher
+  // (a top bar and its phone menu, for example). The first spot gets Jcink's own form,
+  // the others an exact copy, which submits the same way.
+  var spots = document.querySelectorAll("[data-mw-switcher]");
+  var switcher = document.querySelector("#sub_bar form");
+  if (spots.length && switcher && switcher.querySelector("select")) {
+    switcher.querySelector("select").setAttribute("aria-label", "Switch account");
+    for (var s = spots.length - 1; s >= 0; s--) {
+      var label = document.createElement("span");
+      label.className = "mw-switcher-label";
+      label.textContent = "Switch account";
+      spots[s].appendChild(label);
+      spots[s].appendChild(s === 0 ? switcher : switcher.cloneNode(true));
+    }
+  }
+})();</script>
+  </body>
+</html>
+
+		
