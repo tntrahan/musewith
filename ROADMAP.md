@@ -4,12 +4,13 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 
 > **Where things are**
 > - Working branch: **`dev`**. All new work and test skins are here. `main` holds only what you approved.
-> - Test skins to import, all on `dev`, all rebuilt Nov 29 with the JS layer and scroll buttons. Delete older TEST skins first.
+> - Test skins to import, all on `dev`, all rebuilt Nov 29 3:14 PM. Delete older TEST skins first.
+>   - Ornaments (new): `samples/orn-botanical.xml`, `samples/orn-celestial.xml`, `samples/orn-deco.xml`, `samples/orn-minimal.xml`
 >   - Post rows: `samples/post-side.xml`, `samples/post-top.xml`, `samples/post-icon.xml` (with the phone fixes)
 >   - Profiles: `samples/profile-single.xml`, `samples/profile-tabbed.xml`, `samples/profile-split.xml`
 >   - Topic list, member list, board stats: `samples/topic-compact.xml`, `samples/members-table.xml`, `samples/stats-strip.xml`
->   - JS layer: any skin, logged in. `samples/foundation-port.xml` (top bar) and `samples/slim-sidebar-left.xml` (sidebar) cover both switcher spots.
->   - Already passed: shells, headers, index layouts (rebuilt too, no need to retest)
+>   - JS layer and stock pages (logged in): `samples/foundation-port.xml` (top bar), `samples/slim-sidebar-left.xml` (sidebar)
+>   - Already passed: shells, headers, index layouts
 > - Waiting on you: test post rows, profiles, topic/member/stats, and the JS layer logged in (steps under Phase 2). Nothing blocks Claude.
 
 **How to use this file**
@@ -104,8 +105,9 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
   - Calendar: done (capture from Tracey, 2026-11-29). Day cells, today outlined, events as chips, short day names on phones. Event markup not seen yet (no events on the test board), so add an event sometime and check it.
   - Shop: Tracey is setting one up in the ACP. Styles wait for that capture.
 - [ ] Tracey's test of the stock pages, logged in: User CP, inbox, an open PM, a search with results, and the calendar. Both themes, phone and desktop.
-- [ ] ▶ NOW: Ornament families: Botanical, Celestial, Art Deco, Minimal line
-- [ ] Screenshot checks on GitHub Actions at 375, 768 and 1280px
+- [x] Ornament families: Botanical, Celestial, Art Deco, Minimal line. Each skin gets three SVG motifs (divider, heading mark, card corner) built from family, seed and detail level. Amount sets where they show: light = dividers, medium = + marks, heavy = + card corners. They fill with the skin's own colors in every theme.
+- [ ] Tracey's test of the ornaments: import `orn-botanical`, `orn-celestial`, `orn-deco` and `orn-minimal`. Check the index, a profile, a forum, the member list and stats, both themes, phone and desktop. Celestial and Art Deco are heavy (corners), Botanical is medium, Minimal is light.
+- [ ] ▶ NOW: Screenshot checks on GitHub Actions at 375, 768 and 1280px
 - [ ] **Before Christmas (Dec 25, 2026):** a few free holiday-themed post templates on the landing page. Comes right after the base offering components are done (Tracey, 2026-11-29). Sample text stays Lorem ipsum. Same free-template rules as the Templates section.
 
 **Tracey, meanwhile**

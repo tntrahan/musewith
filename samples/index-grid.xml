@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 		<skin>
 
-		<skinname>Index Grid TEST Nov 29 2:15 PM</skinname>
-		<date>Sunday 29th of November 2026 08:15:11 PM</date>
+		<skinname>Index Grid TEST Nov 29 3:14 PM</skinname>
+		<date>Sunday 29th of November 2026 09:14:37 PM</date>
 
 		<stylesheet>
 		:root {
@@ -1236,6 +1236,340 @@ a.mw-pill-link:focus-visible {
 .mw-switcher select {
   max-width: 200px;
   width: auto !important;
+}
+
+/* Stock pages: Jcink's own pages that no template controls (User CP, private messages,
+   search results, and the shared bars and rows they use). Jcink builds them from classic
+   class names. Loads after the base styles, so these win. Everything uses the skin's own
+   colors, so every theme stays readable. */
+
+/* ---- Section bars ---- */
+
+.titlemedium,
+.pformstrip {
+  padding: var(--spacing-xs) var(--spacing-sm);
+  background: color-mix(in srgb, var(--color-text) 8%, var(--color-white));
+  color: var(--color-text);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.titlemedium a,
+.titlemedium a:link,
+.titlemedium a:visited,
+.pformstrip a {
+  color: var(--color-secondary);
+}
+
+.darkrow3 {
+  padding: var(--spacing-xs) var(--spacing-sm);
+  background: color-mix(in srgb, var(--color-text) 6%, var(--color-white));
+  color: var(--color-text);
+}
+
+.dlight {
+  background: color-mix(in srgb, var(--color-text) 4%, var(--color-white));
+  color: var(--color-text);
+}
+
+/* ---- User CP ---- */
+
+#ucpmenu,
+#ucpcontent {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-card-bg-alt);
+  color: var(--color-text);
+}
+
+#ucpmenu {
+  min-width: 200px;
+}
+
+#ucpmenu .pformstrip {
+  margin-top: var(--spacing-sm);
+}
+
+#ucpmenu a,
+#ucpmenu a:link,
+#ucpmenu a:visited {
+  color: var(--color-secondary);
+}
+
+#ucpcontent {
+  padding-bottom: var(--spacing-sm);
+}
+
+#ucpcontent table {
+  max-width: 100%;
+}
+
+/* Profile pictures shown beside a private message. Jcink prints them at full size. */
+#ucpcontent .miniprofile img {
+  max-width: min(100%, 180px);
+  height: auto;
+}
+
+/* ---- Search results ---- */
+
+.searchlite {
+  padding: 0 3px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--color-primary) 22%, var(--color-white));
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.tablepad {
+  color: var(--color-text);
+}
+
+a.linkthru,
+a.linkthru:link,
+a.linkthru:visited {
+  color: inherit;
+}
+
+/* ---- Calendar ---- */
+
+#calendarname {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm) var(--spacing-md);
+  margin-bottom: var(--spacing-sm);
+  font: bold var(--font-size-large) var(--font-display);
+  color: var(--color-text);
+}
+
+#calendarname span {
+  top: 0 !important;
+}
+
+/* Equal columns that can shrink, so all seven days always fit the width. */
+#calendar table {
+  table-layout: fixed;
+  width: 100%;
+  border-spacing: 3px;
+}
+
+#calendar td.pformstrip {
+  text-align: center;
+}
+
+#calendar td.row3,
+#calendar td.row1,
+#calendar td.darkrow1 {
+  padding: var(--spacing-xs);
+  border-radius: var(--radius-sm);
+  background: var(--color-card-bg);
+  color: var(--color-text);
+  vertical-align: top;
+}
+
+/* Days outside this month. */
+#calendar td.darkrow1 {
+  background: color-mix(in srgb, var(--color-text) 3%, transparent);
+}
+
+/* Today. Jcink writes an old-style raised border straight onto this cell. */
+#calendar td.row1 {
+  border: 2px solid var(--color-primary) !important;
+  background: color-mix(in srgb, var(--color-primary) 12%, var(--color-white));
+}
+
+.caldate {
+  font: 600 var(--font-size-small) var(--font-display);
+  color: var(--color-text-light);
+}
+
+#calendar td.row1 .caldate {
+  color: var(--color-text);
+}
+
+/* Events and birthdays inside a day: small chips. */
+#calendar td a,
+#calendar td a:link,
+#calendar td a:visited {
+  display: block;
+  margin-top: 4px;
+  padding: 2px 6px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: var(--font-size-small);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mw-day-short {
+  display: none;
+  text-decoration: none;
+  cursor: default;
+}
+
+#calendar td.row3,
+#calendar td.row1 {
+  overflow: hidden;
+}
+
+/* ---- Phones: the User CP menu stacks above its content, and wide tables
+   (like the message list) scroll sideways inside their box. ---- */
+
+@media (max-width: 768px),
+       (max-device-width: 768px) {
+  table:has(> tbody > tr > #ucpmenu),
+  table:has(> tbody > tr > #ucpmenu) > tbody,
+  table:has(> tbody > tr > #ucpmenu) > tbody > tr {
+    display: block;
+    width: 100%;
+  }
+
+  #ucpmenu,
+  #ucpcontent {
+    display: block;
+    width: auto !important;
+    margin-bottom: var(--spacing-md);
+  }
+
+  #ucpcontent {
+    overflow-x: auto;
+  }
+
+  /* Calendar: short day names and shorter cells, so all seven days fit. */
+  .mw-day-long {
+    display: none;
+  }
+
+  .mw-day-short {
+    display: inline;
+  }
+
+  #calendar table {
+    border-spacing: 2px;
+  }
+
+  #calendar td.row3,
+  #calendar td.row1,
+  #calendar td.darkrow1 {
+    height: 56px !important;
+    padding: 3px;
+  }
+
+  #calendar td a,
+  #calendar td a:link,
+  #calendar td a:visited {
+    padding: 1px 3px;
+  }
+}
+
+:root {
+  --orn-divider: none;
+  --orn-mark: none;
+  --orn-corner: none;
+}
+/* Ornaments. The skin's three motifs arrive as CSS variables (--orn-divider, --orn-mark,
+   --orn-corner), built from its ornament settings. They are stencils: each shows through a
+   mask filled with one of the skin's colors, so they follow every theme.
+   Where they show depends on the amount, set on <body>:
+     mw-ornament-light    dividers under section headings
+     mw-ornament-medium   dividers, plus a small mark before headings
+     mw-ornament-heavy    dividers, marks, plus flourishes in card corners
+   Parts mark divider spots with <span class="mw-orn" aria-hidden="true"></span>. */
+
+.mw-orn {
+  display: none;
+}
+
+/* ---- Dividers ---- */
+
+.mw-ornament-light .mw-orn,
+.mw-ornament-medium .mw-orn,
+.mw-ornament-heavy .mw-orn {
+  display: block;
+  width: 200px;
+  max-width: 70%;
+  height: 24px;
+  margin: 2px 0 var(--spacing-sm);
+  background: var(--color-border-dark);
+  -webkit-mask: var(--orn-divider) left center / contain no-repeat;
+  mask: var(--orn-divider) left center / contain no-repeat;
+}
+
+/* Centered headings get centered dividers. */
+.mhh .mw-orn,
+.mw-profile-header-banner .mwpf-id .mw-orn {
+  margin-right: auto;
+  margin-left: auto;
+  -webkit-mask-position: center;
+  mask-position: center;
+}
+
+@media (max-width: 600px),
+       (max-device-width: 600px) {
+  .mwpf-id .mw-orn {
+    margin-right: auto;
+    margin-left: auto;
+    -webkit-mask-position: center;
+    mask-position: center;
+  }
+}
+
+/* ---- Heading marks ---- */
+
+.mw-ornament-medium :is(.mi-cat-title > span, .mtl-forum, .mml-title, .mbs-title, .mwpf-section > h2)::before,
+.mw-ornament-heavy :is(.mi-cat-title > span, .mtl-forum, .mml-title, .mbs-title, .mwpf-section > h2)::before {
+  content: "";
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 0.35em;
+  vertical-align: -0.05em;
+  background: currentColor;
+  opacity: 0.85;
+  -webkit-mask: var(--orn-mark) center / contain no-repeat;
+  mask: var(--orn-mark) center / contain no-repeat;
+}
+
+/* ---- Card corners ---- */
+
+.mw-ornament-heavy :is(.mi-forum, .mwp, .mwpf, .mtl, .mml, .mbs) {
+  position: relative;
+}
+
+.mw-ornament-heavy :is(.mi-forum, .mwp, .mwpf, .mtl, .mml, .mbs)::before,
+.mw-ornament-heavy :is(.mi-forum, .mwp, .mwpf, .mtl, .mml, .mbs)::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  width: 30px;
+  height: 30px;
+  background: var(--color-border-dark);
+  opacity: 0.7;
+  pointer-events: none;
+  -webkit-mask: var(--orn-corner) center / contain no-repeat;
+  mask: var(--orn-corner) center / contain no-repeat;
+}
+
+.mw-ornament-heavy :is(.mi-forum, .mwp, .mwpf, .mtl, .mml, .mbs)::before {
+  top: 3px;
+  left: 3px;
+}
+
+.mw-ornament-heavy :is(.mi-forum, .mwp, .mwpf, .mtl, .mml, .mbs)::after {
+  right: 3px;
+  bottom: 3px;
+  transform: rotate(180deg);
+}
+
+/* Where a heading already has its own underline, the divider replaces it. */
+:is(.mw-ornament-light, .mw-ornament-medium, .mw-ornament-heavy) .mwpf-section > h2 {
+  padding-bottom: 0;
+  border-bottom: none;
 }
 
 #logo {
@@ -3533,7 +3867,7 @@ a.fub-btn-register:visited {
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Ephesis&family=Raleway&family=Zain&display=swap" rel="stylesheet">
   </head>
-  <body class="mw-navigation-sticky-true mw-index-category-banner mw-index-subforums-list">
+  <body class="mw-navigation-sticky-true mw-index-category-banner mw-index-subforums-list mw-ornament-none">
     <div id="mw-shell">
     
     <div id="foundation-userbar">
@@ -4128,7 +4462,24 @@ a.fub-btn-register:visited {
     if (/read/i.test(link.textContent)) link.insertAdjacentHTML("afterbegin", ICONS.check);
   });
 
-  // 6. Account switcher. Jcink prints it inside #userlinks, which skins hide.
+  // 6. Calendar weekday names. Seven full names do not fit on a phone, so add a short
+  // form (Sun, Mon...) next to each. CSS shows one or the other by screen width.
+  each("#calendar td.pformstrip", function (cell) {
+    var name = cell.textContent.trim();
+    if (!/^[A-Za-z]{4,}$/.test(name)) return;
+    cell.innerHTML = "";
+    var full = document.createElement("span");
+    full.className = "mw-day-long";
+    full.textContent = name;
+    var short = document.createElement("abbr");
+    short.className = "mw-day-short";
+    short.title = name;
+    short.textContent = name.slice(0, 3);
+    cell.appendChild(full);
+    cell.appendChild(short);
+  });
+
+  // 7. Account switcher. Jcink prints it inside #userlinks, which skins hide.
   // Show it in every spot the navigation part saves for it, marked data-mw-switcher
   // (a top bar and its phone menu, for example). The first spot gets Jcink's own form,
   // the others an exact copy, which submits the same way.
@@ -4317,6 +4668,7 @@ a.fub-btn-register:visited {
 </item>
  <item name='cat_head'><section class="mi-cat">
   <h2 class="mi-cat-title"><span><!-- |cat_name| --></span></h2>
+  <span class="mw-orn" aria-hidden="true"></span>
   <div class="mi-forums">
     <% FORUM_ROWS %>
   </div>
@@ -4556,6 +4908,7 @@ a.fub-btn-register:visited {
 </item>
  <item name='subf_head'><section class="mi-cat mi-subforum-head">
   <h2 class="mi-cat-title"><span>Subforums</span></h2>
+  <span class="mw-orn" aria-hidden="true"></span>
   <div class="mi-forums">
     <% FORUM_ROWS %>
   </div>

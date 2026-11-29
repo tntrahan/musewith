@@ -96,7 +96,7 @@ describe("part options", () => {
 
   it("puts each option on <body> as a class, with defaults filled in", () => {
     const r = renderJcinkSkin(withNav("navigation.foundation", {}));
-    expect(r.skin.wrapper).toContain('<body class="mw-navigation-sticky-true">');
+    expect(r.skin.wrapper).toMatch(/<body class="[^"]*\bmw-navigation-sticky-true\b/);
     expect(renderJcinkSkin(withNav("navigation.foundation", { sticky: false })).skin.wrapper).toContain("mw-navigation-sticky-false");
   });
 
@@ -113,7 +113,7 @@ describe("sidebar navigation", () => {
       spec.parts.navigation = { part: "navigation.sidebar", modifiers: { side } };
       const r = renderJcinkSkin(spec);
       expect(r.issues.filter((i) => i.severity !== "soft")).toEqual([]);
-      expect(r.skin.wrapper).toContain(`class="mw-shell-sidebar mw-navigation-side-${side}"`);
+      expect(r.skin.wrapper).toContain(`mw-shell-sidebar mw-navigation-side-${side}`);
       // The breadcrumb moves under Jcink's board header, which stays in the board column.
       const w = r.skin.wrapper;
       expect(w.indexOf("<% BOARD HEADER %>")).toBeLessThan(w.indexOf('id="mw-crumbs"'));
@@ -259,5 +259,47 @@ describe("stock page styles", () => {
     // Hardcoded base colors must be overridden later in the sheet.
     expect(css.lastIndexOf(".searchlite {")).toBeGreaterThan(css.indexOf("background-color: #FF0;"));
     expect(css.lastIndexOf(".dlight {")).toBeGreaterThan(css.indexOf("background-color: #EFEFEF;"));
+  });
+});
+
+describe("ornaments", async () => {
+  const { buildOrnaments, checkOrnamentSvg, ornamentLevel } = await import("../render/ornaments");
+
+  it("builds valid motifs for every family, seed and detail level", () => {
+    for (const family of ["botanical", "celestial", "deco", "minimal"]) {
+      for (let seed = 0; seed < 12; seed++) {
+        for (const ornate of [0, 0.5, 1]) {
+          const set = buildOrnaments({ family, amount: 1, seed, ornate })!;
+          for (const [name, markup] of Object.entries(set)) expect(checkOrnamentSvg(name, markup)).toBeNull();
+        }
+      }
+    }
+  });
+
+  it("gives different motifs for different seeds, and the same for the same seed", () => {
+    const a = buildOrnaments({ family: "celestial", amount: 1, seed: 1 })!;
+    const b = buildOrnaments({ family: "celestial", amount: 1, seed: 2 })!;
+    expect(buildOrnaments({ family: "celestial", amount: 1, seed: 1 })).toEqual(a);
+    expect(a.divider === b.divider && a.mark === b.mark).toBe(false);
+  });
+
+  it("rejects an unknown family and draws nothing for none", () => {
+    expect(() => buildOrnaments({ family: "filigree", amount: 1, seed: 0 })).toThrow(/Unknown ornament family/);
+    expect(buildOrnaments({ family: "none", amount: 1, seed: 0 })).toBeNull();
+    expect(ornamentLevel(0.2)).toBe("light");
+    expect(ornamentLevel(0.5)).toBe("medium");
+    expect(ornamentLevel(0.9)).toBe("heavy");
+  });
+
+  it("puts the motifs and level on the skin", () => {
+    const spec = foundation();
+    spec.tokens.ornament = { family: "deco", amount: 0.9, ornate: 0.7, seed: 5 };
+    const r = renderJcinkSkin(spec);
+    expect(r.issues.filter((i) => i.severity !== "soft")).toEqual([]);
+    expect(r.skin.wrapper).toContain("mw-ornament-heavy mw-ornament-deco");
+    expect(r.skin.stylesheet).toContain("--orn-divider: url(\"data:image/svg+xml,");
+    const plain = renderJcinkSkin(foundation());
+    expect(plain.skin.wrapper).toContain("mw-ornament-none");
+    expect(plain.skin.stylesheet).toContain("--orn-divider: none;");
   });
 });

@@ -13,6 +13,7 @@ import { checkCssBraces, checkHtmlComments, type CheckIssue } from "../checks/ba
 import { checkContrast, checkFontFloor, checkMaturePrefix } from "../checks/tokens";
 import { checkTemplate, JCINK_TEMPLATES, type JcinkTemplate } from "../checks/macros";
 import { checkScripts } from "../checks/scripts";
+import { buildOrnaments, checkOrnamentSvg, ornamentLevel, svgDataUrl } from "./ornaments";
 
 export interface FieldInfo {
   label: string;
@@ -145,6 +146,20 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
     .map((p) => (p.crumbs ? fillTemplate(p.crumbs, spec) : ""))
     .join("");
   const bodyClasses = LAYOUT_SECTIONS.flatMap((s) => modifierClasses(s, parts[s].manifest, spec.parts[s].modifiers));
+
+  // Ornaments: three SVG motifs as CSS variables, and body classes for family and level.
+  const ornament = spec.tokens.ornament;
+  const motifs = buildOrnaments(ornament);
+  const level = motifs ? ornamentLevel(ornament.amount) : "none";
+  bodyClasses.push(`mw-ornament-${level}`);
+  if (motifs) bodyClasses.push(`mw-ornament-${ornament.family}`);
+  for (const [name, markup] of Object.entries(motifs ?? {})) {
+    const problem = checkOrnamentSvg(name, markup);
+    if (problem) issues.push({ check: "ornament", message: problem });
+  }
+  const ornamentCss = motifs
+    ? `:root {\n  --orn-divider: ${svgDataUrl(motifs.divider)};\n  --orn-mark: ${svgDataUrl(motifs.mark)};\n  --orn-corner: ${svgDataUrl(motifs.corner)};\n}\n`
+    : `:root {\n  --orn-divider: none;\n  --orn-mark: none;\n  --orn-corner: none;\n}\n`;
   const themes = spec.tokens.themes;
   const raw = {
     "theme-init": read(path.join(lib, "base", "theme-init.js")).trim(),
@@ -169,6 +184,7 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
     read(path.join(lib, "base", "extra.css")),
     read(path.join(lib, "base", "native.css")),
     read(path.join(lib, "base", "stock.css")),
+    ornamentCss + read(path.join(lib, "base", "ornament.css")),
     ...LAYOUT_SECTIONS.map((s) => parts[s].css),
   ].join("\n");
 

@@ -3,6 +3,7 @@
     <div class="mwpf-portrait"><span class="mwpf-blur" aria-hidden="true"><!-- |avatar| --></span><!-- |avatar| --></div>
     <div class="mwpf-id">
       <h1 class="mwpf-name group-<!-- |g_id| -->"><!-- |name| --></h1>
+      <span class="mw-orn" aria-hidden="true"></span>
       {{#if field:quote}}<p class="mwpf-quote" data-mw-empty>{{field:quote}}</p>{{/if}}
       <div class="mwpf-tags">
         <span class="mwpf-tag"><!-- |group| --></span>
@@ -25,10 +26,12 @@
       </dl>{{/if}}
       {{#if field:about}}<section class="mwpf-section" data-mw-empty-group>
         <h2>About</h2>
+        <span class="mw-orn" aria-hidden="true"></span>
         <div class="mwpf-text" data-mw-empty>{{field:about}}</div>
       </section>{{/if}}
       {{#if field:history}}<section class="mwpf-section" data-mw-empty-group>
         <h2>History</h2>
+        <span class="mw-orn" aria-hidden="true"></span>
         <div class="mwpf-text" data-mw-empty>{{field:history}}</div>
       </section>{{/if}}
     </div>
@@ -42,6 +45,7 @@
       </dl>
       {{#if field:ooc}}<section class="mwpf-section" data-mw-empty-group>
         <h2>Notes</h2>
+        <span class="mw-orn" aria-hidden="true"></span>
         <div class="mwpf-text" data-mw-empty>{{field:ooc}}</div>
       </section>{{/if}}
       <div class="mwpf-accounts">

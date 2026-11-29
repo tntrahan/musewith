@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 		<skin>
 
-		<skinname>Foundation TEST Nov 29 3:06 PM</skinname>
-		<date>Sunday 29th of November 2026 09:06:56 PM</date>
+		<skinname>Foundation TEST Nov 29 3:14 PM</skinname>
+		<date>Sunday 29th of November 2026 09:14:35 PM</date>
 
 		<stylesheet>
 		:root {
@@ -1465,6 +1465,111 @@ a.linkthru:visited {
   #calendar td a:visited {
     padding: 1px 3px;
   }
+}
+
+:root {
+  --orn-divider: none;
+  --orn-mark: none;
+  --orn-corner: none;
+}
+/* Ornaments. The skin's three motifs arrive as CSS variables (--orn-divider, --orn-mark,
+   --orn-corner), built from its ornament settings. They are stencils: each shows through a
+   mask filled with one of the skin's colors, so they follow every theme.
+   Where they show depends on the amount, set on <body>:
+     mw-ornament-light    dividers under section headings
+     mw-ornament-medium   dividers, plus a small mark before headings
+     mw-ornament-heavy    dividers, marks, plus flourishes in card corners
+   Parts mark divider spots with <span class="mw-orn" aria-hidden="true"></span>. */
+
+.mw-orn {
+  display: none;
+}
+
+/* ---- Dividers ---- */
+
+.mw-ornament-light .mw-orn,
+.mw-ornament-medium .mw-orn,
+.mw-ornament-heavy .mw-orn {
+  display: block;
+  width: 200px;
+  max-width: 70%;
+  height: 24px;
+  margin: 2px 0 var(--spacing-sm);
+  background: var(--color-border-dark);
+  -webkit-mask: var(--orn-divider) left center / contain no-repeat;
+  mask: var(--orn-divider) left center / contain no-repeat;
+}
+
+/* Centered headings get centered dividers. */
+.mhh .mw-orn,
+.mw-profile-header-banner .mwpf-id .mw-orn {
+  margin-right: auto;
+  margin-left: auto;
+  -webkit-mask-position: center;
+  mask-position: center;
+}
+
+@media (max-width: 600px),
+       (max-device-width: 600px) {
+  .mwpf-id .mw-orn {
+    margin-right: auto;
+    margin-left: auto;
+    -webkit-mask-position: center;
+    mask-position: center;
+  }
+}
+
+/* ---- Heading marks ---- */
+
+.mw-ornament-medium :is(.mi-cat-title > span, .mtl-forum, .mml-title, .mbs-title, .mwpf-section > h2)::before,
+.mw-ornament-heavy :is(.mi-cat-title > span, .mtl-forum, .mml-title, .mbs-title, .mwpf-section > h2)::before {
+  content: "";
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 0.35em;
+  vertical-align: -0.05em;
+  background: currentColor;
+  opacity: 0.85;
+  -webkit-mask: var(--orn-mark) center / contain no-repeat;
+  mask: var(--orn-mark) center / contain no-repeat;
+}
+
+/* ---- Card corners ---- */
+
+.mw-ornament-heavy :is(.mi-forum, .mwp, .mwpf, .mtl, .mml, .mbs) {
+  position: relative;
+}
+
+.mw-ornament-heavy :is(.mi-forum, .mwp, .mwpf, .mtl, .mml, .mbs)::before,
+.mw-ornament-heavy :is(.mi-forum, .mwp, .mwpf, .mtl, .mml, .mbs)::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  width: 30px;
+  height: 30px;
+  background: var(--color-border-dark);
+  opacity: 0.7;
+  pointer-events: none;
+  -webkit-mask: var(--orn-corner) center / contain no-repeat;
+  mask: var(--orn-corner) center / contain no-repeat;
+}
+
+.mw-ornament-heavy :is(.mi-forum, .mwp, .mwpf, .mtl, .mml, .mbs)::before {
+  top: 3px;
+  left: 3px;
+}
+
+.mw-ornament-heavy :is(.mi-forum, .mwp, .mwpf, .mtl, .mml, .mbs)::after {
+  right: 3px;
+  bottom: 3px;
+  transform: rotate(180deg);
+}
+
+/* Where a heading already has its own underline, the divider replaces it. */
+:is(.mw-ornament-light, .mw-ornament-medium, .mw-ornament-heavy) .mwpf-section > h2 {
+  padding-bottom: 0;
+  border-bottom: none;
 }
 
 #logo {
@@ -3764,7 +3869,7 @@ a.fub-btn-register:visited {
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Ephesis&family=Raleway&family=Zain&display=swap" rel="stylesheet">
   </head>
-  <body class="mw-navigation-sticky-true">
+  <body class="mw-navigation-sticky-true mw-ornament-none">
     <div id="mw-shell">
     
     <div id="foundation-userbar">
