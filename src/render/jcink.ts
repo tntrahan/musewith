@@ -156,6 +156,9 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
     "theme-toggle": themes.light && themes.dark ? "yes" : "",
     "license-comment": options.buyerId ? `\n          <!-- Musewith license ${options.buyerId.replace(/[^\w-]/g, "")} -->` : "",
     "base-script": fillTemplate(read(path.join(lib, "base", "base.js")), spec, { "default-theme": themes.defaultTheme }).trim(),
+    // The JS layer for Jcink's own page parts (pagination, topic tools, search, mark as read,
+    // account switcher). Styled by base/native.css.
+    "native-script": read(path.join(lib, "base", "native.js")).trim(),
   };
   const wrapper = fillTemplate(read(path.join(lib, "base", "wrapper.html")), spec, raw);
 
@@ -164,6 +167,7 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
     tokensToCss(spec),
     read(path.join(lib, "base", "base.css")),
     read(path.join(lib, "base", "extra.css")),
+    read(path.join(lib, "base", "native.css")),
     ...LAYOUT_SECTIONS.map((s) => parts[s].css),
   ].join("\n");
 

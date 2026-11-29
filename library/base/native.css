@@ -1,0 +1,248 @@
+/* The JS layer's styles: Jcink's own page parts, tidied by native.js.
+   Loads after the base styles, so these win. Everything uses the skin's own colors and fonts. */
+
+/* ---- Reply, New Topic and New Poll ---- */
+
+.mw-action-bar {
+  margin: var(--spacing-sm) 0;
+}
+
+.mw-action-bar td {
+  vertical-align: middle;
+}
+
+/* Foundation-style base rules paint the link itself as a button (matched by its address).
+   Reset the link so only Jcink's inner button shows, one button per action. */
+a.mw-action,
+a.mw-action:hover {
+  margin: 0 0 var(--spacing-xs) var(--spacing-xs);
+  padding: 0;
+  border: none;
+  background: none;
+  text-decoration: none;
+}
+
+.mw-action .button-large {
+  display: inline-block;
+  max-width: none;
+  padding: var(--spacing-sm) var(--spacing-md);
+  font-size: var(--font-size-small);
+}
+
+.mw-action-quiet .button-large {
+  border: 1px solid var(--color-primary);
+  background: transparent;
+  color: var(--color-secondary);
+}
+
+.mw-action:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-lg);
+}
+
+/* Phones: Jcink puts pages and buttons in one table row. Stack them instead. */
+@media (max-width: 600px),
+       (max-device-width: 600px) {
+  .mw-action-bar,
+  .mw-action-bar tbody,
+  .mw-action-bar tr,
+  .mw-action-bar td {
+    display: block;
+    width: auto !important;
+    text-align: left !important;
+  }
+
+  .mw-action-bar td + td {
+    margin-top: var(--spacing-xs);
+  }
+
+  a.mw-action {
+    margin: 0 var(--spacing-xs) var(--spacing-xs) 0;
+  }
+}
+
+/* ---- Pagination ---- */
+
+.pagination.mw-empty {
+  display: none;
+}
+
+.pagination[role="navigation"] {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.pagination .pagination_pagetxt {
+  display: inline;
+  margin-right: 4px;
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.pagination a:link,
+.pagination a:visited,
+.pagination a:active,
+.pagination .pagination_current {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  box-sizing: border-box;
+  padding: 0 var(--spacing-sm);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+  font: 600 var(--font-size-small) var(--font-display);
+  text-decoration: none;
+}
+
+.pagination a:link,
+.pagination a:visited,
+.pagination a:active {
+  background: transparent;
+  color: var(--color-secondary);
+}
+
+.pagination a:hover,
+.pagination a:focus-visible {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  box-shadow: none;
+}
+
+.pagination .pagination_current {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+/* ---- Topic tools (Track, Email, Print) ---- */
+
+.postlinksbar .mw-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--spacing-xs) var(--spacing-md);
+}
+
+.postlinksbar a.mw-tool,
+.postlinksbar a.mw-tool:link,
+.postlinksbar a.mw-tool:visited {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.04em;
+  color: var(--color-on-primary);
+  text-decoration: none;
+}
+
+.postlinksbar a.mw-tool:hover,
+.postlinksbar a.mw-tool:focus-visible {
+  text-decoration: underline;
+}
+
+/* ---- Forum search and jump menu ---- */
+
+.mw-forum-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--spacing-sm);
+  margin: var(--spacing-md) 0;
+}
+
+.mw-forum-tools form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+  margin: 0;
+}
+
+.mw-forum-tools br {
+  display: none;
+}
+
+/* ---- Mark as read ---- */
+
+#delcookiesrow,
+#mark-as-read-subto {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--spacing-xs) var(--spacing-md);
+  width: auto;
+  margin: var(--spacing-sm) 0;
+  padding: 0;
+  float: none;
+  border-radius: 0;
+  background: none;
+  font: var(--font-size-small) var(--font-display);
+  color: var(--color-text);
+}
+
+#mark-as-read-subto a.mw-pill-link,
+#delcookiesrow a.mw-pill-link,
+a.mw-pill-link,
+a.mw-pill-link:link,
+a.mw-pill-link:visited {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px var(--spacing-md);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-secondary);
+  text-decoration: none;
+}
+
+#mark-as-read-subto a.mw-pill-link:hover,
+#delcookiesrow a.mw-pill-link:hover,
+a.mw-pill-link:focus-visible {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+/* ---- Who is browsing ---- */
+
+.activeuserstrip {
+  color: var(--color-text);
+}
+
+/* ---- Account switcher, moved into the navigation by native.js ---- */
+
+.mw-switcher:empty {
+  display: none;
+}
+
+.mw-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.mw-switcher form {
+  margin: 0;
+}
+
+.mw-switcher-label {
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.mw-switcher select {
+  max-width: 200px;
+  width: auto !important;
+}

@@ -4,11 +4,13 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 
 > **Where things are**
 > - Working branch: **`dev`**. All new work and test skins are here. `main` holds only what you approved.
-> - Test skins to import, all on `dev`. Delete older TEST skins first.
->   - Post rows: `samples/post-side.xml`, `samples/post-top.xml`, `samples/post-icon.xml` (Nov 29 1:29 PM, rebuilt with alternating and hover)
->   - Profiles: `samples/profile-single.xml`, `samples/profile-tabbed.xml`, `samples/profile-split.xml` (Nov 29)
->   - Topic list, member list, board stats: `samples/topic-compact.xml`, `samples/members-table.xml`, `samples/stats-strip.xml` (Nov 29 1:40 PM)
-> - Waiting on you: test the post row, profile, topic list, member list and board stats skins (steps under Phase 2). Nothing blocks Claude.
+> - Test skins to import, all on `dev`, all rebuilt Nov 29 2:02 PM with the JS layer. Delete older TEST skins first.
+>   - Post rows: `samples/post-side.xml`, `samples/post-top.xml`, `samples/post-icon.xml`
+>   - Profiles: `samples/profile-single.xml`, `samples/profile-tabbed.xml`, `samples/profile-split.xml`
+>   - Topic list, member list, board stats: `samples/topic-compact.xml`, `samples/members-table.xml`, `samples/stats-strip.xml`
+>   - JS layer: any skin, logged in. `samples/foundation-port.xml` (top bar) and `samples/slim-sidebar-left.xml` (sidebar) cover both switcher spots.
+>   - Already passed: shells, headers, index layouts (rebuilt too, no need to retest)
+> - Waiting on you: test post rows, profiles, topic/member/stats, and the JS layer logged in (steps under Phase 2). Nothing blocks Claude.
 
 **How to use this file**
 - **▶ NOW** marks the current step. Finish it before starting the next one.
@@ -95,9 +97,10 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
 - [x] Member list: 2 variants (Foundation's filterable cards, plus a directory table using Jcink's own search and sort)
 - [x] Board stats: 2 variants (Foundation's block, plus a compact strip of big numbers)
 - [ ] Tracey's test of the topic list, member list and board stats: import the three skins. Open a forum, the member list and the index. Check desktop and phone, both themes.
-- [ ] ▶ NOW: Ornament families: 4
-- [ ] JS layer: pagination, postlinks, search bar, mark-as-read, account switcher
-- [ ] Stock page styles: UserCP, PMs, search, calendar, shop
+- [ ] Ornament families: 4. Approved 2026-11-29: Botanical, Celestial, Art Deco, Minimal line.
+- [x] JS layer: pagination, postlinks, search bar, mark-as-read, account switcher. Also fixes Foundation's 7px "mark as read" text and hardcoded red "browsing" text.
+- [ ] Tracey's test of the JS layer, logged in: on a forum with 2+ pages, check the page numbers. Check Reply, New Topic and New Poll, Track/Email/Print, the forum search, "Mark this forum as read", and the account switcher in the top bar (desktop) and the phone menu. The switcher and multi-page markup are built from a live board's class names, not our captures, so this test matters.
+- [ ] ▶ NOW: Stock page styles: UserCP, PMs, search, calendar, shop
 - [ ] Screenshot checks on GitHub Actions at 375, 768 and 1280px
 - [ ] **Before Christmas (Dec 25, 2026):** a few free holiday-themed post templates on the landing page. Comes right after the base offering components are done (Tracey, 2026-11-29). Sample text stays Lorem ipsum. Same free-template rules as the Templates section.
 
@@ -183,6 +186,8 @@ Fixed in the library. The originals in `reference/` stay untouched. Worth fixing
 - Topic title bar: the "|" between Track, Email and Print inherits the page's dark text on the accent background, about 3:1 in light and 1.75:1 in dark.
 - Signature text was 10px in a hardcoded blue (#339): under the 12px floor and unreadable in dark.
 - Forum row puts Jcink's `name` macro (already a link) inside another link. Nested links break in some browsers. Fixed with `name_text`.
+- "Mark this forum as read" and "Mark all posts as read" text is 0.45rem (about 7px) in a hardcoded font. Fixed in the JS layer's styles.
+- "Users browsing" strip text is hardcoded dark red (#900), unreadable in dark. Fixed.
 - Board stats "Staff List" links to member #1's profile. Jcink's staff page is `index.php?act=Stats&CODE=leaders`.
 - Userbar Register button (guests only): Foundation's general link color rule (`a:link`) is more specific than `.fub-btn-register`, so the button text is brown on green (about 1.3:1 in light). Fix: target `a.fub-btn-register:link` and `:visited` too.
 

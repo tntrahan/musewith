@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 		<skin>
 
-		<skinname>Members Table TEST Nov 29 1:40 PM</skinname>
-		<date>Sunday 29th of November 2026 07:40:23 PM</date>
+		<skinname>Members Table TEST Nov 29 2:02 PM</skinname>
+		<date>Sunday 29th of November 2026 08:02:17 PM</date>
 
 		<stylesheet>
 		:root {
@@ -920,6 +920,255 @@ td.darkrow2 {
 
 .fh-tagline:empty {
   display: none;
+}
+
+/* The JS layer's styles: Jcink's own page parts, tidied by native.js.
+   Loads after the base styles, so these win. Everything uses the skin's own colors and fonts. */
+
+/* ---- Reply, New Topic and New Poll ---- */
+
+.mw-action-bar {
+  margin: var(--spacing-sm) 0;
+}
+
+.mw-action-bar td {
+  vertical-align: middle;
+}
+
+/* Foundation-style base rules paint the link itself as a button (matched by its address).
+   Reset the link so only Jcink's inner button shows, one button per action. */
+a.mw-action,
+a.mw-action:hover {
+  margin: 0 0 var(--spacing-xs) var(--spacing-xs);
+  padding: 0;
+  border: none;
+  background: none;
+  text-decoration: none;
+}
+
+.mw-action .button-large {
+  display: inline-block;
+  max-width: none;
+  padding: var(--spacing-sm) var(--spacing-md);
+  font-size: var(--font-size-small);
+}
+
+.mw-action-quiet .button-large {
+  border: 1px solid var(--color-primary);
+  background: transparent;
+  color: var(--color-secondary);
+}
+
+.mw-action:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-lg);
+}
+
+/* Phones: Jcink puts pages and buttons in one table row. Stack them instead. */
+@media (max-width: 600px),
+       (max-device-width: 600px) {
+  .mw-action-bar,
+  .mw-action-bar tbody,
+  .mw-action-bar tr,
+  .mw-action-bar td {
+    display: block;
+    width: auto !important;
+    text-align: left !important;
+  }
+
+  .mw-action-bar td + td {
+    margin-top: var(--spacing-xs);
+  }
+
+  a.mw-action {
+    margin: 0 var(--spacing-xs) var(--spacing-xs) 0;
+  }
+}
+
+/* ---- Pagination ---- */
+
+.pagination.mw-empty {
+  display: none;
+}
+
+.pagination[role="navigation"] {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.pagination .pagination_pagetxt {
+  display: inline;
+  margin-right: 4px;
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.pagination a:link,
+.pagination a:visited,
+.pagination a:active,
+.pagination .pagination_current {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  box-sizing: border-box;
+  padding: 0 var(--spacing-sm);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+  font: 600 var(--font-size-small) var(--font-display);
+  text-decoration: none;
+}
+
+.pagination a:link,
+.pagination a:visited,
+.pagination a:active {
+  background: transparent;
+  color: var(--color-secondary);
+}
+
+.pagination a:hover,
+.pagination a:focus-visible {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  box-shadow: none;
+}
+
+.pagination .pagination_current {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+/* ---- Topic tools (Track, Email, Print) ---- */
+
+.postlinksbar .mw-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--spacing-xs) var(--spacing-md);
+}
+
+.postlinksbar a.mw-tool,
+.postlinksbar a.mw-tool:link,
+.postlinksbar a.mw-tool:visited {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.04em;
+  color: var(--color-on-primary);
+  text-decoration: none;
+}
+
+.postlinksbar a.mw-tool:hover,
+.postlinksbar a.mw-tool:focus-visible {
+  text-decoration: underline;
+}
+
+/* ---- Forum search and jump menu ---- */
+
+.mw-forum-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--spacing-sm);
+  margin: var(--spacing-md) 0;
+}
+
+.mw-forum-tools form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+  margin: 0;
+}
+
+.mw-forum-tools br {
+  display: none;
+}
+
+/* ---- Mark as read ---- */
+
+#delcookiesrow,
+#mark-as-read-subto {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--spacing-xs) var(--spacing-md);
+  width: auto;
+  margin: var(--spacing-sm) 0;
+  padding: 0;
+  float: none;
+  border-radius: 0;
+  background: none;
+  font: var(--font-size-small) var(--font-display);
+  color: var(--color-text);
+}
+
+#mark-as-read-subto a.mw-pill-link,
+#delcookiesrow a.mw-pill-link,
+a.mw-pill-link,
+a.mw-pill-link:link,
+a.mw-pill-link:visited {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px var(--spacing-md);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-secondary);
+  text-decoration: none;
+}
+
+#mark-as-read-subto a.mw-pill-link:hover,
+#delcookiesrow a.mw-pill-link:hover,
+a.mw-pill-link:focus-visible {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+/* ---- Who is browsing ---- */
+
+.activeuserstrip {
+  color: var(--color-text);
+}
+
+/* ---- Account switcher, moved into the navigation by native.js ---- */
+
+.mw-switcher:empty {
+  display: none;
+}
+
+.mw-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.mw-switcher form {
+  margin: 0;
+}
+
+.mw-switcher-label {
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.mw-switcher select {
+  max-width: 200px;
+  width: auto !important;
 }
 
 #logo {
@@ -3206,6 +3455,7 @@ a.fub-btn-register:visited {
                 </svg>
               </a>
             </div>
+            <div class="mw-switcher fub-switcher" data-mw-switcher></div>
           </div>
           
           <div class="fub-guest-links g-<!-- |g_id| -->" style="display: none;">
@@ -3306,6 +3556,7 @@ a.fub-btn-register:visited {
         
         <div class="ss-section m-<!-- |g_id| -->">
           <h4>Account</h4>
+          <div class="mw-switcher" data-mw-switcher></div>
           <a href="/index.php?act=UserCP">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="12" cy="12" r="3"></circle>
@@ -3578,6 +3829,120 @@ a.fub-btn-register:visited {
     var url = src ? src.textContent.trim() : "";
     if (/^(https?:\/\/|\/|index\.php)/i.test(url)) links[i].setAttribute("href", url);
     else links[i].hidden = true;
+  }
+})();</script>
+    <script>// The JS layer: tidies Jcink's own page parts that no template can reach.
+// Each step finds its part by a class or ID Jcink prints, or by its text, never by its exact
+// position, because Jcink nests these differently on different pages. Every step does nothing
+// when its part is not on the page. Nothing here requests pages from the board.
+(function () {
+  function each(selector, fn) {
+    var list = document.querySelectorAll(selector);
+    for (var i = 0; i < list.length; i++) fn(list[i]);
+  }
+
+  function svg(paths) {
+    return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' + paths + "</svg>";
+  }
+
+  var ICONS = {
+    eye: svg('<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>'),
+    mail: svg('<path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline>'),
+    print: svg('<polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect>'),
+    up: svg('<polyline points="18 15 12 9 6 15"></polyline>'),
+    check: svg('<polyline points="20 6 9 17 4 12"></polyline>'),
+  };
+
+  // 1. Pagination. Jcink prints an empty .pagination when there is only one page.
+  // Hide those, and label the real ones so screen readers announce the current page.
+  each(".pagination", function (pages) {
+    var hasLinks = pages.querySelector("a");
+    var current = pages.querySelector(".pagination_current");
+    if (!hasLinks && !current) {
+      pages.classList.add("mw-empty");
+      return;
+    }
+    pages.setAttribute("role", "navigation");
+    pages.setAttribute("aria-label", "Pages");
+    if (current) current.setAttribute("aria-current", "page");
+  });
+
+  // 2. Reply, New Topic and New Poll buttons. Mark them so they line up as one set of pills.
+  each(".button-large", function (button) {
+    var link = button.closest("a");
+    if (!link) return;
+    link.classList.add("mw-action");
+    if (/poll/i.test(button.textContent)) link.classList.add("mw-action-quiet");
+    var bar = link.closest("table");
+    if (bar) bar.classList.add("mw-action-bar");
+  });
+
+  // 3. Topic tools (Track, Email, Print and others). Jcink separates them with "|" text
+  // between the links. Give each link an icon, keep its words, and drop the separators.
+  var TOOLS = [
+    { match: /track/i, icon: "eye" },
+    { match: /email|forward/i, icon: "mail" },
+    { match: /print/i, icon: "print" },
+    { match: /bump/i, icon: "up" },
+  ];
+  each(".postlinksbar", function (bar) {
+    var links = bar.querySelectorAll("a");
+    if (!links.length) return;
+    var row = document.createElement("div");
+    row.className = "mw-tools";
+    for (var i = 0; i < links.length; i++) {
+      var link = links[i];
+      link.classList.add("mw-tool");
+      for (var t = 0; t < TOOLS.length; t++) {
+        if (TOOLS[t].match.test(link.textContent)) {
+          link.insertAdjacentHTML("afterbegin", ICONS[TOOLS[t].icon]);
+          break;
+        }
+      }
+      row.appendChild(link);
+    }
+    // What is left is the separators and empty wrappers. Keep anything else Jcink adds.
+    var rest = Array.prototype.slice.call(bar.childNodes);
+    for (var r = 0; r < rest.length; r++) {
+      if (rest[r].textContent.replace(/[\s|]/g, "") === "" && !(rest[r].querySelector && rest[r].querySelector("input, select, img"))) {
+        bar.removeChild(rest[r]);
+      }
+    }
+    bar.insertBefore(row, bar.firstChild);
+  });
+
+  // 4. "Search this forum" and the forum jump menu. Add the labels Jcink leaves out.
+  each("#search-this-forum", function (form) {
+    var box = form.querySelector("input[name='keywords']");
+    if (box) box.setAttribute("aria-label", "Search this forum");
+    var wrap = form.parentElement;
+    if (wrap && wrap !== document.body) wrap.classList.add("mw-forum-tools");
+  });
+  each("form[name='jumpmenu'] select", function (select) {
+    select.setAttribute("aria-label", "Jump to a forum");
+  });
+
+  // 5. "Mark this forum as read" and "Mark all posts as read". Turn the links into pills.
+  each("#mark-as-read-subto a, #delcookiesrow a", function (link) {
+    link.classList.add("mw-pill-link");
+    if (/read/i.test(link.textContent)) link.insertAdjacentHTML("afterbegin", ICONS.check);
+  });
+
+  // 6. Account switcher. Jcink prints it inside #userlinks, which skins hide.
+  // Show it in every spot the navigation part saves for it, marked data-mw-switcher
+  // (a top bar and its phone menu, for example). The first spot gets Jcink's own form,
+  // the others an exact copy, which submits the same way.
+  var spots = document.querySelectorAll("[data-mw-switcher]");
+  var switcher = document.querySelector("#sub_bar form");
+  if (spots.length && switcher && switcher.querySelector("select")) {
+    switcher.querySelector("select").setAttribute("aria-label", "Switch account");
+    for (var s = spots.length - 1; s >= 0; s--) {
+      var label = document.createElement("span");
+      label.className = "mw-switcher-label";
+      label.textContent = "Switch account";
+      spots[s].appendChild(label);
+      spots[s].appendChild(s === 0 ? switcher : switcher.cloneNode(true));
+    }
   }
 })();</script>
   </body>

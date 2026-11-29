@@ -225,3 +225,20 @@ describe("topic list, member list and board stats parts", () => {
     });
   }
 });
+
+describe("JS layer", () => {
+  it("ships in every wrapper and passes the banned-scripts check", () => {
+    const r = renderJcinkSkin(foundation());
+    expect(r.skin.wrapper).toContain("Account switcher. Jcink prints it inside #userlinks");
+    expect(r.skin.stylesheet).toContain("The JS layer's styles");
+    expect(r.issues.filter((i) => i.check === "scripts")).toEqual([]);
+  });
+
+  it("gives every navigation part a spot for the account switcher", () => {
+    for (const part of ["navigation.foundation", "navigation.sidebar"]) {
+      const spec = foundation();
+      spec.parts.navigation = { part, modifiers: {} };
+      expect(renderJcinkSkin(spec).skin.wrapper).toContain("data-mw-switcher");
+    }
+  });
+});
