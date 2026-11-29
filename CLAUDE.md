@@ -331,6 +331,7 @@ Buyer brief → AI interpreter → theme spec ← fine-tune controls. Theme spec
 - Use compareDocumentPosition for native element detection, not sibling-walking.
 - UTF-8 characters, not CSS escape sequences.
 - Minimal, admin-actionable comments only in shipped files.
+- Small visual details are what make a skin feel unique (Tracey, 2026-11-29). Carry every one over in a port. When a detail depends on optional data like a custom field, give it a fallback from a Jcink macro so it still shows when the field is not mapped. Example: Foundation's faded name behind the post header falls back to `author_name`.
 
 ### Design space: buyer choices, no house style
 

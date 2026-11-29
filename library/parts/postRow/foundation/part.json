@@ -8,8 +8,8 @@
     "mini_profile"
   ],
   "fields": {
-    "postLine": {
-      "label": "Short line under the name in posts, like a character title",
+    "nameBackdrop": {
+      "label": "Large faded text behind the name in posts. Leave unmapped to use the member's name.",
       "kind": "text"
     },
     "pronouns": {

@@ -8,7 +8,7 @@
       </div>
       <div class="post-user-info">
         <div class="post-username group-<!-- |g_id| -->"><!-- |name| --></div>
-        {{#if field:postLine}}<div class="post-user-group">{{field:postLine}}</div>{{/if}}
+        <div class="post-user-group" aria-hidden="true">{{#if field:nameBackdrop}}{{field:nameBackdrop}}{{/if}}{{#unless field:nameBackdrop}}<!-- |author_name| -->{{/unless}}</div>
       </div>
     </div>
     <div class="post-header-right">

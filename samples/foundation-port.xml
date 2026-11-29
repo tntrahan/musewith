@@ -2,7 +2,7 @@
 		<skin>
 
 		<skinname>Foundation</skinname>
-		<date>Sunday 29th of November 2026 02:11:20 AM</date>
+		<date>Sunday 29th of November 2026 02:18:31 AM</date>
 
 		<stylesheet>
 		:root {
@@ -3767,7 +3767,7 @@ td.darkrow2 {
       </div>
       <div class="post-user-info">
         <div class="post-username group-<!-- |g_id| -->"><!-- |name| --></div>
-        <div class="post-user-group"><!-- |field_1| --></div>
+        <div class="post-user-group" aria-hidden="true"><!-- |field_1| --></div>
       </div>
     </div>
     <div class="post-header-right">
