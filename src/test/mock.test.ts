@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+import fs from "node:fs";
+import { assemblePage } from "../mock/assemble";
+import { renderJcinkSkin } from "../render/jcink";
+import { buildCaptureSkin } from "../mock/capture-skin";
+import { checkMacroWhitelist } from "../checks/macros";
+import type { ThemeSpec } from "../spec/schema";
+
+const capture = fs.readFileSync("src/test/fixtures/capture-index.html", "utf8");
+const skin = () => {
+  const spec = JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8")) as ThemeSpec;
+  return renderJcinkSkin(spec).skin;
+};
+
+describe("capture skin", () => {
+  it("only uses documented macros", () => {
+    const s = buildCaptureSkin();
+    for (const [name, html] of s.templates) expect(checkMacroWhitelist(name as never, html)).toEqual([]);
+    expect(checkMacroWhitelist("wrapper", s.wrapper)).toEqual([]);
+  });
+  it("never captures email or IP addresses", () => {
+    const s = buildCaptureSkin();
+    const all = s.wrapper + s.templates.map(([, h]) => h).join("");
+    expect(all).not.toMatch(/\|(email|ip_address|input_IP_ADDRESS)\|/);
+  });
+});
+
+describe("mock page assembly", () => {
+  it("rebuilds nested templates with the skin's own markup", () => {
+    const page = assemblePage(capture, skin());
+    expect(page).toContain('class="foundation-category"');
+    expect(page).toContain("The Library");
+    expect(page).toContain('class="foundation-forum-row"');
+    expect(page).toContain("Reading Room");
+    expect(page).not.toContain("<mw-tpl");
+  });
+  it("fills the post row, mini profile and custom fields", () => {
+    const page = assemblePage(capture, skin());
+    expect(page).toMatch(/<a name=["']entry55["']><\/a>/);
+    expect(page).toContain('<div class="post-user-group" aria-hidden="true">Bright</div>');
+    expect(page).toContain('class="mini-profile"');
+    expect(page).toContain("she/her");
+  });
+  it("puts the skin's stylesheet in and Jcink's header and copyright", () => {
+    const page = assemblePage(capture, skin(), { theme: "dark" });
+    expect(page).toContain('<html data-theme="dark"');
+    expect(page).toContain("--bg-filter");
+    expect(page).toContain("Welcome Guest");
+    expect(page).toContain("Powered by Jcink");
+  });
+  it("swaps the ad for a mock box, or drops it", () => {
+    expect(assemblePage(capture, skin(), { ads: true })).toContain("Jcink ad (mock)");
+    const off = assemblePage(capture, skin(), { ads: false });
+    expect(off).not.toContain("Jcink ad (mock)");
+    expect(off).not.toContain("googlesyndication");
+  });
+});

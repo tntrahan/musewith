@@ -31,7 +31,9 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 - [x] Macro catalog built from Jcink's wiki, plus checks: macro whitelist, custom field scope, attribute safety, required Jcink pieces
 - [x] XML packager: rebuilds Tracey's Foundation and Sunshine exports byte for byte
 - [x] Banned scripts check: no fetch, no hidden iframes, no polling
-- [ ] Mock Jcink renderer built from test board captures
+- [x] Mock Jcink renderer: capture skin, page assembler, screenshot script (proven on a hand-made page)
+- [ ] First real captures from the test board (needs Tracey to switch the default skin for a few minutes)
+- [ ] Screenshot review of the Foundation port from real captures, both themes, 3 widths, ads on and off
 - [ ] ▶ NOW: Milestone: import `samples/foundation-port.xml` on the test board as a new skin and compare it with Foundation in both themes, on phone and desktop (Tracey). Claude starts the mock renderer meanwhile.
   - [x] Round 1 (desktop): dark mode lost the background dimming, and the mini profile showed an empty box with fields unmapped. Both fixed. Cards are see-through again, matching Foundation. Test board fields mapped.
   - [x] Layered name in post headers: the faded text behind the name came from custom field 1, so it vanished when fields were unmapped. It now falls back to the member's name, so the effect always shows.
