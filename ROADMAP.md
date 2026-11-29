@@ -8,7 +8,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 >   - Page shells and headers: `samples/hero-topbar.xml`, `samples/slim-sidebar-left.xml`, `samples/none-sidebar-right.xml` (Nov 28 10:31 PM)
 >   - Index layouts: `samples/index-rows.xml`, `samples/index-cards.xml`, `samples/index-grid.xml` (Nov 28 11:23 PM)
 >   - `samples/foundation-port.xml`: "Foundation TEST Nov 28 11:23 PM" (one bug fix, should look the same)
-> - Waiting on you: test the six new skins (steps under Phase 2, ▶ NOW). Kit account.
+> - Waiting on you: Kit account. Approval to merge the tested parts into `main`.
 
 **How to use this file**
 - **▶ NOW** marks the current step. Finish it before starting the next one.
@@ -75,12 +75,12 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
   - Slim: one band with name, tagline and search. Optional thin photo strip above it. Text never sits on the photo.
   - Hero: large photo with the name on a solid panel, so any photo stays readable. Without a photo it shows a blend of the skin's accent colors. Options: name centered or left, search on or off.
   - Header photos dim in dark like the page background.
-- [ ] ▶ NOW: Tracey's test of the page shells and headers: import the three new skins. Check desktop and phone, both themes, logged in and logged out, ad showing. On a phone, open and close the sidebar menu.
+- [x] Tracey's test of the page shells and headers (passed 2026-11-29): import the three new skins. Check desktop and phone, both themes, logged in and logged out, ad showing. On a phone, open and close the sidebar menu.
 - [x] Index: rows, cards, grid. 2 subforum styles (inline, list). 2 category heads (banner, line).
   - Same markup in all three, so a layout change only swaps the stylesheet. Shows a "New" tag on forums with unread posts, hides the last post on empty forums, and keeps description images inside the card.
   - Collapsible categories are left out for now. Jcink's collapse script needs exact markup that isn't documented. Parked.
-- [ ] Tracey's test of the index layouts: import the three index skins. Check desktop and phone, both themes. Add a subforum with a name to see the subforum styles. Rows uses inline subforums and banner headings. Cards uses list and line. Grid uses list and banner.
-- [ ] Post row: 3 portrait styles, 2 info panels, 2 header strips
+- [x] Tracey's test of the index layouts (passed 2026-11-29, "a little dry and basic, an alright start"): import the three index skins. Check desktop and phone, both themes. Add a subforum with a name to see the subforum styles. Rows uses inline subforums and banner headings. Cards uses list and line. Grid uses list and banner.
+- [ ] ▶ NOW: Post row: 3 portrait styles, 2 info panels, 2 header strips
 - [ ] Profile: single page, tabbed, IC/OOC split. 2 headers.
 - [ ] Topic list: 2 variants
 - [ ] Member list: 2 variants
@@ -181,3 +181,4 @@ Ideas that came up mid-task. Reviewed between phases.
 
 - Custom field labels (Age, Species, Face Claim and so on) are fixed English text in the parts. Buyers may want their own labels from their field setup. Consider in Phase 3 with field mapping.
 - Collapsible categories on the index. Needs Jcink's exact cat_head markup for its collapse script (`catcollapse.js`). Capture Jcink's default cat_head from a fresh board, or Tracey's own working example.
+- Index detail pass (Tracey: the index parts feel dry and basic). Once ornament families exist: ornament dividers on category heads, icons on stats, a full-width image top on cards, hover details. Small details make a skin feel unique.
