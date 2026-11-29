@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 		<skin>
 
-		<skinname>Foundation TEST Nov 29 2:30 PM</skinname>
-		<date>Sunday 29th of November 2026 08:30:50 PM</date>
+		<skinname>Foundation TEST Nov 29 3:06 PM</skinname>
+		<date>Sunday 29th of November 2026 09:06:56 PM</date>
 
 		<stylesheet>
 		:root {
@@ -1332,6 +1332,91 @@ a.linkthru:visited {
   color: inherit;
 }
 
+/* ---- Calendar ---- */
+
+#calendarname {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm) var(--spacing-md);
+  margin-bottom: var(--spacing-sm);
+  font: bold var(--font-size-large) var(--font-display);
+  color: var(--color-text);
+}
+
+#calendarname span {
+  top: 0 !important;
+}
+
+/* Equal columns that can shrink, so all seven days always fit the width. */
+#calendar table {
+  table-layout: fixed;
+  width: 100%;
+  border-spacing: 3px;
+}
+
+#calendar td.pformstrip {
+  text-align: center;
+}
+
+#calendar td.row3,
+#calendar td.row1,
+#calendar td.darkrow1 {
+  padding: var(--spacing-xs);
+  border-radius: var(--radius-sm);
+  background: var(--color-card-bg);
+  color: var(--color-text);
+  vertical-align: top;
+}
+
+/* Days outside this month. */
+#calendar td.darkrow1 {
+  background: color-mix(in srgb, var(--color-text) 3%, transparent);
+}
+
+/* Today. Jcink writes an old-style raised border straight onto this cell. */
+#calendar td.row1 {
+  border: 2px solid var(--color-primary) !important;
+  background: color-mix(in srgb, var(--color-primary) 12%, var(--color-white));
+}
+
+.caldate {
+  font: 600 var(--font-size-small) var(--font-display);
+  color: var(--color-text-light);
+}
+
+#calendar td.row1 .caldate {
+  color: var(--color-text);
+}
+
+/* Events and birthdays inside a day: small chips. */
+#calendar td a,
+#calendar td a:link,
+#calendar td a:visited {
+  display: block;
+  margin-top: 4px;
+  padding: 2px 6px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: var(--font-size-small);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mw-day-short {
+  display: none;
+  text-decoration: none;
+  cursor: default;
+}
+
+#calendar td.row3,
+#calendar td.row1 {
+  overflow: hidden;
+}
+
 /* ---- Phones: the User CP menu stacks above its content, and wide tables
    (like the message list) scroll sideways inside their box. ---- */
 
@@ -1353,6 +1438,32 @@ a.linkthru:visited {
 
   #ucpcontent {
     overflow-x: auto;
+  }
+
+  /* Calendar: short day names and shorter cells, so all seven days fit. */
+  .mw-day-long {
+    display: none;
+  }
+
+  .mw-day-short {
+    display: inline;
+  }
+
+  #calendar table {
+    border-spacing: 2px;
+  }
+
+  #calendar td.row3,
+  #calendar td.row1,
+  #calendar td.darkrow1 {
+    height: 56px !important;
+    padding: 3px;
+  }
+
+  #calendar td a,
+  #calendar td a:link,
+  #calendar td a:visited {
+    padding: 1px 3px;
   }
 }
 
@@ -4248,7 +4359,24 @@ a.fub-btn-register:visited {
     if (/read/i.test(link.textContent)) link.insertAdjacentHTML("afterbegin", ICONS.check);
   });
 
-  // 6. Account switcher. Jcink prints it inside #userlinks, which skins hide.
+  // 6. Calendar weekday names. Seven full names do not fit on a phone, so add a short
+  // form (Sun, Mon...) next to each. CSS shows one or the other by screen width.
+  each("#calendar td.pformstrip", function (cell) {
+    var name = cell.textContent.trim();
+    if (!/^[A-Za-z]{4,}$/.test(name)) return;
+    cell.innerHTML = "";
+    var full = document.createElement("span");
+    full.className = "mw-day-long";
+    full.textContent = name;
+    var short = document.createElement("abbr");
+    short.className = "mw-day-short";
+    short.title = name;
+    short.textContent = name.slice(0, 3);
+    cell.appendChild(full);
+    cell.appendChild(short);
+  });
+
+  // 7. Account switcher. Jcink prints it inside #userlinks, which skins hide.
   // Show it in every spot the navigation part saves for it, marked data-mw-switcher
   // (a top bar and its phone menu, for example). The first spot gets Jcink's own form,
   // the others an exact copy, which submits the same way.

@@ -95,7 +95,24 @@
     if (/read/i.test(link.textContent)) link.insertAdjacentHTML("afterbegin", ICONS.check);
   });
 
-  // 6. Account switcher. Jcink prints it inside #userlinks, which skins hide.
+  // 6. Calendar weekday names. Seven full names do not fit on a phone, so add a short
+  // form (Sun, Mon...) next to each. CSS shows one or the other by screen width.
+  each("#calendar td.pformstrip", function (cell) {
+    var name = cell.textContent.trim();
+    if (!/^[A-Za-z]{4,}$/.test(name)) return;
+    cell.innerHTML = "";
+    var full = document.createElement("span");
+    full.className = "mw-day-long";
+    full.textContent = name;
+    var short = document.createElement("abbr");
+    short.className = "mw-day-short";
+    short.title = name;
+    short.textContent = name.slice(0, 3);
+    cell.appendChild(full);
+    cell.appendChild(short);
+  });
+
+  // 7. Account switcher. Jcink prints it inside #userlinks, which skins hide.
   // Show it in every spot the navigation part saves for it, marked data-mw-switcher
   // (a top bar and its phone menu, for example). The first spot gets Jcink's own form,
   // the others an exact copy, which submits the same way.

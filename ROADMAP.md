@@ -101,9 +101,9 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
 - [ ] Tracey's test of the JS layer, logged in: on a forum with 2+ pages, check the page numbers. Check Reply, New Topic and New Poll, Track/Email/Print, the forum search, "Mark this forum as read", and the account switcher in the top bar (desktop) and the phone menu. The switcher and multi-page markup are built from a live board's class names, not our captures, so this test matters.
 - [x] Scroll to top and bottom buttons in every skin, stacked above the light and dark switch (Tracey's suggestion, 2026-11-29). Extra space at the page bottom on narrow screens keeps Jcink's copyright clear of them.
 - [x] Stock page styles: User CP, private messages (inbox and reading), search results. Every bar and row uses the skin's colors. User CP stacks on phones. Captures from Tracey, 2026-11-29 (security key and email scrubbed).
-  - Calendar: the test board's calendar wouldn't open. Probably turned off in the ACP. Styles wait for a capture.
-  - Shop: the test board has no shop. Parked until a board with a shop is available (a beta board, maybe).
-- [ ] Tracey's test of the stock pages, logged in: User CP, inbox, an open PM, and a search with results. Both themes, phone and desktop.
+  - Calendar: done (capture from Tracey, 2026-11-29). Day cells, today outlined, events as chips, short day names on phones. Event markup not seen yet (no events on the test board), so add an event sometime and check it.
+  - Shop: Tracey is setting one up in the ACP. Styles wait for that capture.
+- [ ] Tracey's test of the stock pages, logged in: User CP, inbox, an open PM, a search with results, and the calendar. Both themes, phone and desktop.
 - [ ] ▶ NOW: Ornament families: Botanical, Celestial, Art Deco, Minimal line
 - [ ] Screenshot checks on GitHub Actions at 375, 768 and 1280px
 - [ ] **Before Christmas (Dec 25, 2026):** a few free holiday-themed post templates on the landing page. Comes right after the base offering components are done (Tracey, 2026-11-29). Sample text stays Lorem ipsum. Same free-template rules as the Templates section.
