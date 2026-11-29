@@ -596,6 +596,11 @@
         "member_groups": {
           "attr": null,
           "desc": "JSON string with all permissible group legend data.  [[member_legend|(Usage Guide)]]"
+        },
+        "total_topics": {
+          "attr": "number",
+          "desc": "Total topics forum-wide. Not in Jcink's wiki. Confirmed on the test board 2026-11-29: Foundation's board stats showed \"9 posts in 5 topics\" with no script involved.",
+          "observed": true
         }
       }
     },

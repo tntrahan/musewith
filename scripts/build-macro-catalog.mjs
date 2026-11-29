@@ -91,6 +91,19 @@ const templatesText = fs.readFileSync("reference/jcink-wiki/jfh-html-templates.t
 const wrapperText = fs.readFileSync("reference/jcink-wiki/jfb-skinning-board-wrappers-advanced.txt", "utf8");
 
 const templates = parseTemplates(templatesText);
+
+// Macros missing from Jcink's wiki but confirmed working on a real board. Each needs evidence.
+const OBSERVED = {
+  board_stats: {
+    total_topics: [
+      "number",
+      "Total topics forum-wide. Not in Jcink's wiki. Confirmed on the test board 2026-11-29: Foundation's board stats showed \"9 posts in 5 topics\" with no script involved.",
+    ],
+  },
+};
+for (const [t, list] of Object.entries(OBSERVED)) {
+  for (const [name, [, desc]] of Object.entries(list)) templates[t].macros[name] = desc;
+}
 const wrapperMacros = parseWrapper(wrapperText);
 // The wrapper's g_* permission variables are documented as booleans or numbers.
 const WRAPPER_FLAGS = /^g_(?!title|icon|id)/;
@@ -99,7 +112,8 @@ const catalog = { source: "reference/jcink-wiki (Jcink wiki raw exports)", templ
 for (const [t, { macros, core }] of Object.entries(templates)) {
   catalog.templates[t] = { core: Object.keys(core), macros: {} };
   for (const [name, desc] of Object.entries(macros)) {
-    catalog.templates[t].macros[name] = { attr: attrClass(name, desc), desc };
+    const observed = OBSERVED[t]?.[name];
+    catalog.templates[t].macros[name] = { attr: observed ? observed[0] : attrClass(name, desc), desc, ...(observed ? { observed: true } : {}) };
   }
 }
 for (const [name, desc] of Object.entries(wrapperMacros)) {

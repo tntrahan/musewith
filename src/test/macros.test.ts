@@ -8,7 +8,10 @@ describe("macro whitelist", () => {
     expect(checkMacroWhitelist("topic_row", "<!-- |topic| --> <!-- |starter| -->")).toEqual([]);
   });
   it("rejects undocumented macros", () => {
-    expect(checkMacroWhitelist("board_stats", "<!-- |total_topics| -->")[0]!.check).toBe("macro-whitelist");
+    expect(checkMacroWhitelist("board_stats", "<!-- |total_dragons| -->")[0]!.check).toBe("macro-whitelist");
+  });
+  it("accepts undocumented macros confirmed on a real board", () => {
+    expect(checkMacroWhitelist("board_stats", "<!-- |total_topics| -->")).toEqual([]);
   });
   it("accepts documented aliases", () => {
     expect(checkMacroWhitelist("memberlist_row", "<!-- |g_title| -->")).toEqual([]);

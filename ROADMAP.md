@@ -4,7 +4,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 
 > **Where things are**
 > - Working branch: **`dev`**. All new work and test skins are here. `main` holds only what you approved.
-> - Test skin to import: `samples/foundation-port.xml` on `dev`, named "Foundation TEST Nov 28 8:33 PM". Delete older TEST skins first.
+> - Test skin to import: `samples/foundation-port.xml` on `dev`, named "Foundation TEST Nov 28 8:48 PM". Delete older TEST skins first.
 > - Waiting on you: round 3 testing of the Foundation port, then approval to merge `dev` into `main`.
 
 **How to use this file**
@@ -54,7 +54,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 - [x] Export Sunshine & Summertime
 - [ ] Export Foundation: Nocturne (skin #3 on the test board) and upload the XML to `reference/`
 - [ ] **Urgent, on your live boards:** remove the Recent Posts scripts from Foundation's profile and member list templates, and the online-status fetch from the member list header (see the bug list). They run hidden Jcink searches on every view, which risks Jcink's server-load rule.
-- [ ] On your live board with Foundation active, check board stats: does "posts in __ topics" show a number? It uses `total_topics`, which Jcink's docs don't list. If it's blank, the macro doesn't exist.
+- [x] Confirmed `total_topics` works on the live board
 
 ## Phase 2: Library parts (launch minimum)
 
@@ -146,7 +146,7 @@ Fixed in the library. The originals in `reference/` stay untouched. Worth fixing
 - Mini profile puts custom fields inside `href` (Tracker and Dev buttons). A field holding HTML or a quote breaks the link.
 - Member list rows and the profile put member names in `data-` attributes. A name with a quote mark breaks the filter.
 - Forum row puts the last poster's name in an image `alt` attribute. Same risk.
-- Board stats uses `total_topics`, which Jcink's docs don't list. It may show blank.
+- (Not a bug after all) Board stats' `total_topics` is missing from Jcink's docs but works: Tracey's board shows "9 posts in 5 topics." Now in the macro catalog as a confirmed undocumented macro, and restored in the port.
 - Mini profile PM button is hardcoded to `parrishrepository.jcink.net`, so on any other board it sends members to Parrish Repository.
 - Topic list header has no `<% ANNOUNCEMENTS %>`, so announcements never display.
 - Profile has a stray closing `</div>` after the Recent Posts box, a stray `data` attribute on the name, and an unquoted PM link.

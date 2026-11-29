@@ -388,6 +388,8 @@ Raw HTML inside item tags, not CDATA, not entity-escaped. Single-quoted name att
 
 Get a fresh full export from the test board before building the generator. Do not fabricate the wrapper, stylesheet or macro sections of the schema. Never guess a macro name or field number.
 
+Some real macros are missing from Jcink's wiki. Add one only with evidence that it works on a real board, in the `OBSERVED` list in `scripts/build-macro-catalog.mjs`, with the evidence in its description. Example: `total_topics` in board stats, confirmed 2026-11-29.
+
 ### Uniqueness
 
 Simulation of 200 skins (100 users, 2 each) on the 4 most visible surfaces:
