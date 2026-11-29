@@ -4,7 +4,10 @@
 // from different elements that cover each other by more than a quarter of the smaller line.
 // Skipped on purpose: hidden or decorative text (aria-hidden, faded layers), text fixed or
 // stuck to the screen (scroll buttons, sticky bars pass over content by design), the mock ad,
-// and text that is invisible (opacity 0, like hover panels before they open).
+// text inside a closed toggle (<details>), and text that is invisible (opacity 0, like hover
+// panels before they open).
+// Text inside a box that clips or scrolls (overflow other than visible) is trimmed to that box,
+// so lines scrolled out of view are not counted as drawn.
 () => {
   const skipSelector = "[aria-hidden='true'], .mw-mock-ad, script, style, noscript, template";
   const lines = [];
@@ -20,7 +23,24 @@
     fixedCache.set(el, found);
     return found;
   }
+  const clipCache = new Map();
+  function clipBox(el) {
+    if (clipCache.has(el)) return clipCache.get(el);
+    let box = null;
+    for (let e = el; e && e !== document.body && e !== document.documentElement; e = e.parentElement) {
+      const cs = getComputedStyle(e);
+      if (cs.overflowX === "visible" && cs.overflowY === "visible") continue;
+      const r = e.getBoundingClientRect();
+      const b = { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+      box = box ? { left: Math.max(box.left, b.left), right: Math.min(box.right, b.right), top: Math.max(box.top, b.top), bottom: Math.min(box.bottom, b.bottom) } : b;
+    }
+    clipCache.set(el, box);
+    return box;
+  }
   function invisible(el) {
+    // Closed <details> panels keep their text in layout but never draw it.
+    const shut = el.closest("details:not([open])");
+    if (shut && !el.closest("summary")) return true;
     for (let e = el; e && e !== document.body; e = e.parentElement) {
       const cs = getComputedStyle(e);
       if (cs.visibility === "hidden" || cs.display === "none" || Number(cs.opacity) < 0.05) return true;
@@ -33,8 +53,12 @@
     if (!el || el.closest(skipSelector) || isFixed(el) || invisible(el)) continue;
     const range = document.createRange();
     range.selectNodeContents(node);
-    for (const r of range.getClientRects()) {
-      if (r.width < 2 || r.height < 2) continue;
+    const clip = clipBox(el);
+    for (const raw of range.getClientRects()) {
+      const r = clip
+        ? { left: Math.max(raw.left, clip.left), right: Math.min(raw.right, clip.right), top: Math.max(raw.top, clip.top), bottom: Math.min(raw.bottom, clip.bottom) }
+        : raw;
+      if (r.right - r.left < 2 || r.bottom - r.top < 2) continue;
       lines.push({ el, node, left: r.left + scrollX, right: r.right + scrollX, top: r.top + scrollY, bottom: r.bottom + scrollY });
     }
   }
