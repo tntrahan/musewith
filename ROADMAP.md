@@ -91,6 +91,7 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
 - [ ] JS layer: pagination, postlinks, search bar, mark-as-read, account switcher
 - [ ] Stock page styles: UserCP, PMs, search, calendar, shop
 - [ ] Screenshot checks on GitHub Actions at 375, 768 and 1280px
+- [ ] **Before Christmas (Dec 25, 2026):** a few free holiday-themed post templates on the landing page. Comes right after the base offering components are done (Tracey, 2026-11-29). Sample text stays Lorem ipsum. Same free-template rules as the Templates section.
 
 **Tracey, meanwhile**
 - [ ] Test each part as it lands (Claude installs test skins you switch between with the skin selector)
