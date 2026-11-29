@@ -170,7 +170,9 @@
   border-color: var(--color-secondary);
 }
 
-.fub-btn-register {
+.fub-btn-register,
+a.fub-btn-register:link,
+a.fub-btn-register:visited {
   background: var(--color-primary);
   color: var(--color-on-primary);
   border: 1px solid var(--color-primary);

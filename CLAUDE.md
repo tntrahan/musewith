@@ -271,12 +271,12 @@ Chosen so future sessions can maintain it. Every piece is mainstream and well do
 - `src/jcink/xml.ts`: reads and writes Jcink skin XML, matched byte for byte to real exports
 - `src/mock/`: the mock Jcink renderer. `capture-skin.ts` builds a skin that labels every macro's value. `assemble.ts` rebuilds a captured page with any library skin.
 - Capture workflow: `npm run build:capture-skin` writes `samples/musewith-capture.xml`. Tracey imports it and makes it the test board's default skin. `npm run capture` downloads about 8 guest pages into `reference/captures/` (it refuses to run unless the capture skin is active). Tracey switches the default back. Recapture whenever the test board's sample content changes.
-- Screenshots: `npm run screenshot -- <spec.json> <capture.html> <out-dir> [--ads]` renders 375, 768 and 1280px in both themes. Playwright is preinstalled in cloud sessions (the script falls back to `/opt/node-tools/node_modules/playwright`).
+- Screenshots: `npm run screenshot -- <spec.json> <capture.html> <out-dir> [--ads]` renders 375, 768 and 1280px in both themes, and runs the rendered contrast check (`scripts/rendered-contrast.js`): it measures every visible text's real computed color against what is really behind it, so CSS specificity surprises get caught. Text over the photo or faded on purpose is listed for a person to check. Playwright is preinstalled in cloud sessions (the script falls back to `/opt/node-tools/node_modules/playwright`).
 - Node's built-in fetch needs `NODE_USE_ENV_PROXY=1` in cloud sessions to reach the network. The npm `capture` script sets it.
 - `library/`: the component library. `library/base/` holds the shared wrapper frame, base CSS, scripts and Jcink button macros. `library/parts/<section>/<part>/` holds each part: `part.json` (templates it fills, custom field roles), template `.html` files, `style.css`, and `wrapper.html` for header and navigation parts. `library/jcink/macros.json` is the macro catalog. `library/specs/` holds example theme specs.
 - `samples/`: generated skins for testing on the test board. Rebuild with `npm run build:skin -- library/specs/foundation.json samples/foundation-port.xml --test`. Always use `--test` for samples: it names the skin "Foundation TEST <date time>" so Tracey can tell a test import from her original in the ACP.
 - `scripts/port_foundation_templates.py`: one-time port of Foundation's templates. Every fix is listed in it.
-- `scripts/build-macro-catalog.mjs`: rebuilds the macro catalog from `reference/jcink-wiki/`. `scripts/split-foundation.mjs`: one-time split of Foundation's stylesheet.
+- `scripts/build-macro-catalog.mjs`: rebuilds the macro catalog from `reference/jcink-wiki/`. `scripts/split-foundation.mjs` and `scripts/port_foundation_templates.py`: one-time port tools, already run. Never re-run them: the library files are edited directly now.
 - `reference/jcink-wiki/`: saved raw copies of the Jcink wiki pages we rely on. Read these instead of guessing.
 - `src/uniqueness/score.ts`: the 40% difference score. Its weights must match section 13.
 - `src/test/`: tests and a sample spec
@@ -445,6 +445,7 @@ Required mechanisms:
 | JS layer makes no repeated or polling requests to the board | Hard | Every order |
 | Jcink ad visible and unchanged in size and position at all 3 widths | Soft | Library changes (GitHub Actions) |
 | Contrast, every pair, every theme (4.5:1 body text) | Hard | Every order |
+| Rendered contrast: real computed text colors against real backgrounds, in the browser | Hard | Library changes (screenshot run) |
 | 12px computed font floor | Hard | Every order |
 | Buyer-typed custom CSS or HTML | Soft | Every order |
 | Low-confidence field read from a screenshot | Soft | Every order |

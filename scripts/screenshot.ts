@@ -27,6 +27,8 @@ function loadPlaywright(): typeof import("playwright") {
 }
 const { chromium } = loadPlaywright();
 
+const contrastScript = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "rendered-contrast.js"), "utf8");
+
 const skin = renderJcinkSkin(JSON.parse(fs.readFileSync(specFile, "utf8"))).skin;
 const capture = fs.readFileSync(captureFile, "utf8");
 const page = path.basename(captureFile, ".html");
@@ -52,6 +54,14 @@ for (const theme of ["light", "dark"] as const) {
     const file = path.join(outDir, `${page}-${theme}-${width}${ads ? "-ads" : ""}.png`);
     await tab.screenshot({ path: file, fullPage: true });
     console.log(`Saved ${file}`);
+    // Real contrast, measured in the rendered page. Reported once per theme, at desktop width.
+    if (width === 1280) {
+      const fails = (await tab.evaluate(`(${contrastScript.trim().replace(/^\/\/.*\n/gm, "")})()`)) as { selector: string; text: string; ratio: number; need: number; overImage: boolean; faded: boolean }[];
+      const hard = fails.filter((f) => !f.overImage && !f.faded);
+      const soft = fails.filter((f) => f.overImage || f.faded);
+      console.log(`  Contrast in ${theme}: ${hard.length} failing, ${soft.length} to check by eye (over the photo or faded on purpose)`);
+      for (const f of hard) console.log(`    FAIL ${f.ratio}:1 (needs ${f.need}) ${f.selector} "${f.text}"`);
+    }
   }
   await tab.close();
 }

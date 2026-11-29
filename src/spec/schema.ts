@@ -37,6 +37,9 @@ export const colorRolesSchema = z.object({
   onAccent: hexColor,
   link: hexColor,
   border: hexColor,
+  // Tint of the large page panel behind the content. Defaults to surface.
+  // Foundation uses the background color here in light and the surface color in dark.
+  panel: hexColor.optional(),
 });
 export type ColorRoles = z.infer<typeof colorRolesSchema>;
 

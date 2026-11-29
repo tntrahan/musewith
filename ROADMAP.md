@@ -37,7 +37,9 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 - [ ] ▶ NOW: Milestone: import `samples/foundation-port.xml` on the test board as a new skin and compare it with Foundation in both themes, on phone and desktop (Tracey). Claude starts the mock renderer meanwhile.
   - [x] Round 1 (desktop): dark mode lost the background dimming, and the mini profile showed an empty box with fields unmapped. Both fixed. Cards are see-through again, matching Foundation. Test board fields mapped.
   - [x] Layered name in post headers: the faded text behind the name came from custom field 1, so it vanished when fields were unmapped. It now falls back to the member's name, so the effect always shows.
-  - [ ] Round 2: retest desktop, then the rest of the skin and mobile
+  - [x] Round 2 (desktop, index bottom): the large page panel was near-white in light, hiding the white border line. Foundation tints it with the background color in light and the card color in dark. Fixed with a per-theme panel color.
+  - [x] Found by the new rendered contrast check: the Register button (logged-out view) had brown text on green in both themes. Fixed.
+  - [ ] Round 3: retest desktop, then the rest of the skin and mobile
 
 **Tracey, meanwhile**
 - [x] Export the full Foundation skin and upload the XML
@@ -144,6 +146,7 @@ Fixed in the library. The originals in `reference/` stay untouched. Worth fixing
 - Topic list header has no `<% ANNOUNCEMENTS %>`, so announcements never display.
 - Profile has a stray closing `</div>` after the Recent Posts box, a stray `data` attribute on the name, and an unquoted PM link.
 - Board stats "Staff List" links to member #1's profile. Jcink's staff page is `index.php?act=Stats&CODE=leaders`.
+- Userbar Register button (guests only): Foundation's general link color rule (`a:link`) is more specific than `.fub-btn-register`, so the button text is brown on green (about 1.3:1 in light). Fix: target `a.fub-btn-register:link` and `:visited` too.
 
 ## Parked ideas
 

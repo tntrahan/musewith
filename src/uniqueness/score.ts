@@ -61,10 +61,17 @@ export function partDifference(a: PartPick, b: PartPick): number {
 // Colors this far apart (CIELAB delta E) or more count as fully different.
 const COLOR_FULL_DIFFERENCE = 30;
 
+// Optional roles fall back the same way the CSS does, so a missing value compares fairly.
+function resolved(c: ColorRoles): Required<ColorRoles> {
+  return { ...c, panel: c.panel ?? c.surface };
+}
+
 function rolesDifference(a: ColorRoles, b: ColorRoles): number {
-  const roles = Object.keys(a) as (keyof ColorRoles)[];
+  const ra = resolved(a);
+  const rb = resolved(b);
+  const roles = Object.keys(ra) as (keyof ColorRoles)[];
   let sum = 0;
-  for (const r of roles) sum += Math.min(1, deltaE(a[r], b[r]) / COLOR_FULL_DIFFERENCE);
+  for (const r of roles) sum += Math.min(1, deltaE(ra[r], rb[r]) / COLOR_FULL_DIFFERENCE);
   return sum / roles.length;
 }
 

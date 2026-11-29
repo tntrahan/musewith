@@ -18,13 +18,15 @@ const TEXT_PAIRS: [keyof ColorRoles, keyof ColorRoles][] = [
   ["link", "background"],
   ["link", "surface"],
   ["onAccent", "accent"],
+  ["text", "panel"],
 ];
 
 export function checkContrast(spec: ThemeSpec): CheckIssue[] {
   const issues: CheckIssue[] = [];
   for (const name of ["light", "dark"] as const) {
-    const roles = spec.tokens.themes[name];
-    if (!roles) continue;
+    const set = spec.tokens.themes[name];
+    if (!set) continue;
+    const roles = { ...set, panel: set.panel ?? set.surface };
     for (const [fg, bg] of TEXT_PAIRS) {
       const ratio = contrastRatio(roles[fg], roles[bg]);
       if (ratio < MIN_BODY_CONTRAST) {

@@ -1,3 +1,6 @@
+// One-time tool, already run on 2026-11-29. DO NOT RUN AGAIN: library CSS is now edited
+// directly and this would overwrite those edits. Kept as a record of how the split was made.
+//
 // One-time tool: split Foundation's stylesheet into the shared base and one
 // stylesheet per library section. Rules are sorted by their selectors.
 // A rule whose selectors belong to more than one section stays in the base.

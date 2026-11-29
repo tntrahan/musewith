@@ -33,7 +33,7 @@ function colorVars(
     `--color-border: ${c.border};`,
     `--color-border-dark: color-mix(in srgb, ${c.border} 70%, ${c.text});`,
     `--color-card-bg: color-mix(in srgb, ${c.surfaceAlt} ${pct(panels.card)}, transparent);`,
-    `--color-card-bg-alt: color-mix(in srgb, ${c.surface} ${pct(panels.panel)}, transparent);`,
+    `--color-card-bg-alt: color-mix(in srgb, ${c.panel ?? c.surface} ${pct(panels.panel)}, transparent);`,
   ];
 }
 

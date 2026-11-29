@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 		<skin>
 
-		<skinname>Foundation TEST Nov 28 8:26 PM</skinname>
-		<date>Sunday 29th of November 2026 02:26:28 AM</date>
+		<skinname>Foundation TEST Nov 28 8:33 PM</skinname>
+		<date>Sunday 29th of November 2026 02:33:16 AM</date>
 
 		<stylesheet>
 		:root {
@@ -49,7 +49,7 @@
   --color-border: #E0E0E0;
   --color-border-dark: color-mix(in srgb, #E0E0E0 70%, #222222);
   --color-card-bg: color-mix(in srgb, #F5DBCB 40%, transparent);
-  --color-card-bg-alt: color-mix(in srgb, #FFFFFF 73%, transparent);
+  --color-card-bg-alt: color-mix(in srgb, #F1F2F4 73%, transparent);
 }
 
 :root[data-theme="light"] {
@@ -67,7 +67,7 @@
   --color-border: #E0E0E0;
   --color-border-dark: color-mix(in srgb, #E0E0E0 70%, #222222);
   --color-card-bg: color-mix(in srgb, #F5DBCB 40%, transparent);
-  --color-card-bg-alt: color-mix(in srgb, #FFFFFF 73%, transparent);
+  --color-card-bg-alt: color-mix(in srgb, #F1F2F4 73%, transparent);
 }
 
 :root[data-theme="dark"] {
@@ -1285,7 +1285,9 @@ td.darkrow2 {
   border-color: var(--color-secondary);
 }
 
-.fub-btn-register {
+.fub-btn-register,
+a.fub-btn-register:link,
+a.fub-btn-register:visited {
   background: var(--color-primary);
   color: var(--color-on-primary);
   border: 1px solid var(--color-primary);
