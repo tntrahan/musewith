@@ -32,6 +32,7 @@
       </div>
       <p class="small">Form not working? Use <a href="https://musewith.kit.com/5325be2bc2">Kit's signup page</a> instead.</p>
     </form>
+    <p class="joined" id="joined" hidden>You're on the waitlist. Thanks for joining! Watch your inbox for build updates and beta invites.</p>
 
     <h2>Refunds</h2>
     <p>Every skin can be previewed in full before purchase. Refund requests are accepted before or at the preview stage. Once theme files are delivered, sales are final.</p>
@@ -40,5 +41,17 @@
     <p><a href="mailto:hello@musewith.app">hello@musewith.app</a></p>
   </main>
   <footer>© 2026 MuseWith</footer>
+  <script>
+    // Returning visitors who already joined see a short note instead of the signup form.
+    // The thanks page saves "joined" in this browser after Kit sends them there.
+    // Only this browser knows. Nothing is sent anywhere.
+    (function () {
+      var joined = false;
+      try { joined = localStorage.getItem("mw-waitlist") === "joined"; } catch (e) {}
+      if (!joined) return;
+      document.querySelector(".signup").hidden = true;
+      document.getElementById("joined").hidden = false;
+    })();
+  </script>
 </body>
 </html>
