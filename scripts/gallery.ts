@@ -155,6 +155,7 @@ ${problemList}
 <nav>${sections.length ? specs.map((s) => `<a href="#${esc(path.basename(s, ".json"))}">${esc(path.basename(s, ".json"))}</a>`).join("") : ""}</nav>
 </header>
 ${sections.join("\n")}
+${fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "gallery-viewer.html"), "utf8")}
 </body>
 </html>
 `;
