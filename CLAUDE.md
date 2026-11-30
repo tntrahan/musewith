@@ -374,6 +374,7 @@ No option is a default the buyer has to fight. Ebon Ash choices (alternating pos
 | Board stats | Full block, compact strip, sidebar widget |
 | Themes | Light, dark, both with toggle, extra themes |
 | Ornament | None to heavy |
+| Buttons and links | Every button and link the macros print (New Topic, Add Reply, New Poll, Closed and the rest) shows words, emoji, or both. The buyer picks per button, so they can mix and match (Tracey, 2026-11-30). A look setting, free to change after purchase. Words default to Jcink's own labels. Emoji come from the buyer or our own list, never the AI. Emoji-only buttons keep their words for screen readers. |
 | Density | Compact to spacious |
 | Extras | Font size toggle, group-colored names or full group theming, stat/rank system, prefix system. Each optional. |
 

@@ -124,6 +124,7 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
 - [ ] Idea to scope (Tracey, 2026-11-29): drag and drop on the live preview. The buyer drags parts around a mock Jcink board: move the sidebar to the other side, drop a different header or post style into place, drag a forum image style onto the index. Each drop swaps a part pick or option, so every result is still built from tested library parts and passes the checks. Builds on the preview and fine-tune controls, so it comes after them.
 - [ ] Live preview in the browser (watermarked, scrambled class names, sample pages)
 - [ ] Fine-tune controls: colors, fonts, part picks, density, corners, avatars, page shell, inline contrast warnings
+- [ ] Button labels (Tracey, 2026-11-30): for each button and link the macros print (New Topic, Add Reply, New Poll, Closed and the rest), the buyer picks words, emoji, or both. Mix and match per button. Free to change after purchase. Emoji-only buttons keep hidden words for screen readers. See CLAUDE.md, design space.
 - [ ] Guided brief and board setup (groups, forums, prefixes)
 - [ ] Custom field mapping: screenshot of the ACP field list, typed or pasted list, guided form, or the skin's recommended field set. Buyer confirms every mapping.
 - [ ] Recommended field set and field sheet for every skin, built from the parts' field roles
