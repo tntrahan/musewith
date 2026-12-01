@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 		<skin>
 
-		<skinname>Profile Split TEST Nov 29 5:17 PM</skinname>
-		<date>Sunday 29th of November 2026 11:17:35 PM</date>
+		<skinname>Profile Split TEST Dec 1 3:05 PM</skinname>
+		<date>Tuesday 1st of December 2026 09:05:05 PM</date>
 
 		<stylesheet>
 		:root {
@@ -1003,6 +1003,34 @@ td.darkrow2 {
   vertical-align: middle;
 }
 
+/* Jcink puts the page numbers in a cell only 20% wide, so they wrapped after 2 or 3 boxes.
+   As one flexible row, the page numbers take the width they need and the buttons sit at
+   the right. Both only wrap when the row is really full. */
+.mw-action-bar,
+.mw-action-bar tbody {
+  display: block;
+  width: 100%;
+}
+
+.mw-action-bar tr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-xs) var(--spacing-md);
+}
+
+.mw-action-bar td {
+  display: block;
+  width: auto !important;
+  white-space: normal;
+}
+
+.mw-action-bar td:last-child {
+  margin-left: auto;
+  text-align: right;
+}
+
 /* Foundation-style base rules paint the link itself as a button (matched by its address).
    Reset the link so only Jcink's inner button shows, one button per action. */
 a.mw-action,
@@ -1237,6 +1265,24 @@ a.mw-pill-link:focus-visible {
 .mw-switcher select {
   max-width: 200px;
   width: auto !important;
+}
+
+/* Phones: the "Pages" label takes its own line so at least 5 page boxes fit in a row. */
+@media (max-width: 600px),
+       (max-device-width: 600px) {
+  .pagination .pagination_pagetxt {
+    flex-basis: 100%;
+  }
+
+  .pagination .pagination_pagetxt a:link,
+  .pagination .pagination_pagetxt a:visited {
+    display: inline;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
 }
 
 /* Image frames. Every image spot has a frame of a fixed shape. The image is scaled and
