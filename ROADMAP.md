@@ -12,6 +12,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 >   - Topic list, member list, board stats: `samples/topic-compact.xml`, `samples/members-table.xml`, `samples/stats-strip.xml`
 >   - JS layer and stock pages (logged in): `samples/foundation-port.xml` (top bar), `samples/slim-sidebar-left.xml` (sidebar)
 >   - Already passed: shells, headers, index layouts
+> - Free templates: a separate session builds them in `templates/`. Its starting prompt is `reference/handoffs/free-templates-session.md`.
 > - Waiting on you: test post rows, profiles, topic/member/stats, and the JS layer logged in (steps under Phase 2). Nothing blocks Claude.
 
 **How to use this file**
