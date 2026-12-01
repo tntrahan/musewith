@@ -5,7 +5,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 > **Where things are**
 > - Working branch: **`dev`**. All new work and test skins are here. `main` holds only what you approved.
 > - Review gallery (check it before importing anything): https://claude.ai/artifact/U68Xtq6eUrWKEHhf3ZhG66
-> - Test skins to import, all on `dev`, all rebuilt Nov 29 3:14 PM. Delete older TEST skins first.
+> - Test skins to import, all on `dev`, all rebuilt Dec 1 3:04 PM. Delete older TEST skins first.
 >   - Ornaments (new): `samples/orn-botanical.xml`, `samples/orn-celestial.xml`, `samples/orn-deco.xml`, `samples/orn-minimal.xml`
 >   - Post rows: `samples/post-side.xml`, `samples/post-top.xml`, `samples/post-icon.xml` (with the phone fixes)
 >   - Profiles: `samples/profile-single.xml`, `samples/profile-tabbed.xml`, `samples/profile-split.xml`
@@ -108,6 +108,7 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
   - Shop: Tracey is setting one up in the ACP. Styles wait for that capture.
 - [x] Forum images (decided 2026-11-29): fixed frames so no image ever scrolls. Styles none, thumbnail, banner, square tile. Shapes wide, landscape, square. Keep-in-view top, center, bottom. The JS layer moves the first description image into the frame and hides broken ones. Free to change after purchase. Foundation's scrolling index fixed the same way. Built: shared frames in `library/base/frames.css`, JS step 7 in `native.js`, settings in `tokens.forumImages`. Test skins: index-rows (square thumbnail), index-cards (wide banner), index-grid (landscape tile, top in view).
 - [ ] Tracey's test of forum images: in the gallery first, then on the board. Paste an image into a forum's description (any size), and try a broken image link. Round 1 (2026-11-29): Foundation's index on phones had description text spilling over the counts. My image change removed its scrolling but left an 80px height cap. Fixed. Its category heading also ran off the screen. Fixed.
+- [x] Page numbers (Tracey, 2026-12-01): they wrapped after 2 or 3 boxes because Jcink puts them in a cell only 20% wide. Now the page bar is one flexible row on desktop, and on phones the "Pages" label sits on its own line, so 6 boxes fit per row. Tested with 12 pages in both themes at 375, 768 and 1280px.
 - [ ] ▶ NOW: Next fix from Tracey's testing (send what you find)
 - [ ] Tracey's test of the stock pages, logged in: User CP, inbox, an open PM, a search with results, and the calendar. Both themes, phone and desktop.
 - [x] Ornament families: Botanical, Celestial, Art Deco, Minimal line. Each skin gets three SVG motifs (divider, heading mark, card corner) built from family, seed and detail level. Amount sets where they show: light = dividers, medium = + marks, heavy = + card corners. They fill with the skin's own colors in every theme.
