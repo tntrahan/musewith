@@ -312,7 +312,8 @@ describe("forum image frames", () => {
       if (style) spec.tokens.forumImages = { style: style as "none", shape: "wide", focus: "top" };
       return renderJcinkSkin(spec).skin.wrapper;
     };
-    expect(pick("index.rows")).toContain("mw-forumimg-thumbnail mw-forumimg-shape-landscape mw-forumimg-focus-center");
+    expect(pick("index.rows")).toContain("mw-forumimg-thumbnail mw-forumimg-shape-square mw-forumimg-focus-center");
+    expect(pick("index.foundation")).toContain("mw-forumimg-banner mw-forumimg-shape-wide");
     expect(pick("index.cards")).toContain("mw-forumimg-banner");
     expect(pick("index.grid")).toContain("mw-forumimg-tile");
     expect(pick("index.rows", "none")).toContain("mw-forumimg-none mw-forumimg-shape-wide mw-forumimg-focus-top");

@@ -152,7 +152,9 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
   // Forum images: style, shape and focus as body classes. The frames' CSS reads them.
   const fi = spec.tokens.forumImages;
   const imageStyle = fi.style === "auto" ? (parts.index.manifest.forumImageDefault ?? "banner") : fi.style;
-  bodyClasses.push(`mw-forumimg-${imageStyle}`, `mw-forumimg-shape-${fi.shape}`, `mw-forumimg-focus-${fi.focus}`);
+  const AUTO_SHAPE = { none: "wide", thumbnail: "square", banner: "wide", tile: "landscape" } as const;
+  const imageShape = fi.shape === "auto" ? AUTO_SHAPE[imageStyle] : fi.shape;
+  bodyClasses.push(`mw-forumimg-${imageStyle}`, `mw-forumimg-shape-${imageShape}`, `mw-forumimg-focus-${fi.focus}`);
 
   // Ornaments: three SVG motifs as CSS variables, and body classes for family and level.
   const ornament = spec.tokens.ornament;

@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 		<skin>
 
-		<skinname>Profile Split TEST Dec 1 3:05 PM</skinname>
-		<date>Tuesday 1st of December 2026 09:05:05 PM</date>
+		<skinname>Profile Split TEST Dec 1 3:23 PM</skinname>
+		<date>Tuesday 1st of December 2026 09:23:49 PM</date>
 
 		<stylesheet>
 		:root {
@@ -1291,7 +1291,7 @@ a.mw-pill-link:focus-visible {
 
    Forum image settings arrive as <body> classes (theme spec tokens.forumImages):
      mw-forumimg-none | thumbnail | banner | tile     the style (index parts place the frame)
-     mw-forumimg-shape-wide | landscape | square      the frame's shape
+     mw-forumimg-shape-wide (3:1) | landscape (4:3) | square (1:1)   the frame's shape
      mw-forumimg-focus-top | center | bottom          what stays in view when trimmed */
 
 .mw-frame {
@@ -1315,7 +1315,7 @@ a.mw-pill-link:focus-visible {
 }
 
 .mw-forumimg-shape-wide .mw-frame {
-  --frame-ratio: 8 / 3;
+  --frame-ratio: 3 / 1;
 }
 
 .mw-forumimg-shape-square .mw-frame {
@@ -4136,7 +4136,7 @@ a.mwpf-tag-link:focus-visible {
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Ephesis&family=Raleway&family=Zain&display=swap" rel="stylesheet">
   </head>
-  <body class="mw-navigation-sticky-true mw-profile-header-portrait mw-forumimg-banner mw-forumimg-shape-landscape mw-forumimg-focus-center mw-ornament-none">
+  <body class="mw-navigation-sticky-true mw-profile-header-portrait mw-forumimg-banner mw-forumimg-shape-wide mw-forumimg-focus-center mw-ornament-none">
     <div id="mw-shell">
     
     <div id="foundation-userbar">

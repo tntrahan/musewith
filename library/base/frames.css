@@ -4,7 +4,7 @@
 
    Forum image settings arrive as <body> classes (theme spec tokens.forumImages):
      mw-forumimg-none | thumbnail | banner | tile     the style (index parts place the frame)
-     mw-forumimg-shape-wide | landscape | square      the frame's shape
+     mw-forumimg-shape-wide (3:1) | landscape (4:3) | square (1:1)   the frame's shape
      mw-forumimg-focus-top | center | bottom          what stays in view when trimmed */
 
 .mw-frame {
@@ -28,7 +28,7 @@
 }
 
 .mw-forumimg-shape-wide .mw-frame {
-  --frame-ratio: 8 / 3;
+  --frame-ratio: 3 / 1;
 }
 
 .mw-forumimg-shape-square .mw-frame {
