@@ -12,7 +12,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 >   - Topic list, member list, board stats: `samples/topic-compact.xml`, `samples/members-table.xml`, `samples/stats-strip.xml`
 >   - JS layer and stock pages (logged in): `samples/foundation-port.xml` (top bar), `samples/slim-sidebar-left.xml` (sidebar)
 >   - Already passed: shells, headers, index layouts
-> - Free templates: a separate session builds them in `templates/`. Its starting prompt is `reference/handoffs/free-templates-session.md`.
+> - Free templates: a separate session builds them in `templates/`. Its starting prompt is `reference/handoffs/free-templates-session.md`. Round 1 is done: 15 templates, listed in `templates/README.md`. Each folder has a `preview.png`.
 > - Waiting on you: test post rows, profiles, topic/member/stats, and the JS layer logged in (steps under Phase 2). Nothing blocks Claude.
 
 **How to use this file**
@@ -113,6 +113,8 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
 - [x] Ornament families: Botanical, Celestial, Art Deco, Minimal line. Each skin gets three SVG motifs (divider, heading mark, card corner) built from family, seed and detail level. Amount sets where they show: light = dividers, medium = + marks, heavy = + card corners. They fill with the skin's own colors in every theme.
 - [ ] Tracey's test of the ornaments: import `orn-botanical`, `orn-celestial`, `orn-deco` and `orn-minimal`. Check the index, a profile, a forum, the member list and stats, both themes, phone and desktop. Celestial and Art Deco are heavy (corners), Botanical is medium, Minimal is light.
 - [x] Review gallery and automatic checks. `npm run gallery` photographs every test skin on the captured pages (desktop and phone, light and dark, mock ad) and checks contrast and the ad on every shot. GitHub Actions runs it on every library push to `dev` and saves the gallery on the run. Faster testing: review the gallery first, then import only what the mock cannot show (logged-in views, real ads, tapping menus and toggles).
+- [x] Free templates round 1 (2026-12-01): 3 face claim lists, 3 member directories, 3 post templates, 3 rules pages, 3 guidebooks. Each type uses three genres (urban fantasy, modern, high fantasy, historical, sci-fi, post-apocalyptic). All pass contrast, 12px floor and phone width checks. Index: `templates/README.md`.
+- [ ] Tracey's review of the 15 free templates: look at each `preview.png`, then paste the ones you like on the test board. Pages go in Webpage Maker. Post templates go in a post.
 - [ ] Free holiday post templates for the landing page, before Christmas (Dec 25, 2026)
 
 **Tracey, meanwhile**
