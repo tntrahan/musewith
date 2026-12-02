@@ -46,3 +46,9 @@ The full rules are in `reference/handoffs/free-templates-session.md`. In short:
 - Scripts only on pages, never in post templates. Scripts never fetch or poll.
 - Post templates avoid character pairs Jcink may turn into smilies, like `8)` and `:P`.
 - A small "template by Parrish" credit.
+
+## Holiday templates
+
+| Type | Template | Genre |
+| --- | --- | --- |
+| Post template | [Hearthside](post-templates/hearthside/) | Christmas, any genre |
