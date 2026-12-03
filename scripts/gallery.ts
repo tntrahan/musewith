@@ -43,6 +43,7 @@ const { chromium } = loadPlaywright();
 const contrastScript = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "rendered-contrast.js"), "utf8").trim().replace(/^\/\/.*\n/gm, "");
 const overlapScript = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "rendered-overlap.js"), "utf8").trim().replace(/^\/\/.*\n/gm, "");
 const overflowScript = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "rendered-overflow.js"), "utf8").trim().replace(/^\/\/.*\n/gm, "");
+const ornamentScript = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "rendered-ornament.js"), "utf8").trim().replace(/^\/\/.*\n/gm, "");
 
 type Fail = { selector: string; text: string; ratio: number; need: number; overImage: boolean; faded: boolean };
 type Problem = { skin: string; page: string; view: string; what: string };
@@ -116,6 +117,8 @@ for (const specFile of specs) {
         for (const o of overlaps) problems.push({ skin: id, page, view, what: `Text overlaps text: ${o.first} and ${o.second} ("${o.text}")` });
         const overflows = (await tab.evaluate(`(${overflowScript})()`)) as string[];
         for (const o of overflows) problems.push({ skin: id, page, view, what: `Too wide: ${o}` });
+        const ornaments = (await tab.evaluate(`(${ornamentScript})()`)) as string[];
+        for (const o of ornaments) problems.push({ skin: id, page, view, what: o });
 
         const file = `img/${id}-${page}-${label}-${theme}.jpg`;
         await tab.screenshot({ path: path.join(outDir, file), type: "jpeg", quality: 70, clip: { x: 0, y: 0, width, height: Math.min(shotHeight, height) } });

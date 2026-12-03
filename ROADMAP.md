@@ -5,7 +5,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 > **Where things are**
 > - Working branch: **`dev`**. All new work and test skins are here. `main` holds only what you approved.
 > - Review gallery (check it before importing anything): https://claude.ai/artifact/U68Xtq6eUrWKEHhf3ZhG66
-> - Test skins to import, all on `dev`, all rebuilt Dec 3 3:21 PM. Delete older TEST skins first.
+> - Test skins to import, all on `dev`, all rebuilt Dec 3 3:21 PM (ornament skins Dec 3 3:54 PM). Delete older TEST skins first.
 >   - Ornaments (new): `samples/orn-botanical.xml`, `samples/orn-celestial.xml`, `samples/orn-deco.xml`, `samples/orn-minimal.xml`
 >   - Post rows: `samples/post-side.xml`, `samples/post-top.xml`, `samples/post-icon.xml` (with the phone fixes)
 >   - Profiles: `samples/profile-single.xml`, `samples/profile-tabbed.xml`, `samples/profile-split.xml`
@@ -13,7 +13,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 >   - JS layer and stock pages (logged in): `samples/foundation-port.xml` (top bar), `samples/slim-sidebar-left.xml` (sidebar)
 >   - Already passed: shells, headers, index layouts
 > - Free templates: a separate session builds them in `templates/`. Its starting prompt is `reference/handoffs/free-templates-session.md`. Round 1 is done: 15 templates, listed in `templates/README.md`. Each folder has a `preview.png`.
-> - Waiting on you: test post rows, profiles, and topic/member/stats (steps under Phase 2). Hold the ornament test until the placement pass lands. Nothing blocks Claude.
+> - Waiting on you: check the ornament skins in the gallery (no imports needed). Nothing blocks Claude.
 
 **How to use this file**
 - **▶ NOW** marks the current step. Finish it before starting the next one.
@@ -89,17 +89,17 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
   - Portrait column (left or right), portrait banner, small icon with a "Character info" toggle.
   - Info panel: list (label over value) or chips. Header: layered (writer's alias faded behind the name) or plain ("written by" the alias). Signatures shown or hidden.
   - Banner shows the portrait sharp over a blurred copy of itself, since Jcink avatars are too small to stretch. Empty fields hide.
-- [ ] Tracey's test of the post rows. Round 1 (2026-11-29): Portrait Column failed on phones. Info showed as a big block, and the faded name was cut off by the date. Fixed: on phones the portrait shows alone with "Tap for info", the date drops to its own line, and alternating is desktop only. Retest all three on a phone.
+- [x] Tracey's test of the post rows (passed 2026-12-03, desktop and phone. Layouts feel basic, so 2 more stylistic ones are coming). Round 1 (2026-11-29): Portrait Column failed on phones. Info showed as a big block, and the faded name was cut off by the date. Fixed: on phones the portrait shows alone with "Tap for info", the date drops to its own line, and alternating is desktop only. Retest all three on a phone.
 - [x] Profile: single page, tabbed, IC/OOC split. 2 headers (portrait beside the name, or banner).
   - Empty fields hide, including Jcink's "No Information". A shared script handles it.
   - "Played by" uses Jcink's linked parent account and hides on OOC accounts. Linked accounts switcher in the writer's section.
   - Tabbed: Character, History, The writer. History tab disappears when empty. Arrow keys move between tabs.
-- [ ] Tracey's test of the profiles: import the three profile skins. Open your OOC profile and the linked Member Test profile. Check desktop and phone, both themes. Single and Split use the portrait header. Tabbed uses the banner.
+- [x] Tracey's test of the profiles (passed 2026-12-03. Layouts feel bland, so more stylistic ones are coming): import the three profile skins. Open your OOC profile and the linked Member Test profile. Check desktop and phone, both themes. Single and Split use the portrait header. Tabbed uses the banner.
 - [x] Post row extras on the portrait column: alternate sides on every second post, and character info on hover. Hover also opens on keyboard focus. Phones and touch screens always show the info. Learned from Ebon Ash that Jcink prints posts side by side, our own design.
 - [x] Topic list: 2 variants (Foundation's roomy rows, plus a compact list with pill or bracket prefixes)
 - [x] Member list: 2 variants (Foundation's filterable cards, plus a directory table using Jcink's own search and sort)
 - [x] Board stats: 2 variants (Foundation's block, plus a compact strip of big numbers)
-- [ ] Tracey's test of the topic list, member list and board stats: import the three skins. Open a forum, the member list and the index. Check desktop and phone, both themes. Round 1 (2026-11-29): Stats Strip had a hollow "d" in the heading on phones (fake bold, fixed everywhere) and an empty box in the number grid (fixed, the last row now stretches).
+- [x] Tracey's test of the topic list, member list and board stats (passed 2026-12-03): import the three skins. Open a forum, the member list and the index. Check desktop and phone, both themes. Round 1 (2026-11-29): Stats Strip had a hollow "d" in the heading on phones (fake bold, fixed everywhere) and an empty box in the number grid (fixed, the last row now stretches).
 - [x] JS layer: pagination, postlinks, search bar, mark-as-read, account switcher. Also fixes Foundation's 7px "mark as read" text and hardcoded red "browsing" text.
 - [x] Tracey's test of the JS layer, logged in (passed 2026-12-01): on a forum with 2+ pages, check the page numbers. Check Reply, New Topic and New Poll, Track/Email/Print, the forum search, "Mark this forum as read", and the account switcher in the top bar (desktop) and the phone menu. The switcher and multi-page markup are built from a live board's class names, not our captures, so this test matters.
 - [x] Scroll to top and bottom buttons in every skin, stacked above the light and dark switch (Tracey's suggestion, 2026-11-29). Extra space at the page bottom on narrow screens keeps Jcink's copyright clear of them.
@@ -116,8 +116,9 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
 - [x] Stock pages, round 2 (Tracey, 2026-12-03): the "please wait" box was pushed to the left. Centered again. Search results shown as topics stacked every cell and lost their colors on phones. Each topic is now a card with its title, forum, starter and last post. The gallery now shows that results view too. The "please wait" page still can't follow the member's saved light or dark pick, since it has no wrapper and runs no skin script. It follows the device's own setting.
 - [x] Tracey's test of the stock pages, logged in (passed 2026-12-03): User CP, inbox, an open PM, a search with results, and the calendar. Both themes, phone and desktop.
 - [x] Ornament families: Botanical, Celestial, Art Deco, Minimal line. Each skin gets three SVG motifs (divider, heading mark, card corner) built from family, seed and detail level. Amount sets where they show: light = dividers, medium = + marks, heavy = + card corners. They fill with the skin's own colors in every theme.
-- [ ] ▶ NOW (Claude): ornament placement pass, before Tracey tests the ornaments (see Parked ideas). Then Phase 3 starts with the live preview.
-- [ ] Tracey's test of the ornaments (after the placement pass): import `orn-botanical`, `orn-celestial`, `orn-deco` and `orn-minimal`. Check the index, a profile, a forum, the member list and stats, both themes, phone and desktop. Celestial and Art Deco are heavy (corners), Botanical is medium, Minimal is light.
+- [x] Ornament placement pass (2026-12-03): dividers run the full width of their spot, motif centered, lines fading to both edges. They replace the plain underline on the board stats, topic list, member list and profile headings. Card corners are smaller (24px, 16px on phones) and card text is inset past them. A new gallery check flags any corner touching text and any off-center divider. Swept all 16 test skins with heavy ornaments: 0 problems.
+- [ ] ▶ NOW (Tracey): check the ornaments in the gallery only, no imports. Look at orn-botanical, orn-celestial, orn-deco and orn-minimal. Celestial and Art Deco are heavy (corners), Botanical is medium, Minimal is light.
+- [ ] ▶ NEXT (Claude): 2 more stylistic post rows and more stylistic profiles (Tracey, 2026-12-03: the current ones pass but feel basic and bland). Then Phase 3 starts with the live preview.
 - [x] Review gallery and automatic checks. `npm run gallery` photographs every test skin on the captured pages (desktop and phone, light and dark, mock ad) and checks contrast and the ad on every shot. GitHub Actions runs it on every library push to `dev` and saves the gallery on the run. Faster testing: review the gallery first, then import only what the mock cannot show (logged-in views, real ads, tapping menus and toggles).
 - [x] Free templates round 1 (2026-12-01): 3 face claim lists, 3 member directories, 3 post templates, 3 rules pages, 3 guidebooks. Each type uses three genres (urban fantasy, modern, high fantasy, historical, sci-fi, post-apocalyptic). All pass contrast, 12px floor and phone width checks. Index: `templates/README.md`.
 - [ ] Tracey's review of the 15 free templates: look at each `preview.png`, then paste the ones you like on the test board. Pages go in Webpage Maker. Post templates go in a post.
@@ -224,7 +225,6 @@ Ideas that came up mid-task. Reviewed between phases.
 - Custom field labels (Age, Species, Face Claim and so on) are fixed English text in the parts. Buyers may want their own labels from their field setup. Consider in Phase 3 with field mapping.
 - Collapsible categories on the index. Needs Jcink's exact cat_head markup for its collapse script (`catcollapse.js`). Capture Jcink's default cat_head from a fresh board, or Tracey's own working example.
 - Index detail pass (Tracey: the index parts feel dry and basic). Once ornament families exist: ornament dividers on category heads, icons on stats, a full-width image top on cards, hover details. Small details make a skin feel unique.
-- Ornament placement pass (Tracey, 2026-11-30, from the Art Deco gallery shots). Not urgent. What looks off: short dividers sit left-aligned under category heads, forum headers and board stats, so they look stranded. Card corners crowd the title text on phones ("Second Test Forum" card). Direction: dividers centered, and wide enough for their spot. Where a part has a plain border (a header's bottom line, a section rule), let the ornament replace the border instead of sitting under it. Corners get enough padding to stay clear of text. Check all four families, both themes, phone and desktop.
 - Banner height choice for forum images (Tracey, 2026-12-01): let buyers pick short, medium or tall banners (for example 4:1, 3:1, 2:1) on top of the shape options. Free look setting.
 - Open private messages look plain on desktop (Tracey, 2026-12-03). Low priority, most boards use Discord. A styled message view could come with the index detail pass.
 - Scroll button variants for more varied skins (Tracey, 2026-11-29): square buttons, a switch-style control, and buttons that sit in the sidebar instead of floating.
