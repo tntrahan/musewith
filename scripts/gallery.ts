@@ -26,7 +26,7 @@ const specs = specFiles.length
 const pages = (flag("pages") ?? "index,forum,topic,profile-1,members").split(",");
 // Jcink's stock pages (User CP, messages, search, calendar) are styled by the shared base, not
 // by parts, so two skins cover them: one with the top bar and one with the sidebar.
-const stockPages = flag("pages") ? [] : ["usercp", "pm-inbox", "pm-read", "search-form", "search", "calendar"];
+const stockPages = flag("pages") ? [] : ["usercp", "pm-inbox", "pm-read", "search-form", "search", "search-topics", "calendar"];
 const stockSkins = ["foundation", "slim-sidebar-left"];
 const outDir = flag("out") ?? "gallery";
 const shotHeight = 1500;

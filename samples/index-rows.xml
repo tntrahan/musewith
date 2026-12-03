@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 		<skin>
 
-		<skinname>Index Rows TEST Dec 3 2:42 PM</skinname>
-		<date>Thursday 3rd of December 2026 08:42:19 PM</date>
+		<skinname>Index Rows TEST Dec 3 3:21 PM</skinname>
+		<date>Thursday 3rd of December 2026 09:21:10 PM</date>
 
 		<stylesheet>
 		:root {
@@ -1674,10 +1674,10 @@ a.linkthru:visited {
   form[name="sForm"] tbody,
   form[name="sForm"] tr,
   form[name="sForm"] td,
-  .tablebasic,
-  .tablebasic tbody,
-  .tablebasic tr,
-  .tablebasic td {
+  .tablebasic:has(td.post1),
+  .tablebasic:has(td.post1) > tbody,
+  .tablebasic:has(td.post1) > tbody > tr,
+  .tablebasic:has(td.post1) > tbody > tr > td {
     display: block;
     width: auto !important;
     text-align: left;
@@ -1802,6 +1802,48 @@ a.linkthru:visited {
     padding-bottom: 0;
   }
 
+  /* Search results shown as topics: each topic becomes a card with its title, forum,
+     starter and last post. The status icons, replies and views columns step aside. */
+  .tablebasic:not(:has(td.post1)),
+  .tablebasic:not(:has(td.post1)) > tbody {
+    display: block;
+    width: 100% !important;
+  }
+
+  .tablebasic:not(:has(td.post1)) > tbody > tr {
+    display: block;
+    margin-bottom: var(--spacing-sm);
+    border: var(--border-width, 1px) solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-card-bg);
+  }
+
+  .tablebasic:not(:has(td.post1)) > tbody > tr:first-child,
+  .tablebasic:not(:has(td.post1)) > tbody > tr > td:nth-child(-n+2),
+  .tablebasic:not(:has(td.post1)) > tbody > tr > td:nth-child(6),
+  .tablebasic:not(:has(td.post1)) > tbody > tr > td:nth-child(7) {
+    display: none;
+  }
+
+  .tablebasic:not(:has(td.post1)) > tbody > tr > td {
+    display: block;
+    width: auto !important;
+    padding: 2px var(--spacing-sm);
+    border: 0;
+    background: transparent;
+    text-align: left !important;
+  }
+
+  .tablebasic:not(:has(td.post1)) > tbody > tr > td:nth-child(3) {
+    padding-top: var(--spacing-sm);
+    font-weight: 600;
+  }
+
+  .tablebasic:not(:has(td.post1)) > tbody > tr > td:last-child {
+    padding-bottom: var(--spacing-sm);
+    font-size: var(--font-size-small);
+  }
+
   /* Calendar: short day names and shorter cells, so all seven days fit. */
   .mw-day-long {
     display: none;
@@ -1840,8 +1882,9 @@ a.linkthru:visited {
 }
 
 #redirect-screen-message {
-  max-width: 32rem;
-  margin: 0 var(--spacing-md);
+  box-sizing: border-box;
+  width: min(32rem, calc(100% - 32px));
+  margin: 0 auto;
   padding: var(--spacing-lg);
   border: var(--border-width, 1px) solid var(--color-border);
   border-radius: var(--radius-md);

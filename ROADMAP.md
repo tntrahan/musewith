@@ -5,7 +5,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 > **Where things are**
 > - Working branch: **`dev`**. All new work and test skins are here. `main` holds only what you approved.
 > - Review gallery (check it before importing anything): https://claude.ai/artifact/U68Xtq6eUrWKEHhf3ZhG66
-> - Test skins to import, all on `dev`, all rebuilt Dec 3 2:42 PM. Delete older TEST skins first.
+> - Test skins to import, all on `dev`, all rebuilt Dec 3 3:21 PM. Delete older TEST skins first.
 >   - Ornaments (new): `samples/orn-botanical.xml`, `samples/orn-celestial.xml`, `samples/orn-deco.xml`, `samples/orn-minimal.xml`
 >   - Post rows: `samples/post-side.xml`, `samples/post-top.xml`, `samples/post-icon.xml` (with the phone fixes)
 >   - Profiles: `samples/profile-single.xml`, `samples/profile-tabbed.xml`, `samples/profile-split.xml`
@@ -114,6 +114,7 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
 - [x] Stock pages, round 1 (Tracey, 2026-12-03): User CP and calendar pass. Fixed: inbox and open messages ran wider than phones (now one card per message, sender details beside a small picture). Search form and results as posts ran off the screen on phones (now one column). The search "please wait" page showed light in dark mode: it has no wrapper, so it now follows the device's light or dark setting. Phones had no search box when the header is hidden: both phone menus now have one. Foundation's subforum links wrap on phones instead of scrolling sideways. The forum's sort bar no longer runs off the left edge.
 - [x] Review gallery: new check for anything too wide for the screen or trapped in a sideways scroll. The gallery now also shows Jcink's stock pages (User CP, inbox, open message, search form, results, calendar) on foundation and slim-sidebar-left.
 - [ ] ▶ NOW: Next fix from Tracey's testing (send what you find)
+- [x] Stock pages, round 2 (Tracey, 2026-12-03): the "please wait" box was pushed to the left. Centered again. Search results shown as topics stacked every cell and lost their colors on phones. Each topic is now a card with its title, forum, starter and last post. The gallery now shows that results view too. The "please wait" page still can't follow the member's saved light or dark pick, since it has no wrapper and runs no skin script. It follows the device's own setting.
 - [ ] Tracey's test of the stock pages, logged in: User CP, inbox, an open PM, a search with results, and the calendar. Both themes, phone and desktop.
 - [x] Ornament families: Botanical, Celestial, Art Deco, Minimal line. Each skin gets three SVG motifs (divider, heading mark, card corner) built from family, seed and detail level. Amount sets where they show: light = dividers, medium = + marks, heavy = + card corners. They fill with the skin's own colors in every theme.
 - [ ] Tracey's test of the ornaments: import `orn-botanical`, `orn-celestial`, `orn-deco` and `orn-minimal`. Check the index, a profile, a forum, the member list and stats, both themes, phone and desktop. Celestial and Art Deco are heavy (corners), Botanical is medium, Minimal is light.
