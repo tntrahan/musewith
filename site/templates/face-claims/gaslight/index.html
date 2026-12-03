@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gaslight: free face claim list | MuseWith</title>
+  <meta name="description" content="A period face claim list. Each claim is a cream calling card with a double border, set on deep green with brass rules.">
+  <link rel="icon" type="image/png" href="/musewith-kit-profile-800.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@400..700&family=Inter:wght@400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/templates/templates.css">
+</head>
+<body class="mw-wide mw-template-page">
+  <header class="brand brand-small">
+    <a href="/" class="brand-link"><img src="/musewith-mark-teal-light.png" alt=""><span class="brand-name"><span class="muse">Muse</span><span class="with">With</span></span></a>
+  </header>
+  <main>
+    <p class="crumbs"><a href="/templates/">Free templates</a> › Face claim lists</p>
+    <h1 class="tpl-title">Gaslight</h1>
+    <p class="tpl-meta">Face claim list · Historical (Victorian and Gilded Age)</p>
+    <p>A period face claim list. Each claim is a cream calling card with a double border, set on deep green with brass rules.</p>
+
+    <div class="tpl-demo-bar">
+      <h2>Live preview</h2>
+      <div class="tpl-widths" role="group" aria-label="Preview width">
+        <button type="button" class="tpl-width" data-width="100%" aria-pressed="true">Desktop</button>
+        <button type="button" class="tpl-width" data-width="375px" aria-pressed="false">Phone</button>
+      </div>
+    </div>
+    <div class="tpl-demo-wrap">
+      <iframe class="tpl-demo" src="demo.html" title="Live preview of Gaslight" loading="lazy" sandbox="allow-scripts"></iframe>
+    </div>
+
+    <div class="tpl-code-bar">
+      <h2>The code</h2>
+      <div class="tpl-actions">
+        <button type="button" class="button" id="copy">Copy code</button>
+        <a class="button button-quiet" href="template.txt" download="gaslight.html">Download</a>
+      </div>
+    </div>
+    <p class="small" id="copied" role="status"></p>
+    <pre class="tpl-code"><code id="code">&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;Face Claims&lt;/title&gt;
+&lt;/head&gt;
+&lt;body style=&quot;margin:0;background:#1d2a23&quot;&gt;
+&lt;!-- ===== START: copy from here if you paste into an existing page or post ===== --&gt;
+&lt;style&gt;
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@600;700&amp;family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&amp;display=swap');
+
+/* EDIT COLORS HERE. Every color in the template comes from these variables. */
+.pr-gaslight {
+  --gl-green: #1d2a23;  /* page background */
+  --gl-card: #f4ecd8;   /* calling cards */
+  --gl-ink: #2b2118;    /* text on cards */
+  --gl-sepia: #6b4f2e;  /* small text on cards */
+  --gl-brass: #d2b375;  /* text and rules on green */
+  --gl-wine: #7a2631;   /* reserved stamp */
+}
+
+.pr-gaslight { background: var(--gl-green); color: var(--gl-brass); font: 15px/1.6 'Libre Caslon Text', serif; padding: 48px 20px 30px; box-sizing: border-box; }
+.pr-gaslight * { box-sizing: border-box; }
+.pr-gaslight [hidden] { display: none !important; }
+.pr-gaslight__inner { max-width: 1000px; margin: 0 auto; }
+
+/* Title plate */
+.pr-gaslight__head { text-align: center; margin-bottom: 30px; }
+.pr-gaslight__flourish { display: block; width: 220px; max-width: 70%; height: 18px; margin: 0 auto; color: var(--gl-brass); }
+.pr-gaslight__title { font: 700 clamp(40px, 7vw, 68px)/1.05 'Cormorant SC', serif; margin: 10px 0; letter-spacing: .06em; }
+.pr-gaslight__intro { max-width: 540px; margin: 0 auto 14px; font-style: italic; }
+
+/* Tools */
+.pr-gaslight__tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 34px; }
+.pr-gaslight__search, .pr-gaslight__sort { font: 15px 'Libre Caslon Text', serif; color: var(--gl-ink); background: var(--gl-card); border: 1px solid var(--gl-brass); border-radius: 2px; padding: 8px 12px; }
+.pr-gaslight__search { flex: 1 1 240px; max-width: 360px; min-width: 0; }
+.pr-gaslight__search::placeholder { color: var(--gl-sepia); opacity: 1; }
+.pr-gaslight__chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: 100%; }
+.pr-gaslight__chip { font: 700 17px 'Cormorant SC', serif; letter-spacing: .08em; background: transparent; color: var(--gl-brass); border: 1px solid var(--gl-brass); border-radius: 2px; padding: 4px 16px; cursor: pointer; }
+.pr-gaslight__chip[aria-pressed=&quot;true&quot;] { background: var(--gl-brass); color: var(--gl-green); }
+.pr-gaslight__chip:focus-visible, .pr-gaslight__search:focus-visible, .pr-gaslight__sort:focus-visible { outline: 2px solid var(--gl-card); outline-offset: 2px; }
+
+/* Group heading with brass rules either side */
+.pr-gaslight__group { margin-bottom: 40px; }
+.pr-gaslight__group-head { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
+.pr-gaslight__group-head::before, .pr-gaslight__group-head::after { content: &quot;&quot;; flex: 1; border-top: 1px solid var(--gl-brass); border-bottom: 1px solid var(--gl-brass); height: 4px; }
+.pr-gaslight__group-name { font: 700 30px 'Cormorant SC', serif; letter-spacing: .08em; margin: 0; }
+.pr-gaslight__count { font-size: 13px; font-style: italic; }
+
+/* Calling cards */
+.pr-gaslight__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
+.pr-gaslight__entry { position: relative; background: var(--gl-card); color: var(--gl-ink); text-align: center; padding: 32px 16px 18px; outline: 1px solid var(--gl-card); outline-offset: 3px; border: 1px solid var(--gl-sepia); box-shadow: inset 0 0 0 4px var(--gl-card), inset 0 0 0 5px var(--gl-sepia); display: flex; flex-direction: column; gap: 4px; }
+.pr-gaslight__fc { font: 700 22px/1.15 'Cormorant SC', serif; letter-spacing: .04em; order: 1; }
+.pr-gaslight__char { font-style: italic; order: 2; }
+.pr-gaslight__char::before { content: &quot;as &quot;; color: var(--gl-sepia); }
+.pr-gaslight__by { order: 3; font-size: 13px; color: var(--gl-sepia); border-top: 1px solid var(--gl-sepia); margin: 6px 24px 0; padding-top: 6px; }
+.pr-gaslight__by::before { content: &quot;played by &quot;; }
+.pr-gaslight__tag { position: absolute; top: 8px; right: 10px; font: 700 13px 'Cormorant SC', serif; letter-spacing: .08em; color: var(--gl-wine); border: 1px solid var(--gl-wine); padding: 0 6px; transform: rotate(4deg); }
+.pr-gaslight__empty { text-align: center; font-style: italic; }
+
+.pr-gaslight__credit { text-align: center; font-size: 12px; margin-top: 10px; }
+.pr-gaslight__credit a { color: var(--gl-brass); }
+&lt;/style&gt;
+
+&lt;div class=&quot;pr-gaslight&quot;&gt;
+  &lt;div class=&quot;pr-gaslight__inner&quot;&gt;
+
+    &lt;header class=&quot;pr-gaslight__head&quot;&gt;
+      &lt;svg class=&quot;pr-gaslight__flourish&quot; viewBox=&quot;0 0 220 18&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M0 9h86M134 9h86&quot; stroke=&quot;currentColor&quot; fill=&quot;none&quot;/&gt;&lt;path d=&quot;M110 2l7 7-7 7-7-7z&quot; stroke=&quot;currentColor&quot; fill=&quot;none&quot;/&gt;&lt;circle cx=&quot;94&quot; cy=&quot;9&quot; r=&quot;2&quot; fill=&quot;currentColor&quot;/&gt;&lt;circle cx=&quot;126&quot; cy=&quot;9&quot; r=&quot;2&quot; fill=&quot;currentColor&quot;/&gt;&lt;/svg&gt;
+      &lt;h1 class=&quot;pr-gaslight__title&quot;&gt;Face Claims&lt;/h1&gt;
+      &lt;!-- TEXT: short note about claiming a face --&gt;
+      &lt;p class=&quot;pr-gaslight__intro&quot;&gt;Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore.&lt;/p&gt;
+      &lt;svg class=&quot;pr-gaslight__flourish&quot; viewBox=&quot;0 0 220 18&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M0 9h86M134 9h86&quot; stroke=&quot;currentColor&quot; fill=&quot;none&quot;/&gt;&lt;path d=&quot;M110 2l7 7-7 7-7-7z&quot; stroke=&quot;currentColor&quot; fill=&quot;none&quot;/&gt;&lt;circle cx=&quot;94&quot; cy=&quot;9&quot; r=&quot;2&quot; fill=&quot;currentColor&quot;/&gt;&lt;circle cx=&quot;126&quot; cy=&quot;9&quot; r=&quot;2&quot; fill=&quot;currentColor&quot;/&gt;&lt;/svg&gt;
+    &lt;/header&gt;
+
+    &lt;!-- Search and sort. The group buttons build themselves from your group names. --&gt;
+    &lt;div class=&quot;pr-gaslight__tools&quot;&gt;
+      &lt;input class=&quot;pr-gaslight__search&quot; type=&quot;search&quot; placeholder=&quot;Search by any name&quot; aria-label=&quot;Search face claims&quot;&gt;
+      &lt;select class=&quot;pr-gaslight__sort&quot; aria-label=&quot;Sort by&quot;&gt;
+        &lt;option value=&quot;fc&quot;&gt;By face claim&lt;/option&gt;
+        &lt;option value=&quot;char&quot;&gt;By character&lt;/option&gt;
+        &lt;option value=&quot;by&quot;&gt;By writer&lt;/option&gt;
+      &lt;/select&gt;
+      &lt;div class=&quot;pr-gaslight__chips&quot; role=&quot;group&quot; aria-label=&quot;Show group&quot;&gt;&lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;!-- ===== GROUP: copy a whole &lt;section&gt; to add a group ===== --&gt;
+    &lt;section class=&quot;pr-gaslight__group&quot;&gt;
+      &lt;div class=&quot;pr-gaslight__group-head&quot;&gt;
+        &lt;h2 class=&quot;pr-gaslight__group-name&quot;&gt;Women&lt;/h2&gt;
+        &lt;span class=&quot;pr-gaslight__count&quot;&gt;&lt;/span&gt;
+      &lt;/div&gt;
+      &lt;ul class=&quot;pr-gaslight__list&quot;&gt;
+        &lt;!-- ENTRY: face claim, character, writer. Add the reserved tag only if you need it. --&gt;
+        &lt;li class=&quot;pr-gaslight__entry&quot;&gt;&lt;span class=&quot;pr-gaslight__fc&quot;&gt;Lorem Ipsum&lt;/span&gt;&lt;span class=&quot;pr-gaslight__char&quot;&gt;Amet Consectetur&lt;/span&gt;&lt;span class=&quot;pr-gaslight__by&quot;&gt;dolor&lt;/span&gt;&lt;/li&gt;
+        &lt;li class=&quot;pr-gaslight__entry&quot;&gt;&lt;span class=&quot;pr-gaslight__fc&quot;&gt;Cras Morbi&lt;/span&gt;&lt;span class=&quot;pr-gaslight__char&quot;&gt;Vivamus Orci&lt;/span&gt;&lt;span class=&quot;pr-gaslight__by&quot;&gt;tempor&lt;/span&gt;&lt;/li&gt;
+        &lt;li class=&quot;pr-gaslight__entry&quot;&gt;&lt;span class=&quot;pr-gaslight__fc&quot;&gt;Aenean Lacus&lt;/span&gt;&lt;span class=&quot;pr-gaslight__char&quot;&gt;Nulla Varius&lt;/span&gt;&lt;span class=&quot;pr-gaslight__by&quot;&gt;magna&lt;/span&gt;&lt;span class=&quot;pr-gaslight__tag&quot;&gt;reserved&lt;/span&gt;&lt;/li&gt;
+        &lt;li class=&quot;pr-gaslight__entry&quot;&gt;&lt;span class=&quot;pr-gaslight__fc&quot;&gt;Etiam Nulla&lt;/span&gt;&lt;span class=&quot;pr-gaslight__char&quot;&gt;Fusce Tellus&lt;/span&gt;&lt;span class=&quot;pr-gaslight__by&quot;&gt;ipsum&lt;/span&gt;&lt;/li&gt;
+      &lt;/ul&gt;
+    &lt;/section&gt;
+
+    &lt;section class=&quot;pr-gaslight__group&quot;&gt;
+      &lt;div class=&quot;pr-gaslight__group-head&quot;&gt;
+        &lt;h2 class=&quot;pr-gaslight__group-name&quot;&gt;Men&lt;/h2&gt;
+        &lt;span class=&quot;pr-gaslight__count&quot;&gt;&lt;/span&gt;
+      &lt;/div&gt;
+      &lt;ul class=&quot;pr-gaslight__list&quot;&gt;
+        &lt;li class=&quot;pr-gaslight__entry&quot;&gt;&lt;span class=&quot;pr-gaslight__fc&quot;&gt;Quisque Velit&lt;/span&gt;&lt;span class=&quot;pr-gaslight__char&quot;&gt;Donec Varius&lt;/span&gt;&lt;span class=&quot;pr-gaslight__by&quot;&gt;sitamet&lt;/span&gt;&lt;/li&gt;
+        &lt;li class=&quot;pr-gaslight__entry&quot;&gt;&lt;span class=&quot;pr-gaslight__fc&quot;&gt;Mauris Vitae&lt;/span&gt;&lt;span class=&quot;pr-gaslight__char&quot;&gt;Proin Augue&lt;/span&gt;&lt;span class=&quot;pr-gaslight__by&quot;&gt;dolor&lt;/span&gt;&lt;/li&gt;
+        &lt;li class=&quot;pr-gaslight__entry&quot;&gt;&lt;span class=&quot;pr-gaslight__fc&quot;&gt;Nunc Porta&lt;/span&gt;&lt;span class=&quot;pr-gaslight__char&quot;&gt;Sed Lectus&lt;/span&gt;&lt;span class=&quot;pr-gaslight__by&quot;&gt;lorem&lt;/span&gt;&lt;/li&gt;
+      &lt;/ul&gt;
+    &lt;/section&gt;
+
+    &lt;section class=&quot;pr-gaslight__group&quot;&gt;
+      &lt;div class=&quot;pr-gaslight__group-head&quot;&gt;
+        &lt;h2 class=&quot;pr-gaslight__group-name&quot;&gt;Nonbinary&lt;/h2&gt;
+        &lt;span class=&quot;pr-gaslight__count&quot;&gt;&lt;/span&gt;
+      &lt;/div&gt;
+      &lt;ul class=&quot;pr-gaslight__list&quot;&gt;
+        &lt;li class=&quot;pr-gaslight__entry&quot;&gt;&lt;span class=&quot;pr-gaslight__fc&quot;&gt;Fusce Nibh&lt;/span&gt;&lt;span class=&quot;pr-gaslight__char&quot;&gt;Lacinia Risus&lt;/span&gt;&lt;span class=&quot;pr-gaslight__by&quot;&gt;tempor&lt;/span&gt;&lt;/li&gt;
+        &lt;li class=&quot;pr-gaslight__entry&quot;&gt;&lt;span class=&quot;pr-gaslight__fc&quot;&gt;Proin Felis&lt;/span&gt;&lt;span class=&quot;pr-gaslight__char&quot;&gt;Ornare Justo&lt;/span&gt;&lt;span class=&quot;pr-gaslight__by&quot;&gt;ipsum&lt;/span&gt;&lt;/li&gt;
+      &lt;/ul&gt;
+    &lt;/section&gt;
+
+    &lt;p class=&quot;pr-gaslight__empty&quot; hidden&gt;No matches.&lt;/p&gt;
+
+    &lt;p class=&quot;pr-gaslight__credit&quot;&gt;&lt;a href=&quot;https://parrishrepository.jcink.net&quot;&gt;template by Parrish&lt;/a&gt;&lt;/p&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;script&gt;
+/* Search, sort and group filter. Reads only this page. Nothing is fetched. */
+(function () {
+  var P = '.pr-gaslight__';
+  document.querySelectorAll('.pr-gaslight').forEach(function (root) {
+    var groups = [].slice.call(root.querySelectorAll(P + 'group'));
+    var search = root.querySelector(P + 'search');
+    var sort = root.querySelector(P + 'sort');
+    var chips = root.querySelector(P + 'chips');
+    var empty = root.querySelector(P + 'empty');
+    var active = 'all';
+
+    function name(g) { return g.querySelector(P + 'group-name').textContent.trim(); }
+    function key(li, k) { var el = li.querySelector(P + k); return el ? el.firstChild.textContent.trim().toLowerCase() : ''; }
+
+    ['all'].concat(groups.map(name)).forEach(function (n) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pr-gaslight__chip';
+      b.textContent = n === 'all' ? 'All' : n;
+      b.setAttribute('aria-pressed', n === active ? 'true' : 'false');
+      b.addEventListener('click', function () {
+        active = n;
+        chips.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+        update();
+      });
+      chips.appendChild(b);
+    });
+
+    function update() {
+      var q = search.value.trim().toLowerCase();
+      var total = 0;
+      groups.forEach(function (g) {
+        var list = g.querySelector(P + 'list');
+        var items = [].slice.call(list.children);
+        items.sort(function (a, b) { return key(a, sort.value).localeCompare(key(b, sort.value)); });
+        items.forEach(function (li) { list.appendChild(li); });
+        var n = 0;
+        var on = active === 'all' || name(g) === active;
+        items.forEach(function (li) {
+          var ok = on &amp;&amp; (!q || li.textContent.toLowerCase().indexOf(q) &gt; -1);
+          li.hidden = !ok;
+          if (ok) n++;
+        });
+        g.hidden = n === 0;
+        g.querySelector(P + 'count').textContent = n + (n === 1 ? ' claim' : ' claims');
+        total += n;
+      });
+      empty.hidden = total &gt; 0;
+    }
+    search.addEventListener('input', update);
+    sort.addEventListener('change', update);
+    update();
+  });
+})();
+&lt;/script&gt;
+&lt;!-- ===== END: copy to here ===== --&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</code></pre>
+
+    <div class="tpl-docs">
+      <section>
+        <h3>Features</h3>
+<ul>
+<li>Search box that matches any name</li>
+<li>Sort by face claim, character or writer</li>
+<li>Filter buttons built from your group names</li>
+<li>Live claim count per group</li>
+<li>Optional &quot;reserved&quot; stamp in the card corner</li>
+<li>Cards fill the row on wide screens and stack on phones</li>
+</ul>
+      </section>
+      <section>
+        <h3>Where to paste</h3>
+<ul>
+<li><strong>Webpage Maker (best):</strong> paste the whole file into a new page.</li>
+<li><strong>Inside a post or an existing page:</strong> copy only the part between the <code>START</code> and <code>END</code> comments. In a post, put <code>[dohtml]</code> before it and <code>[/dohtml]</code> after it.</li>
+<li>Search, sort, filters and tabs use a small script. It only reads this page. It never fetches or polls anything. Webpage Maker runs it. In a post it depends on your board's HTML settings. Without the script, everything still shows, only the buttons don't work.</li>
+</ul>
+      </section>
+      <section>
+        <h3>What to edit</h3>
+<ul>
+<li><strong>Colors:</strong> the variables at the top of the <code>&lt;style&gt;</code>.</li>
+<li><strong>Title and intro:</strong> the <code>TEXT</code> spot in the header.</li>
+<li><strong>Groups:</strong> copy a whole <code>&lt;section&gt;</code> to add one. Rename the <code>&lt;h2&gt;</code> to rename it.</li>
+<li><strong>Claims:</strong> one <code>&lt;li&gt;</code> per card: face claim, character, writer.</li>
+<li><strong>Reserved:</strong> add <code>&lt;span class=&quot;pr-gaslight__tag&quot;&gt;reserved&lt;/span&gt;</code> as the last thing inside the <code>&lt;li&gt;</code>.</li>
+<li><strong>Sample text:</strong> all the Lorem ipsum is placeholder. Replace it with your own words.</li>
+</ul>
+      </section>
+      <section>
+        <h3>Removing the comments</h3>
+<p>The edit notes are comments. HTML comments sit between <code>&lt;!--</code> and <code>--&gt;</code>. CSS comments sit between <code>/*</code> and <code>*/</code>. Delete them before posting if you like. The template works the same either way.</p>
+      </section>
+      <section>
+        <h3>Fonts and licenses</h3>
+<ul>
+<li>Cormorant SC (Google Fonts, SIL Open Font License)</li>
+<li>Libre Caslon Text (Google Fonts, SIL Open Font License)</li>
+</ul>
+      </section>
+      <section>
+        <h3>Template rules it follows</h3>
+<ul>
+<li>Every style sits under <code>.pr-gaslight</code>. It never touches the skin, the page or other posts.</li>
+<li>Colors are variables on <code>.pr-gaslight</code>, never on <code>:root</code>.</li>
+<li>Body text passes WCAG contrast of 4.5:1 or better. No text is smaller than 12px.</li>
+<li>Images sit in fixed frames with <code>object-fit: cover</code>, so any upload size fits.</li>
+<li>Works at phone width (375px) and desktop.</li>
+<li>The script reads only this page. No fetching, no polling, no scraping.</li>
+<li>Checked with <code>templates/tools/check.mjs</code> (contrast, font size, phone width) before handoff.</li>
+</ul>
+      </section>
+      <section>
+        <h3>Credit</h3>
+<p>Keep the small &quot;template by Parrish&quot; link to the Parrish Repository board. Designed and tested by Parrish.</p>
+      </section>
+    </div>
+
+    <form class="signup" action="https://app.kit.com/forms/10257962/subscriptions" method="post">
+      <label for="email">Join the MuseWith waitlist for new templates, build updates and beta invites</label>
+      <div class="signup-row">
+        <input id="email" type="email" name="email_address" required autocomplete="email" placeholder="you@example.com">
+        <button type="submit" class="button">Join</button>
+      </div>
+    </form>
+  </main>
+  <footer>© 2026 MuseWith · <a href="/">Home</a> · <a href="/templates/">Free templates</a></footer>
+  <script>
+    // Live preview width, the copy button, and fitting the preview frame to its content.
+    (function () {
+      var frame = document.querySelector(".tpl-demo");
+      addEventListener("message", function (e) {
+        if (e.source === frame.contentWindow && e.data && e.data.mwDemoHeight) frame.style.height = Math.min(e.data.mwDemoHeight, 4000) + "px";
+      });
+      document.querySelectorAll(".tpl-width").forEach(function (b) {
+        b.addEventListener("click", function () {
+          document.querySelectorAll(".tpl-width").forEach(function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
+          frame.style.width = b.dataset.width;
+        });
+      });
+      document.getElementById("copy").addEventListener("click", function () {
+        var text = document.getElementById("code").textContent;
+        var done = function () { document.getElementById("copied").textContent = "Copied. Paste it where the directions below say."; };
+        if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { select(); });
+        else select();
+        function select() {
+          var r = document.createRange(); r.selectNodeContents(document.getElementById("code"));
+          var s = getSelection(); s.removeAllRanges(); s.addRange(r);
+          document.getElementById("copied").textContent = "Selected. Press Ctrl+C or Cmd+C to copy.";
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

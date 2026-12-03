@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Face Claims</title>
+</head>
+<body style="margin:0;background:#14111c">
+<!-- ===== START: copy from here if you paste into an existing page or post ===== -->
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@600;800&family=Manrope:wght@400;600&display=swap');
+
+/* EDIT COLORS HERE. Every color in the template comes from these variables. */
+.pr-nightbloom {
+  --nb-bg: #14111c;       /* page background */
+  --nb-panel: #1e1929;    /* group boxes */
+  --nb-line: #3a3150;     /* borders and dividers */
+  --nb-text: #ebe5f5;     /* main text */
+  --nb-muted: #b6abcb;    /* small labels */
+  --nb-accent: #6fe3c8;   /* teal glow */
+  --nb-accent-2: #d29bff; /* violet glow */
+  --nb-ink: #14111c;      /* text on teal buttons */
+}
+
+.pr-nightbloom { background: var(--nb-bg); color: var(--nb-text); font: 15px/1.6 'Manrope', sans-serif; padding: 48px 20px 32px; box-sizing: border-box; }
+.pr-nightbloom * { box-sizing: border-box; }
+.pr-nightbloom [hidden] { display: none !important; }
+.pr-nightbloom__inner { max-width: 980px; margin: 0 auto; }
+
+.pr-nightbloom__head { text-align: center; margin-bottom: 32px; }
+.pr-nightbloom__kicker { font: 600 12px 'Manrope', sans-serif; letter-spacing: .3em; text-transform: uppercase; color: var(--nb-accent); margin: 0; }
+.pr-nightbloom__title { font: 800 clamp(40px, 8vw, 76px)/1 'Syne', sans-serif; margin: 8px 0 14px; letter-spacing: -.02em;
+  background: linear-gradient(90deg, var(--nb-accent), var(--nb-accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.pr-nightbloom__intro { max-width: 560px; margin: 0 auto; color: var(--nb-muted); }
+
+/* Search, sort and group filter bar */
+.pr-nightbloom__tools { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 14px; border: 1px solid var(--nb-line); border-radius: 14px; background: var(--nb-panel); margin-bottom: 28px; }
+.pr-nightbloom__field { display: flex; align-items: center; gap: 8px; flex: 1 1 240px; background: var(--nb-bg); border: 1px solid var(--nb-line); border-radius: 999px; padding: 0 14px; }
+.pr-nightbloom__field svg { width: 18px; height: 18px; color: var(--nb-accent); flex: none; }
+.pr-nightbloom__search { flex: 1; min-width: 0; background: none; border: 0; color: var(--nb-text); font: 15px 'Manrope', sans-serif; padding: 10px 0; outline: none; }
+.pr-nightbloom__search::placeholder { color: var(--nb-muted); opacity: 1; }
+.pr-nightbloom__field:focus-within { border-color: var(--nb-accent); }
+.pr-nightbloom__sort { background: var(--nb-bg); color: var(--nb-text); border: 1px solid var(--nb-line); border-radius: 999px; padding: 10px 14px; font: 14px 'Manrope', sans-serif; }
+.pr-nightbloom__chips { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+.pr-nightbloom__chip { background: transparent; color: var(--nb-text); border: 1px solid var(--nb-line); border-radius: 999px; padding: 6px 14px; font: 600 13px 'Manrope', sans-serif; cursor: pointer; }
+.pr-nightbloom__chip[aria-pressed="true"] { background: var(--nb-accent); border-color: var(--nb-accent); color: var(--nb-ink); }
+.pr-nightbloom__chip:focus-visible, .pr-nightbloom__sort:focus-visible { outline: 2px solid var(--nb-accent-2); outline-offset: 2px; }
+
+/* One box per group */
+.pr-nightbloom__group { background: var(--nb-panel); border: 1px solid var(--nb-line); border-radius: 16px; padding: 22px 22px 10px; margin-bottom: 22px; }
+.pr-nightbloom__group-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--nb-line); padding-bottom: 12px; }
+.pr-nightbloom__group-name { font: 800 24px 'Syne', sans-serif; margin: 0; color: var(--nb-text); }
+.pr-nightbloom__count { font-size: 13px; color: var(--nb-muted); }
+.pr-nightbloom__cols, .pr-nightbloom__entry { display: grid; grid-template-columns: 1.2fr 1fr .8fr; gap: 12px; padding: 10px 4px; }
+.pr-nightbloom__cols { font: 600 12px 'Manrope', sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--nb-muted); }
+.pr-nightbloom__list { list-style: none; margin: 0; padding: 0; }
+.pr-nightbloom__entry { border-top: 1px solid var(--nb-line); align-items: center; }
+.pr-nightbloom__fc { font-weight: 600; color: var(--nb-accent); }
+.pr-nightbloom__by { color: var(--nb-muted); }
+.pr-nightbloom__by::before { content: "@"; }
+.pr-nightbloom__tag { display: inline-block; margin-left: 8px; font: 600 12px 'Manrope', sans-serif; color: var(--nb-accent-2); border: 1px solid var(--nb-accent-2); border-radius: 999px; padding: 0 8px; }
+.pr-nightbloom__empty { text-align: center; color: var(--nb-muted); padding: 24px; }
+
+.pr-nightbloom__credit { text-align: center; font-size: 12px; margin-top: 28px; }
+.pr-nightbloom__credit a { color: var(--nb-muted); }
+
+/* Phones: each entry stacks */
+@media (max-width: 640px) {
+  .pr-nightbloom__cols { display: none; }
+  .pr-nightbloom__entry { grid-template-columns: 1fr; gap: 2px; }
+  .pr-nightbloom__group { padding: 18px 16px 6px; }
+}
+</style>
+
+<div class="pr-nightbloom">
+  <div class="pr-nightbloom__inner">
+
+    <header class="pr-nightbloom__head">
+      <!-- TEXT: small line above the title -->
+      <p class="pr-nightbloom__kicker">Lorem ipsum</p>
+      <h1 class="pr-nightbloom__title">Face Claims</h1>
+      <!-- TEXT: short note about claiming a face -->
+      <p class="pr-nightbloom__intro">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+    </header>
+
+    <!-- Search and sort. The group buttons build themselves from your group names. -->
+    <div class="pr-nightbloom__tools">
+      <label class="pr-nightbloom__field">
+        <svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></svg>
+        <input class="pr-nightbloom__search" type="search" placeholder="Search names" aria-label="Search face claims">
+      </label>
+      <select class="pr-nightbloom__sort" aria-label="Sort by">
+        <option value="fc">Sort by face claim</option>
+        <option value="char">Sort by character</option>
+        <option value="by">Sort by writer</option>
+      </select>
+      <div class="pr-nightbloom__chips" role="group" aria-label="Show group"></div>
+    </div>
+
+    <!-- ===== GROUP: copy a whole <section> to add a group ===== -->
+    <section class="pr-nightbloom__group">
+      <div class="pr-nightbloom__group-head">
+        <h2 class="pr-nightbloom__group-name">Women</h2>
+        <span class="pr-nightbloom__count"></span>
+      </div>
+      <div class="pr-nightbloom__cols" aria-hidden="true"><span>Face claim</span><span>Character</span><span>Played by</span></div>
+      <ul class="pr-nightbloom__list">
+        <!-- ENTRY: one <li> per claim. Add the reserved tag only if you need it. -->
+        <li class="pr-nightbloom__entry"><span class="pr-nightbloom__fc">Lorem Ipsum</span><span class="pr-nightbloom__char">Amet Consectetur</span><span class="pr-nightbloom__by">dolor</span></li>
+        <li class="pr-nightbloom__entry"><span class="pr-nightbloom__fc">Cras Morbi</span><span class="pr-nightbloom__char">Vivamus Orci</span><span class="pr-nightbloom__by">tempor</span></li>
+        <li class="pr-nightbloom__entry"><span class="pr-nightbloom__fc">Aenean Lacus<span class="pr-nightbloom__tag">reserved</span></span><span class="pr-nightbloom__char">Nulla Varius</span><span class="pr-nightbloom__by">magna</span></li>
+        <li class="pr-nightbloom__entry"><span class="pr-nightbloom__fc">Etiam Nulla</span><span class="pr-nightbloom__char">Fusce Tellus</span><span class="pr-nightbloom__by">ipsum</span></li>
+      </ul>
+    </section>
+
+    <section class="pr-nightbloom__group">
+      <div class="pr-nightbloom__group-head">
+        <h2 class="pr-nightbloom__group-name">Men</h2>
+        <span class="pr-nightbloom__count"></span>
+      </div>
+      <div class="pr-nightbloom__cols" aria-hidden="true"><span>Face claim</span><span>Character</span><span>Played by</span></div>
+      <ul class="pr-nightbloom__list">
+        <li class="pr-nightbloom__entry"><span class="pr-nightbloom__fc">Quisque Velit</span><span class="pr-nightbloom__char">Donec Varius</span><span class="pr-nightbloom__by">sitamet</span></li>
+        <li class="pr-nightbloom__entry"><span class="pr-nightbloom__fc">Mauris Vitae</span><span class="pr-nightbloom__char">Proin Augue</span><span class="pr-nightbloom__by">dolor</span></li>
+        <li class="pr-nightbloom__entry"><span class="pr-nightbloom__fc">Nunc Porta</span><span class="pr-nightbloom__char">Sed Lectus</span><span class="pr-nightbloom__by">lorem</span></li>
+      </ul>
+    </section>
+
+    <section class="pr-nightbloom__group">
+      <div class="pr-nightbloom__group-head">
+        <h2 class="pr-nightbloom__group-name">Nonbinary</h2>
+        <span class="pr-nightbloom__count"></span>
+      </div>
+      <div class="pr-nightbloom__cols" aria-hidden="true"><span>Face claim</span><span>Character</span><span>Played by</span></div>
+      <ul class="pr-nightbloom__list">
+        <li class="pr-nightbloom__entry"><span class="pr-nightbloom__fc">Fusce Nibh</span><span class="pr-nightbloom__char">Lacinia Risus</span><span class="pr-nightbloom__by">tempor</span></li>
+        <li class="pr-nightbloom__entry"><span class="pr-nightbloom__fc">Proin Felis</span><span class="pr-nightbloom__char">Ornare Justo</span><span class="pr-nightbloom__by">ipsum</span></li>
+      </ul>
+    </section>
+
+    <p class="pr-nightbloom__empty" hidden>No matches.</p>
+
+    <p class="pr-nightbloom__credit"><a href="https://parrishrepository.jcink.net">template by Parrish</a></p>
+  </div>
+</div>
+
+<script>
+/* Search, sort and group filter. Reads only this page. Nothing is fetched. */
+(function () {
+  document.querySelectorAll('.pr-nightbloom').forEach(function (root) {
+    var P = '.pr-nightbloom__';
+    var groups = [].slice.call(root.querySelectorAll(P + 'group'));
+    var search = root.querySelector(P + 'search');
+    var sort = root.querySelector(P + 'sort');
+    var chips = root.querySelector(P + 'chips');
+    var empty = root.querySelector(P + 'empty');
+    var active = 'all';
+
+    function name(g) { return g.querySelector(P + 'group-name').textContent.trim(); }
+    function key(li, k) { var el = li.querySelector(P + k); return el ? el.firstChild.textContent.trim().toLowerCase() : ''; }
+
+    ['all'].concat(groups.map(name)).forEach(function (n) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pr-nightbloom__chip';
+      b.textContent = n === 'all' ? 'All' : n;
+      b.setAttribute('aria-pressed', n === active ? 'true' : 'false');
+      b.addEventListener('click', function () {
+        active = n;
+        chips.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+        update();
+      });
+      chips.appendChild(b);
+    });
+
+    function update() {
+      var q = search.value.trim().toLowerCase();
+      var total = 0;
+      groups.forEach(function (g) {
+        var list = g.querySelector(P + 'list');
+        var items = [].slice.call(list.children);
+        items.sort(function (a, b) { return key(a, sort.value).localeCompare(key(b, sort.value)); });
+        items.forEach(function (li) { list.appendChild(li); });
+        var n = 0;
+        var on = active === 'all' || name(g) === active;
+        items.forEach(function (li) {
+          var ok = on && (!q || li.textContent.toLowerCase().indexOf(q) > -1);
+          li.hidden = !ok;
+          if (ok) n++;
+        });
+        g.hidden = n === 0;
+        g.querySelector(P + 'count').textContent = n + (n === 1 ? ' claim' : ' claims');
+        total += n;
+      });
+      empty.hidden = total > 0;
+    }
+    search.addEventListener('input', update);
+    sort.addEventListener('change', update);
+    update();
+  });
+})();
+</script>
+<!-- ===== END: copy to here ===== -->
+<script>(function(){function send(){parent.postMessage({mwDemoHeight:document.documentElement.scrollHeight},"*")}addEventListener("load",send);new ResizeObserver(send).observe(document.documentElement)})();</script></body>
+</html>

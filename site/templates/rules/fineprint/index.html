@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fine Print: free rules page | MuseWith</title>
+  <meta name="description" content="A clean, modern rules page. A contents list on the side, an &quot;at a glance&quot; box, and numbered rule cards that fold open and shut.">
+  <link rel="icon" type="image/png" href="/musewith-kit-profile-800.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@400..700&family=Inter:wght@400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/templates/templates.css">
+</head>
+<body class="mw-wide mw-template-page">
+  <header class="brand brand-small">
+    <a href="/" class="brand-link"><img src="/musewith-mark-teal-light.png" alt=""><span class="brand-name"><span class="muse">Muse</span><span class="with">With</span></span></a>
+  </header>
+  <main>
+    <p class="crumbs"><a href="/templates/">Free templates</a> › Rules pages</p>
+    <h1 class="tpl-title">Fine Print</h1>
+    <p class="tpl-meta">Rules page · Modern</p>
+    <p>A clean, modern rules page. A contents list on the side, an &quot;at a glance&quot; box, and numbered rule cards that fold open and shut.</p>
+
+    <div class="tpl-demo-bar">
+      <h2>Live preview</h2>
+      <div class="tpl-widths" role="group" aria-label="Preview width">
+        <button type="button" class="tpl-width" data-width="100%" aria-pressed="true">Desktop</button>
+        <button type="button" class="tpl-width" data-width="375px" aria-pressed="false">Phone</button>
+      </div>
+    </div>
+    <div class="tpl-demo-wrap">
+      <iframe class="tpl-demo" src="demo.html" title="Live preview of Fine Print" loading="lazy" sandbox="allow-scripts"></iframe>
+    </div>
+
+    <div class="tpl-code-bar">
+      <h2>The code</h2>
+      <div class="tpl-actions">
+        <button type="button" class="button" id="copy">Copy code</button>
+        <a class="button button-quiet" href="template.txt" download="fineprint.html">Download</a>
+      </div>
+    </div>
+    <p class="small" id="copied" role="status"></p>
+    <pre class="tpl-code"><code id="code">&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;Rules&lt;/title&gt;
+&lt;/head&gt;
+&lt;body style=&quot;margin:0;background:#f5f6fa&quot;&gt;
+&lt;!-- ===== START: copy from here. To use it in a post, wrap this part in [dohtml] and [/dohtml]. ===== --&gt;
+&lt;style&gt;
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&amp;family=Inter:wght@400;600&amp;display=swap');
+
+/* EDIT COLORS HERE. Every color in the template comes from these variables. */
+.pr-fineprint {
+  --fp-bg: #f5f6fa;     /* page background */
+  --fp-card: #ffffff;   /* rule cards */
+  --fp-ink: #1d2030;    /* main text */
+  --fp-muted: #575c70;  /* small text */
+  --fp-accent: #3f4fb8; /* numbers and links */
+  --fp-soft: #e6e8f6;   /* soft accent background */
+  --fp-line: #dfe1ea;   /* borders */
+}
+
+.pr-fineprint { background: var(--fp-bg); color: var(--fp-ink); font: 15px/1.65 'Inter', sans-serif; padding: 48px 20px 30px; box-sizing: border-box; text-align: left; }
+.pr-fineprint * { box-sizing: border-box; }
+.pr-fineprint__inner { max-width: 1000px; margin: 0 auto; display: grid; grid-template-columns: 240px 1fr; gap: 40px; align-items: start; }
+
+.pr-fineprint__head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 30px; border-bottom: 1px solid var(--fp-line); padding-bottom: 22px; }
+.pr-fineprint__title { font: 700 clamp(44px, 8vw, 80px)/.95 'Space Grotesk', sans-serif; margin: 0; letter-spacing: -.03em; }
+.pr-fineprint__title span { color: var(--fp-accent); }
+.pr-fineprint__updated { font: 500 13px 'Space Grotesk', sans-serif; color: var(--fp-muted); background: var(--fp-card); border: 1px solid var(--fp-line); border-radius: 999px; padding: 4px 12px; }
+
+/* Contents list. It stays in view on wide screens. */
+.pr-fineprint__toc { position: sticky; top: 20px; }
+.pr-fineprint__toc-title { font: 700 12px 'Space Grotesk', sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--fp-muted); margin: 0 0 10px; }
+.pr-fineprint__toc ol { list-style: none; margin: 0; padding: 0; border-left: 2px solid var(--fp-line); }
+.pr-fineprint__toc a { display: flex; gap: 10px; padding: 6px 12px; margin-left: -2px; border-left: 2px solid transparent; color: var(--fp-ink); text-decoration: none; font-size: 14px; }
+.pr-fineprint__toc a:hover, .pr-fineprint__toc a:focus-visible { border-left-color: var(--fp-accent); color: var(--fp-accent); outline: none; }
+.pr-fineprint__toc a b { font: 700 14px 'Space Grotesk', sans-serif; color: var(--fp-accent); }
+
+/* At a glance box */
+.pr-fineprint__glance { background: var(--fp-soft); border-radius: 16px; padding: 20px 24px; margin-bottom: 22px; }
+.pr-fineprint__glance-title { font: 700 18px 'Space Grotesk', sans-serif; margin: 0 0 8px; }
+.pr-fineprint__glance ul { margin: 0; padding-left: 20px; }
+
+/* Rules: each one folds open and shut */
+.pr-fineprint__rule { background: var(--fp-card); border: 1px solid var(--fp-line); border-radius: 16px; margin-bottom: 12px; scroll-margin-top: 20px; }
+.pr-fineprint__rule summary { display: flex; align-items: center; gap: 16px; padding: 18px 22px; cursor: pointer; list-style: none; }
+.pr-fineprint__rule summary::-webkit-details-marker { display: none; }
+.pr-fineprint__rule summary:focus-visible { outline: 2px solid var(--fp-accent); outline-offset: 2px; border-radius: 16px; }
+.pr-fineprint__num { flex: none; width: 44px; height: 44px; border-radius: 12px; background: var(--fp-soft); color: var(--fp-accent); display: flex; align-items: center; justify-content: center; font: 700 17px 'Space Grotesk', sans-serif; }
+.pr-fineprint__rule-title { flex: 1; font: 700 19px/1.3 'Space Grotesk', sans-serif; }
+.pr-fineprint__rule summary::after { content: &quot;+&quot;; font: 500 24px/1 'Space Grotesk', sans-serif; color: var(--fp-muted); }
+.pr-fineprint__rule[open] summary::after { content: &quot;\2212&quot;; }
+.pr-fineprint__body { padding: 0 22px 20px 82px; }
+.pr-fineprint__body p { margin: 0 0 10px; }
+.pr-fineprint__body ul { margin: 0 0 10px; padding-left: 20px; }
+
+.pr-fineprint__credit { grid-column: 1 / -1; text-align: center; font-size: 13px; }
+.pr-fineprint__credit a { color: var(--fp-muted); }
+
+@media (max-width: 760px) {
+  .pr-fineprint__inner { grid-template-columns: 1fr; gap: 26px; }
+  .pr-fineprint__toc { position: static; }
+  .pr-fineprint__body { padding-left: 22px; }
+}
+&lt;/style&gt;
+
+&lt;div class=&quot;pr-fineprint&quot;&gt;
+  &lt;div class=&quot;pr-fineprint__inner&quot;&gt;
+
+    &lt;header class=&quot;pr-fineprint__head&quot;&gt;
+      &lt;h1 class=&quot;pr-fineprint__title&quot;&gt;Board &lt;span&gt;Rules&lt;/span&gt;&lt;/h1&gt;
+      &lt;!-- TEXT: when you last changed the rules --&gt;
+      &lt;span class=&quot;pr-fineprint__updated&quot;&gt;Updated Lorem 00, 0000&lt;/span&gt;
+    &lt;/header&gt;
+
+    &lt;!-- CONTENTS: one line per rule. The number after # must match the rule's id below. --&gt;
+    &lt;nav class=&quot;pr-fineprint__toc&quot; aria-label=&quot;Rules contents&quot;&gt;
+      &lt;p class=&quot;pr-fineprint__toc-title&quot;&gt;Contents&lt;/p&gt;
+      &lt;ol&gt;
+        &lt;li&gt;&lt;a href=&quot;#fineprint-1&quot;&gt;&lt;b&gt;01&lt;/b&gt;Lorem ipsum&lt;/a&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;a href=&quot;#fineprint-2&quot;&gt;&lt;b&gt;02&lt;/b&gt;Dolor sit amet&lt;/a&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;a href=&quot;#fineprint-3&quot;&gt;&lt;b&gt;03&lt;/b&gt;Consectetur&lt;/a&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;a href=&quot;#fineprint-4&quot;&gt;&lt;b&gt;04&lt;/b&gt;Sed do eiusmod&lt;/a&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;a href=&quot;#fineprint-5&quot;&gt;&lt;b&gt;05&lt;/b&gt;Tempor magna&lt;/a&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;a href=&quot;#fineprint-6&quot;&gt;&lt;b&gt;06&lt;/b&gt;Ut enim minim&lt;/a&gt;&lt;/li&gt;
+      &lt;/ol&gt;
+    &lt;/nav&gt;
+
+    &lt;main&gt;
+      &lt;!-- TEXT: a short summary of the rules. Delete this box if you don't want it. --&gt;
+      &lt;section class=&quot;pr-fineprint__glance&quot;&gt;
+        &lt;h2 class=&quot;pr-fineprint__glance-title&quot;&gt;At a glance&lt;/h2&gt;
+        &lt;ul&gt;
+          &lt;li&gt;Lorem ipsum dolor sit amet, consectetur adipiscing.&lt;/li&gt;
+          &lt;li&gt;Sed do eiusmod tempor incididunt ut labore.&lt;/li&gt;
+          &lt;li&gt;Ut enim ad minim veniam, quis nostrud.&lt;/li&gt;
+        &lt;/ul&gt;
+      &lt;/section&gt;
+
+      &lt;!-- ===== RULE: copy a whole &lt;details&gt; to add a rule. Delete the word open to start it closed. ===== --&gt;
+      &lt;details class=&quot;pr-fineprint__rule&quot; id=&quot;fineprint-1&quot; open&gt;
+        &lt;summary&gt;&lt;span class=&quot;pr-fineprint__num&quot;&gt;01&lt;/span&gt;&lt;span class=&quot;pr-fineprint__rule-title&quot;&gt;Lorem ipsum&lt;/span&gt;&lt;/summary&gt;
+        &lt;div class=&quot;pr-fineprint__body&quot;&gt;
+          &lt;p&gt;Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.&lt;/p&gt;
+          &lt;ul&gt;
+            &lt;li&gt;Duis aute irure dolor in reprehenderit.&lt;/li&gt;
+            &lt;li&gt;Excepteur sint occaecat cupidatat non proident.&lt;/li&gt;
+          &lt;/ul&gt;
+        &lt;/div&gt;
+      &lt;/details&gt;
+
+      &lt;details class=&quot;pr-fineprint__rule&quot; id=&quot;fineprint-2&quot; open&gt;
+        &lt;summary&gt;&lt;span class=&quot;pr-fineprint__num&quot;&gt;02&lt;/span&gt;&lt;span class=&quot;pr-fineprint__rule-title&quot;&gt;Dolor sit amet&lt;/span&gt;&lt;/summary&gt;
+        &lt;div class=&quot;pr-fineprint__body&quot;&gt;
+          &lt;p&gt;Curabitur pretium tincidunt lacus. Nulla gravida orci a odio. Nullam varius, turpis et commodo pharetra, est eros bibendum elit, nec luctus magna felis sollicitudin mauris.&lt;/p&gt;
+        &lt;/div&gt;
+      &lt;/details&gt;
+
+      &lt;details class=&quot;pr-fineprint__rule&quot; id=&quot;fineprint-3&quot;&gt;
+        &lt;summary&gt;&lt;span class=&quot;pr-fineprint__num&quot;&gt;03&lt;/span&gt;&lt;span class=&quot;pr-fineprint__rule-title&quot;&gt;Consectetur&lt;/span&gt;&lt;/summary&gt;
+        &lt;div class=&quot;pr-fineprint__body&quot;&gt;
+          &lt;p&gt;Integer in mauris eu nibh euismod gravida. Duis ac tellus et risus vulputate vehicula. Donec lobortis risus a elit. Etiam tempor.&lt;/p&gt;
+        &lt;/div&gt;
+      &lt;/details&gt;
+
+      &lt;details class=&quot;pr-fineprint__rule&quot; id=&quot;fineprint-4&quot;&gt;
+        &lt;summary&gt;&lt;span class=&quot;pr-fineprint__num&quot;&gt;04&lt;/span&gt;&lt;span class=&quot;pr-fineprint__rule-title&quot;&gt;Sed do eiusmod&lt;/span&gt;&lt;/summary&gt;
+        &lt;div class=&quot;pr-fineprint__body&quot;&gt;
+          &lt;p&gt;Ut ullamcorper, ligula eu tempor congue, eros est euismod turpis, id tincidunt sapien risus a quam. Maecenas fermentum consequat mi.&lt;/p&gt;
+        &lt;/div&gt;
+      &lt;/details&gt;
+
+      &lt;details class=&quot;pr-fineprint__rule&quot; id=&quot;fineprint-5&quot;&gt;
+        &lt;summary&gt;&lt;span class=&quot;pr-fineprint__num&quot;&gt;05&lt;/span&gt;&lt;span class=&quot;pr-fineprint__rule-title&quot;&gt;Tempor magna&lt;/span&gt;&lt;/summary&gt;
+        &lt;div class=&quot;pr-fineprint__body&quot;&gt;
+          &lt;p&gt;Donec fermentum. Pellentesque malesuada nulla a mi. Duis sapien sem, aliquet nec, commodo eget, consequat quis, neque.&lt;/p&gt;
+        &lt;/div&gt;
+      &lt;/details&gt;
+
+      &lt;details class=&quot;pr-fineprint__rule&quot; id=&quot;fineprint-6&quot;&gt;
+        &lt;summary&gt;&lt;span class=&quot;pr-fineprint__num&quot;&gt;06&lt;/span&gt;&lt;span class=&quot;pr-fineprint__rule-title&quot;&gt;Ut enim minim&lt;/span&gt;&lt;/summary&gt;
+        &lt;div class=&quot;pr-fineprint__body&quot;&gt;
+          &lt;p&gt;Aliquam faucibus, elit ut dictum aliquet, felis nisl adipiscing sapien, sed malesuada diam lacus eget erat. Cras mollis scelerisque nunc.&lt;/p&gt;
+        &lt;/div&gt;
+      &lt;/details&gt;
+    &lt;/main&gt;
+
+    &lt;p class=&quot;pr-fineprint__credit&quot;&gt;&lt;a href=&quot;https://parrishrepository.jcink.net&quot;&gt;template by Parrish&lt;/a&gt;&lt;/p&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+&lt;!-- ===== END: copy to here ===== --&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</code></pre>
+
+    <div class="tpl-docs">
+      <section>
+        <h3>Features</h3>
+<ul>
+<li>Contents list that stays in view on wide screens</li>
+<li>At a glance summary box</li>
+<li>Rules fold open and shut with no JavaScript</li>
+<li>Updated date pill</li>
+<li>One column on phones</li>
+</ul>
+      </section>
+      <section>
+        <h3>Where to paste</h3>
+<ul>
+<li><strong>Webpage Maker:</strong> paste the whole file into a new page.</li>
+<li><strong>A post:</strong> copy only the part between the <code>START</code> and <code>END</code> comments. Put <code>[dohtml]</code> before it and <code>[/dohtml]</code> after it.</li>
+<li>It uses no JavaScript, so it works the same in both places.</li>
+</ul>
+      </section>
+      <section>
+        <h3>What to edit</h3>
+<ul>
+<li><strong>Colors:</strong> the variables at the top of the <code>&lt;style&gt;</code>.</li>
+<li><strong>Rules:</strong> copy a whole <code>&lt;details&gt;</code> to add one. Give it the next id, like <code>fineprint-7</code>, and add a matching line to the contents list.</li>
+<li><strong>Open or closed:</strong> the word <code>open</code> in <code>&lt;details ... open&gt;</code> starts a rule open. Delete it to start closed.</li>
+<li><strong>At a glance:</strong> edit the list or delete the whole box.</li>
+<li><strong>Sample text:</strong> all the Lorem ipsum is placeholder. Replace it with your own words.</li>
+</ul>
+      </section>
+      <section>
+        <h3>Removing the comments</h3>
+<p>The edit notes are comments. HTML comments sit between <code>&lt;!--</code> and <code>--&gt;</code>. CSS comments sit between <code>/*</code> and <code>*/</code>. Delete them before posting if you like. The template works the same either way.</p>
+      </section>
+      <section>
+        <h3>Fonts and licenses</h3>
+<ul>
+<li>Space Grotesk (Google Fonts, SIL Open Font License)</li>
+<li>Inter (Google Fonts, SIL Open Font License)</li>
+</ul>
+      </section>
+      <section>
+        <h3>Template rules it follows</h3>
+<ul>
+<li>Every style sits under <code>.pr-fineprint</code>. It never touches the skin, the page or other posts.</li>
+<li>Colors are variables on <code>.pr-fineprint</code>, never on <code>:root</code>.</li>
+<li>Body text passes WCAG contrast of 4.5:1 or better. No text is smaller than 12px.</li>
+<li>Images sit in fixed frames with <code>object-fit: cover</code>, so any upload size fits.</li>
+<li>Works at phone width (375px) and desktop.</li>
+<li>No JavaScript.</li>
+<li>Checked with <code>templates/tools/check.mjs</code> (contrast, font size, phone width) before handoff.</li>
+</ul>
+      </section>
+      <section>
+        <h3>Credit</h3>
+<p>Keep the small &quot;template by Parrish&quot; link to the Parrish Repository board. Designed and tested by Parrish.</p>
+      </section>
+    </div>
+
+    <form class="signup" action="https://app.kit.com/forms/10257962/subscriptions" method="post">
+      <label for="email">Join the MuseWith waitlist for new templates, build updates and beta invites</label>
+      <div class="signup-row">
+        <input id="email" type="email" name="email_address" required autocomplete="email" placeholder="you@example.com">
+        <button type="submit" class="button">Join</button>
+      </div>
+    </form>
+  </main>
+  <footer>© 2026 MuseWith · <a href="/">Home</a> · <a href="/templates/">Free templates</a></footer>
+  <script>
+    // Live preview width, the copy button, and fitting the preview frame to its content.
+    (function () {
+      var frame = document.querySelector(".tpl-demo");
+      addEventListener("message", function (e) {
+        if (e.source === frame.contentWindow && e.data && e.data.mwDemoHeight) frame.style.height = Math.min(e.data.mwDemoHeight, 4000) + "px";
+      });
+      document.querySelectorAll(".tpl-width").forEach(function (b) {
+        b.addEventListener("click", function () {
+          document.querySelectorAll(".tpl-width").forEach(function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
+          frame.style.width = b.dataset.width;
+        });
+      });
+      document.getElementById("copy").addEventListener("click", function () {
+        var text = document.getElementById("code").textContent;
+        var done = function () { document.getElementById("copied").textContent = "Copied. Paste it where the directions below say."; };
+        if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { select(); });
+        else select();
+        function select() {
+          var r = document.createRange(); r.selectNodeContents(document.getElementById("code"));
+          var s = getSelection(); s.removeAllRanges(); s.addRange(r);
+          document.getElementById("copied").textContent = "Selected. Press Ctrl+C or Cmd+C to copy.";
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

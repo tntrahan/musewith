@@ -258,7 +258,7 @@ Chosen so future sessions can maintain it. Every piece is mainstream and well do
 | Site hosting | Cloudflare Pages | Free plan allows commercial use. Tracey knows it. Vercel's free plan bars commercial use. GitHub Pages restricts business sites. |
 | Server logic | Cloudflare Workers | Free tier, same provider |
 | Database | Cloudflare D1 | Free tier, same provider |
-| File storage | Cloudflare R2 | Free tier, same provider |
+| File storage | Cloudflare R2 | Free tier, same provider. Also the archive of every sold skin (decided 2026-12-03, below). |
 | Previews | Rendered in the buyer's browser | $0 per preview |
 | Per-order checks | Static checks (section 14) | Cheap, run on every order |
 | Screenshot checks | Playwright on GitHub Actions at 375, 768 and 1280px, run when the library changes | Free. Per-order screenshots would need a paid server. Testing the parts covers most of the risk. |
@@ -266,6 +266,15 @@ Chosen so future sessions can maintain it. Every piece is mainstream and well do
 | Waitlist | Kit free plan | Section 11 |
 | Email | Cloudflare Email Routing: hello@musewith.app forwards to a business Gmail | Free. Sending as that address set up at launch. |
 | Domain | musewith.app via Cloudflare Registrar | At cost |
+
+### Archive of sold skins (Tracey, 2026-12-03)
+
+Every purchase is kept so Tracey can always pull up exactly what a buyer received:
+- The theme spec goes in D1 with the order (buyer account, tier, date, library version).
+- The exact delivered files (full XML, templates-only XML, install guide, field sheet, image size guide) go in R2 under `orders/<order id>/`, written once and never changed. Rebuilding from the spec is not enough, because the library changes after the sale.
+- Cost: R2's free tier stores 10 GB with no download fees. A package is about 300 KB, so roughly 30,000 sales fit free. Past that, storage is about $0.015 per GB a month.
+- Each edit or update download saves a new numbered copy beside the original.
+- Built with checkout in Phase 4.
 
 ### Code map
 
@@ -281,6 +290,7 @@ Chosen so future sessions can maintain it. Every piece is mainstream and well do
 - Port check: `npx tsx scripts/compare-original.ts <original.xml> <port-spec.json> <capture.html>` renders an original skin and its port on the same page in both themes and lists every element whose computed colors or borders differ. Run it before handing Tracey a port to test. It caught Foundation's dark mapping errors that screenshots alone hid.
 - Node's built-in fetch needs `NODE_USE_ENV_PROXY=1` in cloud sessions to reach the network. The npm `capture` script sets it.
 - `library/`: the component library. `library/base/` holds the shared wrapper frame, base CSS, scripts and Jcink button macros. `library/parts/<section>/<part>/` holds each part: `part.json` (templates it fills, custom field roles), template `.html` files, `style.css`, and `wrapper.html` for header and navigation parts, and `crumbs.html` when a part moves the breadcrumb under the board header. A part may list options in `part.json` (`modifiers`, like a sidebar's side) and a `bodyClass`. Each picked option becomes a `<body>` class, `mw-<section>-<option>-<value>`, which the part's CSS reads. The base wrapper wraps navigation and board in `#mw-shell` so page-shell parts can lay them out. The JS layer is `library/base/native.js` with `library/base/native.css`: it tidies Jcink's own page parts (pagination, Reply and New Topic buttons, Track/Email/Print, forum search and jump menu, mark as read, account switcher). Selectors come from a live board (jcink-skin-builder reference). It finds parts by class, ID or text, never by position, and requests nothing from the board. Navigation parts mark where the account switcher goes with `data-mw-switcher`. Ornaments: `src/render/ornaments.ts` builds each skin's three SVG motifs (divider, mark, corner) from the shape grammar per family, seed and `ornate` level, and checks them. `library/base/ornament.css` places them by amount (body classes `mw-ornament-light|medium|heavy`), as CSS masks filled with the skin's colors. Parts mark divider spots with `<span class="mw-orn" aria-hidden="true"></span>`. `library/base/stock.css` styles Jcink's stock pages (User CP, private messages, search results) by their classic class names, with the skin's own colors. `library/jcink/macros.json` is the macro catalog. `library/specs/` holds example theme specs.
+- Free templates on the site: `npx tsx scripts/build-template-pages.ts` builds `site/templates/` from `templates/`: an index, and per template a live demo (`demo.html`, sandboxed frame), a copy button, a download and the README's directions (the directory post outline stays off the site). Which templates go live, in order: `scripts/site-templates.json` (Tracey picks). Page styles: `scripts/site-templates.css`. The output is plain HTML, committed, so Cloudflare serves it free with no build step. Rerun after any template changes.
 - `samples/`: generated skins for testing on the test board. Rebuild with `npm run build:skin -- library/specs/foundation.json samples/foundation-port.xml --test`. Always use `--test` for samples: it names the skin "Foundation TEST <date time>" so Tracey can tell a test import from her original in the ACP.
 - `scripts/port_foundation_templates.py`: one-time port of Foundation's templates. Every fix is listed in it.
 - `scripts/build-macro-catalog.mjs`: rebuilds the macro catalog from `reference/jcink-wiki/`. `scripts/split-foundation.mjs` and `scripts/port_foundation_templates.py`: one-time port tools, already run. Never re-run them: the library files are edited directly now.

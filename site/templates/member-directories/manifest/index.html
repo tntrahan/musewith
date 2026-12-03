@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manifest: free member directory | MuseWith</title>
+  <meta name="description" content="A crew manifest of ID badges. Square photo with corner brackets, name, division in its own color, three data lines, writer and an ID number. A status light glows green or amber.">
+  <link rel="icon" type="image/png" href="/musewith-kit-profile-800.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@400..700&family=Inter:wght@400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/templates/templates.css">
+</head>
+<body class="mw-wide mw-template-page">
+  <header class="brand brand-small">
+    <a href="/" class="brand-link"><img src="/musewith-mark-teal-light.png" alt=""><span class="brand-name"><span class="muse">Muse</span><span class="with">With</span></span></a>
+  </header>
+  <main>
+    <p class="crumbs"><a href="/templates/">Free templates</a> › Member directories</p>
+    <h1 class="tpl-title">Manifest</h1>
+    <p class="tpl-meta">Member directory · Science fiction</p>
+    <p>A crew manifest of ID badges. Square photo with corner brackets, name, division in its own color, three data lines, writer and an ID number. A status light glows green or amber.</p>
+
+    <div class="tpl-demo-bar">
+      <h2>Live preview</h2>
+      <div class="tpl-widths" role="group" aria-label="Preview width">
+        <button type="button" class="tpl-width" data-width="100%" aria-pressed="true">Desktop</button>
+        <button type="button" class="tpl-width" data-width="375px" aria-pressed="false">Phone</button>
+      </div>
+    </div>
+    <div class="tpl-demo-wrap">
+      <iframe class="tpl-demo" src="demo.html" title="Live preview of Manifest" loading="lazy" sandbox="allow-scripts"></iframe>
+    </div>
+
+    <div class="tpl-code-bar">
+      <h2>The code</h2>
+      <div class="tpl-actions">
+        <button type="button" class="button" id="copy">Copy code</button>
+        <a class="button button-quiet" href="template.txt" download="manifest.html">Download</a>
+      </div>
+    </div>
+    <p class="small" id="copied" role="status"></p>
+    <pre class="tpl-code"><code id="code">&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;Crew Manifest&lt;/title&gt;
+&lt;/head&gt;
+&lt;body style=&quot;margin:0;background:#0b1220&quot;&gt;
+&lt;!-- ===== START: copy from here if you paste into an existing page or post ===== --&gt;
+&lt;style&gt;
+@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&amp;family=IBM+Plex+Sans:wght@400;600&amp;display=swap');
+
+/* EDIT COLORS HERE. Every color in the template comes from these variables. */
+.pr-manifest {
+  --mf-space: #0b1220;  /* page background */
+  --mf-panel: #121c2e;  /* card background */
+  --mf-line: #26364f;   /* borders */
+  --mf-text: #dce6f2;   /* main text */
+  --mf-muted: #9fb0c6;  /* labels */
+  --mf-cyan: #5ce1e6;   /* main accent */
+  --mf-amber: #ffb547;  /* away light */
+  --mf-ink: #0b1220;    /* text on cyan buttons */
+  /* Division colors. Give each card is-g1, is-g2, is-g3 or is-g4. */
+  --mf-g1: #5ce1e6;
+  --mf-g2: #ff8a7a;
+  --mf-g3: #a8e07a;
+  --mf-g4: #c8a2ff;
+}
+
+.pr-manifest { background: var(--mf-space); color: var(--mf-text); font: 15px/1.55 'IBM Plex Sans', sans-serif; padding: 44px 20px 30px; box-sizing: border-box;
+  background-image: radial-gradient(circle at 20% 0, rgba(92, 225, 230, .08), transparent 40%); }
+.pr-manifest * { box-sizing: border-box; }
+.pr-manifest [hidden] { display: none !important; }
+.pr-manifest__inner { max-width: 1100px; margin: 0 auto; }
+
+.pr-manifest__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; border-bottom: 1px solid var(--mf-line); padding-bottom: 18px; margin-bottom: 18px; }
+.pr-manifest__code { font: 500 13px 'Chakra Petch', sans-serif; letter-spacing: .3em; color: var(--mf-cyan); margin: 0 0 6px; }
+.pr-manifest__title { font: 700 clamp(34px, 6vw, 60px)/1 'Chakra Petch', sans-serif; margin: 0; text-transform: uppercase; letter-spacing: .04em; }
+.pr-manifest__intro { max-width: 420px; margin: 0; color: var(--mf-muted); font-size: 14px; }
+
+/* Tools */
+.pr-manifest__tools { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-bottom: 10px; }
+.pr-manifest__search, .pr-manifest__sort { font: 14px 'IBM Plex Sans', sans-serif; color: var(--mf-text); background: var(--mf-panel); border: 1px solid var(--mf-line); border-radius: 4px; padding: 9px 12px; min-width: 0; }
+.pr-manifest__search::placeholder { color: var(--mf-muted); opacity: 1; }
+.pr-manifest__chips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-manifest__chip { font: 500 13px 'Chakra Petch', sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--mf-text); background: transparent; border: 1px solid var(--mf-line); border-radius: 4px; padding: 5px 12px; cursor: pointer; }
+.pr-manifest__chip[aria-pressed=&quot;true&quot;] { background: var(--mf-cyan); border-color: var(--mf-cyan); color: var(--mf-ink); }
+.pr-manifest__chip:focus-visible, .pr-manifest__search:focus-visible, .pr-manifest__sort:focus-visible { outline: 2px solid var(--mf-cyan); outline-offset: 2px; }
+.pr-manifest__count { font: 500 13px 'Chakra Petch', sans-serif; letter-spacing: .2em; text-transform: uppercase; color: var(--mf-muted); margin: 0 0 18px; }
+
+/* ID badges */
+.pr-manifest__cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
+.pr-manifest__card { --mf-group: var(--mf-g1); position: relative; display: grid; grid-template-columns: 104px 1fr; gap: 6px 16px; background: var(--mf-panel); border: 1px solid var(--mf-line); border-left: 4px solid var(--mf-group); border-radius: 4px; padding: 16px; }
+.pr-manifest__card.is-g2 { --mf-group: var(--mf-g2); }
+.pr-manifest__card.is-g3 { --mf-group: var(--mf-g3); }
+.pr-manifest__card.is-g4 { --mf-group: var(--mf-g4); }
+.pr-manifest__img { position: relative; grid-row: span 3; width: 104px; height: 104px; background: var(--mf-space); border: 1px solid var(--mf-line); display: grid; place-items: center; font-size: 12px; color: var(--mf-muted); }
+.pr-manifest__img::before, .pr-manifest__img::after { content: &quot;&quot;; position: absolute; width: 14px; height: 14px; border: 2px solid var(--mf-group); z-index: 1; }
+.pr-manifest__img::before { top: -4px; left: -4px; border-right: 0; border-bottom: 0; }
+.pr-manifest__img::after { bottom: -4px; right: -4px; border-left: 0; border-top: 0; }
+.pr-manifest__img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pr-manifest__img img[src=&quot;&quot;] { display: none; }
+.pr-manifest__name { font: 700 20px/1.2 'Chakra Petch', sans-serif; margin: 0; padding-right: 20px; text-transform: uppercase; letter-spacing: .03em; }
+.pr-manifest__group { font: 500 13px 'Chakra Petch', sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--mf-group); }
+.pr-manifest__data { display: grid; grid-template-columns: auto 1fr; gap: 0 10px; margin: 0; font-size: 13px; }
+.pr-manifest__data dt { color: var(--mf-muted); text-transform: uppercase; letter-spacing: .08em; }
+.pr-manifest__data dd { margin: 0; }
+.pr-manifest__foot { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 10px; border-top: 1px dashed var(--mf-line); padding-top: 8px; margin-top: 6px; font-size: 13px; color: var(--mf-muted); }
+.pr-manifest__by::before { content: &quot;played by &quot;; }
+.pr-manifest__id { font-family: 'Chakra Petch', sans-serif; letter-spacing: .12em; }
+/* Status light. Add is-away to a card to make it amber. */
+.pr-manifest__card::after { content: &quot;&quot;; position: absolute; top: 18px; right: 16px; width: 10px; height: 10px; border-radius: 50%; background: var(--mf-g3); box-shadow: 0 0 8px var(--mf-g3); }
+.pr-manifest__card.is-away::after { background: var(--mf-amber); box-shadow: 0 0 8px var(--mf-amber); }
+.pr-manifest__empty { color: var(--mf-muted); text-align: center; }
+
+.pr-manifest__credit { margin-top: 30px; font-size: 12px; text-align: center; }
+.pr-manifest__credit a { color: var(--mf-muted); }
+
+@media (max-width: 420px) {
+  .pr-manifest__cards { grid-template-columns: 1fr; }
+  .pr-manifest__card { grid-template-columns: 76px 1fr; }
+  .pr-manifest__img { width: 76px; height: 76px; }
+  .pr-manifest__tools { grid-template-columns: 1fr; }
+}
+&lt;/style&gt;
+
+&lt;div class=&quot;pr-manifest&quot;&gt;
+  &lt;div class=&quot;pr-manifest__inner&quot;&gt;
+
+    &lt;header class=&quot;pr-manifest__head&quot;&gt;
+      &lt;div&gt;
+        &lt;!-- TEXT: small code line above the title --&gt;
+        &lt;p class=&quot;pr-manifest__code&quot;&gt;LOREM-01&lt;/p&gt;
+        &lt;h1 class=&quot;pr-manifest__title&quot;&gt;Crew Manifest&lt;/h1&gt;
+      &lt;/div&gt;
+      &lt;!-- TEXT: short note about the directory --&gt;
+      &lt;p class=&quot;pr-manifest__intro&quot;&gt;Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore.&lt;/p&gt;
+    &lt;/header&gt;
+
+    &lt;!-- Search and sort. The division buttons build themselves from the division names on the cards. --&gt;
+    &lt;div class=&quot;pr-manifest__tools&quot;&gt;
+      &lt;input class=&quot;pr-manifest__search&quot; type=&quot;search&quot; placeholder=&quot;Search the manifest&quot; aria-label=&quot;Search characters&quot;&gt;
+      &lt;select class=&quot;pr-manifest__sort&quot; aria-label=&quot;Sort by&quot;&gt;
+        &lt;option value=&quot;name&quot;&gt;Sort: name&lt;/option&gt;
+        &lt;option value=&quot;group&quot;&gt;Sort: division&lt;/option&gt;
+        &lt;option value=&quot;by&quot;&gt;Sort: writer&lt;/option&gt;
+      &lt;/select&gt;
+      &lt;div class=&quot;pr-manifest__chips&quot; role=&quot;group&quot; aria-label=&quot;Show division&quot;&gt;&lt;/div&gt;
+    &lt;/div&gt;
+    &lt;p class=&quot;pr-manifest__count&quot; aria-live=&quot;polite&quot;&gt;&lt;/p&gt;
+
+    &lt;ul class=&quot;pr-manifest__cards&quot;&gt;
+      &lt;!-- ===== CARD: copy a whole &lt;li&gt; to add a character =====
+           Division color: is-g1, is-g2, is-g3 or is-g4. Add is-away for an amber light.
+           IMAGE: paste the image link between the quotes in src. Best size 200 x 200. --&gt;
+      &lt;li class=&quot;pr-manifest__card is-g1&quot;&gt;
+        &lt;div class=&quot;pr-manifest__img&quot;&gt;&lt;span&gt;200 x 200&lt;/span&gt;&lt;img src=&quot;&quot; alt=&quot;&quot;&gt;&lt;/div&gt;
+        &lt;h2 class=&quot;pr-manifest__name&quot;&gt;Amet Consectetur&lt;/h2&gt;
+        &lt;span class=&quot;pr-manifest__group&quot;&gt;Lorem Ipsum&lt;/span&gt;
+        &lt;dl class=&quot;pr-manifest__data&quot;&gt;&lt;dt&gt;Rank&lt;/dt&gt;&lt;dd&gt;Lorem ipsum&lt;/dd&gt;&lt;dt&gt;Post&lt;/dt&gt;&lt;dd&gt;Dolor sit&lt;/dd&gt;&lt;dt&gt;Origin&lt;/dt&gt;&lt;dd&gt;Amet elit&lt;/dd&gt;&lt;/dl&gt;
+        &lt;div class=&quot;pr-manifest__foot&quot;&gt;&lt;span class=&quot;pr-manifest__by&quot;&gt;dolor&lt;/span&gt;&lt;span class=&quot;pr-manifest__id&quot;&gt;ID 0417&lt;/span&gt;&lt;/div&gt;
+      &lt;/li&gt;
+      &lt;li class=&quot;pr-manifest__card is-g2 is-away&quot;&gt;
+        &lt;div class=&quot;pr-manifest__img&quot;&gt;&lt;span&gt;200 x 200&lt;/span&gt;&lt;img src=&quot;&quot; alt=&quot;&quot;&gt;&lt;/div&gt;
+        &lt;h2 class=&quot;pr-manifest__name&quot;&gt;Vivamus Orci&lt;/h2&gt;
+        &lt;span class=&quot;pr-manifest__group&quot;&gt;Dolor Sit&lt;/span&gt;
+        &lt;dl class=&quot;pr-manifest__data&quot;&gt;&lt;dt&gt;Rank&lt;/dt&gt;&lt;dd&gt;Sed tempor&lt;/dd&gt;&lt;dt&gt;Post&lt;/dt&gt;&lt;dd&gt;Magna aliqua&lt;/dd&gt;&lt;dt&gt;Origin&lt;/dt&gt;&lt;dd&gt;Lorem dolor&lt;/dd&gt;&lt;/dl&gt;
+        &lt;div class=&quot;pr-manifest__foot&quot;&gt;&lt;span class=&quot;pr-manifest__by&quot;&gt;tempor&lt;/span&gt;&lt;span class=&quot;pr-manifest__id&quot;&gt;ID 1182&lt;/span&gt;&lt;/div&gt;
+      &lt;/li&gt;
+      &lt;li class=&quot;pr-manifest__card is-g3&quot;&gt;
+        &lt;div class=&quot;pr-manifest__img&quot;&gt;&lt;span&gt;200 x 200&lt;/span&gt;&lt;img src=&quot;&quot; alt=&quot;&quot;&gt;&lt;/div&gt;
+        &lt;h2 class=&quot;pr-manifest__name&quot;&gt;Nulla Varius&lt;/h2&gt;
+        &lt;span class=&quot;pr-manifest__group&quot;&gt;Amet Elit&lt;/span&gt;
+        &lt;dl class=&quot;pr-manifest__data&quot;&gt;&lt;dt&gt;Rank&lt;/dt&gt;&lt;dd&gt;Ipsum amet&lt;/dd&gt;&lt;dt&gt;Post&lt;/dt&gt;&lt;dd&gt;Consectetur&lt;/dd&gt;&lt;dt&gt;Origin&lt;/dt&gt;&lt;dd&gt;Sed magna&lt;/dd&gt;&lt;/dl&gt;
+        &lt;div class=&quot;pr-manifest__foot&quot;&gt;&lt;span class=&quot;pr-manifest__by&quot;&gt;magna&lt;/span&gt;&lt;span class=&quot;pr-manifest__id&quot;&gt;ID 2290&lt;/span&gt;&lt;/div&gt;
+      &lt;/li&gt;
+      &lt;li class=&quot;pr-manifest__card is-g4&quot;&gt;
+        &lt;div class=&quot;pr-manifest__img&quot;&gt;&lt;span&gt;200 x 200&lt;/span&gt;&lt;img src=&quot;&quot; alt=&quot;&quot;&gt;&lt;/div&gt;
+        &lt;h2 class=&quot;pr-manifest__name&quot;&gt;Donec Varius&lt;/h2&gt;
+        &lt;span class=&quot;pr-manifest__group&quot;&gt;Tempor Magna&lt;/span&gt;
+        &lt;dl class=&quot;pr-manifest__data&quot;&gt;&lt;dt&gt;Rank&lt;/dt&gt;&lt;dd&gt;Dolor elit&lt;/dd&gt;&lt;dt&gt;Post&lt;/dt&gt;&lt;dd&gt;Lorem sit&lt;/dd&gt;&lt;dt&gt;Origin&lt;/dt&gt;&lt;dd&gt;Tempor ipsum&lt;/dd&gt;&lt;/dl&gt;
+        &lt;div class=&quot;pr-manifest__foot&quot;&gt;&lt;span class=&quot;pr-manifest__by&quot;&gt;sitamet&lt;/span&gt;&lt;span class=&quot;pr-manifest__id&quot;&gt;ID 3364&lt;/span&gt;&lt;/div&gt;
+      &lt;/li&gt;
+      &lt;li class=&quot;pr-manifest__card is-g1&quot;&gt;
+        &lt;div class=&quot;pr-manifest__img&quot;&gt;&lt;span&gt;200 x 200&lt;/span&gt;&lt;img src=&quot;&quot; alt=&quot;&quot;&gt;&lt;/div&gt;
+        &lt;h2 class=&quot;pr-manifest__name&quot;&gt;Fusce Tellus&lt;/h2&gt;
+        &lt;span class=&quot;pr-manifest__group&quot;&gt;Lorem Ipsum&lt;/span&gt;
+        &lt;dl class=&quot;pr-manifest__data&quot;&gt;&lt;dt&gt;Rank&lt;/dt&gt;&lt;dd&gt;Magna sed&lt;/dd&gt;&lt;dt&gt;Post&lt;/dt&gt;&lt;dd&gt;Ipsum dolor&lt;/dd&gt;&lt;dt&gt;Origin&lt;/dt&gt;&lt;dd&gt;Elit amet&lt;/dd&gt;&lt;/dl&gt;
+        &lt;div class=&quot;pr-manifest__foot&quot;&gt;&lt;span class=&quot;pr-manifest__by&quot;&gt;ipsum&lt;/span&gt;&lt;span class=&quot;pr-manifest__id&quot;&gt;ID 4051&lt;/span&gt;&lt;/div&gt;
+      &lt;/li&gt;
+    &lt;/ul&gt;
+
+    &lt;p class=&quot;pr-manifest__empty&quot; hidden&gt;No matches.&lt;/p&gt;
+
+    &lt;p class=&quot;pr-manifest__credit&quot;&gt;&lt;a href=&quot;https://parrishrepository.jcink.net&quot;&gt;template by Parrish&lt;/a&gt;&lt;/p&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;script&gt;
+/* Search, sort and division filter. Reads only this page. Nothing is fetched. */
+(function () {
+  var P = '.pr-manifest__';
+  document.querySelectorAll('.pr-manifest').forEach(function (root) {
+    var list = root.querySelector(P + 'cards');
+    var cards = [].slice.call(list.children);
+    var search = root.querySelector(P + 'search');
+    var sort = root.querySelector(P + 'sort');
+    var chips = root.querySelector(P + 'chips');
+    var count = root.querySelector(P + 'count');
+    var empty = root.querySelector(P + 'empty');
+    var active = 'all';
+
+    function key(card, k) { var el = card.querySelector(P + k); return el ? el.textContent.trim().toLowerCase() : ''; }
+    var names = [];
+    cards.forEach(function (c) { var g = c.querySelector(P + 'group').textContent.trim(); if (names.indexOf(g) &lt; 0) names.push(g); });
+
+    ['all'].concat(names).forEach(function (n) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pr-manifest__chip';
+      b.textContent = n === 'all' ? 'All' : n;
+      b.setAttribute('aria-pressed', n === active ? 'true' : 'false');
+      b.addEventListener('click', function () {
+        active = n;
+        chips.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+        update();
+      });
+      chips.appendChild(b);
+    });
+
+    function update() {
+      var q = search.value.trim().toLowerCase();
+      var n = 0;
+      cards.sort(function (a, b) { return key(a, sort.value).localeCompare(key(b, sort.value)) || key(a, 'name').localeCompare(key(b, 'name')); });
+      cards.forEach(function (c) {
+        list.appendChild(c);
+        var ok = (active === 'all' || c.querySelector(P + 'group').textContent.trim() === active) &amp;&amp; (!q || c.textContent.toLowerCase().indexOf(q) &gt; -1);
+        c.hidden = !ok;
+        if (ok) n++;
+      });
+      count.textContent = n + ' on record';
+      empty.hidden = n &gt; 0;
+    }
+    search.addEventListener('input', update);
+    sort.addEventListener('change', update);
+    update();
+  });
+})();
+&lt;/script&gt;
+&lt;!-- ===== END: copy to here ===== --&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</code></pre>
+
+    <div class="tpl-docs">
+      <section>
+        <h3>Features</h3>
+<ul>
+<li>Search box</li>
+<li>Sort by name, division or writer</li>
+<li>Filter buttons built from the division names</li>
+<li>Four division colors</li>
+<li>Status light: green by default, amber with <code>is-away</code></li>
+<li>One badge per row on phones</li>
+</ul>
+      </section>
+      <section>
+        <h3>Where to paste</h3>
+<ul>
+<li><strong>Webpage Maker (best):</strong> paste the whole file into a new page.</li>
+<li><strong>Inside a post or an existing page:</strong> copy only the part between the <code>START</code> and <code>END</code> comments. In a post, put <code>[dohtml]</code> before it and <code>[/dohtml]</code> after it.</li>
+<li>Search, sort, filters and tabs use a small script. It only reads this page. It never fetches or polls anything. Webpage Maker runs it. In a post it depends on your board's HTML settings. Without the script, everything still shows, only the buttons don't work.</li>
+</ul>
+      </section>
+      <section>
+        <h3>What to edit</h3>
+<ul>
+<li><strong>Colors:</strong> the variables at the top of the <code>&lt;style&gt;</code>. <code>--mf-g1</code> to <code>--mf-g4</code> are the division colors.</li>
+<li><strong>Badges:</strong> copy a whole <code>&lt;li&gt;</code> to add a character. Give it <code>is-g1</code> to <code>is-g4</code>. Add <code>is-away</code> for an amber light.</li>
+<li><strong>Images:</strong> paste the image link between the quotes in <code>src=&quot;&quot;</code>. Best size 200 x 200.</li>
+<li><strong>Data lines:</strong> rename Rank, Post and Origin in each <code>&lt;dt&gt;</code>. Add or remove <code>&lt;dt&gt;</code> and <code>&lt;dd&gt;</code> pairs.</li>
+<li><strong>Sample text:</strong> all the Lorem ipsum is placeholder. Replace it with your own words.</li>
+<li><strong>Empty image frames</strong> show the best size until you add a link. Images: 200 x 200 photos.</li>
+</ul>
+      </section>
+      <section>
+        <h3>Removing the comments</h3>
+<p>The edit notes are comments. HTML comments sit between <code>&lt;!--</code> and <code>--&gt;</code>. CSS comments sit between <code>/*</code> and <code>*/</code>. Delete them before posting if you like. The template works the same either way.</p>
+      </section>
+      <section>
+        <h3>Fonts and licenses</h3>
+<ul>
+<li>Chakra Petch (Google Fonts, SIL Open Font License)</li>
+<li>IBM Plex Sans (Google Fonts, SIL Open Font License)</li>
+</ul>
+      </section>
+      <section>
+        <h3>Template rules it follows</h3>
+<ul>
+<li>Every style sits under <code>.pr-manifest</code>. It never touches the skin, the page or other posts.</li>
+<li>Colors are variables on <code>.pr-manifest</code>, never on <code>:root</code>.</li>
+<li>Body text passes WCAG contrast of 4.5:1 or better. No text is smaller than 12px.</li>
+<li>Images sit in fixed frames with <code>object-fit: cover</code>, so any upload size fits.</li>
+<li>Works at phone width (375px) and desktop.</li>
+<li>The script reads only this page. No fetching, no polling, no scraping.</li>
+<li>Checked with <code>templates/tools/check.mjs</code> (contrast, font size, phone width) before handoff.</li>
+</ul>
+      </section>
+      <section>
+        <h3>Credit</h3>
+<p>Keep the small &quot;template by Parrish&quot; link to the Parrish Repository board. Designed and tested by Parrish.</p>
+      </section>
+    </div>
+
+    <form class="signup" action="https://app.kit.com/forms/10257962/subscriptions" method="post">
+      <label for="email">Join the MuseWith waitlist for new templates, build updates and beta invites</label>
+      <div class="signup-row">
+        <input id="email" type="email" name="email_address" required autocomplete="email" placeholder="you@example.com">
+        <button type="submit" class="button">Join</button>
+      </div>
+    </form>
+  </main>
+  <footer>© 2026 MuseWith · <a href="/">Home</a> · <a href="/templates/">Free templates</a></footer>
+  <script>
+    // Live preview width, the copy button, and fitting the preview frame to its content.
+    (function () {
+      var frame = document.querySelector(".tpl-demo");
+      addEventListener("message", function (e) {
+        if (e.source === frame.contentWindow && e.data && e.data.mwDemoHeight) frame.style.height = Math.min(e.data.mwDemoHeight, 4000) + "px";
+      });
+      document.querySelectorAll(".tpl-width").forEach(function (b) {
+        b.addEventListener("click", function () {
+          document.querySelectorAll(".tpl-width").forEach(function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
+          frame.style.width = b.dataset.width;
+        });
+      });
+      document.getElementById("copy").addEventListener("click", function () {
+        var text = document.getElementById("code").textContent;
+        var done = function () { document.getElementById("copied").textContent = "Copied. Paste it where the directions below say."; };
+        if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { select(); });
+        else select();
+        function select() {
+          var r = document.createRange(); r.selectNodeContents(document.getElementById("code"));
+          var s = getSelection(); s.removeAllRanges(); s.addRange(r);
+          document.getElementById("copied").textContent = "Selected. Press Ctrl+C or Cmd+C to copy.";
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

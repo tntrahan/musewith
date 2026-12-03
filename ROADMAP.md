@@ -156,7 +156,11 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
   - Install guide (Tracey, 2026-11-29): short, clear directions, separate from the XML, for every image spot on the board: where to paste it, in what form (HTML, BBCode, plain address, [dohtml] or not), and the exact upload size for the buyer's chosen frame. Built from the image spots each part declares.
 - [ ] Skin library: re-downloads, edits (free look changes, paid layout changes), update notices
 - [ ] QA queue for soft flags
-- [ ] Templates section (free post templates move here)
+- [ ] Archive of sold skins: spec in D1, exact delivered files in R2 per order (CLAUDE.md, section 12)
+- [x] Templates section, first version (2026-12-03): musewith.app/templates/ lists the free templates. Each has a live preview (desktop and phone), a copy button, a download and its directions. Built on `dev`, goes live when `dev` merges into `main`.
+- [ ] Tracey: pick which templates go live (edit `scripts/site-templates.json`, or tell Claude), then approve the merge to `main`
+- [ ] Turn on Cloudflare Web Analytics (free, no cookies) to see which template pages people visit. Send Claude the site token so the snippet goes on the pages.
+- [ ] Make a separate Kit form for the templates pages, so template signups show apart from home page signups
 - [ ] Commissions order form
 - [ ] Core + Posting tier: posting templates
 
