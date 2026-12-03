@@ -358,7 +358,7 @@ Buyer brief → AI interpreter → theme spec ← fine-tune controls. Theme spec
 
 ### Design space: buyer choices, no house style
 
-No option is a default the buyer has to fight. Ebon Ash choices (alternating posts, portrait overlap, 25 to 30% portrait width, hover dossiers, group color washes) are options, not rules.
+No option is a default the buyer has to fight. Give buyers as many easy choices as the library can test (Tracey, 2026-12-03): a fully custom skin sells for $200 to $300, so the closer the builder gets to a whole custom skin, the more it can charge. When a part has a fixed size, shape or style, ask whether it can be a buyer choice. Ebon Ash choices (alternating posts, portrait overlap, 25 to 30% portrait width, hover dossiers, group color washes) are options, not rules.
 
 | Area | Library must cover |
 | --- | --- |
@@ -556,5 +556,5 @@ Exact copies of Tracey's own files, uploaded 2026-11-29. Read these, never Drive
 ## 18. Open items
 
 - Whether Tracey wants a separate tool for her own commissions beyond the order form
-- Final prices for tiers, layout-change fee and add-ons
+- Final prices for tiers, layout-change fee and add-ons. Revisit as buyer choices grow: custom skins sell for $200 to $300.
 - Founding-buyer offer details and support channel (likely Discord)
