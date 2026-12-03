@@ -259,7 +259,7 @@ ${g.items
 ${brand}
   <main>
     <h1 class="tpl-title">Free templates</h1>
-    <p>Free to use on any roleplay board. Preview each one live, copy the code, and keep the small credit link.</p>
+    <p>Free to use on any roleplay board. Preview each one live, copy the code, and keep the small credit link. Designed and tested by Parrish.</p>
 ${body}
 
 ${signup}
