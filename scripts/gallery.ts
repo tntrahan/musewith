@@ -8,6 +8,7 @@
 // Run:  npx tsx scripts/gallery.ts [spec.json ...] [--pages index,topic] [--out gallery]
 // With no specs it uses every spec in library/specs/. Exits with code 1 when a hard check
 // fails, so GitHub Actions can flag the change.
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
@@ -137,7 +138,7 @@ const when = new Date().toLocaleString("en-US", { timeZone: "America/Chicago", d
 const problemList = problems.length
   ? `<ul class="problems">${problems.map((p) => `<li><strong>${esc(p.skin)}</strong> · ${esc(p.page)} · ${esc(p.view)}: ${esc(p.what)}</li>`).join("")}</ul>`
   : `<p class="ok">No problems found. Every shot passed the contrast and ad checks.</p>`;
-const html = `<!DOCTYPE html>
+let html = `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -175,6 +176,22 @@ ${fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "ga
 </body>
 </html>
 `;
+// Many shots are byte-for-byte the same (a post row skin's index page matches Foundation's).
+// Keep one file per picture and point every copy at it, so the shared gallery stays small.
+const firstByHash = new Map<string, string>();
+for (const name of fs.readdirSync(path.join(outDir, "img")).sort()) {
+  const file = `img/${name}`;
+  const hash = createHash("sha256").update(fs.readFileSync(path.join(outDir, file))).digest("hex");
+  const first = firstByHash.get(hash);
+  if (!first) {
+    firstByHash.set(hash, file);
+    continue;
+  }
+  if (html.includes(`"${file}"`)) {
+    html = html.split(`"${file}"`).join(`"${first}"`);
+    fs.rmSync(path.join(outDir, file));
+  }
+}
 fs.writeFileSync(path.join(outDir, "index.html"), html);
 
 // The same page in the shape claude.ai artifacts expect (no html, head or body tags, colors as
