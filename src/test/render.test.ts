@@ -172,6 +172,10 @@ describe("post row parts", () => {
     ["postRow.side", { side: "left", alternate: true, reveal: "hover" }],
     ["postRow.top", { header: "plain", info: "chips" }],
     ["postRow.icon", { header: "layered", info: "list", signature: "hide" }],
+    ["postRow.editorial", { side: "right", dropcap: "on", info: "list", signature: "show" }],
+    ["postRow.editorial", { side: "left", dropcap: "off", info: "chips", signature: "hide" }],
+    ["postRow.dossier", { side: "left", photo: "tall", info: "list", signature: "show" }],
+    ["postRow.dossier", { side: "right", photo: "round", info: "chips", signature: "hide" }],
   ];
   for (const [part, modifiers] of combos) {
     it(`${part} ${Object.values(modifiers).join(" ")} passes every hard check`, () => {
@@ -207,6 +211,25 @@ describe("profile parts", () => {
         expect(html).toContain('class="mwpf-item mwpf-parent-<!-- |parent_id| -->"');
       });
     }
+  }
+});
+
+describe("stylistic profile parts", () => {
+  const picks: [string, Record<string, string>][] = [
+    ["profile.cover", { side: "right", dropcap: "on" }],
+    ["profile.cover", { side: "left", dropcap: "off" }],
+    ["profile.dossier", { side: "left", photo: "tall" }],
+    ["profile.dossier", { side: "right", photo: "round" }],
+  ];
+  for (const [part, modifiers] of picks) {
+    it(`${part} ${Object.values(modifiers).join(" ")} passes every hard check`, () => {
+      const spec = foundation();
+      spec.parts.profile = { part, modifiers };
+      const r = renderJcinkSkin(spec);
+      expect(r.issues.filter((i) => i.severity !== "soft")).toEqual([]);
+      const html = r.skin.templates.find(([n]) => n === "profile")![1];
+      expect(html).toContain('class="mwpf-item mwpf-parent-<!-- |parent_id| -->"');
+    });
   }
 });
 

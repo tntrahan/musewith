@@ -1,0 +1,415 @@
+/* Dossier card: each post is a character file. A side card holds the photo, held by two
+   photo corners, the group as a stamp and the character info as a list with dotted leaders.
+   The post sits beside it under a file tab.
+   Options: side (card left or right), photo (tall, square or round), info (list or chips),
+   signature (show or hide). */
+
+/* ---- The post card ---- */
+
+.mwp,
+.mwp.post1,
+.mwp.post2 {
+  margin: 0 0 var(--spacing-lg);
+  padding: 0;
+  overflow: hidden;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-card-bg-alt);
+  box-shadow: var(--shadow-small);
+  text-align: left;
+}
+
+.mwp-body {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+}
+
+.mw-postrow-side-right .mwp-body {
+  grid-template-columns: minmax(0, 1fr) 250px;
+}
+
+.mw-postrow-side-right .mwp-side {
+  order: 2;
+  border-right: none;
+  border-left: 1px solid var(--color-border);
+}
+
+.mwp-side {
+  min-width: 0;
+  padding: var(--spacing-lg) var(--spacing-md);
+  border-right: 1px solid var(--color-border);
+  background: var(--color-card-bg);
+}
+
+.mwd-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* ---- File tab and name ---- */
+
+.mwp-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--spacing-sm) var(--spacing-md);
+  padding: var(--spacing-md) var(--spacing-lg);
+  border-bottom: 1px dashed var(--color-border-dark);
+}
+
+.mwd-tab {
+  grid-column: 1 / -1;
+  justify-self: start;
+  padding: 3px var(--spacing-sm);
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.mwp-names {
+  min-width: 0;
+}
+
+.mwp-name {
+  font: 2.2rem var(--font-decorative);
+  line-height: 1.1;
+  overflow-wrap: break-word;
+}
+
+.mwp-name a,
+.mwp-name a:link,
+.mwp-name a:visited {
+  color: var(--color-secondary);
+  text-decoration: none;
+}
+
+.mwp-writer {
+  margin-top: 2px;
+  font: var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.mwp-date,
+.mwp-date:link,
+.mwp-date:visited {
+  flex-shrink: 0;
+  font: var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+  text-decoration: none;
+}
+
+.mwp-date:hover {
+  text-decoration: underline;
+}
+
+/* ---- Post text ---- */
+
+.mwp-content {
+  min-width: 0;
+  padding: var(--spacing-lg);
+}
+
+.mwp-content .postcolor {
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.mwp-content .postcolor img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Option "signature": hide. The signature is whatever Jcink prints after the post text. */
+.mw-postrow-signature-hide .mwp-content [id^="pid_"] > :not(.postcolor) {
+  display: none;
+}
+
+.mwp-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-sm) var(--spacing-lg);
+  border-top: 1px solid var(--color-border);
+}
+
+/* ---- Mini profile. Option "info": list (label above value) or chips (small tags). ---- */
+
+.mwm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  color: var(--color-text);
+}
+
+.mwm-portrait img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-sm);
+}
+
+.mwm-details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  min-width: 0;
+}
+
+.mwm-group {
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text);
+}
+
+.mwm-info {
+  margin: 0;
+}
+
+.mwm-item dt {
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.mwm-item dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A field the member left empty hides, label and all. */
+.mwm-item:has(> dd:empty) {
+  display: none;
+}
+
+.mw-postrow-info-list .mwm-item {
+  padding: var(--spacing-xs) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.mw-postrow-info-chips .mwm-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+}
+
+.mw-postrow-info-chips .mwm-item {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 3px var(--spacing-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-white);
+  font-size: var(--font-size-small);
+}
+
+.mwm-stats {
+  font-size: var(--font-size-small);
+  color: var(--color-text-light);
+}
+
+.mwm-stats strong {
+  color: var(--color-text);
+}
+
+.mwm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+}
+
+.mwm-btn,
+.mwm-btn:link,
+.mwm-btn:visited {
+  padding: 4px var(--spacing-sm);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.04em;
+  color: var(--color-secondary);
+  text-decoration: none;
+}
+
+.mwm-btn:hover,
+.mwm-btn:focus-visible {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.mwp-content {
+  flex: 1;
+}
+
+/* ---- The side card ---- */
+
+.mwm {
+  gap: var(--spacing-md);
+}
+
+/* The photo, held by two photo corners. Option "photo": tall (4:5), square or round. */
+.mwd-photo {
+  position: relative;
+  padding: 8px;
+}
+
+.mwd-photo::before,
+.mwd-photo::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  width: 26px;
+  height: 26px;
+  background: linear-gradient(135deg, var(--color-border-dark) 50%, transparent 50%);
+}
+
+.mwd-photo::before {
+  top: 0;
+  left: 0;
+}
+
+.mwd-photo::after {
+  right: 0;
+  bottom: 0;
+  transform: rotate(180deg);
+}
+
+.mwm-portrait {
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-small);
+}
+
+.mw-postrow-photo-square .mwm-portrait {
+  aspect-ratio: 1;
+}
+
+.mw-postrow-photo-round .mwm-portrait {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  outline: 2px solid var(--color-border-dark);
+  outline-offset: 4px;
+}
+
+.mw-postrow-photo-round .mwd-photo::before,
+.mw-postrow-photo-round .mwd-photo::after {
+  display: none;
+}
+
+.mwm-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0;
+}
+
+/* The group as a stamp: bordered, slightly turned. */
+.mwd-stamp {
+  align-self: center;
+  max-width: 100%;
+  padding: 4px var(--spacing-sm);
+  border: 2px solid currentColor;
+  border-radius: var(--radius-sm);
+  font: 700 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.14em;
+  text-align: center;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+  transform: rotate(-3deg);
+}
+
+/* Option "info": list. Label and value on one line, joined by a dotted leader. */
+.mw-postrow-info-list .mwm-item {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  border-bottom: none;
+}
+
+.mw-postrow-info-list .mwm-item dt {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mw-postrow-info-list .mwm-item dt::after {
+  content: "";
+  flex: 1 1 12px;
+  min-width: 12px;
+  border-bottom: 1px dotted var(--color-border-dark);
+}
+
+.mw-postrow-info-list .mwm-item dd {
+  flex: 0 1 auto;
+  max-width: 60%;
+  text-align: right;
+}
+
+/* ---- Phones: the card sits on top, photo beside the details, then the post. ---- */
+
+@media (max-width: 768px),
+       (max-device-width: 768px) {
+  .mwp-body,
+  .mw-postrow-side-right .mwp-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mwp-side,
+  .mw-postrow-side-right .mwp-side {
+    order: 0;
+    padding: var(--spacing-md);
+    border: none;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .mwm {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .mwd-stamp {
+    align-self: flex-start;
+  }
+
+  /* No room for leaders beside a small photo: each label sits above its value. */
+  .mw-postrow-info-list .mwm-item {
+    display: block;
+    padding: 2px 0;
+  }
+
+  .mw-postrow-info-list .mwm-item dt::after {
+    display: none;
+  }
+
+  .mw-postrow-info-list .mwm-item dd {
+    max-width: none;
+    text-align: left;
+  }
+
+  .mwp-head {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--spacing-md);
+  }
+
+  .mwp-name {
+    font-size: 1.8rem;
+  }
+
+  .mwp-content {
+    padding: var(--spacing-md);
+  }
+}

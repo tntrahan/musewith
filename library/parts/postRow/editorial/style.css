@@ -1,0 +1,358 @@
+/* Editorial spread: the post reads like a magazine feature. A centered headline with the
+   group as a small kicker above and a byline under it, the post text in a wide column with an
+   optional large first letter, and a framed portrait with a fact box beside it.
+   Options: side (portrait right or left), dropcap (on or off), info (list or chips),
+   signature (show or hide). */
+
+/* ---- The post card ---- */
+
+.mwp,
+.mwp.post1,
+.mwp.post2 {
+  margin: 0 0 var(--spacing-lg);
+  padding: 0;
+  overflow: hidden;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-card-bg-alt);
+  box-shadow: var(--shadow-small);
+  text-align: left;
+}
+
+/* ---- Headline ---- */
+
+.mwe-head {
+  padding: var(--spacing-lg) var(--spacing-lg) var(--spacing-md);
+  border-bottom: 3px double var(--color-border-dark);
+  background: var(--color-card-bg);
+  text-align: center;
+}
+
+/* With ornaments on, the skin's divider closes the headline instead of the double rule. */
+:is(.mw-ornament-light, .mw-ornament-medium, .mw-ornament-heavy) .mwe-head {
+  border-bottom: none;
+}
+
+.mwe-head .mw-orn {
+  margin-bottom: 0;
+}
+
+/* The group sits above the name as a small kicker between two short rules. */
+.mwe-kicker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.mwe-kicker::before,
+.mwe-kicker::after {
+  content: "";
+  width: 32px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.6;
+}
+
+.mwe-name {
+  margin: var(--spacing-xs) 0;
+  font: 2.8rem var(--font-decorative);
+  line-height: 1.1;
+  overflow-wrap: break-word;
+}
+
+.mwe-name a,
+.mwe-name a:link,
+.mwe-name a:visited {
+  color: var(--color-secondary);
+  text-decoration: none;
+}
+
+.mwe-byline {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px var(--spacing-sm);
+  font: var(--font-size-small) var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.mwe-byline .mwp-writer + .mwp-date::before {
+  content: "·";
+  margin-right: var(--spacing-sm);
+}
+
+.mwp-date,
+.mwp-date:link,
+.mwp-date:visited {
+  color: var(--color-text-light);
+  text-decoration: none;
+}
+
+.mwp-date:hover {
+  text-decoration: underline;
+}
+
+/* ---- Post text ---- */
+
+.mwp-content {
+  min-width: 0;
+  padding: var(--spacing-lg);
+}
+
+.mwp-content .postcolor {
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.mwp-content .postcolor img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Option "signature": hide. The signature is whatever Jcink prints after the post text. */
+.mw-postrow-signature-hide .mwp-content [id^="pid_"] > :not(.postcolor) {
+  display: none;
+}
+
+.mwp-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-sm) var(--spacing-lg);
+  border-top: 1px solid var(--color-border);
+}
+
+/* ---- Mini profile. Option "info": list (label above value) or chips (small tags). ---- */
+
+.mwm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  color: var(--color-text);
+}
+
+.mwm-portrait img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-sm);
+}
+
+.mwm-details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  min-width: 0;
+}
+
+.mwm-group {
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text);
+}
+
+.mwm-info {
+  margin: 0;
+}
+
+.mwm-item dt {
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.mwm-item dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A field the member left empty hides, label and all. */
+.mwm-item:has(> dd:empty) {
+  display: none;
+}
+
+.mw-postrow-info-list .mwm-item {
+  padding: var(--spacing-xs) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.mw-postrow-info-chips .mwm-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+}
+
+.mw-postrow-info-chips .mwm-item {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 3px var(--spacing-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-white);
+  font-size: var(--font-size-small);
+}
+
+.mwm-stats {
+  font-size: var(--font-size-small);
+  color: var(--color-text-light);
+}
+
+.mwm-stats strong {
+  color: var(--color-text);
+}
+
+.mwm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+}
+
+.mwm-btn,
+.mwm-btn:link,
+.mwm-btn:visited {
+  padding: 4px var(--spacing-sm);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.04em;
+  color: var(--color-secondary);
+  text-decoration: none;
+}
+
+.mwm-btn:hover,
+.mwm-btn:focus-visible {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+/* ---- Editorial layout ---- */
+
+.mwp-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  gap: var(--spacing-lg);
+  padding: var(--spacing-lg);
+}
+
+.mwp-content {
+  padding: 0;
+}
+
+.mwp-side {
+  order: 2;
+  min-width: 0;
+}
+
+.mw-postrow-side-left .mwp-body {
+  grid-template-columns: 240px minmax(0, 1fr);
+}
+
+.mw-postrow-side-left .mwp-side {
+  order: -1;
+}
+
+/* Option "dropcap": the first letter of the post, large, in the name's font. It skips any post
+   that starts with its own markup, such as a post template, so templates never get one. */
+.mw-postrow-dropcap-on .mwp-content .postcolor:not(:has(> :is(div, table, center, style, span[style]):first-child))::first-letter {
+  float: left;
+  margin: 0.06em 0.1em 0 0;
+  font: 3.6em/0.8 var(--font-decorative);
+  color: var(--color-secondary);
+}
+
+/* The portrait sits in a fixed frame with a thin outline set off from it, like a printed photo. */
+.mwm {
+  gap: var(--spacing-md);
+}
+
+.mwm-portrait {
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  outline: 1px solid var(--color-border-dark);
+  outline-offset: 4px;
+  margin: 5px;
+}
+
+.mwm-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0;
+}
+
+/* The fact box: a rule above and below, label and value on one line. */
+.mwm-details {
+  padding-top: var(--spacing-sm);
+  border-top: 2px solid var(--color-border-dark);
+}
+
+.mw-postrow-info-list .mwm-item {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px var(--spacing-sm);
+}
+
+.mw-postrow-info-list .mwm-item dd {
+  text-align: right;
+}
+
+/* ---- Phones: one column. The portrait sits small beside the fact box, then the post. ---- */
+
+@media (max-width: 768px),
+       (max-device-width: 768px) {
+  .mwp-body,
+  .mw-postrow-side-left .mwp-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--spacing-md);
+    padding: var(--spacing-md);
+  }
+
+  .mwp-side,
+  .mw-postrow-side-left .mwp-side {
+    order: -1;
+  }
+
+  .mwm {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .mwe-head {
+    padding: var(--spacing-md);
+  }
+
+  .mwe-name {
+    font-size: 2rem;
+  }
+
+  .mwe-byline {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .mwe-byline .mwp-writer + .mwp-date::before {
+    display: none;
+  }
+
+  .mw-postrow-info-list .mwm-item {
+    display: block;
+  }
+
+  .mw-postrow-info-list .mwm-item dd {
+    text-align: left;
+  }
+}

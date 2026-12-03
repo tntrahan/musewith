@@ -1,0 +1,388 @@
+/* Dossier file profile: a side card holds the photo between two photo corners, the group as a
+   stamp and the facts with dotted leaders. The file beside it opens under a tab with the name,
+   then About, History and the writer's details, each set off by a dashed rule.
+   Options: side (card left or right), photo (tall, square or round). */
+
+/* ---- Profile card ---- */
+
+.mwpf {
+  overflow: hidden;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-card-bg-alt);
+  box-shadow: var(--shadow-small);
+  color: var(--color-text);
+  text-align: left;
+}
+
+.mwpf-tags {
+  justify-content: center;
+}
+
+.mwpf-name {
+  margin: 0;
+  font: 3rem var(--font-decorative);
+  line-height: 1.05;
+  color: var(--color-secondary);
+  overflow-wrap: break-word;
+}
+
+.mwpf-quote {
+  margin: var(--spacing-sm) 0 0;
+  font-style: italic;
+  color: var(--color-text);
+}
+
+.mwpf-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+  margin-top: var(--spacing-md);
+}
+
+.mwpf-tag,
+a.mwpf-tag:link,
+a.mwpf-tag:visited {
+  padding: 3px var(--spacing-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-white);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.04em;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+a.mwpf-tag-link:link,
+a.mwpf-tag-link:visited {
+  border-color: var(--color-primary);
+  color: var(--color-secondary);
+}
+
+a.mwpf-tag-link:hover,
+a.mwpf-tag-link:focus-visible {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+/* ---- Body ---- */
+
+.mwpf-body,
+.mwpf-ic,
+.mwpf-oc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  padding: var(--spacing-lg);
+}
+
+.mwpf-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+  gap: var(--spacing-sm) var(--spacing-md);
+  margin: 0;
+}
+
+.mwpf-item {
+  padding-bottom: var(--spacing-xs);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.mwpf-item dt {
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.mwpf-item dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* "Played by" shows only on a character linked to an OOC account. */
+.mwpf-parent-0 {
+  display: none;
+}
+
+.mwpf-section h2,
+.mwpf-accounts h2,
+.mwpf-accounts h3,
+.mwpf-sub h3 {
+  margin: 0 0 var(--spacing-sm);
+  font: bold var(--font-size-large) var(--font-display);
+  color: var(--color-secondary);
+}
+
+.mwpf-section > h2 {
+  padding-bottom: var(--spacing-xs);
+  border-bottom: 2px solid var(--color-border-dark);
+  font-family: var(--font-decorative);
+  font-weight: 400;
+  font-size: 1.8rem;
+}
+
+.mwpf-text {
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.mwpf-ooc,
+.mwpf-sub,
+.mwpf-accounts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.mwpf-accounts select {
+  max-width: 100%;
+}
+
+.mwpf-posts {
+  margin: 0;
+}
+
+.mwpf-btn,
+.mwpf-btn:link,
+.mwpf-btn:visited {
+  display: inline-block;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--radius-lg);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+.mwpf-btn:hover,
+.mwpf-btn:focus-visible {
+  opacity: 0.85;
+}
+
+/* ---- File layout ---- */
+
+.mwpd-grid {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+}
+
+.mwpd-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  min-width: 0;
+  padding: var(--spacing-lg) var(--spacing-md);
+  border-right: 1px solid var(--color-border);
+  background: var(--color-card-bg);
+}
+
+.mw-profile-side-right .mwpd-grid {
+  grid-template-columns: minmax(0, 1fr) 260px;
+}
+
+.mw-profile-side-right .mwpd-card {
+  order: 2;
+  border-right: none;
+  border-left: 1px solid var(--color-border);
+}
+
+.mwpd-file {
+  min-width: 0;
+}
+
+.mwpd-file .mwpf-id {
+  padding: var(--spacing-lg) var(--spacing-lg) 0;
+}
+
+.mwpd-tab {
+  width: fit-content;
+  margin-bottom: var(--spacing-sm);
+  padding: 3px var(--spacing-sm);
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* Each section is a page of the file, set off by a dashed rule. */
+.mwpd .mwpf-section + .mwpf-section,
+.mwpd .mwpf-posts {
+  padding-top: var(--spacing-lg);
+  border-top: 1px dashed var(--color-border-dark);
+}
+
+/* ---- The photo, held by two photo corners. Option "photo": tall (4:5), square or round. ---- */
+
+.mwpd-photo {
+  position: relative;
+  padding: 8px;
+}
+
+.mwpd-photo::before,
+.mwpd-photo::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  width: 28px;
+  height: 28px;
+  background: linear-gradient(135deg, var(--color-border-dark) 50%, transparent 50%);
+}
+
+.mwpd-photo::before {
+  top: 0;
+  left: 0;
+}
+
+.mwpd-photo::after {
+  right: 0;
+  bottom: 0;
+  transform: rotate(180deg);
+}
+
+.mwpd .mwpf-portrait {
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-small);
+}
+
+.mw-profile-photo-square .mwpd .mwpf-portrait {
+  aspect-ratio: 1;
+}
+
+.mw-profile-photo-round .mwpd .mwpf-portrait {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  outline: 2px solid var(--color-border-dark);
+  outline-offset: 4px;
+}
+
+.mw-profile-photo-round .mwpd-photo::before,
+.mw-profile-photo-round .mwpd-photo::after {
+  display: none;
+}
+
+.mwpd .mwpf-portrait img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The group as a stamp: bordered, slightly turned. */
+.mwpd-stamp {
+  align-self: center;
+  max-width: 100%;
+  padding: 4px var(--spacing-sm);
+  border: 2px solid currentColor;
+  border-radius: var(--radius-sm);
+  font: 700 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.14em;
+  text-align: center;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+  transform: rotate(-3deg);
+}
+
+/* Facts on the card: label and value on one line, joined by a dotted leader. */
+.mwpd-card .mwpf-facts {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-xs);
+}
+
+.mwpd-card .mwpf-item {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 0;
+  border: none;
+}
+
+.mwpd-card .mwpf-item dt {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mwpd-card .mwpf-item dt::after {
+  content: "";
+  flex: 1 1 12px;
+  min-width: 12px;
+  border-bottom: 1px dotted var(--color-border-dark);
+}
+
+.mwpd-card .mwpf-item dd {
+  flex: 0 1 auto;
+  max-width: 60%;
+  text-align: right;
+}
+
+/* ---- Phones: the card on top, photo beside the facts, then the file. ---- */
+
+@media (max-width: 768px),
+       (max-device-width: 768px) {
+  .mwpd-grid,
+  .mw-profile-side-right .mwpd-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mwpd-card,
+  .mw-profile-side-right .mwpd-card {
+    order: 0;
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    align-items: start;
+    padding: var(--spacing-md);
+    border: none;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .mwpd-photo {
+    grid-row: span 3;
+  }
+
+  .mwpd-stamp {
+    align-self: flex-start;
+    justify-self: start;
+  }
+
+  .mwpd-card .mwpf-item {
+    display: block;
+  }
+
+  .mwpd-card .mwpf-facts {
+    gap: var(--spacing-sm);
+  }
+
+  .mwpd-card .mwpf-tags {
+    justify-content: flex-start;
+  }
+
+  .mwpd-card .mwpf-item dt::after {
+    display: none;
+  }
+
+  .mwpd-card .mwpf-item dd {
+    max-width: none;
+    text-align: left;
+  }
+
+  .mwpd-file .mwpf-id {
+    padding: var(--spacing-md) var(--spacing-md) 0;
+  }
+
+  .mwpd .mwpf-body {
+    padding: var(--spacing-md);
+  }
+
+  .mwpf-name {
+    font-size: 2.4rem;
+  }
+}
