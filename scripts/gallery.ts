@@ -24,6 +24,10 @@ const specs = specFiles.length
   ? specFiles
   : fs.readdirSync("library/specs").filter((f) => f.endsWith(".json")).sort().map((f) => path.join("library/specs", f));
 const pages = (flag("pages") ?? "index,forum,topic,profile-1,members").split(",");
+// Jcink's stock pages (User CP, messages, search, calendar) are styled by the shared base, not
+// by parts, so two skins cover them: one with the top bar and one with the sidebar.
+const stockPages = flag("pages") ? [] : ["usercp", "pm-inbox", "pm-read", "search-form", "search", "calendar"];
+const stockSkins = ["foundation", "slim-sidebar-left"];
 const outDir = flag("out") ?? "gallery";
 const shotHeight = 1500;
 
@@ -38,6 +42,7 @@ function loadPlaywright(): typeof import("playwright") {
 const { chromium } = loadPlaywright();
 const contrastScript = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "rendered-contrast.js"), "utf8").trim().replace(/^\/\/.*\n/gm, "");
 const overlapScript = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "rendered-overlap.js"), "utf8").trim().replace(/^\/\/.*\n/gm, "");
+const overflowScript = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "rendered-overflow.js"), "utf8").trim().replace(/^\/\/.*\n/gm, "");
 
 type Fail = { selector: string; text: string; ratio: number; need: number; overImage: boolean; faded: boolean };
 type Problem = { skin: string; page: string; view: string; what: string };
@@ -66,7 +71,8 @@ for (const specFile of specs) {
     .map(([, p]) => p.part + (Object.keys(p.modifiers).length ? ` (${Object.entries(p.modifiers).map(([k, v]) => `${k}: ${v}`).join(", ")})` : ""))
     .join(" · ");
   const rows: string[] = [];
-  for (const page of pages) {
+  const skinPages = stockSkins.includes(id) ? [...pages, ...stockPages] : pages;
+  for (const page of skinPages) {
     const capture = path.join("reference/captures", `${page}.html`);
     if (!fs.existsSync(capture)) continue;
     const cells: string[] = [];
@@ -108,6 +114,8 @@ for (const specFile of specs) {
         // Text drawn on top of other text, like a description spilling over the counts.
         const overlaps = (await tab.evaluate(`(${overlapScript})()`)) as { first: string; second: string; text: string }[];
         for (const o of overlaps) problems.push({ skin: id, page, view, what: `Text overlaps text: ${o.first} and ${o.second} ("${o.text}")` });
+        const overflows = (await tab.evaluate(`(${overflowScript})()`)) as string[];
+        for (const o of overflows) problems.push({ skin: id, page, view, what: `Too wide: ${o}` });
 
         const file = `img/${id}-${page}-${label}-${theme}.jpg`;
         await tab.screenshot({ path: path.join(outDir, file), type: "jpeg", quality: 70, clip: { x: 0, y: 0, width, height: Math.min(shotHeight, height) } });
@@ -154,7 +162,7 @@ figure img { display: block; height: auto; border: 1px solid var(--line); border
 <body>
 <header>
 <h1>Skin review gallery</h1>
-<p class="meta">Built ${esc(when)} · ${specs.length} skins · ${pages.length} pages each · desktop and phone, light and dark, with the mock ad. Checks contrast, text overlapping text, and the ad. Text over photos is not checked, so look at it yourself.</p>
+<p class="meta">Built ${esc(when)} · ${specs.length} skins · ${pages.length} pages each${stockPages.length ? `, plus Jcink's stock pages on ${stockSkins.join(" and ")}` : ""} · desktop and phone, light and dark, with the mock ad. Checks contrast, text overlapping text, anything too wide for the screen, and the ad. Text over photos is not checked, so look at it yourself.</p>
 <h2>Problems</h2>
 ${problemList}
 <nav>${sections.length ? specs.map((s) => `<a href="#${esc(path.basename(s, ".json"))}">${esc(path.basename(s, ".json"))}</a>`).join("") : ""}</nav>

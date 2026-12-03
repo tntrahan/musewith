@@ -292,3 +292,25 @@ a.mw-pill-link:focus-visible {
     background: none;
   }
 }
+
+/* Phones: no form or form field runs wider than the screen. Jcink sizes many of them with
+   size="50" or long option text, which pushed the forum's sort bar off the left edge. */
+@media (max-width: 768px),
+       (max-device-width: 768px) {
+  #mw-shell form,
+  #mw-shell fieldset {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #mw-shell select,
+  #mw-shell textarea,
+  #mw-shell input[type="text"],
+  #mw-shell input[type="password"],
+  #mw-shell input[type="email"],
+  #mw-shell input[type="search"],
+  #mw-shell input:not([type]) {
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+}

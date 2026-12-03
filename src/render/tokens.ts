@@ -90,6 +90,14 @@ export function tokensToCss(spec: ThemeSpec): string {
     const roles = themes[name];
     if (roles) lines.push(`:root[data-theme="${name}"] {\n  ${colorVars(roles, dim[name], t.panelOpacity[name]).join("\n  ")}\n}`);
   }
+  // Jcink's "please wait" page (body#redirect-screen) has no wrapper, so the theme script never
+  // runs there. When the skin has both themes, follow the device's light or dark setting.
+  if (themes.light && themes.dark) {
+    for (const name of ["light", "dark"] as const) {
+      const roles = themes[name]!;
+      lines.push(`@media (prefers-color-scheme: ${name}) {\n  :root:has(#redirect-screen) {\n    ${colorVars(roles, dim[name], t.panelOpacity[name]).join("\n    ")}\n  }\n}`);
+    }
+  }
   // Group colors go through a variable per group, so per-theme colors switch with the theme.
   const groupVars = (theme: "light" | "dark") =>
     Object.entries(t.groupColors).map(([g, c]) => `--group-${g}: ${typeof c === "string" ? c : c[theme]};`);

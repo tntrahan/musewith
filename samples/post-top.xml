@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 		<skin>
 
-		<skinname>Post Portrait Banner TEST Dec 1 3:23 PM</skinname>
-		<date>Tuesday 1st of December 2026 09:23:48 PM</date>
+		<skinname>Post Portrait Banner TEST Dec 3 2:42 PM</skinname>
+		<date>Thursday 3rd of December 2026 08:42:25 PM</date>
 
 		<stylesheet>
 		:root {
@@ -86,6 +86,46 @@
   --color-border-dark: #C8A97E;
   --color-card-bg: color-mix(in srgb, #696D81 7%, transparent);
   --color-card-bg-alt: color-mix(in srgb, #141720 95%, transparent);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:has(#redirect-screen) {
+    --bg-filter: brightness(1) saturate(1);
+    --color-bg: #F1F2F4;
+    --color-white: #FFFFFF;
+    --color-accent: #F5DBCB;
+    --color-primary: #636D62;
+    --color-on-primary: #FFFFFF;
+    --color-secondary: #6D4C3D;
+    --color-text: #222222;
+    --color-text-light: #6A6A6A;
+    --color-link: #6D4C3D;
+    --color-link-hover: #636D62;
+    --color-border: #E0E0E0;
+    --color-border-dark: #CEB3AB;
+    --color-card-bg: color-mix(in srgb, #F5DBCB 40%, transparent);
+    --color-card-bg-alt: color-mix(in srgb, #F1F2F4 73%, transparent);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:has(#redirect-screen) {
+    --bg-filter: brightness(0.25) saturate(0.4);
+    --color-bg: #0D0F14;
+    --color-white: #141720;
+    --color-accent: #678AA1;
+    --color-primary: #798389;
+    --color-on-primary: #141720;
+    --color-secondary: #C8A97E;
+    --color-text: #A8AEBE;
+    --color-text-light: #777FA0;
+    --color-link: #C8A97E;
+    --color-link-hover: #798389;
+    --color-border: #C8A97E;
+    --color-border-dark: #C8A97E;
+    --color-card-bg: color-mix(in srgb, #696D81 7%, transparent);
+    --color-card-bg-alt: color-mix(in srgb, #141720 95%, transparent);
+  }
 }
 
 :root {
@@ -990,6 +1030,44 @@ td.darkrow2 {
   }
 }
 
+/* ---- Search box inside navigation menus ----
+   Navigation parts put it in their phone menu (and the sidebar), so every skin has a search
+   box on phones, even when the header that holds the desktop search is hidden there. */
+
+.mw-menu-search {
+  display: flex;
+  gap: var(--spacing-xs);
+  margin: var(--spacing-xs) 0;
+}
+
+.mw-menu-search input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.mw-menu-search button {
+  flex-shrink: 0;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.mw-menu-search button:hover {
+  opacity: 0.85;
+}
+
+.mw-menu-search button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
 /* The JS layer's styles: Jcink's own page parts, tidied by native.js.
    Loads after the base styles, so these win. Everything uses the skin's own colors and fonts. */
 
@@ -1285,6 +1363,28 @@ a.mw-pill-link:focus-visible {
   }
 }
 
+/* Phones: no form or form field runs wider than the screen. Jcink sizes many of them with
+   size="50" or long option text, which pushed the forum's sort bar off the left edge. */
+@media (max-width: 768px),
+       (max-device-width: 768px) {
+  #mw-shell form,
+  #mw-shell fieldset {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #mw-shell select,
+  #mw-shell textarea,
+  #mw-shell input[type="text"],
+  #mw-shell input[type="password"],
+  #mw-shell input[type="email"],
+  #mw-shell input[type="search"],
+  #mw-shell input:not([type]) {
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+}
+
 /* Image frames. Every image spot has a frame of a fixed shape. The image is scaled and
    trimmed to fill it (object-fit: cover), so any upload size works and nothing scrolls.
    The JS layer moves the image in. Sizes typed into the image code are overridden here.
@@ -1423,7 +1523,23 @@ a.mw-pill-link:focus-visible {
   height: auto;
 }
 
+/* Jcink's 1px spacer images hold old table columns open. They only push layouts wider. */
+img[src*="spacer.gif"] {
+  display: none;
+}
+
 /* ---- Search results ---- */
+
+/* Results shown as posts carry whole posts, including long unbroken lines like ═══════.
+   Let them wrap and keep pictures inside the column. */
+.tablebasic td.post1 {
+  overflow-wrap: anywhere;
+}
+
+.tablebasic td.post1 img {
+  max-width: 100%;
+  height: auto;
+}
 
 .searchlite {
   padding: 0 3px;
@@ -1547,8 +1663,143 @@ a.linkthru:visited {
     margin-bottom: var(--spacing-md);
   }
 
-  #ucpcontent {
-    overflow-x: auto;
+  /* Phones: Jcink's side-by-side stock tables stack, so nothing needs a sideways scroll.
+     User CP pages, an open message, the search form and search results shown as posts. */
+  #ucpcontent table,
+  #ucpcontent tbody,
+  #ucpcontent tr,
+  #ucpcontent td,
+  #ucpcontent th,
+  form[name="sForm"] table,
+  form[name="sForm"] tbody,
+  form[name="sForm"] tr,
+  form[name="sForm"] td,
+  .tablebasic,
+  .tablebasic tbody,
+  .tablebasic tr,
+  .tablebasic td {
+    display: block;
+    width: auto !important;
+    text-align: left;
+  }
+
+  #ucpcontent [align="right"],
+  #ucpcontent [style*="float"] {
+    float: none !important;
+    text-align: left;
+  }
+
+  /* Search form: each label sits right above its own box. Jcink prints both labels in one
+     row and both boxes in the next, so reorder the cells into one column. */
+  form[name="sForm"] .tableborder > table > tbody {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  form[name="sForm"] .tableborder > table > tbody > tr {
+    display: contents;
+  }
+
+  form[name="sForm"] .tableborder > table > tbody > tr:nth-child(2) > td:nth-child(1) {
+    order: 1;
+  }
+
+  form[name="sForm"] .tableborder > table > tbody > tr:nth-child(3) > td:nth-child(1) {
+    order: 2;
+  }
+
+  form[name="sForm"] .tableborder > table > tbody > tr:nth-child(2) > td:nth-child(2) {
+    order: 3;
+  }
+
+  form[name="sForm"] .tableborder > table > tbody > tr:nth-child(3) > td:nth-child(2) {
+    order: 4;
+  }
+
+  form[name="sForm"] .tableborder > table > tbody > tr:nth-child(n + 4) > td {
+    order: 5;
+  }
+
+  form[name="sForm"] select[multiple] {
+    width: 100%;
+  }
+
+  form[name="sForm"] fieldset {
+    margin: 0 0 var(--spacing-sm);
+  }
+
+  /* Inbox: each message becomes a small card. Icon, then title, sender and date, then
+     its checkbox. The header keeps only the "select all" box. */
+  #ucpcontent form[name="mutliact"] tr {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 2px var(--spacing-sm);
+    padding: var(--spacing-sm);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  #ucpcontent form[name="mutliact"] tr > :nth-child(1) {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+  }
+
+  #ucpcontent form[name="mutliact"] tr > :nth-child(2),
+  #ucpcontent form[name="mutliact"] tr > :nth-child(3),
+  #ucpcontent form[name="mutliact"] tr > :nth-child(4) {
+    grid-column: 2;
+    padding: 0;
+  }
+
+  #ucpcontent form[name="mutliact"] tr > :nth-child(5) {
+    grid-column: 3;
+    grid-row: 1 / span 3;
+  }
+
+  #ucpcontent form[name="mutliact"] th:nth-child(-n + 4) {
+    display: none;
+  }
+
+  #ucpcontent form[name="mutliact"] td[colspan] {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+
+  #ucpcontent form[name="mutliact"] td[colspan] > div {
+    margin-bottom: var(--spacing-sm);
+  }
+
+  /* Storage bar under "Your folders are 2% full": keep 0%, 50% and 100% on one line. */
+  #ucpcontent table[style*="250px"] {
+    width: 100% !important;
+  }
+
+  #ucpcontent table[style*="250px"] tr:last-child {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* An open message: the sender's picture and details sit side by side above the text. */
+  #ucpcontent .miniprofile {
+    display: flex !important;
+    align-items: flex-start;
+    gap: var(--spacing-sm);
+  }
+
+  #ucpcontent .miniprofile img {
+    width: 64px;
+    height: 64px;
+    object-fit: cover;
+    border-radius: var(--radius-sm);
+  }
+
+  #ucpcontent .miniprofile br:first-of-type {
+    display: none;
+  }
+
+  /* Search results shown as posts: the replies and views line sits above the post. */
+  .tablebasic td.post1:first-child {
+    padding-bottom: 0;
   }
 
   /* Calendar: short day names and shorter cells, so all seven days fit. */
@@ -1576,6 +1827,31 @@ a.linkthru:visited {
   #calendar td a:visited {
     padding: 1px 3px;
   }
+}
+
+/* ---- "Please wait" page ----
+   Jcink shows it for a moment after a search or a post. It has no wrapper, only the
+   stylesheet, so it follows the device's light or dark setting (see tokens.ts). */
+
+#redirect-screen {
+  min-height: 100vh;
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+#redirect-screen-message {
+  max-width: 32rem;
+  margin: 0 var(--spacing-md);
+  padding: var(--spacing-lg);
+  border: var(--border-width, 1px) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-card-bg);
+  line-height: 1.6;
+}
+
+/* List boxes (several lines, like the search form's forum list) are not dropdowns. */
+select[multiple] {
+  background-image: none !important;
 }
 
 :root {
@@ -2561,6 +2837,8 @@ a.fub-btn-register:visited {
   .ff-subs {
     font-size: 0.65rem;
     text-align: center;
+    white-space: normal;
+    overflow-x: visible;
   }
   
   .ff-stats {
@@ -4029,6 +4307,14 @@ a.fub-btn-register:visited {
           </div>
         </div>
         
+        <div class="ss-section">
+          <form class="mw-menu-search" role="search" action="index.php?act=Search&amp;CODE=01" method="post">
+            <input type="hidden" name="forums" value="all">
+            <input type="text" name="keywords" placeholder="Search..." aria-label="Search the board">
+            <button type="submit">Search</button>
+          </form>
+        </div>
+
         <div class="ss-section">
           <h4>Navigate</h4>
           <a href="/index.php">

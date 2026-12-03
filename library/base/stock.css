@@ -72,7 +72,23 @@
   height: auto;
 }
 
+/* Jcink's 1px spacer images hold old table columns open. They only push layouts wider. */
+img[src*="spacer.gif"] {
+  display: none;
+}
+
 /* ---- Search results ---- */
+
+/* Results shown as posts carry whole posts, including long unbroken lines like ═══════.
+   Let them wrap and keep pictures inside the column. */
+.tablebasic td.post1 {
+  overflow-wrap: anywhere;
+}
+
+.tablebasic td.post1 img {
+  max-width: 100%;
+  height: auto;
+}
 
 .searchlite {
   padding: 0 3px;
@@ -196,8 +212,143 @@ a.linkthru:visited {
     margin-bottom: var(--spacing-md);
   }
 
-  #ucpcontent {
-    overflow-x: auto;
+  /* Phones: Jcink's side-by-side stock tables stack, so nothing needs a sideways scroll.
+     User CP pages, an open message, the search form and search results shown as posts. */
+  #ucpcontent table,
+  #ucpcontent tbody,
+  #ucpcontent tr,
+  #ucpcontent td,
+  #ucpcontent th,
+  form[name="sForm"] table,
+  form[name="sForm"] tbody,
+  form[name="sForm"] tr,
+  form[name="sForm"] td,
+  .tablebasic,
+  .tablebasic tbody,
+  .tablebasic tr,
+  .tablebasic td {
+    display: block;
+    width: auto !important;
+    text-align: left;
+  }
+
+  #ucpcontent [align="right"],
+  #ucpcontent [style*="float"] {
+    float: none !important;
+    text-align: left;
+  }
+
+  /* Search form: each label sits right above its own box. Jcink prints both labels in one
+     row and both boxes in the next, so reorder the cells into one column. */
+  form[name="sForm"] .tableborder > table > tbody {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  form[name="sForm"] .tableborder > table > tbody > tr {
+    display: contents;
+  }
+
+  form[name="sForm"] .tableborder > table > tbody > tr:nth-child(2) > td:nth-child(1) {
+    order: 1;
+  }
+
+  form[name="sForm"] .tableborder > table > tbody > tr:nth-child(3) > td:nth-child(1) {
+    order: 2;
+  }
+
+  form[name="sForm"] .tableborder > table > tbody > tr:nth-child(2) > td:nth-child(2) {
+    order: 3;
+  }
+
+  form[name="sForm"] .tableborder > table > tbody > tr:nth-child(3) > td:nth-child(2) {
+    order: 4;
+  }
+
+  form[name="sForm"] .tableborder > table > tbody > tr:nth-child(n + 4) > td {
+    order: 5;
+  }
+
+  form[name="sForm"] select[multiple] {
+    width: 100%;
+  }
+
+  form[name="sForm"] fieldset {
+    margin: 0 0 var(--spacing-sm);
+  }
+
+  /* Inbox: each message becomes a small card. Icon, then title, sender and date, then
+     its checkbox. The header keeps only the "select all" box. */
+  #ucpcontent form[name="mutliact"] tr {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 2px var(--spacing-sm);
+    padding: var(--spacing-sm);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  #ucpcontent form[name="mutliact"] tr > :nth-child(1) {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+  }
+
+  #ucpcontent form[name="mutliact"] tr > :nth-child(2),
+  #ucpcontent form[name="mutliact"] tr > :nth-child(3),
+  #ucpcontent form[name="mutliact"] tr > :nth-child(4) {
+    grid-column: 2;
+    padding: 0;
+  }
+
+  #ucpcontent form[name="mutliact"] tr > :nth-child(5) {
+    grid-column: 3;
+    grid-row: 1 / span 3;
+  }
+
+  #ucpcontent form[name="mutliact"] th:nth-child(-n + 4) {
+    display: none;
+  }
+
+  #ucpcontent form[name="mutliact"] td[colspan] {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+
+  #ucpcontent form[name="mutliact"] td[colspan] > div {
+    margin-bottom: var(--spacing-sm);
+  }
+
+  /* Storage bar under "Your folders are 2% full": keep 0%, 50% and 100% on one line. */
+  #ucpcontent table[style*="250px"] {
+    width: 100% !important;
+  }
+
+  #ucpcontent table[style*="250px"] tr:last-child {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* An open message: the sender's picture and details sit side by side above the text. */
+  #ucpcontent .miniprofile {
+    display: flex !important;
+    align-items: flex-start;
+    gap: var(--spacing-sm);
+  }
+
+  #ucpcontent .miniprofile img {
+    width: 64px;
+    height: 64px;
+    object-fit: cover;
+    border-radius: var(--radius-sm);
+  }
+
+  #ucpcontent .miniprofile br:first-of-type {
+    display: none;
+  }
+
+  /* Search results shown as posts: the replies and views line sits above the post. */
+  .tablebasic td.post1:first-child {
+    padding-bottom: 0;
   }
 
   /* Calendar: short day names and shorter cells, so all seven days fit. */
@@ -225,4 +376,29 @@ a.linkthru:visited {
   #calendar td a:visited {
     padding: 1px 3px;
   }
+}
+
+/* ---- "Please wait" page ----
+   Jcink shows it for a moment after a search or a post. It has no wrapper, only the
+   stylesheet, so it follows the device's light or dark setting (see tokens.ts). */
+
+#redirect-screen {
+  min-height: 100vh;
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+#redirect-screen-message {
+  max-width: 32rem;
+  margin: 0 var(--spacing-md);
+  padding: var(--spacing-lg);
+  border: var(--border-width, 1px) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-card-bg);
+  line-height: 1.6;
+}
+
+/* List boxes (several lines, like the search form's forum list) are not dropdowns. */
+select[multiple] {
+  background-image: none !important;
 }

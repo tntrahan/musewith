@@ -5,7 +5,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 > **Where things are**
 > - Working branch: **`dev`**. All new work and test skins are here. `main` holds only what you approved.
 > - Review gallery (check it before importing anything): https://claude.ai/artifact/U68Xtq6eUrWKEHhf3ZhG66
-> - Test skins to import, all on `dev`, all rebuilt Dec 1 3:23 PM. Delete older TEST skins first.
+> - Test skins to import, all on `dev`, all rebuilt Dec 3 2:42 PM. Delete older TEST skins first.
 >   - Ornaments (new): `samples/orn-botanical.xml`, `samples/orn-celestial.xml`, `samples/orn-deco.xml`, `samples/orn-minimal.xml`
 >   - Post rows: `samples/post-side.xml`, `samples/post-top.xml`, `samples/post-icon.xml` (with the phone fixes)
 >   - Profiles: `samples/profile-single.xml`, `samples/profile-tabbed.xml`, `samples/profile-split.xml`
@@ -111,6 +111,8 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
 - [x] Page numbers (Tracey, 2026-12-01): they wrapped after 2 or 3 boxes because Jcink puts them in a cell only 20% wide. Now the page bar is one flexible row on desktop, and on phones the "Pages" label sits on its own line, so 6 boxes fit per row. Tested with 12 pages in both themes at 375, 768 and 1280px.
 - [x] Forum image size (Tracey, 2026-12-01): Foundation's banner showed a 900 x 300 image huge, because the frame shape defaulted to landscape (4:3). Shape now has "auto": banners are wide, tiles landscape, thumbnails square. Wide is now 3:1 (was 8:3), the common forum banner size. Upload guide says 1200 x 400.
 - [x] Tracey's logged-in test, round 1 (2026-12-01): Reply, New Topic, New Poll, attach poll, Track/Email/Print, mark as read, account switcher (top bar and New Post) and forum images all pass. Forum search only matches whole words. That is Jcink's search engine, not the skin.
+- [x] Stock pages, round 1 (Tracey, 2026-12-03): User CP and calendar pass. Fixed: inbox and open messages ran wider than phones (now one card per message, sender details beside a small picture). Search form and results as posts ran off the screen on phones (now one column). The search "please wait" page showed light in dark mode: it has no wrapper, so it now follows the device's light or dark setting. Phones had no search box when the header is hidden: both phone menus now have one. Foundation's subforum links wrap on phones instead of scrolling sideways. The forum's sort bar no longer runs off the left edge.
+- [x] Review gallery: new check for anything too wide for the screen or trapped in a sideways scroll. The gallery now also shows Jcink's stock pages (User CP, inbox, open message, search form, results, calendar) on foundation and slim-sidebar-left.
 - [ ] ▶ NOW: Next fix from Tracey's testing (send what you find)
 - [ ] Tracey's test of the stock pages, logged in: User CP, inbox, an open PM, a search with results, and the calendar. Both themes, phone and desktop.
 - [x] Ornament families: Botanical, Celestial, Art Deco, Minimal line. Each skin gets three SVG motifs (divider, heading mark, card corner) built from family, seed and detail level. Amount sets where they show: light = dividers, medium = + marks, heavy = + card corners. They fill with the skin's own colors in every theme.
@@ -223,4 +225,5 @@ Ideas that came up mid-task. Reviewed between phases.
 - Index detail pass (Tracey: the index parts feel dry and basic). Once ornament families exist: ornament dividers on category heads, icons on stats, a full-width image top on cards, hover details. Small details make a skin feel unique.
 - Ornament placement pass (Tracey, 2026-11-30, from the Art Deco gallery shots). Not urgent. What looks off: short dividers sit left-aligned under category heads, forum headers and board stats, so they look stranded. Card corners crowd the title text on phones ("Second Test Forum" card). Direction: dividers centered, and wide enough for their spot. Where a part has a plain border (a header's bottom line, a section rule), let the ornament replace the border instead of sitting under it. Corners get enough padding to stay clear of text. Check all four families, both themes, phone and desktop.
 - Banner height choice for forum images (Tracey, 2026-12-01): let buyers pick short, medium or tall banners (for example 4:1, 3:1, 2:1) on top of the shape options. Free look setting.
+- Open private messages look plain on desktop (Tracey, 2026-12-03). Low priority, most boards use Discord. A styled message view could come with the index detail pass.
 - Scroll button variants for more varied skins (Tracey, 2026-11-29): square buttons, a switch-style control, and buttons that sit in the sidebar instead of floating.
