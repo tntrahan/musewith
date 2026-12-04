@@ -39,7 +39,7 @@
   border-radius: 999px;
   background: transparent;
   color: var(--link);
-  font: 600 0.95rem "Inter", system-ui, sans-serif;
+  font: 600 0.95rem "Open Sans", system-ui, sans-serif;
   cursor: pointer;
 }
 .tpl-width[aria-pressed="true"] {

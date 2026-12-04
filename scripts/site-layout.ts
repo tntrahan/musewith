@@ -34,7 +34,7 @@ export function pageHead(o: PageOptions): string {
   <link rel="icon" type="image/png" href="/musewith-kit-profile-800.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@400..700&family=Inter:wght@400..700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@400..700&family=Open+Sans:wght@400..700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">${(o.styles ?? []).map((s) => `\n  <link rel="stylesheet" href="${s}">`).join("")}
   <script src="/account.js"></script>
 </head>`;

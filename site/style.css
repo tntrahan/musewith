@@ -4,7 +4,7 @@
    to the teal and opposite the coral, so neither logo color fights it. Not grey, not cream.
    Checked: coral "With" 3.13:1 (large text), teal 8.5:1, body text 15:1.
    Dark mode uses the same hue, deep. "Muse" lightens to #388B94 (4.5:1) there.
-   Fonts: Afacad Flux for the name and headings, Inter for body text and buttons.
+   Fonts: Afacad Flux for the name and headings, Open Sans for body text and buttons (Tracey, 2026-12-04, replacing Inter, which reads as an AI default).
    Page frame (top bar, tabs, footer): scripts/site-layout.ts.
    Kept clear of the AI-made look listed in reference/notes/ai-red-flags.md. */
 :root {
@@ -43,7 +43,7 @@ body {
   margin: 0;
   background: var(--page);
   color: var(--text);
-  font: 17px/1.6 "Inter", system-ui, sans-serif;
+  font: 17px/1.6 "Open Sans", system-ui, sans-serif;
 }
 a { color: var(--link); }
 img { max-width: 100%; }
@@ -170,7 +170,7 @@ h2 + p { margin-top: 0; }
   border-radius: 999px;
   background: var(--link);
   color: var(--on-link);
-  font: bold 1rem "Inter", system-ui, sans-serif;
+  font: bold 1rem "Open Sans", system-ui, sans-serif;
   text-decoration: none;
   cursor: pointer;
 }

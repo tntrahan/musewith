@@ -164,7 +164,8 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Database ID added to `wrangler.jsonc` (2026-12-04).
 - [x] Accounts live on musewith.app (2026-12-04). Both logins, Save for later and the copied list work. The secrets had gone into the Builds list. Setup guide fixed.
 - [x] Real site layout (2026-12-04, on `dev`): top bar with tabs and the account link, a home page with the two offers and newest templates, a Skin Builder tab with the coming-soon note and the refund terms, contact and links in the footer.
-- [ ] ▶ NOW (Tracey): look over the new layout, then approve the merge to `main`.
+- [x] Layout approved and merged to `main` (2026-12-04). Body font is now Open Sans (Tracey chose it over Raleway, replacing Inter).
+- [ ] ▶ NOW (Tracey): look over the live site on your phone and desktop. Then pick which templates go live (below).
 - [ ] Then: Tracey picks which templates go live and approves the merge to `main`
 
 ## Phase 3: The Skin Builder
