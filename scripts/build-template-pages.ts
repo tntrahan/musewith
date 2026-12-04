@@ -272,12 +272,12 @@ function indexPage(all: Template[]): string {
     .filter((g) => g.items.length);
   const body = groups
     .map(
-      (g) => `    <section class="tpl-group">
+      (g) => `    <section class="tpl-group" id="${g.type}">
       <h2>${esc(TYPE_NAMES[g.type])}</h2>
       <ul class="tpl-grid">
 ${g.items
   .map(
-    (t) => `        <li class="tpl-card">
+    (t) => `        <li class="tpl-card" data-search="${esc(searchText(t))}">
           <a href="${t.type}/${t.slug}/">
             <img src="${t.type}/${t.slug}/preview.png" alt="" loading="lazy" width="1348" height="972">
             <span class="tpl-card-name">${esc(t.name)}</span>
@@ -295,11 +295,71 @@ ${brand}
   <main id="main">
     <h1 class="tpl-title">Free templates</h1>
     <p>Free to use on any roleplay board. Preview each one live, copy the code, and keep the small credit link. Designed and tested by Parrish.</p>
+
+    <div class="tpl-find">
+      <label for="tpl-search">Search all templates</label>
+      <input id="tpl-search" type="search" placeholder="Try christmas, sci-fi or tabs" autocomplete="off">
+      <nav class="tpl-jump" aria-label="Template types">
+        ${groups.map((g) => `<a href="#${g.type}">${esc(TYPE_NAMES[g.type])}</a>`).join("\n        ")}
+      </nav>
+      <p class="small" id="tpl-count" role="status"></p>
+    </div>
 ${body}
+    <p id="tpl-none" hidden>No templates match that search. Try a genre, a holiday or a type, like "guidebook".</p>
 
 ${signup}
   </main>
-${foot}`;
+${foot.replace("</body>", `  <script>
+    // Search: hides cards that don't match every word typed, and any type left empty.
+    // Searches each template's name, type, genre, summary and features. ?q=word fills it in.
+    (function () {
+      var box = document.getElementById("tpl-search");
+      var cards = document.querySelectorAll(".tpl-card");
+      var groups = document.querySelectorAll(".tpl-group");
+      function run() {
+        var words = box.value.toLowerCase().split(/\\s+/).filter(Boolean);
+        var shown = 0;
+        cards.forEach(function (c) {
+          var text = c.dataset.search;
+          var match = words.every(function (w) { return text.indexOf(w) >= 0; });
+          c.hidden = !match;
+          if (match) shown++;
+        });
+        groups.forEach(function (g) { g.hidden = !g.querySelector(".tpl-card:not([hidden])"); });
+        document.getElementById("tpl-none").hidden = shown > 0;
+        document.getElementById("tpl-count").textContent = words.length ? shown + (shown === 1 ? " template matches." : " templates match.") : "";
+      }
+      var q = new URLSearchParams(location.search).get("q");
+      if (q) { box.value = q; run(); }
+      box.addEventListener("input", run);
+    })();
+  </script>
+</body>`)}`;
+}
+
+// Other words RPers search with. When a template's text has the key, the words are added.
+const ALSO: Record<string, string> = {
+  "science fiction": "sci-fi scifi space",
+  christmas: "xmas holiday winter",
+  "post-apocalyptic": "apocalypse apocalyptic postapoc dystopian",
+  supernatural: "paranormal",
+  "face claim": "fc faceclaim",
+  "member director": "members roster",
+  guidebook: "guide lore",
+  rules: "rulebook",
+  "slice of life": "sol",
+  historical: "period",
+};
+
+// Everything a search can match on a template's card, lowercased.
+function searchText(t: Template): string {
+  const features = t.sections.find((s) => s.title === "Features")?.html ?? "";
+  const text = [t.name, t.kind, TYPE_NAMES[t.type] ?? "", t.genre, t.summary, features.replace(/<[^>]+>/g, " ")]
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .toLowerCase();
+  const extra = Object.entries(ALSO).filter(([key]) => text.includes(key)).map(([, words]) => words);
+  return [text, ...extra].join(" ");
 }
 
 // Build.

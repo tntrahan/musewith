@@ -166,6 +166,7 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Real site layout (2026-12-04, on `dev`): top bar with tabs and the account link, a home page with the two offers and newest templates, a Skin Builder tab with the coming-soon note and the refund terms, contact and links in the footer.
 - [x] Layout approved and merged to `main` (2026-12-04). Body font is now Open Sans (Tracey chose it over Raleway, replacing Inter).
 - [x] All 19 free templates live on the site (Tracey, 2026-12-04). Holiday ones first, so they lead the home page's Newest templates.
+- [x] Search over the whole template library, with type sections and jump links (2026-12-04, on `dev`).
 - [ ] ▶ NOW (Tracey): look over the live site on your phone and desktop. Post about the templates where you like, now that copies are counted.
 
 ## Phase 3: The Skin Builder
