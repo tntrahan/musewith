@@ -45,6 +45,7 @@
     <section id="account" hidden>
       <h1 class="tpl-title">Hi, <span id="name"></span></h1>
       <p>You're on the Skin Builder waitlist. We'll email <strong id="email"></strong> when beta opens.</p>
+      <p class="notice" id="discount" hidden></p>
 
       <h2>Saved for later</h2>
       <p class="small" id="saved-empty" hidden>Nothing saved yet. Press "Save for later" on any <a href="/templates/">free template</a>.</p>
@@ -54,7 +55,15 @@
       <p class="small" id="copied-empty" hidden>None yet. Copies count while you're logged in.</p>
       <ul class="saved-list" id="copied"></ul>
 
-      <p id="admin" hidden><a href="/stats/">Template numbers</a></p>
+      <!-- Only for the emails in the ADMIN_EMAILS setting. The pages check with the server too. -->
+      <section id="admin" hidden>
+        <h2>Site owner</h2>
+        <ul class="admin-links">
+          <li><a href="/admin/">Members</a>: ban, unban and discounts</li>
+          <li><a href="/stats/">Template numbers</a>: copies and saves</li>
+          <li><a href="/skin-builder/preview/">Skin preview</a>: the live preview, not public yet</li>
+        </ul>
+      </section>
 
       <h2>Your account</h2>
       <div class="login-buttons">
@@ -89,7 +98,8 @@
         cancelled: "Login was cancelled or timed out. Please try again.",
         failed: "Login didn't go through. Please try again.",
         unverified: "That account has no verified email. Verify your email with Discord or Google first, then try again.",
-        unavailable: "That login isn't switched on yet. Please try the other one, or check back soon."
+        unavailable: "That login isn't switched on yet. Please try the other one, or check back soon.",
+        banned: "This account can't log in. If you think that's a mistake, email hello@musewith.app."
       };
       var err = params.get("error");
       if (errors[err]) {
@@ -137,6 +147,11 @@
         document.getElementById("name").textContent = data.user.name;
         document.getElementById("email").textContent = data.user.email;
         document.getElementById("admin").hidden = !data.user.admin;
+        var d = data.user.discount;
+        if (d) {
+          document.getElementById("discount").textContent = "You have " + d.percent + "% off the Skin Builder" + (d.until ? ", through " + d.until.slice(0, 10) : "") + ". It applies at checkout.";
+          document.getElementById("discount").hidden = false;
+        }
         fill("saved", "saved-empty", data.favorites, bySlug);
         fill("copied", "copied-empty", data.copied, bySlug);
       });

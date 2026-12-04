@@ -10,7 +10,7 @@
 // Settings (Cloudflare dashboard, Workers, musewith, Settings, Variables and Secrets):
 //   DISCORD_CLIENT_ID, GOOGLE_CLIENT_ID      plain text, from each provider's developer page
 //   DISCORD_CLIENT_SECRET, GOOGLE_CLIENT_SECRET   secret
-//   ADMIN_EMAILS     secret, the email(s) allowed to see /stats/, comma separated
+//   ADMIN_EMAILS     secret, the email(s) allowed to see /stats/ and /admin/, comma separated
 // Database: the D1 binding DB (wrangler.jsonc). Tables are created on first use, so there is
 // no separate setup step. Schema: SCHEMA below.
 
@@ -48,6 +48,12 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS copies_slug ON copies (slug)`,
   `CREATE INDEX IF NOT EXISTS copies_user ON copies (user_id)`,
   `CREATE TABLE IF NOT EXISTS favorites (user_id TEXT NOT NULL, slug TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (user_id, slug))`,
+  // Bans and discounts Tracey sets on /admin/. A separate table, so adding it needed no change
+  // to users. discount_until empty means the discount never ends. Checkout reads the discount
+  // (Phase 4).
+  `CREATE TABLE IF NOT EXISTS user_flags (user_id TEXT PRIMARY KEY, banned_at TEXT, ban_reason TEXT, discount_percent INTEGER, discount_until TEXT, discount_note TEXT, updated_at TEXT NOT NULL)`,
+  // Every admin change, so it can be traced later.
+  `CREATE TABLE IF NOT EXISTS admin_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, admin_email TEXT NOT NULL, user_id TEXT NOT NULL, action TEXT NOT NULL, detail TEXT)`,
 ];
 
 const SESSION_DAYS = 30;
@@ -128,6 +134,8 @@ export default {
       if (p === "/api/favorite" && req.method === "POST") return favorite(req, env);
       if (p === "/api/account" && req.method === "DELETE") return deleteAccount(req, env);
       if (p === "/api/stats" && req.method === "GET") return stats(req, env);
+      if (p === "/api/admin/users" && req.method === "GET") return adminUsers(req, env);
+      if (p === "/api/admin/user" && req.method === "POST") return adminChange(req, env);
       if (p === "/api/health" && req.method === "GET") return health(env);
       return json({ error: "Not found" }, 404);
     } catch (e) {
@@ -198,7 +206,9 @@ async function currentUser(req: Request, env: Env): Promise<User | null> {
   const token = cookie(req, SESSION_COOKIE);
   if (!token) return null;
   return env.DB.prepare(
-    `SELECT u.id, u.email, u.name, u.created_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id_hash = ? AND s.expires_at > ?`,
+    `SELECT u.id, u.email, u.name, u.created_at FROM sessions s JOIN users u ON u.id = s.user_id
+       LEFT JOIN user_flags f ON f.user_id = u.id
+      WHERE s.id_hash = ? AND s.expires_at > ? AND f.banned_at IS NULL`,
   )
     .bind(await sha256(token), Date.now())
     .first<User>();
@@ -293,6 +303,10 @@ async function callback(req: Request, env: Env, name: string): Promise<Response>
   let userId =
     (await env.DB.prepare(`SELECT user_id FROM identities WHERE provider = ? AND provider_id = ?`).bind(name, profile.id).first<{ user_id: string }>())
       ?.user_id ?? (await env.DB.prepare(`SELECT id FROM users WHERE email = ?`).bind(email).first<{ id: string }>())?.id;
+  // A banned account can't log in.
+  if (userId && (await env.DB.prepare(`SELECT banned_at FROM user_flags WHERE user_id = ? AND banned_at IS NOT NULL`).bind(userId).first())) {
+    return redirect("/account/?error=banned", [clear]);
+  }
   const steps = [];
   if (!userId) {
     userId = crypto.randomUUID();
@@ -328,7 +342,7 @@ async function me(req: Request, env: Env): Promise<Response> {
     .bind(user.id)
     .all<{ slug: string }>();
   return json({
-    user: { name: user.name, email: user.email, joined: user.created_at, admin: isAdmin(env, user) },
+    user: { name: user.name, email: user.email, joined: user.created_at, admin: isAdmin(env, user), discount: await activeDiscount(env, user.id) },
     favorites: favs.results.map((r) => r.slug),
     copied: copied.results.map((r) => r.slug),
   });
@@ -366,6 +380,7 @@ async function deleteAccount(req: Request, env: Env): Promise<Response> {
   if (!user) return json({ error: "Not logged in" }, 401);
   await env.DB.batch([
     env.DB.prepare(`DELETE FROM favorites WHERE user_id = ?`).bind(user.id),
+    env.DB.prepare(`DELETE FROM user_flags WHERE user_id = ?`).bind(user.id),
     env.DB.prepare(`UPDATE copies SET user_id = NULL WHERE user_id = ?`).bind(user.id),
     env.DB.prepare(`DELETE FROM sessions WHERE user_id = ?`).bind(user.id),
     env.DB.prepare(`DELETE FROM identities WHERE user_id = ?`).bind(user.id),
@@ -389,6 +404,17 @@ function health(env: Env): Response {
     adminEmails: has(env.ADMIN_EMAILS),
     settingNames: Object.keys(env).sort(),
   });
+}
+
+// ---------- Discounts ----------
+
+// The member's discount right now, or null. An ended discount counts as none.
+async function activeDiscount(env: Env, userId: string): Promise<{ percent: number; until: string | null } | null> {
+  const f = await env.DB.prepare(`SELECT discount_percent, discount_until FROM user_flags WHERE user_id = ? AND discount_percent > 0`)
+    .bind(userId)
+    .first<{ discount_percent: number; discount_until: string | null }>();
+  if (!f || (f.discount_until && f.discount_until < now())) return null;
+  return { percent: f.discount_percent, until: f.discount_until };
 }
 
 // ---------- Tracey's numbers ----------
@@ -419,4 +445,97 @@ async function stats(req: Request, env: Env): Promise<Response> {
     .bind(since)
     .first();
   return json({ templates: templates.results, people });
+}
+
+// ---------- Managing members (/admin/) ----------
+
+async function adminOnly(req: Request, env: Env): Promise<User | null> {
+  const user = await currentUser(req, env);
+  return user && isAdmin(env, user) ? user : null;
+}
+
+// Every member, newest first, with what they saved and copied and any ban or discount.
+// ?q= narrows by name or email.
+async function adminUsers(req: Request, env: Env): Promise<Response> {
+  if (!(await adminOnly(req, env))) return json({ error: "Not allowed" }, 403);
+  const q = (new URL(req.url).searchParams.get("q") ?? "").trim().toLowerCase().slice(0, 100);
+  const like = `%${q.replace(/[\\%_]/g, (c) => "\\" + c)}%`;
+  const rows = await env.DB.prepare(
+    `SELECT u.id, u.name, u.email, u.created_at, u.last_login,
+            (SELECT GROUP_CONCAT(provider) FROM identities i WHERE i.user_id = u.id) AS logins,
+            (SELECT COUNT(*) FROM favorites f WHERE f.user_id = u.id) AS saves,
+            (SELECT COUNT(*) FROM copies c WHERE c.user_id = u.id) AS copies,
+            g.banned_at, g.ban_reason, g.discount_percent, g.discount_until, g.discount_note
+       FROM users u LEFT JOIN user_flags g ON g.user_id = u.id
+      WHERE ?1 = '' OR LOWER(u.name) LIKE ?2 ESCAPE '\\' OR LOWER(u.email) LIKE ?2 ESCAPE '\\'
+      ORDER BY u.created_at DESC LIMIT 500`,
+  )
+    .bind(q, like)
+    .all<Record<string, unknown> & { email: string }>();
+  const admins = (env.ADMIN_EMAILS ?? "").split(",").map((s) => s.trim().toLowerCase());
+  return json({ users: rows.results.map((r) => ({ ...r, admin: admins.includes(r.email.toLowerCase()) })) });
+}
+
+// One change to one member: ban, unban, set a discount or end it.
+// Body: { id, action: "ban" | "unban" | "discount" | "end-discount", reason?, percent?, until? }
+async function adminChange(req: Request, env: Env): Promise<Response> {
+  if (!sameOrigin(req)) return json({ error: "Forbidden" }, 403);
+  const admin = await adminOnly(req, env);
+  if (!admin) return json({ error: "Not allowed" }, 403);
+  let b: { id?: unknown; action?: unknown; reason?: unknown; percent?: unknown; until?: unknown } = {};
+  try {
+    b = (await req.json()) as typeof b;
+  } catch {}
+  const id = typeof b.id === "string" ? b.id : "";
+  const target = await env.DB.prepare(`SELECT id, email, name, created_at FROM users WHERE id = ?`).bind(id).first<User>();
+  if (!target) return json({ error: "No such member" }, 404);
+  const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+  const t = now();
+  const ensure = env.DB.prepare(`INSERT OR IGNORE INTO user_flags (user_id, updated_at) VALUES (?, ?)`).bind(id, t);
+  const log = (action: string, detail: string) =>
+    env.DB.prepare(`INSERT INTO admin_log (at, admin_email, user_id, action, detail) VALUES (?, ?, ?, ?, ?)`).bind(t, admin.email, id, action, detail);
+
+  switch (b.action) {
+    case "ban": {
+      if (isAdmin(env, target)) return json({ error: "Admin accounts can't be banned." }, 400);
+      const reason = text(b.reason, 300);
+      await env.DB.batch([
+        ensure,
+        env.DB.prepare(`UPDATE user_flags SET banned_at = ?, ban_reason = ?, updated_at = ? WHERE user_id = ?`).bind(t, reason, t, id),
+        // Logs them out everywhere at once.
+        env.DB.prepare(`DELETE FROM sessions WHERE user_id = ?`).bind(id),
+        log("ban", reason),
+      ]);
+      break;
+    }
+    case "unban":
+      await env.DB.batch([ensure, env.DB.prepare(`UPDATE user_flags SET banned_at = NULL, ban_reason = NULL, updated_at = ? WHERE user_id = ?`).bind(t, id), log("unban", "")]);
+      break;
+    case "discount": {
+      const percent = Number(b.percent);
+      if (!Number.isInteger(percent) || percent < 1 || percent > 100) return json({ error: "The discount must be a whole number from 1 to 100." }, 400);
+      // A date like 2027-01-31 means the discount lasts through the end of that day (UTC).
+      const day = text(b.until, 10);
+      if (day && !/^\d{4}-\d{2}-\d{2}$/.test(day)) return json({ error: "The end date must look like 2027-01-31." }, 400);
+      const until = day ? `${day}T23:59:59.999Z` : null;
+      if (until && until < t) return json({ error: "The end date is already past." }, 400);
+      const note = text(b.reason, 200);
+      await env.DB.batch([
+        ensure,
+        env.DB.prepare(`UPDATE user_flags SET discount_percent = ?, discount_until = ?, discount_note = ?, updated_at = ? WHERE user_id = ?`).bind(percent, until, note, t, id),
+        log("discount", `${percent}%${until ? ` until ${day}` : " permanent"}${note ? `: ${note}` : ""}`),
+      ]);
+      break;
+    }
+    case "end-discount":
+      await env.DB.batch([
+        ensure,
+        env.DB.prepare(`UPDATE user_flags SET discount_percent = NULL, discount_until = NULL, discount_note = NULL, updated_at = ? WHERE user_id = ?`).bind(t, id),
+        log("end-discount", ""),
+      ]);
+      break;
+    default:
+      return json({ error: "Unknown action" }, 400);
+  }
+  return json({ ok: true });
 }
