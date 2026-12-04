@@ -136,7 +136,7 @@ export default {
       if (p === "/api/stats" && req.method === "GET") return stats(req, env);
       if (p === "/api/admin/users" && req.method === "GET") return adminUsers(req, env);
       if (p === "/api/admin/user" && req.method === "POST") return adminChange(req, env);
-      if (p === "/api/health" && req.method === "GET") return health(env);
+      if (p === "/api/health" && req.method === "GET") return health(req, env);
       return json({ error: "Not found" }, 404);
     } catch (e) {
       console.error(e);
@@ -393,7 +393,7 @@ async function deleteAccount(req: Request, env: Env): Promise<Response> {
 
 // Says which login settings the live site can see: yes or no only, never a value. Setting
 // names are listed so a misspelled one shows up. musewith.app/api/health
-function health(env: Env): Response {
+async function health(req: Request, env: Env): Promise<Response> {
   const has = (v: unknown) => typeof v === "string" && v.trim().length > 0;
   return json({
     database: !!env.DB,
@@ -405,6 +405,13 @@ function health(env: Env): Response {
     // How many owner emails the setting holds, and whether each looks like an email. Never the emails.
     adminEmailCount: adminList(env).length,
     adminEmailsLookValid: adminList(env).length > 0 && adminList(env).every((e) => /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(e)),
+    // Characters outside plain email text, like curly quotes. A sign the setting was pasted from a notes app.
+    adminEmailsHaveOddCharacters: /[^\x21-\x7E\s]/.test(env.ADMIN_EMAILS ?? ""),
+    // About the person viewing this page only: "none" (not logged in), "member" or "owner".
+    yourLogin: await (async () => {
+      const u = await currentUser(req, env);
+      return !u ? "none" : isAdmin(env, u) ? "owner" : "member";
+    })(),
     settingNames: Object.keys(env).sort(),
   });
 }
@@ -426,8 +433,10 @@ async function activeDiscount(env: Env, userId: string): Promise<{ percent: numb
 // spaces or new lines between emails, and stray quotes or <> around them, all work.
 function adminList(env: Env): string[] {
   return (env.ADMIN_EMAILS ?? "")
+    // Invisible characters (zero-width spaces, byte order marks) go first.
+    .replace(/[\u200B-\u200D\u2060\uFEFF]/g, "")
     .split(/[\s,;]+/)
-    .map((s) => s.replace(/^["'<]+|["'>]+$/g, "").trim().toLowerCase())
+    .map((s) => s.replace(/^(mailto:)?["'<\u2018\u2019\u201C\u201D]+|["'>\u2018\u2019\u201C\u201D.]+$/gi, "").trim().toLowerCase())
     .filter(Boolean);
 }
 
@@ -436,8 +445,8 @@ function isAdmin(env: Env, user: User): boolean {
 }
 
 async function stats(req: Request, env: Env): Promise<Response> {
-  const user = await currentUser(req, env);
-  if (!user || !isAdmin(env, user)) return json({ error: "Not allowed" }, 403);
+  const user = await ownerOr403(req, env);
+  if (user instanceof Response) return user;
   const since = new Date(Date.now() - 30 * 864e5).toISOString();
   const templates = await env.DB.prepare(
     `SELECT slug,
@@ -460,15 +469,19 @@ async function stats(req: Request, env: Env): Promise<Response> {
 
 // ---------- Managing members (/admin/) ----------
 
-async function adminOnly(req: Request, env: Env): Promise<User | null> {
+// The owner's account, or a 403 that says why: not logged in, or not on the owner list.
+async function ownerOr403(req: Request, env: Env): Promise<User | Response> {
   const user = await currentUser(req, env);
-  return user && isAdmin(env, user) ? user : null;
+  if (!user) return json({ error: "Not allowed: not logged in" }, 403);
+  if (!isAdmin(env, user)) return json({ error: "Not allowed: this account's email is not in ADMIN_EMAILS" }, 403);
+  return user;
 }
 
 // Every member, newest first, with what they saved and copied and any ban or discount.
 // ?q= narrows by name or email.
 async function adminUsers(req: Request, env: Env): Promise<Response> {
-  if (!(await adminOnly(req, env))) return json({ error: "Not allowed" }, 403);
+  const owner = await ownerOr403(req, env);
+  if (owner instanceof Response) return owner;
   const q = (new URL(req.url).searchParams.get("q") ?? "").trim().toLowerCase().slice(0, 100);
   const like = `%${q.replace(/[\\%_]/g, (c) => "\\" + c)}%`;
   const rows = await env.DB.prepare(
@@ -491,8 +504,8 @@ async function adminUsers(req: Request, env: Env): Promise<Response> {
 // Body: { id, action: "ban" | "unban" | "discount" | "end-discount", reason?, percent?, until? }
 async function adminChange(req: Request, env: Env): Promise<Response> {
   if (!sameOrigin(req)) return json({ error: "Forbidden" }, 403);
-  const admin = await adminOnly(req, env);
-  if (!admin) return json({ error: "Not allowed" }, 403);
+  const admin = await ownerOr403(req, env);
+  if (admin instanceof Response) return admin;
   let b: { id?: unknown; action?: unknown; reason?: unknown; percent?: unknown; until?: unknown } = {};
   try {
     b = (await req.json()) as typeof b;
