@@ -13,7 +13,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 >   - JS layer and stock pages (logged in): `samples/foundation-port.xml` (top bar), `samples/slim-sidebar-left.xml` (sidebar)
 >   - Already passed: shells, headers, index layouts
 > - Free templates: a separate session builds them in `templates/`. Its starting prompt is `reference/handoffs/free-templates-session.md`. Round 1 is done: 15 templates, listed in `templates/README.md`. Each folder has a `preview.png`.
-> - Waiting on you: check orn-picked in the gallery (no imports needed). Nothing blocks Claude.
+> - Waiting on you: nothing. Claude is building stylistic layouts for the index, topic list, member list, board stats, header and navigation.
 
 **How to use this file**
 - **▶ NOW** marks the current step. Finish it before starting the next one.
@@ -127,8 +127,8 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
 - [x] Dossier tabs shaped like a manila folder tab (2026-12-04): slanted sides, rounded top, on a rule in the same color.
 - [x] Corners, post dividers and folder tabs passed (Tracey, 2026-12-04).
 - [x] Buyers pick where ornaments go (Tracey, 2026-12-04). Five switches: header divider, heading dividers, post dividers, heading marks, and corners per kind of card (forums, posts, profile, topic list, member list, board stats). A look setting, free to change after purchase. The amount still works as a quick preset until the buyer picks spots. Different spots now count toward the uniqueness score. Gallery skin: orn-picked (post dividers, heading marks, corners on posts and the profile only).
-- [ ] ▶ NOW (Tracey, gallery only): look at orn-picked. Ornaments should show only on posts, the profile and before headings. None in the header or under section headings.
-- [ ] ▶ NEXT (Claude, starting now): 2 stylistic layouts for each remaining component: index, topic list, member list, board stats, header and navigation. Then Phase 3 starts with the live preview.
+- [x] orn-picked passed (Tracey, 2026-12-04). `dev` merged into `main` the same day, with the templates page.
+- [ ] ▶ NOW (Claude): 2 stylistic layouts for each remaining component: index, topic list, member list, board stats, header and navigation. Then Phase 3 starts with the live preview.
 - [x] Review gallery and automatic checks. `npm run gallery` photographs every test skin on the captured pages (desktop and phone, light and dark, mock ad) and checks contrast and the ad on every shot. GitHub Actions runs it on every library push to `dev` and saves the gallery on the run. Faster testing: review the gallery first, then import only what the mock cannot show (logged-in views, real ads, tapping menus and toggles).
 - [x] Free templates round 1 (2026-12-01): 3 face claim lists, 3 member directories, 3 post templates, 3 rules pages, 3 guidebooks. Each type uses three genres (urban fantasy, modern, high fantasy, historical, sci-fi, post-apocalyptic). All pass contrast, 12px floor and phone width checks. Index: `templates/README.md`.
 - [ ] Tracey's review of the 15 free templates: look at each `preview.png`, then paste the ones you like on the test board. Pages go in Webpage Maker. Post templates go in a post.
