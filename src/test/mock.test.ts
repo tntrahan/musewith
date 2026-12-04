@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
-import { assemblePage } from "../mock/assemble";
+import { assemblePage, readCapture } from "../mock/assemble";
 import { renderJcinkSkin } from "../render/jcink";
 import { buildCaptureSkin } from "../mock/capture-skin";
 import { checkMacroWhitelist } from "../checks/macros";
@@ -53,5 +53,17 @@ describe("mock page assembly", () => {
     const off = assemblePage(capture, skin(), { ads: false });
     expect(off).not.toContain("Jcink ad (mock)");
     expect(off).not.toContain("googlesyndication");
+  });
+});
+
+describe("sample replies", () => {
+  it("gives a one-post topic two more posts with their own ids", () => {
+    const { doc } = readCapture(fs.readFileSync("reference/captures/topic.html", "utf8"));
+    const posts = Array.from(doc.querySelectorAll('mw-tpl[n="post_row"]'));
+    expect(posts).toHaveLength(3);
+    const val = (el: Element, n: string) => el.querySelector(`:scope > mw-m[n="${n}"]`)?.textContent;
+    expect(posts.map((p) => val(p, "pid"))).toEqual(["7", "8", "9"]);
+    expect(posts.map((p) => val(p, "post_css"))).toEqual(["post2", "post1", "post2"]);
+    expect(val(posts[1]!, "permalink")).toContain("p=8");
   });
 });
