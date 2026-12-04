@@ -366,6 +366,39 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     warnBox = el("div", { class: "tune-warnings", "aria-live": "polite" });
     colors.append(warnBox);
 
+    // Member group colors: names in a group show in its color. Group numbers come from the
+    // buyer's Admin CP. Jcink's own groups 1 to 5 carry their usual names as a hint.
+    const JCINK_GROUPS: Record<string, string> = { "1": "Validating", "2": "Guests", "3": "Members", "4": "Admin", "5": "Banned" };
+    const gc = group(`Member group colors (${theme} theme)`, "Names of members in a group show in its color. Use the group numbers from your Admin CP.");
+    for (const [id, value] of Object.entries(spec.tokens.groupColors).sort((a, b) => Number(a[0]) - Number(b[0]))) {
+      const c = el("input", { type: "color" });
+      c.value = typeof value === "string" ? value : value[theme];
+      c.addEventListener("input", () =>
+        ctx.change((s) => {
+          const old = s.tokens.groupColors[id]!;
+          const both = typeof old === "string" ? { light: old, dark: old } : { ...old };
+          both[theme] = c.value;
+          s.tokens.groupColors[id] = both;
+        }),
+      );
+      const r = row(gc, JCINK_GROUPS[id] ? `Group ${id} (${JCINK_GROUPS[id]})` : `Group ${id}`, c);
+      const drop = el("button", { type: "button", class: "pv-btn tune-small", "aria-label": `Remove group ${id}` }, "Remove");
+      drop.addEventListener("click", () => ctx.change((s) => delete s.tokens.groupColors[id], true));
+      r.classList.add("tune-gc");
+      r.append(drop);
+    }
+    const addRow = el("div", { class: "tune-row tune-add" });
+    const num = el("input", { type: "number", min: "1", max: "999", step: "1", placeholder: "Group number", "aria-label": "Group number" });
+    const add = el("button", { type: "button", class: "pv-btn" }, "Add a group");
+    add.addEventListener("click", () => {
+      const id = String(Math.trunc(Number(num.value)));
+      if (!/^[1-9]\d{0,2}$/.test(id) || id in spec.tokens.groupColors) return;
+      const base = spec.tokens.themes[theme]!.link;
+      ctx.change((s) => (s.tokens.groupColors[id] = base), true);
+    });
+    addRow.append(num, add);
+    gc.append(addRow);
+
     // Background photo and panels. All look settings, free to change after purchase.
     const bg = group("Background and panels", `For the ${theme} theme, except the photo, which both themes share.`);
     const photo = el("input", { type: "text", inputmode: "url", placeholder: "https://", spellcheck: "false" });

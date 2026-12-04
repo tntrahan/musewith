@@ -192,7 +192,9 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - [x] 6. Readability problems become recommendations, not blocks. Fix opens a few choices instead of auto-fixing. Done: the panel says a fix is recommended, not required. Fix shows darker or lighter text, extra clear text, or a changed background, each with a small sample. "Keep my colors" closes it.
   - [ ] 6b. Checkout (Phase 4): list any readability advice and ask the buyer to confirm once.
 - [x] Fine-tune: Background and panels (2026-12-04, on `dev`): background photo address, photo brightness and color per theme, and how solid cards and large panels are. A bad address shows a note and changes nothing.
-- [ ] Fine-tune, still to add: avatar settings, group colors, prefixes, adding a second theme, saving a skin to your account.
+- [x] Fine-tune: Member group colors (2026-12-04, on `dev`): a color per group, per theme. Add a group by its Admin CP number, or remove one. Groups 1 to 5 show Jcink's usual names.
+- [ ] Topic prefixes and group theming: the spec stores prefix colors, a prefix style and a group theming choice (names or full), but no library part draws them yet. Needs the prefix HTML a buyer pastes into the ACP, plus part styles, before the panel can offer them.
+- [ ] Fine-tune, still to add: avatar settings, adding a second theme, saving a skin to your account.
 - [ ] Button labels (Tracey, 2026-11-30): for each button and link the macros print (New Topic, Add Reply, New Poll, Closed and the rest), the buyer picks words, emoji, or both. Mix and match per button. Free to change after purchase. Emoji-only buttons keep hidden words for screen readers. See CLAUDE.md, design space.
 - [ ] Guided brief and board setup (groups, forums, prefixes)
 - [ ] Custom field mapping: screenshot of the ACP field list, typed or pasted list, guided form, or the skin's recommended field set. Buyer confirms every mapping.
