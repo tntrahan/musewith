@@ -179,6 +179,13 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Account lists (2026-12-04, on `dev`): pick boxes, Remove selected and Clear all on Saved for later and Templates you copied. Removing a copied template only hides it. Copy counts stay.
 - [ ] Install guide (Phase 4): show exactly where in the wrapper and stylesheet a buyer pastes a free template (post, face claim and the rest) to make it the default for their skin.
 - [ ] Commissions page: custom template requests, $10, 48 hour turnaround.
+- Skin Builder notes from Tracey (2026-12-04), worked one at a time in this order:
+  - [x] 1. Only base skins in the Skin menu (`library/bases.json`). Foundation is the only base for now, so its name shows instead of a menu.
+  - [ ] 2. Fonts per section: header, category headers, forum titles and the rest.
+  - [ ] 3. Roundness per corner, everywhere, so buyers can make their own shapes.
+  - [ ] 4. Drag and drop on the preview. First case: drag the hero header's title box (for example down to the middle).
+  - [ ] 5. At least 2 more ways to show subforums on the index.
+  - [ ] 6. Readability problems become recommendations, not blocks. Fix opens a few choices instead of auto-fixing.
 - [ ] Fine-tune, still to add: avatar settings, group colors, prefixes, background image and its dimming, panel see-through, adding a second theme, saving a skin to your account.
 - [ ] Button labels (Tracey, 2026-11-30): for each button and link the macros print (New Topic, Add Reply, New Poll, Closed and the rest), the buyer picks words, emoji, or both. Mix and match per button. Free to change after purchase. Emoji-only buttons keep hidden words for screen readers. See CLAUDE.md, design space.
 - [ ] Guided brief and board setup (groups, forums, prefixes)
