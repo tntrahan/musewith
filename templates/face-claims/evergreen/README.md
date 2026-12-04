@@ -55,7 +55,11 @@ That is the only change needed. Your claims, groups and colors stay as they are.
 
 ## Removing the comments
 
-The edit notes are comments. HTML comments sit between `<!--` and `-->`. CSS comments sit between `/*` and `*/`. Delete them before posting if you like. Keep the `is-holiday` note until you no longer need it.
+The edit notes are comments. HTML comments sit between `<!--` and `-->`. CSS comments sit between `/*` and `*/`.
+
+- **In a post:** delete every comment before you submit. Jcink doesn't hide them like a normal web page does, so they can show up in your post.
+- **In Webpage Maker:** comments stay hidden. Keep them or delete them.
+- **Evergreen:** read the `is-holiday` note first, since it tells you how to switch looks. Then delete it with the rest.
 
 ## Fonts and licenses
 

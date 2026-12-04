@@ -34,7 +34,10 @@ A moonlit guidebook with tabs. Wide header image, board name under a moon, and s
 
 ## Removing the comments
 
-The edit notes are comments. HTML comments sit between `<!--` and `-->`. CSS comments sit between `/*` and `*/`. Delete them before posting if you like. The template works the same either way.
+The edit notes are comments. HTML comments sit between `<!--` and `-->`. CSS comments sit between `/*` and `*/`.
+
+- **In a post:** delete every comment before you submit. Jcink doesn't hide them like a normal web page does, so they can show up in your post.
+- **In Webpage Maker:** comments stay hidden. Keep them or delete them.
 
 ## Fonts and licenses
 

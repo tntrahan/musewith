@@ -30,6 +30,7 @@ You are the free templates session for Tracey ("Parrish" on her Jcink board, par
 - No backslashes anywhere, and only plain ASCII inside `<style>` and `<script>` (found 2026-12-05). Jcink posts turn `\` into `&#092;` and may turn `·` into `&#183;`, which CSS and JS show as literal text. Draw symbols in CSS or use plain characters. The checker fails on both.
 - Scripts hide items with `hide(el, yes)`, which sets an inline `display: none !important` as well as `hidden`. A skin rule like `#wrapper .post div { display: block !important }` beats the template's own `[hidden]` rule, which left directory searches running with nothing hidden (found 2026-12-05).
 - Scripts in a post only start after a page load. Jcink's Quick Edit swaps the post in without one, so a template looks broken until the page is refreshed. Every template with a script says to use the full editor (Tracey found this 2026-12-05).
+- Jcink posts don't hide HTML comments the way a normal page does (Tracey, 2026-12-05). Every README tells people to delete all comments before posting. Webpage Maker hides them.
 - Works at phone width (375px) and desktop. Images use fixed frames with `object-fit: cover`, so any upload size fits.
 - WCAG contrast of 4.5:1 or better for body text. Font size 12px minimum. Run a contrast check before handing anything over.
 - Use free-licensed fonts (Google Fonts) and icons (Phosphor). List them in the README.
