@@ -6,6 +6,10 @@
   "name": "musewith",
   "compatibility_date": "2026-11-01",
   "main": "worker/index.ts",
+  // Keeps settings added in the Cloudflare dashboard when the site redeploys.
+  "keep_vars": true,
+  // Worker logs in the dashboard (Workers, musewith, Logs). Free tier.
+  "observability": { "enabled": true },
   "assets": {
     "directory": "./site",
     "binding": "ASSETS",
