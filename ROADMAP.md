@@ -138,7 +138,7 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
   - Navigation: Icon rail (labeled icons in a narrow column, name set sideways, icon grid on phones) and Bookmark ribbons (links hang like ribbon bookmarks). Gallery: nav-rail, nav-ribbons.
   - Broken avatars in the new member lists hide themselves instead of showing the browser's broken-image icon.
 - [ ] Still open (Tracey, gallery first): review the 12 new layouts above. Import only what the mock can't show: the account menus on nav-rail and nav-ribbons while logged in.
-- [ ] NEXT (Claude): the site work below comes first. Phase 3 follows it.
+- [ ] NEXT (Claude): Phase 3, starting with the live preview. The site work below is done.
 - [x] Review gallery and automatic checks. `npm run gallery` photographs every test skin on the captured pages (desktop and phone, light and dark, mock ad) and checks contrast and the ad on every shot. GitHub Actions runs it on every library push to `dev` and saves the gallery on the run. Faster testing: review the gallery first, then import only what the mock cannot show (logged-in views, real ads, tapping menus and toggles).
 - [x] Free templates round 1 (2026-12-01): 3 face claim lists, 3 member directories, 3 post templates, 3 rules pages, 3 guidebooks. Each type uses three genres (urban fantasy, modern, high fantasy, historical, sci-fi, post-apocalyptic). All pass contrast, 12px floor and phone width checks. Index: `templates/README.md`.
 - [ ] Tracey's review of the 15 free templates: look at each `preview.png`, then paste the ones you like on the test board. Pages go in Webpage Maker. Post templates go in a post.
@@ -166,6 +166,7 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Real site layout (2026-12-04, on `dev`): top bar with tabs and the account link, a home page with the two offers and newest templates, a Skin Builder tab with the coming-soon note and the refund terms, contact and links in the footer.
 - [x] Layout approved and merged to `main` (2026-12-04). Body font is now Open Sans (Tracey chose it over Raleway, replacing Inter).
 - [x] All 19 free templates live on the site (Tracey, 2026-12-04). Holiday ones first, so they lead the home page's Newest templates.
+- [x] Search over the whole template library, with type sections and jump links (2026-12-04, on `dev`).
 - [ ] ▶ NOW (Tracey): look over the live site on your phone and desktop. Post about the templates where you like, now that copies are counted.
 
 ## Phase 3: The Skin Builder
@@ -189,7 +190,7 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 ## Phase 4: The site
 
 - [x] Quiet landing page and waitlist (Kit), "how we use AI" note. Live 2026-11-29: logo, Afacad Flux and Inter, signup box posting to Kit, Tracey's AI note, thanks page at /thanks.
-- [ ] Accounts (verified email): moved up to Phase 2.5
+- [x] Accounts (verified email): done in Phase 2.5
 - [ ] Checkout with Stripe Managed Payments, downloads unlock on payment
 - [ ] Download package: full XML, templates-only XML, install guide PDF, field sheet, image size guide
   - Install guide (Tracey, 2026-11-29): short, clear directions, separate from the XML, for every image spot on the board: where to paste it, in what form (HTML, BBCode, plain address, [dohtml] or not), and the exact upload size for the buyer's chosen frame. Built from the image spots each part declares.
@@ -197,14 +198,14 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [ ] QA queue for soft flags
 - [ ] Archive of sold skins: spec in D1, exact delivered files in R2 per order (CLAUDE.md, section 12)
 - [x] Templates section, first version (2026-12-03): musewith.app/templates/ lists the free templates. Each has a live preview (desktop and phone), a copy button, a download and its directions. Built on `dev`, goes live when `dev` merges into `main`.
-- [ ] Tracey: pick which templates go live (edit `scripts/site-templates.json`, or tell Claude), then approve the merge to `main`
+- [x] Tracey: pick which templates go live. All 19 (2026-12-04).
 - [x] Cloudflare Web Analytics (2026-12-04): Cloudflare set it up automatically and adds its own script to every page, so no token or snippet is needed. Visits show in the Cloudflare dashboard.
 - [x] Separate Kit form for the templates pages: dropped (Tracey, 2026-12-04). One waitlist form until accounts open at launch.
 - [ ] Commissions order form
 - [ ] Core + Posting tier: posting templates
 
 **Tracey, meanwhile**
-- [ ] Move the free templates' text and images into the site
+- [x] Move the free templates' text and images into the site (built from `templates/`, 2026-12-04)
 - [ ] Set up the support channel (likely Discord)
 
 ## Phase 5: Beta
