@@ -366,6 +366,33 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     warnBox = el("div", { class: "tune-warnings", "aria-live": "polite" });
     colors.append(warnBox);
 
+    // Background photo and panels. All look settings, free to change after purchase.
+    const bg = group("Background and panels", `For the ${theme} theme, except the photo, which both themes share.`);
+    const photo = el("input", { type: "text", inputmode: "url", placeholder: "https://", spellcheck: "false" });
+    photo.value = spec.images.background ?? "";
+    const photoNote = el("p", { class: "tune-note" }, "Upload it to your board's File Manager, then paste its address. Leave it empty for plain color.");
+    photo.addEventListener("change", () => {
+      const v = photo.value.trim();
+      if (v && !/^https:\/\/[^\s"'<>()]+$/.test(v)) {
+        photoNote.textContent = "That address won't work. It must start with https:// and have no spaces, quotes or brackets.";
+        return;
+      }
+      photoNote.textContent = "Upload it to your board's File Manager, then paste its address. Leave it empty for plain color.";
+      ctx.change((s) => {
+        if (v) s.images.background = v;
+        else delete s.images.background;
+      });
+    });
+    row(bg, "Background photo", photo);
+    bg.append(photoNote);
+    const dim = spec.tokens.backgroundDim[theme];
+    row(bg, "Photo brightness", slider(0.1, 1.5, 0.05, dim.brightness, (v) => `${Math.round(v * 100)}%`, (v) => ctx.change((s) => (s.tokens.backgroundDim[theme].brightness = v))));
+    row(bg, "Photo color", slider(0, 2, 0.05, dim.saturation, (v) => (v === 0 ? "Gray" : `${Math.round(v * 100)}%`), (v) => ctx.change((s) => (s.tokens.backgroundDim[theme].saturation = v))));
+    const po = spec.tokens.panelOpacity[theme];
+    row(bg, "Cards", slider(0, 1, 0.05, po.card, (v) => `${Math.round(v * 100)}% solid`, (v) => ctx.change((s) => (s.tokens.panelOpacity[theme].card = v))));
+    row(bg, "Large panels", slider(0, 1, 0.05, po.panel, (v) => `${Math.round(v * 100)}% solid`, (v) => ctx.change((s) => (s.tokens.panelOpacity[theme].panel = v))));
+    bg.append(el("p", { class: "tune-note" }, "Below 100% the photo shows through. Readability tips under Colors update as you go."));
+
     // Fonts and sizes.
     const ty = spec.tokens.typography;
     const fonts = group("Fonts", "");
