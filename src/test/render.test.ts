@@ -233,6 +233,26 @@ describe("stylistic profile parts", () => {
   }
 });
 
+describe("stylistic index parts", () => {
+  const picks: [string, Record<string, string>][] = [
+    ["index.contents", { numbering: "roman", leader: "dots", subforums: "inline" }],
+    ["index.contents", { numbering: "none", leader: "rule", subforums: "list" }],
+    ["index.feature", { side: "alternate", category: "masthead", subforums: "list" }],
+    ["index.feature", { side: "right", category: "banner", subforums: "inline" }],
+  ];
+  for (const [part, modifiers] of picks) {
+    it(`${part} ${Object.values(modifiers).join(" ")} passes every hard check`, () => {
+      const spec = foundation();
+      spec.parts.index = { part, modifiers };
+      const r = renderJcinkSkin(spec);
+      expect(r.issues.filter((i) => i.severity !== "soft")).toEqual([]);
+      for (const [k, v] of Object.entries(modifiers)) expect(r.skin.wrapper).toContain(`mw-index-${k}-${v}`);
+      const row = r.skin.templates.find(([n]) => n === "forum_row")![1];
+      expect(row).toContain("data-mw-frame-source");
+    });
+  }
+});
+
 describe("topic list, member list and board stats parts", () => {
   const picks: [keyof ThemeSpec["parts"], string, Record<string, string>][] = [
     ["topicList", "topicList.compact", { prefix: "pill" }],

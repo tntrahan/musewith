@@ -1,0 +1,360 @@
+/* Magazine features: each forum is a wide band, like a feature spread. The forum image fills
+   one side, the forum's name runs large on the other. Option "side": alternate (image left,
+   then right, and so on), left or right. Without an image, the text takes the whole band. */
+
+/* ---- Category headings. Option "category": masthead (title between two rules) or banner. ---- */
+
+.mi-cat {
+  margin: 0 0 var(--spacing-xl);
+  text-align: left;
+}
+
+.mi-cat-title {
+  margin: 0 0 var(--spacing-md);
+  line-height: 1.2;
+}
+
+.mw-index-category-masthead .mi-cat-title {
+  padding: var(--spacing-sm) 0;
+  border-top: 3px solid var(--color-border-dark);
+  border-bottom: 1px solid var(--color-border-dark);
+  font: 600 var(--font-size-medium) var(--font-display);
+  letter-spacing: 0.3em;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--color-text);
+}
+
+.mw-index-category-banner .mi-cat-title {
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--radius-sm);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: 1.75rem var(--font-decorative);
+}
+
+/* ---- Pieces every layout shares ---- */
+
+.mi-forum {
+  box-sizing: border-box;
+  min-width: 0;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-card-bg);
+  color: var(--color-text);
+}
+
+.mi-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs) var(--spacing-sm);
+  margin: 0;
+  font: bold 1.15rem var(--font-display);
+  line-height: 1.3;
+}
+
+.mi-name a,
+.mi-name a:link,
+.mi-name a:visited {
+  color: var(--color-secondary);
+  text-decoration: none;
+}
+
+.mi-name a:hover {
+  text-decoration: underline;
+}
+
+/* "New" tag. Jcink adds the forum-new-post class when there are unread posts. */
+.mi-new {
+  display: none;
+  padding: 1px var(--spacing-sm);
+  border-radius: var(--radius-lg);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.forum-new-post .mi-new {
+  display: inline-block;
+}
+
+.mi-redirect-icon {
+  color: var(--color-text-light);
+}
+
+.mi-desc {
+  color: var(--color-text);
+  line-height: 1.5;
+}
+
+/* Any further images in a description stay inside the card. The first one moves to the frame. */
+.mi-desc img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: var(--spacing-xs) 0;
+}
+
+/* Subforums. Option "subforums": inline (one line) or list (one per line). Hidden when there are none. */
+.mi-subs {
+  display: none;
+  font-size: var(--font-size-small);
+  color: var(--color-text);
+}
+
+.mi-subs:has(a) {
+  display: block;
+}
+
+.mi-subs-label {
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.mi-subs a,
+.mi-subs a:link,
+.mi-subs a:visited {
+  color: var(--color-secondary);
+}
+
+.mw-index-subforums-list .mi-subs-label {
+  display: block;
+  margin-bottom: var(--spacing-xs);
+}
+
+/* List style: each link on its own line. Jcink's separators between links are hidden. */
+.mw-index-subforums-list .mi-subs .subforums {
+  display: flex;
+  flex-direction: column;
+  font-size: 0;
+  line-height: 0;
+}
+
+.mw-index-subforums-list .mi-subs .subforums a {
+  display: block;
+  padding: 2px 0 2px var(--spacing-md);
+  position: relative;
+  font-size: var(--font-size-small);
+  line-height: 1.4;
+}
+
+/* Jcink puts an empty "last post" link before each subforum name. */
+.mw-index-subforums-list .mi-subs .subforums a:empty {
+  display: none;
+}
+
+.mw-index-subforums-list .mi-subs .subforums a::before {
+  content: "↳";
+  position: absolute;
+  left: 0;
+  color: var(--color-text-light);
+}
+
+.mi-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs) var(--spacing-md);
+  font: var(--font-size-small) var(--font-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.mi-stats strong {
+  color: var(--color-text);
+  font-size: var(--font-size-medium);
+}
+
+.mi-last {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-width: 0;
+  font-size: var(--font-size-small);
+  color: var(--color-text-light);
+}
+
+/* A forum with no posts has no last post to show. */
+.mi-posts-0 .mi-last {
+  display: none;
+}
+
+.mi-last-avatar {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+.mi-last-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mi-last-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.mi-last-topic,
+.mi-last-topic:link,
+.mi-last-topic:visited {
+  overflow: hidden;
+  font-weight: 600;
+  color: var(--color-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mi-last-by a,
+.mi-last-by a:link,
+.mi-last-by a:visited {
+  color: var(--color-secondary);
+}
+
+/* ---- Feature layout ---- */
+
+.mi-forums {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+}
+
+.mi-forum {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: center;
+  overflow: hidden;
+  box-shadow: var(--shadow-small);
+}
+
+/* No image: the text takes the whole band. */
+.mi-forum:has(> .mw-frame[hidden]),
+.mw-forumimg-none .mi-forum {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.mi-forum > .mw-frame {
+  align-self: stretch;
+  width: 100%;
+  height: 100%;
+  min-height: 220px;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+
+/* Thumbnail style: a small frame at the side instead of half the band. */
+.mw-forumimg-thumbnail .mi-forum {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.mw-forumimg-thumbnail .mi-forum > .mw-frame {
+  align-self: start;
+  width: auto;
+  height: 84px;
+  min-height: 0;
+  margin: var(--spacing-lg) 0 0 var(--spacing-lg);
+  aspect-ratio: var(--frame-ratio);
+  border-radius: var(--radius-sm);
+}
+
+/* Image on the right: every band, or every second band. */
+.mw-index-side-right .mi-forum > .mw-frame,
+.mw-index-side-alternate .mi-forum:nth-child(even) > .mw-frame {
+  order: 2;
+}
+
+.mw-index-side-right .mi-forum:not(:has(> .mw-frame[hidden])),
+.mw-index-side-alternate .mi-forum:nth-child(even):not(:has(> .mw-frame[hidden])) {
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+}
+
+.mw-forumimg-thumbnail.mw-index-side-right .mi-forum:not(:has(> .mw-frame[hidden])),
+.mw-forumimg-thumbnail.mw-index-side-alternate .mi-forum:nth-child(even):not(:has(> .mw-frame[hidden])) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.mw-forumimg-thumbnail.mw-index-side-right .mi-forum > .mw-frame,
+.mw-forumimg-thumbnail.mw-index-side-alternate .mi-forum:nth-child(even) > .mw-frame {
+  margin: var(--spacing-lg) var(--spacing-lg) 0 0;
+}
+
+.mi-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  min-width: 0;
+  padding: var(--spacing-lg) var(--spacing-xl);
+}
+
+.mi-name {
+  font: 2.4rem var(--font-decorative);
+  line-height: 1.15;
+}
+
+/* Counts read like pull figures: a large number over a small label. */
+.mi-stats {
+  gap: var(--spacing-lg);
+  padding-top: var(--spacing-sm);
+  border-top: 1px solid var(--color-border);
+}
+
+.mi-stats span {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.mi-stats strong {
+  font-size: 1.6rem;
+}
+
+@media (max-width: 768px),
+       (max-device-width: 768px) {
+  /* Phones and small tablets: the image sits on top of the text, in the buyer's chosen shape. */
+  .mi-forum,
+  .mw-index-side-right .mi-forum:not(:has(> .mw-frame[hidden])),
+  .mw-index-side-alternate .mi-forum:nth-child(even):not(:has(> .mw-frame[hidden])) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mi-forum > .mw-frame,
+  .mw-index-side-right .mi-forum > .mw-frame,
+  .mw-index-side-alternate .mi-forum:nth-child(even) > .mw-frame {
+    order: 0;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: var(--frame-ratio);
+  }
+
+  .mw-forumimg-thumbnail .mi-forum,
+  .mw-forumimg-thumbnail.mw-index-side-right .mi-forum:not(:has(> .mw-frame[hidden])),
+  .mw-forumimg-thumbnail.mw-index-side-alternate .mi-forum:nth-child(even):not(:has(> .mw-frame[hidden])) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mw-forumimg-thumbnail .mi-forum > .mw-frame,
+  .mw-forumimg-thumbnail.mw-index-side-right .mi-forum > .mw-frame,
+  .mw-forumimg-thumbnail.mw-index-side-alternate .mi-forum:nth-child(even) > .mw-frame {
+    height: 84px;
+    margin: var(--spacing-md) var(--spacing-md) 0;
+  }
+
+  .mi-main {
+    padding: var(--spacing-md);
+  }
+
+  .mi-name {
+    font-size: 1.9rem;
+  }
+}

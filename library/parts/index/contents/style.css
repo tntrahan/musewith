@@ -1,0 +1,405 @@
+/* Table of contents: the index reads like the contents page of a book. Each category is a
+   chapter with a centered title. Each forum is an entry: its name, a leader line, and its
+   counts on one line, the description and last post below. */
+
+/* ---- Chapters. Option "numbering": roman (I, II, III and 01, 02), plain (1, 2, 3), none. ---- */
+
+body {
+  counter-reset: mic-chapter;
+}
+
+.mi-cat {
+  margin: 0 0 var(--spacing-xl);
+  text-align: left;
+}
+
+.mic-chapter {
+  counter-increment: mic-chapter;
+}
+
+.mi-cat-title {
+  margin: 0 0 var(--spacing-sm);
+  padding-top: var(--spacing-sm);
+  font: 2.2rem var(--font-decorative);
+  line-height: 1.2;
+  color: var(--color-secondary);
+  text-align: center;
+}
+
+.mic-chapter .mi-cat-title::before {
+  display: block;
+  margin-bottom: var(--spacing-xs);
+  font: 600 var(--font-size-medium) var(--font-display);
+  letter-spacing: 0.3em;
+  color: var(--color-text-light);
+}
+
+.mw-index-numbering-roman .mic-chapter .mi-cat-title::before {
+  content: counter(mic-chapter, upper-roman);
+}
+
+.mw-index-numbering-plain .mic-chapter .mi-cat-title::before {
+  content: counter(mic-chapter);
+}
+
+/* Without ornament dividers, a short rule closes the chapter title. */
+.mi-cat-title::after {
+  content: "";
+  display: block;
+  width: 64px;
+  height: 2px;
+  margin: var(--spacing-sm) auto 0;
+  background: var(--color-border-dark);
+}
+
+.mw-orn-headings .mi-cat-title::after {
+  display: none;
+}
+
+/* ---- Pieces every layout shares ---- */
+
+.mi-forum {
+  box-sizing: border-box;
+  min-width: 0;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-card-bg);
+  color: var(--color-text);
+}
+
+.mi-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs) var(--spacing-sm);
+  margin: 0;
+  font: bold 1.15rem var(--font-display);
+  line-height: 1.3;
+}
+
+.mi-name a,
+.mi-name a:link,
+.mi-name a:visited {
+  color: var(--color-secondary);
+  text-decoration: none;
+}
+
+.mi-name a:hover {
+  text-decoration: underline;
+}
+
+/* "New" tag. Jcink adds the forum-new-post class when there are unread posts. */
+.mi-new {
+  display: none;
+  padding: 1px var(--spacing-sm);
+  border-radius: var(--radius-lg);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.forum-new-post .mi-new {
+  display: inline-block;
+}
+
+.mi-redirect-icon {
+  color: var(--color-text-light);
+}
+
+.mi-desc {
+  color: var(--color-text);
+  line-height: 1.5;
+}
+
+/* Any further images in a description stay inside the card. The first one moves to the frame. */
+.mi-desc img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: var(--spacing-xs) 0;
+}
+
+/* Subforums. Option "subforums": inline (one line) or list (one per line). Hidden when there are none. */
+.mi-subs {
+  display: none;
+  font-size: var(--font-size-small);
+  color: var(--color-text);
+}
+
+.mi-subs:has(a) {
+  display: block;
+}
+
+.mi-subs-label {
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.mi-subs a,
+.mi-subs a:link,
+.mi-subs a:visited {
+  color: var(--color-secondary);
+}
+
+.mw-index-subforums-list .mi-subs-label {
+  display: block;
+  margin-bottom: var(--spacing-xs);
+}
+
+/* List style: each link on its own line. Jcink's separators between links are hidden. */
+.mw-index-subforums-list .mi-subs .subforums {
+  display: flex;
+  flex-direction: column;
+  font-size: 0;
+  line-height: 0;
+}
+
+.mw-index-subforums-list .mi-subs .subforums a {
+  display: block;
+  padding: 2px 0 2px var(--spacing-md);
+  position: relative;
+  font-size: var(--font-size-small);
+  line-height: 1.4;
+}
+
+/* Jcink puts an empty "last post" link before each subforum name. */
+.mw-index-subforums-list .mi-subs .subforums a:empty {
+  display: none;
+}
+
+.mw-index-subforums-list .mi-subs .subforums a::before {
+  content: "↳";
+  position: absolute;
+  left: 0;
+  color: var(--color-text-light);
+}
+
+.mi-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs) var(--spacing-md);
+  font: var(--font-size-small) var(--font-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.mi-stats strong {
+  color: var(--color-text);
+  font-size: var(--font-size-medium);
+}
+
+.mi-last {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-width: 0;
+  font-size: var(--font-size-small);
+  color: var(--color-text-light);
+}
+
+/* A forum with no posts has no last post to show. */
+.mi-posts-0 .mi-last {
+  display: none;
+}
+
+.mi-last-avatar {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+.mi-last-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mi-last-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.mi-last-topic,
+.mi-last-topic:link,
+.mi-last-topic:visited {
+  overflow: hidden;
+  font-weight: 600;
+  color: var(--color-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mi-last-by a,
+.mi-last-by a:link,
+.mi-last-by a:visited {
+  color: var(--color-secondary);
+}
+
+/* ---- Contents layout ---- */
+
+.mi-forums {
+  counter-reset: mic-entry;
+  max-width: 860px;
+  margin: 0 auto;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-card-bg);
+}
+
+.mi-forum {
+  counter-increment: mic-entry;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md) var(--spacing-lg);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.mi-forum + .mi-forum {
+  border-top: 1px solid var(--color-border);
+}
+
+.mi-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  min-width: 0;
+}
+
+/* Entry number, set in the margin before the forum name. */
+.mw-index-numbering-roman .mi-forum::before,
+.mw-index-numbering-plain .mi-forum::before {
+  flex-shrink: 0;
+  min-width: 2ch;
+  padding-top: 0.2em;
+  font: 600 var(--font-size-medium) var(--font-display);
+  color: var(--color-text-light);
+}
+
+.mw-index-numbering-roman .mi-forum::before {
+  content: counter(mic-entry, decimal-leading-zero);
+}
+
+.mw-index-numbering-plain .mi-forum::before {
+  content: counter(mic-entry) ".";
+}
+
+/* Name, leader and counts share one line. Option "leader": dots, rule or none. */
+.mic-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-sm);
+  min-width: 0;
+}
+
+.mic-line .mi-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: 1.25rem;
+}
+
+.mic-leader {
+  flex: 1 1 32px;
+  min-width: 32px;
+  align-self: center;
+  height: 0;
+}
+
+.mw-index-leader-dots .mic-leader {
+  border-bottom: 3px dotted var(--color-border-dark);
+}
+
+.mw-index-leader-rule .mic-leader {
+  border-bottom: 1px solid var(--color-border-dark);
+}
+
+.mic-line .mi-stats {
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+  gap: var(--spacing-sm);
+}
+
+.mi-desc {
+  font-style: italic;
+}
+
+/* The last post sits on one quiet line under the description. */
+.mi-last {
+  flex-wrap: wrap;
+  gap: var(--spacing-xs) var(--spacing-sm);
+}
+
+.mi-last-avatar {
+  width: 28px;
+  height: 28px;
+}
+
+.mi-last-text {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--spacing-sm);
+}
+
+.mi-last-topic,
+.mi-last-topic:link,
+.mi-last-topic:visited {
+  max-width: 100%;
+}
+
+/* Forum images. Thumbnail: beside the entry. Banner or tile: across the top of the entry. */
+.mw-forumimg-banner .mi-forum,
+.mw-forumimg-tile .mi-forum {
+  flex-wrap: wrap;
+}
+
+.mw-forumimg-banner .mi-forum .mw-frame,
+.mw-forumimg-tile .mi-forum .mw-frame {
+  order: -1;
+}
+
+@media (max-width: 600px),
+       (max-device-width: 600px) {
+  .mi-forum {
+    padding: var(--spacing-md);
+  }
+
+  /* Counts move under the name on phones. The leader has no room, so it hides. */
+  .mic-line {
+    flex-wrap: wrap;
+    gap: var(--spacing-xs) var(--spacing-sm);
+  }
+
+  .mic-leader {
+    display: none;
+  }
+
+  .mic-line .mi-name,
+  .mic-line .mi-stats {
+    flex-basis: 100%;
+  }
+
+  /* Thumbnail: the number and image share the top line, the text runs full width below. */
+  .mw-forumimg-thumbnail .mi-forum:not(:has(> .mw-frame[hidden])) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--spacing-sm) var(--spacing-md);
+  }
+
+  .mw-forumimg-thumbnail .mi-forum:not(:has(> .mw-frame[hidden])) > .mi-main {
+    grid-column: 1 / -1;
+  }
+}
