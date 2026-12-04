@@ -67,7 +67,8 @@
       };
       var err = params.get("error");
       if (errors[err]) {
-        document.getElementById("error").textContent = errors[err];
+        var code = (params.get("code") || "").replace(/[^a-z0-9_-]/gi, "");
+        document.getElementById("error").textContent = errors[err] + (code ? " (Code: " + code + ")" : "");
         document.getElementById("error").hidden = false;
       }
       // After login, go back to the page that sent them here.

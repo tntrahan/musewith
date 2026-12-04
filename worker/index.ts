@@ -51,6 +51,13 @@ const SCHEMA = [
 ];
 
 const SESSION_DAYS = 30;
+// Discord asks every app to name itself in this header.
+const USER_AGENT = "MuseWith (https://musewith.app, 1.0)";
+
+// A login step that failed. Its code shows on the account page (like "discord-token-401-
+// invalid_client") and in the Worker's logs, so a failed login can be traced. Codes hold no
+// secrets or personal data.
+class LoginError extends Error {}
 const SESSION_COOKIE = "mw_session";
 const STATE_COOKIE = "mw_oauth";
 // A template's address under /templates/, like "post-templates/hearthside".
@@ -74,8 +81,8 @@ const PROVIDERS: Record<string, Provider> = {
     clientId: (env) => env.DISCORD_CLIENT_ID,
     clientSecret: (env) => env.DISCORD_CLIENT_SECRET,
     async profile(token) {
-      const r = await fetch("https://discord.com/api/users/@me", { headers: { Authorization: `Bearer ${token}` } });
-      if (!r.ok) return null;
+      const r = await fetch("https://discord.com/api/users/@me", { headers: { Authorization: `Bearer ${token}`, "user-agent": USER_AGENT } });
+      if (!r.ok) throw new LoginError(`profile-${r.status}`);
       const u = (await r.json()) as { id: string; username: string; global_name?: string; email?: string; verified?: boolean };
       if (!u.email || !u.verified) return null;
       return { id: u.id, email: u.email, name: u.global_name || u.username };
@@ -89,7 +96,7 @@ const PROVIDERS: Record<string, Provider> = {
     clientSecret: (env) => env.GOOGLE_CLIENT_SECRET,
     async profile(token) {
       const r = await fetch("https://openidconnect.googleapis.com/v1/userinfo", { headers: { Authorization: `Bearer ${token}` } });
-      if (!r.ok) return null;
+      if (!r.ok) throw new LoginError(`profile-${r.status}`);
       const u = (await r.json()) as { sub: string; email?: string; email_verified?: boolean; name?: string; given_name?: string };
       if (!u.email || !u.email_verified) return null;
       return { id: u.sub, email: u.email, name: u.given_name || u.name || u.email.split("@")[0]! };
@@ -243,9 +250,15 @@ async function callback(req: Request, env: Env, name: string): Promise<Response>
   const code = url.searchParams.get("code");
   if (!provider || !code || !state || url.searchParams.get("state") !== state) return redirect("/account/?error=cancelled", [clear]);
 
+  const fail = (why: string) => {
+    const code = `${name}-${why}`.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 80);
+    console.error("login failed", code);
+    return redirect(`/account/?error=failed&code=${code}`, [clear]);
+  };
+  if (!provider.clientSecret(env)) return fail("no-secret");
   const tokenRes = await fetch(provider.token, {
     method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" },
+    headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json", "user-agent": USER_AGENT },
     body: new URLSearchParams({
       client_id: provider.clientId(env) ?? "",
       client_secret: provider.clientSecret(env) ?? "",
@@ -254,9 +267,22 @@ async function callback(req: Request, env: Env, name: string): Promise<Response>
       redirect_uri: `${url.origin}/auth/callback/${name}`,
     }),
   });
-  if (!tokenRes.ok) return redirect("/account/?error=failed", [clear]);
+  if (!tokenRes.ok) {
+    let reason = "";
+    try {
+      reason = String(((await tokenRes.json()) as { error?: unknown }).error ?? "");
+    } catch {}
+    return fail(`token-${tokenRes.status}-${reason}`);
+  }
   const { access_token } = (await tokenRes.json()) as { access_token?: string };
-  const profile = access_token ? await provider.profile(access_token) : null;
+  if (!access_token) return fail("no-token");
+  let profile;
+  try {
+    profile = await provider.profile(access_token);
+  } catch (e) {
+    if (e instanceof LoginError) return fail(e.message);
+    throw e;
+  }
   if (!profile) return redirect("/account/?error=unverified", [clear]);
 
   // Find the account by this login, then by email (so Discord and Google with the same
