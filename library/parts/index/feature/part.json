@@ -25,7 +25,9 @@
       "label": "Subforum links",
       "values": [
         "inline",
-        "list"
+        "list",
+        "tags",
+        "tiles"
       ],
       "default": "inline"
     }

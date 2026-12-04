@@ -533,3 +533,22 @@ describe("moved boxes", () => {
     expect(() => parseThemeSpec(withPositions({ "header.hero:plate": { x: 1.5, y: 0 } }))).toThrow();
   });
 });
+
+describe("subforum styles", () => {
+  const dir = "library/parts/index";
+  const parts = fs.readdirSync(dir).filter((p) => fs.existsSync(`${dir}/${p}/part.json`));
+
+  it("every index part offers tags and tiles and marks its subforum box", () => {
+    for (const p of parts) {
+      const manifest = JSON.parse(fs.readFileSync(`${dir}/${p}/part.json`, "utf8"));
+      const values: string[] = manifest.modifiers?.subforums?.values ?? [];
+      expect(values, p).toEqual(expect.arrayContaining(["tags", "tiles"]));
+      expect(fs.readFileSync(`${dir}/${p}/forum_row.html`, "utf8"), p).toMatch(/class=["'][^"']*\bmw-subs\b/);
+    }
+  });
+
+  it("ships the shared subforum styles in every skin", () => {
+    const css = renderJcinkSkin(foundation()).skin.stylesheet;
+    expect(css).toContain(".mw-index-subforums-tiles .mw-subs .subforums a");
+  });
+});

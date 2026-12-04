@@ -50,7 +50,7 @@ export interface BaseFiles {
   baseJs: string;
   nativeJs: string;
   // Stylesheets in the order they go into the skin.
-  css: { base: string; extra: string; native: string; frames: string; stock: string; ornament: string };
+  css: { base: string; extra: string; native: string; frames: string; subforums: string; stock: string; ornament: string };
 }
 
 // Checks the spec's modifier picks against the part's list and returns the body classes.
@@ -125,6 +125,7 @@ export function skinFrame(
     base.css.extra,
     base.css.native,
     base.css.frames,
+    base.css.subforums,
     base.css.stock,
     ornamentCss + base.css.ornament,
     ...LAYOUT_SECTIONS.map((s) => parts[s].css),

@@ -185,7 +185,7 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - [x] 3. Roundness per corner: pick a kind of box (10 kinds), then four corner sliders. Corners left alone keep the skin's roundness. A button puts a box back to the skin's corners.
   - [x] 4. Drag and drop, first case: "Move things" in the preview drags the hero header's board name box anywhere in the header (or use the Positions sliders). Desktop only. Phones stack it as usual.
   - [ ] 4b. More movable boxes, part by part. Tracey picks which ones next.
-  - [ ] 5. At least 2 more ways to show subforums on the index.
+  - [x] 5. At least 2 more ways to show subforums on the index. Done: tags (small rounded labels) and tiles (a box per subforum with its description). Every index layout offers both, Foundation too.
   - [ ] 6. Readability problems become recommendations, not blocks. Fix opens a few choices instead of auto-fixing.
 - [ ] Fine-tune, still to add: avatar settings, group colors, prefixes, background image and its dimming, panel see-through, adding a second theme, saving a skin to your account.
 - [ ] Button labels (Tracey, 2026-11-30): for each button and link the macros print (New Topic, Add Reply, New Poll, Closed and the rest), the buyer picks words, emoji, or both. Mix and match per button. Free to change after purchase. Emoji-only buttons keep hidden words for screen readers. See CLAUDE.md, design space.
