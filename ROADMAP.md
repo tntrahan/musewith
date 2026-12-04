@@ -160,7 +160,7 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - Problem reports: "Something wrong?" on every template page opens an email to hello@musewith.app with the template's name and page filled in.
 - [ ] ▶ NOW (Tracey): turn accounts on. Steps in `reference/setup/accounts.md`: make the database, the Discord app and the Google app, add three secrets in Cloudflare, send Claude the database ID and the two client IDs (not the secrets).
 - [ ] Claude: put those IDs in `wrangler.jsonc`. The merge to `main` must wait for this, or the deploy fails.
-- [ ] Tracey: write a privacy policy. Google needs its link before your login goes public. `reference/setup/accounts.md` lists what the site keeps.
+- [ ] Tracey: write the privacy policy from the outline in `reference/setup/privacy-policy-outline.md`. Google needs its link before your login goes public. Send the text to Claude, who puts it at musewith.app/privacy/ and links it from the footer and join buttons.
 - [ ] Then: Tracey picks which templates go live and approves the merge to `main`
 
 ## Phase 3: The Skin Builder

@@ -33,10 +33,6 @@
   <script>
     (function () {
       var want = new URLSearchParams(location.search).get("for") || "waitlist";
-      // Remember the signup in this browser, so the landing page stops showing the form.
-      if (want === "waitlist") {
-        try { localStorage.setItem("mw-waitlist", "joined"); } catch (e) {}
-      }
       var blocks = document.querySelectorAll("[data-for]");
       var found = false;
       for (var i = 0; i < blocks.length; i++) {
