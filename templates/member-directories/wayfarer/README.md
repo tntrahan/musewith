@@ -19,6 +19,7 @@ Portrait cards on parchment. Each card has a colored group banner, a 3:4 portrai
 - **Webpage Maker (best):** paste the whole file into a new page.
 - **Inside a post or an existing page:** copy only the part between the `START` and `END` comments. In a post, put `[dohtml]` before it and `[/dohtml]` after it.
 - Search, sort, filters and tabs use a small script. It only reads this page. It never fetches or polls anything. Webpage Maker runs it. In a post it depends on your board's HTML settings. Without the script, everything still shows, only the buttons don't work.
+- **In a post, use the full editor, not Quick Edit.** Quick Edit swaps the post in without reloading the page, so the script doesn't start. If you already used Quick Edit, refresh the page.
 
 ## What to edit
 

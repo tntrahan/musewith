@@ -41,6 +41,7 @@ That is the only change needed. Your claims, groups and colors stay as they are.
 - **Webpage Maker (best):** paste the whole file into a new page.
 - **Inside a post or an existing page:** copy only the part between the `START` and `END` comments. In a post, put `[dohtml]` before it and `[/dohtml]` after it.
 - Search, sort and filters use a small script. It works on a page and in a post. It only reads this page. It never fetches or polls anything. Without the script, everything still shows, only the buttons don't work.
+- **In a post, use the full editor, not Quick Edit.** Quick Edit swaps the post in without reloading the page, so the script doesn't start. If you already used Quick Edit, refresh the page.
 
 ## What to edit
 
