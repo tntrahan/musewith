@@ -124,6 +124,19 @@ export function tokensToCss(spec: ThemeSpec): string {
     const clip = kind === "header" || kind === "navigation" ? "" : "\n  overflow: clip;";
     lines.push(`.mw-box-${kind} {\n${decl}${clip}\n}`);
   }
+  // Things the buyer dragged (tokens.positions). left and top place the box's own matching
+  // point there, so 0 sits at the left or top edge and 1 at the right or bottom edge, whatever
+  // the box's size. Wide screens only: phones keep the part's usual stacked layout.
+  const placed = Object.entries(t.positions ?? {});
+  if (placed.length) {
+    const rules = placed.map(([id, { x, y }]) => {
+      const X = pct(x);
+      const Y = pct(y);
+      // A 16px gap keeps the box off the area's very edge.
+      return `  [data-mw-move="${id}"] {\n    position: absolute;\n    left: calc(16px + (100% - 32px) * ${x});\n    top: calc(16px + (100% - 32px) * ${y});\n    transform: translate(-${X}, -${Y});\n    margin: 0;\n  }`;
+    });
+    lines.push(`@media (min-width: 601px) and (min-device-width: 601px) {\n${rules.join("\n")}\n}`);
+  }
   // Fonts the buyer picked for single spots. !important because each part sets its own fonts
   // with more specific selectors, and this rule only exists when the buyer asked for it.
   for (const [spot, font] of Object.entries(t.typography.spotFonts ?? {})) {

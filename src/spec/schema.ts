@@ -131,6 +131,10 @@ export const extrasSchema = z.object({
 export type Extras = z.infer<typeof extrasSchema>;
 
 export const tokensSchema = z.object({
+  // Where the buyer dragged movable things (part.json "movable"), keyed "<part id>:<name>".
+  // x and y run 0 to 1 across the area it moves in: 0 is the left or top edge, 1 the right or
+  // bottom. Wide screens only. On phones everything stacks in its usual place.
+  positions: z.record(z.string().regex(/^[\w-]+\.[\w-]+:[\w-]+$/), z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) })).optional(),
   themes: themesSchema,
   typography: typographySchema,
   shape: shapeSchema,

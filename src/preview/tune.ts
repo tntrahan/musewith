@@ -18,6 +18,7 @@ export interface PartEntry {
   section: LayoutSection;
   name: string;
   modifiers?: Record<string, ModifierInfo>;
+  movable?: Record<string, string>;
 }
 export interface FontGroup {
   label: string;
@@ -257,6 +258,38 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         ).classList.add("tune-sub");
       }
       layout.append(box);
+    }
+
+    // Boxes the buyer can move (part.json "movable"), for the parts this skin uses. The same
+    // places the drag in "Move things" sets.
+    const movers = LAYOUT_SECTIONS.flatMap((sec) => {
+      const p = ctx.parts.find((x) => x.id === spec.parts[sec].part);
+      return Object.entries(p?.movable ?? {}).map(([name, label]) => ({ id: `${p!.id}:${name}`, label }));
+    });
+    if (movers.length) {
+      const pos = group("Positions", "Drag these boxes on the preview with Move things, or use the sliders. Positions show on wide screens. On phones, boxes stack in their usual place.");
+      for (const m of movers) {
+        const at = spec.tokens.positions?.[m.id];
+        pos.append(el("p", { class: "tune-sub-head" }, m.label));
+        const set = (axis: "x" | "y") => (v: number) =>
+          ctx.change((s) => {
+            const all = (s.tokens.positions ??= {});
+            all[m.id] = { ...(all[m.id] ?? { x: 0.5, y: 0.5 }), [axis]: v / 100 };
+          });
+        const rows = [] as HTMLElement[];
+        rows.push(row(pos, "Across", slider(0, 100, 1, Math.round((at?.x ?? 0.5) * 100), (v) => (v === 0 ? "Left" : v === 100 ? "Right" : `${v}%`), set("x"))));
+        rows.push(row(pos, "Down", slider(0, 100, 1, Math.round((at?.y ?? 0.5) * 100), (v) => (v === 0 ? "Top" : v === 100 ? "Bottom" : `${v}%`), set("y"))));
+        const back = el("button", { type: "button", class: "pv-btn tune-fix" }, "Put it back");
+        back.disabled = !at;
+        for (const r of rows) r.querySelector("input")!.addEventListener("input", () => (back.disabled = false));
+        back.addEventListener("click", () =>
+          ctx.change((s) => {
+            delete s.tokens.positions?.[m.id];
+            if (s.tokens.positions && !Object.keys(s.tokens.positions).length) delete s.tokens.positions;
+          }, true),
+        );
+        pos.append(back);
+      }
     }
 
     // Colors for the theme being viewed.

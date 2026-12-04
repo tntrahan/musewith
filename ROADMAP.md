@@ -183,7 +183,8 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - [x] 1. Only base skins in the Skin menu (`library/bases.json`). Foundation is the only base for now, so its name shows instead of a menu.
   - [x] 2. Fonts per section: 9 spots (board name, navigation, category headers, forum titles, topic titles, names on posts, post text, profile names, member list names), each with "Keep the skin's font" or any font from the list.
   - [x] 3. Roundness per corner: pick a kind of box (10 kinds), then four corner sliders. Corners left alone keep the skin's roundness. A button puts a box back to the skin's corners.
-  - [ ] 4. Drag and drop on the preview. First case: drag the hero header's title box (for example down to the middle).
+  - [x] 4. Drag and drop, first case: "Move things" in the preview drags the hero header's board name box anywhere in the header (or use the Positions sliders). Desktop only. Phones stack it as usual.
+  - [ ] 4b. More movable boxes, part by part. Tracey picks which ones next.
   - [ ] 5. At least 2 more ways to show subforums on the index.
   - [ ] 6. Readability problems become recommendations, not blocks. Fix opens a few choices instead of auto-fixing.
 - [ ] Fine-tune, still to add: avatar settings, group colors, prefixes, background image and its dimming, panel see-through, adding a second theme, saving a skin to your account.

@@ -504,3 +504,32 @@ describe("box corners", () => {
     expect(() => parseThemeSpec(withCorners({ post: { topLeft: 500 } }))).toThrow();
   });
 });
+
+// Boxes the buyer drags (part.json "movable", tokens.positions, Tracey 2026-12-04).
+describe("moved boxes", () => {
+  const base = JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8"));
+  const withPositions = (positions: unknown) => ({ ...base, tokens: { ...base.tokens, positions } });
+
+  it("every movable a part lists is marked in its template", () => {
+    for (const sec of fs.readdirSync("library/parts")) {
+      for (const part of fs.readdirSync(`library/parts/${sec}`)) {
+        const dir = `library/parts/${sec}/${part}`;
+        const manifest = JSON.parse(fs.readFileSync(`${dir}/part.json`, "utf8"));
+        const html = fs.readdirSync(dir).filter((f) => f.endsWith(".html")).map((f) => fs.readFileSync(`${dir}/${f}`, "utf8")).join("\n");
+        for (const name of Object.keys(manifest.movable ?? {})) expect(html, `${manifest.id}:${name}`).toContain(`data-mw-move="${manifest.id}:${name}"`);
+      }
+    }
+  });
+
+  it("places a moved box on wide screens only", () => {
+    const css = tokensToCss(parseThemeSpec(withPositions({ "header.hero:plate": { x: 0.25, y: 1 } })));
+    expect(css).toContain("@media (min-width: 601px) and (min-device-width: 601px)");
+    expect(css).toContain('[data-mw-move="header.hero:plate"]');
+    expect(css).toContain("left: calc(16px + (100% - 32px) * 0.25);");
+    expect(css).toContain("transform: translate(-25%, -100%);");
+  });
+
+  it("refuses places outside the area", () => {
+    expect(() => parseThemeSpec(withPositions({ "header.hero:plate": { x: 1.5, y: 0 } }))).toThrow();
+  });
+});

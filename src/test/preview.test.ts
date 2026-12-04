@@ -115,5 +115,11 @@ describe("preview frame script", () => {
     expect(scripts.length).toBe(1);
     for (const code of scripts) expect(() => new Function(code)).not.toThrow();
     expect(html).toContain(encodeURIComponent("MuseWith preview"));
+    // Move mode adds its script to the same block, and it must parse too.
+    const moving = protect("<html><head></head><body></body></html>", null, true);
+    const code = [...moving.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]!);
+    expect(code.length).toBe(1);
+    expect(() => new Function(code[0]!)).not.toThrow();
+    expect(code[0]).toContain("mwMove");
   });
 });

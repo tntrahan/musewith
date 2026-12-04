@@ -32,6 +32,9 @@ export interface PartManifest {
   // Classes this part needs on <body>, for page shells that change the whole layout.
   bodyClass?: string;
   modifiers?: Record<string, ModifierInfo>;
+  // Things the buyer can drag inside the part, by name, with a label. The template marks each
+  // with data-mw-move="<part id>:<name>". Its nearest positioned parent is the area it moves in.
+  movable?: Record<string, string>;
   // Images this part shows, with the size to upload. Feeds the buyer's image size guide.
   images?: Record<string, string>;
   // Index parts: the forum image style used when the buyer leaves it on "auto".
