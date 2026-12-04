@@ -252,6 +252,26 @@ describe("stylistic header parts", () => {
   }
 });
 
+describe("stylistic navigation parts", () => {
+  const picks: [string, Record<string, string>][] = [
+    ["navigation.rail", { side: "right", name: "hidden" }],
+    ["navigation.rail", { side: "left", name: "sideways" }],
+    ["navigation.ribbons", { end: "point", length: "short" }],
+    ["navigation.ribbons", { end: "flat", length: "long" }],
+  ];
+  for (const [part, modifiers] of picks) {
+    it(`${part} ${Object.values(modifiers).join(" ")} passes every hard check`, () => {
+      const spec = foundation();
+      spec.parts.navigation = { part, modifiers } as ThemeSpec["parts"]["navigation"];
+      const r = renderJcinkSkin(spec);
+      expect(r.issues.filter((i) => i.severity !== "soft")).toEqual([]);
+      expect(r.skin.wrapper).toContain("data-mw-switcher");
+      expect(r.skin.wrapper).toContain('<nav id="mw-crumbs"');
+      for (const [k, v] of Object.entries(modifiers)) expect(r.skin.wrapper).toContain(`mw-navigation-${k}-${v}`);
+    });
+  }
+});
+
 describe("stylistic index parts", () => {
   const picks: [string, Record<string, string>][] = [
     ["index.contents", { numbering: "roman", leader: "dots", subforums: "inline" }],

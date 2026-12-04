@@ -1,0 +1,28 @@
+{
+  "id": "navigation.rail",
+  "section": "navigation",
+  "name": "Icon rail",
+  "source": "MuseWith library",
+  "slot": "navigation",
+  "bodyClass": "mw-shell-rail",
+  "modifiers": {
+    "side": {
+      "label": "Rail side",
+      "values": [
+        "left",
+        "right"
+      ],
+      "default": "left"
+    },
+    "name": {
+      "label": "Board name on the rail",
+      "values": [
+        "sideways",
+        "hidden"
+      ],
+      "default": "sideways"
+    }
+  },
+  "templates": [],
+  "fields": {}
+}
