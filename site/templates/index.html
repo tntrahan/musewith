@@ -11,11 +11,13 @@
   <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@400..700&family=Inter:wght@400..700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/templates/templates.css">
+  <script src="/account.js"></script>
 </head>
 <body class="mw-wide">
   <header class="brand brand-small">
     <a href="/" class="brand-link"><img src="/musewith-mark-teal-light.png" alt=""><span class="brand-name"><span class="muse">Muse</span><span class="with">With</span></span></a>
   </header>
+  <nav class="account-nav"><a href="/account/" data-mw-account>Log in</a></nav>
   <main>
     <h1 class="tpl-title">Free templates</h1>
     <p>Free to use on any roleplay board. Preview each one live, copy the code, and keep the small credit link. Designed and tested by Parrish.</p>
@@ -32,13 +34,11 @@
       </ul>
     </section>
 
-    <form class="signup" action="https://app.kit.com/forms/10257962/subscriptions" method="post">
-      <label for="email">Join the MuseWith waitlist for new templates, build updates and beta invites</label>
-      <div class="signup-row">
-        <input id="email" type="email" name="email_address" required autocomplete="email" placeholder="you@example.com">
-        <button type="submit" class="button">Join</button>
-      </div>
-    </form>
+    <section class="tpl-join" data-mw-join>
+      <h2>Save templates for later</h2>
+      <p>Join MuseWith with Discord or Google to save templates, find the ones you copied, and hold your place on the Skin Builder waitlist.</p>
+      <p><a class="button" href="/account/">Join MuseWith</a></p>
+    </section>
   </main>
   <footer>© 2026 MuseWith · <a href="/">Home</a> · <a href="/templates/">Free templates</a></footer>
 </body>

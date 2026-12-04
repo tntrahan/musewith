@@ -14,7 +14,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 >   - JS layer and stock pages (logged in): `samples/foundation-port.xml` (top bar), `samples/slim-sidebar-left.xml` (sidebar)
 >   - Already passed: shells, headers, index layouts
 > - Free templates: a separate session builds them in `templates/`. Its starting prompt is `reference/handoffs/free-templates-session.md`. Round 1 is done: 15 templates, listed in `templates/README.md`. Each folder has a `preview.png`.
-> - Waiting on you: review the 12 new stylistic layouts in the gallery. Import only nav-rail and nav-ribbons, to try their account menus logged in.
+> - Waiting on you: turn on accounts (`reference/setup/accounts.md`) and send Claude the 3 IDs. Also still open: review the 12 new stylistic layouts in the gallery.
 
 **How to use this file**
 - **▶ NOW** marks the current step. Finish it before starting the next one.
@@ -153,10 +153,14 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
 
 The free templates bring traffic, so this site work moves ahead of Phase 3. This reverses the build order: accounts were a Phase 4 item.
 
-- [ ] ▶ NOW (Claude): settle three choices with Tracey, then build:
-  - Accounts: sign up and log in on musewith.app
-  - Copy counter: count each press of "Copy code" per template, and show Tracey the totals
-  - Problem reports: an easy way to email Tracey about a free template, from its page
+- [x] Accounts, copy counter and problem reports, built 2026-12-04 on `dev`. Tested on a local server: login links, saving, copying, the numbers page and account deletion all work, at phone and desktop width.
+  - Accounts: Continue with Discord or Google. Joining is the waitlist. The account page lists saved and copied templates, with log out and delete.
+  - Save for later on every template page. Logged-out visitors join first, then come back and it saves.
+  - Copy counter: every press of Copy code counts. Your numbers page, musewith.app/stats/, shows copies, copies in the last 30 days, members who copied and saves.
+  - Problem reports: "Something wrong?" on every template page opens an email to hello@musewith.app with the template's name and page filled in.
+- [ ] ▶ NOW (Tracey): turn accounts on. Steps in `reference/setup/accounts.md`: make the database, the Discord app and the Google app, add three secrets in Cloudflare, send Claude the database ID and the two client IDs (not the secrets).
+- [ ] Claude: put those IDs in `wrangler.jsonc`. The merge to `main` must wait for this, or the deploy fails.
+- [ ] Tracey: write a privacy policy. Google needs its link before your login goes public. `reference/setup/accounts.md` lists what the site keeps.
 - [ ] Then: Tracey picks which templates go live and approves the merge to `main`
 
 ## Phase 3: The Skin Builder

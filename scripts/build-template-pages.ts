@@ -131,21 +131,21 @@ const head = (title: string, description: string, depth: number) => `<!DOCTYPE h
   <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@400..700&family=Inter:wght@400..700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/templates/templates.css">
+  <script src="/account.js"></script>
 </head>
 <body class="mw-wide${depth ? " mw-template-page" : ""}">`;
 
 const brand = `  <header class="brand brand-small">
     <a href="/" class="brand-link"><img src="/musewith-mark-teal-light.png" alt=""><span class="brand-name"><span class="muse">Muse</span><span class="with">With</span></span></a>
-  </header>`;
+  </header>
+  <nav class="account-nav"><a href="/account/" data-mw-account>Log in</a></nav>`;
 
-// The waitlist form, same Kit form as the home page.
-const signup = `    <form class="signup" action="https://app.kit.com/forms/10257962/subscriptions" method="post">
-      <label for="email">Join the MuseWith waitlist for new templates, build updates and beta invites</label>
-      <div class="signup-row">
-        <input id="email" type="email" name="email_address" required autocomplete="email" placeholder="you@example.com">
-        <button type="submit" class="button">Join</button>
-      </div>
-    </form>`;
+// Joining MuseWith is the waitlist (Tracey, 2026-12-04). Logged-in members don't see this.
+const signup = `    <section class="tpl-join" data-mw-join>
+      <h2>Save templates for later</h2>
+      <p>Join MuseWith with Discord or Google to save templates, find the ones you copied, and hold your place on the Skin Builder waitlist.</p>
+      <p><a class="button" href="/account/">Join MuseWith</a></p>
+    </section>`;
 
 const foot = `  <footer>© 2026 MuseWith · <a href="/">Home</a> · <a href="/templates/">Free templates</a></footer>
 </body>
@@ -163,6 +163,23 @@ function demoPage(t: Template): string {
     html = html.replace(/<\/body>/i, `${report}</body>`);
   }
   return html;
+}
+
+// "Email us" link with the template filled in, so reports arrive in Tracey's inbox labeled.
+function reportLink(t: Template): string {
+  const subject = `Problem with ${t.name} (free template)`;
+  const body = [
+    `Template: ${t.name}`,
+    `Page: https://musewith.app/templates/${t.type}/${t.slug}/`,
+    "",
+    "What went wrong:",
+    "",
+    "Where you pasted it (board address, and a post or Webpage Maker page):",
+    "",
+    "Browser and device:",
+    "",
+  ].join("\n");
+  return esc(`mailto:hello@musewith.app?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`);
 }
 
 function templatePage(t: Template): string {
@@ -191,6 +208,7 @@ ${brand}
       <div class="tpl-actions">
         <button type="button" class="button" id="copy">Copy code</button>
         <a class="button button-quiet" href="template.txt" download="${esc(t.slug)}.html">Download</a>
+        <button type="button" class="button button-quiet" id="save" aria-pressed="false">Save for later</button>
       </div>
     </div>
     <p class="small" id="copied" role="status"></p>
@@ -200,11 +218,15 @@ ${brand}
 ${sections}
     </div>
 
+    <h2>Something wrong?</h2>
+    <p>If this template breaks or looks wrong on your board, <a href="${reportLink(t)}">email us about ${esc(t.name)}</a>. A screenshot helps.</p>
+
 ${signup}
   </main>
 ${foot.replace("</body>", `  <script>
-    // Live preview width, the copy button, and fitting the preview frame to its content.
+    // Live preview width, the copy button, saving, and fitting the preview frame to its content.
     (function () {
+      var slug = ${JSON.stringify(`${t.type}/${t.slug}`)};
       var frame = document.querySelector(".tpl-demo");
       addEventListener("message", function (e) {
         if (e.source === frame.contentWindow && e.data && e.data.mwDemoHeight) frame.style.height = Math.min(e.data.mwDemoHeight, 4000) + "px";
@@ -216,6 +238,8 @@ ${foot.replace("</body>", `  <script>
         });
       });
       document.getElementById("copy").addEventListener("click", function () {
+        // Counts the press for Tracey's template numbers. Sends only which template.
+        mwAccount.post("/api/copy", { slug: slug }).catch(function () {});
         var text = document.getElementById("code").textContent;
         var done = function () { document.getElementById("copied").textContent = "Copied. Paste it where the directions below say."; };
         if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { select(); });
@@ -225,6 +249,33 @@ ${foot.replace("</body>", `  <script>
           var s = getSelection(); s.removeAllRanges(); s.addRange(r);
           document.getElementById("copied").textContent = "Selected. Press Ctrl+C or Cmd+C to copy.";
         }
+      });
+
+      // Save for later. Logged-out visitors go to the join page, then come back and it saves.
+      var save = document.getElementById("save");
+      var saved = false;
+      function show(on) {
+        saved = on;
+        save.setAttribute("aria-pressed", on ? "true" : "false");
+        save.textContent = on ? "Saved ✓" : "Save for later";
+      }
+      function setSaved(on) {
+        return mwAccount.post("/api/favorite", { slug: slug, saved: on }).then(function (r) { if (r.ok) show(on); });
+      }
+      mwAccount.me().then(function (data) {
+        if (!data.user) return;
+        document.querySelectorAll("[data-mw-join]").forEach(function (el) { el.hidden = true; });
+        show(data.favorites.indexOf(slug) >= 0);
+        if (new URLSearchParams(location.search).get("save") === "1") {
+          history.replaceState(null, "", location.pathname);
+          if (!saved) setSaved(true);
+        }
+      });
+      save.addEventListener("click", function () {
+        mwAccount.me().then(function (data) {
+          if (!data.user) location.href = "/account/?next=" + encodeURIComponent(location.pathname + "?save=1");
+          else setSaved(!saved);
+        });
       });
     })();
   </script>
@@ -281,4 +332,13 @@ for (const t of all) {
   fs.copyFileSync(path.join(root, "templates", t.type, t.slug, "preview.png"), path.join(dir, "preview.png"));
 }
 fs.writeFileSync(path.join(outDir, "index.html"), indexPage(all));
+// Names and addresses for the account page and the numbers page.
+fs.writeFileSync(
+  path.join(outDir, "list.json"),
+  JSON.stringify(
+    all.map((t) => ({ slug: `${t.type}/${t.slug}`, name: t.name, kind: t.kind, genre: t.genre, url: `/templates/${t.type}/${t.slug}/` })),
+    null,
+    1,
+  ) + "\n",
+);
 console.log(`Wrote ${all.length} template pages to site/templates/`);

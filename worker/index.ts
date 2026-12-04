@@ -1,0 +1,378 @@
+// MuseWith site server: accounts, saved templates and the copy counter.
+// Runs as a Cloudflare Worker in front of the plain files in site/. Cloudflare sends only
+// /auth/* and /api/* here (see "run_worker_first" in wrangler.jsonc). Every other address
+// is served straight from site/ with no Worker run, so page views cost nothing.
+//
+// Log in: Discord or Google (OAuth). We never see or store a password. We keep the verified
+// email, a display name, and which templates the person saved or copied. Nothing else.
+// Joining puts the person on the Skin Builder waitlist.
+//
+// Settings (Cloudflare dashboard, Workers, musewith, Settings, Variables and Secrets):
+//   DISCORD_CLIENT_ID, GOOGLE_CLIENT_ID      plain text, from each provider's developer page
+//   DISCORD_CLIENT_SECRET, GOOGLE_CLIENT_SECRET   secret
+//   ADMIN_EMAILS     secret, the email(s) allowed to see /stats/, comma separated
+// Database: the D1 binding DB (wrangler.jsonc). Tables are created on first use, so there is
+// no separate setup step. Schema: SCHEMA below.
+
+export interface Env {
+  DB: D1Database;
+  ASSETS: { fetch(req: Request | string): Promise<Response> };
+  DISCORD_CLIENT_ID?: string;
+  DISCORD_CLIENT_SECRET?: string;
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
+  ADMIN_EMAILS?: string;
+}
+
+// The parts of Cloudflare's D1 API this file uses.
+export interface D1Result<T> {
+  results: T[];
+}
+export interface D1PreparedStatement {
+  bind(...values: unknown[]): D1PreparedStatement;
+  first<T = Record<string, unknown>>(): Promise<T | null>;
+  all<T = Record<string, unknown>>(): Promise<D1Result<T>>;
+  run(): Promise<unknown>;
+}
+export interface D1Database {
+  prepare(sql: string): D1PreparedStatement;
+  batch(statements: D1PreparedStatement[]): Promise<unknown>;
+}
+
+const SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, name TEXT NOT NULL, created_at TEXT NOT NULL, last_login TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS identities (provider TEXT NOT NULL, provider_id TEXT NOT NULL, user_id TEXT NOT NULL, PRIMARY KEY (provider, provider_id))`,
+  `CREATE TABLE IF NOT EXISTS sessions (id_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires_at INTEGER NOT NULL)`,
+  // One row per press of "Copy code". user_id is empty for visitors who are not logged in.
+  `CREATE TABLE IF NOT EXISTS copies (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL, user_id TEXT, at TEXT NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS copies_slug ON copies (slug)`,
+  `CREATE INDEX IF NOT EXISTS copies_user ON copies (user_id)`,
+  `CREATE TABLE IF NOT EXISTS favorites (user_id TEXT NOT NULL, slug TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (user_id, slug))`,
+];
+
+const SESSION_DAYS = 30;
+const SESSION_COOKIE = "mw_session";
+const STATE_COOKIE = "mw_oauth";
+// A template's address under /templates/, like "post-templates/hearthside".
+const SLUG = /^[a-z0-9-]{1,40}\/[a-z0-9-]{1,60}$/;
+
+interface Provider {
+  authorize: string;
+  token: string;
+  scope: string;
+  clientId(env: Env): string | undefined;
+  clientSecret(env: Env): string | undefined;
+  // Returns the verified account, or null when the email is missing or unverified.
+  profile(accessToken: string): Promise<{ id: string; email: string; name: string } | null>;
+}
+
+const PROVIDERS: Record<string, Provider> = {
+  discord: {
+    authorize: "https://discord.com/oauth2/authorize",
+    token: "https://discord.com/api/oauth2/token",
+    scope: "identify email",
+    clientId: (env) => env.DISCORD_CLIENT_ID,
+    clientSecret: (env) => env.DISCORD_CLIENT_SECRET,
+    async profile(token) {
+      const r = await fetch("https://discord.com/api/users/@me", { headers: { Authorization: `Bearer ${token}` } });
+      if (!r.ok) return null;
+      const u = (await r.json()) as { id: string; username: string; global_name?: string; email?: string; verified?: boolean };
+      if (!u.email || !u.verified) return null;
+      return { id: u.id, email: u.email, name: u.global_name || u.username };
+    },
+  },
+  google: {
+    authorize: "https://accounts.google.com/o/oauth2/v2/auth",
+    token: "https://oauth2.googleapis.com/token",
+    scope: "openid email profile",
+    clientId: (env) => env.GOOGLE_CLIENT_ID,
+    clientSecret: (env) => env.GOOGLE_CLIENT_SECRET,
+    async profile(token) {
+      const r = await fetch("https://openidconnect.googleapis.com/v1/userinfo", { headers: { Authorization: `Bearer ${token}` } });
+      if (!r.ok) return null;
+      const u = (await r.json()) as { sub: string; email?: string; email_verified?: boolean; name?: string; given_name?: string };
+      if (!u.email || !u.email_verified) return null;
+      return { id: u.sub, email: u.email, name: u.given_name || u.name || u.email.split("@")[0]! };
+    },
+  },
+};
+
+let schemaReady: Promise<unknown> | null = null;
+function ensureSchema(env: Env) {
+  schemaReady ??= env.DB.batch(SCHEMA.map((s) => env.DB.prepare(s))).catch((e) => {
+    schemaReady = null;
+    throw e;
+  });
+  return schemaReady;
+}
+
+export default {
+  async fetch(req: Request, env: Env): Promise<Response> {
+    const url = new URL(req.url);
+    const p = url.pathname;
+    try {
+      await ensureSchema(env);
+      let m: RegExpMatchArray | null;
+      if ((m = p.match(/^\/auth\/login\/(\w+)$/)) && req.method === "GET") return login(req, env, m[1]!);
+      if ((m = p.match(/^\/auth\/callback\/(\w+)$/)) && req.method === "GET") return callback(req, env, m[1]!);
+      if (p === "/auth/logout" && req.method === "POST") return logout(req, env);
+      if (p === "/api/me" && req.method === "GET") return me(req, env);
+      if (p === "/api/copy" && req.method === "POST") return copy(req, env);
+      if (p === "/api/favorite" && req.method === "POST") return favorite(req, env);
+      if (p === "/api/account" && req.method === "DELETE") return deleteAccount(req, env);
+      if (p === "/api/stats" && req.method === "GET") return stats(req, env);
+      return json({ error: "Not found" }, 404);
+    } catch (e) {
+      console.error(e);
+      return json({ error: "Something went wrong on our side. Please try again." }, 500);
+    }
+  },
+};
+
+// ---------- Helpers ----------
+
+function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers },
+  });
+}
+
+function redirect(to: string, cookies: string[] = []): Response {
+  const h = new Headers({ location: to, "cache-control": "no-store" });
+  for (const c of cookies) h.append("set-cookie", c);
+  return new Response(null, { status: 302, headers: h });
+}
+
+function cookie(req: Request, name: string): string | null {
+  for (const part of (req.headers.get("cookie") ?? "").split(";")) {
+    const [k, ...v] = part.trim().split("=");
+    if (k === name) return decodeURIComponent(v.join("="));
+  }
+  return null;
+}
+
+function setCookie(name: string, value: string, maxAge: number): string {
+  return `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
+}
+
+function randomToken(bytes = 32): string {
+  const a = crypto.getRandomValues(new Uint8Array(bytes));
+  return btoa(String.fromCharCode(...a)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+async function sha256(s: string): Promise<string> {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+const now = () => new Date().toISOString();
+
+// Only same-site paths, so a login link can never send someone to another site afterward.
+function safeNext(next: string | null): string {
+  return next && next.startsWith("/") && !next.startsWith("//") && !next.includes("\\") ? next : "/account/";
+}
+
+// Changes (POST, DELETE) must come from our own pages. Stops other sites from acting for a
+// logged-in visitor.
+function sameOrigin(req: Request): boolean {
+  return req.headers.get("origin") === new URL(req.url).origin;
+}
+
+interface User {
+  id: string;
+  email: string;
+  name: string;
+  created_at: string;
+}
+
+async function currentUser(req: Request, env: Env): Promise<User | null> {
+  const token = cookie(req, SESSION_COOKIE);
+  if (!token) return null;
+  return env.DB.prepare(
+    `SELECT u.id, u.email, u.name, u.created_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id_hash = ? AND s.expires_at > ?`,
+  )
+    .bind(await sha256(token), Date.now())
+    .first<User>();
+}
+
+// Template addresses are checked against the real site files, so the counter only ever
+// holds templates that exist.
+async function templateExists(req: Request, env: Env, slug: string): Promise<boolean> {
+  if (!SLUG.test(slug)) return false;
+  const r = await env.ASSETS.fetch(new URL(`/templates/${slug}/template.txt`, req.url).toString());
+  return r.ok;
+}
+
+async function readSlug(req: Request): Promise<string> {
+  try {
+    const body = (await req.json()) as { slug?: unknown };
+    return typeof body.slug === "string" ? body.slug : "";
+  } catch {
+    return "";
+  }
+}
+
+// ---------- Log in and out ----------
+
+function login(req: Request, env: Env, name: string): Response {
+  const provider = PROVIDERS[name];
+  const clientId = provider?.clientId(env);
+  if (!provider || !clientId) return redirect("/account/?error=unavailable");
+  const url = new URL(req.url);
+  const state = randomToken(16);
+  const next = safeNext(url.searchParams.get("next"));
+  const go = new URL(provider.authorize);
+  go.search = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: `${url.origin}/auth/callback/${name}`,
+    response_type: "code",
+    scope: provider.scope,
+    state,
+    prompt: name === "google" ? "select_account" : "none",
+  }).toString();
+  return redirect(go.toString(), [setCookie(STATE_COOKIE, `${state}|${next}`, 600)]);
+}
+
+async function callback(req: Request, env: Env, name: string): Promise<Response> {
+  const provider = PROVIDERS[name];
+  const url = new URL(req.url);
+  const saved = cookie(req, STATE_COOKIE) ?? "";
+  const [state, next] = [saved.split("|")[0], safeNext(saved.split("|").slice(1).join("|") || null)];
+  const clear = setCookie(STATE_COOKIE, "", 0);
+  const code = url.searchParams.get("code");
+  if (!provider || !code || !state || url.searchParams.get("state") !== state) return redirect("/account/?error=cancelled", [clear]);
+
+  const tokenRes = await fetch(provider.token, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" },
+    body: new URLSearchParams({
+      client_id: provider.clientId(env) ?? "",
+      client_secret: provider.clientSecret(env) ?? "",
+      grant_type: "authorization_code",
+      code,
+      redirect_uri: `${url.origin}/auth/callback/${name}`,
+    }),
+  });
+  if (!tokenRes.ok) return redirect("/account/?error=failed", [clear]);
+  const { access_token } = (await tokenRes.json()) as { access_token?: string };
+  const profile = access_token ? await provider.profile(access_token) : null;
+  if (!profile) return redirect("/account/?error=unverified", [clear]);
+
+  // Find the account by this login, then by email (so Discord and Google with the same
+  // verified email share one account). Otherwise make a new one.
+  const email = profile.email.toLowerCase();
+  const t = now();
+  let userId =
+    (await env.DB.prepare(`SELECT user_id FROM identities WHERE provider = ? AND provider_id = ?`).bind(name, profile.id).first<{ user_id: string }>())
+      ?.user_id ?? (await env.DB.prepare(`SELECT id FROM users WHERE email = ?`).bind(email).first<{ id: string }>())?.id;
+  const steps = [];
+  if (!userId) {
+    userId = crypto.randomUUID();
+    steps.push(env.DB.prepare(`INSERT INTO users (id, email, name, created_at, last_login) VALUES (?, ?, ?, ?, ?)`).bind(userId, email, profile.name, t, t));
+  } else {
+    steps.push(env.DB.prepare(`UPDATE users SET email = ?, last_login = ? WHERE id = ?`).bind(email, t, userId));
+  }
+  steps.push(env.DB.prepare(`INSERT OR IGNORE INTO identities (provider, provider_id, user_id) VALUES (?, ?, ?)`).bind(name, profile.id, userId));
+  const session = randomToken();
+  steps.push(
+    env.DB.prepare(`INSERT INTO sessions (id_hash, user_id, expires_at) VALUES (?, ?, ?)`).bind(await sha256(session), userId, Date.now() + SESSION_DAYS * 864e5),
+  );
+  // Old sessions are tidied here, so no scheduled job is needed.
+  steps.push(env.DB.prepare(`DELETE FROM sessions WHERE expires_at < ?`).bind(Date.now()));
+  await env.DB.batch(steps);
+  return redirect(next, [clear, setCookie(SESSION_COOKIE, session, SESSION_DAYS * 86400)]);
+}
+
+async function logout(req: Request, env: Env): Promise<Response> {
+  if (!sameOrigin(req)) return json({ error: "Forbidden" }, 403);
+  const token = cookie(req, SESSION_COOKIE);
+  if (token) await env.DB.prepare(`DELETE FROM sessions WHERE id_hash = ?`).bind(await sha256(token)).run();
+  return json({ ok: true }, 200, { "set-cookie": setCookie(SESSION_COOKIE, "", 0) });
+}
+
+// ---------- Account data ----------
+
+async function me(req: Request, env: Env): Promise<Response> {
+  const user = await currentUser(req, env);
+  if (!user) return json({ user: null });
+  const favs = await env.DB.prepare(`SELECT slug FROM favorites WHERE user_id = ? ORDER BY at DESC`).bind(user.id).all<{ slug: string }>();
+  const copied = await env.DB.prepare(`SELECT slug, MAX(at) AS last FROM copies WHERE user_id = ? GROUP BY slug ORDER BY last DESC`)
+    .bind(user.id)
+    .all<{ slug: string }>();
+  return json({
+    user: { name: user.name, email: user.email, joined: user.created_at, admin: isAdmin(env, user) },
+    favorites: favs.results.map((r) => r.slug),
+    copied: copied.results.map((r) => r.slug),
+  });
+}
+
+async function copy(req: Request, env: Env): Promise<Response> {
+  if (!sameOrigin(req)) return json({ error: "Forbidden" }, 403);
+  const slug = await readSlug(req);
+  if (!(await templateExists(req, env, slug))) return json({ error: "Unknown template" }, 400);
+  const user = await currentUser(req, env);
+  await env.DB.prepare(`INSERT INTO copies (slug, user_id, at) VALUES (?, ?, ?)`).bind(slug, user?.id ?? null, now()).run();
+  return json({ ok: true });
+}
+
+async function favorite(req: Request, env: Env): Promise<Response> {
+  if (!sameOrigin(req)) return json({ error: "Forbidden" }, 403);
+  const user = await currentUser(req, env);
+  if (!user) return json({ error: "Log in to save templates" }, 401);
+  let body: { slug?: unknown; saved?: unknown } = {};
+  try {
+    body = (await req.json()) as typeof body;
+  } catch {}
+  const slug = typeof body.slug === "string" ? body.slug : "";
+  if (!(await templateExists(req, env, slug))) return json({ error: "Unknown template" }, 400);
+  if (body.saved) await env.DB.prepare(`INSERT OR IGNORE INTO favorites (user_id, slug, at) VALUES (?, ?, ?)`).bind(user.id, slug, now()).run();
+  else await env.DB.prepare(`DELETE FROM favorites WHERE user_id = ? AND slug = ?`).bind(user.id, slug).run();
+  return json({ ok: true, saved: !!body.saved });
+}
+
+// Deletes the account, its logins, sessions and saved templates. Copy counts stay, with
+// the name taken off them, so the totals do not drop.
+async function deleteAccount(req: Request, env: Env): Promise<Response> {
+  if (!sameOrigin(req)) return json({ error: "Forbidden" }, 403);
+  const user = await currentUser(req, env);
+  if (!user) return json({ error: "Not logged in" }, 401);
+  await env.DB.batch([
+    env.DB.prepare(`DELETE FROM favorites WHERE user_id = ?`).bind(user.id),
+    env.DB.prepare(`UPDATE copies SET user_id = NULL WHERE user_id = ?`).bind(user.id),
+    env.DB.prepare(`DELETE FROM sessions WHERE user_id = ?`).bind(user.id),
+    env.DB.prepare(`DELETE FROM identities WHERE user_id = ?`).bind(user.id),
+    env.DB.prepare(`DELETE FROM users WHERE id = ?`).bind(user.id),
+  ]);
+  return json({ ok: true }, 200, { "set-cookie": setCookie(SESSION_COOKIE, "", 0) });
+}
+
+// ---------- Tracey's numbers ----------
+
+function isAdmin(env: Env, user: User): boolean {
+  const list = (env.ADMIN_EMAILS ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+  return list.includes(user.email.toLowerCase());
+}
+
+async function stats(req: Request, env: Env): Promise<Response> {
+  const user = await currentUser(req, env);
+  if (!user || !isAdmin(env, user)) return json({ error: "Not allowed" }, 403);
+  const since = new Date(Date.now() - 30 * 864e5).toISOString();
+  const templates = await env.DB.prepare(
+    `SELECT slug,
+            COUNT(*) AS copies,
+            SUM(CASE WHEN at >= ?1 THEN 1 ELSE 0 END) AS copies_30d,
+            COUNT(DISTINCT user_id) AS members,
+            (SELECT COUNT(*) FROM favorites f WHERE f.slug = c.slug) AS saves
+       FROM copies c GROUP BY slug
+     UNION ALL
+     SELECT slug, 0, 0, 0, COUNT(*) FROM favorites WHERE slug NOT IN (SELECT slug FROM copies) GROUP BY slug
+     ORDER BY copies DESC`,
+  )
+    .bind(since)
+    .all();
+  const people = await env.DB.prepare(`SELECT COUNT(*) AS members, SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) AS new_30d FROM users`)
+    .bind(since)
+    .first();
+  return json({ templates: templates.results, people });
+}

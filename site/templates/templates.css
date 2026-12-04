@@ -116,11 +116,6 @@
   background: var(--link);
   color: var(--on-link);
 }
-.button-quiet {
-  border: 1px solid var(--link);
-  background: transparent;
-  color: var(--link);
-}
 .tpl-demo-wrap {
   margin-top: 12px;
   padding: 12px 0;
