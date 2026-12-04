@@ -58,6 +58,31 @@ const context = await browser.newContext({ ignoreHTTPSErrors: true });
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
+// Each test skin is photographed only on the pages its own part changes (Tracey, 2026-12-04:
+// a post row change needs topic shots, not the index). A skin that differs from Foundation in
+// its header, navigation, colors, fonts or ornaments changes every page, so it gets them all.
+const base = JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8"));
+const sectionPages: Record<string, string[]> = {
+  index: ["index", "forum"],
+  topicList: ["forum"],
+  postRow: ["topic"],
+  profile: ["profile"],
+  memberList: ["members"],
+  boardStats: ["index"],
+};
+const everyPage = new Set([...pages, ...stockPages].map((p) => p.replace(/-\d+$/, "")));
+function pagesFor(spec: { parts: Record<string, unknown>; [k: string]: unknown }): Set<string> {
+  if (args.includes("--all") || flag("pages")) return everyPage;
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  // Forum image settings only show on the index and forum pages, so they count as an index change.
+  const tokens = { ...(spec.tokens as object), forumImages: undefined };
+  const baseTokens = { ...base.tokens, forumImages: undefined };
+  const lookChanged = !same(tokens, baseTokens) || ["images", "board", "boardPremium"].some((k) => !same(spec[k], base[k]));
+  const changed = Object.keys(spec.parts).filter((k) => !same(spec.parts[k], base.parts[k]));
+  if (lookChanged || changed.length === 0 || changed.some((k) => !(k in sectionPages))) return everyPage;
+  return new Set(changed.flatMap((k) => sectionPages[k]));
+}
+
 for (const specFile of specs) {
   const spec = JSON.parse(fs.readFileSync(specFile, "utf8"));
   const id = path.basename(specFile, ".json");
@@ -73,7 +98,7 @@ for (const specFile of specs) {
     .map(([, p]) => p.part + (Object.keys(p.modifiers).length ? ` (${Object.entries(p.modifiers).map(([k, v]) => `${k}: ${v}`).join(", ")})` : ""))
     .join(" · ");
   const rows: string[] = [];
-  const skinPages = stockSkins.includes(id) ? [...pages, ...stockPages] : pages;
+  const skinPages = (stockSkins.includes(id) ? [...pages, ...stockPages] : pages).filter((pg) => pagesFor(spec).has(pg.replace(/-\d+$/, "")));
   for (const page of skinPages) {
     const capture = path.join("reference/captures", `${page}.html`);
     if (!fs.existsSync(capture)) continue;
@@ -123,8 +148,27 @@ for (const specFile of specs) {
 
         const file = `img/${id}-${page}-${label}-${theme}.jpg`;
         await tab.screenshot({ path: path.join(outDir, file), type: "jpeg", quality: 70, clip: { x: 0, y: 0, width, height: Math.min(shotHeight, height) } });
-        await tab.close();
         cells.push(`<figure><a href="${file}"><img src="${file}" alt="${esc(`${id} ${page} ${view}`)}" loading="lazy" width="${label === "phone" ? 130 : 300}"></a><figcaption>${view}</figcaption></figure>`);
+
+        // Topic pages: a second shot at the end of the first post, where its buttons and the
+        // divider between posts sit. Sample posts run far past the first shot.
+        if (page.startsWith("topic")) {
+          await tab.setViewportSize({ width, height: 900 });
+          const found = await tab.evaluate(() => {
+            const posts = document.querySelectorAll(".mwp, .mwp-foot");
+            const end = document.querySelector(".mw-orn-post") ?? posts[posts.length - 1];
+            if (!end) return false;
+            end.scrollIntoView({ block: "center" });
+            return true;
+          });
+          if (found) {
+            await tab.waitForTimeout(250);
+            const endFile = `img/${id}-${page}-end-${label}-${theme}.jpg`;
+            await tab.screenshot({ path: path.join(outDir, endFile), type: "jpeg", quality: 70 });
+            cells.push(`<figure><a href="${endFile}"><img src="${endFile}" alt="${esc(`${id} ${page} end of post ${view}`)}" loading="lazy" width="${label === "phone" ? 130 : 300}"></a><figcaption>${view}, end of post</figcaption></figure>`);
+          }
+        }
+        await tab.close();
       }
     }
     rows.push(`<div class="page"><h3>${esc(page)}</h3><div class="shots">${cells.join("")}</div></div>`);

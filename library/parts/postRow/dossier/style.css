@@ -61,13 +61,25 @@
 .mwd-tab {
   grid-column: 1 / -1;
   justify-self: start;
-  padding: 3px var(--spacing-sm);
-  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  min-width: min(100%, 220px);
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 4px var(--spacing-lg) 4px var(--spacing-md);
+  border-radius: var(--radius-sm) var(--radius-lg) 0 0;
+  overflow-wrap: anywhere;
   background: var(--color-primary);
   color: var(--color-on-primary);
   font: 600 var(--font-size-small) var(--font-display);
   letter-spacing: 0.14em;
   text-transform: uppercase;
+}
+
+/* The file's name: a label, a thin rule, then the number. */
+.mwd-tab span,
+.mwpd-tab span {
+  margin-right: 0.5em;
+  padding-right: 0.6em;
+  border-right: 1px solid currentColor;
 }
 
 .mwp-names {

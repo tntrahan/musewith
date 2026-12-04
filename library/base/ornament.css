@@ -60,6 +60,12 @@
   margin: 0 var(--spacing-md) var(--spacing-xs);
 }
 
+/* Between posts in a topic: a short divider centered in the gap under each post. */
+:is(.mw-ornament-light, .mw-ornament-medium, .mw-ornament-heavy) .mw-orn-post {
+  width: min(60%, 360px);
+  margin: calc(var(--spacing-sm) * -1) auto var(--spacing-lg);
+}
+
 /* ---- Heading marks ---- */
 
 .mw-ornament-medium :is(.mi-cat-title > span, .mtl-forum, .mml-title, .mbs-title, .mwpf-section > h2)::before,

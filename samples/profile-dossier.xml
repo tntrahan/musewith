@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 		<skin>
 
-		<skinname>Profile Dossier TEST Dec 3 4:50 PM</skinname>
-		<date>Thursday 3rd of December 2026 10:50:39 PM</date>
+		<skinname>Profile Dossier TEST Dec 3 6:37 PM</skinname>
+		<date>Friday 4th of December 2026 12:37:23 AM</date>
 
 		<stylesheet>
 		:root {
@@ -1964,6 +1964,12 @@ select[multiple] {
   margin: 0 var(--spacing-md) var(--spacing-xs);
 }
 
+/* Between posts in a topic: a short divider centered in the gap under each post. */
+:is(.mw-ornament-light, .mw-ornament-medium, .mw-ornament-heavy) .mw-orn-post {
+  width: min(60%, 360px);
+  margin: calc(var(--spacing-sm) * -1) auto var(--spacing-lg);
+}
+
 /* ---- Heading marks ---- */
 
 .mw-ornament-medium :is(.mi-cat-title > span, .mtl-forum, .mml-title, .mbs-title, .mwpf-section > h2)::before,
@@ -3630,13 +3636,24 @@ a.mwpf-tag-link:focus-visible {
 .mwpd-tab {
   width: fit-content;
   margin-bottom: var(--spacing-sm);
-  padding: 3px var(--spacing-sm);
-  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  min-width: min(100%, 220px);
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 4px var(--spacing-lg) 4px var(--spacing-md);
+  border-radius: var(--radius-sm) var(--radius-lg) 0 0;
+  overflow-wrap: anywhere;
   background: var(--color-primary);
   color: var(--color-on-primary);
   font: 600 var(--font-size-small) var(--font-display);
   letter-spacing: 0.14em;
   text-transform: uppercase;
+}
+
+/* The file's name: the member group, a thin rule, then the member number. */
+.mwpd-tab span {
+  margin-right: 0.5em;
+  padding-right: 0.6em;
+  border-right: 1px solid currentColor;
 }
 
 /* Each section is a page of the file, set off by a dashed rule. */
@@ -5336,7 +5353,7 @@ a.mwpf-tag-link:focus-visible {
     </aside>
     <div class="mwpd-file">
       <header class="mwpf-id">
-        <div class="mwpd-tab">File <!-- |id| --></div>
+        <div class="mwpd-tab"><span><!-- |group| --></span> No. <!-- |id| --></div>
         <h1 class="mwpf-name group-<!-- |g_id| -->"><!-- |name| --></h1>
         <span class="mw-orn" aria-hidden="true"></span>
         
@@ -5418,6 +5435,7 @@ a.mwpf-tag-link:focus-visible {
   </footer>
   
 </div>
+<span class="mw-orn mw-orn-post" aria-hidden="true"></span>
 </item>
  <item name='cat_head'><div class="foundation-category">
   <div class="fc-inner-div">

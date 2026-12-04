@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 		<skin>
 
-		<skinname>Ornaments Botanical TEST Dec 3 3:54 PM</skinname>
-		<date>Thursday 3rd of December 2026 09:54:20 PM</date>
+		<skinname>Ornaments Botanical TEST Dec 3 6:37 PM</skinname>
+		<date>Friday 4th of December 2026 12:37:23 AM</date>
 
 		<stylesheet>
 		:root {
@@ -1962,6 +1962,12 @@ select[multiple] {
 
 :is(.mw-ornament-light, .mw-ornament-medium, .mw-ornament-heavy) :is(.mbs-title, .mtl-forum, .mml-title) + .mw-orn {
   margin: 0 var(--spacing-md) var(--spacing-xs);
+}
+
+/* Between posts in a topic: a short divider centered in the gap under each post. */
+:is(.mw-ornament-light, .mw-ornament-medium, .mw-ornament-heavy) .mw-orn-post {
+  width: min(60%, 360px);
+  margin: calc(var(--spacing-sm) * -1) auto var(--spacing-lg);
 }
 
 /* ---- Heading marks ---- */
@@ -4652,6 +4658,7 @@ a.mwpf-tag-link:focus-visible {
     <!-- |quote_button| -->
   </footer>
 </article>
+<span class="mw-orn mw-orn-post" aria-hidden="true"></span>
 </item>
  <item name='cat_head'><section class="mi-cat">
   <h2 class="mi-cat-title"><span><!-- |cat_name| --></span></h2>

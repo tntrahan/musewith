@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 		<skin>
 
-		<skinname>Post Dossier TEST Dec 3 4:46 PM</skinname>
-		<date>Thursday 3rd of December 2026 10:46:20 PM</date>
+		<skinname>Post Dossier TEST Dec 3 6:37 PM</skinname>
+		<date>Friday 4th of December 2026 12:37:22 AM</date>
 
 		<stylesheet>
 		:root {
@@ -1964,6 +1964,12 @@ select[multiple] {
   margin: 0 var(--spacing-md) var(--spacing-xs);
 }
 
+/* Between posts in a topic: a short divider centered in the gap under each post. */
+:is(.mw-ornament-light, .mw-ornament-medium, .mw-ornament-heavy) .mw-orn-post {
+  width: min(60%, 360px);
+  margin: calc(var(--spacing-sm) * -1) auto var(--spacing-lg);
+}
+
 /* ---- Heading marks ---- */
 
 .mw-ornament-medium :is(.mi-cat-title > span, .mtl-forum, .mml-title, .mbs-title, .mwpf-section > h2)::before,
@@ -3077,8 +3083,8 @@ a.fub-btn-register:visited {
 /* ---- File tab and name ---- */
 
 .mwp-head {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--spacing-sm) var(--spacing-md);
   padding: var(--spacing-md) var(--spacing-lg);
@@ -3086,12 +3092,14 @@ a.fub-btn-register:visited {
 }
 
 .mwd-tab {
-  flex-basis: 100%;
-  align-self: flex-start;
-  width: fit-content;
-  flex-grow: 0;
-  padding: 3px var(--spacing-sm);
-  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  grid-column: 1 / -1;
+  justify-self: start;
+  min-width: min(100%, 220px);
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 4px var(--spacing-lg) 4px var(--spacing-md);
+  border-radius: var(--radius-sm) var(--radius-lg) 0 0;
+  overflow-wrap: anywhere;
   background: var(--color-primary);
   color: var(--color-on-primary);
   font: 600 var(--font-size-small) var(--font-display);
@@ -3099,8 +3107,15 @@ a.fub-btn-register:visited {
   text-transform: uppercase;
 }
 
+/* The file's name: a label, a thin rule, then the number. */
+.mwd-tab span,
+.mwpd-tab span {
+  margin-right: 0.5em;
+  padding-right: 0.6em;
+  border-right: 1px solid currentColor;
+}
+
 .mwp-names {
-  flex: 1 1 160px;
   min-width: 0;
 }
 
@@ -3415,7 +3430,23 @@ a.fub-btn-register:visited {
     align-self: flex-start;
   }
 
+  /* No room for leaders beside a small photo: each label sits above its value. */
+  .mw-postrow-info-list .mwm-item {
+    display: block;
+    padding: 2px 0;
+  }
+
+  .mw-postrow-info-list .mwm-item dt::after {
+    display: none;
+  }
+
+  .mw-postrow-info-list .mwm-item dd {
+    max-width: none;
+    text-align: left;
+  }
+
   .mwp-head {
+    grid-template-columns: minmax(0, 1fr);
     padding: var(--spacing-md);
   }
 
@@ -5127,7 +5158,7 @@ a.fub-btn-register:visited {
     <aside class="mwp-side"><!-- |mini_profile| --></aside>
     <div class="mwd-main">
       <header class="mwp-head">
-        <div class="mwd-tab">File <!-- |poster_id| --></div>
+        <div class="mwd-tab"><span>Entry</span> No. <!-- |pid| --></div>
         <div class="mwp-names">
           <div class="mwp-name group-<!-- |g_id| -->"><!-- |name| --></div>
           <div class="mwp-writer">written by <!-- |field_1| --></div>
@@ -5146,6 +5177,7 @@ a.fub-btn-register:visited {
     </div>
   </div>
 </article>
+<span class="mw-orn mw-orn-post" aria-hidden="true"></span>
 </item>
  <item name='cat_head'><div class="foundation-category">
   <div class="fc-inner-div">
