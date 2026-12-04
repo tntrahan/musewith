@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Field Log: free post template | MuseWith</title>
+  <meta name="description" content="A taped up survivor's log. Hazard stripe, a tilted photo, log number, thread facts, three condition bars and a rubber stamp.">
+  <link rel="icon" type="image/png" href="/musewith-kit-profile-800.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@400..700&family=Open+Sans:wght@400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/templates/templates.css">
+  <script src="/account.js"></script>
+</head>
+<body class="mw-wide mw-template-page">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="topbar-brand" href="/"><img src="/musewith-mark-teal-light.png" alt="" width="28" height="56"><span class="brand-name"><span class="muse">Muse</span><span class="with">With</span></span></a>
+      <nav class="tabs" aria-label="Site">
+        <a class="tab" href="/">Home</a>
+        <a class="tab" href="/templates/" aria-current="page">Free templates</a>
+        <a class="tab" href="/skin-builder/">Skin Builder <span class="tab-note">Soon</span></a>
+      </nav>
+      <a class="account-link" href="/account/" data-mw-account>Log in</a>
+    </div>
+  </header>
+  <main id="main">
+    <p class="crumbs"><a href="/templates/">Free templates</a> › Post templates</p>
+    <h1 class="tpl-title">Field Log</h1>
+    <p class="tpl-meta">Post template · Post-apocalyptic</p>
+    <p>A taped up survivor's log. Hazard stripe, a tilted photo, log number, thread facts, three condition bars and a rubber stamp.</p>
+
+    <div class="tpl-demo-bar">
+      <h2>Live preview</h2>
+      <div class="tpl-widths" role="group" aria-label="Preview width">
+        <button type="button" class="tpl-width" data-width="100%" aria-pressed="true">Desktop</button>
+        <button type="button" class="tpl-width" data-width="375px" aria-pressed="false">Phone</button>
+      </div>
+    </div>
+    <div class="tpl-demo-wrap">
+      <iframe class="tpl-demo" src="demo.html" title="Live preview of Field Log" loading="lazy" sandbox="allow-scripts"></iframe>
+    </div>
+
+    <div class="tpl-code-bar">
+      <h2>The code</h2>
+      <div class="tpl-actions">
+        <button type="button" class="button" id="copy">Copy code</button>
+        <a class="button button-quiet" href="template.txt" download="fieldlog.html">Download</a>
+        <button type="button" class="button button-quiet" id="save" aria-pressed="false">Save for later</button>
+      </div>
+    </div>
+    <p class="small" id="copied" role="status"></p>
+    <pre class="tpl-code"><code id="code">[dohtml]
+&lt;style&gt;
+@import url('https://fonts.googleapis.com/css2?family=Special+Elite&amp;family=Courier+Prime:ital,wght@0,400;0,700;1,400&amp;display=swap');
+
+/* EDIT COLORS HERE. Every color in the template comes from these variables. */
+.pr-fieldlog {
+  --fl-paper: #ebe2cc;  /* log page */
+  --fl-ink: #2a2620;    /* post text */
+  --fl-faded: #5a5040;  /* small labels */
+  --fl-rust: #9e4520;   /* stamps and accents */
+  --fl-hazard: #2a2620; /* stripes, top edge */
+  --fl-tape: #d6c79f;   /* tape on the corners */
+  --fl-frame: #d4c8aa;  /* empty photo and empty bars */
+  --fl-print: #f7f3ea;  /* white photo border */
+}
+
+.pr-fieldlog { position: relative; max-width: 600px; margin: 28px auto; background: var(--fl-paper); color: var(--fl-ink); font: 15px/1.7 'Courier Prime', monospace; text-align: left; box-sizing: border-box; box-shadow: 0 2px 0 var(--fl-frame), 0 10px 24px rgba(0, 0, 0, .25); }
+.pr-fieldlog * { box-sizing: border-box; }
+/* Tape on two corners */
+.pr-fieldlog::before, .pr-fieldlog::after { content: &quot;&quot;; position: absolute; top: -12px; width: 90px; height: 26px; background: var(--fl-tape); opacity: .9; }
+.pr-fieldlog::before { left: 24px; transform: rotate(-8deg); }
+.pr-fieldlog::after { right: 24px; transform: rotate(7deg); }
+
+.pr-fieldlog__stripe { height: 12px; background: repeating-linear-gradient(-45deg, var(--fl-hazard) 0 12px, var(--fl-rust) 12px 24px); }
+
+.pr-fieldlog__head { display: grid; grid-template-columns: 120px 1fr; gap: 18px; padding: 22px 26px 18px; border-bottom: 2px dashed var(--fl-faded); }
+/* Photo. Any size fits. */
+.pr-fieldlog__img { position: relative; width: 120px; height: 150px; background: var(--fl-frame); border: 4px solid var(--fl-print); outline: 1px solid var(--fl-frame); transform: rotate(-2deg); overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--fl-faded); }
+.pr-fieldlog__img img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; margin: 0; border: 0; max-width: none; filter: sepia(.35); }
+.pr-fieldlog__img img[src=&quot;&quot;] { display: none; }
+
+.pr-fieldlog__entry { font: 13px 'Special Elite', monospace; letter-spacing: .2em; color: var(--fl-rust); }
+.pr-fieldlog__name { font: 30px/1.1 'Special Elite', monospace; margin: 4px 0 10px; }
+.pr-fieldlog__facts { display: grid; grid-template-columns: auto 1fr; gap: 0 12px; font-size: 13px; }
+.pr-fieldlog__facts span:nth-child(odd) { color: var(--fl-faded); text-transform: uppercase; letter-spacing: .08em; }
+
+/* Condition bars. Change the % in style=&quot;--v: 70%&quot; to set each bar. */
+.pr-fieldlog__bars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; padding: 14px 26px; border-bottom: 2px dashed var(--fl-faded); font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--fl-faded); }
+.pr-fieldlog__bar i { display: block; height: 8px; margin-top: 4px; background: linear-gradient(90deg, var(--fl-rust) var(--v), var(--fl-frame) var(--v)); border: 1px solid var(--fl-ink); }
+
+/* Post text. Line breaks show exactly as you type them. */
+.pr-fieldlog__text { padding: 22px 26px 18px; white-space: pre-line; }
+
+.pr-fieldlog__foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 10px 26px 16px; font-size: 13px; color: var(--fl-faded); }
+.pr-fieldlog__stamp { font: 15px 'Special Elite', monospace; letter-spacing: .14em; color: var(--fl-rust); border: 2px solid var(--fl-rust); padding: 2px 10px; transform: rotate(-3deg); }
+.pr-fieldlog__foot a { color: var(--fl-faded); }
+
+@media (max-width: 480px) {
+  .pr-fieldlog__head { grid-template-columns: 90px 1fr; gap: 14px; padding: 20px 16px 16px; }
+  .pr-fieldlog__img { width: 90px; height: 115px; }
+  .pr-fieldlog__name { font-size: 24px; }
+  .pr-fieldlog__bars, .pr-fieldlog__text, .pr-fieldlog__foot { padding-left: 16px; padding-right: 16px; }
+  .pr-fieldlog__bars { gap: 10px; }
+}
+&lt;/style&gt;
+
+&lt;div class=&quot;pr-fieldlog&quot;&gt;
+  &lt;div class=&quot;pr-fieldlog__stripe&quot;&gt;&lt;/div&gt;
+
+  &lt;div class=&quot;pr-fieldlog__head&quot;&gt;
+    &lt;!-- IMAGE: paste your image link between the quotes. Best size 240 x 300. --&gt;
+    &lt;div class=&quot;pr-fieldlog__img&quot;&gt;&lt;span&gt;240 x 300&lt;/span&gt;&lt;img src=&quot;&quot; alt=&quot;&quot;&gt;&lt;/div&gt;
+    &lt;div&gt;
+      &lt;!-- TEXT: entry number or day count --&gt;
+      &lt;div class=&quot;pr-fieldlog__entry&quot;&gt;LOG 0042&lt;/div&gt;
+      &lt;!-- TEXT: character name --&gt;
+      &lt;div class=&quot;pr-fieldlog__name&quot;&gt;Amet Consectetur&lt;/div&gt;
+      &lt;!-- TEXT: thread facts. Add or remove pairs. --&gt;
+      &lt;div class=&quot;pr-fieldlog__facts&quot;&gt;
+        &lt;span&gt;Where&lt;/span&gt;&lt;span&gt;Lorem ipsum&lt;/span&gt;
+        &lt;span&gt;When&lt;/span&gt;&lt;span&gt;Dolor sit&lt;/span&gt;
+        &lt;span&gt;With&lt;/span&gt;&lt;span&gt;Vivamus Orci&lt;/span&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;!-- BARS: rename the labels and change each % --&gt;
+  &lt;div class=&quot;pr-fieldlog__bars&quot;&gt;
+    &lt;div class=&quot;pr-fieldlog__bar&quot;&gt;Health&lt;i style=&quot;--v: 70%&quot;&gt;&lt;/i&gt;&lt;/div&gt;
+    &lt;div class=&quot;pr-fieldlog__bar&quot;&gt;Supplies&lt;i style=&quot;--v: 35%&quot;&gt;&lt;/i&gt;&lt;/div&gt;
+    &lt;div class=&quot;pr-fieldlog__bar&quot;&gt;Morale&lt;i style=&quot;--v: 55%&quot;&gt;&lt;/i&gt;&lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;!-- TEXT: type your post between these two tags. Keep it touching the tags so no blank line shows at the top. --&gt;
+  &lt;div class=&quot;pr-fieldlog__text&quot;&gt;Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+
+Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+
+Curabitur pretium tincidunt lacus. Nulla gravida orci a odio. Nullam varius, turpis et commodo pharetra, est eros bibendum elit.&lt;/div&gt;
+
+  &lt;div class=&quot;pr-fieldlog__foot&quot;&gt;
+    &lt;!-- TEXT: stamp word --&gt;
+    &lt;span class=&quot;pr-fieldlog__stamp&quot;&gt;LOREM&lt;/span&gt;
+    &lt;a href=&quot;https://parrishrepository.jcink.net&quot;&gt;template by Parrish&lt;/a&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+[/dohtml]
+</code></pre>
+
+    <div class="tpl-docs">
+      <section>
+        <h3>Features</h3>
+<ul>
+<li>Photo in a fixed, tilted frame</li>
+<li>Log number and thread facts</li>
+<li>Three condition bars you set by percent</li>
+<li>Stamp word in the footer</li>
+<li>Stacks neatly on phones</li>
+</ul>
+      </section>
+      <section>
+        <h3>Where to paste</h3>
+<p>Paste the whole file into a post. The <code>[dohtml]</code> tags are already in it.</p>
+<ul>
+<li>Type your post where the Lorem ipsum is, between the two tags of the text box. Line breaks show exactly as you type them.</li>
+<li>Start your text right after the opening tag, with no blank line, or a blank line shows at the top.</li>
+<li>It uses no JavaScript.</li>
+</ul>
+      </section>
+      <section>
+        <h3>What to edit</h3>
+<ul>
+<li><strong>Colors:</strong> the variables at the top of the <code>&lt;style&gt;</code>.</li>
+<li><strong>Photo:</strong> paste the link between the quotes in <code>src=&quot;&quot;</code>. Best size 240 x 300.</li>
+<li><strong>Bars:</strong> rename Health, Supplies and Morale. Change the % in <code>style=&quot;--v: 70%&quot;</code> to set each bar.</li>
+<li><strong>Facts:</strong> add or remove label and value pairs.</li>
+<li><strong>Post text:</strong> type it in the text box.</li>
+<li><strong>Sample text:</strong> all the Lorem ipsum is placeholder. Replace it with your own words.</li>
+<li><strong>Empty image frames</strong> show the best size until you add a link. Images: one 240 x 300 photo.</li>
+</ul>
+      </section>
+      <section>
+        <h3>Removing the comments</h3>
+<p>The edit notes are comments. HTML comments sit between <code>&lt;!--</code> and <code>--&gt;</code>. CSS comments sit between <code>/*</code> and <code>*/</code>. Delete them before posting if you like. The template works the same either way.</p>
+      </section>
+      <section>
+        <h3>Fonts and licenses</h3>
+<ul>
+<li>Special Elite (Google Fonts, Apache License 2.0)</li>
+<li>Courier Prime (Google Fonts, SIL Open Font License)</li>
+</ul>
+      </section>
+      <section>
+        <h3>Template rules it follows</h3>
+<ul>
+<li>Every style sits under <code>.pr-fieldlog</code>. It never touches the skin, the page or other posts.</li>
+<li>Colors are variables on <code>.pr-fieldlog</code>, never on <code>:root</code>.</li>
+<li>Body text passes WCAG contrast of 4.5:1 or better. No text is smaller than 12px.</li>
+<li>Images sit in fixed frames with <code>object-fit: cover</code>, so any upload size fits.</li>
+<li>Works at phone width (375px) and desktop.</li>
+<li>Checked with <code>templates/tools/check.mjs</code> (contrast, font size, phone width) before handoff.</li>
+</ul>
+      </section>
+      <section>
+        <h3>Credit</h3>
+<p>Keep the small &quot;template by Parrish&quot; link to the Parrish Repository board. Designed and tested by Parrish.</p>
+      </section>
+    </div>
+
+    <h2>Something wrong?</h2>
+    <p>If this template breaks or looks wrong on your board, <a href="mailto:hello@musewith.app?subject=Problem%20with%20Field%20Log%20(free%20template)&amp;body=Template%3A%20Field%20Log%0APage%3A%20https%3A%2F%2Fmusewith.app%2Ftemplates%2Fpost-templates%2Ffieldlog%2F%0A%0AWhat%20went%20wrong%3A%0A%0AWhere%20you%20pasted%20it%20(board%20address%2C%20and%20a%20post%20or%20Webpage%20Maker%20page)%3A%0A%0ABrowser%20and%20device%3A%0A">email us about Field Log</a>. A screenshot helps.</p>
+
+    <section class="tpl-join" data-mw-join>
+      <h2>Save templates for later</h2>
+      <p>Join MuseWith with Discord or Google to save templates, find the ones you copied, and hold your place on the Skin Builder waitlist.</p>
+      <p><a class="button" href="/account/">Join MuseWith</a></p>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <p class="footer-name"><span class="muse">Muse</span><span class="with">With</span></p>
+        <p>Design tools for online roleplay forums.</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="/templates/">Free templates</a>
+        <a href="/skin-builder/">Skin Builder</a>
+        <a href="/account/">Your account</a>
+        <a href="/privacy/">Privacy</a>
+      </nav>
+      <div>
+        <p class="footer-label">Contact</p>
+        <p><a href="mailto:hello@musewith.app">hello@musewith.app</a></p>
+      </div>
+    </div>
+    <p class="footer-copy">© 2026 MuseWith</p>
+  </footer>
+  <script>
+    // Live preview width, the copy button, saving, and fitting the preview frame to its content.
+    (function () {
+      var slug = "post-templates/fieldlog";
+      var frame = document.querySelector(".tpl-demo");
+      addEventListener("message", function (e) {
+        if (e.source === frame.contentWindow && e.data && e.data.mwDemoHeight) frame.style.height = Math.min(e.data.mwDemoHeight, 4000) + "px";
+      });
+      document.querySelectorAll(".tpl-width").forEach(function (b) {
+        b.addEventListener("click", function () {
+          document.querySelectorAll(".tpl-width").forEach(function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
+          frame.style.width = b.dataset.width;
+        });
+      });
+      document.getElementById("copy").addEventListener("click", function () {
+        // Counts the press for Tracey's template numbers. Sends only which template.
+        mwAccount.post("/api/copy", { slug: slug }).catch(function () {});
+        var text = document.getElementById("code").textContent;
+        var done = function () { document.getElementById("copied").textContent = "Copied. Paste it where the directions below say."; };
+        if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { select(); });
+        else select();
+        function select() {
+          var r = document.createRange(); r.selectNodeContents(document.getElementById("code"));
+          var s = getSelection(); s.removeAllRanges(); s.addRange(r);
+          document.getElementById("copied").textContent = "Selected. Press Ctrl+C or Cmd+C to copy.";
+        }
+      });
+
+      // Save for later. Logged-out visitors go to the join page, then come back and it saves.
+      var save = document.getElementById("save");
+      var saved = false;
+      function show(on) {
+        saved = on;
+        save.setAttribute("aria-pressed", on ? "true" : "false");
+        save.textContent = on ? "Saved ✓" : "Save for later";
+      }
+      function setSaved(on) {
+        return mwAccount.post("/api/favorite", { slug: slug, saved: on }).then(function (r) { if (r.ok) show(on); });
+      }
+      mwAccount.me().then(function (data) {
+        if (!data.user) return;
+        document.querySelectorAll("[data-mw-join]").forEach(function (el) { el.hidden = true; });
+        show(data.favorites.indexOf(slug) >= 0);
+        if (new URLSearchParams(location.search).get("save") === "1") {
+          history.replaceState(null, "", location.pathname);
+          if (!saved) setSaved(true);
+        }
+      });
+      save.addEventListener("click", function () {
+        mwAccount.me().then(function (data) {
+          if (!data.user) location.href = "/account/?next=" + encodeURIComponent(location.pathname + "?save=1");
+          else setSaved(!saved);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

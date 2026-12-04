@@ -1,9 +1,135 @@
 [
  {
+  "slug": "post-templates/mistletoe",
+  "name": "Mistletoe",
+  "kind": "Post template",
+  "genre": "Christmas, romantic and elegant, any genre",
+  "url": "/templates/post-templates/mistletoe/"
+ },
+ {
+  "slug": "post-templates/jinglehoof",
+  "name": "Jinglehoof",
+  "kind": "Post template",
+  "genre": "Christmas, playful, any genre",
+  "url": "/templates/post-templates/jinglehoof/"
+ },
+ {
   "slug": "post-templates/hearthside",
   "name": "Hearthside",
   "kind": "Post template",
   "genre": "Christmas and winter holidays, any genre",
   "url": "/templates/post-templates/hearthside/"
+ },
+ {
+  "slug": "face-claims/evergreen",
+  "name": "Evergreen",
+  "kind": "Face claim list",
+  "genre": "Christmas, with a basic look built in",
+  "url": "/templates/face-claims/evergreen/"
+ },
+ {
+  "slug": "post-templates/afterhours",
+  "name": "Afterhours",
+  "kind": "Post template",
+  "genre": "Urban fantasy and supernatural",
+  "url": "/templates/post-templates/afterhours/"
+ },
+ {
+  "slug": "post-templates/fieldlog",
+  "name": "Field Log",
+  "kind": "Post template",
+  "genre": "Post-apocalyptic",
+  "url": "/templates/post-templates/fieldlog/"
+ },
+ {
+  "slug": "post-templates/parlour",
+  "name": "Parlour",
+  "kind": "Post template",
+  "genre": "Historical (Regency to Victorian)",
+  "url": "/templates/post-templates/parlour/"
+ },
+ {
+  "slug": "face-claims/gaslight",
+  "name": "Gaslight",
+  "kind": "Face claim list",
+  "genre": "Historical (Victorian and Gilded Age)",
+  "url": "/templates/face-claims/gaslight/"
+ },
+ {
+  "slug": "face-claims/headliner",
+  "name": "Headliner",
+  "kind": "Face claim list",
+  "genre": "Modern and contemporary",
+  "url": "/templates/face-claims/headliner/"
+ },
+ {
+  "slug": "face-claims/nightbloom",
+  "name": "Nightbloom",
+  "kind": "Face claim list",
+  "genre": "Urban fantasy and supernatural",
+  "url": "/templates/face-claims/nightbloom/"
+ },
+ {
+  "slug": "member-directories/manifest",
+  "name": "Manifest",
+  "kind": "Member directory",
+  "genre": "Science fiction",
+  "url": "/templates/member-directories/manifest/"
+ },
+ {
+  "slug": "member-directories/neighborhood",
+  "name": "Neighborhood",
+  "kind": "Member directory",
+  "genre": "Modern slice of life",
+  "url": "/templates/member-directories/neighborhood/"
+ },
+ {
+  "slug": "member-directories/wayfarer",
+  "name": "Wayfarer",
+  "kind": "Member directory",
+  "genre": "High fantasy",
+  "url": "/templates/member-directories/wayfarer/"
+ },
+ {
+  "slug": "guidebooks/almanac",
+  "name": "Almanac",
+  "kind": "Guidebook",
+  "genre": "Post-apocalyptic",
+  "url": "/templates/guidebooks/almanac/"
+ },
+ {
+  "slug": "guidebooks/atlas",
+  "name": "Atlas",
+  "kind": "Guidebook",
+  "genre": "High fantasy",
+  "url": "/templates/guidebooks/atlas/"
+ },
+ {
+  "slug": "guidebooks/veilbound",
+  "name": "Veilbound",
+  "kind": "Guidebook",
+  "genre": "Urban fantasy and supernatural",
+  "url": "/templates/guidebooks/veilbound/"
+ },
+ {
+  "slug": "rules/codex",
+  "name": "Codex",
+  "kind": "Rules page",
+  "genre": "High fantasy",
+  "url": "/templates/rules/codex/"
+ },
+ {
+  "slug": "rules/fineprint",
+  "name": "Fine Print",
+  "kind": "Rules page",
+  "genre": "Modern",
+  "url": "/templates/rules/fineprint/"
+ },
+ {
+  "slug": "rules/protocol",
+  "name": "Protocol",
+  "kind": "Rules page",
+  "genre": "Science fiction",
+  "url": "/templates/rules/protocol/"
  }
 ]

@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guidebook</title>
+</head>
+<body style="margin:0;background:#0f1424">
+<!-- ===== START: copy from here if you paste into an existing page or post ===== -->
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Source+Sans+3:wght@400;600&display=swap');
+
+/* EDIT COLORS HERE. Every color in the template comes from these variables. */
+.pr-veilbound {
+  --vb-night: #0f1424;  /* page background */
+  --vb-panel: #171d33;  /* content boxes */
+  --vb-raise: #1f2742;  /* cards inside boxes */
+  --vb-line: #323c5e;   /* borders */
+  --vb-text: #e4e8f2;   /* main text */
+  --vb-muted: #a9b2ca;  /* small text */
+  --vb-moon: #e8c872;   /* moonlight gold */
+  --vb-blood: #ef7a90;  /* second accent */
+  --vb-ink: #0f1424;    /* text on gold */
+  /* Group colors. Give each group card is-g1, is-g2, is-g3 or is-g4. */
+  --vb-g1: #e8c872;
+  --vb-g2: #ef7a90;
+  --vb-g3: #7fb8ff;
+  --vb-g4: #9be3b4;
+}
+
+.pr-veilbound { background: var(--vb-night); color: var(--vb-text); font: 16px/1.7 'Source Sans 3', sans-serif; padding: 0 0 30px; box-sizing: border-box; text-align: left; }
+.pr-veilbound * { box-sizing: border-box; }
+.pr-veilbound__inner { max-width: 1000px; margin: 0 auto; padding: 0 20px; }
+
+/* Header image. Any size fits. */
+.pr-veilbound__hero { position: relative; height: 300px; background: var(--vb-panel); overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--vb-muted); border-bottom: 1px solid var(--vb-line); }
+.pr-veilbound__hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pr-veilbound__hero img[src=""] { display: none; }
+.pr-veilbound__hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 60%; background: linear-gradient(transparent, var(--vb-night)); }
+
+.pr-veilbound__head { text-align: center; margin: -40px 0 26px; position: relative; z-index: 1; }
+.pr-veilbound__moon { display: block; width: 54px; height: 54px; margin: 0 auto 6px; color: var(--vb-moon); background: var(--vb-night); border-radius: 50%; padding: 8px; }
+.pr-veilbound__title { font: 700 clamp(40px, 8vw, 72px)/1 'Cormorant Garamond', serif; margin: 0; letter-spacing: .02em; }
+.pr-veilbound__sub { margin: 8px 0 0; font: italic 600 20px 'Cormorant Garamond', serif; color: var(--vb-moon); }
+
+/* Tabs. Without JavaScript every section shows, one after another. */
+.pr-veilbound__tabs { display: none; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 22px; }
+.pr-veilbound.is-tabbed .pr-veilbound__tabs { display: flex; }
+.pr-veilbound__tab { font: 600 14px 'Source Sans 3', sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--vb-text); background: var(--vb-panel); border: 1px solid var(--vb-line); border-radius: 999px; padding: 7px 18px; cursor: pointer; }
+.pr-veilbound__tab[aria-selected="true"] { background: var(--vb-moon); border-color: var(--vb-moon); color: var(--vb-ink); }
+.pr-veilbound__tab:focus-visible { outline: 2px solid var(--vb-blood); outline-offset: 2px; }
+.pr-veilbound.is-tabbed .pr-veilbound__panel[hidden] { display: none; }
+
+.pr-veilbound__panel { background: var(--vb-panel); border: 1px solid var(--vb-line); border-radius: 18px; padding: 34px 38px; margin-bottom: 22px; }
+.pr-veilbound__panel-title { font: 700 36px/1.1 'Cormorant Garamond', serif; margin: 0 0 14px; color: var(--vb-moon); }
+.pr-veilbound__panel h3 { font: 700 24px/1.2 'Cormorant Garamond', serif; margin: 26px 0 8px; }
+.pr-veilbound__panel p { margin: 0 0 14px; }
+
+/* Quick facts */
+.pr-veilbound__facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 20px 0 0; }
+.pr-veilbound__fact { background: var(--vb-raise); border-radius: 12px; padding: 14px 16px; }
+.pr-veilbound__fact dt { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--vb-muted); }
+.pr-veilbound__fact dd { margin: 2px 0 0; font: 700 21px 'Cormorant Garamond', serif; font-variant-numeric: lining-nums; }
+
+/* Places and groups */
+.pr-veilbound__cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 16px; }
+.pr-veilbound__card { --vb-group: var(--vb-g1); background: var(--vb-raise); border-radius: 12px; padding: 18px; border-top: 3px solid var(--vb-group); }
+.pr-veilbound__card.is-g2 { --vb-group: var(--vb-g2); }
+.pr-veilbound__card.is-g3 { --vb-group: var(--vb-g3); }
+.pr-veilbound__card.is-g4 { --vb-group: var(--vb-g4); }
+.pr-veilbound__card h3 { margin: 0 0 6px; color: var(--vb-group); }
+.pr-veilbound__card p { margin: 0; font-size: 15px; color: var(--vb-muted); }
+
+/* Timeline */
+.pr-veilbound__timeline { list-style: none; margin: 18px 0 0; padding: 0 0 0 22px; border-left: 2px solid var(--vb-line); }
+.pr-veilbound__timeline li { position: relative; padding-bottom: 18px; }
+.pr-veilbound__timeline li::before { content: ""; position: absolute; left: -29px; top: 7px; width: 12px; height: 12px; border-radius: 50%; background: var(--vb-moon); box-shadow: 0 0 0 4px var(--vb-panel); }
+.pr-veilbound__timeline b { font-variant-numeric: lining-nums; display: block; font: 700 20px 'Cormorant Garamond', serif; color: var(--vb-moon); }
+
+/* Ranks table */
+.pr-veilbound__table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+.pr-veilbound__table th { text-align: left; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--vb-muted); padding: 8px 12px; border-bottom: 1px solid var(--vb-line); }
+.pr-veilbound__table td { padding: 12px; border-bottom: 1px solid var(--vb-line); vertical-align: top; }
+.pr-veilbound__table td:first-child { font: 700 19px 'Cormorant Garamond', serif; color: var(--vb-moon); white-space: nowrap; }
+
+/* FAQ */
+.pr-veilbound__faq { border-bottom: 1px solid var(--vb-line); }
+.pr-veilbound__faq summary { cursor: pointer; padding: 14px 0; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+.pr-veilbound__faq summary::-webkit-details-marker { display: none; }
+.pr-veilbound__faq summary::after { content: "+"; color: var(--vb-moon); font-size: 20px; line-height: 1; }
+.pr-veilbound__faq[open] summary::after { content: "\2212"; }
+.pr-veilbound__faq summary:focus-visible { outline: 2px solid var(--vb-moon); outline-offset: 2px; }
+.pr-veilbound__faq p { color: var(--vb-muted); }
+
+.pr-veilbound__credit { text-align: center; font-size: 13px; }
+.pr-veilbound__credit a { color: var(--vb-muted); }
+
+@media (max-width: 600px) {
+  .pr-veilbound__hero { height: 200px; }
+  .pr-veilbound__panel { padding: 24px 18px; }
+  .pr-veilbound__table th, .pr-veilbound__table td { padding: 10px 6px; }
+  .pr-veilbound__table td:first-child { white-space: normal; }
+}
+</style>
+
+<div class="pr-veilbound">
+  <!-- IMAGE: paste your image link between the quotes. Best size 1600 x 500. -->
+  <div class="pr-veilbound__hero"><span>1600 x 500</span><img src="" alt=""></div>
+
+  <div class="pr-veilbound__inner">
+    <header class="pr-veilbound__head">
+      <svg class="pr-veilbound__moon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M233.54,142.23a8,8,0,0,0-8-2,88.08,88.08,0,0,1-109.8-109.8,8,8,0,0,0-10-10,104.84,104.84,0,0,0-52.91,37A104,104,0,0,0,136,224a103.09,103.09,0,0,0,62.52-20.88,104.84,104.84,0,0,0,37-52.91A8,8,0,0,0,233.54,142.23ZM188.9,190.34A88,88,0,0,1,65.66,67.11a89,89,0,0,1,31.4-26A106,106,0,0,0,96,56,104.11,104.11,0,0,0,200,160a106,106,0,0,0,14.92-1.06A89,89,0,0,1,188.9,190.34Z"/></svg>
+      <!-- TEXT: board name and tagline -->
+      <h1 class="pr-veilbound__title">Lorem Ipsum</h1>
+      <p class="pr-veilbound__sub">Dolor sit amet, consectetur</p>
+    </header>
+
+    <!-- The tab buttons build themselves from each section's title. -->
+    <div class="pr-veilbound__tabs" role="tablist" aria-label="Guidebook sections"></div>
+
+    <!-- ===== SECTION: copy a whole <section> to add a tab. The <h2> becomes the tab name. ===== -->
+    <section class="pr-veilbound__panel">
+      <h2 class="pr-veilbound__panel-title">Overview</h2>
+      <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
+      <p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident.</p>
+      <!-- TEXT: quick facts. Rename the labels to suit your board. -->
+      <dl class="pr-veilbound__facts">
+        <div class="pr-veilbound__fact"><dt>Genre</dt><dd>Lorem ipsum</dd></div>
+        <div class="pr-veilbound__fact"><dt>Setting</dt><dd>Dolor sit</dd></div>
+        <div class="pr-veilbound__fact"><dt>Rating</dt><dd>Amet elit</dd></div>
+        <div class="pr-veilbound__fact"><dt>Year</dt><dd>0000</dd></div>
+      </dl>
+    </section>
+
+    <section class="pr-veilbound__panel">
+      <h2 class="pr-veilbound__panel-title">Setting</h2>
+      <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation.</p>
+      <div class="pr-veilbound__cards">
+        <!-- PLACE: copy a card to add a location -->
+        <div class="pr-veilbound__card"><h3>Lorem Quarter</h3><p>Curabitur pretium tincidunt lacus. Nulla gravida orci a odio.</p></div>
+        <div class="pr-veilbound__card is-g2"><h3>Dolor Heights</h3><p>Nullam varius, turpis et commodo pharetra, est eros bibendum elit.</p></div>
+        <div class="pr-veilbound__card is-g3"><h3>Amet Docks</h3><p>Integer in mauris eu nibh euismod gravida. Duis ac tellus et risus.</p></div>
+      </div>
+    </section>
+
+    <section class="pr-veilbound__panel">
+      <h2 class="pr-veilbound__panel-title">Lore</h2>
+      <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+      <!-- TIMELINE: copy an <li> to add an event -->
+      <ol class="pr-veilbound__timeline">
+        <li><b>0000</b>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore.</li>
+        <li><b>0000</b>Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia.</li>
+        <li><b>0000</b>Curabitur pretium tincidunt lacus. Nulla gravida orci a odio.</li>
+      </ol>
+    </section>
+
+    <section class="pr-veilbound__panel">
+      <h2 class="pr-veilbound__panel-title">Groups</h2>
+      <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt.</p>
+      <div class="pr-veilbound__cards">
+        <!-- GROUP: copy a card to add a group. Color: is-g1, is-g2, is-g3 or is-g4. -->
+        <div class="pr-veilbound__card is-g1"><h3>Lorem Ipsum</h3><p>Ut enim ad minim veniam, quis nostrud exercitation ullamco.</p></div>
+        <div class="pr-veilbound__card is-g2"><h3>Dolor Sit</h3><p>Duis aute irure dolor in reprehenderit in voluptate velit.</p></div>
+        <div class="pr-veilbound__card is-g3"><h3>Amet Elit</h3><p>Excepteur sint occaecat cupidatat non proident, sunt in culpa.</p></div>
+        <div class="pr-veilbound__card is-g4"><h3>Tempor Magna</h3><p>Nulla gravida orci a odio. Nullam varius turpis et commodo.</p></div>
+      </div>
+    </section>
+
+    <section class="pr-veilbound__panel">
+      <h2 class="pr-veilbound__panel-title">Ranks</h2>
+      <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>
+      <!-- RANKS: copy a <tr> to add a rank -->
+      <table class="pr-veilbound__table">
+        <thead><tr><th>Rank</th><th>Lorem ipsum</th></tr></thead>
+        <tbody>
+          <tr><td>Lorem</td><td>Dolor sit amet, consectetur adipiscing elit.</td></tr>
+          <tr><td>Ipsum</td><td>Sed do eiusmod tempor incididunt ut labore.</td></tr>
+          <tr><td>Dolor</td><td>Ut enim ad minim veniam, quis nostrud.</td></tr>
+          <tr><td>Sit Amet</td><td>Duis aute irure dolor in reprehenderit.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="pr-veilbound__panel">
+      <h2 class="pr-veilbound__panel-title">FAQ</h2>
+      <!-- QUESTION: copy a whole <details> to add a question -->
+      <details class="pr-veilbound__faq"><summary>Lorem ipsum dolor sit amet?</summary><p>Consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p></details>
+      <details class="pr-veilbound__faq"><summary>Ut enim ad minim veniam?</summary><p>Quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo.</p></details>
+      <details class="pr-veilbound__faq"><summary>Duis aute irure dolor?</summary><p>In reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla.</p></details>
+    </section>
+
+    <p class="pr-veilbound__credit"><a href="https://parrishrepository.jcink.net">template by Parrish</a></p>
+  </div>
+</div>
+
+<script>
+/* Tabs. Builds one button per section from its title. Nothing is fetched. */
+(function () {
+  var P = '.pr-veilbound__';
+  document.querySelectorAll('.pr-veilbound').forEach(function (root, r) {
+    var bar = root.querySelector(P + 'tabs');
+    var panels = [].slice.call(root.querySelectorAll(P + 'panel'));
+    var tabs = panels.map(function (panel, i) {
+      var id = 'pr-veilbound-' + r + '-' + i;
+      panel.id = id;
+      panel.setAttribute('role', 'tabpanel');
+      panel.setAttribute('tabindex', '0');
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pr-veilbound__tab';
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-controls', id);
+      btn.id = id + '-tab';
+      panel.setAttribute('aria-labelledby', btn.id);
+      btn.textContent = panel.querySelector(P + 'panel-title').textContent;
+      btn.addEventListener('click', function () { show(i); });
+      btn.addEventListener('keydown', function (e) {
+        var n = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : null;
+        if (n === null) return;
+        n = (n + panels.length) % panels.length;
+        show(n);
+        tabs[n].focus();
+      });
+      bar.appendChild(btn);
+      return btn;
+    });
+    function show(n) {
+      panels.forEach(function (p, i) {
+        p.hidden = i !== n;
+        tabs[i].setAttribute('aria-selected', i === n ? 'true' : 'false');
+        tabs[i].tabIndex = i === n ? 0 : -1;
+      });
+    }
+    root.classList.add('is-tabbed');
+    show(0);
+  });
+})();
+</script>
+<!-- ===== END: copy to here ===== -->
+</body>
+</html>

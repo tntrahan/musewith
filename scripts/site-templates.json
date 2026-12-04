@@ -1,6 +1,24 @@
 {
-  "_note": "Templates shown on musewith.app/templates/, in this order. Tracey picks which go live. Rebuild with: npx tsx scripts/build-template-pages.ts",
+  "_note": "Templates shown on musewith.app/templates/, in this order. Tracey picks which go live. Rebuild with: npx tsx scripts/build-template-pages.ts The first four show on the home page as Newest templates.",
   "published": [
-    "post-templates/hearthside"
+    "post-templates/mistletoe",
+    "post-templates/jinglehoof",
+    "post-templates/hearthside",
+    "face-claims/evergreen",
+    "post-templates/afterhours",
+    "post-templates/fieldlog",
+    "post-templates/parlour",
+    "face-claims/gaslight",
+    "face-claims/headliner",
+    "face-claims/nightbloom",
+    "member-directories/manifest",
+    "member-directories/neighborhood",
+    "member-directories/wayfarer",
+    "guidebooks/almanac",
+    "guidebooks/atlas",
+    "guidebooks/veilbound",
+    "rules/codex",
+    "rules/fineprint",
+    "rules/protocol"
   ]
 }

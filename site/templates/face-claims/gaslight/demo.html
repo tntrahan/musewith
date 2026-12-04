@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Face Claims</title>
+</head>
+<body style="margin:0;background:#1d2a23">
+<!-- ===== START: copy from here if you paste into an existing page or post ===== -->
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@600;700&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&display=swap');
+
+/* EDIT COLORS HERE. Every color in the template comes from these variables. */
+.pr-gaslight {
+  --gl-green: #1d2a23;  /* page background */
+  --gl-card: #f4ecd8;   /* calling cards */
+  --gl-ink: #2b2118;    /* text on cards */
+  --gl-sepia: #6b4f2e;  /* small text on cards */
+  --gl-brass: #d2b375;  /* text and rules on green */
+  --gl-wine: #7a2631;   /* reserved stamp */
+}
+
+.pr-gaslight { background: var(--gl-green); color: var(--gl-brass); font: 15px/1.6 'Libre Caslon Text', serif; padding: 48px 20px 30px; box-sizing: border-box; }
+.pr-gaslight * { box-sizing: border-box; }
+.pr-gaslight [hidden] { display: none !important; }
+.pr-gaslight__inner { max-width: 1000px; margin: 0 auto; }
+
+/* Title plate */
+.pr-gaslight__head { text-align: center; margin-bottom: 30px; }
+.pr-gaslight__flourish { display: block; width: 220px; max-width: 70%; height: 18px; margin: 0 auto; color: var(--gl-brass); }
+.pr-gaslight__title { font: 700 clamp(40px, 7vw, 68px)/1.05 'Cormorant SC', serif; margin: 10px 0; letter-spacing: .06em; }
+.pr-gaslight__intro { max-width: 540px; margin: 0 auto 14px; font-style: italic; }
+
+/* Tools */
+.pr-gaslight__tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 34px; }
+.pr-gaslight__search, .pr-gaslight__sort { font: 15px 'Libre Caslon Text', serif; color: var(--gl-ink); background: var(--gl-card); border: 1px solid var(--gl-brass); border-radius: 2px; padding: 8px 12px; }
+.pr-gaslight__search { flex: 1 1 240px; max-width: 360px; min-width: 0; }
+.pr-gaslight__search::placeholder { color: var(--gl-sepia); opacity: 1; }
+.pr-gaslight__chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: 100%; }
+.pr-gaslight__chip { font: 700 17px 'Cormorant SC', serif; letter-spacing: .08em; background: transparent; color: var(--gl-brass); border: 1px solid var(--gl-brass); border-radius: 2px; padding: 4px 16px; cursor: pointer; }
+.pr-gaslight__chip[aria-pressed="true"] { background: var(--gl-brass); color: var(--gl-green); }
+.pr-gaslight__chip:focus-visible, .pr-gaslight__search:focus-visible, .pr-gaslight__sort:focus-visible { outline: 2px solid var(--gl-card); outline-offset: 2px; }
+
+/* Group heading with brass rules either side */
+.pr-gaslight__group { margin-bottom: 40px; }
+.pr-gaslight__group-head { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
+.pr-gaslight__group-head::before, .pr-gaslight__group-head::after { content: ""; flex: 1; border-top: 1px solid var(--gl-brass); border-bottom: 1px solid var(--gl-brass); height: 4px; }
+.pr-gaslight__group-name { font: 700 30px 'Cormorant SC', serif; letter-spacing: .08em; margin: 0; }
+.pr-gaslight__count { font-size: 13px; font-style: italic; }
+
+/* Calling cards */
+.pr-gaslight__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
+.pr-gaslight__entry { position: relative; background: var(--gl-card); color: var(--gl-ink); text-align: center; padding: 32px 16px 18px; outline: 1px solid var(--gl-card); outline-offset: 3px; border: 1px solid var(--gl-sepia); box-shadow: inset 0 0 0 4px var(--gl-card), inset 0 0 0 5px var(--gl-sepia); display: flex; flex-direction: column; gap: 4px; }
+.pr-gaslight__fc { font: 700 22px/1.15 'Cormorant SC', serif; letter-spacing: .04em; order: 1; }
+.pr-gaslight__char { font-style: italic; order: 2; }
+.pr-gaslight__char::before { content: "as "; color: var(--gl-sepia); }
+.pr-gaslight__by { order: 3; font-size: 13px; color: var(--gl-sepia); border-top: 1px solid var(--gl-sepia); margin: 6px 24px 0; padding-top: 6px; }
+.pr-gaslight__by::before { content: "played by "; }
+.pr-gaslight__tag { position: absolute; top: 8px; right: 10px; font: 700 13px 'Cormorant SC', serif; letter-spacing: .08em; color: var(--gl-wine); border: 1px solid var(--gl-wine); padding: 0 6px; transform: rotate(4deg); }
+.pr-gaslight__empty { text-align: center; font-style: italic; }
+
+.pr-gaslight__credit { text-align: center; font-size: 12px; margin-top: 10px; }
+.pr-gaslight__credit a { color: var(--gl-brass); }
+</style>
+
+<div class="pr-gaslight">
+  <div class="pr-gaslight__inner">
+
+    <header class="pr-gaslight__head">
+      <svg class="pr-gaslight__flourish" viewBox="0 0 220 18" aria-hidden="true"><path d="M0 9h86M134 9h86" stroke="currentColor" fill="none"/><path d="M110 2l7 7-7 7-7-7z" stroke="currentColor" fill="none"/><circle cx="94" cy="9" r="2" fill="currentColor"/><circle cx="126" cy="9" r="2" fill="currentColor"/></svg>
+      <h1 class="pr-gaslight__title">Face Claims</h1>
+      <!-- TEXT: short note about claiming a face -->
+      <p class="pr-gaslight__intro">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore.</p>
+      <svg class="pr-gaslight__flourish" viewBox="0 0 220 18" aria-hidden="true"><path d="M0 9h86M134 9h86" stroke="currentColor" fill="none"/><path d="M110 2l7 7-7 7-7-7z" stroke="currentColor" fill="none"/><circle cx="94" cy="9" r="2" fill="currentColor"/><circle cx="126" cy="9" r="2" fill="currentColor"/></svg>
+    </header>
+
+    <!-- Search and sort. The group buttons build themselves from your group names. -->
+    <div class="pr-gaslight__tools">
+      <input class="pr-gaslight__search" type="search" placeholder="Search by any name" aria-label="Search face claims">
+      <select class="pr-gaslight__sort" aria-label="Sort by">
+        <option value="fc">By face claim</option>
+        <option value="char">By character</option>
+        <option value="by">By writer</option>
+      </select>
+      <div class="pr-gaslight__chips" role="group" aria-label="Show group"></div>
+    </div>
+
+    <!-- ===== GROUP: copy a whole <section> to add a group ===== -->
+    <section class="pr-gaslight__group">
+      <div class="pr-gaslight__group-head">
+        <h2 class="pr-gaslight__group-name">Women</h2>
+        <span class="pr-gaslight__count"></span>
+      </div>
+      <ul class="pr-gaslight__list">
+        <!-- ENTRY: face claim, character, writer. Add the reserved tag only if you need it. -->
+        <li class="pr-gaslight__entry"><span class="pr-gaslight__fc">Lorem Ipsum</span><span class="pr-gaslight__char">Amet Consectetur</span><span class="pr-gaslight__by">dolor</span></li>
+        <li class="pr-gaslight__entry"><span class="pr-gaslight__fc">Cras Morbi</span><span class="pr-gaslight__char">Vivamus Orci</span><span class="pr-gaslight__by">tempor</span></li>
+        <li class="pr-gaslight__entry"><span class="pr-gaslight__fc">Aenean Lacus</span><span class="pr-gaslight__char">Nulla Varius</span><span class="pr-gaslight__by">magna</span><span class="pr-gaslight__tag">reserved</span></li>
+        <li class="pr-gaslight__entry"><span class="pr-gaslight__fc">Etiam Nulla</span><span class="pr-gaslight__char">Fusce Tellus</span><span class="pr-gaslight__by">ipsum</span></li>
+      </ul>
+    </section>
+
+    <section class="pr-gaslight__group">
+      <div class="pr-gaslight__group-head">
+        <h2 class="pr-gaslight__group-name">Men</h2>
+        <span class="pr-gaslight__count"></span>
+      </div>
+      <ul class="pr-gaslight__list">
+        <li class="pr-gaslight__entry"><span class="pr-gaslight__fc">Quisque Velit</span><span class="pr-gaslight__char">Donec Varius</span><span class="pr-gaslight__by">sitamet</span></li>
+        <li class="pr-gaslight__entry"><span class="pr-gaslight__fc">Mauris Vitae</span><span class="pr-gaslight__char">Proin Augue</span><span class="pr-gaslight__by">dolor</span></li>
+        <li class="pr-gaslight__entry"><span class="pr-gaslight__fc">Nunc Porta</span><span class="pr-gaslight__char">Sed Lectus</span><span class="pr-gaslight__by">lorem</span></li>
+      </ul>
+    </section>
+
+    <section class="pr-gaslight__group">
+      <div class="pr-gaslight__group-head">
+        <h2 class="pr-gaslight__group-name">Nonbinary</h2>
+        <span class="pr-gaslight__count"></span>
+      </div>
+      <ul class="pr-gaslight__list">
+        <li class="pr-gaslight__entry"><span class="pr-gaslight__fc">Fusce Nibh</span><span class="pr-gaslight__char">Lacinia Risus</span><span class="pr-gaslight__by">tempor</span></li>
+        <li class="pr-gaslight__entry"><span class="pr-gaslight__fc">Proin Felis</span><span class="pr-gaslight__char">Ornare Justo</span><span class="pr-gaslight__by">ipsum</span></li>
+      </ul>
+    </section>
+
+    <p class="pr-gaslight__empty" hidden>No matches.</p>
+
+    <p class="pr-gaslight__credit"><a href="https://parrishrepository.jcink.net">template by Parrish</a></p>
+  </div>
+</div>
+
+<script>
+/* Search, sort and group filter. Reads only this page. Nothing is fetched. */
+(function () {
+  var P = '.pr-gaslight__';
+  document.querySelectorAll('.pr-gaslight').forEach(function (root) {
+    var groups = [].slice.call(root.querySelectorAll(P + 'group'));
+    var search = root.querySelector(P + 'search');
+    var sort = root.querySelector(P + 'sort');
+    var chips = root.querySelector(P + 'chips');
+    var empty = root.querySelector(P + 'empty');
+    var active = 'all';
+
+    function name(g) { return g.querySelector(P + 'group-name').textContent.trim(); }
+    function key(li, k) { var el = li.querySelector(P + k); return el ? el.firstChild.textContent.trim().toLowerCase() : ''; }
+
+    ['all'].concat(groups.map(name)).forEach(function (n) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pr-gaslight__chip';
+      btn.textContent = n === 'all' ? 'All' : n;
+      btn.setAttribute('aria-pressed', n === active ? 'true' : 'false');
+      btn.addEventListener('click', function () {
+        active = n;
+        chips.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === btn ? 'true' : 'false'); });
+        update();
+      });
+      chips.appendChild(btn);
+    });
+
+    function update() {
+      var q = search.value.trim().toLowerCase();
+      var total = 0;
+      groups.forEach(function (g) {
+        var list = g.querySelector(P + 'list');
+        var items = [].slice.call(list.children);
+        items.sort(function (a, c) { return key(a, sort.value).localeCompare(key(c, sort.value)); });
+        items.forEach(function (li) { list.appendChild(li); });
+        var n = 0;
+        var on = active === 'all' || name(g) === active;
+        items.forEach(function (li) {
+          var ok = on && (!q || li.textContent.toLowerCase().indexOf(q) > -1);
+          li.hidden = !ok;
+          if (ok) n++;
+        });
+        g.hidden = n === 0;
+        g.querySelector(P + 'count').textContent = n + (n === 1 ? ' claim' : ' claims');
+        total += n;
+      });
+      empty.hidden = total > 0;
+    }
+    search.addEventListener('input', update);
+    sort.addEventListener('change', update);
+    update();
+  });
+})();
+</script>
+<!-- ===== END: copy to here ===== -->
+<script>(function(){function send(){parent.postMessage({mwDemoHeight:document.documentElement.scrollHeight},"*")}addEventListener("load",send);new ResizeObserver(send).observe(document.documentElement)})();</script></body>
+</html>

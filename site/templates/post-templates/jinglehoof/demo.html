@@ -1,0 +1,129 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Jinglehoof demo</title></head><body style="margin:0;padding:24px 10px;background:#d9d9d9">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:ital,wght@0,400;0,700;1,400&display=swap');
+
+/* EDIT COLORS HERE. Every color in the template comes from these variables. */
+.pr-jinglehoof {
+  --jh-cream: #fff7ea;   /* post background */
+  --jh-cocoa: #4a2e22;   /* post text and antlers */
+  --jh-muted: #6e5444;   /* small text */
+  --jh-candy: #c32f38;   /* candy red */
+  --jh-pine: #2f6b4f;    /* pine green */
+  --jh-caramel: #d49a5c; /* bell and hoofprints */
+  --jh-snow: #ffffff;    /* stripes and text on red or green */
+  --jh-frame: #f1e2cc;   /* empty image circle */
+}
+
+.pr-jinglehoof { max-width: 580px; margin: 24px auto; background: var(--jh-cream); color: var(--jh-cocoa); font: 16px/1.75 'Nunito', sans-serif; text-align: left; box-sizing: border-box; border-radius: 22px; overflow: hidden; border: 3px solid var(--jh-cocoa); box-shadow: 6px 6px 0 var(--jh-candy); }
+.pr-jinglehoof * { box-sizing: border-box; }
+
+/* Candy cane stripe */
+.pr-jinglehoof__stripe { height: 16px; background: repeating-linear-gradient(-45deg, var(--jh-candy) 0 12px, var(--jh-snow) 12px 24px); border-bottom: 3px solid var(--jh-cocoa); }
+
+.pr-jinglehoof__head { text-align: center; padding: 18px 24px 0; }
+
+/* Round photo wearing antlers and a bell. Any size fits. */
+.pr-jinglehoof__deer { position: relative; width: 150px; margin: 0 auto; padding-top: 52px; }
+.pr-jinglehoof__antlers { position: absolute; top: 0; left: -40px; width: 230px; height: 90px; }
+.pr-jinglehoof__antler { fill: none; stroke: var(--jh-cocoa); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+.pr-jinglehoof__img { position: relative; width: 150px; height: 150px; border-radius: 50%; background: var(--jh-frame); border: 4px solid var(--jh-cocoa); overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--jh-muted); }
+.pr-jinglehoof__img img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; margin: 0; border: 0; max-width: none; }
+.pr-jinglehoof__img img[src=""] { display: none; }
+.pr-jinglehoof__bell { position: absolute; left: 50%; bottom: -16px; width: 36px; height: 36px; margin-left: -18px; }
+.pr-jinglehoof__bell-body { fill: var(--jh-caramel); stroke: var(--jh-cocoa); stroke-width: 3; }
+.pr-jinglehoof__bell-slot { fill: none; stroke: var(--jh-cocoa); stroke-width: 3; stroke-linecap: round; }
+
+.pr-jinglehoof__name { font: 700 40px/1.1 'Fredoka', sans-serif; margin-top: 26px; color: var(--jh-cocoa); }
+
+/* Sticker chips */
+.pr-jinglehoof__stickers { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
+.pr-jinglehoof__stickers span { font: 500 14px 'Fredoka', sans-serif; color: var(--jh-snow); background: var(--jh-pine); border: 2px solid var(--jh-cocoa); border-radius: 999px; padding: 2px 12px; transform: rotate(-2deg); }
+.pr-jinglehoof__stickers span:nth-child(2) { background: var(--jh-candy); transform: rotate(2deg); }
+.pr-jinglehoof__stickers span:nth-child(3) { background: var(--jh-cocoa); transform: rotate(-1deg); }
+
+/* Naughty or nice meter. Change the % in style="--v: 80%" to move the star. */
+.pr-jinglehoof__meter { max-width: 340px; margin: 18px auto 0; }
+.pr-jinglehoof__meter-labels { display: flex; justify-content: space-between; font: 500 13px 'Fredoka', sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+.pr-jinglehoof__meter-labels span:first-child { color: var(--jh-candy); }
+.pr-jinglehoof__meter-labels span:last-child { color: var(--jh-pine); }
+.pr-jinglehoof__track { position: relative; height: 14px; border: 2px solid var(--jh-cocoa); border-radius: 999px; background: linear-gradient(90deg, var(--jh-candy), var(--jh-caramel), var(--jh-pine)); }
+.pr-jinglehoof__star { position: absolute; top: 50%; left: var(--v); width: 26px; height: 26px; margin: -13px 0 0 -13px; fill: var(--jh-caramel); stroke: var(--jh-cocoa); stroke-width: 14; }
+
+/* Hoofprint trail */
+.pr-jinglehoof__trail { display: block; width: 100%; height: 22px; margin: 18px 0 0; }
+.pr-jinglehoof__hoof { fill: var(--jh-caramel); }
+
+/* Post text. Line breaks show exactly as you type them. */
+.pr-jinglehoof__text { padding: 14px 30px 20px; white-space: pre-line; }
+
+.pr-jinglehoof__foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 16px; padding: 10px 30px; background: var(--jh-pine); color: var(--jh-snow); font: 500 13px 'Fredoka', sans-serif; border-top: 3px solid var(--jh-cocoa); }
+.pr-jinglehoof__foot a { color: var(--jh-snow); }
+
+@media (max-width: 480px) {
+  .pr-jinglehoof { box-shadow: 4px 4px 0 var(--jh-candy); }
+  .pr-jinglehoof__name { font-size: 32px; }
+  .pr-jinglehoof__text, .pr-jinglehoof__foot { padding-left: 18px; padding-right: 18px; }
+}
+</style>
+
+<div class="pr-jinglehoof">
+  <div class="pr-jinglehoof__stripe"></div>
+
+  <div class="pr-jinglehoof__head">
+    <div class="pr-jinglehoof__deer">
+      <svg class="pr-jinglehoof__antlers" viewBox="0 0 230 90" aria-hidden="true">
+        <path class="pr-jinglehoof__antler" d="M88 84C78 60 64 44 44 34M66 52C56 40 54 26 58 12M52 40C40 36 26 22 22 8M44 34C30 34 16 30 8 22"/>
+        <path class="pr-jinglehoof__antler" d="M142 84C152 60 166 44 186 34M164 52C174 40 176 26 172 12M178 40C190 36 204 22 208 8M186 34C200 34 214 30 222 22"/>
+      </svg>
+      <!-- IMAGE: paste your image link between the quotes. Best size 300 x 300. -->
+      <div class="pr-jinglehoof__img"><span>300 x 300</span><img src="" alt=""></div>
+      <svg class="pr-jinglehoof__bell" viewBox="0 0 36 36" aria-hidden="true">
+        <circle class="pr-jinglehoof__bell-body" cx="18" cy="18" r="14"/>
+        <path class="pr-jinglehoof__bell-slot" d="M10 20h16M18 20v8"/>
+      </svg>
+    </div>
+
+    <!-- TEXT: character name -->
+    <div class="pr-jinglehoof__name">Amet Consectetur</div>
+
+    <!-- TEXT: three stickers: where, when, and who with. Change the words to anything you like. -->
+    <div class="pr-jinglehoof__stickers"><span>Lorem Lodge</span><span>Dolor Eve</span><span>with Vivamus</span></div>
+
+    <!-- METER: change the % to slide the star. 0% is all the way left, 100% all the way right.
+         Rename the two labels, or delete this whole block. -->
+    <div class="pr-jinglehoof__meter">
+      <div class="pr-jinglehoof__meter-labels"><span>Naughty</span><span>Nice</span></div>
+      <div class="pr-jinglehoof__track" style="--v: 80%">
+        <svg class="pr-jinglehoof__star" viewBox="0 0 256 256" aria-hidden="true"><path d="M234.29,114.85l-45,38.83L203,211.75a16.4,16.4,0,0,1-24.5,17.82L128,198.49,77.47,229.57A16.4,16.4,0,0,1,53,211.75l13.76-58.07-45-38.83A16.46,16.46,0,0,1,31.08,86l59-4.76,22.76-55.08a16.36,16.36,0,0,1,30.27,0l22.75,55.08,59,4.76a16.46,16.46,0,0,1,9.37,28.86Z"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <svg class="pr-jinglehoof__trail" viewBox="0 0 580 22" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    <g class="pr-jinglehoof__hoof">
+      <ellipse cx="40" cy="8" rx="3.5" ry="6"/><ellipse cx="49" cy="8" rx="3.5" ry="6"/>
+      <ellipse cx="110" cy="15" rx="3.5" ry="6"/><ellipse cx="119" cy="15" rx="3.5" ry="6"/>
+      <ellipse cx="180" cy="8" rx="3.5" ry="6"/><ellipse cx="189" cy="8" rx="3.5" ry="6"/>
+      <ellipse cx="250" cy="15" rx="3.5" ry="6"/><ellipse cx="259" cy="15" rx="3.5" ry="6"/>
+      <ellipse cx="320" cy="8" rx="3.5" ry="6"/><ellipse cx="329" cy="8" rx="3.5" ry="6"/>
+      <ellipse cx="390" cy="15" rx="3.5" ry="6"/><ellipse cx="399" cy="15" rx="3.5" ry="6"/>
+      <ellipse cx="460" cy="8" rx="3.5" ry="6"/><ellipse cx="469" cy="8" rx="3.5" ry="6"/>
+      <ellipse cx="530" cy="15" rx="3.5" ry="6"/><ellipse cx="539" cy="15" rx="3.5" ry="6"/>
+    </g>
+  </svg>
+
+  <!-- TEXT: type your post between these two tags. Keep it touching the tags so no blank line shows at the top. -->
+  <div class="pr-jinglehoof__text">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+
+Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+
+Curabitur pretium tincidunt lacus. Nulla gravida orci a odio.</div>
+
+  <div class="pr-jinglehoof__foot">
+    <!-- TEXT: notes or tags -->
+    <span>Notes: lorem ipsum</span>
+    <a href="https://parrishrepository.jcink.net">template by Parrish</a>
+  </div>
+</div>
+
+<script>(function(){function send(){parent.postMessage({mwDemoHeight:document.documentElement.scrollHeight},"*")}addEventListener("load",send);new ResizeObserver(send).observe(document.documentElement)})();</script></body></html>
