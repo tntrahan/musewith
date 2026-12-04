@@ -372,6 +372,7 @@ Buyer brief → AI interpreter → theme spec ← fine-tune controls. Theme spec
 - UTF-8 characters, not CSS escape sequences.
 - Minimal, admin-actionable comments only in shipped files.
 - When a designer's color fails contrast, keep the hue and move lightness only as far as needed, using `nudgeForContrast` in `src/color/color.ts`. Never swap in a different color. Record every nudge with the original value (see `_notes` in `library/specs/foundation.json`).
+- Corner roundness per kind of box (Tracey, 2026-12-04): every kind of box (header, category, forum, post, profile, sidebar and the rest) gets four corner sliders. Each starts as "same as the rest of the skin," so buyers can make their own shapes.
 - Small visual details are what make a skin feel unique (Tracey, 2026-11-29). Carry every one over in a port. When a detail depends on optional data like a custom field, give it a fallback from a Jcink macro so it still shows when the field is not mapped. Example: Foundation's faded writer's alias behind the post header falls back to the character's name (`author_name`).
 
 ### How PBP boards are set up (Tracey, 2026-11-29)
@@ -485,7 +486,7 @@ Required mechanisms:
 | Copyright notice visible and readable (contrast, size, not hidden or off-screen) | Hard | Every order |
 | JS layer makes no repeated or polling requests to the board | Hard | Every order |
 | Jcink ad visible and unchanged in size and position at all 3 widths | Soft | Library changes (GitHub Actions) |
-| Contrast, every pair, every theme (4.5:1 body text) | Hard | Every order |
+| Contrast, every pair, every theme (4.5:1 body text) | Recommendation, buyer confirms at checkout | Every order |
 | Ornament corners clear of text, dividers centered, in the browser | Hard | Library changes (GitHub Actions gallery) |
 | Rendered contrast: real computed text colors against real backgrounds, in the browser | Hard | Library changes (screenshot run) |
 | 12px computed font floor | Hard | Every order |
@@ -497,7 +498,7 @@ Required mechanisms:
 | Nothing wider than the screen or stuck in a sideways scroll, in the browser | Hard | Library changes (GitHub Actions gallery) |
 | Visual diff against last good render | Soft | Library changes (GitHub Actions) |
 
-Hard fails block release. Soft flags go to Tracey's QA queue. A mock Jcink renderer with sample macro output for every template lets skins be checked without a live board.
+Hard fails block release. Soft flags go to Tracey's QA queue. Readability is the buyer's call (Tracey, 2026-12-04): contrast problems show as recommendations, and Fix opens a few color choices instead of picking one. At checkout the buyer sees the list and confirms once ("I understand some text is hard to read"). This reverses "contrast is a hard check." The Jcink copyright notice stays a hard check, since Jcink's terms require it to be readable. A mock Jcink renderer with sample macro output for every template lets skins be checked without a live board.
 
 ## 15. Timeline and build order
 
