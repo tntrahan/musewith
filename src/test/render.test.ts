@@ -319,11 +319,34 @@ describe("ornaments", async () => {
     spec.tokens.ornament = { family: "deco", amount: 0.9, ornate: 0.7, seed: 5 };
     const r = renderJcinkSkin(spec);
     expect(r.issues.filter((i) => i.severity !== "soft")).toEqual([]);
-    expect(r.skin.wrapper).toContain("mw-ornament-heavy mw-ornament-deco");
+    expect(r.skin.wrapper).toContain(
+      "mw-ornament-deco mw-orn-header mw-orn-headings mw-orn-posts mw-orn-marks mw-orn-corners mw-orn-corners-forums",
+    );
     expect(r.skin.stylesheet).toContain("--orn-divider: url(\"data:image/svg+xml,");
     const plain = renderJcinkSkin(foundation());
-    expect(plain.skin.wrapper).toContain("mw-ornament-none");
+    expect(plain.skin.wrapper).not.toContain("mw-orn-");
     expect(plain.skin.stylesheet).toContain("--orn-divider: none;");
+  });
+
+  it("uses the amount preset until the buyer picks spots", async () => {
+    const { ornamentPlaces } = await import("../render/ornaments");
+    expect(ornamentPlaces({ family: "deco", amount: 0.2, seed: 1 })).toEqual({
+      header: true, headings: true, posts: true, marks: false, corners: [],
+    });
+    expect(ornamentPlaces({ family: "deco", amount: 0.5, seed: 1 }).marks).toBe(true);
+    expect(ornamentPlaces({ family: "deco", amount: 0.9, seed: 1 }).corners).toHaveLength(6);
+    expect(ornamentPlaces({ family: "none", amount: 0.9, seed: 1 }).corners).toEqual([]);
+  });
+
+  it("shows ornaments only in the spots the buyer picked", () => {
+    const spec = foundation();
+    spec.tokens.ornament = {
+      family: "botanical", amount: 0.5, seed: 3,
+      places: { header: false, headings: false, posts: true, marks: false, corners: ["posts", "profile"] },
+    };
+    const w = renderJcinkSkin(spec).skin.wrapper;
+    expect(w).toContain("mw-orn-posts mw-orn-corners mw-orn-corners-posts mw-orn-corners-profile");
+    expect(w).not.toMatch(/mw-orn-(header|headings|marks|corners-forums)\b/);
   });
 });
 

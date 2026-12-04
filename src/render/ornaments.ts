@@ -219,6 +219,33 @@ function boldCorner(markup: string): string {
   return markup.replace(/stroke-width="([\d.]+)"/g, (_m, w: string) => `stroke-width="${n(Number(w) * 1.9)}"`);
 }
 
+export const CORNER_CARDS = ["forums", "posts", "profile", "topics", "members", "stats"] as const;
+export type OrnamentPlaces = NonNullable<Ornament["places"]>;
+
+// Where this skin's ornaments show: the buyer's own picks, or the amount preset.
+export function ornamentPlaces(o: Ornament): OrnamentPlaces {
+  const off = { header: false, headings: false, posts: false, marks: false, corners: [] };
+  if (o.family === "none" || o.amount <= 0) return off;
+  if (o.places) return o.places;
+  const level = ornamentLevel(o.amount);
+  return {
+    header: true,
+    headings: true,
+    posts: true,
+    marks: level !== "light",
+    corners: level === "heavy" ? [...CORNER_CARDS] : [],
+  };
+}
+
+// Body classes that switch each ornament spot on: mw-orn-header, mw-orn-headings, mw-orn-posts,
+// mw-orn-marks, mw-orn-corners (any card) and mw-orn-corners-<card>.
+export function ornamentPlaceClasses(p: OrnamentPlaces): string[] {
+  const classes: string[] = [];
+  for (const k of ["header", "headings", "posts", "marks"] as const) if (p[k]) classes.push(`mw-orn-${k}`);
+  if (p.corners.length) classes.push("mw-orn-corners", ...p.corners.map((c) => `mw-orn-corners-${c}`));
+  return classes;
+}
+
 // Where ornaments show, by amount: light = dividers, medium = + marks, heavy = + card corners.
 export function ornamentLevel(amount: number): "none" | "light" | "medium" | "heavy" {
   if (amount <= 0) return "none";

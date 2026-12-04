@@ -29,7 +29,7 @@
 }
 
 /* With ornaments on, the skin's divider closes the headline instead of the double rule. */
-:is(.mw-ornament-light, .mw-ornament-medium, .mw-ornament-heavy) .mwe-head {
+.mw-orn-posts .mwe-head {
   border-bottom: none;
 }
 

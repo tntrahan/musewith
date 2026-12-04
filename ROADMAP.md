@@ -6,14 +6,14 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 > - Working branch: **`dev`**. All new work and test skins are here. `main` holds only what you approved.
 > - Review gallery (check it before importing anything): https://claude.ai/artifact/U68Xtq6eUrWKEHhf3ZhG66
 > - Test skins to import, all on `dev`, all rebuilt Dec 3 3:21 PM (ornament skins Dec 3 3:54 PM). Delete older TEST skins first.
->   - Ornaments (new): `samples/orn-botanical.xml`, `samples/orn-celestial.xml`, `samples/orn-deco.xml`, `samples/orn-minimal.xml`
+>   - Ornaments: `samples/orn-picked.xml` (new, picked spots), `samples/orn-botanical.xml`, `samples/orn-celestial.xml`, `samples/orn-deco.xml`, `samples/orn-minimal.xml`
 >   - Post rows: `samples/post-side.xml`, `samples/post-top.xml`, `samples/post-icon.xml` (with the phone fixes)
 >   - Profiles: `samples/profile-single.xml`, `samples/profile-tabbed.xml`, `samples/profile-split.xml`
 >   - Topic list, member list, board stats: `samples/topic-compact.xml`, `samples/members-table.xml`, `samples/stats-strip.xml`
 >   - JS layer and stock pages (logged in): `samples/foundation-port.xml` (top bar), `samples/slim-sidebar-left.xml` (sidebar)
 >   - Already passed: shells, headers, index layouts
 > - Free templates: a separate session builds them in `templates/`. Its starting prompt is `reference/handoffs/free-templates-session.md`. Round 1 is done: 15 templates, listed in `templates/README.md`. Each folder has a `preview.png`.
-> - Waiting on you: check the ornament skins in the gallery (no imports needed). Nothing blocks Claude.
+> - Waiting on you: check orn-picked in the gallery (no imports needed). Nothing blocks Claude.
 
 **How to use this file**
 - **▶ NOW** marks the current step. Finish it before starting the next one.
@@ -117,7 +117,7 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
 - [x] Tracey's test of the stock pages, logged in (passed 2026-12-03): User CP, inbox, an open PM, a search with results, and the calendar. Both themes, phone and desktop.
 - [x] Ornament families: Botanical, Celestial, Art Deco, Minimal line. Each skin gets three SVG motifs (divider, heading mark, card corner) built from family, seed and detail level. Amount sets where they show: light = dividers, medium = + marks, heavy = + card corners. They fill with the skin's own colors in every theme.
 - [x] Ornament placement pass (2026-12-03): dividers run the full width of their spot, motif centered, lines fading to both edges. They replace the plain underline on the board stats, topic list, member list and profile headings. Card corners are smaller (24px, 16px on phones) and card text is inset past them. A new gallery check flags any corner touching text and any off-center divider. Swept all 16 test skins with heavy ornaments: 0 problems.
-- [ ] ▶ NOW (Tracey): check the ornaments in the gallery only, no imports. Look at orn-botanical, orn-celestial, orn-deco and orn-minimal. Celestial and Art Deco are heavy (corners), Botanical is medium, Minimal is light.
+- [x] Tracey checked the ornaments in the gallery (passed 2026-12-04).
 - [x] 2 stylistic post rows (2026-12-03): Editorial (centered headline, kicker, byline, drop cap, portrait and fact box beside the text) and Dossier (side card with photo corners, a group stamp, dotted-leader facts, a "File" tab). Gallery skins: post-editorial, post-dossier.
 - [x] 2 stylistic profiles (2026-12-03): Magazine cover (big portrait over a blurred copy, name and facts on a panel like cover lines, About and History as the feature with a side column) and Dossier file (matches the post row). Gallery skins: profile-cover, profile-dossier.
 - [x] Ornaments on topic pages (2026-12-04): Tracey found none. Only heavy amounts had a faint corner on each post. Added a divider between posts for every amount and every post row, and an "end of post" gallery shot so it shows.
@@ -125,8 +125,10 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
 - [x] Gallery shoots each test skin only on the pages its part changes (2026-12-04).
 - [x] Corner ornaments (2026-12-04): Tracey could not find them. They were 24px, thin and faint. Now 36px (24px on phones), bolder lines, in the skin's accent color. At heavy amounts posts get a narrow frame band for the corners to sit in. The ornament check now ignores text that is clipped out of view.
 - [x] Dossier tabs shaped like a manila folder tab (2026-12-04): slanted sides, rounded top, on a rule in the same color.
-- [ ] ▶ NEXT (Tracey, gallery only): corners show on orn-celestial and orn-deco only, since corners are a heavy-amount feature. Check them, the divider in each orn- skin's "end of post" shots, and the folder tabs in post-dossier and profile-dossier.
-- [ ] ▶ NEXT (Claude): 2 stylistic layouts for each remaining component: index, topic list, member list, board stats, header and navigation. Then Phase 3 starts with the live preview.
+- [x] Corners, post dividers and folder tabs passed (Tracey, 2026-12-04).
+- [x] Buyers pick where ornaments go (Tracey, 2026-12-04). Five switches: header divider, heading dividers, post dividers, heading marks, and corners per kind of card (forums, posts, profile, topic list, member list, board stats). A look setting, free to change after purchase. The amount still works as a quick preset until the buyer picks spots. Different spots now count toward the uniqueness score. Gallery skin: orn-picked (post dividers, heading marks, corners on posts and the profile only).
+- [ ] ▶ NOW (Tracey, gallery only): look at orn-picked. Ornaments should show only on posts, the profile and before headings. None in the header or under section headings.
+- [ ] ▶ NEXT (Claude, starting now): 2 stylistic layouts for each remaining component: index, topic list, member list, board stats, header and navigation. Then Phase 3 starts with the live preview.
 - [x] Review gallery and automatic checks. `npm run gallery` photographs every test skin on the captured pages (desktop and phone, light and dark, mock ad) and checks contrast and the ad on every shot. GitHub Actions runs it on every library push to `dev` and saves the gallery on the run. Faster testing: review the gallery first, then import only what the mock cannot show (logged-in views, real ads, tapping menus and toggles).
 - [x] Free templates round 1 (2026-12-01): 3 face claim lists, 3 member directories, 3 post templates, 3 rules pages, 3 guidebooks. Each type uses three genres (urban fantasy, modern, high fantasy, historical, sci-fi, post-apocalyptic). All pass contrast, 12px floor and phone width checks. Index: `templates/README.md`.
 - [ ] Tracey's review of the 15 free templates: look at each `preview.png`, then paste the ones you like on the test board. Pages go in Webpage Maker. Post templates go in a post.

@@ -75,6 +75,18 @@ describe("uniqueness score", () => {
     expect(r.passes).toBe(true);
   });
 
+  it("counts ornament spots in the ornament difference", async () => {
+    const { ornamentDifference } = await import("../uniqueness/score");
+    const base = { family: "deco", amount: 0.9, seed: 1 };
+    expect(ornamentDifference(base, { ...base })).toBe(0);
+    const fewer = {
+      ...base,
+      places: { header: true, headings: true, posts: true, marks: true, corners: ["posts" as const] },
+    };
+    // Heavy preset has 10 spots. Five corners dropped: 5 of 10 differ.
+    expect(ornamentDifference(base, fewer)).toBeCloseTo(0.5);
+  });
+
   it("fails a skin that only swaps the header and post row", () => {
     const a = sampleSpec();
     const b = sampleSpec();

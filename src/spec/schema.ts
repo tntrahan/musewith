@@ -82,9 +82,20 @@ export type Shape = z.infer<typeof shapeSchema>;
 export const ornamentSchema = z.object({
   // A motif family from the shape grammar. The AI picks parameters, it never draws.
   family: z.string().min(1),
-  // 0 is none, 1 is heavy. Sets where ornaments show: under 0.4 dividers only, under 0.75
-  // dividers and heading marks, from 0.75 card corners too.
+  // 0 is none, 1 is heavy. A quick preset for where ornaments show, used when "places" is not
+  // set: under 0.4 dividers only, under 0.75 dividers and heading marks, from 0.75 card corners too.
   amount: z.number().min(0).max(1),
+  // Where each ornament shows, picked by the buyer spot by spot (Tracey, 2026-12-04). A look
+  // setting, free to change after purchase. Replaces the amount preset when set.
+  places: z
+    .object({
+      header: z.boolean(), // divider under the board name in the header
+      headings: z.boolean(), // dividers under section headings (categories, profile sections, lists, stats)
+      posts: z.boolean(), // divider between posts in a topic
+      marks: z.boolean(), // small mark before headings
+      corners: z.array(z.enum(["forums", "posts", "profile", "topics", "members", "stats"])), // card corners, per kind of card
+    })
+    .optional(),
   // How detailed each motif is, 0 plain to 1 ornate. Defaults to 0.5.
   ornate: z.number().min(0).max(1).optional(),
   // Picks the variant within the family (which star, which leaf, fan or diamond).

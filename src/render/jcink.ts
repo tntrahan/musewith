@@ -13,7 +13,7 @@ import { checkCssBraces, checkHtmlComments, type CheckIssue } from "../checks/ba
 import { checkContrast, checkFontFloor, checkMaturePrefix } from "../checks/tokens";
 import { checkTemplate, JCINK_TEMPLATES, type JcinkTemplate } from "../checks/macros";
 import { checkScripts } from "../checks/scripts";
-import { buildOrnaments, checkOrnamentSvg, ornamentLevel, svgDataUrl } from "./ornaments";
+import { buildOrnaments, checkOrnamentSvg, ornamentPlaceClasses, ornamentPlaces, svgDataUrl } from "./ornaments";
 
 export interface FieldInfo {
   label: string;
@@ -156,12 +156,11 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
   const imageShape = fi.shape === "auto" ? AUTO_SHAPE[imageStyle] : fi.shape;
   bodyClasses.push(`mw-forumimg-${imageStyle}`, `mw-forumimg-shape-${imageShape}`, `mw-forumimg-focus-${fi.focus}`);
 
-  // Ornaments: three SVG motifs as CSS variables, and body classes for family and level.
+  // Ornaments: three SVG motifs as CSS variables, a body class for the family, and one body
+  // class for each spot where the buyer wants ornaments (see ornamentPlaces).
   const ornament = spec.tokens.ornament;
   const motifs = buildOrnaments(ornament);
-  const level = motifs ? ornamentLevel(ornament.amount) : "none";
-  bodyClasses.push(`mw-ornament-${level}`);
-  if (motifs) bodyClasses.push(`mw-ornament-${ornament.family}`);
+  if (motifs) bodyClasses.push(`mw-ornament-${ornament.family}`, ...ornamentPlaceClasses(ornamentPlaces(ornament)));
   for (const [name, markup] of Object.entries(motifs ?? {})) {
     const problem = checkOrnamentSvg(name, markup);
     if (problem) issues.push({ check: "ornament", message: problem });
