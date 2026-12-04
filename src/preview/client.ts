@@ -119,6 +119,12 @@ async function start(): Promise<void> {
   original = specs;
   const select = $<HTMLSelectElement>("pv-spec");
   for (const s of specs) select.append(Object.assign(document.createElement("option"), { value: s.id, textContent: s.name }));
+  // One base skin: show its name, not a menu with one choice.
+  if (specs.length === 1) {
+    select.hidden = true;
+    select.previousElementSibling?.removeAttribute("for");
+    Object.assign($("pv-base"), { hidden: false, textContent: specs[0]!.name });
+  }
   state.spec = specs[0]!.id;
   if (specs[0]!.spec.tokens.themes.defaultTheme === "dark") state.theme = "dark";
 

@@ -395,6 +395,7 @@ main { margin-bottom: 56px; }
 .pv-title { font-size: 1.8rem; margin-bottom: 8px; }
 .pv-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 .pv-row label, .pv-label { min-width: 48px; font-weight: 600; }
+.pv-base { font-weight: 600; color: var(--link); }
 .pv-group { display: inline-flex; flex-wrap: wrap; gap: 8px; margin-right: 12px; }
 .pv-row select {
   padding: 8px 12px;
