@@ -60,23 +60,42 @@
 
 .mwd-tab {
   grid-column: 1 / -1;
-  justify-self: start;
+  min-width: 0;
+  border-bottom: 3px solid var(--color-primary);
+}
+
+/* A manila folder tab: slanted sides and rounded top corners, sitting on a rule in the same
+   color, like a tab rising from the folder's edge. The slant comes from a tilted backing
+   shape, so the words stay straight and sharp. Label first, a thin line, then the number. */
+.mw-tab-label {
+  position: relative;
+  isolation: isolate;
+  width: fit-content;
   min-width: min(100%, 220px);
   max-width: 100%;
   box-sizing: border-box;
-  padding: 4px var(--spacing-lg) 4px var(--spacing-md);
-  border-radius: var(--radius-sm) var(--radius-lg) 0 0;
+  margin-left: var(--spacing-sm);
+  padding: 6px var(--spacing-xl, 32px) 4px;
   overflow-wrap: anywhere;
-  background: var(--color-primary);
   color: var(--color-on-primary);
   font: 600 var(--font-size-small) var(--font-display);
   letter-spacing: 0.14em;
+  text-align: center;
   text-transform: uppercase;
 }
 
-/* The file's name: a label, a thin rule, then the number. */
-.mwd-tab span,
-.mwpd-tab span {
+.mw-tab-label::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 10px 10px 0 0;
+  background: var(--color-primary);
+  transform: perspective(60px) rotateX(10deg);
+  transform-origin: bottom;
+}
+
+.mw-tab-label span {
   margin-right: 0.5em;
   padding-right: 0.6em;
   border-right: 1px solid currentColor;

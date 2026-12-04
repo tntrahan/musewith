@@ -208,10 +208,15 @@ export function buildOrnaments(o: Ornament & { ornate?: number }): OrnamentSet |
   if (family === "none" || o.amount <= 0) return null;
   const rnd = random(o.seed);
   const ornate = Math.min(1, Math.max(0, o.ornate ?? 0.5));
-  if (family === "botanical") return botanical(rnd, ornate);
-  if (family === "celestial") return celestial(rnd, ornate);
-  if (family === "deco") return deco(rnd, ornate);
-  return minimal(rnd, ornate);
+  const set =
+    family === "botanical" ? botanical(rnd, ornate) : family === "celestial" ? celestial(rnd, ornate) : family === "deco" ? deco(rnd, ornate) : minimal(rnd, ornate);
+  return { ...set, corner: boldCorner(set.corner) };
+}
+
+// Corners show small, at the edge of a card, so their lines are drawn heavier than the
+// divider's to stay visible (Tracey, 2026-12-04: the first corners were too faint to find).
+function boldCorner(markup: string): string {
+  return markup.replace(/stroke-width="([\d.]+)"/g, (_m, w: string) => `stroke-width="${n(Number(w) * 1.9)}"`);
 }
 
 // Where ornaments show, by amount: light = dividers, medium = + marks, heavy = + card corners.

@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 		<skin>
 
-		<skinname>Ornaments Art Deco TEST Dec 3 6:37 PM</skinname>
-		<date>Friday 4th of December 2026 12:37:24 AM</date>
+		<skinname>Ornaments Art Deco TEST Dec 3 6:56 PM</skinname>
+		<date>Friday 4th of December 2026 12:56:09 AM</date>
 
 		<stylesheet>
 		:root {
@@ -1900,7 +1900,7 @@ select[multiple] {
 :root {
   --orn-divider: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20200%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20stroke-width%3D%221%22%20d%3D%22M6%2010%20H74%20L80%207%20H88%20M6%2014%20H74%20L80%2017%20H88%20M194%2010%20H126%20L120%207%20H112%20M194%2014%20H126%20L120%2017%20H112%22%2F%3E%3Cpath%20fill%3D%22%23000%22%20fill-rule%3D%22evenodd%22%20stroke%3D%22none%22%20d%3D%22M100%202%20L110%2012%20L100%2022%20L90%2012Z%20M100%207%20L105%2012%20L100%2017%20L95%2012Z%20M100%2010%20L102%2012%20L100%2014%20L98%2012Z%22%2F%3E%3Cpolygon%20fill%3D%22%23000%22%20stroke%3D%22none%22%20points%3D%2240%2C12%2043%2C9%2046%2C12%2043%2C15%22%2F%3E%3Cpolygon%20fill%3D%22%23000%22%20stroke%3D%22none%22%20points%3D%22154%2C12%20157%2C9%20160%2C12%20157%2C15%22%2F%3E%3C%2Fsvg%3E");
   --orn-mark: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20fill%3D%22%23000%22%20fill-rule%3D%22evenodd%22%20stroke%3D%22none%22%20d%3D%22M12%202%20L22%2012%20L12%2022%20L2%2012Z%20M12%207%20L17%2012%20L12%2017%20L7%2012Z%20M12%2010%20L14%2012%20L12%2014%20L10%2012Z%22%2F%3E%3C%2Fsvg%3E");
-  --orn-corner: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2048%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20stroke-width%3D%221.2%22%20d%3D%22M4%2044%20V4%20H44%22%2F%3E%3Cpath%20stroke-width%3D%221.2%22%20d%3D%22M10%2044%20V10%20H44%22%2F%3E%3Cpath%20stroke-width%3D%221.2%22%20d%3D%22M16%2044%20V16%20H44%22%2F%3E%3Cpolygon%20fill%3D%22%23000%22%20stroke%3D%22none%22%20points%3D%2222%2C22%2025%2C19%2028%2C22%2025%2C25%22%2F%3E%3C%2Fsvg%3E");
+  --orn-corner: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2048%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20stroke-width%3D%222.28%22%20d%3D%22M4%2044%20V4%20H44%22%2F%3E%3Cpath%20stroke-width%3D%222.28%22%20d%3D%22M10%2044%20V10%20H44%22%2F%3E%3Cpath%20stroke-width%3D%222.28%22%20d%3D%22M16%2044%20V16%20H44%22%2F%3E%3Cpolygon%20fill%3D%22%23000%22%20stroke%3D%22none%22%20points%3D%2222%2C22%2025%2C19%2028%2C22%2025%2C25%22%2F%3E%3C%2Fsvg%3E");
 }
 /* Ornaments. The skin's three motifs arrive as CSS variables (--orn-divider, --orn-mark,
    --orn-corner), built from its ornament settings. They are stencils: each shows through a
@@ -1991,7 +1991,7 @@ select[multiple] {
    touches a word. Images (forum image frames) still run edge to edge. */
 
 .mw-ornament-heavy {
-  --orn-corner-size: 24px;
+  --orn-corner-size: 36px;
 }
 
 .mw-ornament-heavy :is(.mi-forum, .mwp, .mwpf, .mtl, .mml, .mbs) {
@@ -2005,8 +2005,7 @@ select[multiple] {
   z-index: 2;
   width: var(--orn-corner-size);
   height: var(--orn-corner-size);
-  background: var(--color-border-dark);
-  opacity: 0.7;
+  background: var(--color-secondary);
   pointer-events: none;
   -webkit-mask: var(--orn-corner) center / contain no-repeat;
   mask: var(--orn-corner) center / contain no-repeat;
@@ -2024,15 +2023,30 @@ select[multiple] {
 }
 
 .mw-ornament-heavy .mi-forum > :not(.mw-frame) {
-  margin-right: calc(var(--orn-corner-size) - 8px);
-  margin-left: calc(var(--orn-corner-size) - 8px);
+  margin-right: calc(var(--orn-corner-size) - 14px);
+  margin-left: calc(var(--orn-corner-size) - 14px);
 }
 
 @media (max-width: 600px),
        (max-device-width: 600px) {
   .mw-ornament-heavy {
-    --orn-corner-size: 16px;
+    --orn-corner-size: 24px;
   }
+}
+
+/* Posts: at heavy, the post sits inside a narrow frame band, and the corners sit in that band. */
+.mw-ornament-heavy :is(.mwp, .mwp.post1, .mwp.post2) {
+  padding: calc(var(--orn-corner-size) - 12px);
+}
+
+/* Forum cards: room under the last line, and above the first when there is no image on top. */
+.mw-ornament-heavy .mi-forum {
+  padding-bottom: calc(var(--orn-corner-size) - 6px);
+}
+
+.mw-ornament-heavy .mi-forum > :first-child:not(.mw-frame),
+.mw-ornament-heavy .mi-forum > .mw-frame[hidden] + * {
+  margin-top: calc(var(--orn-corner-size) - 6px);
 }
 
 /* Board stats strip: its last line of links ends at the bottom-right corner. */

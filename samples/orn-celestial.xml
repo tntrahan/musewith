@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 		<skin>
 
-		<skinname>Ornaments Celestial TEST Dec 3 6:37 PM</skinname>
-		<date>Friday 4th of December 2026 12:37:24 AM</date>
+		<skinname>Ornaments Celestial TEST Dec 3 6:56 PM</skinname>
+		<date>Friday 4th of December 2026 12:56:09 AM</date>
 
 		<stylesheet>
 		:root {
@@ -1900,7 +1900,7 @@ select[multiple] {
 :root {
   --orn-divider: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20200%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20stroke-width%3D%220.9%22%20d%3D%22M6%2012%20H82%20M118%2012%20H194%22%2F%3E%3Cpath%20fill%3D%22%23000%22%20stroke%3D%22none%22%20d%3D%22M14%209.55%20L14.49%2012.05%20L16.99%2012.54%20L14.49%2013.04%20L14%2015.53%20L13.51%2013.04%20L11.01%2012.54%20L13.51%2012.05Z%22%2F%3E%3Cpath%20fill%3D%22%23000%22%20stroke%3D%22none%22%20d%3D%22M186%2010.32%20L186.49%2011.73%20L187.91%2012.23%20L186.49%2012.72%20L186%2014.14%20L185.51%2012.72%20L184.09%2012.23%20L185.51%2011.73Z%22%2F%3E%3Cpath%20fill%3D%22%23000%22%20stroke%3D%22none%22%20d%3D%22M29.5%209.53%20L29.99%2011.69%20L32.15%2012.18%20L29.99%2012.68%20L29.5%2014.83%20L29.01%2012.68%20L26.85%2012.18%20L29.01%2011.69Z%22%2F%3E%3Cpath%20fill%3D%22%23000%22%20stroke%3D%22none%22%20d%3D%22M170.5%209.23%20L170.99%2011.21%20L172.97%2011.7%20L170.99%2012.2%20L170.5%2014.17%20L170.01%2012.2%20L168.03%2011.7%20L170.01%2011.21Z%22%2F%3E%3Cpath%20fill%3D%22%23000%22%20stroke%3D%22none%22%20d%3D%22M45%2011.67%20L45.49%2013.57%20L47.39%2014.06%20L45.49%2014.56%20L45%2016.45%20L44.51%2014.56%20L42.61%2014.06%20L44.51%2013.57Z%22%2F%3E%3Cpath%20fill%3D%22%23000%22%20stroke%3D%22none%22%20d%3D%22M155%2010.27%20L155.49%2012.53%20L157.75%2013.02%20L155.49%2013.52%20L155%2015.78%20L154.51%2013.52%20L152.25%2013.02%20L154.51%2012.53Z%22%2F%3E%3Cpath%20fill%3D%22%23000%22%20stroke%3D%22none%22%20d%3D%22M60.5%207.91%20L60.99%209.47%20L62.55%209.96%20L60.99%2010.46%20L60.5%2012.01%20L60.01%2010.46%20L58.45%209.96%20L60.01%209.47Z%22%2F%3E%3Cpath%20fill%3D%22%23000%22%20stroke%3D%22none%22%20d%3D%22M139.5%208.3%20L139.99%2010.16%20L141.85%2010.66%20L139.99%2011.15%20L139.5%2013.01%20L139.01%2011.15%20L137.15%2010.66%20L139.01%2010.16Z%22%2F%3E%3Cpath%20fill%3D%22%23000%22%20stroke%3D%22none%22%20d%3D%22M100%202%20L102.25%208.1%20L108.66%207%20L104.5%2012%20L108.66%2017%20L102.25%2015.9%20L100%2022%20L97.75%2015.9%20L91.34%2017%20L95.5%2012%20L91.34%207%20L97.75%208.1Z%22%2F%3E%3C%2Fsvg%3E");
   --orn-mark: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20fill%3D%22%23000%22%20stroke%3D%22none%22%20d%3D%22M12%202%20L14.25%208.1%20L20.66%207%20L16.5%2012%20L20.66%2017%20L14.25%2015.9%20L12%2022%20L9.75%2015.9%20L3.34%2017%20L7.5%2012%20L3.34%207%20L9.75%208.1Z%22%2F%3E%3C%2Fsvg%3E");
-  --orn-corner: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2048%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20stroke-width%3D%220.9%22%20d%3D%22M4%2040%20Q6%206%2040%204%22%2F%3E%3Cpath%20fill%3D%22%23000%22%20stroke%3D%22none%22%20d%3D%22M4%2036.8%20L4.64%2039.36%20L7.2%2040%20L4.64%2040.64%20L4%2043.2%20L3.36%2040.64%20L0.8%2040%20L3.36%2039.36Z%22%2F%3E%3Cpath%20fill%3D%22%23000%22%20stroke%3D%22none%22%20d%3D%22M7%2023%20L7.64%2024.36%20L9%2025%20L7.64%2025.64%20L7%2027%20L6.36%2025.64%20L5%2025%20L6.36%2024.36Z%22%2F%3E%3Cpath%20fill%3D%22%23000%22%20stroke%3D%22none%22%20d%3D%22M14%2010.8%20L14.64%2013.36%20L17.2%2014%20L14.64%2014.64%20L14%2017.2%20L13.36%2014.64%20L10.8%2014%20L13.36%2013.36Z%22%2F%3E%3Cpath%20fill%3D%22%23000%22%20stroke%3D%22none%22%20d%3D%22M25%205%20L25.64%206.36%20L27%207%20L25.64%207.64%20L25%209%20L24.36%207.64%20L23%207%20L24.36%206.36Z%22%2F%3E%3Cpath%20fill%3D%22%23000%22%20stroke%3D%22none%22%20d%3D%22M40%200.8%20L40.64%203.36%20L43.2%204%20L40.64%204.64%20L40%207.2%20L39.36%204.64%20L36.8%204%20L39.36%203.36Z%22%2F%3E%3C%2Fsvg%3E");
+  --orn-corner: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2048%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20stroke-width%3D%221.71%22%20d%3D%22M4%2040%20Q6%206%2040%204%22%2F%3E%3Cpath%20fill%3D%22%23000%22%20stroke%3D%22none%22%20d%3D%22M4%2036.8%20L4.64%2039.36%20L7.2%2040%20L4.64%2040.64%20L4%2043.2%20L3.36%2040.64%20L0.8%2040%20L3.36%2039.36Z%22%2F%3E%3Cpath%20fill%3D%22%23000%22%20stroke%3D%22none%22%20d%3D%22M7%2023%20L7.64%2024.36%20L9%2025%20L7.64%2025.64%20L7%2027%20L6.36%2025.64%20L5%2025%20L6.36%2024.36Z%22%2F%3E%3Cpath%20fill%3D%22%23000%22%20stroke%3D%22none%22%20d%3D%22M14%2010.8%20L14.64%2013.36%20L17.2%2014%20L14.64%2014.64%20L14%2017.2%20L13.36%2014.64%20L10.8%2014%20L13.36%2013.36Z%22%2F%3E%3Cpath%20fill%3D%22%23000%22%20stroke%3D%22none%22%20d%3D%22M25%205%20L25.64%206.36%20L27%207%20L25.64%207.64%20L25%209%20L24.36%207.64%20L23%207%20L24.36%206.36Z%22%2F%3E%3Cpath%20fill%3D%22%23000%22%20stroke%3D%22none%22%20d%3D%22M40%200.8%20L40.64%203.36%20L43.2%204%20L40.64%204.64%20L40%207.2%20L39.36%204.64%20L36.8%204%20L39.36%203.36Z%22%2F%3E%3C%2Fsvg%3E");
 }
 /* Ornaments. The skin's three motifs arrive as CSS variables (--orn-divider, --orn-mark,
    --orn-corner), built from its ornament settings. They are stencils: each shows through a
@@ -1991,7 +1991,7 @@ select[multiple] {
    touches a word. Images (forum image frames) still run edge to edge. */
 
 .mw-ornament-heavy {
-  --orn-corner-size: 24px;
+  --orn-corner-size: 36px;
 }
 
 .mw-ornament-heavy :is(.mi-forum, .mwp, .mwpf, .mtl, .mml, .mbs) {
@@ -2005,8 +2005,7 @@ select[multiple] {
   z-index: 2;
   width: var(--orn-corner-size);
   height: var(--orn-corner-size);
-  background: var(--color-border-dark);
-  opacity: 0.7;
+  background: var(--color-secondary);
   pointer-events: none;
   -webkit-mask: var(--orn-corner) center / contain no-repeat;
   mask: var(--orn-corner) center / contain no-repeat;
@@ -2024,15 +2023,30 @@ select[multiple] {
 }
 
 .mw-ornament-heavy .mi-forum > :not(.mw-frame) {
-  margin-right: calc(var(--orn-corner-size) - 8px);
-  margin-left: calc(var(--orn-corner-size) - 8px);
+  margin-right: calc(var(--orn-corner-size) - 14px);
+  margin-left: calc(var(--orn-corner-size) - 14px);
 }
 
 @media (max-width: 600px),
        (max-device-width: 600px) {
   .mw-ornament-heavy {
-    --orn-corner-size: 16px;
+    --orn-corner-size: 24px;
   }
+}
+
+/* Posts: at heavy, the post sits inside a narrow frame band, and the corners sit in that band. */
+.mw-ornament-heavy :is(.mwp, .mwp.post1, .mwp.post2) {
+  padding: calc(var(--orn-corner-size) - 12px);
+}
+
+/* Forum cards: room under the last line, and above the first when there is no image on top. */
+.mw-ornament-heavy .mi-forum {
+  padding-bottom: calc(var(--orn-corner-size) - 6px);
+}
+
+.mw-ornament-heavy .mi-forum > :first-child:not(.mw-frame),
+.mw-ornament-heavy .mi-forum > .mw-frame[hidden] + * {
+  margin-top: calc(var(--orn-corner-size) - 6px);
 }
 
 /* Board stats strip: its last line of links ends at the bottom-right corner. */

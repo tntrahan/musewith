@@ -87,7 +87,7 @@
    touches a word. Images (forum image frames) still run edge to edge. */
 
 .mw-ornament-heavy {
-  --orn-corner-size: 24px;
+  --orn-corner-size: 36px;
 }
 
 .mw-ornament-heavy :is(.mi-forum, .mwp, .mwpf, .mtl, .mml, .mbs) {
@@ -101,8 +101,7 @@
   z-index: 2;
   width: var(--orn-corner-size);
   height: var(--orn-corner-size);
-  background: var(--color-border-dark);
-  opacity: 0.7;
+  background: var(--color-secondary);
   pointer-events: none;
   -webkit-mask: var(--orn-corner) center / contain no-repeat;
   mask: var(--orn-corner) center / contain no-repeat;
@@ -120,15 +119,30 @@
 }
 
 .mw-ornament-heavy .mi-forum > :not(.mw-frame) {
-  margin-right: calc(var(--orn-corner-size) - 8px);
-  margin-left: calc(var(--orn-corner-size) - 8px);
+  margin-right: calc(var(--orn-corner-size) - 14px);
+  margin-left: calc(var(--orn-corner-size) - 14px);
 }
 
 @media (max-width: 600px),
        (max-device-width: 600px) {
   .mw-ornament-heavy {
-    --orn-corner-size: 16px;
+    --orn-corner-size: 24px;
   }
+}
+
+/* Posts: at heavy, the post sits inside a narrow frame band, and the corners sit in that band. */
+.mw-ornament-heavy :is(.mwp, .mwp.post1, .mwp.post2) {
+  padding: calc(var(--orn-corner-size) - 12px);
+}
+
+/* Forum cards: room under the last line, and above the first when there is no image on top. */
+.mw-ornament-heavy .mi-forum {
+  padding-bottom: calc(var(--orn-corner-size) - 6px);
+}
+
+.mw-ornament-heavy .mi-forum > :first-child:not(.mw-frame),
+.mw-ornament-heavy .mi-forum > .mw-frame[hidden] + * {
+  margin-top: calc(var(--orn-corner-size) - 6px);
 }
 
 /* Board stats strip: its last line of links ends at the bottom-right corner. */

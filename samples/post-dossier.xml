@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 		<skin>
 
-		<skinname>Post Dossier TEST Dec 3 6:37 PM</skinname>
-		<date>Friday 4th of December 2026 12:37:22 AM</date>
+		<skinname>Post Dossier TEST Dec 3 6:56 PM</skinname>
+		<date>Friday 4th of December 2026 12:56:08 AM</date>
 
 		<stylesheet>
 		:root {
@@ -1991,7 +1991,7 @@ select[multiple] {
    touches a word. Images (forum image frames) still run edge to edge. */
 
 .mw-ornament-heavy {
-  --orn-corner-size: 24px;
+  --orn-corner-size: 36px;
 }
 
 .mw-ornament-heavy :is(.mi-forum, .mwp, .mwpf, .mtl, .mml, .mbs) {
@@ -2005,8 +2005,7 @@ select[multiple] {
   z-index: 2;
   width: var(--orn-corner-size);
   height: var(--orn-corner-size);
-  background: var(--color-border-dark);
-  opacity: 0.7;
+  background: var(--color-secondary);
   pointer-events: none;
   -webkit-mask: var(--orn-corner) center / contain no-repeat;
   mask: var(--orn-corner) center / contain no-repeat;
@@ -2024,15 +2023,30 @@ select[multiple] {
 }
 
 .mw-ornament-heavy .mi-forum > :not(.mw-frame) {
-  margin-right: calc(var(--orn-corner-size) - 8px);
-  margin-left: calc(var(--orn-corner-size) - 8px);
+  margin-right: calc(var(--orn-corner-size) - 14px);
+  margin-left: calc(var(--orn-corner-size) - 14px);
 }
 
 @media (max-width: 600px),
        (max-device-width: 600px) {
   .mw-ornament-heavy {
-    --orn-corner-size: 16px;
+    --orn-corner-size: 24px;
   }
+}
+
+/* Posts: at heavy, the post sits inside a narrow frame band, and the corners sit in that band. */
+.mw-ornament-heavy :is(.mwp, .mwp.post1, .mwp.post2) {
+  padding: calc(var(--orn-corner-size) - 12px);
+}
+
+/* Forum cards: room under the last line, and above the first when there is no image on top. */
+.mw-ornament-heavy .mi-forum {
+  padding-bottom: calc(var(--orn-corner-size) - 6px);
+}
+
+.mw-ornament-heavy .mi-forum > :first-child:not(.mw-frame),
+.mw-ornament-heavy .mi-forum > .mw-frame[hidden] + * {
+  margin-top: calc(var(--orn-corner-size) - 6px);
 }
 
 /* Board stats strip: its last line of links ends at the bottom-right corner. */
@@ -3093,23 +3107,42 @@ a.fub-btn-register:visited {
 
 .mwd-tab {
   grid-column: 1 / -1;
-  justify-self: start;
+  min-width: 0;
+  border-bottom: 3px solid var(--color-primary);
+}
+
+/* A manila folder tab: slanted sides and rounded top corners, sitting on a rule in the same
+   color, like a tab rising from the folder's edge. The slant comes from a tilted backing
+   shape, so the words stay straight and sharp. Label first, a thin line, then the number. */
+.mw-tab-label {
+  position: relative;
+  isolation: isolate;
+  width: fit-content;
   min-width: min(100%, 220px);
   max-width: 100%;
   box-sizing: border-box;
-  padding: 4px var(--spacing-lg) 4px var(--spacing-md);
-  border-radius: var(--radius-sm) var(--radius-lg) 0 0;
+  margin-left: var(--spacing-sm);
+  padding: 6px var(--spacing-xl, 32px) 4px;
   overflow-wrap: anywhere;
-  background: var(--color-primary);
   color: var(--color-on-primary);
   font: 600 var(--font-size-small) var(--font-display);
   letter-spacing: 0.14em;
+  text-align: center;
   text-transform: uppercase;
 }
 
-/* The file's name: a label, a thin rule, then the number. */
-.mwd-tab span,
-.mwpd-tab span {
+.mw-tab-label::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 10px 10px 0 0;
+  background: var(--color-primary);
+  transform: perspective(60px) rotateX(10deg);
+  transform-origin: bottom;
+}
+
+.mw-tab-label span {
   margin-right: 0.5em;
   padding-right: 0.6em;
   border-right: 1px solid currentColor;
@@ -5158,7 +5191,7 @@ a.fub-btn-register:visited {
     <aside class="mwp-side"><!-- |mini_profile| --></aside>
     <div class="mwd-main">
       <header class="mwp-head">
-        <div class="mwd-tab"><span>Entry</span> No. <!-- |pid| --></div>
+        <div class="mwd-tab"><div class="mw-tab-label"><span>Entry</span> No. <!-- |pid| --></div></div>
         <div class="mwp-names">
           <div class="mwp-name group-<!-- |g_id| -->"><!-- |name| --></div>
           <div class="mwp-writer">written by <!-- |field_1| --></div>

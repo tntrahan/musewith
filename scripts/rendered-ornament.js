@@ -22,9 +22,20 @@
       if (!node.textContent.trim()) continue;
       const parent = node.parentElement;
       if (!parent || parent.closest("[aria-hidden='true'], script, style, option") || !visible(parent)) continue;
+      // Lines cut off by a box with hidden overflow (a faded, clamped description) cannot be
+      // seen, so only the part inside every clipping box counts.
+      const clips = [];
+      for (let e = parent; e && e !== root.parentElement; e = e.parentElement) {
+        const o = getComputedStyle(e);
+        if (/hidden|clip/.test(o.overflowX + o.overflowY)) clips.push(e.getBoundingClientRect());
+      }
       const range = document.createRange();
       range.selectNodeContents(node);
-      for (const r of range.getClientRects()) if (r.width > 1 && r.height > 1) rects.push({ r, text: node.textContent.trim().slice(0, 30) });
+      for (const raw of range.getClientRects()) {
+        let r = { left: raw.left, top: raw.top, right: raw.right, bottom: raw.bottom };
+        for (const c of clips) r = { left: Math.max(r.left, c.left), top: Math.max(r.top, c.top), right: Math.min(r.right, c.right), bottom: Math.min(r.bottom, c.bottom) };
+        if (r.right - r.left > 1 && r.bottom - r.top > 1) rects.push({ r, text: node.textContent.trim().slice(0, 30) });
+      }
     }
     return rects;
   }
