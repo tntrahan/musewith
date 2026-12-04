@@ -34,9 +34,9 @@ Paste the whole file into a post. The `[dohtml]` tags are already in it.
 
 ## Removing the comments
 
-The edit notes are comments. HTML comments sit between `<!--` and `-->`. CSS comments sit between `/*` and `*/`.
+The edit notes are comments. HTML comments sit between `<!--` and `-->`. CSS comments sit between `/*` and `*/`, inside the style block.
 
-- **In a post:** delete every comment before you submit. Jcink doesn't hide them like a normal web page does, so they can show up in your post.
+- **In a post:** delete every HTML comment before you submit. Jcink doesn't hide them like a normal web page does, so they can show up in your post. CSS comments stay hidden, so you can keep them.
 
 ## Fonts and licenses
 

@@ -59,6 +59,40 @@ function slotsFromPortWrapper(doc: Document): void {
   make("copyright", siblingsBetween(doc.querySelector("#darkmode"), doc.querySelector(".mw-credit")));
 }
 
+// The test board's sample topics hold one post each, so the topic page could not show what sits
+// between posts (ornament dividers, alternating layouts). Until a recapture brings a real
+// thread (ROADMAP: fill the test board), a topic with a single post gets two more: copies of
+// the captured post_row block with the next post ids, Jcink's alternating post1/post2 class
+// and Lorem ipsum text (Tracey, 2026-12-04). Pages with two or more posts stay as captured.
+const SAMPLE_REPLIES = [
+  "<p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer posuere erat a ante venenatis dapibus. Donec ullamcorper nulla non metus auctor fringilla.</p><p>Vestibulum id ligula porta felis euismod semper. Maecenas faucibus mollis interdum.</p>",
+  "<p>Cras mattis consectetur purus sit amet fermentum. Nullam quis risus eget urna mollis ornare vel eu leo. Aenean lacinia bibendum nulla sed consectetur.</p>",
+];
+
+function addSampleReplies(doc: Document): void {
+  const posts = Array.from(doc.querySelectorAll('mw-tpl[n="post_row"]'));
+  if (posts.length !== 1) return;
+  const first = posts[0]!;
+  const value = (el: Element, n: string) => directChildren(el, "mw-m").find((m) => m.getAttribute("n") === n);
+  const pid = Number(value(first, "pid")?.textContent);
+  const css = value(first, "post_css")?.textContent ?? "post2";
+  if (!Number.isFinite(pid)) return;
+  let after: Element = first;
+  SAMPLE_REPLIES.forEach((text, i) => {
+    const copy = first.cloneNode(true) as Element;
+    const next = pid + i + 1;
+    for (const m of directChildren(copy, "mw-m")) {
+      const n = m.getAttribute("n");
+      if (n === "pid") m.textContent = String(next);
+      else if (n === "post") m.innerHTML = text;
+      else if (n === "post_css") m.textContent = (i % 2 === 0) === (css === "post2") ? "post1" : "post2";
+      else m.innerHTML = m.innerHTML.replace(new RegExp(`([?&;]p=|pid_|entry)${pid}\\b`, "g"), `$1${next}`);
+    }
+    after.after(copy);
+    after = copy;
+  });
+}
+
 export interface Capture {
   doc: Document;
   // Values for the wrapper's macros (the viewer: a guest, unless options give others).
@@ -83,6 +117,7 @@ export function readCapture(capturedHtml: string, options: AssembleOptions = {})
     }
   }
   slotsFromPortWrapper(doc);
+  addSampleReplies(doc);
 
   const slot = (n: string) => doc.querySelector(`mw-slot[n="${n}"]`)?.innerHTML ?? "";
   const wrapperValues = new Map(
