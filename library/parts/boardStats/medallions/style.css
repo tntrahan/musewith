@@ -1,0 +1,196 @@
+/* Medallions: each board number sits in its own medallion, a ringed badge like a coin or
+   seal, with its caption under it. The lists sit below in two columns.
+   Option "shape": circle or diamond medallions. */
+
+.mbs {
+  margin: var(--spacing-lg) 0;
+  color: var(--color-text);
+  text-align: left;
+}
+
+.mbs-label {
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.mbs-value {
+  overflow-wrap: anywhere;
+}
+
+.mbs-value a {
+  color: var(--color-secondary);
+}
+
+.mbs-row:has(.mbs-value:empty) {
+  display: none;
+}
+
+.mbs-label {
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.mbs-value {
+  overflow-wrap: anywhere;
+}
+
+.mbs-value a {
+  color: var(--color-secondary);
+}
+
+.mbs-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs) var(--spacing-md);
+  padding: var(--spacing-sm) var(--spacing-lg);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--font-size-small);
+}
+
+.mbs-links a,
+.mbs-links a:link,
+.mbs-links a:visited {
+  color: var(--color-secondary);
+}
+
+.mbs-detail {
+  margin-left: auto;
+  color: var(--color-text-light);
+}
+
+/* ---- Medallions layout ---- */
+
+.mbm {
+  padding: var(--spacing-md) var(--spacing-lg);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-card-bg-alt);
+}
+
+.mbm .mbs-title {
+  margin: 0 0 var(--spacing-sm);
+  font: 2rem var(--font-decorative);
+  line-height: 1.2;
+  text-align: center;
+  color: var(--color-secondary);
+}
+
+.mbs-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--spacing-md) var(--spacing-lg);
+  padding: var(--spacing-sm) 0 var(--spacing-lg);
+}
+
+.mbs-num {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-sm);
+  width: 104px;
+  text-align: center;
+}
+
+/* The medallion: a filled disc inside a thin outer ring, drawn on a layer behind the number,
+   so the diamond shape can turn while the number stays upright. */
+.mbs-num strong {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 84px;
+  height: 84px;
+  font: bold 1.5rem var(--font-display);
+  color: var(--color-on-primary);
+  overflow-wrap: anywhere;
+}
+
+.mbs-num strong::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  box-sizing: border-box;
+  border: 3px solid var(--color-card-bg-alt);
+  border-radius: 50%;
+  background: var(--color-primary);
+  box-shadow: 0 0 0 2px var(--color-border-dark);
+}
+
+/* Diamond: the badge layer turns 45 degrees and shrinks to fit the same space. */
+.mw-boardstats-shape-diamond .mbs-num strong::before {
+  inset: 12px;
+  border-radius: var(--radius-sm);
+  transform: rotate(45deg);
+}
+
+.mbs-num span {
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.08em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.mbs-rows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-sm) var(--spacing-xl);
+  padding: var(--spacing-md) 0;
+  border-top: 1px solid var(--color-border-dark);
+}
+
+.mbs-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mbs-links {
+  justify-content: center;
+  padding: var(--spacing-sm) 0 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.mbs-detail {
+  flex-basis: 100%;
+  text-align: center;
+  color: var(--color-text-light);
+}
+
+@media (max-width: 600px),
+       (max-device-width: 600px) {
+  .mbm {
+    padding: var(--spacing-sm) var(--spacing-md);
+  }
+
+  .mbs-numbers {
+    gap: var(--spacing-md) var(--spacing-sm);
+  }
+
+  .mbs-num {
+    width: 92px;
+  }
+
+  .mbs-num strong {
+    width: 68px;
+    height: 68px;
+    font-size: 1.25rem;
+  }
+
+  .mw-boardstats-shape-diamond .mbs-num strong::before {
+    inset: 10px;
+  }
+
+  .mbs-rows {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "id": "boardStats.gazette",
+  "section": "boardStats",
+  "name": "Gazette",
+  "source": "MuseWith library",
+  "modifiers": {
+    "rules": {
+      "label": "Lines between the columns",
+      "values": [
+        "single",
+        "double"
+      ],
+      "default": "single"
+    }
+  },
+  "templates": [
+    "board_stats"
+  ],
+  "fields": {}
+}

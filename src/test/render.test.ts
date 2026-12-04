@@ -263,6 +263,8 @@ describe("topic list, member list and board stats parts", () => {
     ["memberList", "memberList.portraits", { shape: "round", size: "small" }],
     ["memberList", "memberList.playbill", { columns: "1", avatar: "off" }],
     ["boardStats", "boardStats.strip", {}],
+    ["boardStats", "boardStats.gazette", { rules: "single" }],
+    ["boardStats", "boardStats.medallions", { shape: "circle" }],
   ];
   for (const [section, part, modifiers] of picks) {
     it(`${part} ${Object.values(modifiers).join(" ")} passes every hard check`, () => {

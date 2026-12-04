@@ -168,6 +168,23 @@ for (const specFile of specs) {
             cells.push(`<figure><a href="${endFile}"><img src="${endFile}" alt="${esc(`${id} ${page} end of post ${view}`)}" loading="lazy" width="${label === "phone" ? 130 : 300}"></a><figcaption>${view}, end of post</figcaption></figure>`);
           }
         }
+        // Board stats sit below the first shot on the index. Skins that change the board stats
+        // part get a second shot with the stats block in view.
+        if (page === "index" && JSON.stringify(spec.parts.boardStats) !== JSON.stringify(base.parts.boardStats)) {
+          await tab.setViewportSize({ width, height: 900 });
+          const found = await tab.evaluate(() => {
+            const stats = document.querySelector(".mbs");
+            if (!stats) return false;
+            stats.scrollIntoView({ block: "center" });
+            return true;
+          });
+          if (found) {
+            await tab.waitForTimeout(250);
+            const statsFile = `img/${id}-${page}-stats-${label}-${theme}.jpg`;
+            await tab.screenshot({ path: path.join(outDir, statsFile), type: "jpeg", quality: 70 });
+            cells.push(`<figure><a href="${statsFile}"><img src="${statsFile}" alt="${esc(`${id} ${page} board stats ${view}`)}" loading="lazy" width="${label === "phone" ? 130 : 300}"></a><figcaption>${view}, board stats</figcaption></figure>`);
+          }
+        }
         await tab.close();
       }
     }

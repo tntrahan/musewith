@@ -1,0 +1,168 @@
+/* Gazette: board stats set like the front page of a newspaper. A masthead title between
+   heavy rules, the numbers as a row of headline figures, and who is online, birthdays and
+   the newest member in ruled columns. Option "rules": single or double column lines. */
+
+.mbs {
+  margin: var(--spacing-lg) 0;
+  color: var(--color-text);
+  text-align: left;
+}
+
+.mbs-label {
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.mbs-value {
+  overflow-wrap: anywhere;
+}
+
+.mbs-value a {
+  color: var(--color-secondary);
+}
+
+.mbs-row:has(.mbs-value:empty) {
+  display: none;
+}
+
+.mbs-label {
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.mbs-value {
+  overflow-wrap: anywhere;
+}
+
+.mbs-value a {
+  color: var(--color-secondary);
+}
+
+.mbs-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs) var(--spacing-md);
+  padding: var(--spacing-sm) var(--spacing-lg);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--font-size-small);
+}
+
+.mbs-links a,
+.mbs-links a:link,
+.mbs-links a:visited {
+  color: var(--color-secondary);
+}
+
+.mbs-detail {
+  margin-left: auto;
+  color: var(--color-text-light);
+}
+
+/* ---- Gazette layout ---- */
+
+.mbg {
+  padding: var(--spacing-md) var(--spacing-lg) var(--spacing-sm);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-card-bg);
+}
+
+.mbg .mbs-title {
+  margin: 0 0 var(--spacing-sm);
+  padding: var(--spacing-xs) 0;
+  border-top: 4px solid var(--color-border-dark);
+  border-bottom: 1px solid var(--color-border-dark);
+  font: 2.4rem var(--font-decorative);
+  line-height: 1.2;
+  text-align: center;
+  color: var(--color-secondary);
+}
+
+/* Headline figures: big numbers in a row, each with a small caption. */
+.mbs-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-around;
+  gap: var(--spacing-sm) var(--spacing-md);
+  padding: var(--spacing-sm) 0 var(--spacing-md);
+  border-bottom: 3px double var(--color-border-dark);
+}
+
+.mbs-num {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 90px;
+  text-align: center;
+}
+
+.mbs-num strong {
+  font: 2.6rem var(--font-decorative);
+  line-height: 1.1;
+  color: var(--color-text);
+}
+
+.mbs-num span {
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+/* The lists sit in newspaper columns with thin rules between them. */
+.mbs-rows {
+  column-width: 220px;
+  column-gap: var(--spacing-xl);
+  column-rule: 1px solid var(--color-border-dark);
+  padding: var(--spacing-md) 0;
+}
+
+.mw-boardstats-rules-double .mbs-rows {
+  column-rule: 3px double var(--color-border-dark);
+}
+
+.mbs-row {
+  display: block;
+  margin-bottom: var(--spacing-sm);
+  break-inside: avoid;
+}
+
+.mbs-row .mbs-label {
+  display: block;
+  margin-bottom: 2px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.mbs-links {
+  justify-content: center;
+  padding: var(--spacing-sm) 0 0;
+  border-top: 1px solid var(--color-border-dark);
+}
+
+.mbs-detail {
+  flex-basis: 100%;
+  text-align: center;
+  color: var(--color-text-light);
+}
+
+@media (max-width: 600px),
+       (max-device-width: 600px) {
+  .mbg {
+    padding: var(--spacing-sm) var(--spacing-md);
+  }
+
+  .mbs-num {
+    flex: 1 1 40%;
+    min-width: 0;
+  }
+
+  .mbs-num strong {
+    font-size: 2rem;
+  }
+}
