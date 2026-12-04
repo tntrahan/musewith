@@ -44,7 +44,7 @@ The full rules are in `reference/handoffs/free-templates-session.md`. In short:
 - Works at 375px and desktop. Images in fixed frames with `object-fit: cover`.
 - Google Fonts and Phosphor icons only. Lorem ipsum for all sample text.
 - Post templates use no scripts. Page templates may, and their scripts also work pasted into a post. Scripts never fetch or poll.
-- No smiley codes anywhere, scripts and styles included. Jcink turns `b)`, `:P` and the rest into images inside posts, in any letter case. The checker fails on them.
+- No smiley codes, `(c)`, `(r)` or `(tm)` anywhere, scripts and styles included. Jcink turns `b)`, `:P` and the rest into images inside posts, in any letter case. The checker fails on them.
 - No backslashes, and plain ASCII only inside styles and scripts. Jcink posts turn them into codes. The checker fails on them.
 - Scripts hide items with an inline style too, so a skin's own rules can't keep them showing.
 - A small "designed by Parrish" credit.

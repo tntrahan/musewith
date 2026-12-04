@@ -5,7 +5,7 @@
 //   2. runs the repo's rendered contrast check (scripts/rendered-contrast.js)
 //   3. checks the 12px font floor and sideways scrolling at phone width
 //   4. writes preview.png next to the template: desktop on the left, phone on the right
-//   5. looks for smiley codes. Jcink turns them into <img> tags inside posts, even
+//   5. looks for smiley codes and (c), (r), (tm). Jcink turns them into <img> tags inside posts, even
 //      inside <style> and <script>, in any letter case. One broken `b)` stops a script.
 //   6. fails on any backslash (Jcink posts turn \ into &#092;) and on characters outside
 //      plain ASCII inside <style> or <script> (Jcink may turn them into &#183; style codes,
@@ -51,6 +51,8 @@ const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
 // right before or after it, which matches what the board converted.
 const SMILEY_CODES = ["<_<", "-_-", ":(", ":)", ":D", ":P", ":o", ";)", "B)", "8)", "^_^",
   ":angry:", ":blink:", ":huh:", ":lol:", ":mellow:", ":ph34r:", ":rolleyes:", ":unsure:", ":wacko:", ":wub:"];
+// Jcink also turns (c), (r) and (tm) into the symbols, in any letter case and anywhere.
+const SYMBOL_CODES = ["(c)", "(r)", "(tm)"];
 function findSmilies(text) {
   const hits = [];
   text.split("\n").forEach((line, i) => {
@@ -59,6 +61,9 @@ function findSmilies(text) {
       const re = new RegExp(`(?<![A-Za-z0-9])${esc}(?![A-Za-z0-9])`, "i");
       if (re.test(line)) hits.push(`line ${i + 1}: ${code}`);
     }
+  });
+  text.split("\n").forEach((line, i) => {
+    for (const code of SYMBOL_CODES) if (line.toLowerCase().includes(code)) hits.push(`line ${i + 1}: ${code}`);
   });
   return hits;
 }
