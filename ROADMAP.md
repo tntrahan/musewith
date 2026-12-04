@@ -138,7 +138,7 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
   - Navigation: Icon rail (labeled icons in a narrow column, name set sideways, icon grid on phones) and Bookmark ribbons (links hang like ribbon bookmarks). Gallery: nav-rail, nav-ribbons.
   - Broken avatars in the new member lists hide themselves instead of showing the browser's broken-image icon.
 - [ ] ▶ NOW (Tracey, gallery first): review the 12 new layouts above. Import only what the mock can't show: the account menus on nav-rail and nav-ribbons while logged in.
-- [ ] ▶ NEXT (Claude): Phase 3 starts with the live preview.
+- [ ] NEXT (Claude): the site work below comes first. Phase 3 follows it.
 - [x] Review gallery and automatic checks. `npm run gallery` photographs every test skin on the captured pages (desktop and phone, light and dark, mock ad) and checks contrast and the ad on every shot. GitHub Actions runs it on every library push to `dev` and saves the gallery on the run. Faster testing: review the gallery first, then import only what the mock cannot show (logged-in views, real ads, tapping menus and toggles).
 - [x] Free templates round 1 (2026-12-01): 3 face claim lists, 3 member directories, 3 post templates, 3 rules pages, 3 guidebooks. Each type uses three genres (urban fantasy, modern, high fantasy, historical, sci-fi, post-apocalyptic). All pass contrast, 12px floor and phone width checks. Index: `templates/README.md`.
 - [ ] Tracey's review of the 15 free templates: look at each `preview.png`, then paste the ones you like on the test board. Pages go in Webpage Maker. Post templates go in a post.
@@ -148,6 +148,16 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
 - [ ] Test each part as it lands (Claude installs test skins you switch between with the skin selector)
 - [ ] Save the logged-in-only pages (UserCP, PM inbox) from the browser for stock page styling
 - [ ] Draft word lists for brief suggestions (vibe words, genre words), our own, not copied
+
+## Phase 2.5: Site first (Tracey, 2026-12-04)
+
+The free templates bring traffic, so this site work moves ahead of Phase 3. This reverses the build order: accounts were a Phase 4 item.
+
+- [ ] ▶ NOW (Claude): settle three choices with Tracey, then build:
+  - Accounts: sign up and log in on musewith.app
+  - Copy counter: count each press of "Copy code" per template, and show Tracey the totals
+  - Problem reports: an easy way to email Tracey about a free template, from its page
+- [ ] Then: Tracey picks which templates go live and approves the merge to `main`
 
 ## Phase 3: The Skin Builder
 
@@ -170,7 +180,7 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
 ## Phase 4: The site
 
 - [x] Quiet landing page and waitlist (Kit), "how we use AI" note. Live 2026-11-29: logo, Afacad Flux and Inter, signup box posting to Kit, Tracey's AI note, thanks page at /thanks.
-- [ ] Accounts (verified email)
+- [ ] Accounts (verified email): moved up to Phase 2.5
 - [ ] Checkout with Stripe Managed Payments, downloads unlock on payment
 - [ ] Download package: full XML, templates-only XML, install guide PDF, field sheet, image size guide
   - Install guide (Tracey, 2026-11-29): short, clear directions, separate from the XML, for every image spot on the board: where to paste it, in what form (HTML, BBCode, plain address, [dohtml] or not), and the exact upload size for the buyer's chosen frame. Built from the image spots each part declares.

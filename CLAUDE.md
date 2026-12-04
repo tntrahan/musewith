@@ -494,6 +494,8 @@ Hard fails block release. Soft flags go to Tracey's QA queue. A mock Jcink rende
 
 Original estimate, set 2026-11-29. Planning assumed about 10 hours a week of Tracey's time. Her time is the limit, not Claude's: she starts sessions, reviews, merges and tests every part on the test board in both themes, at phone and desktop width, with ads on and off.
 
+Site first (Tracey, 2026-12-04): accounts, a copy counter on the free templates, and easy problem reports by email come before the Skin Builder (Phase 3), so the templates can bring traffic now. This reverses the order above, where accounts came with the hub in weeks 11 to 14.
+
 ### Minimum library at launch
 
 About 35 parts, giving about 3,900 layout combinations before tokens:
