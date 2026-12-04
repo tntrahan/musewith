@@ -11,7 +11,8 @@
     "build:skin": "tsx scripts/build-skin.ts",
     "build:capture-skin": "tsx scripts/build-capture-skin.ts samples/musewith-capture.xml samples/foundation-port.xml",
     "capture": "NODE_USE_ENV_PROXY=1 tsx scripts/capture-pages.ts",
-    "screenshot": "tsx scripts/screenshot.ts"
+    "screenshot": "tsx scripts/screenshot.ts",
+    "gallery": "tsx scripts/gallery.ts --out gallery"
   },
   "dependencies": {
     "zod": "^4.6.7"

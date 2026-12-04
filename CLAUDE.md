@@ -15,6 +15,7 @@ History: built from a planning handoff dated 2026-11-27 and a discovery session 
 - Writing style for anything she reads: direct, short sentences, active voice, no em dashes, no semicolons, no filler.
 - Flag it plainly when new evidence reverses an earlier decision.
 - Complete file replacements, never diffs, when handing her template code.
+- Gallery runs while working: shoot only the skins and pages the change touches, for example `npx tsx scripts/gallery.ts library/specs/post-dossier.json --pages topic --out <scratchpad>` (Tracey, 2026-12-04: extra screenshots waste her tokens). Run the full gallery once before publishing it.
 - Run balance and contrast checks before handing over any skin code. Check every fix in all themes and on every page where the element appears.
 - She works repo-only and reviews, commits and merges from anywhere, including her phone.
 - Branches (decided 2026-11-29, because too many branches confused her): only two. `main` holds what Tracey approved. `dev` is the single working branch: all Claude work goes there, and every test skin she downloads comes from `dev`. When she approves, merge `dev` into `main` and keep working on `dev`. Never create other branches. Keep the "Where things are" box at the top of `ROADMAP.md` current.
@@ -134,7 +135,7 @@ Accepted risk: advanced coders could still copy styles. Tracey is fine with that
 Before purchase: all changes free, within the daily AI cap.
 
 After purchase:
-- Free: colors, fonts, sizes, spacing, density, corner style, ornament amount, images, group colors
+- Free: colors, fonts, sizes, spacing, density, corner style, ornament amount and spots, images, group colors
 - Small fee: any layout change (part picks, such as sidebar to footer, post row style, profile style)
 - New brief: new skin, full purchase
 
@@ -155,7 +156,8 @@ Add-ons, all by Tracey, prices to be set:
 ## 9. Pricing and policies
 
 Pricing:
-- One-time per skin, tiered. Recommended, not final:
+- Price ramp (Tracey, 2026-12-03): beta testers pay an introductory $25 per skin, to test the tool with the basic library. The price rises to $65 once there is more to offer, then keeps rising as the buyer choices grow. This reverses the starting prices in the tier table below, which stays only as a guide to tier contents.
+- One-time per skin, tiered. Earlier recommendation, superseded by the price ramp above:
 
 | Tier | Includes | Price |
 | --- | --- | --- |
@@ -165,7 +167,7 @@ Pricing:
 
 - Launch with Core and Core + Posting. Complete ships about 4 weeks after launch (decided 2026-11-29). This reverses "all tiers at launch."
 - Build the merchant of record fee and the 5% maintenance reserve into final prices.
-- Founding price idea: $59 Core for the first 25 buyers. Their boards become the public gallery.
+- Founding price idea: $59 Core for the first 25 buyers. Their boards become the public gallery. Revisit against the price ramp above.
 - Market context: unlimited-sale premades sell for $45 to $80. Custom commissions start around $135 to $150 and take weeks.
 
 Policies:
@@ -242,7 +244,7 @@ All three follow the same pattern as Jcink: never hide, move or alter the host's
   - A quiet landing page goes up in weeks 1 to 3, with a plain "how we use AI" note and a waitlist. It is linked from the template pages but not promoted. Signups that arrive on their own are an honest early signal.
   - Promotion through Tumblr, Discord and directories starts when beta starts, about week 8, so launch lands about 8 weeks later.
 - Free beta skins: Tracey releases up to 3 beta results as free-to-use skins on RPG-Directory and Tumblr to build traction. Each carries the Musewith footer credit. Their fingerprints count against every paid skin under the uniqueness rule (section 13). Check RPG-Directory's rules on posting resources that link to a paid product before posting.
-- Waitlist tool: Kit free plan (up to 10,000 subscribers, unlimited forms). One signup form per channel to see which channels work.
+- Waitlist tool: Kit free plan (up to 10,000 subscribers, unlimited forms). One waitlist form for the whole site, home page and templates pages alike (Tracey, 2026-12-04). This reverses "one signup form per channel." Accounts replace the waitlist at launch. Cloudflare Web Analytics (set up automatically, no snippet in the pages) shows which pages people visit.
 - Signup goals (decided 2026-11-28): about 50 signups is the early signal that the AI message does not scare people off, so keep building the library. About 250 is the launch goal, enough to fill the 25 founding-buyer spots.
 - Waitlist benchmarks (vendor blogs and founder polls, not hard data): about 5 to 12% of a waitlist typically buys at an indie launch. It runs near 20% when people get access within a month and drops below 10% after three months. Keep the list warm with regular updates and early beta invites.
 - If the idea is scrapped, the library still serves Tracey's custom work.
@@ -257,7 +259,7 @@ Chosen so future sessions can maintain it. Every piece is mainstream and well do
 | Site hosting | Cloudflare Pages | Free plan allows commercial use. Tracey knows it. Vercel's free plan bars commercial use. GitHub Pages restricts business sites. |
 | Server logic | Cloudflare Workers | Free tier, same provider |
 | Database | Cloudflare D1 | Free tier, same provider |
-| File storage | Cloudflare R2 | Free tier, same provider |
+| File storage | Cloudflare R2 | Free tier, same provider. Also the archive of every sold skin (decided 2026-12-03, below). |
 | Previews | Rendered in the buyer's browser | $0 per preview |
 | Per-order checks | Static checks (section 14) | Cheap, run on every order |
 | Screenshot checks | Playwright on GitHub Actions at 375, 768 and 1280px, run when the library changes | Free. Per-order screenshots would need a paid server. Testing the parts covers most of the risk. |
@@ -265,6 +267,15 @@ Chosen so future sessions can maintain it. Every piece is mainstream and well do
 | Waitlist | Kit free plan | Section 11 |
 | Email | Cloudflare Email Routing: hello@musewith.app forwards to a business Gmail | Free. Sending as that address set up at launch. |
 | Domain | musewith.app via Cloudflare Registrar | At cost |
+
+### Archive of sold skins (Tracey, 2026-12-03)
+
+Every purchase is kept so Tracey can always pull up exactly what a buyer received:
+- The theme spec goes in D1 with the order (buyer account, tier, date, library version).
+- The exact delivered files (full XML, templates-only XML, install guide, field sheet, image size guide) go in R2 under `orders/<order id>/`, written once and never changed. Rebuilding from the spec is not enough, because the library changes after the sale.
+- Cost: R2's free tier stores 10 GB with no download fees. A package is about 300 KB, so roughly 30,000 sales fit free. Past that, storage is about $0.015 per GB a month.
+- Each edit or update download saves a new numbered copy beside the original.
+- Built with checkout in Phase 4.
 
 ### Code map
 
@@ -276,9 +287,11 @@ Chosen so future sessions can maintain it. Every piece is mainstream and well do
 - `src/mock/`: the mock Jcink renderer. `capture-skin.ts` builds a skin that labels every macro's value. `assemble.ts` rebuilds a captured page with any library skin.
 - Capture workflow: `npm run build:capture-skin` writes `samples/musewith-capture.xml`. Jcink rejected that file's capture wrapper on import (2026-11-29, cause not yet found), so the working capture skin is `samples/musewith-capture-templates-only.xml`: the port with only the templates swapped. The assembler handles both capture styles, and gives port-wrapper captures Jcink's guest values (group 2). Tracey imports it and makes it the test board's default skin. `npm run capture` downloads about 8 guest pages into `reference/captures/` (it refuses to run unless the capture skin is active). Tracey switches the default back. Recapture whenever the test board's sample content changes.
 - Screenshots: `npm run screenshot -- <spec.json> <capture.html> <out-dir> [--ads]` renders 375, 768 and 1280px in both themes, and runs the rendered contrast check (`scripts/rendered-contrast.js`): it measures every visible text's real computed color against what is really behind it, so CSS specificity surprises get caught. Text over the photo or faded on purpose is listed for a person to check. Playwright is preinstalled in cloud sessions (the script falls back to `/opt/node-tools/node_modules/playwright`).
+- Review gallery: `npm run gallery` (or `npx tsx scripts/gallery.ts [specs...] --pages index,topic --out dir`) photographs every spec in `library/specs/` on the captured pages, desktop and phone, light and dark, with the mock ad. Each test skin is shot only on the pages its own part changes, compared with `foundation.json` (Tracey, 2026-12-04: a post row change needs topic shots, not the index). A post row skin gets the topic page, a profile skin the profile page, and so on. A skin that also changes the header, navigation, colors, fonts or ornaments gets every page. `--all` shoots every page anyway. Topic pages get a second "end of post" shot, where the post buttons and the divider between posts sit. It also shows Jcink's stock pages (User CP, inbox, open message, search form and results, calendar) on `foundation` and `slim-sidebar-left`. It runs the rendered contrast check, the overlap check (`scripts/rendered-overlap.js`: any two lines of text drawn on top of each other, skipping decorative, hidden and screen-fixed text), the ornament check (`scripts/rendered-ornament.js`: card corners never touch text, dividers sit centered), the overflow check (`scripts/rendered-overflow.js`: anything running past the screen edge or trapped in a sideways scroll) and an ad check (the mock ad fully visible, not covered, full size) on every shot, and writes `gallery/index.html` with any problems listed at the top. Exits 1 on a problem. The latest gallery is published as a private artifact for Tracey (Skin Review Gallery, https://claude.ai/artifact/U68Xtq6eUrWKEHhf3ZhG66). Republish `gallery/artifact.html` with its `img/` files (root `gallery`, in batches of 250 files) to update it at the same link. The artifact holds at most 512 files, so the gallery keeps one file per identical picture and points every copy at it. When republishing, send only new or changed images and pass `null` for images the gallery no longer uses. Tracey reviews the gallery first and imports only what the mock cannot show (logged-in views, real ads, tapping). GitHub Actions (`.github/workflows/library-checks.yml`) runs type check, tests and the gallery on every push to `dev` that touches the library, engine, scripts or captures, and saves the gallery as a download on the run.
 - Port check: `npx tsx scripts/compare-original.ts <original.xml> <port-spec.json> <capture.html>` renders an original skin and its port on the same page in both themes and lists every element whose computed colors or borders differ. Run it before handing Tracey a port to test. It caught Foundation's dark mapping errors that screenshots alone hid.
 - Node's built-in fetch needs `NODE_USE_ENV_PROXY=1` in cloud sessions to reach the network. The npm `capture` script sets it.
-- `library/`: the component library. `library/base/` holds the shared wrapper frame, base CSS, scripts and Jcink button macros. `library/parts/<section>/<part>/` holds each part: `part.json` (templates it fills, custom field roles), template `.html` files, `style.css`, and `wrapper.html` for header and navigation parts, and `crumbs.html` when a part moves the breadcrumb under the board header. A part may list options in `part.json` (`modifiers`, like a sidebar's side) and a `bodyClass`. Each picked option becomes a `<body>` class, `mw-<section>-<option>-<value>`, which the part's CSS reads. The base wrapper wraps navigation and board in `#mw-shell` so page-shell parts can lay them out. `library/jcink/macros.json` is the macro catalog. `library/specs/` holds example theme specs.
+- `library/`: the component library. `library/base/` holds the shared wrapper frame, base CSS, scripts and Jcink button macros. `library/parts/<section>/<part>/` holds each part: `part.json` (templates it fills, custom field roles), template `.html` files, `style.css`, and `wrapper.html` for header and navigation parts, and `crumbs.html` when a part moves the breadcrumb under the board header. A part may list options in `part.json` (`modifiers`, like a sidebar's side) and a `bodyClass`. Each picked option becomes a `<body>` class, `mw-<section>-<option>-<value>`, which the part's CSS reads. The base wrapper wraps navigation and board in `#mw-shell` so page-shell parts can lay them out. The JS layer is `library/base/native.js` with `library/base/native.css`: it tidies Jcink's own page parts (pagination, Reply and New Topic buttons, Track/Email/Print, forum search and jump menu, mark as read, account switcher). Selectors come from a live board (jcink-skin-builder reference). It finds parts by class, ID or text, never by position, and requests nothing from the board. Navigation parts mark where the account switcher goes with `data-mw-switcher`. Ornaments: `src/render/ornaments.ts` builds each skin's three SVG motifs (divider, mark, corner) from the shape grammar per family, seed and `ornate` level, and checks them. `library/base/ornament.css` places them as CSS masks filled with the skin's colors. Where they show is the buyer's pick, spot by spot (`tokens.ornament.places`: header, headings, posts, marks, and corners per card). When `places` is not set, `ornamentPlaces()` derives it from the amount (light = dividers, medium = + marks, heavy = + all corners). Each spot is a body class: `mw-orn-header`, `mw-orn-headings`, `mw-orn-posts`, `mw-orn-marks`, `mw-orn-corners-<card>`. Parts mark divider spots with `<span class="mw-orn" aria-hidden="true"></span>`. `library/base/stock.css` styles Jcink's stock pages (User CP, private messages, search results) by their classic class names, with the skin's own colors. `library/jcink/macros.json` is the macro catalog. `library/specs/` holds example theme specs.
+- Free templates on the site: `npx tsx scripts/build-template-pages.ts` builds `site/templates/` from `templates/`: an index, and per template a live demo (`demo.html`, sandboxed frame), a copy button, a download and the README's directions (the directory post outline stays off the site). Which templates go live, in order: `scripts/site-templates.json` (Tracey picks). Page styles: `scripts/site-templates.css`. The output is plain HTML, committed, so Cloudflare serves it free with no build step. Rerun after any template changes.
 - `samples/`: generated skins for testing on the test board. Rebuild with `npm run build:skin -- library/specs/foundation.json samples/foundation-port.xml --test`. Always use `--test` for samples: it names the skin "Foundation TEST <date time>" so Tracey can tell a test import from her original in the ACP.
 - `scripts/port_foundation_templates.py`: one-time port of Foundation's templates. Every fix is listed in it.
 - `scripts/build-macro-catalog.mjs`: rebuilds the macro catalog from `reference/jcink-wiki/`. `scripts/split-foundation.mjs` and `scripts/port_foundation_templates.py`: one-time port tools, already run. Never re-run them: the library files are edited directly now.
@@ -311,6 +324,13 @@ Buyer brief → AI interpreter → theme spec ← fine-tune controls. Theme spec
 10. Download: full XML, templates-only XML, install guide PDF, field sheet, image size guide, add-on files
 11. Edits: per section 8
 12. Updates: library bug fixes trigger a notice and a fresh download
+
+### Images in a skin (decided 2026-11-29)
+
+- Every image spot has a fixed frame. Images of any size are scaled and trimmed to fit it (object-fit: cover), so an upload never causes scrolling or breaks the layout. A broken image link hides its frame.
+- Forum images: the admin pastes an image anywhere in the forum description. The JS layer moves the first image into the frame. Buyers pick the style (none, thumbnail, banner, square tile), the shape (wide, landscape, square) and what stays in view (top, center, bottom). More options get added as the library grows.
+- Image settings are look settings: free to change after purchase (Tracey: free changes matter while the library keeps growing). They live in the theme spec's tokens, not the part picks.
+- Install guide (Tracey, 2026-11-29): short, clear, easy-to-read setup directions, separate from the XML. For every image spot on the board (wrapper and header images, images in macros, forum images, profile and post images, anything else), say where to paste it, in what form (HTML, BBCode or a plain address, and whether the spot needs [dohtml]), and the exact size to upload for the frame the buyer chose. Parts declare their image spots in `part.json` so the guide is built from the skin's own parts.
 
 ### Package contents (every skin)
 
@@ -350,7 +370,7 @@ Buyer brief → AI interpreter → theme spec ← fine-tune controls. Theme spec
 
 ### Design space: buyer choices, no house style
 
-No option is a default the buyer has to fight. Ebon Ash choices (alternating posts, portrait overlap, 25 to 30% portrait width, hover dossiers, group color washes) are options, not rules.
+No option is a default the buyer has to fight. Give buyers as many easy choices as the library can test (Tracey, 2026-12-03): a fully custom skin sells for $200 to $300, so the closer the builder gets to a whole custom skin, the more it can charge. When a part has a fixed size, shape or style, ask whether it can be a buyer choice. Ebon Ash choices (alternating posts, portrait overlap, 25 to 30% portrait width, hover dossiers, group color washes) are options, not rules.
 
 | Area | Library must cover |
 | --- | --- |
@@ -365,7 +385,8 @@ No option is a default the buyer has to fight. Ebon Ash choices (alternating pos
 | Member list | Table, cards, grid, filterable |
 | Board stats | Full block, compact strip, sidebar widget |
 | Themes | Light, dark, both with toggle, extra themes |
-| Ornament | None to heavy |
+| Ornament | None to heavy, and the buyer picks each spot: header divider, heading dividers, post dividers, heading marks, corners per kind of card (Tracey, 2026-12-04) |
+| Buttons and links | Every button and link the macros print (New Topic, Add Reply, New Poll, Closed and the rest) shows words, emoji, or both. The buyer picks per button, so they can mix and match (Tracey, 2026-11-30). A look setting, free to change after purchase. Words default to Jcink's own labels. Emoji come from the buyer or our own list, never the AI. Emoji-only buttons keep their words for screen readers. |
 | Density | Compact to spacious |
 | Extras | Font size toggle, group-colored names or full group theming, stat/rank system, prefix system. Each optional. |
 
@@ -437,6 +458,7 @@ Required mechanisms:
 - Fingerprint check: score each new skin against every sold and free skin before preview, and again after any paid layout edit. Under 40% means re-pick secondary parts or adjust tokens until it passes.
 - Uniqueness promise at checkout: every skin is at least about 40% different from every other skin we have made.
 - Signature ornament: each skin gets an SVG motif set picked from a constrained shape grammar and validated by the checks. The AI picks grammar parameters, it does not draw.
+- Ornament families at launch (Tracey, 2026-11-29): Botanical (leaves, vines), Celestial (stars, moons, constellations), Art Deco (fans, stepped lines, diamonds), Minimal line (rules, dots, brackets). Each has adjustable settings (density, how ornate, corners) so skins differ. Refine and expand later.
 - The library grows on a schedule. Owners get new parts through updates.
 
 ## 14. Quality gates
@@ -453,12 +475,15 @@ Required mechanisms:
 | JS layer makes no repeated or polling requests to the board | Hard | Every order |
 | Jcink ad visible and unchanged in size and position at all 3 widths | Soft | Library changes (GitHub Actions) |
 | Contrast, every pair, every theme (4.5:1 body text) | Hard | Every order |
+| Ornament corners clear of text, dividers centered, in the browser | Hard | Library changes (GitHub Actions gallery) |
 | Rendered contrast: real computed text colors against real backgrounds, in the browser | Hard | Library changes (screenshot run) |
 | 12px computed font floor | Hard | Every order |
 | Buyer-typed custom CSS or HTML | Soft | Every order |
 | Low-confidence field read from a screenshot | Soft | Every order |
 | Text over uploaded images | Soft | Every order |
 | Headless render at 375, 768, 1280px | Soft | Library changes (GitHub Actions) |
+| Text overlapping text, in the browser | Hard | Library changes (GitHub Actions gallery) |
+| Nothing wider than the screen or stuck in a sideways scroll, in the browser | Hard | Library changes (GitHub Actions gallery) |
 | Visual diff against last good render | Soft | Library changes (GitHub Actions) |
 
 Hard fails block release. Soft flags go to Tracey's QA queue. A mock Jcink renderer with sample macro output for every template lets skins be checked without a live board.
@@ -544,5 +569,5 @@ Exact copies of Tracey's own files, uploaded 2026-11-29. Read these, never Drive
 ## 18. Open items
 
 - Whether Tracey wants a separate tool for her own commissions beyond the order form
-- Final prices for tiers, layout-change fee and add-ons
+- Final prices for tiers, layout-change fee and add-ons. Revisit as buyer choices grow: custom skins sell for $200 to $300.
 - Founding-buyer offer details and support channel (likely Discord)

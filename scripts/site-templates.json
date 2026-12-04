@@ -1,0 +1,6 @@
+{
+  "_note": "Templates shown on musewith.app/templates/, in this order. Tracey picks which go live. Rebuild with: npx tsx scripts/build-template-pages.ts",
+  "published": [
+    "post-templates/hearthside"
+  ]
+}

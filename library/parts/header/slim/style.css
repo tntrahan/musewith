@@ -43,7 +43,7 @@
 .mhs-name,
 .mhs-name:link,
 .mhs-name:visited {
-  font: bold 2rem var(--font-decorative);
+  font: 2rem var(--font-decorative);
   line-height: 1.1;
   color: var(--color-secondary);
   text-decoration: none;

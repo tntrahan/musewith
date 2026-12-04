@@ -1,0 +1,8 @@
+{
+  "id": "boardStats.strip",
+  "section": "boardStats",
+  "name": "Compact strip",
+  "source": "MuseWith library",
+  "templates": ["board_stats"],
+  "fields": {}
+}

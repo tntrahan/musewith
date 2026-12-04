@@ -1,0 +1,223 @@
+/* Directory table: one row per member with a small avatar, name and group, a few details,
+   post count and dates. Uses Jcink's own search, group, sort and page controls.
+   Under 768px each row becomes a small stacked block. */
+
+.mml {
+  margin-bottom: var(--spacing-lg);
+  overflow: hidden;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-card-bg-alt);
+  color: var(--color-text);
+  text-align: left;
+}
+
+.mml-title {
+  margin: 0;
+  padding: var(--spacing-md) var(--spacing-lg);
+  border-bottom: 2px solid var(--color-border-dark);
+  background: var(--color-card-bg);
+  font: 1.8rem var(--font-decorative);
+  color: var(--color-secondary);
+}
+
+.mml-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--spacing-sm) var(--spacing-md);
+  padding: var(--spacing-md) var(--spacing-lg);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.mml-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.mml-field input,
+.mml-field select {
+  max-width: 100%;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.mml-go {
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: none;
+  border-radius: var(--radius-lg);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.mml-go:hover,
+.mml-go:focus-visible {
+  opacity: 0.85;
+}
+
+.mml-pages:empty {
+  display: none;
+}
+
+.mml-pages {
+  padding: var(--spacing-sm) var(--spacing-lg);
+}
+
+.mml-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.mml-table th {
+  padding: var(--spacing-sm) var(--spacing-lg);
+  border-bottom: 1px solid var(--color-border);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.08em;
+  text-align: left;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.mml-table td {
+  padding: var(--spacing-sm) var(--spacing-lg);
+  border-bottom: 1px solid var(--color-border);
+  font: var(--font-size-base) var(--font-body);
+  color: var(--color-text);
+  vertical-align: middle;
+}
+
+.mml-row:last-child td {
+  border-bottom: none;
+}
+
+.mml-row:hover td {
+  background: color-mix(in srgb, var(--color-text) 4%, transparent);
+}
+
+.mml-member {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.mml-avatar {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+.mml-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+}
+
+.mml-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mml-name {
+  font: 600 1.05rem var(--font-display);
+}
+
+.mml-name a,
+.mml-name a:link,
+.mml-name a:visited {
+  color: var(--color-secondary);
+  text-decoration: none;
+}
+
+.mml-name a:hover {
+  text-decoration: underline;
+}
+
+.mml-group {
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.mml-details {
+  font-size: var(--font-size-small);
+}
+
+.mml-detail {
+  display: inline-block;
+  margin-right: var(--spacing-sm);
+}
+
+.mml-label {
+  font-weight: 600;
+  color: var(--color-text-light);
+}
+
+.mml-num {
+  font-weight: 600;
+}
+
+.mml-date {
+  font-size: var(--font-size-small);
+  color: var(--color-text-light);
+  white-space: nowrap;
+}
+
+@media (max-width: 768px),
+       (max-device-width: 768px) {
+  .mml-table thead {
+    display: none;
+  }
+
+  .mml-table,
+  .mml-table tbody,
+  .mml-row,
+  .mml-table td {
+    display: block;
+  }
+
+  .mml-row {
+    padding: var(--spacing-sm) var(--spacing-md);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .mml-table td {
+    padding: 2px 0;
+    border: none;
+  }
+
+  .mml-member {
+    padding-bottom: var(--spacing-xs);
+  }
+
+  .mml-table td[data-label] {
+    display: inline-block;
+    margin-right: var(--spacing-md);
+    white-space: normal;
+  }
+
+  .mml-table td[data-label]::before {
+    content: attr(data-label) " ";
+    font-weight: 600;
+    color: var(--color-text-light);
+  }
+
+  .mml-details:empty {
+    display: none;
+  }
+}

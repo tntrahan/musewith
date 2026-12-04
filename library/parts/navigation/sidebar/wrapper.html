@@ -39,6 +39,14 @@
         </div>
       </div>
 
+      <div class="msb-section">
+        <form class="mw-menu-search" role="search" action="index.php?act=Search&amp;CODE=01" method="post">
+          <input type="hidden" name="forums" value="all">
+          <input type="text" name="keywords" placeholder="Search..." aria-label="Search the board">
+          <button type="submit">Search</button>
+        </form>
+      </div>
+
       <nav class="msb-section" aria-label="Board">
         <h2 class="msb-heading">Board</h2>
         <a href="/index.php">
@@ -89,6 +97,7 @@
 
       <nav class="msb-section m-<!-- |g_id| -->" aria-label="Account">
         <h2 class="msb-heading">Account</h2>
+        <div class="mw-switcher msb-switcher" data-mw-switcher></div>
         <a href="/index.php?act=UserCP">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>

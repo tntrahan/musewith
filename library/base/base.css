@@ -194,7 +194,8 @@ td.darkrow1[align="right"] br {
 }
 
 .fc-title {
-  font: 4.5rem Ephesis, cursive;
+  font: clamp(2.6rem, 9vw, 4.5rem) var(--font-decorative);
+  overflow-wrap: break-word;
   color: var(--color-secondary);
   position: relative;
   top: 17px;

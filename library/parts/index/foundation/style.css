@@ -38,9 +38,12 @@
   color: var(--color-secondary);
   line-height: 1.5;
   opacity: 0.8;
-  max-height: 100px;
-  overflow: auto;
-  scrollbar-width: none;
+}
+
+/* Foundation's forum image: a banner under the forum name, in the shared frame
+   (library/base/frames.css). Before, the image sat in a 100px box that scrolled. */
+.foundation-forum-row .mw-frame {
+  order: 1;
 }
 .ff-meta {
   display: flex;
@@ -199,6 +202,8 @@
   .ff-subs {
     font-size: 0.65rem;
     text-align: center;
+    white-space: normal;
+    overflow-x: visible;
   }
   
   .ff-stats {
@@ -251,7 +256,6 @@
   
   .ff-desc {
     font-size: 0.75rem;
-    max-height: 80px;
   }
   
   .ff-subs {

@@ -8,7 +8,7 @@
 .fml-header-title {
   position: relative;
   margin: 0 0 var(--spacing-sm) 0;
-  font: bold 3rem var(--font-decorative);
+  font: 3rem var(--font-decorative);
   color: var(--color-secondary);
   text-shadow: var(--font-shadow-small);
   z-index: 1;

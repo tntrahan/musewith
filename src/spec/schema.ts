@@ -82,11 +82,37 @@ export type Shape = z.infer<typeof shapeSchema>;
 export const ornamentSchema = z.object({
   // A motif family from the shape grammar. The AI picks parameters, it never draws.
   family: z.string().min(1),
-  // 0 is none, 1 is heavy.
+  // 0 is none, 1 is heavy. A quick preset for where ornaments show, used when "places" is not
+  // set: under 0.4 dividers only, under 0.75 dividers and heading marks, from 0.75 card corners too.
   amount: z.number().min(0).max(1),
+  // Where each ornament shows, picked by the buyer spot by spot (Tracey, 2026-12-04). A look
+  // setting, free to change after purchase. Replaces the amount preset when set.
+  places: z
+    .object({
+      header: z.boolean(), // divider under the board name in the header
+      headings: z.boolean(), // dividers under section headings (categories, profile sections, lists, stats)
+      posts: z.boolean(), // divider between posts in a topic
+      marks: z.boolean(), // small mark before headings
+      corners: z.array(z.enum(["forums", "posts", "profile", "topics", "members", "stats"])), // card corners, per kind of card
+    })
+    .optional(),
+  // How detailed each motif is, 0 plain to 1 ornate. Defaults to 0.5.
+  ornate: z.number().min(0).max(1).optional(),
+  // Picks the variant within the family (which star, which leaf, fan or diamond).
   seed: z.number().int().nonnegative(),
 });
 export type Ornament = z.infer<typeof ornamentSchema>;
+
+// Forum images (CLAUDE.md "Images in a skin"). A look setting, free to change after purchase.
+// style "auto" uses the index part's own default (rows: thumbnail, cards: banner, grid: tile).
+export const forumImagesSchema = z.object({
+  style: z.enum(["auto", "none", "thumbnail", "banner", "tile"]).default("auto"),
+  // "auto" fits the style: banners wide, tiles landscape, thumbnails square.
+  shape: z.enum(["auto", "wide", "landscape", "square"]).default("auto"),
+  // What stays in view when the frame trims the image.
+  focus: z.enum(["top", "center", "bottom"]).default("center"),
+});
+export type ForumImages = z.infer<typeof forumImagesSchema>;
 
 export const extrasSchema = z.object({
   fontSizeToggle: z.boolean(),
@@ -101,6 +127,7 @@ export const tokensSchema = z.object({
   typography: typographySchema,
   shape: shapeSchema,
   ornament: ornamentSchema,
+  forumImages: forumImagesSchema.default({ style: "auto", shape: "auto", focus: "center" }),
   extras: extrasSchema,
   // Member group id (as set in the buyer's ACP) to a color. One color for both themes,
   // or a color per theme when one color cannot read well on both backgrounds.

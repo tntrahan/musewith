@@ -39,7 +39,7 @@
 .mwp-name {
   position: relative;
   z-index: 1;
-  font: bold 2rem var(--font-decorative);
+  font: 2rem var(--font-decorative);
   line-height: 1.1;
   overflow-wrap: break-word;
 }
@@ -305,5 +305,27 @@
 
   .mwp-head {
     flex-wrap: wrap;
+  }
+}
+
+/* Narrow screens: the date drops to its own line, so the name and the faded alias
+   behind it get the full width and are never cut off. */
+@media (max-width: 600px),
+       (max-device-width: 600px) {
+  .mwp-names {
+    flex: 1 1 0;
+  }
+
+  .mwp-date {
+    flex-basis: 100%;
+  }
+
+  .mwp-name {
+    font-size: 1.7rem;
+  }
+
+  .mwp-layer {
+    font-size: 1.9rem;
+    letter-spacing: 0.08em;
   }
 }

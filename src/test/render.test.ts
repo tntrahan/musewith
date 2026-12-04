@@ -96,7 +96,7 @@ describe("part options", () => {
 
   it("puts each option on <body> as a class, with defaults filled in", () => {
     const r = renderJcinkSkin(withNav("navigation.foundation", {}));
-    expect(r.skin.wrapper).toContain('<body class="mw-navigation-sticky-true">');
+    expect(r.skin.wrapper).toMatch(/<body class="[^"]*\bmw-navigation-sticky-true\b/);
     expect(renderJcinkSkin(withNav("navigation.foundation", { sticky: false })).skin.wrapper).toContain("mw-navigation-sticky-false");
   });
 
@@ -113,7 +113,7 @@ describe("sidebar navigation", () => {
       spec.parts.navigation = { part: "navigation.sidebar", modifiers: { side } };
       const r = renderJcinkSkin(spec);
       expect(r.issues.filter((i) => i.severity !== "soft")).toEqual([]);
-      expect(r.skin.wrapper).toContain(`class="mw-shell-sidebar mw-navigation-side-${side}"`);
+      expect(r.skin.wrapper).toContain(`mw-shell-sidebar mw-navigation-side-${side}`);
       // The breadcrumb moves under Jcink's board header, which stays in the board column.
       const w = r.skin.wrapper;
       expect(w.indexOf("<% BOARD HEADER %>")).toBeLessThan(w.indexOf('id="mw-crumbs"'));
@@ -172,6 +172,10 @@ describe("post row parts", () => {
     ["postRow.side", { side: "left", alternate: true, reveal: "hover" }],
     ["postRow.top", { header: "plain", info: "chips" }],
     ["postRow.icon", { header: "layered", info: "list", signature: "hide" }],
+    ["postRow.editorial", { side: "right", dropcap: "on", info: "list", signature: "show" }],
+    ["postRow.editorial", { side: "left", dropcap: "off", info: "chips", signature: "hide" }],
+    ["postRow.dossier", { side: "left", photo: "tall", info: "list", signature: "show" }],
+    ["postRow.dossier", { side: "right", photo: "round", info: "chips", signature: "hide" }],
   ];
   for (const [part, modifiers] of combos) {
     it(`${part} ${Object.values(modifiers).join(" ")} passes every hard check`, () => {
@@ -208,4 +212,170 @@ describe("profile parts", () => {
       });
     }
   }
+});
+
+describe("stylistic profile parts", () => {
+  const picks: [string, Record<string, string>][] = [
+    ["profile.cover", { side: "right", dropcap: "on" }],
+    ["profile.cover", { side: "left", dropcap: "off" }],
+    ["profile.dossier", { side: "left", photo: "tall" }],
+    ["profile.dossier", { side: "right", photo: "round" }],
+  ];
+  for (const [part, modifiers] of picks) {
+    it(`${part} ${Object.values(modifiers).join(" ")} passes every hard check`, () => {
+      const spec = foundation();
+      spec.parts.profile = { part, modifiers };
+      const r = renderJcinkSkin(spec);
+      expect(r.issues.filter((i) => i.severity !== "soft")).toEqual([]);
+      const html = r.skin.templates.find(([n]) => n === "profile")![1];
+      expect(html).toContain('class="mwpf-item mwpf-parent-<!-- |parent_id| -->"');
+    });
+  }
+});
+
+describe("topic list, member list and board stats parts", () => {
+  const picks: [keyof ThemeSpec["parts"], string, Record<string, string>][] = [
+    ["topicList", "topicList.compact", { prefix: "pill" }],
+    ["topicList", "topicList.compact", { prefix: "bracket" }],
+    ["memberList", "memberList.table", {}],
+    ["boardStats", "boardStats.strip", {}],
+  ];
+  for (const [section, part, modifiers] of picks) {
+    it(`${part} ${Object.values(modifiers).join(" ")} passes every hard check`, () => {
+      const spec = foundation();
+      spec.parts[section] = { part, modifiers };
+      expect(renderJcinkSkin(spec).issues.filter((i) => i.severity !== "soft")).toEqual([]);
+    });
+  }
+});
+
+describe("JS layer", () => {
+  it("ships in every wrapper and passes the banned-scripts check", () => {
+    const r = renderJcinkSkin(foundation());
+    expect(r.skin.wrapper).toContain("Account switcher. Jcink prints it inside #userlinks");
+    expect(r.skin.stylesheet).toContain("The JS layer's styles");
+    expect(r.issues.filter((i) => i.check === "scripts")).toEqual([]);
+  });
+
+  it("gives every navigation part a spot for the account switcher", () => {
+    for (const part of ["navigation.foundation", "navigation.sidebar"]) {
+      const spec = foundation();
+      spec.parts.navigation = { part, modifiers: {} };
+      expect(renderJcinkSkin(spec).skin.wrapper).toContain("data-mw-switcher");
+    }
+  });
+});
+
+describe("scroll buttons", () => {
+  it("ship in every wrapper, outside the board, with labels", () => {
+    const w = renderJcinkSkin(foundation()).skin.wrapper;
+    expect(w).toContain('data-mw-scroll="top" aria-label="Back to top"');
+    expect(w).toContain('data-mw-scroll="bottom" aria-label="Go to bottom"');
+    expect(w.indexOf('class="mw-scroll"')).toBeGreaterThan(w.indexOf("<% COPYRIGHT %>"));
+  });
+});
+
+describe("stock page styles", () => {
+  it("ship in every stylesheet, after the base styles", () => {
+    const css = renderJcinkSkin(foundation()).skin.stylesheet;
+    expect(css).toContain("Stock pages: Jcink's own pages");
+    // Hardcoded base colors must be overridden later in the sheet.
+    expect(css.lastIndexOf(".searchlite {")).toBeGreaterThan(css.indexOf("background-color: #FF0;"));
+    expect(css.lastIndexOf(".dlight {")).toBeGreaterThan(css.indexOf("background-color: #EFEFEF;"));
+  });
+});
+
+describe("ornaments", async () => {
+  const { buildOrnaments, checkOrnamentSvg, ornamentLevel } = await import("../render/ornaments");
+
+  it("builds valid motifs for every family, seed and detail level", () => {
+    for (const family of ["botanical", "celestial", "deco", "minimal"]) {
+      for (let seed = 0; seed < 12; seed++) {
+        for (const ornate of [0, 0.5, 1]) {
+          const set = buildOrnaments({ family, amount: 1, seed, ornate })!;
+          for (const [name, markup] of Object.entries(set)) expect(checkOrnamentSvg(name, markup)).toBeNull();
+        }
+      }
+    }
+  });
+
+  it("gives different motifs for different seeds, and the same for the same seed", () => {
+    const a = buildOrnaments({ family: "celestial", amount: 1, seed: 1 })!;
+    const b = buildOrnaments({ family: "celestial", amount: 1, seed: 2 })!;
+    expect(buildOrnaments({ family: "celestial", amount: 1, seed: 1 })).toEqual(a);
+    expect(a.divider === b.divider && a.mark === b.mark).toBe(false);
+  });
+
+  it("rejects an unknown family and draws nothing for none", () => {
+    expect(() => buildOrnaments({ family: "filigree", amount: 1, seed: 0 })).toThrow(/Unknown ornament family/);
+    expect(buildOrnaments({ family: "none", amount: 1, seed: 0 })).toBeNull();
+    expect(ornamentLevel(0.2)).toBe("light");
+    expect(ornamentLevel(0.5)).toBe("medium");
+    expect(ornamentLevel(0.9)).toBe("heavy");
+  });
+
+  it("puts the motifs and level on the skin", () => {
+    const spec = foundation();
+    spec.tokens.ornament = { family: "deco", amount: 0.9, ornate: 0.7, seed: 5 };
+    const r = renderJcinkSkin(spec);
+    expect(r.issues.filter((i) => i.severity !== "soft")).toEqual([]);
+    expect(r.skin.wrapper).toContain(
+      "mw-ornament-deco mw-orn-header mw-orn-headings mw-orn-posts mw-orn-marks mw-orn-corners mw-orn-corners-forums",
+    );
+    expect(r.skin.stylesheet).toContain("--orn-divider: url(\"data:image/svg+xml,");
+    const plain = renderJcinkSkin(foundation());
+    expect(plain.skin.wrapper).not.toContain("mw-orn-");
+    expect(plain.skin.stylesheet).toContain("--orn-divider: none;");
+  });
+
+  it("uses the amount preset until the buyer picks spots", async () => {
+    const { ornamentPlaces } = await import("../render/ornaments");
+    expect(ornamentPlaces({ family: "deco", amount: 0.2, seed: 1 })).toEqual({
+      header: true, headings: true, posts: true, marks: false, corners: [],
+    });
+    expect(ornamentPlaces({ family: "deco", amount: 0.5, seed: 1 }).marks).toBe(true);
+    expect(ornamentPlaces({ family: "deco", amount: 0.9, seed: 1 }).corners).toHaveLength(6);
+    expect(ornamentPlaces({ family: "none", amount: 0.9, seed: 1 }).corners).toEqual([]);
+  });
+
+  it("shows ornaments only in the spots the buyer picked", () => {
+    const spec = foundation();
+    spec.tokens.ornament = {
+      family: "botanical", amount: 0.5, seed: 3,
+      places: { header: false, headings: false, posts: true, marks: false, corners: ["posts", "profile"] },
+    };
+    const w = renderJcinkSkin(spec).skin.wrapper;
+    expect(w).toContain("mw-orn-posts mw-orn-corners mw-orn-corners-posts mw-orn-corners-profile");
+    expect(w).not.toMatch(/mw-orn-(header|headings|marks|corners-forums)\b/);
+  });
+});
+
+describe("forum image frames", () => {
+  it("uses each index part's own style on auto, and the buyer's pick otherwise", () => {
+    const pick = (part: string, style?: string) => {
+      const spec = foundation();
+      spec.parts.index = { part, modifiers: {} };
+      if (style) spec.tokens.forumImages = { style: style as "none", shape: "wide", focus: "top" };
+      return renderJcinkSkin(spec).skin.wrapper;
+    };
+    expect(pick("index.rows")).toContain("mw-forumimg-thumbnail mw-forumimg-shape-square mw-forumimg-focus-center");
+    expect(pick("index.foundation")).toContain("mw-forumimg-banner mw-forumimg-shape-wide");
+    expect(pick("index.cards")).toContain("mw-forumimg-banner");
+    expect(pick("index.grid")).toContain("mw-forumimg-tile");
+    expect(pick("index.rows", "none")).toContain("mw-forumimg-none mw-forumimg-shape-wide mw-forumimg-focus-top");
+  });
+
+  it("gives every index part a frame, a source and a scope in its forum rows", () => {
+    for (const part of ["index.rows", "index.cards", "index.grid", "index.foundation"]) {
+      const spec = foundation();
+      spec.parts.index = { part, modifiers: {} };
+      const t = renderJcinkSkin(spec).skin.templates;
+      for (const name of ["forum_row", "redirect_row"]) {
+        const html = t.find(([n]) => n === name)![1];
+        expect(html).toContain("data-mw-frame-scope");
+        expect(html).toContain("data-mw-frame-source");
+        expect(html).toContain("data-mw-frame hidden");
+      }
+    }
+  });
 });

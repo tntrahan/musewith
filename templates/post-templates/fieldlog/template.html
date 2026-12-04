@@ -1,0 +1,97 @@
+[dohtml]
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Special+Elite&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap');
+
+/* EDIT COLORS HERE. Every color in the template comes from these variables. */
+.pr-fieldlog {
+  --fl-paper: #ebe2cc;  /* log page */
+  --fl-ink: #2a2620;    /* post text */
+  --fl-faded: #5a5040;  /* small labels */
+  --fl-rust: #9e4520;   /* stamps and accents */
+  --fl-hazard: #2a2620; /* stripes, top edge */
+  --fl-tape: #d6c79f;   /* tape on the corners */
+  --fl-frame: #d4c8aa;  /* empty photo and empty bars */
+  --fl-print: #f7f3ea;  /* white photo border */
+}
+
+.pr-fieldlog { position: relative; max-width: 600px; margin: 28px auto; background: var(--fl-paper); color: var(--fl-ink); font: 15px/1.7 'Courier Prime', monospace; text-align: left; box-sizing: border-box; box-shadow: 0 2px 0 var(--fl-frame), 0 10px 24px rgba(0, 0, 0, .25); }
+.pr-fieldlog * { box-sizing: border-box; }
+/* Tape on two corners */
+.pr-fieldlog::before, .pr-fieldlog::after { content: ""; position: absolute; top: -12px; width: 90px; height: 26px; background: var(--fl-tape); opacity: .9; }
+.pr-fieldlog::before { left: 24px; transform: rotate(-8deg); }
+.pr-fieldlog::after { right: 24px; transform: rotate(7deg); }
+
+.pr-fieldlog__stripe { height: 12px; background: repeating-linear-gradient(-45deg, var(--fl-hazard) 0 12px, var(--fl-rust) 12px 24px); }
+
+.pr-fieldlog__head { display: grid; grid-template-columns: 120px 1fr; gap: 18px; padding: 22px 26px 18px; border-bottom: 2px dashed var(--fl-faded); }
+/* Photo. Any size fits. */
+.pr-fieldlog__img { position: relative; width: 120px; height: 150px; background: var(--fl-frame); border: 4px solid var(--fl-print); outline: 1px solid var(--fl-frame); transform: rotate(-2deg); overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--fl-faded); }
+.pr-fieldlog__img img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; margin: 0; border: 0; max-width: none; filter: sepia(.35); }
+.pr-fieldlog__img img[src=""] { display: none; }
+
+.pr-fieldlog__entry { font: 13px 'Special Elite', monospace; letter-spacing: .2em; color: var(--fl-rust); }
+.pr-fieldlog__name { font: 30px/1.1 'Special Elite', monospace; margin: 4px 0 10px; }
+.pr-fieldlog__facts { display: grid; grid-template-columns: auto 1fr; gap: 0 12px; font-size: 13px; }
+.pr-fieldlog__facts span:nth-child(odd) { color: var(--fl-faded); text-transform: uppercase; letter-spacing: .08em; }
+
+/* Condition bars. Change the % in style="--v: 70%" to set each bar. */
+.pr-fieldlog__bars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; padding: 14px 26px; border-bottom: 2px dashed var(--fl-faded); font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--fl-faded); }
+.pr-fieldlog__bar i { display: block; height: 8px; margin-top: 4px; background: linear-gradient(90deg, var(--fl-rust) var(--v), var(--fl-frame) var(--v)); border: 1px solid var(--fl-ink); }
+
+/* Post text. Line breaks show exactly as you type them. */
+.pr-fieldlog__text { padding: 22px 26px 18px; white-space: pre-line; }
+
+.pr-fieldlog__foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 10px 26px 16px; font-size: 13px; color: var(--fl-faded); }
+.pr-fieldlog__stamp { font: 15px 'Special Elite', monospace; letter-spacing: .14em; color: var(--fl-rust); border: 2px solid var(--fl-rust); padding: 2px 10px; transform: rotate(-3deg); }
+.pr-fieldlog__foot a { color: var(--fl-faded); }
+
+@media (max-width: 480px) {
+  .pr-fieldlog__head { grid-template-columns: 90px 1fr; gap: 14px; padding: 20px 16px 16px; }
+  .pr-fieldlog__img { width: 90px; height: 115px; }
+  .pr-fieldlog__name { font-size: 24px; }
+  .pr-fieldlog__bars, .pr-fieldlog__text, .pr-fieldlog__foot { padding-left: 16px; padding-right: 16px; }
+  .pr-fieldlog__bars { gap: 10px; }
+}
+</style>
+
+<div class="pr-fieldlog">
+  <div class="pr-fieldlog__stripe"></div>
+
+  <div class="pr-fieldlog__head">
+    <!-- IMAGE: paste your image link between the quotes. Best size 240 x 300. -->
+    <div class="pr-fieldlog__img"><span>240 x 300</span><img src="" alt=""></div>
+    <div>
+      <!-- TEXT: entry number or day count -->
+      <div class="pr-fieldlog__entry">LOG 0042</div>
+      <!-- TEXT: character name -->
+      <div class="pr-fieldlog__name">Amet Consectetur</div>
+      <!-- TEXT: thread facts. Add or remove pairs. -->
+      <div class="pr-fieldlog__facts">
+        <span>Where</span><span>Lorem ipsum</span>
+        <span>When</span><span>Dolor sit</span>
+        <span>With</span><span>Vivamus Orci</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- BARS: rename the labels and change each % -->
+  <div class="pr-fieldlog__bars">
+    <div class="pr-fieldlog__bar">Health<i style="--v: 70%"></i></div>
+    <div class="pr-fieldlog__bar">Supplies<i style="--v: 35%"></i></div>
+    <div class="pr-fieldlog__bar">Morale<i style="--v: 55%"></i></div>
+  </div>
+
+  <!-- TEXT: type your post between these two tags. Keep it touching the tags so no blank line shows at the top. -->
+  <div class="pr-fieldlog__text">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+
+Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+
+Curabitur pretium tincidunt lacus. Nulla gravida orci a odio. Nullam varius, turpis et commodo pharetra, est eros bibendum elit.</div>
+
+  <div class="pr-fieldlog__foot">
+    <!-- TEXT: stamp word -->
+    <span class="pr-fieldlog__stamp">LOREM</span>
+    <a href="https://parrishrepository.jcink.net">template by Parrish</a>
+  </div>
+</div>
+[/dohtml]

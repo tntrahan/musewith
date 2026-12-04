@@ -13,6 +13,7 @@ import { checkCssBraces, checkHtmlComments, type CheckIssue } from "../checks/ba
 import { checkContrast, checkFontFloor, checkMaturePrefix } from "../checks/tokens";
 import { checkTemplate, JCINK_TEMPLATES, type JcinkTemplate } from "../checks/macros";
 import { checkScripts } from "../checks/scripts";
+import { buildOrnaments, checkOrnamentSvg, ornamentPlaceClasses, ornamentPlaces, svgDataUrl } from "./ornaments";
 
 export interface FieldInfo {
   label: string;
@@ -37,6 +38,8 @@ export interface PartManifest {
   modifiers?: Record<string, ModifierInfo>;
   // Images this part shows, with the size to upload. Feeds the buyer's image size guide.
   images?: Record<string, string>;
+  // Index parts: the forum image style used when the buyer leaves it on "auto".
+  forumImageDefault?: "none" | "thumbnail" | "banner" | "tile";
   templates: JcinkTemplate[];
   fields: Record<string, FieldInfo>;
 }
@@ -145,6 +148,26 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
     .map((p) => (p.crumbs ? fillTemplate(p.crumbs, spec) : ""))
     .join("");
   const bodyClasses = LAYOUT_SECTIONS.flatMap((s) => modifierClasses(s, parts[s].manifest, spec.parts[s].modifiers));
+
+  // Forum images: style, shape and focus as body classes. The frames' CSS reads them.
+  const fi = spec.tokens.forumImages;
+  const imageStyle = fi.style === "auto" ? (parts.index.manifest.forumImageDefault ?? "banner") : fi.style;
+  const AUTO_SHAPE = { none: "wide", thumbnail: "square", banner: "wide", tile: "landscape" } as const;
+  const imageShape = fi.shape === "auto" ? AUTO_SHAPE[imageStyle] : fi.shape;
+  bodyClasses.push(`mw-forumimg-${imageStyle}`, `mw-forumimg-shape-${imageShape}`, `mw-forumimg-focus-${fi.focus}`);
+
+  // Ornaments: three SVG motifs as CSS variables, a body class for the family, and one body
+  // class for each spot where the buyer wants ornaments (see ornamentPlaces).
+  const ornament = spec.tokens.ornament;
+  const motifs = buildOrnaments(ornament);
+  if (motifs) bodyClasses.push(`mw-ornament-${ornament.family}`, ...ornamentPlaceClasses(ornamentPlaces(ornament)));
+  for (const [name, markup] of Object.entries(motifs ?? {})) {
+    const problem = checkOrnamentSvg(name, markup);
+    if (problem) issues.push({ check: "ornament", message: problem });
+  }
+  const ornamentCss = motifs
+    ? `:root {\n  --orn-divider: ${svgDataUrl(motifs.divider)};\n  --orn-mark: ${svgDataUrl(motifs.mark)};\n  --orn-corner: ${svgDataUrl(motifs.corner)};\n}\n`
+    : `:root {\n  --orn-divider: none;\n  --orn-mark: none;\n  --orn-corner: none;\n}\n`;
   const themes = spec.tokens.themes;
   const raw = {
     "theme-init": read(path.join(lib, "base", "theme-init.js")).trim(),
@@ -156,6 +179,9 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
     "theme-toggle": themes.light && themes.dark ? "yes" : "",
     "license-comment": options.buyerId ? `\n          <!-- Musewith license ${options.buyerId.replace(/[^\w-]/g, "")} -->` : "",
     "base-script": fillTemplate(read(path.join(lib, "base", "base.js")), spec, { "default-theme": themes.defaultTheme }).trim(),
+    // The JS layer for Jcink's own page parts (pagination, topic tools, search, mark as read,
+    // account switcher). Styled by base/native.css.
+    "native-script": read(path.join(lib, "base", "native.js")).trim(),
   };
   const wrapper = fillTemplate(read(path.join(lib, "base", "wrapper.html")), spec, raw);
 
@@ -164,6 +190,10 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
     tokensToCss(spec),
     read(path.join(lib, "base", "base.css")),
     read(path.join(lib, "base", "extra.css")),
+    read(path.join(lib, "base", "native.css")),
+    read(path.join(lib, "base", "frames.css")),
+    read(path.join(lib, "base", "stock.css")),
+    ornamentCss + read(path.join(lib, "base", "ornament.css")),
     ...LAYOUT_SECTIONS.map((s) => parts[s].css),
   ].join("\n");
 

@@ -1,0 +1,168 @@
+/* Ornaments. The skin's three motifs arrive as CSS variables (--orn-divider, --orn-mark,
+   --orn-corner), built from its ornament settings. They are stencils: each shows through a
+   mask filled with one of the skin's colors, so they follow every theme.
+   The buyer picks each spot where ornaments show (Tracey, 2026-12-04). Each pick is a class
+   on <body>:
+     mw-orn-header          divider under the board name in the header
+     mw-orn-headings        dividers under section headings
+     mw-orn-posts           divider between posts, and in a post's own headline
+     mw-orn-marks           small mark before headings
+     mw-orn-corners-<card>  flourishes in the corners of one kind of card: forums, posts,
+                            profile, topics, members, stats (mw-orn-corners when any is on)
+   Parts mark divider spots with <span class="mw-orn" aria-hidden="true"></span>. */
+
+.mw-orn {
+  display: none;
+}
+
+/* ---- Dividers ----
+   A divider runs the full width of its spot: the motif sits in the middle and thin lines fade
+   out toward both edges, so it never looks stranded at one side. The lines are extra mask
+   layers, so they take the same color as the motif. */
+
+/* :where() keeps these selectors as light as a plain ".x .mw-orn", so parts can still adjust
+   their own dividers. */
+.mw-orn-header :where(.mhh, .mhs-bar) .mw-orn,
+.mw-orn-headings .mw-orn:where(:not(:is(.mhh, .mhs-bar, .mwe-head) .mw-orn, .mw-orn-post)),
+.mw-orn-posts :where(.mwe-head) .mw-orn,
+.mw-orn-posts .mw-orn-post {
+  display: block;
+  box-sizing: border-box;
+  width: auto;
+  height: 24px;
+  margin: 2px 0 var(--spacing-sm);
+  background: var(--color-border-dark);
+  -webkit-mask:
+    var(--orn-divider) center / min(200px, 100%) auto no-repeat,
+    linear-gradient(to right, transparent, #000) left center / max(0px, calc(50% - 96px)) 1px no-repeat,
+    linear-gradient(to left, transparent, #000) right center / max(0px, calc(50% - 96px)) 1px no-repeat;
+  mask:
+    var(--orn-divider) center / min(200px, 100%) auto no-repeat,
+    linear-gradient(to right, transparent, #000) left center / max(0px, calc(50% - 96px)) 1px no-repeat,
+    linear-gradient(to left, transparent, #000) right center / max(0px, calc(50% - 96px)) 1px no-repeat;
+}
+
+/* Inside a header plate, the motif stands alone, centered under the board name. */
+.mhh .mw-orn {
+  width: 200px;
+  max-width: 70%;
+  margin-right: auto;
+  margin-left: auto;
+}
+
+/* In the slim header's row, the divider fills the space between the name and the search. */
+.mhs-bar .mw-orn {
+  flex: 1 1 120px;
+  min-width: 120px;
+  margin: 0;
+}
+
+/* Where a heading has its own underline, the divider takes its place. */
+.mw-orn-headings :is(.mwpf-section > h2, .mbs-title, .mtl-forum, .mml-title) {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.mw-orn-headings :is(.mbs-title, .mtl-forum, .mml-title) + .mw-orn {
+  margin: 0 var(--spacing-md) var(--spacing-xs);
+}
+
+/* Between posts in a topic: a short divider centered in the gap under each post. */
+.mw-orn-posts .mw-orn-post {
+  width: min(60%, 360px);
+  margin: calc(var(--spacing-sm) * -1) auto var(--spacing-lg);
+}
+
+/* ---- Heading marks ---- */
+
+.mw-orn-marks :is(.mi-cat-title > span, .mtl-forum, .mml-title, .mbs-title, .mwpf-section > h2)::before {
+  content: "";
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 0.35em;
+  vertical-align: -0.05em;
+  background: currentColor;
+  opacity: 0.85;
+  -webkit-mask: var(--orn-mark) center / contain no-repeat;
+  mask: var(--orn-mark) center / contain no-repeat;
+}
+
+/* ---- Card corners ----
+   Corners sit in the card's own corners. Card text is inset past them, so a flourish never
+   touches a word. Images (forum image frames) still run edge to edge. Each kind of card has
+   its own switch. */
+
+.mw-orn-corners {
+  --orn-corner-size: 36px;
+}
+
+@media (max-width: 600px),
+       (max-device-width: 600px) {
+  .mw-orn-corners {
+    --orn-corner-size: 24px;
+  }
+}
+
+.mw-orn-corners-forums .mi-forum,
+.mw-orn-corners-posts .mwp,
+.mw-orn-corners-profile .mwpf,
+.mw-orn-corners-topics .mtl,
+.mw-orn-corners-members .mml,
+.mw-orn-corners-stats .mbs {
+  position: relative;
+}
+
+:is(.mw-orn-corners-forums .mi-forum, .mw-orn-corners-posts .mwp, .mw-orn-corners-profile .mwpf,
+    .mw-orn-corners-topics .mtl, .mw-orn-corners-members .mml, .mw-orn-corners-stats .mbs)::before,
+:is(.mw-orn-corners-forums .mi-forum, .mw-orn-corners-posts .mwp, .mw-orn-corners-profile .mwpf,
+    .mw-orn-corners-topics .mtl, .mw-orn-corners-members .mml, .mw-orn-corners-stats .mbs)::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  width: var(--orn-corner-size);
+  height: var(--orn-corner-size);
+  background: var(--color-secondary);
+  pointer-events: none;
+  -webkit-mask: var(--orn-corner) center / contain no-repeat;
+  mask: var(--orn-corner) center / contain no-repeat;
+}
+
+:is(.mw-orn-corners-forums .mi-forum, .mw-orn-corners-posts .mwp, .mw-orn-corners-profile .mwpf,
+    .mw-orn-corners-topics .mtl, .mw-orn-corners-members .mml, .mw-orn-corners-stats .mbs)::before {
+  top: 2px;
+  left: 2px;
+}
+
+:is(.mw-orn-corners-forums .mi-forum, .mw-orn-corners-posts .mwp, .mw-orn-corners-profile .mwpf,
+    .mw-orn-corners-topics .mtl, .mw-orn-corners-members .mml, .mw-orn-corners-stats .mbs)::after {
+  right: 2px;
+  bottom: 2px;
+  transform: rotate(180deg);
+}
+
+/* Forum cards: text inset from the sides, room under the last line, and above the first
+   when there is no image on top. */
+.mw-orn-corners-forums .mi-forum {
+  padding-bottom: calc(var(--orn-corner-size) - 6px);
+}
+
+.mw-orn-corners-forums .mi-forum > :not(.mw-frame) {
+  margin-right: calc(var(--orn-corner-size) - 14px);
+  margin-left: calc(var(--orn-corner-size) - 14px);
+}
+
+.mw-orn-corners-forums .mi-forum > :first-child:not(.mw-frame),
+.mw-orn-corners-forums .mi-forum > .mw-frame[hidden] + * {
+  margin-top: calc(var(--orn-corner-size) - 6px);
+}
+
+/* Posts: the post sits inside a narrow frame band, and the corners sit in that band. */
+.mw-orn-corners-posts :is(.mwp, .mwp.post1, .mwp.post2) {
+  padding: calc(var(--orn-corner-size) - 12px);
+}
+
+/* Board stats strip: its last line of links ends at the bottom-right corner. */
+.mw-orn-corners-stats .mbs-links {
+  padding-right: calc(var(--spacing-lg) + var(--orn-corner-size));
+}

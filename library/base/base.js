@@ -39,6 +39,53 @@
     }
   }
 
+  // Character info that opens on tap. When a post row part hides the info behind the
+  // portrait (option "reveal": hover), tapping or pressing Enter on the portrait opens and
+  // closes it. Phones have no hover, and this also lets desktop readers pin it open.
+  if (document.body.classList.contains("mw-postrow-reveal-hover")) {
+    var portraits = document.querySelectorAll(".mwm-portrait");
+    for (var p = 0; p < portraits.length; p++) {
+      (function (portrait) {
+        var card = portrait.closest(".mwm");
+        if (!card) return;
+        portrait.setAttribute("role", "button");
+        portrait.setAttribute("tabindex", "0");
+        portrait.setAttribute("aria-expanded", "false");
+        portrait.setAttribute("aria-label", "Show character info");
+        function toggle() {
+          var open = card.classList.toggle("is-open");
+          portrait.setAttribute("aria-expanded", open ? "true" : "false");
+          portrait.setAttribute("aria-label", open ? "Hide character info" : "Show character info");
+        }
+        portrait.addEventListener("click", toggle);
+        portrait.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            toggle();
+          }
+        });
+      })(portraits[p]);
+    }
+  }
+
+  // Scroll to top and bottom buttons. Some skins scroll inside the body instead of the
+  // window, so this scrolls whichever one actually moves.
+  var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function scroller() {
+    var b = document.body;
+    var style = window.getComputedStyle(b);
+    if (b.scrollHeight > b.clientHeight && /(auto|scroll)/.test(style.overflowY)) return b;
+    return document.scrollingElement || document.documentElement;
+  }
+  var scrollButtons = document.querySelectorAll("[data-mw-scroll]");
+  for (var sb = 0; sb < scrollButtons.length; sb++) {
+    scrollButtons[sb].addEventListener("click", function () {
+      var el = scroller();
+      var top = this.getAttribute("data-mw-scroll") === "top" ? 0 : el.scrollHeight;
+      el.scrollTo({ top: top, behavior: calm ? "auto" : "smooth" });
+    });
+  }
+
   // Links whose address is a custom field. The field's text sits in a hidden span,
   // never in the href, so a field holding HTML or quotes cannot break the page.
   var links = document.querySelectorAll("a[data-mw-link]");

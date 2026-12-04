@@ -1,0 +1,84 @@
+{
+  "id": "postRow.dossier",
+  "section": "postRow",
+  "name": "Dossier card",
+  "source": "MuseWith library",
+  "modifiers": {
+    "side": {
+      "label": "Card side",
+      "values": [
+        "left",
+        "right"
+      ],
+      "default": "left"
+    },
+    "photo": {
+      "label": "Photo shape",
+      "values": [
+        "tall",
+        "square",
+        "round"
+      ],
+      "default": "tall"
+    },
+    "info": {
+      "label": "Character info style",
+      "values": [
+        "list",
+        "chips"
+      ],
+      "default": "list"
+    },
+    "signature": {
+      "label": "Signatures",
+      "values": [
+        "show",
+        "hide"
+      ],
+      "default": "show"
+    }
+  },
+  "templates": [
+    "post_row",
+    "mini_profile"
+  ],
+  "fields": {
+    "writerAlias": {
+      "label": "Writer's alias: the OOC account name of the person writing this character. Shown faded behind the character's name, or as \"written by\". Unmapped, the faded name shows the character's name instead.",
+      "kind": "text",
+      "recommended": true
+    },
+    "pronouns": {
+      "label": "Pronouns",
+      "kind": "text"
+    },
+    "age": {
+      "label": "Age",
+      "kind": "text"
+    },
+    "species": {
+      "label": "Species",
+      "kind": "text"
+    },
+    "occupation": {
+      "label": "Occupation",
+      "kind": "text"
+    },
+    "location": {
+      "label": "Location",
+      "kind": "text"
+    },
+    "faceClaim": {
+      "label": "Face claim",
+      "kind": "text"
+    },
+    "tracker": {
+      "label": "Thread tracker link (full web address)",
+      "kind": "url"
+    },
+    "development": {
+      "label": "Character development link (full web address)",
+      "kind": "url"
+    }
+  }
+}

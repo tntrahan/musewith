@@ -36,7 +36,7 @@
 }
 
 .fh-site-name a {
-  font: bold 3.5rem var(--font-decorative);
+  font: 3.5rem var(--font-decorative);
   color: var(--color-secondary);
   text-decoration: none;
   text-shadow: var(--font-shadow-small);

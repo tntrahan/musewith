@@ -1,0 +1,63 @@
+/* Image frames. Every image spot has a frame of a fixed shape. The image is scaled and
+   trimmed to fill it (object-fit: cover), so any upload size works and nothing scrolls.
+   The JS layer moves the image in. Sizes typed into the image code are overridden here.
+
+   Forum image settings arrive as <body> classes (theme spec tokens.forumImages):
+     mw-forumimg-none | thumbnail | banner | tile     the style (index parts place the frame)
+     mw-forumimg-shape-wide (3:1) | landscape (4:3) | square (1:1)   the frame's shape
+     mw-forumimg-focus-top | center | bottom          what stays in view when trimmed */
+
+.mw-frame {
+  --frame-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-text) 6%, var(--color-white));
+}
+
+.mw-frame img {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  object-fit: cover;
+  object-position: center;
+}
+
+.mw-forumimg-shape-wide .mw-frame {
+  --frame-ratio: 3 / 1;
+}
+
+.mw-forumimg-shape-square .mw-frame {
+  --frame-ratio: 1 / 1;
+}
+
+.mw-forumimg-focus-top .mw-frame img {
+  object-position: center top;
+}
+
+.mw-forumimg-focus-bottom .mw-frame img {
+  object-position: center bottom;
+}
+
+/* Banner and tile: the full width of the spot, in the chosen shape. */
+.mw-forumimg-banner .mw-frame,
+.mw-forumimg-tile .mw-frame {
+  width: 100%;
+  aspect-ratio: var(--frame-ratio);
+}
+
+/* Thumbnail: a small frame, 84px tall, as wide as its shape needs. */
+.mw-forumimg-thumbnail .mw-frame {
+  flex-shrink: 0;
+  height: 84px;
+  aspect-ratio: var(--frame-ratio);
+}
+
+/* None: forum images stay hidden, even when one was pasted. */
+.mw-forumimg-none .mw-frame {
+  display: none !important;
+}

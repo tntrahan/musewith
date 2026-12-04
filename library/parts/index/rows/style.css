@@ -10,7 +10,7 @@
 
 .mi-cat-title {
   margin: 0 0 var(--spacing-md);
-  font: bold var(--font-size-large) var(--font-decorative);
+  font: var(--font-size-large) var(--font-decorative);
   line-height: 1.2;
 }
 
@@ -94,13 +94,12 @@
   line-height: 1.5;
 }
 
-/* Many boards put an image in the forum description. Keep it inside the card. */
+/* Any further images in a description stay inside the card. The first one moves to the frame. */
 .mi-desc img {
   display: block;
   max-width: 100%;
   height: auto;
   margin: var(--spacing-xs) 0;
-  border-radius: var(--radius-sm);
 }
 
 /* Subforums. Option "subforums": inline (one line) or list (one per line). Hidden when there are none. */
@@ -251,10 +250,19 @@
 }
 
 /* Keep description images short so rows stay rows. */
-.mi-desc img {
-  width: 100%;
-  max-height: 90px;
-  object-fit: cover;
+/* Forum image frame. Thumbnail: a column of its own, left of the name.
+   Banner or tile: across the top of the row. */
+.mw-forumimg-thumbnail .mi-forum.mw-has-image {
+  grid-template-columns: auto minmax(0, 1fr) 150px 260px;
+}
+
+.mw-forumimg-banner .mi-forum .mw-frame,
+.mw-forumimg-tile .mi-forum .mw-frame {
+  grid-column: 1 / -1;
+}
+
+.mw-forumimg-tile .mi-forum .mw-frame {
+  max-width: 320px;
 }
 
 .mi-stats {
@@ -268,7 +276,8 @@
 @media (max-width: 768px),
        (max-device-width: 768px) {
   .mi-forum,
-  .mi-redirect {
+  .mi-redirect,
+  .mw-forumimg-thumbnail .mi-forum.mw-has-image {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--spacing-sm);
   }

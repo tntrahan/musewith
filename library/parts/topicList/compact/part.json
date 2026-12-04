@@ -1,0 +1,11 @@
+{
+  "id": "topicList.compact",
+  "section": "topicList",
+  "name": "Compact list",
+  "source": "MuseWith library",
+  "modifiers": {
+    "prefix": { "label": "Topic prefix style", "values": ["pill", "bracket"], "default": "pill" }
+  },
+  "templates": ["topic_list_head", "topic_row"],
+  "fields": {}
+}

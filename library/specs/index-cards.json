@@ -102,6 +102,11 @@
         "card": 0.07,
         "panel": 0.95
       }
+    },
+    "forumImages": {
+      "style": "banner",
+      "shape": "wide",
+      "focus": "center"
     }
   },
   "parts": {

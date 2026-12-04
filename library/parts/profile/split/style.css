@@ -89,7 +89,7 @@
 
 .mwpf-name {
   margin: 0;
-  font: bold 3rem var(--font-decorative);
+  font: 3rem var(--font-decorative);
   line-height: 1.05;
   color: var(--color-secondary);
   overflow-wrap: break-word;
@@ -186,6 +186,7 @@ a.mwpf-tag-link:focus-visible {
   padding-bottom: var(--spacing-xs);
   border-bottom: 2px solid var(--color-border-dark);
   font-family: var(--font-decorative);
+  font-weight: 400;
   font-size: 1.8rem;
 }
 

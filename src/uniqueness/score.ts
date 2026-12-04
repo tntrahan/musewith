@@ -12,6 +12,7 @@ import type {
   ThemeSpec,
   Typography,
 } from "../spec/schema";
+import { ornamentPlaces } from "../render/ornaments";
 import { LAYOUT_SECTIONS } from "../spec/schema";
 import { deltaE } from "../color/color";
 
@@ -113,10 +114,17 @@ export function shapeDifference(a: Shape, b: Shape): number {
 
 export function ornamentDifference(a: Ornament, b: Ornament): number {
   if (a.family !== b.family) return 1;
-  // Same family: amount matters, and a new seed changes the motif set somewhat.
-  const amount = Math.abs(a.amount - b.amount);
+  // Same family: where the ornaments show matters, and a new seed changes the motif set somewhat.
+  const spots = (o: Ornament) => {
+    const p = ornamentPlaces(o);
+    return new Set([...(["header", "headings", "posts", "marks"] as const).filter((k) => p[k]), ...p.corners.map((c) => `corner-${c}`)]);
+  };
+  const sa = spots(a);
+  const sb = spots(b);
+  const union = new Set([...sa, ...sb]);
+  const places = union.size ? [...union].filter((x) => !(sa.has(x) && sb.has(x))).length / union.size : 0;
   const seed = a.seed === b.seed ? 0 : 0.5;
-  return Math.min(1, Math.max(amount, seed));
+  return Math.min(1, Math.max(places, seed));
 }
 
 export function extrasDifference(a: Extras, b: Extras): number {

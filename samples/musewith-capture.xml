@@ -2,7 +2,7 @@
 		<skin>
 
 		<skinname>Musewith Capture TEMP</skinname>
-		<date>Sunday 29th of November 2026 03:38:47 AM</date>
+		<date>Thursday 3rd of December 2026 09:21:17 PM</date>
 
 		<stylesheet>
 		:root {
@@ -86,6 +86,46 @@
   --color-border-dark: #C8A97E;
   --color-card-bg: color-mix(in srgb, #696D81 7%, transparent);
   --color-card-bg-alt: color-mix(in srgb, #141720 95%, transparent);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:has(#redirect-screen) {
+    --bg-filter: brightness(1) saturate(1);
+    --color-bg: #F1F2F4;
+    --color-white: #FFFFFF;
+    --color-accent: #F5DBCB;
+    --color-primary: #636D62;
+    --color-on-primary: #FFFFFF;
+    --color-secondary: #6D4C3D;
+    --color-text: #222222;
+    --color-text-light: #6A6A6A;
+    --color-link: #6D4C3D;
+    --color-link-hover: #636D62;
+    --color-border: #E0E0E0;
+    --color-border-dark: #CEB3AB;
+    --color-card-bg: color-mix(in srgb, #F5DBCB 40%, transparent);
+    --color-card-bg-alt: color-mix(in srgb, #F1F2F4 73%, transparent);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:has(#redirect-screen) {
+    --bg-filter: brightness(0.25) saturate(0.4);
+    --color-bg: #0D0F14;
+    --color-white: #141720;
+    --color-accent: #678AA1;
+    --color-primary: #798389;
+    --color-on-primary: #141720;
+    --color-secondary: #C8A97E;
+    --color-text: #A8AEBE;
+    --color-text-light: #777FA0;
+    --color-link: #C8A97E;
+    --color-link-hover: #798389;
+    --color-border: #C8A97E;
+    --color-border-dark: #C8A97E;
+    --color-card-bg: color-mix(in srgb, #696D81 7%, transparent);
+    --color-card-bg-alt: color-mix(in srgb, #141720 95%, transparent);
+  }
 }
 
 :root {
@@ -305,7 +345,8 @@ td.darkrow1[align="right"] br {
 }
 
 .fc-title {
-  font: 4.5rem Ephesis, cursive;
+  font: clamp(2.6rem, 9vw, 4.5rem) var(--font-decorative);
+  overflow-wrap: break-word;
   color: var(--color-secondary);
   position: relative;
   top: 17px;
@@ -592,13 +633,16 @@ td.darkrow2 {
 .postlinksbar {
   padding: var(--spacing-xs) var(--spacing-sm); 
   background: var(--color-primary);
+  color: var(--color-on-primary);
   font-size: var(--font-size-small);
   border: solid 1px var(--color-primary);
   border-bottom: none;
 }
 
-.postlinksbar a {
-  color: var(--color-white);
+.postlinksbar a,
+.postlinksbar a:link,
+.postlinksbar a:visited {
+  color: var(--color-on-primary);
 }
 
 .activeuserstrip { 
@@ -707,9 +751,10 @@ td.darkrow2 {
   box-shadow: none;
 }
 
+#delcookiesrow,
 #delcookiesrow a,
 #mark-as-read-subto a {
-  color: #fff;
+  color: var(--color-on-primary);
   transition: opacity 0.2s ease;
 }
 
@@ -845,8 +890,8 @@ td.darkrow2 {
 }
 
 .signature {
-  font-size: 10px;
-  color: #339;
+  font-size: var(--font-size-small);
+  color: var(--color-text-light);
   line-height: 150%;
 }
 
@@ -918,6 +963,1045 @@ td.darkrow2 {
   display: none;
 }
 
+/* Scroll to top and bottom buttons, stacked just above the floating light and dark switch. */
+.mw-scroll {
+  position: fixed;
+  right: 34px;
+  bottom: 108px;
+  z-index: 998;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mw-scroll-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-white);
+  color: var(--color-secondary);
+  box-shadow: var(--shadow-small);
+  cursor: pointer;
+  transition: transform var(--transition-speed) ease, background-color var(--transition-speed) ease;
+}
+
+.mw-scroll-btn:hover,
+.mw-scroll-btn:focus-visible {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  transform: translateY(-2px);
+}
+
+.mw-scroll-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* On narrow screens the floating buttons could sit over the last lines of the page, which
+   hold Jcink's copyright notice. Extra space at the bottom lets those lines scroll clear. */
+@media (max-width: 900px),
+       (max-device-width: 900px) {
+  #mw-shell {
+    padding-bottom: 220px;
+  }
+}
+
+@media (max-width: 600px),
+       (max-device-width: 600px) {
+  .mw-scroll {
+    right: 28px;
+    bottom: 104px;
+  }
+
+  .mw-scroll-btn {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mw-scroll-btn {
+    transition: none;
+  }
+}
+
+/* ---- Search box inside navigation menus ----
+   Navigation parts put it in their phone menu (and the sidebar), so every skin has a search
+   box on phones, even when the header that holds the desktop search is hidden there. */
+
+.mw-menu-search {
+  display: flex;
+  gap: var(--spacing-xs);
+  margin: var(--spacing-xs) 0;
+}
+
+.mw-menu-search input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.mw-menu-search button {
+  flex-shrink: 0;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.mw-menu-search button:hover {
+  opacity: 0.85;
+}
+
+.mw-menu-search button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* The JS layer's styles: Jcink's own page parts, tidied by native.js.
+   Loads after the base styles, so these win. Everything uses the skin's own colors and fonts. */
+
+/* ---- Reply, New Topic and New Poll ---- */
+
+.mw-action-bar {
+  margin: var(--spacing-sm) 0;
+}
+
+.mw-action-bar td {
+  vertical-align: middle;
+}
+
+/* Jcink puts the page numbers in a cell only 20% wide, so they wrapped after 2 or 3 boxes.
+   As one flexible row, the page numbers take the width they need and the buttons sit at
+   the right. Both only wrap when the row is really full. */
+.mw-action-bar,
+.mw-action-bar tbody {
+  display: block;
+  width: 100%;
+}
+
+.mw-action-bar tr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-xs) var(--spacing-md);
+}
+
+.mw-action-bar td {
+  display: block;
+  width: auto !important;
+  white-space: normal;
+}
+
+.mw-action-bar td:last-child {
+  margin-left: auto;
+  text-align: right;
+}
+
+/* Foundation-style base rules paint the link itself as a button (matched by its address).
+   Reset the link so only Jcink's inner button shows, one button per action. */
+a.mw-action,
+a.mw-action:hover {
+  margin: 0 0 var(--spacing-xs) var(--spacing-xs);
+  padding: 0;
+  border: none;
+  background: none;
+  text-decoration: none;
+}
+
+.mw-action .button-large {
+  display: inline-block;
+  max-width: none;
+  padding: var(--spacing-sm) var(--spacing-md);
+  font-size: var(--font-size-small);
+}
+
+.mw-action-quiet .button-large {
+  border: 1px solid var(--color-primary);
+  background: transparent;
+  color: var(--color-secondary);
+}
+
+.mw-action:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-lg);
+}
+
+/* Phones: Jcink puts pages and buttons in one table row. Stack them instead. */
+@media (max-width: 600px),
+       (max-device-width: 600px) {
+  .mw-action-bar,
+  .mw-action-bar tbody,
+  .mw-action-bar tr,
+  .mw-action-bar td {
+    display: block;
+    width: auto !important;
+    text-align: left !important;
+  }
+
+  .mw-action-bar td + td {
+    margin-top: var(--spacing-xs);
+  }
+
+  a.mw-action {
+    margin: 0 var(--spacing-xs) var(--spacing-xs) 0;
+  }
+}
+
+/* ---- Pagination ---- */
+
+.pagination.mw-empty {
+  display: none;
+}
+
+.pagination[role="navigation"] {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.pagination .pagination_pagetxt {
+  display: inline;
+  margin-right: 4px;
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.pagination a:link,
+.pagination a:visited,
+.pagination a:active,
+.pagination .pagination_current {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  box-sizing: border-box;
+  padding: 0 var(--spacing-sm);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+  font: 600 var(--font-size-small) var(--font-display);
+  text-decoration: none;
+}
+
+.pagination a:link,
+.pagination a:visited,
+.pagination a:active {
+  background: transparent;
+  color: var(--color-secondary);
+}
+
+.pagination a:hover,
+.pagination a:focus-visible {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  box-shadow: none;
+}
+
+.pagination .pagination_current {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+/* ---- Topic tools (Track, Email, Print) ---- */
+
+.postlinksbar .mw-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--spacing-xs) var(--spacing-md);
+}
+
+.postlinksbar a.mw-tool,
+.postlinksbar a.mw-tool:link,
+.postlinksbar a.mw-tool:visited {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.04em;
+  color: var(--color-on-primary);
+  text-decoration: none;
+}
+
+.postlinksbar a.mw-tool:hover,
+.postlinksbar a.mw-tool:focus-visible {
+  text-decoration: underline;
+}
+
+/* ---- Forum search and jump menu ---- */
+
+.mw-forum-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--spacing-sm);
+  margin: var(--spacing-md) 0;
+}
+
+.mw-forum-tools form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+  margin: 0;
+}
+
+.mw-forum-tools br {
+  display: none;
+}
+
+/* ---- Mark as read ---- */
+
+#delcookiesrow,
+#mark-as-read-subto {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--spacing-xs) var(--spacing-md);
+  width: auto;
+  margin: var(--spacing-sm) 0;
+  padding: 0;
+  float: none;
+  border-radius: 0;
+  background: none;
+  font: var(--font-size-small) var(--font-display);
+  color: var(--color-text);
+}
+
+#mark-as-read-subto a.mw-pill-link,
+#delcookiesrow a.mw-pill-link,
+a.mw-pill-link,
+a.mw-pill-link:link,
+a.mw-pill-link:visited {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px var(--spacing-md);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-secondary);
+  text-decoration: none;
+}
+
+#mark-as-read-subto a.mw-pill-link:hover,
+#delcookiesrow a.mw-pill-link:hover,
+a.mw-pill-link:focus-visible {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+/* ---- Who is browsing ---- */
+
+.activeuserstrip {
+  color: var(--color-text);
+}
+
+/* ---- Account switcher, moved into the navigation by native.js ---- */
+
+.mw-switcher:empty {
+  display: none;
+}
+
+.mw-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.mw-switcher form {
+  margin: 0;
+}
+
+.mw-switcher-label {
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.mw-switcher select {
+  max-width: 200px;
+  width: auto !important;
+}
+
+/* Phones: the "Pages" label takes its own line so at least 5 page boxes fit in a row. */
+@media (max-width: 600px),
+       (max-device-width: 600px) {
+  .pagination .pagination_pagetxt {
+    flex-basis: 100%;
+  }
+
+  .pagination .pagination_pagetxt a:link,
+  .pagination .pagination_pagetxt a:visited {
+    display: inline;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+}
+
+/* Phones: no form or form field runs wider than the screen. Jcink sizes many of them with
+   size="50" or long option text, which pushed the forum's sort bar off the left edge. */
+@media (max-width: 768px),
+       (max-device-width: 768px) {
+  #mw-shell form,
+  #mw-shell fieldset {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #mw-shell select,
+  #mw-shell textarea,
+  #mw-shell input[type="text"],
+  #mw-shell input[type="password"],
+  #mw-shell input[type="email"],
+  #mw-shell input[type="search"],
+  #mw-shell input:not([type]) {
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+}
+
+/* Image frames. Every image spot has a frame of a fixed shape. The image is scaled and
+   trimmed to fill it (object-fit: cover), so any upload size works and nothing scrolls.
+   The JS layer moves the image in. Sizes typed into the image code are overridden here.
+
+   Forum image settings arrive as <body> classes (theme spec tokens.forumImages):
+     mw-forumimg-none | thumbnail | banner | tile     the style (index parts place the frame)
+     mw-forumimg-shape-wide (3:1) | landscape (4:3) | square (1:1)   the frame's shape
+     mw-forumimg-focus-top | center | bottom          what stays in view when trimmed */
+
+.mw-frame {
+  --frame-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-text) 6%, var(--color-white));
+}
+
+.mw-frame img {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  object-fit: cover;
+  object-position: center;
+}
+
+.mw-forumimg-shape-wide .mw-frame {
+  --frame-ratio: 3 / 1;
+}
+
+.mw-forumimg-shape-square .mw-frame {
+  --frame-ratio: 1 / 1;
+}
+
+.mw-forumimg-focus-top .mw-frame img {
+  object-position: center top;
+}
+
+.mw-forumimg-focus-bottom .mw-frame img {
+  object-position: center bottom;
+}
+
+/* Banner and tile: the full width of the spot, in the chosen shape. */
+.mw-forumimg-banner .mw-frame,
+.mw-forumimg-tile .mw-frame {
+  width: 100%;
+  aspect-ratio: var(--frame-ratio);
+}
+
+/* Thumbnail: a small frame, 84px tall, as wide as its shape needs. */
+.mw-forumimg-thumbnail .mw-frame {
+  flex-shrink: 0;
+  height: 84px;
+  aspect-ratio: var(--frame-ratio);
+}
+
+/* None: forum images stay hidden, even when one was pasted. */
+.mw-forumimg-none .mw-frame {
+  display: none !important;
+}
+
+/* Stock pages: Jcink's own pages that no template controls (User CP, private messages,
+   search results, and the shared bars and rows they use). Jcink builds them from classic
+   class names. Loads after the base styles, so these win. Everything uses the skin's own
+   colors, so every theme stays readable. */
+
+/* ---- Section bars ---- */
+
+.titlemedium,
+.pformstrip {
+  padding: var(--spacing-xs) var(--spacing-sm);
+  background: color-mix(in srgb, var(--color-text) 8%, var(--color-white));
+  color: var(--color-text);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.titlemedium a,
+.titlemedium a:link,
+.titlemedium a:visited,
+.pformstrip a {
+  color: var(--color-secondary);
+}
+
+.darkrow3 {
+  padding: var(--spacing-xs) var(--spacing-sm);
+  background: color-mix(in srgb, var(--color-text) 6%, var(--color-white));
+  color: var(--color-text);
+}
+
+.dlight {
+  background: color-mix(in srgb, var(--color-text) 4%, var(--color-white));
+  color: var(--color-text);
+}
+
+/* ---- User CP ---- */
+
+#ucpmenu,
+#ucpcontent {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-card-bg-alt);
+  color: var(--color-text);
+}
+
+#ucpmenu {
+  min-width: 200px;
+}
+
+#ucpmenu .pformstrip {
+  margin-top: var(--spacing-sm);
+}
+
+#ucpmenu a,
+#ucpmenu a:link,
+#ucpmenu a:visited {
+  color: var(--color-secondary);
+}
+
+#ucpcontent {
+  padding-bottom: var(--spacing-sm);
+}
+
+#ucpcontent table {
+  max-width: 100%;
+}
+
+/* Profile pictures shown beside a private message. Jcink prints them at full size. */
+#ucpcontent .miniprofile img {
+  max-width: min(100%, 180px);
+  height: auto;
+}
+
+/* Jcink's 1px spacer images hold old table columns open. They only push layouts wider. */
+img[src*="spacer.gif"] {
+  display: none;
+}
+
+/* ---- Search results ---- */
+
+/* Results shown as posts carry whole posts, including long unbroken lines like ═══════.
+   Let them wrap and keep pictures inside the column. */
+.tablebasic td.post1 {
+  overflow-wrap: anywhere;
+}
+
+.tablebasic td.post1 img {
+  max-width: 100%;
+  height: auto;
+}
+
+.searchlite {
+  padding: 0 3px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--color-primary) 22%, var(--color-white));
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.tablepad {
+  color: var(--color-text);
+}
+
+a.linkthru,
+a.linkthru:link,
+a.linkthru:visited {
+  color: inherit;
+}
+
+/* ---- Calendar ---- */
+
+#calendarname {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm) var(--spacing-md);
+  margin-bottom: var(--spacing-sm);
+  font: bold var(--font-size-large) var(--font-display);
+  color: var(--color-text);
+}
+
+#calendarname span {
+  top: 0 !important;
+}
+
+/* Equal columns that can shrink, so all seven days always fit the width. */
+#calendar table {
+  table-layout: fixed;
+  width: 100%;
+  border-spacing: 3px;
+}
+
+#calendar td.pformstrip {
+  text-align: center;
+}
+
+#calendar td.row3,
+#calendar td.row1,
+#calendar td.darkrow1 {
+  padding: var(--spacing-xs);
+  border-radius: var(--radius-sm);
+  background: var(--color-card-bg);
+  color: var(--color-text);
+  vertical-align: top;
+}
+
+/* Days outside this month. */
+#calendar td.darkrow1 {
+  background: color-mix(in srgb, var(--color-text) 3%, transparent);
+}
+
+/* Today. Jcink writes an old-style raised border straight onto this cell. */
+#calendar td.row1 {
+  border: 2px solid var(--color-primary) !important;
+  background: color-mix(in srgb, var(--color-primary) 12%, var(--color-white));
+}
+
+.caldate {
+  font: 600 var(--font-size-small) var(--font-display);
+  color: var(--color-text-light);
+}
+
+#calendar td.row1 .caldate {
+  color: var(--color-text);
+}
+
+/* Events and birthdays inside a day: small chips. */
+#calendar td a,
+#calendar td a:link,
+#calendar td a:visited {
+  display: block;
+  margin-top: 4px;
+  padding: 2px 6px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: var(--font-size-small);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mw-day-short {
+  display: none;
+  text-decoration: none;
+  cursor: default;
+}
+
+#calendar td.row3,
+#calendar td.row1 {
+  overflow: hidden;
+}
+
+/* ---- Phones: the User CP menu stacks above its content, and wide tables
+   (like the message list) scroll sideways inside their box. ---- */
+
+@media (max-width: 768px),
+       (max-device-width: 768px) {
+  table:has(> tbody > tr > #ucpmenu),
+  table:has(> tbody > tr > #ucpmenu) > tbody,
+  table:has(> tbody > tr > #ucpmenu) > tbody > tr {
+    display: block;
+    width: 100%;
+  }
+
+  #ucpmenu,
+  #ucpcontent {
+    display: block;
+    width: auto !important;
+    margin-bottom: var(--spacing-md);
+  }
+
+  /* Phones: Jcink's side-by-side stock tables stack, so nothing needs a sideways scroll.
+     User CP pages, an open message, the search form and search results shown as posts. */
+  #ucpcontent table,
+  #ucpcontent tbody,
+  #ucpcontent tr,
+  #ucpcontent td,
+  #ucpcontent th,
+  form[name="sForm"] table,
+  form[name="sForm"] tbody,
+  form[name="sForm"] tr,
+  form[name="sForm"] td,
+  .tablebasic:has(td.post1),
+  .tablebasic:has(td.post1) > tbody,
+  .tablebasic:has(td.post1) > tbody > tr,
+  .tablebasic:has(td.post1) > tbody > tr > td {
+    display: block;
+    width: auto !important;
+    text-align: left;
+  }
+
+  #ucpcontent [align="right"],
+  #ucpcontent [style*="float"] {
+    float: none !important;
+    text-align: left;
+  }
+
+  /* Search form: each label sits right above its own box. Jcink prints both labels in one
+     row and both boxes in the next, so reorder the cells into one column. */
+  form[name="sForm"] .tableborder > table > tbody {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  form[name="sForm"] .tableborder > table > tbody > tr {
+    display: contents;
+  }
+
+  form[name="sForm"] .tableborder > table > tbody > tr:nth-child(2) > td:nth-child(1) {
+    order: 1;
+  }
+
+  form[name="sForm"] .tableborder > table > tbody > tr:nth-child(3) > td:nth-child(1) {
+    order: 2;
+  }
+
+  form[name="sForm"] .tableborder > table > tbody > tr:nth-child(2) > td:nth-child(2) {
+    order: 3;
+  }
+
+  form[name="sForm"] .tableborder > table > tbody > tr:nth-child(3) > td:nth-child(2) {
+    order: 4;
+  }
+
+  form[name="sForm"] .tableborder > table > tbody > tr:nth-child(n + 4) > td {
+    order: 5;
+  }
+
+  form[name="sForm"] select[multiple] {
+    width: 100%;
+  }
+
+  form[name="sForm"] fieldset {
+    margin: 0 0 var(--spacing-sm);
+  }
+
+  /* Inbox: each message becomes a small card. Icon, then title, sender and date, then
+     its checkbox. The header keeps only the "select all" box. */
+  #ucpcontent form[name="mutliact"] tr {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 2px var(--spacing-sm);
+    padding: var(--spacing-sm);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  #ucpcontent form[name="mutliact"] tr > :nth-child(1) {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+  }
+
+  #ucpcontent form[name="mutliact"] tr > :nth-child(2),
+  #ucpcontent form[name="mutliact"] tr > :nth-child(3),
+  #ucpcontent form[name="mutliact"] tr > :nth-child(4) {
+    grid-column: 2;
+    padding: 0;
+  }
+
+  #ucpcontent form[name="mutliact"] tr > :nth-child(5) {
+    grid-column: 3;
+    grid-row: 1 / span 3;
+  }
+
+  #ucpcontent form[name="mutliact"] th:nth-child(-n + 4) {
+    display: none;
+  }
+
+  #ucpcontent form[name="mutliact"] td[colspan] {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+
+  #ucpcontent form[name="mutliact"] td[colspan] > div {
+    margin-bottom: var(--spacing-sm);
+  }
+
+  /* Storage bar under "Your folders are 2% full": keep 0%, 50% and 100% on one line. */
+  #ucpcontent table[style*="250px"] {
+    width: 100% !important;
+  }
+
+  #ucpcontent table[style*="250px"] tr:last-child {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* An open message: the sender's picture and details sit side by side above the text. */
+  #ucpcontent .miniprofile {
+    display: flex !important;
+    align-items: flex-start;
+    gap: var(--spacing-sm);
+  }
+
+  #ucpcontent .miniprofile img {
+    width: 64px;
+    height: 64px;
+    object-fit: cover;
+    border-radius: var(--radius-sm);
+  }
+
+  #ucpcontent .miniprofile br:first-of-type {
+    display: none;
+  }
+
+  /* Search results shown as posts: the replies and views line sits above the post. */
+  .tablebasic td.post1:first-child {
+    padding-bottom: 0;
+  }
+
+  /* Search results shown as topics: each topic becomes a card with its title, forum,
+     starter and last post. The status icons, replies and views columns step aside. */
+  .tablebasic:not(:has(td.post1)),
+  .tablebasic:not(:has(td.post1)) > tbody {
+    display: block;
+    width: 100% !important;
+  }
+
+  .tablebasic:not(:has(td.post1)) > tbody > tr {
+    display: block;
+    margin-bottom: var(--spacing-sm);
+    border: var(--border-width, 1px) solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-card-bg);
+  }
+
+  .tablebasic:not(:has(td.post1)) > tbody > tr:first-child,
+  .tablebasic:not(:has(td.post1)) > tbody > tr > td:nth-child(-n+2),
+  .tablebasic:not(:has(td.post1)) > tbody > tr > td:nth-child(6),
+  .tablebasic:not(:has(td.post1)) > tbody > tr > td:nth-child(7) {
+    display: none;
+  }
+
+  .tablebasic:not(:has(td.post1)) > tbody > tr > td {
+    display: block;
+    width: auto !important;
+    padding: 2px var(--spacing-sm);
+    border: 0;
+    background: transparent;
+    text-align: left !important;
+  }
+
+  .tablebasic:not(:has(td.post1)) > tbody > tr > td:nth-child(3) {
+    padding-top: var(--spacing-sm);
+    font-weight: 600;
+  }
+
+  .tablebasic:not(:has(td.post1)) > tbody > tr > td:last-child {
+    padding-bottom: var(--spacing-sm);
+    font-size: var(--font-size-small);
+  }
+
+  /* Calendar: short day names and shorter cells, so all seven days fit. */
+  .mw-day-long {
+    display: none;
+  }
+
+  .mw-day-short {
+    display: inline;
+  }
+
+  #calendar table {
+    border-spacing: 2px;
+  }
+
+  #calendar td.row3,
+  #calendar td.row1,
+  #calendar td.darkrow1 {
+    height: 56px !important;
+    padding: 3px;
+  }
+
+  #calendar td a,
+  #calendar td a:link,
+  #calendar td a:visited {
+    padding: 1px 3px;
+  }
+}
+
+/* ---- "Please wait" page ----
+   Jcink shows it for a moment after a search or a post. It has no wrapper, only the
+   stylesheet, so it follows the device's light or dark setting (see tokens.ts). */
+
+#redirect-screen {
+  min-height: 100vh;
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+#redirect-screen-message {
+  box-sizing: border-box;
+  width: min(32rem, calc(100% - 32px));
+  margin: 0 auto;
+  padding: var(--spacing-lg);
+  border: var(--border-width, 1px) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-card-bg);
+  line-height: 1.6;
+}
+
+/* List boxes (several lines, like the search form's forum list) are not dropdowns. */
+select[multiple] {
+  background-image: none !important;
+}
+
+:root {
+  --orn-divider: none;
+  --orn-mark: none;
+  --orn-corner: none;
+}
+/* Ornaments. The skin's three motifs arrive as CSS variables (--orn-divider, --orn-mark,
+   --orn-corner), built from its ornament settings. They are stencils: each shows through a
+   mask filled with one of the skin's colors, so they follow every theme.
+   Where they show depends on the amount, set on <body>:
+     mw-ornament-light    dividers under section headings
+     mw-ornament-medium   dividers, plus a small mark before headings
+     mw-ornament-heavy    dividers, marks, plus flourishes in card corners
+   Parts mark divider spots with <span class="mw-orn" aria-hidden="true"></span>. */
+
+.mw-orn {
+  display: none;
+}
+
+/* ---- Dividers ---- */
+
+.mw-ornament-light .mw-orn,
+.mw-ornament-medium .mw-orn,
+.mw-ornament-heavy .mw-orn {
+  display: block;
+  width: 200px;
+  max-width: 70%;
+  height: 24px;
+  margin: 2px 0 var(--spacing-sm);
+  background: var(--color-border-dark);
+  -webkit-mask: var(--orn-divider) left center / contain no-repeat;
+  mask: var(--orn-divider) left center / contain no-repeat;
+}
+
+/* Centered headings get centered dividers. */
+.mhh .mw-orn,
+.mw-profile-header-banner .mwpf-id .mw-orn {
+  margin-right: auto;
+  margin-left: auto;
+  -webkit-mask-position: center;
+  mask-position: center;
+}
+
+@media (max-width: 600px),
+       (max-device-width: 600px) {
+  .mwpf-id .mw-orn {
+    margin-right: auto;
+    margin-left: auto;
+    -webkit-mask-position: center;
+    mask-position: center;
+  }
+}
+
+/* ---- Heading marks ---- */
+
+.mw-ornament-medium :is(.mi-cat-title > span, .mtl-forum, .mml-title, .mbs-title, .mwpf-section > h2)::before,
+.mw-ornament-heavy :is(.mi-cat-title > span, .mtl-forum, .mml-title, .mbs-title, .mwpf-section > h2)::before {
+  content: "";
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 0.35em;
+  vertical-align: -0.05em;
+  background: currentColor;
+  opacity: 0.85;
+  -webkit-mask: var(--orn-mark) center / contain no-repeat;
+  mask: var(--orn-mark) center / contain no-repeat;
+}
+
+/* ---- Card corners ---- */
+
+.mw-ornament-heavy :is(.mi-forum, .mwp, .mwpf, .mtl, .mml, .mbs) {
+  position: relative;
+}
+
+.mw-ornament-heavy :is(.mi-forum, .mwp, .mwpf, .mtl, .mml, .mbs)::before,
+.mw-ornament-heavy :is(.mi-forum, .mwp, .mwpf, .mtl, .mml, .mbs)::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  width: 30px;
+  height: 30px;
+  background: var(--color-border-dark);
+  opacity: 0.7;
+  pointer-events: none;
+  -webkit-mask: var(--orn-corner) center / contain no-repeat;
+  mask: var(--orn-corner) center / contain no-repeat;
+}
+
+.mw-ornament-heavy :is(.mi-forum, .mwp, .mwpf, .mtl, .mml, .mbs)::before {
+  top: 3px;
+  left: 3px;
+}
+
+.mw-ornament-heavy :is(.mi-forum, .mwp, .mwpf, .mtl, .mml, .mbs)::after {
+  right: 3px;
+  bottom: 3px;
+  transform: rotate(180deg);
+}
+
+/* Where a heading already has its own underline, the divider replaces it. */
+:is(.mw-ornament-light, .mw-ornament-medium, .mw-ornament-heavy) .mwpf-section > h2 {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
 #logo {
   min-height: auto;
   text-align: left;
@@ -956,7 +2040,7 @@ td.darkrow2 {
 }
 
 .fh-site-name a {
-  font: bold 3.5rem var(--font-decorative);
+  font: 3.5rem var(--font-decorative);
   color: var(--color-secondary);
   text-decoration: none;
   text-shadow: var(--font-shadow-small);
@@ -1124,6 +2208,10 @@ td.darkrow2 {
   font-family: var(--font-body);
 }
 
+.mw-navigation-sticky-false #foundation-userbar {
+  position: relative;
+}
+
 .fub-container {
   max-width: var(--width-wrapper);
   margin: 0 auto;
@@ -1137,7 +2225,7 @@ td.darkrow2 {
 }
 
 .fub-logo {
-  font: bold 1.5rem var(--font-decorative);
+  font: 1.5rem var(--font-decorative);
   color: var(--color-secondary);
   text-decoration: none;
   text-shadow: var(--font-shadow-small);
@@ -1468,7 +2556,7 @@ a.fub-btn-register:visited {
 
 .sticky-sidebar-header h3 {
   margin: 0;
-  font: bold 2rem var(--font-decorative);
+  font: 2rem var(--font-decorative);
   color: var(--color-white);
 }
 
@@ -1628,9 +2716,12 @@ a.fub-btn-register:visited {
   color: var(--color-secondary);
   line-height: 1.5;
   opacity: 0.8;
-  max-height: 100px;
-  overflow: auto;
-  scrollbar-width: none;
+}
+
+/* Foundation's forum image: a banner under the forum name, in the shared frame
+   (library/base/frames.css). Before, the image sat in a 100px box that scrolled. */
+.foundation-forum-row .mw-frame {
+  order: 1;
 }
 .ff-meta {
   display: flex;
@@ -1789,6 +2880,8 @@ a.fub-btn-register:visited {
   .ff-subs {
     font-size: 0.65rem;
     text-align: center;
+    white-space: normal;
+    overflow-x: visible;
   }
   
   .ff-stats {
@@ -1841,7 +2934,6 @@ a.fub-btn-register:visited {
   
   .ff-desc {
     font-size: 0.75rem;
-    max-height: 80px;
   }
   
   .ff-subs {
@@ -1950,7 +3042,7 @@ a.fub-btn-register:visited {
   position: relative;
   z-index: 2;
 
-  font: 700 3.5rem var(--font-decorative);
+  font: 3.5rem var(--font-decorative);
   letter-spacing: 0.02em;
   line-height: 1;
 
@@ -2360,7 +3452,8 @@ a.fub-btn-register:visited {
   padding: 4px 10px;
   margin-right: 6px;
   border-radius: 999px;
-  background: #f0f0f0;
+  background: color-mix(in srgb, var(--color-text) 8%, var(--color-white));
+  color: var(--color-text);
   font-size: 0.75rem;
 }
 
@@ -2631,7 +3724,7 @@ a.fub-btn-register:visited {
 .fml-header-title {
   position: relative;
   margin: 0 0 var(--spacing-sm) 0;
-  font: bold 3rem var(--font-decorative);
+  font: 3rem var(--font-decorative);
   color: var(--color-secondary);
   text-shadow: var(--font-shadow-small);
   z-index: 1;

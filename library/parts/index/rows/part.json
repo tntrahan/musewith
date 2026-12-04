@@ -4,9 +4,32 @@
   "name": "Classic rows",
   "source": "Musewith library",
   "modifiers": {
-    "category": { "label": "Category heading style", "values": ["banner", "line"], "default": "banner" },
-    "subforums": { "label": "Subforum links", "values": ["inline", "list"], "default": "inline" }
+    "category": {
+      "label": "Category heading style",
+      "values": [
+        "banner",
+        "line"
+      ],
+      "default": "banner"
+    },
+    "subforums": {
+      "label": "Subforum links",
+      "values": [
+        "inline",
+        "list"
+      ],
+      "default": "inline"
+    }
   },
-  "templates": ["cat_head", "subf_head", "forum_row", "redirect_row"],
+  "forumImageDefault": "thumbnail",
+  "images": {
+    "forum": "Forum image: in the ACP, edit the forum and paste one image anywhere in its description, as HTML: <img src=\"https://...\">. It moves into a fixed frame and is trimmed to fit, so any size works. Upload at least: wide 1200 x 400, landscape 1200 x 900, square 900 x 900."
+  },
+  "templates": [
+    "cat_head",
+    "subf_head",
+    "forum_row",
+    "redirect_row"
+  ],
   "fields": {}
 }

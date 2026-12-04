@@ -1,0 +1,60 @@
+# Library checks: runs when the skin library or the engine changes on dev.
+# Type check, unit tests, then the review gallery (scripts/gallery.ts): every test skin in
+# library/specs/ on the captured pages, desktop and phone, light and dark, with the mock ad.
+# The run fails when contrast or the ad check fails. The gallery is saved as a download
+# on the run's page (Actions tab, open the run, "review-gallery").
+name: Library checks
+
+on:
+  push:
+    branches: [dev]
+    paths:
+      - "library/**"
+      - "src/**"
+      - "scripts/**"
+      - "reference/captures/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/library-checks.yml"
+  workflow_dispatch:
+
+# A newer push stops the older run, so only the latest library gets checked.
+concurrency:
+  group: library-checks
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Install the browser
+        run: |
+          npm install --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+
+      - name: Review gallery and rendered checks
+        run: npx tsx scripts/gallery.ts --out gallery
+
+      - name: Save the gallery
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: review-gallery
+          path: gallery/
+          retention-days: 14

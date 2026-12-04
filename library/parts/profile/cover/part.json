@@ -1,0 +1,74 @@
+{
+  "id": "profile.cover",
+  "section": "profile",
+  "name": "Magazine cover",
+  "source": "MuseWith library",
+  "modifiers": {
+    "side": {
+      "label": "Portrait side on the cover",
+      "values": [
+        "right",
+        "left"
+      ],
+      "default": "right"
+    },
+    "dropcap": {
+      "label": "Large first letter in About and History",
+      "values": [
+        "on",
+        "off"
+      ],
+      "default": "on"
+    }
+  },
+  "templates": [
+    "profile"
+  ],
+  "fields": {
+    "writerAlias": {
+      "label": "Writer's alias: the OOC name of the person writing this character. Shown as \"Writer\" in the profile. Jcink's linked parent account also shows, as \"Played by\".",
+      "kind": "text",
+      "recommended": true
+    },
+    "quote": {
+      "label": "Quote under the name",
+      "kind": "text"
+    },
+    "pronouns": {
+      "label": "Pronouns",
+      "kind": "text"
+    },
+    "age": {
+      "label": "Age",
+      "kind": "text"
+    },
+    "species": {
+      "label": "Species",
+      "kind": "text"
+    },
+    "occupation": {
+      "label": "Occupation",
+      "kind": "text"
+    },
+    "location": {
+      "label": "Location",
+      "kind": "text"
+    },
+    "faceClaim": {
+      "label": "Face claim",
+      "kind": "text"
+    },
+    "about": {
+      "label": "About (long text)",
+      "kind": "long"
+    },
+    "history": {
+      "label": "History (long text)",
+      "kind": "long"
+    },
+    "ooc": {
+      "label": "Out of character notes (long text)",
+      "kind": "long"
+    }
+  }
+}
