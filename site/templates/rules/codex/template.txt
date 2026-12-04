@@ -129,7 +129,7 @@
 
     <!-- TEXT: closing line. Delete it if you don't want it. -->
     <p class="pr-codex__end">Lorem ipsum dolor sit amet.</p>
-    <p class="pr-codex__credit"><a href="https://parrishrepository.jcink.net">template by Parrish</a></p>
+    <p class="pr-codex__credit"><a href="https://musewith.app">template by Parrish</a></p>
   </div>
 </div>
 <!-- ===== END: copy to here ===== -->
