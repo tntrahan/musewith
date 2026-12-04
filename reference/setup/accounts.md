@@ -37,7 +37,7 @@ The tables make themselves on the first visit. Nothing else to set up.
 
 ## 4. Secrets (Cloudflare)
 
-Cloudflare dashboard → Workers & Pages → `musewith` → Settings → Variables and Secrets → Add. Pick type **Secret** for all three:
+Cloudflare dashboard → Workers & Pages → `musewith` → Settings. In the right-hand menu, pick the **first** item, **Variables and secrets**. Not the list inside **Builds**: only the build step reads that one, and the live site never sees it (found 2026-12-04, when login failed with `discord-no-secret`). Add. Pick type **Secret** for all three:
 
 | Name | Value |
 | --- | --- |
