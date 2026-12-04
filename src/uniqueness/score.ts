@@ -2,6 +2,7 @@
 // Two skins may share a layout as long as about 40% of the whole package differs.
 // Each dimension scores 0 (same) to 1 (fully different). Weights add up to 1.
 
+import { FONT_SPOTS, type FontSpot } from "../spec/sections";
 import type {
   ColorRoles,
   Extras,
@@ -101,7 +102,12 @@ export function typographyDifference(a: Typography, b: Typography): number {
   const body = a.bodyFont.toLowerCase() === b.bodyFont.toLowerCase() ? 0 : 1;
   const size = Math.min(1, Math.abs(a.baseSizePx - b.baseSizePx) / 4);
   const scale = Math.min(1, Math.abs(a.scaleRatio - b.scaleRatio) / 0.2);
-  return 0.4 * heading + 0.4 * body + 0.1 * size + 0.1 * scale;
+  // Fonts for single spots (FONT_SPOTS): the share of spots that differ. A spot left at the
+  // skin's font counts as its own value.
+  const spots = Object.keys(FONT_SPOTS) as FontSpot[];
+  const spot = (t: Typography, k: FontSpot) => (t.spotFonts?.[k] ?? "").toLowerCase();
+  const spotDiff = spots.filter((k) => spot(a, k) !== spot(b, k)).length / spots.length;
+  return 0.3 * heading + 0.3 * body + 0.2 * spotDiff + 0.1 * size + 0.1 * scale;
 }
 
 export function shapeDifference(a: Shape, b: Shape): number {

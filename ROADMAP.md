@@ -181,7 +181,7 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [ ] Commissions page: custom template requests, $10, 48 hour turnaround.
 - Skin Builder notes from Tracey (2026-12-04), worked one at a time in this order:
   - [x] 1. Only base skins in the Skin menu (`library/bases.json`). Foundation is the only base for now, so its name shows instead of a menu.
-  - [ ] 2. Fonts per section: header, category headers, forum titles and the rest.
+  - [x] 2. Fonts per section: 9 spots (board name, navigation, category headers, forum titles, topic titles, names on posts, post text, profile names, member list names), each with "Keep the skin's font" or any font from the list.
   - [ ] 3. Roundness per corner, everywhere, so buyers can make their own shapes.
   - [ ] 4. Drag and drop on the preview. First case: drag the hero header's title box (for example down to the middle).
   - [ ] 5. At least 2 more ways to show subforums on the index.

@@ -433,6 +433,10 @@ main { margin-bottom: 56px; }
 .tune-note { margin: 6px 0 4px; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
 .tune-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; margin-top: 8px; font-size: 0.9rem; }
 .tune-row label { font-weight: 600; }
+/* Menus and text boxes sit under their label at full width, so rows line up. */
+.tune-row:has(> select, > input[type="text"]) { display: grid; gap: 4px; }
+.tune-row:has(> select, > input[type="text"]) > :is(select, input) { width: 100%; }
+.tune-sub-head { margin: 16px 0 0; padding-top: 10px; border-top: 1px solid var(--border); font-weight: 700; font-size: 0.95rem; }
 .tune-row select, .tune-row input[type="text"] {
   flex: 1 1 150px;
   max-width: 100%;

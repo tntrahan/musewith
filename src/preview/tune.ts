@@ -7,7 +7,7 @@
 // change, free after purchase (CLAUDE.md section 8). The panel says which is which.
 
 import type { ColorRoles, LayoutSection, ThemeSpec } from "../spec/schema";
-import { LAYOUT_SECTIONS } from "../spec/sections";
+import { FONT_SPOTS, LAYOUT_SECTIONS, type FontSpot } from "../spec/sections";
 import type { ModifierInfo } from "../render/frame";
 import { ORNAMENT_FAMILIES, CORNER_CARDS, ornamentPlaces } from "../render/ornaments";
 import { checkContrast, checkFontFloor, shownRoles, TEXT_PAIRS } from "../checks/tokens";
@@ -139,9 +139,9 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     return d;
   }
 
-  function fontSelect(current: string | undefined, allowSame: boolean, onChange: (v: string) => void): HTMLSelectElement {
+  function fontSelect(current: string | undefined, allowSame: boolean | string, onChange: (v: string) => void): HTMLSelectElement {
     const s = el("select");
-    if (allowSame) s.append(el("option", { value: "" }, "Same as body text"));
+    if (allowSame) s.append(el("option", { value: "" }, typeof allowSame === "string" ? allowSame : "Same as body text"));
     const known = ctx.fonts.some((g) => g.fonts.includes(current ?? ""));
     if (current && !known) s.append(el("option", { value: current }, current));
     for (const g of ctx.fonts) {
@@ -286,6 +286,24 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         }),
       ),
     );
+    // A font of its own for single spots. "Keep the skin's font" leaves the part's own choice.
+    fonts.append(el("p", { class: "tune-sub-head" }, "Fonts for single spots"));
+    for (const [spot, label] of Object.entries(FONT_SPOTS) as [FontSpot, string][]) {
+      row(
+        fonts,
+        label,
+        fontSelect(ty.spotFonts?.[spot], "Keep the skin's font", (v) =>
+          ctx.change((s) => {
+            const t = s.tokens.typography;
+            const all = { ...(t.spotFonts ?? {}) };
+            if (v) all[spot] = v;
+            else delete all[spot];
+            if (Object.keys(all).length) t.spotFonts = all;
+            else delete t.spotFonts;
+          }),
+        ),
+      );
+    }
     row(fonts, "Text size", slider(13, 20, 0.5, ty.baseSizePx, (v) => `${v}px`, (v) => ctx.change((s) => (s.tokens.typography.baseSizePx = v))));
     row(fonts, "Step between sizes", slider(1.1, 1.4, 0.01, ty.scaleRatio, (v) => v.toFixed(2), (v) => ctx.change((s) => (s.tokens.typography.scaleRatio = v))));
     floorBox = el("p", { class: "tune-warn-head", role: "status" });

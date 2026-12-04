@@ -8,8 +8,8 @@ import { z } from "zod";
 
 export const SPEC_VERSION = 1;
 
-import { LAYOUT_SECTIONS, type LayoutSection } from "./sections";
-export { LAYOUT_SECTIONS, type LayoutSection } from "./sections";
+import { FONT_SPOTS, LAYOUT_SECTIONS, type FontSpot, type LayoutSection } from "./sections";
+export { FONT_SPOTS, LAYOUT_SECTIONS, type FontSpot, type LayoutSection } from "./sections";
 
 const hexColor = z
   .string()
@@ -53,6 +53,12 @@ export const typographySchema = z.object({
   bodyFont: z.string().min(1),
   // Small labels and buttons. Defaults to the body font when not set.
   labelFont: z.string().min(1).optional(),
+  // A font of its own for a spot, like forum titles (FONT_SPOTS). Spots left out keep the
+  // part's own font.
+  spotFonts: z
+    .record(z.string(), z.string().min(1))
+    .refine((r) => Object.keys(r).every((k) => k in FONT_SPOTS), { message: "Unknown font spot" })
+    .optional(),
   // Root size in px. The 12px floor is checked against the smallest step, not this.
   baseSizePx: z.number().min(12).max(24),
   // Ratio between type steps, for example 1.2 for a minor third.

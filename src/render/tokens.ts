@@ -4,6 +4,7 @@
 // data-theme attribute on <html>, which the base theme script sets before the page draws.
 
 import type { ColorRoles, ThemeSpec } from "../spec/schema";
+import { FONT_SPOT_SELECTORS, type FontSpot } from "../spec/sections";
 
 function quoteFont(name: string): string {
   return /^[\w-]+$/.test(name) ? name : `'${name.replace(/'/g, "")}'`;
@@ -111,13 +112,19 @@ export function tokensToCss(spec: ThemeSpec): string {
     const g = `.group-${group}`;
     lines.push(`${g},\n${g} a:link,\n${g} a:visited,\n${g} a:hover,\n${g} a:focus,\n${g} a:active {\n  color: var(--group-${group});\n}`);
   }
+  // Fonts the buyer picked for single spots. !important because each part sets its own fonts
+  // with more specific selectors, and this rule only exists when the buyer asked for it.
+  for (const [spot, font] of Object.entries(t.typography.spotFonts ?? {})) {
+    const sel = FONT_SPOT_SELECTORS[spot as FontSpot];
+    if (sel) lines.push(`${sel} {\n  font-family: ${quoteFont(font)}, var(--font-body) !important;\n}`);
+  }
   return lines.join("\n\n") + "\n";
 }
 
 // One Google Fonts stylesheet link for every font the skin uses.
 export function googleFontsHref(spec: ThemeSpec): string {
   const ty = spec.tokens.typography;
-  const families = [...new Set([ty.headingFont, ty.bodyFont, ty.labelFont].filter((f): f is string => !!f))];
+  const families = [...new Set([ty.headingFont, ty.bodyFont, ty.labelFont, ...Object.values(ty.spotFonts ?? {})].filter((f): f is string => !!f))];
   // No weight list: Google Fonts rejects the whole request if any family lacks a listed weight.
   const params = families.map((f) => `family=${encodeURIComponent(f).replace(/%20/g, "+")}`);
   return `https://fonts.googleapis.com/css2?${params.join("&")}&display=swap`;

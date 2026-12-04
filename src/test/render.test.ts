@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import { renderJcinkSkin } from "../render/jcink";
 import { parseSkinXml } from "../jcink/xml";
-import type { ThemeSpec } from "../spec/schema";
+import { parseThemeSpec, type ThemeSpec } from "../spec/schema";
+import { FONT_SPOTS, FONT_SPOT_SELECTORS } from "../spec/sections";
+import { googleFontsHref, tokensToCss } from "../render/tokens";
 
 const foundation = () => JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8")) as ThemeSpec;
 
@@ -442,5 +444,35 @@ describe("forum image frames", () => {
         expect(html).toContain("data-mw-frame hidden");
       }
     }
+  });
+});
+
+// Fonts per spot (FONT_SPOTS, Tracey 2026-12-04).
+describe("spot fonts", () => {
+  const base = JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8"));
+
+  it("every spot is marked in at least one part", () => {
+    const html = fs
+      .readdirSync("library/parts", { recursive: true })
+      .map(String)
+      .filter((f) => f.endsWith(".html"))
+      .map((f) => fs.readFileSync(`library/parts/${f}`, "utf8"))
+      .join("\n");
+    for (const spot of Object.keys(FONT_SPOTS)) {
+      if (spot === "posttext") expect(html).toContain("class='postcolor'");
+      else expect(html, spot).toMatch(new RegExp(`class=["'][^"']*\\bmw-f-${spot}\\b`));
+    }
+  });
+
+  it("writes a rule and loads the font only for spots the buyer set", () => {
+    const spec = parseThemeSpec({ ...base, tokens: { ...base.tokens, typography: { ...base.tokens.typography, spotFonts: { forum: "Orbitron" } } } });
+    const css = tokensToCss(spec);
+    expect(css).toContain(`${FONT_SPOT_SELECTORS.forum} {\n  font-family: Orbitron`);
+    expect(css).not.toContain(FONT_SPOT_SELECTORS.topic);
+    expect(googleFontsHref(spec)).toContain("family=Orbitron");
+  });
+
+  it("refuses a spot that does not exist", () => {
+    expect(() => parseThemeSpec({ ...base, tokens: { ...base.tokens, typography: { ...base.tokens.typography, spotFonts: { sidebar: "Orbitron" } } } })).toThrow();
   });
 });
