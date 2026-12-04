@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Members | MuseWith</title>
+  <meta name="description" content="Manage MuseWith members.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" href="/musewith-kit-profile-800.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@400..700&family=Open+Sans:wght@400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/account.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="topbar-brand" href="/"><img src="/musewith-mark-teal-light.png" alt="" width="28" height="56"><span class="brand-name"><span class="muse">Muse</span><span class="with">With</span></span></a>
+      <nav class="tabs" aria-label="Site">
+        <a class="tab" href="/">Home</a>
+        <a class="tab" href="/templates/">Free templates</a>
+        <a class="tab" href="/skin-builder/">Skin Builder <span class="tab-note">Soon</span></a>
+      </nav>
+      <a class="account-link" href="/account/" data-mw-account>Log in</a>
+    </div>
+  </header>
+  <main id="main">
+    <h1 class="tpl-title">Members</h1>
+    <!-- Only the emails in the ADMIN_EMAILS setting can use this page. The server checks every request. -->
+    <p class="notice" id="denied" hidden>This page is for the site owner. <a href="/account/?next=/admin/">Log in</a> with the owner's account.</p>
+    <section id="members" hidden>
+      <p><a href="/account/">Back to my account</a></p>
+      <div class="adm-find">
+        <label for="adm-q">Find a member</label>
+        <input type="search" id="adm-q" placeholder="Name or email" autocomplete="off">
+      </div>
+      <p class="small" id="adm-count"></p>
+      <ul class="adm-list" id="adm-list"></ul>
+      <p class="small">Banning logs the member out at once and stops them logging in again. Their saved templates stay, so unbanning gives everything back. Discounts apply at checkout once the Skin Builder opens. A discount with no end date is permanent. Every change is logged.</p>
+    </section>
+
+    <template id="adm-row">
+      <li class="adm-card">
+        <div class="adm-head">
+          <div>
+            <strong class="adm-name"></strong>
+            <span class="adm-tags"></span>
+            <div class="adm-email small"></div>
+          </div>
+          <button type="button" class="pv-btn adm-toggle" aria-expanded="false">Manage</button>
+        </div>
+        <p class="adm-facts small"></p>
+        <div class="adm-tools" hidden>
+          <form class="adm-form adm-ban">
+            <h2>Ban</h2>
+            <label>Reason, for your records <input name="reason" maxlength="300"></label>
+            <button type="submit" class="button button-quiet">Ban this member</button>
+          </form>
+          <form class="adm-form adm-unban" hidden>
+            <h2>Banned</h2>
+            <p class="adm-ban-info small"></p>
+            <button type="submit" class="button button-quiet">Lift the ban</button>
+          </form>
+          <form class="adm-form adm-discount">
+            <h2>Discount</h2>
+            <p class="adm-discount-info small"></p>
+            <div class="adm-fields">
+              <label>Percent off <input name="percent" type="number" min="1" max="100" step="1" required></label>
+              <label>Ends after (leave empty for permanent) <input name="until" type="date"></label>
+              <label>Note, for your records <input name="reason" maxlength="200"></label>
+            </div>
+            <div class="login-buttons">
+              <button type="submit" class="button button-quiet">Save discount</button>
+              <button type="button" class="button button-quiet adm-end" hidden>End discount</button>
+            </div>
+          </form>
+          <p class="notice adm-error" role="alert" hidden></p>
+        </div>
+      </li>
+    </template>
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <p class="footer-name"><span class="muse">Muse</span><span class="with">With</span></p>
+        <p>Design tools for online roleplay forums.</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="/templates/">Free templates</a>
+        <a href="/skin-builder/">Skin Builder</a>
+        <a href="/account/">Your account</a>
+        <a href="/privacy/">Privacy</a>
+      </nav>
+      <div>
+        <p class="footer-label">Contact</p>
+        <p><a href="mailto:hello@musewith.app">hello@musewith.app</a></p>
+      </div>
+    </div>
+    <p class="footer-copy">© 2026 MuseWith</p>
+  </footer>
+  <script>
+    (function () {
+      var list = document.getElementById("adm-list");
+      var tpl = document.getElementById("adm-row");
+      var open = {};
+      var day = function (iso) { return iso ? iso.slice(0, 10) : ""; };
+
+      function render(users) {
+        list.textContent = "";
+        document.getElementById("adm-count").textContent = users.length + (users.length === 1 ? " member" : " members") + (users.length === 500 ? " shown (the newest 500). Search to find others." : ".");
+        users.forEach(function (u) {
+          var li = tpl.content.firstElementChild.cloneNode(true);
+          var q = function (sel) { return li.querySelector(sel); };
+          q(".adm-name").textContent = u.name;
+          q(".adm-email").textContent = u.email;
+          var tags = [];
+          if (u.admin) tags.push("Admin");
+          if (u.banned_at) tags.push("Banned");
+          var ended = u.discount_until && u.discount_until < new Date().toISOString();
+          if (u.discount_percent && !ended) tags.push(u.discount_percent + "% off");
+          tags.forEach(function (t) {
+            var s = document.createElement("span");
+            s.className = "adm-tag" + (t === "Banned" ? " adm-tag-ban" : "");
+            s.textContent = t;
+            q(".adm-tags").appendChild(s);
+          });
+          q(".adm-facts").textContent = "Joined " + day(u.created_at) + " · last login " + day(u.last_login) + " · " + (u.logins || "no login").replace(/,/g, ", ") + " · " + u.saves + " saved · " + u.copies + " copied";
+
+          var toggle = q(".adm-toggle"), tools = q(".adm-tools");
+          function show(on) { tools.hidden = !on; toggle.setAttribute("aria-expanded", String(on)); open[u.id] = on; }
+          show(!!open[u.id]);
+          toggle.addEventListener("click", function () { show(tools.hidden); });
+
+          q(".adm-ban").hidden = !!u.banned_at || u.admin;
+          q(".adm-unban").hidden = !u.banned_at;
+          if (u.banned_at) q(".adm-ban-info").textContent = "Since " + day(u.banned_at) + (u.ban_reason ? ". Reason: " + u.ban_reason : ".");
+
+          var d = q(".adm-discount");
+          if (u.discount_percent) {
+            q(".adm-discount-info").textContent = ended
+              ? "Had " + u.discount_percent + "% off, ended " + day(u.discount_until) + "."
+              : "Now: " + u.discount_percent + "% off, " + (u.discount_until ? "through " + day(u.discount_until) : "permanent") + (u.discount_note ? ". Note: " + u.discount_note : ".");
+            d.percent.value = u.discount_percent;
+            d.until.value = ended ? "" : day(u.discount_until);
+            d.reason.value = u.discount_note || "";
+            q(".adm-end").hidden = false;
+          }
+
+          var err = q(".adm-error");
+          function send(body, confirmText) {
+            if (confirmText && !confirm(confirmText)) return;
+            err.hidden = true;
+            body.id = u.id;
+            mwAccount.post("/api/admin/user", body).then(function (r) {
+              return r.json().then(function (data) {
+                if (!r.ok) { err.textContent = data.error || "That didn't save. Please try again."; err.hidden = false; return; }
+                load();
+              });
+            });
+          }
+          q(".adm-ban").addEventListener("submit", function (e) {
+            e.preventDefault();
+            send({ action: "ban", reason: e.target.reason.value }, "Ban " + u.name + "? They are logged out now and can't log in again until you lift it.");
+          });
+          q(".adm-unban").addEventListener("submit", function (e) { e.preventDefault(); send({ action: "unban" }); });
+          d.addEventListener("submit", function (e) {
+            e.preventDefault();
+            send({ action: "discount", percent: Number(d.percent.value), until: d.until.value, reason: d.reason.value });
+          });
+          q(".adm-end").addEventListener("click", function () { send({ action: "end-discount" }, "End " + u.name + "'s discount?"); });
+          list.appendChild(li);
+        });
+      }
+
+      var timer, seq = 0;
+      function load() {
+        var mine = ++seq;
+        var term = document.getElementById("adm-q").value.trim();
+        fetch("/api/admin/users" + (term ? "?q=" + encodeURIComponent(term) : ""), { credentials: "same-origin" }).then(function (r) {
+          if (!r.ok) { document.getElementById("denied").hidden = false; document.getElementById("members").hidden = true; return; }
+          return r.json().then(function (data) {
+            if (mine !== seq) return;
+            document.getElementById("members").hidden = false;
+            render(data.users);
+          });
+        });
+      }
+      document.getElementById("adm-q").addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(load, 300); });
+      load();
+    })();
+  </script>
+</body>
+</html>

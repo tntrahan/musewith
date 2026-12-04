@@ -9,7 +9,8 @@ import { renderJcinkSkin } from "../render/jcink";
 import { assemblePage } from "../mock/assemble";
 import { buildPack, PREVIEW_PAGES, SAMPLE_FIELDS, type PreviewPage } from "../preview/pack";
 import { composePreview } from "../preview/compose";
-import type { ThemeSpec } from "../spec/schema";
+import { compactStyles, scrambleClasses } from "../preview/scramble";
+import { parseThemeSpec, type ThemeSpec } from "../spec/schema";
 
 const quiet = new VirtualConsole();
 // Parsing both sides the same way makes harmless differences in how HTML was written
@@ -20,6 +21,11 @@ const pack = buildPack();
 const specs = fs.readdirSync("library/specs").filter((f) => f.endsWith(".json"));
 
 describe("live preview matches the paid skin", () => {
+  it("holds no Jcink macros or template tags", () => {
+    const text = JSON.stringify(pack);
+    expect(text.match(/<!--\s*\|\w+\|\s*-->|&lt;!--\s*\|\w+\||<%[^%]*%>/g) ?? []).toEqual([]);
+  });
+
   for (const file of specs) {
     it(file, () => {
       const spec = JSON.parse(fs.readFileSync(`library/specs/${file}`, "utf8")) as ThemeSpec;
@@ -31,9 +37,49 @@ describe("live preview matches the paid skin", () => {
         const capture = fs.readFileSync(`reference/captures/${PREVIEW_PAGES[page].capture}`, "utf8");
         for (const theme of ["light", "dark"] as const) {
           const paid = normal(assemblePage(capture, skin, { theme }));
-          const preview = normal(composePreview(mapped, { base: pack.base, page: pack.pages[page], parts: pack.parts }, page, { theme }).html);
+          const preview = normal(composePreview(parseThemeSpec(mapped), { base: pack.base, page: pack.pages[page], parts: pack.parts }, page, { theme }).html);
           expect(preview, `${file} ${page} ${theme}`).toBe(paid);
         }
+      }
+    });
+  }
+});
+
+// Scrambled class names must not change the look: every stylesheet rule must match the same
+// elements before and after, and renaming back must give the page back exactly.
+describe("scrambled class names keep the page the same", () => {
+  const seeded = (seed: number) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const rules = (doc: Document) =>
+    [...doc.querySelectorAll("style")].flatMap((s) =>
+      (s.textContent ?? "")
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .split("}")
+        .map((r) => r.split("{")[0]!.trim())
+        .filter((r) => r && !r.startsWith("@") && !/^(from|to|\d)/.test(r)),
+    );
+  const count = (doc: Document, selector: string) => {
+    try {
+      return doc.querySelectorAll(selector.replace(/::?(before|after|placeholder|marker|selection|-webkit-[\w-]+|-moz-[\w-]+)/g, "")).length;
+    } catch {
+      return -1;
+    }
+  };
+  for (const file of ["foundation.json", "nav-rail.json", "post-dossier.json", "header-arch.json"]) {
+    it(file, () => {
+      const spec = parseThemeSpec(JSON.parse(fs.readFileSync(`library/specs/${file}`, "utf8")));
+      for (const page of Object.keys(PREVIEW_PAGES) as PreviewPage[]) {
+        const html = composePreview(spec, { base: pack.base, page: pack.pages[page], parts: pack.parts }, page, { theme: "light" }).html;
+        const { html: scrambled, map } = scrambleClasses(html, seeded(7));
+        expect(Object.keys(map).length, `${file} ${page} renamed classes`).toBeGreaterThan(20);
+        let back = scrambled;
+        for (const [fresh, name] of Object.entries(map)) back = back.replace(new RegExp(`(?<![\\w-])${fresh}(?![\\w-])`, "g"), name);
+        expect(back === html, `${file} ${page} renames back exactly`).toBe(true);
+        const a = new JSDOM(html, { virtualConsole: quiet }).window.document;
+        const b = new JSDOM(compactStyles(scrambled), { virtualConsole: quiet }).window.document;
+        const ra = rules(a);
+        const rb = rules(b);
+        expect(rb.length).toBe(ra.length);
+        for (let i = 0; i < ra.length; i++) expect(count(b, rb[i]!), `${file} ${page}: ${ra[i]}`).toBe(count(a, ra[i]!));
       }
     });
   }
