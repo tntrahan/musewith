@@ -1,4 +1,5 @@
-// Hard checks on a theme spec's tokens: contrast in every theme and the 12px font floor
+// Checks on a theme spec's tokens: contrast in every theme (advice, the buyer decides) and the
+// 12px font floor (hard)
 // (CLAUDE.md sections 13 and 14).
 
 import type { ColorRoles, ThemeSpec } from "../spec/schema";
@@ -44,6 +45,7 @@ export function checkContrast(spec: ThemeSpec): CheckIssue[] {
       if (ratio < MIN_BODY_CONTRAST) {
         issues.push({
           check: "contrast",
+          severity: "advice",
           message: `${name} theme: ${fg} on ${bg} is ${ratio.toFixed(2)}:1, needs ${MIN_BODY_CONTRAST}:1`,
         });
       }
@@ -56,6 +58,7 @@ export function checkContrast(spec: ThemeSpec): CheckIssue[] {
         if (ratio < MIN_BODY_CONTRAST) {
           issues.push({
             check: "contrast",
+          severity: "advice",
             message: `${name} theme: group ${group} color on ${bg} is ${ratio.toFixed(2)}:1, needs ${MIN_BODY_CONTRAST}:1`,
           });
         }
@@ -66,6 +69,7 @@ export function checkContrast(spec: ThemeSpec): CheckIssue[] {
       if (ratio < MIN_BODY_CONTRAST) {
         issues.push({
           check: "contrast",
+          severity: "advice",
           message: `${name} theme: prefix "${prefix.label}" on surface is ${ratio.toFixed(2)}:1, needs ${MIN_BODY_CONTRAST}:1`,
         });
       }

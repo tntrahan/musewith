@@ -44,6 +44,8 @@ const state = {
   theme: "light" as "light" | "dark",
   width: "desktop" as "desktop" | "phone",
   scroll: null as ScrollMark | null,
+  // Move mode: boxes a part marks as movable can be dragged in the preview.
+  move: false,
 };
 // The buyer's edited copy of each example skin, kept while they switch between skins.
 const edited = new Map<string, ThemeSpec>();
@@ -59,6 +61,14 @@ addEventListener("message", (e) => {
   const frame = $<HTMLIFrameElement>("pv-frame");
   if (e.source !== frame.contentWindow) return;
   if (typeof e.data?.mwScroll?.top === "number") state.scroll = e.data.mwScroll;
+  // A box the buyer dragged in move mode: save its place and redraw from the spec.
+  const mv = e.data?.mwMove;
+  if (mv && typeof mv.id === "string" && typeof mv.x === "number" && typeof mv.y === "number") {
+    const spec = current();
+    (spec.tokens.positions ??= {})[mv.id] = { x: Math.min(1, Math.max(0, mv.x)), y: Math.min(1, Math.max(0, mv.y)) };
+    onMoved?.();
+    void render();
+  }
   // A sample link inside the preview: show that sample page.
   const go = e.data?.mwGo;
   if (go === "index" || go === "forum" || go === "topic" || go === "profile" || go === "members") {
@@ -67,6 +77,9 @@ addEventListener("message", (e) => {
     void render();
   }
 });
+
+// Set by start(): lets the panel's position sliders follow a drag.
+let onMoved: (() => void) | undefined;
 
 let drawing = 0;
 async function render(): Promise<void> {
@@ -95,7 +108,12 @@ async function render(): Promise<void> {
 
     const { html } = composePreview(spec, { base, page, parts }, state.page, { theme: state.theme });
     const frame = $<HTMLIFrameElement>("pv-frame");
-    frame.srcdoc = protect(compactStyles(scrambleClasses(html).html), state.scroll);
+    // Positions apply on wide screens only, so moving is for the Desktop view.
+    const moving = state.move && state.width === "desktop";
+    frame.srcdoc = protect(compactStyles(scrambleClasses(html).html), state.scroll, moving);
+    const note = $("pv-move-note");
+    note.hidden = !state.move;
+    note.textContent = state.width === "phone" ? "Switch to Desktop to move things. On phones, boxes stack in their usual place." : html.includes("data-mw-move") ? "Drag a dashed box, or tab to it and use the arrow keys." : "Nothing on this page can move yet. Try the Hero image header on the Index.";
     frame.style.width = state.width === "phone" ? "375px" : "100%";
     status.textContent = "";
   } catch (e) {
@@ -105,6 +123,7 @@ async function render(): Promise<void> {
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-page]")) b.setAttribute("aria-pressed", String(b.dataset.page === state.page));
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-theme-pick]")) b.setAttribute("aria-pressed", String(b.dataset.themePick === state.theme));
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-width]")) b.setAttribute("aria-pressed", String(b.dataset.width === state.width));
+  $("pv-move").setAttribute("aria-pressed", String(state.move));
 }
 
 // Sliders and color pickers fire many times a second. Redraw once they settle.
@@ -119,6 +138,12 @@ async function start(): Promise<void> {
   original = specs;
   const select = $<HTMLSelectElement>("pv-spec");
   for (const s of specs) select.append(Object.assign(document.createElement("option"), { value: s.id, textContent: s.name }));
+  // One base skin: show its name, not a menu with one choice.
+  if (specs.length === 1) {
+    select.hidden = true;
+    select.previousElementSibling?.removeAttribute("for");
+    Object.assign($("pv-base"), { hidden: false, textContent: specs[0]!.name });
+  }
   state.spec = specs[0]!.id;
   if (specs[0]!.spec.tokens.themes.defaultTheme === "dark") state.theme = "dark";
 
@@ -140,6 +165,11 @@ async function start(): Promise<void> {
     },
   });
 
+  onMoved = () => tuner.redraw();
+  $("pv-move").addEventListener("click", () => {
+    state.move = !state.move;
+    void render();
+  });
   select.addEventListener("change", () => {
     state.spec = select.value;
     state.scroll = null;

@@ -4,7 +4,7 @@
 //   pack/base.json            shared stylesheets and scripts
 //   pack/pages/<page>.json    each sample page, with Jcink's own parts already filled in
 //   pack/parts/<id>.json      each library part, filled with the sample board's content
-//   pack/specs.json           the example skins to pick from (library/specs/)
+//   pack/specs.json           the base skins buyers start from (library/bases.json)
 //   pack/parts.json           every part's id, section, name and options, for the fine-tune menus
 //   pack/fonts.json           the fonts buyers can pick (library/fonts.json)
 //   preview.js                the page's script (src/preview/client.ts), bundled
@@ -31,22 +31,20 @@ for (const [id, part] of Object.entries(pack.parts)) write(`parts/${id}.json`, p
 write(
   "parts.json",
   Object.values(pack.parts)
-    .map(({ manifest: m }) => ({ id: m.id, section: m.section, name: m.name, ...(m.modifiers ? { modifiers: m.modifiers } : {}) }))
+    .map(({ manifest: m }) => ({ id: m.id, section: m.section, name: m.name, ...(m.modifiers ? { modifiers: m.modifiers } : {}), ...(m.movable ? { movable: m.movable } : {}) }))
     .sort((a, b) => (a.id.endsWith(".foundation") ? -1 : b.id.endsWith(".foundation") ? 1 : a.name.localeCompare(b.name))),
 );
 const fonts = JSON.parse(fs.readFileSync("library/fonts.json", "utf8"));
 write("fonts.json", { groups: fonts.groups });
 
-// Example skins, Foundation first. Names come from the file names.
-const specFiles = fs.readdirSync("library/specs").filter((f) => f.endsWith(".json")).sort((a, b) => (a === "foundation.json" ? -1 : b === "foundation.json" ? 1 : a.localeCompare(b)));
+// Base skins buyers start from (library/bases.json). Test skins in library/specs/ stay out.
+const bases = JSON.parse(fs.readFileSync("library/bases.json", "utf8")).bases as { spec: string; name: string }[];
 write(
   "specs.json",
-  specFiles.map((f) => {
+  bases.map(({ spec: id, name }) => {
     // Parsed here so the browser never needs the schema library.
-    const spec = parseThemeSpec(JSON.parse(fs.readFileSync(path.join("library/specs", f), "utf8")));
-    const id = f.replace(/\.json$/, "");
-    // "nav-rail" -> "Nav rail"
-    return { id, name: id.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase()), spec };
+    const spec = parseThemeSpec(JSON.parse(fs.readFileSync(path.join("library/specs", `${id}.json`), "utf8")));
+    return { id, name, spec };
   }),
 );
 

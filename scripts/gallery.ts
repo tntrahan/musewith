@@ -103,6 +103,7 @@ for (const specFile of specs) {
     problems.push({ skin: id, page: "-", view: "-", what: `Skin does not build: ${(e as Error).message}` });
     continue;
   }
+  // Advice (contrast) counts as a problem here: the library's own skins stay easy to read.
   for (const i of skin.issues.filter((x) => x.severity !== "soft")) problems.push({ skin: id, page: "-", view: "build", what: i.message });
   const parts = Object.entries(spec.parts as Record<string, { part: string; modifiers: Record<string, unknown> }>)
     .map(([, p]) => p.part + (Object.keys(p.modifiers).length ? ` (${Object.entries(p.modifiers).map(([k, v]) => `${k}: ${v}`).join(", ")})` : ""))

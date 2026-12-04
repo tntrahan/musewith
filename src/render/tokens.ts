@@ -4,6 +4,7 @@
 // data-theme attribute on <html>, which the base theme script sets before the page draws.
 
 import type { ColorRoles, ThemeSpec } from "../spec/schema";
+import { CORNERS, FONT_SPOT_SELECTORS, type FontSpot } from "../spec/sections";
 
 function quoteFont(name: string): string {
   return /^[\w-]+$/.test(name) ? name : `'${name.replace(/'/g, "")}'`;
@@ -111,13 +112,44 @@ export function tokensToCss(spec: ThemeSpec): string {
     const g = `.group-${group}`;
     lines.push(`${g},\n${g} a:link,\n${g} a:visited,\n${g} a:hover,\n${g} a:focus,\n${g} a:active {\n  color: var(--group-${group});\n}`);
   }
+  // Corners the buyer shaped, per kind of box. Only the corners they set. On cards, overflow:
+  // clip keeps inner strips (a post's header bar, a forum image) inside the new shape. !important for the
+  // same reason as spot fonts below.
+  const CSS_CORNER = { topLeft: "top-left", topRight: "top-right", bottomRight: "bottom-right", bottomLeft: "bottom-left" } as const;
+  for (const [kind, c] of Object.entries(t.shape.corners ?? {})) {
+    const set = CORNERS.filter((k) => c[k] !== undefined);
+    if (!set.length) continue;
+    const decl = set.map((k) => `  border-${CSS_CORNER[k]}-radius: ${px(c[k]!)} !important;`).join("\n");
+    // Header and navigation hold dropdowns and scrolling menus, so they are never clipped.
+    const clip = kind === "header" || kind === "navigation" ? "" : "\n  overflow: clip;";
+    lines.push(`.mw-box-${kind} {\n${decl}${clip}\n}`);
+  }
+  // Things the buyer dragged (tokens.positions). left and top place the box's own matching
+  // point there, so 0 sits at the left or top edge and 1 at the right or bottom edge, whatever
+  // the box's size. Wide screens only: phones keep the part's usual stacked layout.
+  const placed = Object.entries(t.positions ?? {});
+  if (placed.length) {
+    const rules = placed.map(([id, { x, y }]) => {
+      const X = pct(x);
+      const Y = pct(y);
+      // A 16px gap keeps the box off the area's very edge.
+      return `  [data-mw-move="${id}"] {\n    position: absolute;\n    left: calc(16px + (100% - 32px) * ${x});\n    top: calc(16px + (100% - 32px) * ${y});\n    transform: translate(-${X}, -${Y});\n    margin: 0;\n  }`;
+    });
+    lines.push(`@media (min-width: 601px) and (min-device-width: 601px) {\n${rules.join("\n")}\n}`);
+  }
+  // Fonts the buyer picked for single spots. !important because each part sets its own fonts
+  // with more specific selectors, and this rule only exists when the buyer asked for it.
+  for (const [spot, font] of Object.entries(t.typography.spotFonts ?? {})) {
+    const sel = FONT_SPOT_SELECTORS[spot as FontSpot];
+    if (sel) lines.push(`${sel} {\n  font-family: ${quoteFont(font)}, var(--font-body) !important;\n}`);
+  }
   return lines.join("\n\n") + "\n";
 }
 
 // One Google Fonts stylesheet link for every font the skin uses.
 export function googleFontsHref(spec: ThemeSpec): string {
   const ty = spec.tokens.typography;
-  const families = [...new Set([ty.headingFont, ty.bodyFont, ty.labelFont].filter((f): f is string => !!f))];
+  const families = [...new Set([ty.headingFont, ty.bodyFont, ty.labelFont, ...Object.values(ty.spotFonts ?? {})].filter((f): f is string => !!f))];
   // No weight list: Google Fonts rejects the whole request if any family lacks a listed weight.
   const params = families.map((f) => `family=${encodeURIComponent(f).replace(/%20/g, "+")}`);
   return `https://fonts.googleapis.com/css2?${params.join("&")}&display=swap`;

@@ -314,3 +314,11 @@
 .fsf-title a:hover {
   opacity: 0.75;
 }
+
+/* Subforum styles "tags" and "tiles" (library/base/subforums.css): the box takes the full
+   width of the forum card and reads left to right, instead of hugging the right edge. */
+.mw-index-subforums-tags .ff-subs,
+.mw-index-subforums-tiles .ff-subs {
+  align-self: stretch;
+  text-align: left;
+}

@@ -30,7 +30,7 @@ describe("mock page assembly", () => {
     const page = assemblePage(capture, skin());
     expect(page).toContain('class="foundation-category"');
     expect(page).toContain("The Library");
-    expect(page).toContain('class="foundation-forum-row"');
+    expect(page).toContain('class="foundation-forum-row mw-box-forum"');
     expect(page).toContain("Reading Room");
     expect(page).not.toContain("<mw-tpl");
   });
@@ -38,7 +38,7 @@ describe("mock page assembly", () => {
     const page = assemblePage(capture, skin());
     expect(page).toMatch(/<a name=["']entry55["']><\/a>/);
     expect(page).toContain('<div class="post-user-group" aria-hidden="true">Bright</div>');
-    expect(page).toContain('class="mini-profile"');
+    expect(page).toContain('class="mini-profile mw-box-miniprofile"');
     expect(page).toContain("she/her");
   });
   it("puts the skin's stylesheet in and Jcink's header and copyright", () => {

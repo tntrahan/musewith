@@ -19,6 +19,7 @@ Portrait cards on parchment. Each card has a colored group banner, a 3:4 portrai
 - **Webpage Maker (best):** paste the whole file into a new page.
 - **Inside a post or an existing page:** copy only the part between the `START` and `END` comments. In a post, put `[dohtml]` before it and `[/dohtml]` after it.
 - Search, sort, filters and tabs use a small script. It only reads this page. It never fetches or polls anything. Webpage Maker runs it. In a post it depends on your board's HTML settings. Without the script, everything still shows, only the buttons don't work.
+- **In a post, use the full editor, not Quick Edit.** Quick Edit swaps the post in without reloading the page, so the script doesn't start. If you already used Quick Edit, refresh the page.
 
 ## What to edit
 
@@ -31,7 +32,10 @@ Portrait cards on parchment. Each card has a colored group banner, a 3:4 portrai
 
 ## Removing the comments
 
-The edit notes are comments. HTML comments sit between `<!--` and `-->`. CSS comments sit between `/*` and `*/`. Delete them before posting if you like. The template works the same either way.
+The edit notes are comments. HTML comments sit between `<!--` and `-->`. CSS comments sit between `/*` and `*/`.
+
+- **In a post:** delete every comment before you submit. Jcink doesn't hide them like a normal web page does, so they can show up in your post.
+- **In Webpage Maker:** comments stay hidden. Keep them or delete them.
 
 ## Fonts and licenses
 

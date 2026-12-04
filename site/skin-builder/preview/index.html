@@ -32,8 +32,9 @@
     <section class="panel pv-tools" aria-label="Preview controls">
       <h1 class="pv-title">Skin preview</h1>
       <div class="pv-row">
-        <label for="pv-spec">Skin</label>
+        <label for="pv-spec">Base skin</label>
         <select id="pv-spec"></select>
+        <span id="pv-base" class="pv-base" hidden></span>
       </div>
       <div class="pv-row" role="group" aria-label="Page">
         <span class="pv-label">Page</span>
@@ -53,6 +54,11 @@
           <button type="button" class="pv-btn" data-width="desktop">Desktop</button>
           <button type="button" class="pv-btn" data-width="phone">Phone</button>
         </span>
+      </div>
+      <div class="pv-row">
+        <span class="pv-label">Edit</span>
+        <button type="button" class="pv-btn" id="pv-move" aria-pressed="false">Move things</button>
+        <span class="small" id="pv-move-note" hidden></span>
       </div>
       <p class="small" id="pv-status" role="status"></p>
     </section>

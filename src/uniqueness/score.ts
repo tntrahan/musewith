@@ -2,6 +2,7 @@
 // Two skins may share a layout as long as about 40% of the whole package differs.
 // Each dimension scores 0 (same) to 1 (fully different). Weights add up to 1.
 
+import { BOX_KINDS, CORNERS, FONT_SPOTS, type BoxKind, type FontSpot } from "../spec/sections";
 import type {
   ColorRoles,
   Extras,
@@ -101,7 +102,12 @@ export function typographyDifference(a: Typography, b: Typography): number {
   const body = a.bodyFont.toLowerCase() === b.bodyFont.toLowerCase() ? 0 : 1;
   const size = Math.min(1, Math.abs(a.baseSizePx - b.baseSizePx) / 4);
   const scale = Math.min(1, Math.abs(a.scaleRatio - b.scaleRatio) / 0.2);
-  return 0.4 * heading + 0.4 * body + 0.1 * size + 0.1 * scale;
+  // Fonts for single spots (FONT_SPOTS): the share of spots that differ. A spot left at the
+  // skin's font counts as its own value.
+  const spots = Object.keys(FONT_SPOTS) as FontSpot[];
+  const spot = (t: Typography, k: FontSpot) => (t.spotFonts?.[k] ?? "").toLowerCase();
+  const spotDiff = spots.filter((k) => spot(a, k) !== spot(b, k)).length / spots.length;
+  return 0.3 * heading + 0.3 * body + 0.2 * spotDiff + 0.1 * size + 0.1 * scale;
 }
 
 export function shapeDifference(a: Shape, b: Shape): number {
@@ -109,7 +115,11 @@ export function shapeDifference(a: Shape, b: Shape): number {
   const border = Math.min(1, Math.abs(a.borderWidthPx - b.borderWidthPx) / 2);
   const shadow = a.shadow === b.shadow ? 0 : 1;
   const density = a.density === b.density ? 0 : 1;
-  return (radius + border + shadow + density) / 4;
+  // Corners shaped per kind of box: the share of box kinds whose four corners differ.
+  const kinds = Object.keys(BOX_KINDS) as BoxKind[];
+  const corner = (sh: Shape, k: BoxKind) => CORNERS.map((c) => sh.corners?.[k]?.[c] ?? sh.radiusPx);
+  const corners = kinds.filter((k) => corner(a, k).some((v, i) => Math.abs(v - corner(b, k)[i]!) >= 6)).length / kinds.length;
+  return (radius + border + shadow + density + corners) / 5;
 }
 
 export function ornamentDifference(a: Ornament, b: Ornament): number {

@@ -79,3 +79,13 @@ export function nudgeForContrast(color: string, backgrounds: string[], target = 
   }
   return toward;
 }
+
+// Moves a color toward black or white, keeping its hue, until it passes contrast against every
+// background given. Returns null when even pure black or white would not pass.
+export function nudgeToward(color: string, backgrounds: string[], toward: "#000000" | "#ffffff", target = 4.5): string | null {
+  for (let i = 0; i <= 100; i++) {
+    const c = mix(color, toward, i / 100);
+    if (backgrounds.every((bg) => contrastRatio(c, bg) >= target)) return c;
+  }
+  return null;
+}

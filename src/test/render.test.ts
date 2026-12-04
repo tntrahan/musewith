@@ -2,13 +2,16 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import { renderJcinkSkin } from "../render/jcink";
 import { parseSkinXml } from "../jcink/xml";
-import type { ThemeSpec } from "../spec/schema";
+import { parseThemeSpec, type ThemeSpec } from "../spec/schema";
+import { BOX_KINDS, FONT_SPOTS, FONT_SPOT_SELECTORS } from "../spec/sections";
+import { googleFontsHref, tokensToCss } from "../render/tokens";
 
 const foundation = () => JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8")) as ThemeSpec;
 
 describe("Jcink renderer with the Foundation parts", () => {
   it("builds a skin that passes every hard check", () => {
     const r = renderJcinkSkin(foundation(), { date: new Date(Date.UTC(2026, 10, 29)) });
+    // Advice (contrast) counts here too: our own library skins stay easy to read.
     const hard = r.issues.filter((i) => i.severity !== "soft");
     if (process.env.SHOW_ISSUES) fs.writeFileSync(process.env.SHOW_ISSUES, r.issues.map((i) => `[${i.check}] ${i.message}`).join("\n") + "\n");
     expect(hard).toEqual([]);
@@ -442,5 +445,111 @@ describe("forum image frames", () => {
         expect(html).toContain("data-mw-frame hidden");
       }
     }
+  });
+});
+
+// Fonts per spot (FONT_SPOTS, Tracey 2026-12-04).
+describe("spot fonts", () => {
+  const base = JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8"));
+
+  it("every spot is marked in at least one part", () => {
+    const html = fs
+      .readdirSync("library/parts", { recursive: true })
+      .map(String)
+      .filter((f) => f.endsWith(".html"))
+      .map((f) => fs.readFileSync(`library/parts/${f}`, "utf8"))
+      .join("\n");
+    for (const spot of Object.keys(FONT_SPOTS)) {
+      if (spot === "posttext") expect(html).toContain("class='postcolor'");
+      else expect(html, spot).toMatch(new RegExp(`class=["'][^"']*\\bmw-f-${spot}\\b`));
+    }
+  });
+
+  it("writes a rule and loads the font only for spots the buyer set", () => {
+    const spec = parseThemeSpec({ ...base, tokens: { ...base.tokens, typography: { ...base.tokens.typography, spotFonts: { forum: "Orbitron" } } } });
+    const css = tokensToCss(spec);
+    expect(css).toContain(`${FONT_SPOT_SELECTORS.forum} {\n  font-family: Orbitron`);
+    expect(css).not.toContain(FONT_SPOT_SELECTORS.topic);
+    expect(googleFontsHref(spec)).toContain("family=Orbitron");
+  });
+
+  it("refuses a spot that does not exist", () => {
+    expect(() => parseThemeSpec({ ...base, tokens: { ...base.tokens, typography: { ...base.tokens.typography, spotFonts: { sidebar: "Orbitron" } } } })).toThrow();
+  });
+});
+
+// Corners per kind of box (BOX_KINDS, Tracey 2026-12-04).
+describe("box corners", () => {
+  const base = JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8"));
+  const withCorners = (corners: unknown) => ({ ...base, tokens: { ...base.tokens, shape: { ...base.tokens.shape, corners } } });
+
+  it("every kind of box is marked in at least one part", () => {
+    const html = fs
+      .readdirSync("library/parts", { recursive: true })
+      .map(String)
+      .filter((f) => f.endsWith(".html"))
+      .map((f) => fs.readFileSync(`library/parts/${f}`, "utf8"))
+      .join("\n");
+    for (const kind of Object.keys(BOX_KINDS)) expect(html, kind).toMatch(new RegExp(`class=["'][^"']*\\bmw-box-${kind}\\b`));
+  });
+
+  it("sets only the corners the buyer moved, and never clips header or navigation", () => {
+    const css = tokensToCss(parseThemeSpec(withCorners({ post: { topLeft: 40 }, header: { bottomRight: 20 } })));
+    expect(css).toContain(".mw-box-post {\n  border-top-left-radius: 40px !important;\n  overflow: clip;\n}");
+    expect(css).toContain(".mw-box-header {\n  border-bottom-right-radius: 20px !important;\n}");
+    expect(css).not.toContain("border-top-right-radius: 40px");
+  });
+
+  it("refuses unknown boxes and corners past the limit", () => {
+    expect(() => parseThemeSpec(withCorners({ sidebar: { topLeft: 4 } }))).toThrow();
+    expect(() => parseThemeSpec(withCorners({ post: { topLeft: 500 } }))).toThrow();
+  });
+});
+
+// Boxes the buyer drags (part.json "movable", tokens.positions, Tracey 2026-12-04).
+describe("moved boxes", () => {
+  const base = JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8"));
+  const withPositions = (positions: unknown) => ({ ...base, tokens: { ...base.tokens, positions } });
+
+  it("every movable a part lists is marked in its template", () => {
+    for (const sec of fs.readdirSync("library/parts")) {
+      for (const part of fs.readdirSync(`library/parts/${sec}`)) {
+        const dir = `library/parts/${sec}/${part}`;
+        const manifest = JSON.parse(fs.readFileSync(`${dir}/part.json`, "utf8"));
+        const html = fs.readdirSync(dir).filter((f) => f.endsWith(".html")).map((f) => fs.readFileSync(`${dir}/${f}`, "utf8")).join("\n");
+        for (const name of Object.keys(manifest.movable ?? {})) expect(html, `${manifest.id}:${name}`).toContain(`data-mw-move="${manifest.id}:${name}"`);
+      }
+    }
+  });
+
+  it("places a moved box on wide screens only", () => {
+    const css = tokensToCss(parseThemeSpec(withPositions({ "header.hero:plate": { x: 0.25, y: 1 } })));
+    expect(css).toContain("@media (min-width: 601px) and (min-device-width: 601px)");
+    expect(css).toContain('[data-mw-move="header.hero:plate"]');
+    expect(css).toContain("left: calc(16px + (100% - 32px) * 0.25);");
+    expect(css).toContain("transform: translate(-25%, -100%);");
+  });
+
+  it("refuses places outside the area", () => {
+    expect(() => parseThemeSpec(withPositions({ "header.hero:plate": { x: 1.5, y: 0 } }))).toThrow();
+  });
+});
+
+describe("subforum styles", () => {
+  const dir = "library/parts/index";
+  const parts = fs.readdirSync(dir).filter((p) => fs.existsSync(`${dir}/${p}/part.json`));
+
+  it("every index part offers tags and tiles and marks its subforum box", () => {
+    for (const p of parts) {
+      const manifest = JSON.parse(fs.readFileSync(`${dir}/${p}/part.json`, "utf8"));
+      const values: string[] = manifest.modifiers?.subforums?.values ?? [];
+      expect(values, p).toEqual(expect.arrayContaining(["tags", "tiles"]));
+      expect(fs.readFileSync(`${dir}/${p}/forum_row.html`, "utf8"), p).toMatch(/class=["'][^"']*\bmw-subs\b/);
+    }
+  });
+
+  it("ships the shared subforum styles in every skin", () => {
+    const css = renderJcinkSkin(foundation()).skin.stylesheet;
+    expect(css).toContain(".mw-index-subforums-tiles .mw-subs .subforums a");
   });
 });

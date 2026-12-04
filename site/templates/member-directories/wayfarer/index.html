@@ -32,6 +32,8 @@
     <p class="tpl-meta">Member directory · High fantasy</p>
     <p>Portrait cards on parchment. Each card has a colored group banner, a 3:4 portrait, the character name in Cinzel, a details line and the writer.</p>
 
+    <div class="tpl-layout">
+      <div class="tpl-main">
     <div class="tpl-demo-bar">
       <h2>Live preview</h2>
       <div class="tpl-widths" role="group" aria-label="Preview width">
@@ -210,6 +212,8 @@
 (function () {
   var P = '.pr-wayfarer__';
   document.querySelectorAll('.pr-wayfarer').forEach(function (root) {
+    // Hide or show. The inline style wins over any skin rule that forces items to show.
+    function hide(el, yes) { el.hidden = yes; if (yes) el.style.setProperty('display', 'none', 'important'); else el.style.removeProperty('display'); }
     var list = root.querySelector(P + 'cards');
     var cards = [].slice.call(list.children);
     var search = root.querySelector(P + 'search');
@@ -221,7 +225,7 @@
 
     function key(card, k) { var el = card.querySelector(P + k); return el ? el.textContent.trim().toLowerCase() : ''; }
     var names = [];
-    cards.forEach(function (c) { var g = c.querySelector(P + 'group').textContent.trim(); if (names.indexOf(g) &lt; 0) names.push(g); });
+    cards.forEach(function (card) { var g = card.querySelector(P + 'group').textContent.trim(); if (names.indexOf(g) &lt; 0) names.push(g); });
 
     ['all'].concat(names).forEach(function (n) {
       var btn = document.createElement('button');
@@ -240,15 +244,15 @@
     function update() {
       var q = search.value.trim().toLowerCase();
       var n = 0;
-      cards.sort(function (a, c) { return key(a, sort.value).localeCompare(key(c, sort.value)) || key(a, 'name').localeCompare(key(c, 'name')); });
-      cards.forEach(function (c) {
-        list.appendChild(c);
-        var ok = (active === 'all' || c.querySelector(P + 'group').textContent.trim() === active) &amp;&amp; (!q || c.textContent.toLowerCase().indexOf(q) &gt; -1);
-        c.hidden = !ok;
+      cards.sort(function (a, card) { return key(a, sort.value).localeCompare(key(card, sort.value)) || key(a, 'name').localeCompare(key(card, 'name')); });
+      cards.forEach(function (card) {
+        list.appendChild(card);
+        var ok = (active === 'all' || card.querySelector(P + 'group').textContent.trim() === active) &amp;&amp; (!q || card.textContent.toLowerCase().indexOf(q) &gt; -1);
+        hide(card, !ok);
         if (ok) n++;
       });
       count.textContent = n + (n === 1 ? ' character' : ' characters');
-      empty.hidden = n &gt; 0;
+      hide(empty, n &gt; 0);
     }
     search.addEventListener('input', update);
     sort.addEventListener('change', update);
@@ -260,10 +264,13 @@
 &lt;/body&gt;
 &lt;/html&gt;
 </code></pre>
+      </div>
 
-    <div class="tpl-docs">
-      <section>
-        <h3>Features</h3>
+      <aside class="tpl-side" aria-label="About this template">
+        <h2>How to use it</h2>
+        <details class="tpl-box tpl-box-features" open>
+          <summary>Features</summary>
+          <div class="tpl-box-body">
 <ul>
 <li>Search box</li>
 <li>Sort by name, group or writer</li>
@@ -271,17 +278,22 @@
 <li>Four group colors</li>
 <li>Two cards per row on phones</li>
 </ul>
-      </section>
-      <section>
-        <h3>Where to paste</h3>
+          </div>
+        </details>
+        <details class="tpl-box tpl-box-paste" open>
+          <summary>Where to paste</summary>
+          <div class="tpl-box-body">
 <ul>
 <li><strong>Webpage Maker (best):</strong> paste the whole file into a new page.</li>
 <li><strong>Inside a post or an existing page:</strong> copy only the part between the <code>START</code> and <code>END</code> comments. In a post, put <code>[dohtml]</code> before it and <code>[/dohtml]</code> after it.</li>
 <li>Search, sort, filters and tabs use a small script. It only reads this page. It never fetches or polls anything. Webpage Maker runs it. In a post it depends on your board's HTML settings. Without the script, everything still shows, only the buttons don't work.</li>
+<li><strong>In a post, use the full editor, not Quick Edit.</strong> Quick Edit swaps the post in without reloading the page, so the script doesn't start. If you already used Quick Edit, refresh the page.</li>
 </ul>
-      </section>
-      <section>
-        <h3>What to edit</h3>
+          </div>
+        </details>
+        <details class="tpl-box tpl-box-edit">
+          <summary>What to edit</summary>
+          <div class="tpl-box-body">
 <ul>
 <li><strong>Colors:</strong> the variables at the top of the <code>&lt;style&gt;</code>. <code>--wf-g1</code> to <code>--wf-g4</code> are the banner colors.</li>
 <li><strong>Cards:</strong> copy a whole <code>&lt;li&gt;</code> to add a character. Give it <code>is-g1</code>, <code>is-g2</code>, <code>is-g3</code> or <code>is-g4</code> for its banner color.</li>
@@ -290,20 +302,30 @@
 <li><strong>Sample text:</strong> all the Lorem ipsum is placeholder. Replace it with your own words.</li>
 <li><strong>Empty image frames</strong> show the best size until you add a link. Images: 300 x 400 portraits.</li>
 </ul>
-      </section>
-      <section>
-        <h3>Removing the comments</h3>
-<p>The edit notes are comments. HTML comments sit between <code>&lt;!--</code> and <code>--&gt;</code>. CSS comments sit between <code>/*</code> and <code>*/</code>. Delete them before posting if you like. The template works the same either way.</p>
-      </section>
-      <section>
-        <h3>Fonts and licenses</h3>
+          </div>
+        </details>
+        <details class="tpl-box tpl-box-comments">
+          <summary>Removing the comments</summary>
+          <div class="tpl-box-body">
+<p>The edit notes are comments. HTML comments sit between <code>&lt;!--</code> and <code>--&gt;</code>. CSS comments sit between <code>/*</code> and <code>*/</code>.</p>
+<ul>
+<li><strong>In a post:</strong> delete every comment before you submit. Jcink doesn't hide them like a normal web page does, so they can show up in your post.</li>
+<li><strong>In Webpage Maker:</strong> comments stay hidden. Keep them or delete them.</li>
+</ul>
+          </div>
+        </details>
+        <details class="tpl-box tpl-box-fonts">
+          <summary>Fonts and licenses</summary>
+          <div class="tpl-box-body">
 <ul>
 <li>Cinzel (Google Fonts, SIL Open Font License)</li>
 <li>Alegreya (Google Fonts, SIL Open Font License)</li>
 </ul>
-      </section>
-      <section>
-        <h3>Template rules it follows</h3>
+          </div>
+        </details>
+        <details class="tpl-box tpl-box-rules">
+          <summary>Template rules it follows</summary>
+          <div class="tpl-box-body">
 <ul>
 <li>Every style sits under <code>.pr-wayfarer</code>. It never touches the skin, the page or other posts.</li>
 <li>Colors are variables on <code>.pr-wayfarer</code>, never on <code>:root</code>.</li>
@@ -313,11 +335,15 @@
 <li>The script reads only this page. No fetching, no polling, no scraping.</li>
 <li>Checked with <code>templates/tools/check.mjs</code> (contrast, font size, phone width) before handoff.</li>
 </ul>
-      </section>
-      <section>
-        <h3>Credit</h3>
+          </div>
+        </details>
+        <details class="tpl-box tpl-box-credit">
+          <summary>Credit</summary>
+          <div class="tpl-box-body">
 <p>Keep the small &quot;designed by Parrish&quot; link to musewith.app. Designed and tested by Parrish.</p>
-      </section>
+          </div>
+        </details>
+      </aside>
     </div>
 
     <h2>Something wrong?</h2>
@@ -366,7 +392,7 @@
         // Counts the press for Tracey's template numbers. Sends only which template.
         mwAccount.post("/api/copy", { slug: slug }).catch(function () {});
         var text = document.getElementById("code").textContent;
-        var done = function () { document.getElementById("copied").textContent = "Copied. Paste it where the directions below say."; };
+        var done = function () { document.getElementById("copied").textContent = "Copied. Paste it where the directions say."; };
         if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { select(); });
         else select();
         function select() {

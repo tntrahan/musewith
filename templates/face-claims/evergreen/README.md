@@ -41,6 +41,7 @@ That is the only change needed. Your claims, groups and colors stay as they are.
 - **Webpage Maker (best):** paste the whole file into a new page.
 - **Inside a post or an existing page:** copy only the part between the `START` and `END` comments. In a post, put `[dohtml]` before it and `[/dohtml]` after it.
 - Search, sort and filters use a small script. It works on a page and in a post. It only reads this page. It never fetches or polls anything. Without the script, everything still shows, only the buttons don't work.
+- **In a post, use the full editor, not Quick Edit.** Quick Edit swaps the post in without reloading the page, so the script doesn't start. If you already used Quick Edit, refresh the page.
 
 ## What to edit
 
@@ -54,7 +55,11 @@ That is the only change needed. Your claims, groups and colors stay as they are.
 
 ## Removing the comments
 
-The edit notes are comments. HTML comments sit between `<!--` and `-->`. CSS comments sit between `/*` and `*/`. Delete them before posting if you like. Keep the `is-holiday` note until you no longer need it.
+The edit notes are comments. HTML comments sit between `<!--` and `-->`. CSS comments sit between `/*` and `*/`.
+
+- **In a post:** delete every comment before you submit. Jcink doesn't hide them like a normal web page does, so they can show up in your post.
+- **In Webpage Maker:** comments stay hidden. Keep them or delete them.
+- **Evergreen:** read the `is-holiday` note first, since it tells you how to switch looks. Then delete it with the rest.
 
 ## Fonts and licenses
 

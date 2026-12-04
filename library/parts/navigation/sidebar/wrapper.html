@@ -1,6 +1,6 @@
     <!-- Phones and tablets: a slim bar with a menu button. The sidebar opens over the page. -->
     <div class="msb-mobilebar">
-      <a href="/index.php" class="msb-mobile-name">{{board.name}}</a>
+      <a href="/index.php" class="msb-mobile-name mw-f-board">{{board.name}}</a>
       <button type="button" id="msb-open" class="msb-open" aria-controls="mw-sidebar" aria-expanded="false">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <line x1="3" y1="6" x2="21" y2="6"></line>
@@ -11,9 +11,9 @@
       </button>
     </div>
 
-    <aside id="mw-sidebar" class="msb" aria-label="Board menu">
+    <aside id="mw-sidebar" class="msb mw-box-navigation" aria-label="Board menu">
       <div class="msb-top">
-        <a href="/index.php" class="msb-name">{{board.name}}</a>
+        <a href="/index.php" class="msb-name mw-f-board">{{board.name}}</a>
         <button type="button" id="msb-close" class="msb-close" aria-label="Close menu">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -39,7 +39,7 @@
         </div>
       </div>
 
-      <div class="msb-section">
+      <div class="msb-section mw-f-nav">
         <form class="mw-menu-search" role="search" action="index.php?act=Search&amp;CODE=01" method="post">
           <input type="hidden" name="forums" value="all">
           <input type="text" name="keywords" placeholder="Search..." aria-label="Search the board">
@@ -47,7 +47,7 @@
         </form>
       </div>
 
-      <nav class="msb-section" aria-label="Board">
+      <nav class="msb-section mw-f-nav" aria-label="Board">
         <h2 class="msb-heading">Board</h2>
         <a href="/index.php">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -95,7 +95,7 @@
         </a>
       </nav>
 
-      <nav class="msb-section m-<!-- |g_id| -->" aria-label="Account">
+      <nav class="msb-section m-<!-- |g_id| --> mw-f-nav" aria-label="Account">
         <h2 class="msb-heading">Account</h2>
         <div class="mw-switcher msb-switcher" data-mw-switcher></div>
         <a href="/index.php?act=UserCP">

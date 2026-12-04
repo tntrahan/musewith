@@ -7,17 +7,18 @@
 // change, free after purchase (CLAUDE.md section 8). The panel says which is which.
 
 import type { ColorRoles, LayoutSection, ThemeSpec } from "../spec/schema";
-import { LAYOUT_SECTIONS } from "../spec/sections";
+import { BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, LAYOUT_SECTIONS, type BoxKind, type FontSpot } from "../spec/sections";
 import type { ModifierInfo } from "../render/frame";
 import { ORNAMENT_FAMILIES, CORNER_CARDS, ornamentPlaces } from "../render/ornaments";
 import { checkContrast, checkFontFloor, shownRoles, TEXT_PAIRS } from "../checks/tokens";
-import { nudgeForContrast } from "../color/color";
+import { contrastRatio, nudgeToward } from "../color/color";
 
 export interface PartEntry {
   id: string;
   section: LayoutSection;
   name: string;
   modifiers?: Record<string, ModifierInfo>;
+  movable?: Record<string, string>;
 }
 export interface FontGroup {
   label: string;
@@ -126,8 +127,12 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
   // Which groups are open survives a redraw.
   // Layout starts open beside the preview on wide screens. On phones everything starts closed.
   const open = new Set<string>(matchMedia("(min-width: 1100px)").matches ? ["Layout"] : []);
+  // The kind of box whose corners the panel shows, kept across redraws.
+  let cornerKind: BoxKind = "post";
   let warnBox: HTMLElement | null = null;
   let floorBox: HTMLElement | null = null;
+  // The text color whose Fix choices are open, kept while the panel redraws.
+  let fixOpen: keyof ColorRoles | null = null;
 
   function group(title: string, note: string): HTMLElement {
     const d = el("details", { class: "tune-group" });
@@ -139,9 +144,9 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     return d;
   }
 
-  function fontSelect(current: string | undefined, allowSame: boolean, onChange: (v: string) => void): HTMLSelectElement {
+  function fontSelect(current: string | undefined, allowSame: boolean | string, onChange: (v: string) => void): HTMLSelectElement {
     const s = el("select");
-    if (allowSame) s.append(el("option", { value: "" }, "Same as body text"));
+    if (allowSame) s.append(el("option", { value: "" }, typeof allowSame === "string" ? allowSame : "Same as body text"));
     const known = ctx.fonts.some((g) => g.fonts.includes(current ?? ""));
     if (current && !known) s.append(el("option", { value: current }, current));
     for (const g of ctx.fonts) {
@@ -154,7 +159,39 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     return s;
   }
 
-  // Contrast and font size problems, in plain words, with a one-tap fix where one exists.
+  // Ways to make one text color readable, for the buyer to pick from (Tracey, 2026-12-04:
+  // recommend, never auto fix). Each keeps the hue and moves lightness only (CLAUDE.md,
+  // defensive build rules). Text darker or lighter, text extra clear, or the background instead.
+  type FixChoice = { label: string; role: keyof ColorRoles; color: string; fg: string; bg: string };
+  function fixChoices(role: keyof ColorRoles, roles: Record<string, string>, set: Partial<Record<keyof ColorRoles, string>>, failing: (keyof ColorRoles)[]): FixChoice[] {
+    const out: FixChoice[] = [];
+    const bgRoles = TEXT_PAIRS.filter(([fg]) => fg === role).map(([, bg]) => bg);
+    const bgs = bgRoles.map((b) => roles[b]!);
+    const first = roles[failing[0] ?? bgRoles[0]!]!;
+    const add = (label: string, target: keyof ColorRoles, color: string | null, fg: string, bg: string) => {
+      if (!color || out.some((c) => c.role === target && c.color === color)) return;
+      out.push({ label, role: target, color, fg, bg });
+    };
+    const textName = ROLE_LABELS[role].toLowerCase();
+    const darker = nudgeToward(roles[role]!, bgs, "#000000");
+    const lighter = nudgeToward(roles[role]!, bgs, "#ffffff");
+    add(`Darker ${textName}`, role, darker, darker ?? "", first);
+    add(`Lighter ${textName}`, role, lighter, lighter ?? "", first);
+    const darkPage = bgs.every((b) => contrastRatio(b, "#000000") < contrastRatio(b, "#ffffff"));
+    const strong = nudgeToward(roles[role]!, bgs, darkPage ? "#ffffff" : "#000000", 7);
+    add(`Extra clear ${textName}`, role, strong, strong ?? "", first);
+    // Or change the background. Only plain colors the buyer sets here, not the blended tints.
+    for (const bg of failing) {
+      if (bg === "panel" || bg === "card" || !set[bg]) continue;
+      const textIsDark = contrastRatio(roles[role]!, "#000000") < contrastRatio(roles[role]!, "#ffffff");
+      const moved = nudgeToward(set[bg]!, [roles[role]!], textIsDark ? "#ffffff" : "#000000");
+      add(`${textIsDark ? "Lighter" : "Darker"} ${ROLE_LABELS[bg].toLowerCase()}`, bg, moved, roles[role]!, moved ?? "");
+    }
+    return out;
+  }
+
+  // Contrast and font size problems, in plain words. Contrast is a recommendation: the buyer
+  // decides, and confirms once at checkout (CLAUDE.md section 14).
   function refresh(): void {
     const spec = ctx.spec();
     const theme = ctx.theme();
@@ -162,33 +199,59 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       warnBox.textContent = "";
       const issues = checkContrast(spec).filter((i) => i.message.startsWith(`${theme} theme`));
       if (!issues.length) {
+        fixOpen = null;
         warnBox.append(el("p", { class: "tune-ok" }, "All text is easy to read on its background."));
       } else {
-        warnBox.append(el("p", { class: "tune-warn-head" }, "Hard to read. These must be fixed before checkout:"));
+        warnBox.append(el("p", { class: "tune-warn-head" }, "Some text may be hard to read. A fix is recommended, not required. You confirm your choice once at checkout."));
         const ul = el("ul", { class: "tune-warn" });
-        const roles = shownRoles(spec, theme)!;
-        const fixable = new Set<keyof ColorRoles>();
+        const roles = shownRoles(spec, theme)! as unknown as Record<string, string>;
+        const set = spec.tokens.themes[theme]!;
+        const failing = new Map<keyof ColorRoles, (keyof ColorRoles)[]>();
         for (const i of issues) {
           const m = i.message.match(/: (\w+) on (\w+) is ([\d.]+):1/);
           if (m && m[1]! in ROLE_LABELS) {
-            fixable.add(m[1] as keyof ColorRoles);
-            ul.append(el("li", {}, `${ROLE_LABELS[m[1] as keyof ColorRoles]} on ${ROLE_LABELS[m[2] as keyof ColorRoles].toLowerCase()}: ${m[3]} to 1, needs 4.5 to 1.`));
+            const fg = m[1] as keyof ColorRoles;
+            failing.set(fg, [...(failing.get(fg) ?? []), m[2] as keyof ColorRoles]);
+            ul.append(el("li", {}, `${ROLE_LABELS[fg]} on ${ROLE_LABELS[m[2] as keyof ColorRoles].toLowerCase()}: ${m[3]} to 1. Easy reading starts at 4.5 to 1.`));
           } else {
             ul.append(el("li", {}, i.message.replace(/^\w+ theme: /, "")));
           }
         }
         warnBox.append(ul);
-        for (const role of fixable) {
-          // Keep the hue, move lightness only as far as needed (CLAUDE.md, defensive build rules).
-          const b = el("button", { type: "button", class: "pv-btn tune-fix" }, `Fix ${ROLE_LABELS[role].toLowerCase()}`);
+        if (fixOpen && !failing.has(fixOpen)) fixOpen = null;
+        for (const [role, bgs] of failing) {
+          const b = el("button", { type: "button", class: "pv-btn tune-fix", "aria-expanded": String(fixOpen === role) }, `Fix ${ROLE_LABELS[role].toLowerCase()}`);
           b.addEventListener("click", () => {
-            const bgs = TEXT_PAIRS.filter(([fg]) => fg === role).map(([, bg]) => roles[bg] as string);
-            ctx.change((s) => {
-              const set = s.tokens.themes[theme]!;
-              set[role] = nudgeForContrast(set[role] as string, bgs);
-            }, true);
+            fixOpen = fixOpen === role ? null : role;
+            refresh();
           });
           warnBox.append(b);
+        }
+        if (fixOpen) {
+          const role = fixOpen;
+          const box = el("div", { class: "tune-choices", role: "group", "aria-label": `Ways to fix ${ROLE_LABELS[role].toLowerCase()}` });
+          box.append(el("p", { class: "tune-note" }, "Pick one, or keep your colors as they are."));
+          for (const c of fixChoices(role, roles, set, failing.get(role)!)) {
+            const pick = el("button", { type: "button", class: "tune-choice" });
+            const sample = el("span", { class: "tune-sample", "aria-hidden": "true" }, "Aa");
+            sample.style.color = c.fg;
+            sample.style.background = c.bg;
+            pick.append(sample, el("span", {}, c.label));
+            pick.addEventListener("click", () => {
+              fixOpen = null;
+              ctx.change((s) => {
+                s.tokens.themes[theme]![c.role] = c.color;
+              }, true);
+            });
+            box.append(pick);
+          }
+          const keep = el("button", { type: "button", class: "pv-btn" }, "Keep my colors");
+          keep.addEventListener("click", () => {
+            fixOpen = null;
+            refresh();
+          });
+          box.append(keep);
+          warnBox.append(box);
         }
       }
     }
@@ -257,6 +320,38 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       layout.append(box);
     }
 
+    // Boxes the buyer can move (part.json "movable"), for the parts this skin uses. The same
+    // places the drag in "Move things" sets.
+    const movers = LAYOUT_SECTIONS.flatMap((sec) => {
+      const p = ctx.parts.find((x) => x.id === spec.parts[sec].part);
+      return Object.entries(p?.movable ?? {}).map(([name, label]) => ({ id: `${p!.id}:${name}`, label }));
+    });
+    if (movers.length) {
+      const pos = group("Positions", "Drag these boxes on the preview with Move things, or use the sliders. Positions show on wide screens. On phones, boxes stack in their usual place.");
+      for (const m of movers) {
+        const at = spec.tokens.positions?.[m.id];
+        pos.append(el("p", { class: "tune-sub-head" }, m.label));
+        const set = (axis: "x" | "y") => (v: number) =>
+          ctx.change((s) => {
+            const all = (s.tokens.positions ??= {});
+            all[m.id] = { ...(all[m.id] ?? { x: 0.5, y: 0.5 }), [axis]: v / 100 };
+          });
+        const rows = [] as HTMLElement[];
+        rows.push(row(pos, "Across", slider(0, 100, 1, Math.round((at?.x ?? 0.5) * 100), (v) => (v === 0 ? "Left" : v === 100 ? "Right" : `${v}%`), set("x"))));
+        rows.push(row(pos, "Down", slider(0, 100, 1, Math.round((at?.y ?? 0.5) * 100), (v) => (v === 0 ? "Top" : v === 100 ? "Bottom" : `${v}%`), set("y"))));
+        const back = el("button", { type: "button", class: "pv-btn tune-fix" }, "Put it back");
+        back.disabled = !at;
+        for (const r of rows) r.querySelector("input")!.addEventListener("input", () => (back.disabled = false));
+        back.addEventListener("click", () =>
+          ctx.change((s) => {
+            delete s.tokens.positions?.[m.id];
+            if (s.tokens.positions && !Object.keys(s.tokens.positions).length) delete s.tokens.positions;
+          }, true),
+        );
+        pos.append(back);
+      }
+    }
+
     // Colors for the theme being viewed.
     const colors = group(`Colors (${theme} theme)`, "Switch the view to Light or Dark to edit that theme.");
     const set = spec.tokens.themes[theme]!;
@@ -286,6 +381,24 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         }),
       ),
     );
+    // A font of its own for single spots. "Keep the skin's font" leaves the part's own choice.
+    fonts.append(el("p", { class: "tune-sub-head" }, "Fonts for single spots"));
+    for (const [spot, label] of Object.entries(FONT_SPOTS) as [FontSpot, string][]) {
+      row(
+        fonts,
+        label,
+        fontSelect(ty.spotFonts?.[spot], "Keep the skin's font", (v) =>
+          ctx.change((s) => {
+            const t = s.tokens.typography;
+            const all = { ...(t.spotFonts ?? {}) };
+            if (v) all[spot] = v;
+            else delete all[spot];
+            if (Object.keys(all).length) t.spotFonts = all;
+            else delete t.spotFonts;
+          }),
+        ),
+      );
+    }
     row(fonts, "Text size", slider(13, 20, 0.5, ty.baseSizePx, (v) => `${v}px`, (v) => ctx.change((s) => (s.tokens.typography.baseSizePx = v))));
     row(fonts, "Step between sizes", slider(1.1, 1.4, 0.01, ty.scaleRatio, (v) => v.toFixed(2), (v) => ctx.change((s) => (s.tokens.typography.scaleRatio = v))));
     floorBox = el("p", { class: "tune-warn-head", role: "status" });
@@ -295,6 +408,53 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     const sh = spec.tokens.shape;
     const shape = group("Shape and spacing", "");
     row(shape, "Corner roundness", slider(0, 32, 1, sh.radiusPx, (v) => `${v}px`, (v) => ctx.change((s) => (s.tokens.shape.radiusPx = v))));
+
+    // Corners per kind of box. Each corner starts at the skin's own roundness until moved.
+    shape.append(el("p", { class: "tune-sub-head" }, "Shape each corner"));
+    row(
+      shape,
+      "Box",
+      select(
+        Object.entries(BOX_KINDS).map(([value, label]) => ({ value, label })),
+        cornerKind,
+        (v) => {
+          cornerKind = v as BoxKind;
+          redraw();
+        },
+      ),
+    );
+    const own = sh.corners?.[cornerKind] ?? {};
+    const back = el("button", { type: "button", class: "pv-btn tune-fix" }, "Use the skin's corners for this box");
+    for (const corner of CORNERS) {
+      const set = own[corner] !== undefined;
+      const r = row(
+        shape,
+        CORNER_LABELS[corner],
+        slider(0, CORNER_MAX_PX, 1, own[corner] ?? sh.radiusPx, (v) => `${v}px`, (v) =>
+          ctx.change((s) => {
+            const all = (s.tokens.shape.corners ??= {});
+            (all[cornerKind] ??= {})[corner] = v;
+          }),
+        ),
+      );
+      r.classList.add("tune-corner");
+      if (!set) r.classList.add("tune-unset");
+      r.querySelector("input")!.addEventListener("input", () => {
+        r.classList.remove("tune-unset");
+        back.disabled = false;
+      });
+    }
+    back.disabled = !sh.corners?.[cornerKind];
+    shape.append(back);
+    back.addEventListener("click", () =>
+      ctx.change((s) => {
+        const all = s.tokens.shape.corners;
+        if (!all) return;
+        delete all[cornerKind];
+        if (!Object.keys(all).length) delete s.tokens.shape.corners;
+      }, true),
+    );
+    shape.append(el("p", { class: "tune-note" }, "A corner shows only where the box has a background or border."));
     row(shape, "Border width", slider(0, 4, 0.5, sh.borderWidthPx, (v) => `${v}px`, (v) => ctx.change((s) => (s.tokens.shape.borderWidthPx = v))));
     row(
       shape,

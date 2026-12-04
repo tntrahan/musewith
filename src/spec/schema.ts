@@ -8,8 +8,8 @@ import { z } from "zod";
 
 export const SPEC_VERSION = 1;
 
-import { LAYOUT_SECTIONS, type LayoutSection } from "./sections";
-export { LAYOUT_SECTIONS, type LayoutSection } from "./sections";
+import { BOX_KINDS, CORNER_MAX_PX, FONT_SPOTS, LAYOUT_SECTIONS, type FontSpot, type LayoutSection } from "./sections";
+export { FONT_SPOTS, LAYOUT_SECTIONS, type FontSpot, type LayoutSection } from "./sections";
 
 const hexColor = z
   .string()
@@ -53,6 +53,12 @@ export const typographySchema = z.object({
   bodyFont: z.string().min(1),
   // Small labels and buttons. Defaults to the body font when not set.
   labelFont: z.string().min(1).optional(),
+  // A font of its own for a spot, like forum titles (FONT_SPOTS). Spots left out keep the
+  // part's own font.
+  spotFonts: z
+    .record(z.string(), z.string().min(1))
+    .refine((r) => Object.keys(r).every((k) => k in FONT_SPOTS), { message: "Unknown font spot" })
+    .optional(),
   // Root size in px. The 12px floor is checked against the smallest step, not this.
   baseSizePx: z.number().min(12).max(24),
   // Ratio between type steps, for example 1.2 for a minor third.
@@ -65,6 +71,19 @@ export const shapeSchema = z.object({
   borderWidthPx: z.number().min(0).max(4),
   shadow: z.enum(["none", "soft", "strong"]),
   density: z.enum(["compact", "cozy", "spacious"]),
+  // Corners per kind of box (BOX_KINDS), in px. A corner left out keeps the part's own.
+  corners: z
+    .record(
+      z.string(),
+      z.object({
+        topLeft: z.number().min(0).max(CORNER_MAX_PX).optional(),
+        topRight: z.number().min(0).max(CORNER_MAX_PX).optional(),
+        bottomRight: z.number().min(0).max(CORNER_MAX_PX).optional(),
+        bottomLeft: z.number().min(0).max(CORNER_MAX_PX).optional(),
+      }),
+    )
+    .refine((r) => Object.keys(r).every((k) => k in BOX_KINDS), { message: "Unknown kind of box" })
+    .optional(),
 });
 export type Shape = z.infer<typeof shapeSchema>;
 
@@ -112,6 +131,10 @@ export const extrasSchema = z.object({
 export type Extras = z.infer<typeof extrasSchema>;
 
 export const tokensSchema = z.object({
+  // Where the buyer dragged movable things (part.json "movable"), keyed "<part id>:<name>".
+  // x and y run 0 to 1 across the area it moves in: 0 is the left or top edge, 1 the right or
+  // bottom. Wide screens only. On phones everything stacks in its usual place.
+  positions: z.record(z.string().regex(/^[\w-]+\.[\w-]+:[\w-]+$/), z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) })).optional(),
   themes: themesSchema,
   typography: typographySchema,
   shape: shapeSchema,

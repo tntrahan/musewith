@@ -71,7 +71,7 @@
 .pr-evergreen__fc { width: 100%; font-weight: 600; font-size: 17px; color: var(--ev-accent); }
 .pr-evergreen__char { color: var(--ev-ink); }
 .pr-evergreen__by { color: var(--ev-muted); font-size: 14px; }
-.pr-evergreen__by::before { content: "· played by "; }
+.pr-evergreen__by::before { content: "played by "; padding-left: 14px; background: radial-gradient(circle, currentColor 1.5px, transparent 2px) 2px 50% / 6px 6px no-repeat; }
 .pr-evergreen__tag { display: inline-block; margin-left: 8px; vertical-align: 2px; font: 600 12px 'Outfit', sans-serif; color: var(--ev-on-accent); background: var(--ev-accent); border-radius: 999px; padding: 0 8px; }
 .pr-evergreen__empty { text-align: center; color: var(--ev-page-muted); }
 
@@ -180,6 +180,8 @@
 (function () {
   var P = '.pr-evergreen__';
   document.querySelectorAll('.pr-evergreen').forEach(function (root) {
+    // Hide or show. The inline style wins over any skin rule that forces items to show.
+    function hide(el, yes) { el.hidden = yes; if (yes) el.style.setProperty('display', 'none', 'important'); else el.style.removeProperty('display'); }
     var groups = [].slice.call(root.querySelectorAll(P + 'group'));
     var search = root.querySelector(P + 'search');
     var sort = root.querySelector(P + 'sort');
@@ -216,14 +218,14 @@
         var on = active === 'all' || name(g) === active;
         items.forEach(function (li) {
           var ok = on && (!q || li.textContent.toLowerCase().indexOf(q) > -1);
-          li.hidden = !ok;
+          hide(li, !ok);
           if (ok) n++;
         });
-        g.hidden = n === 0;
+        hide(g, n === 0);
         g.querySelector(P + 'count').textContent = n + (n === 1 ? ' claim' : ' claims');
         total += n;
       });
-      empty.hidden = total > 0;
+      hide(empty, total > 0);
     }
     search.addEventListener('input', update);
     sort.addEventListener('change', update);
