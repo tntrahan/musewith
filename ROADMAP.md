@@ -158,8 +158,8 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - Save for later on every template page. Logged-out visitors join first, then come back and it saves.
   - Copy counter: every press of Copy code counts. Your numbers page, musewith.app/stats/, shows copies, copies in the last 30 days, members who copied and saves.
   - Problem reports: "Something wrong?" on every template page opens an email to hello@musewith.app with the template's name and page filled in.
-- [ ] ▶ NOW (Tracey): finish turning accounts on. Steps 2 to 4 in `reference/setup/accounts.md`: the Discord app, the Google app (privacy policy link: `https://musewith.app/privacy/`) and three secrets in Cloudflare. Send Claude the two client IDs (not the secrets).
-- [ ] Claude: put the two client IDs in `wrangler.jsonc`. The site can merge to `main` before this. Until then the login buttons say login isn't switched on yet.
+- [ ] ▶ NOW (Tracey): check the three secrets are in Cloudflare (step 4 in `reference/setup/accounts.md`), approve the merge of `dev` into `main`, then run the five tests in step 5.
+- [x] Both client IDs added to `wrangler.jsonc` (2026-12-04). Policy stays signed "MuseWith", no personal name (Tracey).
 - [x] Privacy policy (2026-12-04): Claude wrote it at Tracey's request, at `site/privacy/index.html` (musewith.app/privacy/ once merged). Linked from every footer and both join spots. Tracey: read it once and tell Claude anything to change.
 - [x] Database ID added to `wrangler.jsonc` (2026-12-04).
 - [ ] Then: Tracey picks which templates go live and approves the merge to `main`
