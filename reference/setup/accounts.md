@@ -8,7 +8,7 @@ Secrets go only into Cloudflare. Never paste them in chat or into the repo. IDs 
 
 1. Cloudflare dashboard → Storage & databases → D1 SQL database → Create.
 2. Name: `musewith`. Location: automatic. Create.
-3. Copy the **Database ID** and send it to Claude.
+3. Copy the **Database ID** and send it to Claude. Done 2026-12-04.
 
 The tables make themselves on the first visit. Nothing else to set up.
 
@@ -49,7 +49,7 @@ Secrets stay put when the site redeploys.
 
 ## 5. Go live
 
-Claude puts the Database ID and both Client IDs in `wrangler.jsonc`. Then you approve the merge of `dev` into `main`. Do not merge before that: the deploy fails without the Database ID.
+The Database ID is in `wrangler.jsonc`. Claude adds both Client IDs. Then you approve the merge of `dev` into `main`.
 
 Then test:
 1. musewith.app → Continue with Discord. Log in. You land on your account page.
@@ -60,7 +60,7 @@ Then test:
 
 ## Privacy policy
 
-Google asks for a privacy policy link before you publish. Accounts also mean MuseWith now keeps personal data (email and name). The policy is yours to write, like the license and refund wording. Claude can list what it must cover. What the site keeps:
+Google asks for a privacy policy link before you publish. It's written: `https://musewith.app/privacy/` (`site/privacy/index.html`). What the site keeps, which the policy must match:
 
 - Email and display name from Discord or Google. Never a password.
 - Which templates a member saved, and which they copied while logged in.

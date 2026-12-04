@@ -147,7 +147,7 @@ const signup = `    <section class="tpl-join" data-mw-join>
       <p><a class="button" href="/account/">Join MuseWith</a></p>
     </section>`;
 
-const foot = `  <footer>© 2026 MuseWith · <a href="/">Home</a> · <a href="/templates/">Free templates</a></footer>
+const foot = `  <footer>© 2026 MuseWith · <a href="/">Home</a> · <a href="/templates/">Free templates</a> · <a href="/privacy/">Privacy</a></footer>
 </body>
 </html>
 `;
