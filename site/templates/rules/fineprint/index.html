@@ -32,6 +32,8 @@
     <p class="tpl-meta">Rules page · Modern</p>
     <p>A clean, modern rules page. A contents list on the side, an &quot;at a glance&quot; box, and numbered rule cards that fold open and shut.</p>
 
+    <div class="tpl-layout">
+      <div class="tpl-main">
     <div class="tpl-demo-bar">
       <h2>Live preview</h2>
       <div class="tpl-widths" role="group" aria-label="Preview width">
@@ -208,10 +210,13 @@
 &lt;/body&gt;
 &lt;/html&gt;
 </code></pre>
+      </div>
 
-    <div class="tpl-docs">
-      <section>
-        <h3>Features</h3>
+      <aside class="tpl-side" aria-label="About this template">
+        <h2>How to use it</h2>
+        <details class="tpl-box tpl-box-features" open>
+          <summary>Features</summary>
+          <div class="tpl-box-body">
 <ul>
 <li>Contents list that stays in view on wide screens</li>
 <li>At a glance summary box</li>
@@ -219,17 +224,21 @@
 <li>Updated date pill</li>
 <li>One column on phones</li>
 </ul>
-      </section>
-      <section>
-        <h3>Where to paste</h3>
+          </div>
+        </details>
+        <details class="tpl-box tpl-box-paste" open>
+          <summary>Where to paste</summary>
+          <div class="tpl-box-body">
 <ul>
 <li><strong>Webpage Maker:</strong> paste the whole file into a new page.</li>
 <li><strong>A post:</strong> copy only the part between the <code>START</code> and <code>END</code> comments. Put <code>[dohtml]</code> before it and <code>[/dohtml]</code> after it.</li>
 <li>It uses no JavaScript, so it works the same in both places.</li>
 </ul>
-      </section>
-      <section>
-        <h3>What to edit</h3>
+          </div>
+        </details>
+        <details class="tpl-box tpl-box-edit">
+          <summary>What to edit</summary>
+          <div class="tpl-box-body">
 <ul>
 <li><strong>Colors:</strong> the variables at the top of the <code>&lt;style&gt;</code>.</li>
 <li><strong>Rules:</strong> copy a whole <code>&lt;details&gt;</code> to add one. Give it the next id, like <code>fineprint-7</code>, and add a matching line to the contents list.</li>
@@ -237,24 +246,30 @@
 <li><strong>At a glance:</strong> edit the list or delete the whole box.</li>
 <li><strong>Sample text:</strong> all the Lorem ipsum is placeholder. Replace it with your own words.</li>
 </ul>
-      </section>
-      <section>
-        <h3>Removing the comments</h3>
+          </div>
+        </details>
+        <details class="tpl-box tpl-box-comments">
+          <summary>Removing the comments</summary>
+          <div class="tpl-box-body">
 <p>The edit notes are comments. HTML comments sit between <code>&lt;!--</code> and <code>--&gt;</code>. CSS comments sit between <code>/*</code> and <code>*/</code>.</p>
 <ul>
 <li><strong>In a post:</strong> delete every comment before you submit. Jcink doesn't hide them like a normal web page does, so they can show up in your post.</li>
 <li><strong>In Webpage Maker:</strong> comments stay hidden. Keep them or delete them.</li>
 </ul>
-      </section>
-      <section>
-        <h3>Fonts and licenses</h3>
+          </div>
+        </details>
+        <details class="tpl-box tpl-box-fonts">
+          <summary>Fonts and licenses</summary>
+          <div class="tpl-box-body">
 <ul>
 <li>Space Grotesk (Google Fonts, SIL Open Font License)</li>
 <li>Inter (Google Fonts, SIL Open Font License)</li>
 </ul>
-      </section>
-      <section>
-        <h3>Template rules it follows</h3>
+          </div>
+        </details>
+        <details class="tpl-box tpl-box-rules">
+          <summary>Template rules it follows</summary>
+          <div class="tpl-box-body">
 <ul>
 <li>Every style sits under <code>.pr-fineprint</code>. It never touches the skin, the page or other posts.</li>
 <li>Colors are variables on <code>.pr-fineprint</code>, never on <code>:root</code>.</li>
@@ -264,11 +279,15 @@
 <li>No JavaScript.</li>
 <li>Checked with <code>templates/tools/check.mjs</code> (contrast, font size, phone width) before handoff.</li>
 </ul>
-      </section>
-      <section>
-        <h3>Credit</h3>
+          </div>
+        </details>
+        <details class="tpl-box tpl-box-credit">
+          <summary>Credit</summary>
+          <div class="tpl-box-body">
 <p>Keep the small &quot;designed by Parrish&quot; link to musewith.app. Designed and tested by Parrish.</p>
-      </section>
+          </div>
+        </details>
+      </aside>
     </div>
 
     <h2>Something wrong?</h2>
@@ -317,7 +336,7 @@
         // Counts the press for Tracey's template numbers. Sends only which template.
         mwAccount.post("/api/copy", { slug: slug }).catch(function () {});
         var text = document.getElementById("code").textContent;
-        var done = function () { document.getElementById("copied").textContent = "Copied. Paste it where the directions below say."; };
+        var done = function () { document.getElementById("copied").textContent = "Copied. Paste it where the directions say."; };
         if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { select(); });
         else select();
         function select() {

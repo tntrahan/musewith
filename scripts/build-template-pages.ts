@@ -23,6 +23,18 @@ const TYPE_NAMES: Record<string, string> = {
 // README sections shown on a template's page, in this order. Others (like the directory
 // post outline, which is Tracey's own planning) stay off the site.
 const SECTIONS = ["Features", "Where to paste", "What to edit", "Removing the comments", "Fonts and licenses", "Template rules it follows", "Credit"];
+// Class name per section, for its color in site-templates.css.
+const SECTION_KEYS: Record<string, string> = {
+  "Features": "features",
+  "Where to paste": "paste",
+  "What to edit": "edit",
+  "Removing the comments": "comments",
+  "Fonts and licenses": "fonts",
+  "Template rules it follows": "rules",
+  "Credit": "credit",
+};
+// Sections that start open. The rest start closed.
+const OPEN_SECTIONS = ["Features", "Where to paste"];
 
 
 // A small Markdown reader for the subset the READMEs use: headings, lists, paragraphs,
@@ -167,7 +179,15 @@ function reportLink(t: Template): string {
 }
 
 function templatePage(t: Template): string {
-  const sections = t.sections.map((s) => `      <section>\n        <h3>${esc(s.title)}</h3>\n${s.html}\n      </section>`).join("\n");
+  // Each README section is a collapsible box with its own color (Tracey, 2026-12-05).
+  // On desktop they sit in a sidebar beside the preview and code. On phones they stack below.
+  const sections = t.sections
+    .map((s) => {
+      const key = SECTION_KEYS[s.title] ?? "other";
+      const open = OPEN_SECTIONS.includes(s.title) ? " open" : "";
+      return `        <details class="tpl-box tpl-box-${key}"${open}>\n          <summary>${esc(s.title)}</summary>\n          <div class="tpl-box-body">\n${s.html}\n          </div>\n        </details>`;
+    })
+    .join("\n");
   return `${head(`${t.name}: free ${t.kind.toLowerCase()} | MuseWith`, t.summary, 2)}
 ${brand}
   <main id="main">
@@ -176,6 +196,8 @@ ${brand}
     <p class="tpl-meta">${esc(t.kind)}${t.genre ? ` · ${esc(t.genre)}` : ""}</p>
     <p>${inline(t.summary)}</p>
 
+    <div class="tpl-layout">
+      <div class="tpl-main">
     <div class="tpl-demo-bar">
       <h2>Live preview</h2>
       <div class="tpl-widths" role="group" aria-label="Preview width">
@@ -197,9 +219,12 @@ ${brand}
     </div>
     <p class="small" id="copied" role="status"></p>
     <pre class="tpl-code"><code id="code">${esc(t.code)}</code></pre>
+      </div>
 
-    <div class="tpl-docs">
+      <aside class="tpl-side" aria-label="About this template">
+        <h2>How to use it</h2>
 ${sections}
+      </aside>
     </div>
 
     <h2>Something wrong?</h2>
@@ -225,7 +250,7 @@ ${foot.replace("</body>", `  <script>
         // Counts the press for Tracey's template numbers. Sends only which template.
         mwAccount.post("/api/copy", { slug: slug }).catch(function () {});
         var text = document.getElementById("code").textContent;
-        var done = function () { document.getElementById("copied").textContent = "Copied. Paste it where the directions below say."; };
+        var done = function () { document.getElementById("copied").textContent = "Copied. Paste it where the directions say."; };
         if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { select(); });
         else select();
         function select() {

@@ -32,6 +32,8 @@
     <p class="tpl-meta">Post template · Christmas and winter holidays, any genre</p>
     <p>A cozy holiday post. Evergreen header with gentle snowfall, a string of lights, an italic name, a cranberry gift tag for your thread partner, and cream pages.</p>
 
+    <div class="tpl-layout">
+      <div class="tpl-main">
     <div class="tpl-demo-bar">
       <h2>Live preview</h2>
       <div class="tpl-widths" role="group" aria-label="Preview width">
@@ -159,10 +161,13 @@ Curabitur pretium tincidunt lacus. Nulla gravida orci a odio. Nullam varius, tur
 &lt;/div&gt;
 [/dohtml]
 </code></pre>
+      </div>
 
-    <div class="tpl-docs">
-      <section>
-        <h3>Features</h3>
+      <aside class="tpl-side" aria-label="About this template">
+        <h2>How to use it</h2>
+        <details class="tpl-box tpl-box-features" open>
+          <summary>Features</summary>
+          <div class="tpl-box-body">
 <ul>
 <li>Header image in a fixed frame</li>
 <li>Slow snowfall around the header. It stops for readers who turn off motion on their device.</li>
@@ -171,18 +176,22 @@ Curabitur pretium tincidunt lacus. Nulla gravida orci a odio. Nullam varius, tur
 <li>Where, When and Mood chips</li>
 <li>Narrower padding and image on phones</li>
 </ul>
-      </section>
-      <section>
-        <h3>Where to paste</h3>
+          </div>
+        </details>
+        <details class="tpl-box tpl-box-paste" open>
+          <summary>Where to paste</summary>
+          <div class="tpl-box-body">
 <p>Paste the whole file into a post. The <code>[dohtml]</code> tags are already in it.</p>
 <ul>
 <li>Type your post where the Lorem ipsum is, between the two tags of the text box. Line breaks show exactly as you type them.</li>
 <li>Start your text right after the opening tag, with no blank line, or a blank line shows at the top.</li>
 <li>It uses no JavaScript.</li>
 </ul>
-      </section>
-      <section>
-        <h3>What to edit</h3>
+          </div>
+        </details>
+        <details class="tpl-box tpl-box-edit">
+          <summary>What to edit</summary>
+          <div class="tpl-box-body">
 <ul>
 <li><strong>Colors:</strong> the variables at the top of the <code>&lt;style&gt;</code>. Swap evergreen and cranberry for blue and silver to make it a general winter template.</li>
 <li><strong>Image:</strong> paste the link between the quotes in <code>src=&quot;&quot;</code>. Best size 600 x 220. Any size fits.</li>
@@ -191,24 +200,30 @@ Curabitur pretium tincidunt lacus. Nulla gravida orci a odio. Nullam varius, tur
 <li><strong>Sample text:</strong> all the Lorem ipsum is placeholder. Replace it with your own words.</li>
 <li><strong>Empty image frame</strong> shows the best size until you add a link.</li>
 </ul>
-      </section>
-      <section>
-        <h3>Removing the comments</h3>
+          </div>
+        </details>
+        <details class="tpl-box tpl-box-comments">
+          <summary>Removing the comments</summary>
+          <div class="tpl-box-body">
 <p>The edit notes are comments. HTML comments sit between <code>&lt;!--</code> and <code>--&gt;</code>. CSS comments sit between <code>/*</code> and <code>*/</code>.</p>
 <ul>
 <li><strong>In a post:</strong> delete every comment before you submit. Jcink doesn't hide them like a normal web page does, so they can show up in your post.</li>
 </ul>
-      </section>
-      <section>
-        <h3>Fonts and licenses</h3>
+          </div>
+        </details>
+        <details class="tpl-box tpl-box-fonts">
+          <summary>Fonts and licenses</summary>
+          <div class="tpl-box-body">
 <ul>
 <li>Fraunces (Google Fonts, SIL Open Font License)</li>
 <li>Karla (Google Fonts, SIL Open Font License)</li>
 <li>The lights and snow are drawn in code. No image files.</li>
 </ul>
-      </section>
-      <section>
-        <h3>Template rules it follows</h3>
+          </div>
+        </details>
+        <details class="tpl-box tpl-box-rules">
+          <summary>Template rules it follows</summary>
+          <div class="tpl-box-body">
 <ul>
 <li>Every style sits under <code>.pr-hearthside</code>. It never touches the skin, the page or other posts.</li>
 <li>Colors are variables on <code>.pr-hearthside</code>, never on <code>:root</code>.</li>
@@ -218,11 +233,15 @@ Curabitur pretium tincidunt lacus. Nulla gravida orci a odio. Nullam varius, tur
 <li>No character pairs Jcink may turn into smilies.</li>
 <li>Checked with <code>templates/tools/check.mjs</code> (contrast, font size, phone width) before handoff.</li>
 </ul>
-      </section>
-      <section>
-        <h3>Credit</h3>
+          </div>
+        </details>
+        <details class="tpl-box tpl-box-credit">
+          <summary>Credit</summary>
+          <div class="tpl-box-body">
 <p>Keep the small &quot;designed by Parrish&quot; link to musewith.app. Designed and tested by Parrish.</p>
-      </section>
+          </div>
+        </details>
+      </aside>
     </div>
 
     <h2>Something wrong?</h2>
@@ -271,7 +290,7 @@ Curabitur pretium tincidunt lacus. Nulla gravida orci a odio. Nullam varius, tur
         // Counts the press for Tracey's template numbers. Sends only which template.
         mwAccount.post("/api/copy", { slug: slug }).catch(function () {});
         var text = document.getElementById("code").textContent;
-        var done = function () { document.getElementById("copied").textContent = "Copied. Paste it where the directions below say."; };
+        var done = function () { document.getElementById("copied").textContent = "Copied. Paste it where the directions say."; };
         if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { select(); });
         else select();
         function select() {

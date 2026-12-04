@@ -32,6 +32,8 @@
     <p class="tpl-meta">Post template · Christmas, romantic and elegant, any genre</p>
     <p>A romantic holiday post for two. A mistletoe sprig on a wine ribbon hangs over two arched portraits. Script names joined by a gold ampersand, a slim details line, soft champagne pages and a quote box.</p>
 
+    <div class="tpl-layout">
+      <div class="tpl-main">
     <div class="tpl-demo-bar">
       <h2>Live preview</h2>
       <div class="tpl-widths" role="group" aria-label="Preview width">
@@ -161,10 +163,13 @@ Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu 
 &lt;/div&gt;
 [/dohtml]
 </code></pre>
+      </div>
 
-    <div class="tpl-docs">
-      <section>
-        <h3>Features</h3>
+      <aside class="tpl-side" aria-label="About this template">
+        <h2>How to use it</h2>
+        <details class="tpl-box tpl-box-features" open>
+          <summary>Features</summary>
+          <div class="tpl-box-body">
 <ul>
 <li>Two arched portraits in fixed frames, for couple threads</li>
 <li>Mistletoe sprig drawn in code</li>
@@ -174,18 +179,22 @@ Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu 
 <li>Works for solo threads too: delete the second portrait and the ampersand</li>
 <li>Smaller portraits and names on phones</li>
 </ul>
-      </section>
-      <section>
-        <h3>Where to paste</h3>
+          </div>
+        </details>
+        <details class="tpl-box tpl-box-paste" open>
+          <summary>Where to paste</summary>
+          <div class="tpl-box-body">
 <p>Paste the whole file into a post. The <code>[dohtml]</code> tags are already in it.</p>
 <ul>
 <li>Type your post where the Lorem ipsum is, between the two tags of the text box. Line breaks show exactly as you type them.</li>
 <li>Start your text right after the opening tag, with no blank line, or a blank line shows at the top.</li>
 <li>It uses no JavaScript.</li>
 </ul>
-      </section>
-      <section>
-        <h3>What to edit</h3>
+          </div>
+        </details>
+        <details class="tpl-box tpl-box-edit">
+          <summary>What to edit</summary>
+          <div class="tpl-box-body">
 <ul>
 <li><strong>Colors:</strong> the variables at the top of the <code>&lt;style&gt;</code>. <code>--mt-gold</code> is for lines. <code>--mt-gold-text</code> is a darker gold so the ampersand stays readable.</li>
 <li><strong>Portraits:</strong> paste each link between the quotes in <code>src=&quot;&quot;</code>. Best size 300 x 400. Any size fits.</li>
@@ -195,16 +204,20 @@ Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu 
 <li><strong>Post text:</strong> type it in the text box.</li>
 <li><strong>Sample text:</strong> all the Lorem ipsum is placeholder. Replace it with your own words.</li>
 </ul>
-      </section>
-      <section>
-        <h3>Removing the comments</h3>
+          </div>
+        </details>
+        <details class="tpl-box tpl-box-comments">
+          <summary>Removing the comments</summary>
+          <div class="tpl-box-body">
 <p>The edit notes are comments. HTML comments sit between <code>&lt;!--</code> and <code>--&gt;</code>. CSS comments sit between <code>/*</code> and <code>*/</code>.</p>
 <ul>
 <li><strong>In a post:</strong> delete every comment before you submit. Jcink doesn't hide them like a normal web page does, so they can show up in your post.</li>
 </ul>
-      </section>
-      <section>
-        <h3>Fonts and licenses</h3>
+          </div>
+        </details>
+        <details class="tpl-box tpl-box-fonts">
+          <summary>Fonts and licenses</summary>
+          <div class="tpl-box-body">
 <ul>
 <li>Pinyon Script (Google Fonts, SIL Open Font License)</li>
 <li>Libre Baskerville (Google Fonts, SIL Open Font License)</li>
@@ -212,9 +225,11 @@ Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu 
 <li>Icon: heart (Phosphor Icons, MIT License), drawn inline</li>
 <li>The mistletoe is drawn in code. No image files.</li>
 </ul>
-      </section>
-      <section>
-        <h3>Template rules it follows</h3>
+          </div>
+        </details>
+        <details class="tpl-box tpl-box-rules">
+          <summary>Template rules it follows</summary>
+          <div class="tpl-box-body">
 <ul>
 <li>Every style sits under <code>.pr-mistletoe</code>. It never touches the skin, the page or other posts.</li>
 <li>Colors are variables on <code>.pr-mistletoe</code>, never on <code>:root</code>.</li>
@@ -224,11 +239,15 @@ Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu 
 <li>No character pairs Jcink may turn into smilies.</li>
 <li>Checked with <code>templates/tools/check.mjs</code> (contrast, font size, phone width) before handoff.</li>
 </ul>
-      </section>
-      <section>
-        <h3>Credit</h3>
+          </div>
+        </details>
+        <details class="tpl-box tpl-box-credit">
+          <summary>Credit</summary>
+          <div class="tpl-box-body">
 <p>Keep the small &quot;designed by Parrish&quot; link to musewith.app. Designed and tested by Parrish.</p>
-      </section>
+          </div>
+        </details>
+      </aside>
     </div>
 
     <h2>Something wrong?</h2>
@@ -277,7 +296,7 @@ Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu 
         // Counts the press for Tracey's template numbers. Sends only which template.
         mwAccount.post("/api/copy", { slug: slug }).catch(function () {});
         var text = document.getElementById("code").textContent;
-        var done = function () { document.getElementById("copied").textContent = "Copied. Paste it where the directions below say."; };
+        var done = function () { document.getElementById("copied").textContent = "Copied. Paste it where the directions say."; };
         if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { select(); });
         else select();
         function select() {

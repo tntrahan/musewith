@@ -92,21 +92,90 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.tpl-docs {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-  gap: 8px 32px;
-  margin: 24px 0;
+/* Desktop: preview and code on the left, directions in a sidebar on the right.
+   Template pages get a wider frame so the preview keeps room. */
+.mw-template-page main { width: min(calc(100% - 32px), 1360px); }
+.tpl-layout { display: block; }
+.tpl-main { min-width: 0; }
+.tpl-side { margin: 28px 0; }
+.tpl-side > h2 { margin: 0 0 10px; }
+@media (min-width: 1000px) {
+  .tpl-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 28px;
+    align-items: start;
+  }
+  .tpl-side {
+    position: sticky;
+    top: 84px; /* below the site's sticky top bar */
+    max-height: calc(100vh - 100px);
+    overflow-y: auto;
+    margin: 36px 0 0;
+    padding-right: 4px;
+  }
 }
-.tpl-docs h3 {
-  margin: 16px 0 4px;
-  font: 600 1.2rem "Afacad Flux", system-ui, sans-serif;
+
+/* Direction boxes. Each kind has its own color on the left edge and in its heading. */
+.tpl-box {
+  --box: var(--muted);
+  --box-tint: transparent;
+  margin: 0 0 10px;
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--box);
+  border-radius: 8px;
+  background: var(--surface);
 }
-.tpl-docs ul,
-.tpl-docs ol {
-  padding-left: 1.2em;
+.tpl-box-features { --box: #0f6e7a; --box-tint: #e3f2f4; }
+.tpl-box-paste { --box: #c4502f; --box-tint: #fbe9e3; }
+.tpl-box-edit { --box: #9a6a12; --box-tint: #f8efdc; }
+.tpl-box-comments { --box: #a3364f; --box-tint: #f8e4e9; }
+.tpl-box-fonts { --box: #4f6b3a; --box-tint: #eaf1e3; }
+.tpl-box-rules { --box: #5b6670; --box-tint: #eceff2; }
+.tpl-box-credit { --box: #7a5a3c; --box-tint: #f3ebe3; }
+@media (prefers-color-scheme: dark) {
+  .tpl-box-features { --box: #4fb3bf; --box-tint: #12313a; }
+  .tpl-box-paste { --box: #e8806a; --box-tint: #3a211b; }
+  .tpl-box-edit { --box: #d9a845; --box-tint: #352a14; }
+  .tpl-box-comments { --box: #e07a91; --box-tint: #3a1c24; }
+  .tpl-box-fonts { --box: #93b874; --box-tint: #1f2c18; }
+  .tpl-box-rules { --box: #a3afba; --box-tint: #232a30; }
+  .tpl-box-credit { --box: #c9a07a; --box-tint: #31251a; }
 }
-.tpl-docs code {
+.tpl-box > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 0 7px 7px 0;
+  background: var(--box-tint);
+  color: var(--text);
+  font: 600 1.1rem "Afacad Flux", system-ui, sans-serif;
+  cursor: pointer;
+  list-style: none;
+}
+.tpl-box > summary::-webkit-details-marker { display: none; }
+.tpl-box > summary::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--box);
+  border-bottom: 2px solid var(--box);
+  transform: rotate(45deg);
+  margin: -4px 4px 0 0;
+}
+.tpl-box[open] > summary { border-radius: 0 7px 0 0; }
+.tpl-box[open] > summary::after { transform: rotate(-135deg); margin-top: 4px; }
+.tpl-box > summary:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.tpl-box-body { padding: 4px 14px 12px; font-size: 0.95rem; }
+.tpl-box-body p { margin: 8px 0; }
+.tpl-box-body ul,
+.tpl-box-body ol { margin: 8px 0; padding-left: 1.2em; }
+.tpl-box-body li { margin: 4px 0; }
+.tpl-box-body li::marker { color: var(--box); }
+.tpl-box-body code {
   font-size: 0.9em;
   overflow-wrap: anywhere;
 }
