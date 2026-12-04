@@ -7,6 +7,9 @@
 //   4. writes preview.png next to the template: desktop on the left, phone on the right
 //   5. looks for smiley codes. Jcink turns them into <img> tags inside posts, even
 //      inside <style> and <script>, in any letter case. One broken `b)` stops a script.
+//   6. fails on any backslash (Jcink posts turn \ into &#092;) and on characters outside
+//      plain ASCII inside <style> or <script> (Jcink may turn them into &#183; style codes,
+//      which CSS and JS show as literal text). Plain page text may use them.
 // Exit code 1 if any template fails a check.
 import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -74,6 +77,14 @@ for (const file of process.argv.slice(2)) {
   const shots = {};
   const report = [];
   const smilies = findSmilies(readFileSync(path, "utf8"));
+  const raw = readFileSync(path, "utf8");
+  const bad = [];
+  raw.split("\n").forEach((line, i) => { if (line.includes("\\")) bad.push(`line ${i + 1}: backslash`); });
+  for (const m of raw.matchAll(/<(style|script)\b[^>]*>([\s\S]*?)<\/\1>/gi)) {
+    const start = raw.slice(0, m.index).split("\n").length;
+    m[2].split("\n").forEach((line, i) => { if (/[^\x00-\x7F]/.test(line)) bad.push(`line ${start + i}: non-ASCII in <${m[1]}>`); });
+  }
+  if (bad.length) { failed = true; report.push(`JCINK POST FAIL (changed when posted) ${JSON.stringify(bad)}`); }
   if (smilies.length) { failed = true; report.push(`SMILEY CODE FAIL (Jcink turns these into images) ${JSON.stringify(smilies)}`); }
   for (const [label, width] of [["desktop", 1280], ["phone", 375]]) {
     const page = await browser.newPage({ viewport: { width, height: 900 }, deviceScaleFactor: 1 });

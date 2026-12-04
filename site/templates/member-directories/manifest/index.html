@@ -215,6 +215,8 @@
 (function () {
   var P = '.pr-manifest__';
   document.querySelectorAll('.pr-manifest').forEach(function (root) {
+    // Hide or show. The inline style wins over any skin rule that forces items to show.
+    function hide(el, yes) { el.hidden = yes; if (yes) el.style.setProperty('display', 'none', 'important'); else el.style.removeProperty('display'); }
     var list = root.querySelector(P + 'cards');
     var cards = [].slice.call(list.children);
     var search = root.querySelector(P + 'search');
@@ -249,11 +251,11 @@
       cards.forEach(function (c) {
         list.appendChild(c);
         var ok = (active === 'all' || c.querySelector(P + 'group').textContent.trim() === active) &amp;&amp; (!q || c.textContent.toLowerCase().indexOf(q) &gt; -1);
-        c.hidden = !ok;
+        hide(c, !ok);
         if (ok) n++;
       });
       count.textContent = n + ' on record';
-      empty.hidden = n &gt; 0;
+      hide(empty, n &gt; 0);
     }
     search.addEventListener('input', update);
     sort.addEventListener('change', update);

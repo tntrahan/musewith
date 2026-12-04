@@ -32,7 +32,7 @@ Three of each type. Each type uses three different genres, picked from the most 
 node templates/tools/check.mjs templates/<type>/<name>/template.html
 ```
 
-It renders the template at 1280px and 375px, runs the repo's rendered contrast check, checks the 12px font floor and sideways scrolling, fails on smiley codes, and writes `preview.png`. Post templates are shown on a plain grey page, the way they sit in a skin's post area.
+It renders the template at 1280px and 375px, runs the repo's rendered contrast check, checks the 12px font floor and sideways scrolling, fails on smiley codes, backslashes and non-ASCII styles or scripts, and writes `preview.png`. Post templates are shown on a plain grey page, the way they sit in a skin's post area.
 
 ## Rules every template follows
 
@@ -45,6 +45,8 @@ The full rules are in `reference/handoffs/free-templates-session.md`. In short:
 - Google Fonts and Phosphor icons only. Lorem ipsum for all sample text.
 - Post templates use no scripts. Page templates may, and their scripts also work pasted into a post. Scripts never fetch or poll.
 - No smiley codes anywhere, scripts and styles included. Jcink turns `b)`, `:P` and the rest into images inside posts, in any letter case. The checker fails on them.
+- No backslashes, and plain ASCII only inside styles and scripts. Jcink posts turn them into codes. The checker fails on them.
+- Scripts hide items with an inline style too, so a skin's own rules can't keep them showing.
 - A small "template by Parrish" credit.
 
 ## Holiday templates

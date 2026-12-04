@@ -202,6 +202,8 @@
 /* Search, sort and group filter. Reads only this page. Nothing is fetched. */
 (function () {
   document.querySelectorAll('.pr-nightbloom').forEach(function (root) {
+    // Hide or show. The inline style wins over any skin rule that forces items to show.
+    function hide(el, yes) { el.hidden = yes; if (yes) el.style.setProperty('display', 'none', 'important'); else el.style.removeProperty('display'); }
     var P = '.pr-nightbloom__';
     var groups = [].slice.call(root.querySelectorAll(P + 'group'));
     var search = root.querySelector(P + 'search');
@@ -239,14 +241,14 @@
         var on = active === 'all' || name(g) === active;
         items.forEach(function (li) {
           var ok = on &amp;&amp; (!q || li.textContent.toLowerCase().indexOf(q) &gt; -1);
-          li.hidden = !ok;
+          hide(li, !ok);
           if (ok) n++;
         });
-        g.hidden = n === 0;
+        hide(g, n === 0);
         g.querySelector(P + 'count').textContent = n + (n === 1 ? ' claim' : ' claims');
         total += n;
       });
-      empty.hidden = total &gt; 0;
+      hide(empty, total &gt; 0);
     }
     search.addEventListener('input', update);
     sort.addEventListener('change', update);

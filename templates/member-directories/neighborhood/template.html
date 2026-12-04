@@ -158,6 +158,8 @@
 (function () {
   var P = '.pr-neighborhood__';
   document.querySelectorAll('.pr-neighborhood').forEach(function (root) {
+    // Hide or show. The inline style wins over any skin rule that forces items to show.
+    function hide(el, yes) { el.hidden = yes; if (yes) el.style.setProperty('display', 'none', 'important'); else el.style.removeProperty('display'); }
     var list = root.querySelector(P + 'rows');
     var rows = [].slice.call(list.children);
     var search = root.querySelector(P + 'search');
@@ -195,10 +197,10 @@
       rows.forEach(function (r) {
         list.appendChild(r);
         var ok = (active === 'all' || r.querySelector(P + 'group').textContent.trim() === active) && (!q || r.textContent.toLowerCase().indexOf(q) > -1);
-        r.hidden = !ok;
+        hide(r, !ok);
         if (ok) n++;
       });
-      empty.hidden = n > 0;
+      hide(empty, n > 0);
     }
     search.addEventListener('input', update);
     sort.addEventListener('change', update);

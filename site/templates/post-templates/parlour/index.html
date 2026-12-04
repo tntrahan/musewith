@@ -79,7 +79,7 @@
 .pr-parlour__name { font: italic 500 38px/1.1 'Playfair Display', serif; color: var(--pl-wine); }
 .pr-parlour__orn { display: block; width: 180px; height: 16px; margin: 12px auto; color: var(--pl-gold); }
 .pr-parlour__meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 10px; font-size: 14px; letter-spacing: .14em; text-transform: uppercase; color: var(--pl-muted); }
-.pr-parlour__meta span + span::before { content: &quot;·&quot;; margin-right: 10px; color: var(--pl-gold); }
+.pr-parlour__meta span + span::before { content: &quot;&quot;; display: inline-block; width: 3px; height: 3px; border-radius: 50%; background: var(--pl-gold); vertical-align: middle; margin: 0 10px 3px 0; }
 
 /* Post text. Line breaks show exactly as you type them. The first letter becomes a drop cap. */
 .pr-parlour__text { margin-top: 22px; white-space: pre-line; text-align: justify; }

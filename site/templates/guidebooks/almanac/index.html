@@ -231,6 +231,8 @@
 (function () {
   var P = '.pr-almanac__';
   document.querySelectorAll('.pr-almanac').forEach(function (root, r) {
+    // Hide or show. The inline style wins over any skin rule that forces items to show.
+    function hide(el, yes) { el.hidden = yes; if (yes) el.style.setProperty('display', 'none', 'important'); else el.style.removeProperty('display'); }
     var bar = root.querySelector(P + 'tabs');
     var panels = [].slice.call(root.querySelectorAll(P + 'panel'));
     var tabs = panels.map(function (panel, i) {
@@ -259,7 +261,7 @@
     });
     function show(n) {
       panels.forEach(function (p, i) {
-        p.hidden = i !== n;
+        hide(p, i !== n);
         tabs[i].setAttribute('aria-selected', i === n ? 'true' : 'false');
         tabs[i].tabIndex = i === n ? 0 : -1;
       });
