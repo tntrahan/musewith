@@ -1,0 +1,131 @@
+// The parts of a skin that both the paid skin and the live preview build the same way:
+// the stylesheet, the <body> classes and the wrapper's script values. No file access here,
+// so it runs in Node (src/render/jcink.ts) and in the buyer's browser (src/preview/).
+// One copy of this logic is what keeps "what you preview is what you get" true.
+
+import type { LayoutSection, ThemeSpec } from "../spec/schema";
+import { LAYOUT_SECTIONS } from "../spec/schema";
+import type { CheckIssue } from "../checks/balance";
+import { fillTemplate } from "./template";
+import { googleFontsHref, tokensToCss } from "./tokens";
+import { buildOrnaments, checkOrnamentSvg, ornamentPlaceClasses, ornamentPlaces, svgDataUrl } from "./ornaments";
+import type { JcinkTemplate } from "../checks/macros";
+
+export interface FieldInfo {
+  label: string;
+  kind: "text" | "url" | "long";
+}
+
+// A part option the buyer or the AI can pick, like which side a sidebar sits on.
+// Each choice becomes a class on <body>: mw-<section>-<option>-<value>.
+export interface ModifierInfo {
+  label: string;
+  values: (string | boolean)[];
+  default: string | boolean;
+}
+
+export interface PartManifest {
+  id: string;
+  section: LayoutSection;
+  name: string;
+  slot?: "header" | "navigation";
+  // Classes this part needs on <body>, for page shells that change the whole layout.
+  bodyClass?: string;
+  modifiers?: Record<string, ModifierInfo>;
+  // Images this part shows, with the size to upload. Feeds the buyer's image size guide.
+  images?: Record<string, string>;
+  // Index parts: the forum image style used when the buyer leaves it on "auto".
+  forumImageDefault?: "none" | "thumbnail" | "banner" | "tile";
+  templates: JcinkTemplate[];
+  fields: Record<string, FieldInfo>;
+}
+
+// The shared files in library/base/ that every skin uses.
+export interface BaseFiles {
+  wrapper: string;
+  themeInit: string;
+  baseJs: string;
+  nativeJs: string;
+  // Stylesheets in the order they go into the skin.
+  css: { base: string; extra: string; native: string; frames: string; stock: string; ornament: string };
+}
+
+// Checks the spec's modifier picks against the part's list and returns the body classes.
+export function modifierClasses(section: LayoutSection, part: PartManifest, picked: Record<string, string | number | boolean>): string[] {
+  const declared = part.modifiers ?? {};
+  for (const key of Object.keys(picked)) {
+    if (!(key in declared)) throw new Error(`${part.id} has no option "${key}"`);
+  }
+  const classes = part.bodyClass ? [part.bodyClass] : [];
+  for (const [key, info] of Object.entries(declared)) {
+    const value = picked[key] ?? info.default;
+    if (!info.values.includes(value as string | boolean)) {
+      throw new Error(`${part.id} option "${key}" must be one of ${info.values.join(", ")}, not ${String(value)}`);
+    }
+    classes.push(`mw-${section.toLowerCase()}-${key}-${String(value)}`);
+  }
+  return classes;
+}
+
+export interface SkinFrame {
+  css: string;
+  bodyClasses: string[];
+  // Wrapper values except the header, navigation and breadcrumb slots, which come from parts.
+  raw: Record<string, string>;
+  issues: CheckIssue[];
+}
+
+export function skinFrame(
+  spec: ThemeSpec,
+  parts: Record<LayoutSection, { manifest: PartManifest; css: string }>,
+  base: BaseFiles,
+): SkinFrame {
+  const issues: CheckIssue[] = [];
+  const bodyClasses = LAYOUT_SECTIONS.flatMap((s) => modifierClasses(s, parts[s].manifest, spec.parts[s].modifiers));
+
+  // Forum images: style, shape and focus as body classes. The frames' CSS reads them.
+  const fi = spec.tokens.forumImages;
+  const imageStyle = fi.style === "auto" ? (parts.index.manifest.forumImageDefault ?? "banner") : fi.style;
+  const AUTO_SHAPE = { none: "wide", thumbnail: "square", banner: "wide", tile: "landscape" } as const;
+  const imageShape = fi.shape === "auto" ? AUTO_SHAPE[imageStyle] : fi.shape;
+  bodyClasses.push(`mw-forumimg-${imageStyle}`, `mw-forumimg-shape-${imageShape}`, `mw-forumimg-focus-${fi.focus}`);
+
+  // Ornaments: three SVG motifs as CSS variables, a body class for the family, and one body
+  // class for each spot where the buyer wants ornaments (see ornamentPlaces).
+  const ornament = spec.tokens.ornament;
+  const motifs = buildOrnaments(ornament);
+  if (motifs) bodyClasses.push(`mw-ornament-${ornament.family}`, ...ornamentPlaceClasses(ornamentPlaces(ornament)));
+  for (const [name, markup] of Object.entries(motifs ?? {})) {
+    const problem = checkOrnamentSvg(name, markup);
+    if (problem) issues.push({ check: "ornament", message: problem });
+  }
+  const ornamentCss = motifs
+    ? `:root {\n  --orn-divider: ${svgDataUrl(motifs.divider)};\n  --orn-mark: ${svgDataUrl(motifs.mark)};\n  --orn-corner: ${svgDataUrl(motifs.corner)};\n}\n`
+    : `:root {\n  --orn-divider: none;\n  --orn-mark: none;\n  --orn-corner: none;\n}\n`;
+
+  const themes = spec.tokens.themes;
+  const raw: Record<string, string> = {
+    "theme-init": base.themeInit.trim(),
+    "fonts-href": googleFontsHref(spec),
+    "body-class": bodyClasses.join(" "),
+    "theme-toggle": themes.light && themes.dark ? "yes" : "",
+    "base-script": fillTemplate(base.baseJs, spec, { "default-theme": themes.defaultTheme }).trim(),
+    // The JS layer for Jcink's own page parts (pagination, topic tools, search, mark as read,
+    // account switcher). Styled by base/native.css.
+    "native-script": base.nativeJs.trim(),
+  };
+
+  // Stylesheet: tokens first, then the shared base, then each part in section order.
+  const css = [
+    tokensToCss(spec),
+    base.css.base,
+    base.css.extra,
+    base.css.native,
+    base.css.frames,
+    base.css.stock,
+    ornamentCss + base.css.ornament,
+    ...LAYOUT_SECTIONS.map((s) => parts[s].css),
+  ].join("\n");
+
+  return { css, bodyClasses, raw, issues };
+}
