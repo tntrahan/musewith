@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Atlas: free guidebook | MuseWith</title>
+  <meta name="description" content="A sea-teal atlas. A compass sidebar lists the chapters, and each chapter is an ivory page with a map, facts, realms and notes.">
+  <link rel="icon" type="image/png" href="/musewith-kit-profile-800.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@400..700&family=Open+Sans:wght@400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/templates/templates.css">
+  <script src="/account.js"></script>
+</head>
+<body class="mw-wide mw-template-page">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="topbar-brand" href="/"><img src="/musewith-mark-teal-light.png" alt="" width="28" height="56"><span class="brand-name"><span class="muse">Muse</span><span class="with">With</span></span></a>
+      <nav class="tabs" aria-label="Site">
+        <a class="tab" href="/">Home</a>
+        <a class="tab" href="/templates/" aria-current="page">Free templates</a>
+        <a class="tab" href="/skin-builder/">Skin Builder <span class="tab-note">Soon</span></a>
+      </nav>
+      <a class="account-link" href="/account/" data-mw-account>Log in</a>
+    </div>
+  </header>
+  <main id="main">
+    <p class="crumbs"><a href="/templates/">Free templates</a> › Guidebooks</p>
+    <h1 class="tpl-title">Atlas</h1>
+    <p class="tpl-meta">Guidebook · High fantasy</p>
+    <p>A sea-teal atlas. A compass sidebar lists the chapters, and each chapter is an ivory page with a map, facts, realms and notes.</p>
+
+    <div class="tpl-demo-bar">
+      <h2>Live preview</h2>
+      <div class="tpl-widths" role="group" aria-label="Preview width">
+        <button type="button" class="tpl-width" data-width="100%" aria-pressed="true">Desktop</button>
+        <button type="button" class="tpl-width" data-width="375px" aria-pressed="false">Phone</button>
+      </div>
+    </div>
+    <div class="tpl-demo-wrap">
+      <iframe class="tpl-demo" src="demo.html" title="Live preview of Atlas" loading="lazy" sandbox="allow-scripts"></iframe>
+    </div>
+
+    <div class="tpl-code-bar">
+      <h2>The code</h2>
+      <div class="tpl-actions">
+        <button type="button" class="button" id="copy">Copy code</button>
+        <a class="button button-quiet" href="template.txt" download="atlas.html">Download</a>
+        <button type="button" class="button button-quiet" id="save" aria-pressed="false">Save for later</button>
+      </div>
+    </div>
+    <p class="small" id="copied" role="status"></p>
+    <pre class="tpl-code"><code id="code">&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;Guidebook&lt;/title&gt;
+&lt;/head&gt;
+&lt;body style=&quot;margin:0;background:#173235&quot;&gt;
+&lt;!-- ===== START: copy from here. To use it in a post, wrap this part in [dohtml] and [/dohtml]. ===== --&gt;
+&lt;style&gt;
+@import url('https://fonts.googleapis.com/css2?family=Marcellus&amp;family=Crimson+Pro:ital,wght@0,400;0,600;1,400&amp;display=swap');
+
+/* EDIT COLORS HERE. Every color in the template comes from these variables. */
+.pr-atlas {
+  --at-sea: #173235;    /* page background */
+  --at-deep: #10252a;   /* sidebar */
+  --at-page: #f7f1e3;   /* chapter pages */
+  --at-ink: #1f2a2b;    /* main text */
+  --at-muted: #4f5d5c;  /* small text */
+  --at-foam: #d8e6e1;   /* text on the dark sidebar */
+  --at-brass: #c9a45c;  /* compass and highlights on dark */
+  --at-teal: #1f6a68;   /* links and headings on the page */
+  --at-frame: #e4dcc8;  /* empty image frame */
+}
+
+.pr-atlas { background: var(--at-sea); color: var(--at-ink); font: 18px/1.65 'Crimson Pro', serif; padding: 40px 20px 28px; box-sizing: border-box; text-align: left; }
+.pr-atlas * { box-sizing: border-box; }
+.pr-atlas__inner { max-width: 1080px; margin: 0 auto; display: grid; grid-template-columns: 250px 1fr; gap: 28px; align-items: start; }
+
+/* Sidebar with chapter links. It stays in view on wide screens. */
+.pr-atlas__side { position: sticky; top: 20px; background: var(--at-deep); color: var(--at-foam); border: 1px solid var(--at-brass); border-radius: 6px; padding: 26px 22px; text-align: center; }
+.pr-atlas__compass { display: block; width: 74px; height: 74px; margin: 0 auto 10px; color: var(--at-brass); }
+.pr-atlas__hub { fill: var(--at-deep); }
+.pr-atlas__title { font: 400 30px/1.15 'Marcellus', serif; margin: 0; letter-spacing: .04em; }
+.pr-atlas__sub { font-style: italic; margin: 6px 0 16px; font-size: 16px; }
+.pr-atlas__nav { list-style: none; margin: 0; padding: 14px 0 0; border-top: 1px solid var(--at-brass); text-align: left; counter-reset: at; }
+.pr-atlas__nav li { counter-increment: at; }
+.pr-atlas__nav a { display: flex; gap: 10px; padding: 5px 4px; color: var(--at-foam); text-decoration: none; font: 400 16px 'Marcellus', serif; letter-spacing: .04em; border-radius: 4px; }
+.pr-atlas__nav a::before { content: counter(at, upper-roman) &quot;.&quot;; color: var(--at-brass); min-width: 34px; }
+.pr-atlas__nav a:hover, .pr-atlas__nav a:focus-visible { background: var(--at-sea); outline: none; }
+
+/* Chapters */
+.pr-atlas__chapter { background: var(--at-page); border-radius: 6px; padding: 36px 42px; margin-bottom: 22px; scroll-margin-top: 20px; position: relative; }
+.pr-atlas__chapter::before { content: &quot;&quot;; position: absolute; inset: 8px; border: 1px solid var(--at-frame); border-radius: 3px; pointer-events: none; }
+.pr-atlas__chapter-title { font: 400 34px/1.15 'Marcellus', serif; color: var(--at-teal); margin: 0 0 14px; display: flex; align-items: center; gap: 14px; }
+.pr-atlas__chapter-title::after { content: &quot;&quot;; flex: 1; border-top: 1px solid var(--at-frame); }
+.pr-atlas__chapter h3 { font: 400 22px 'Marcellus', serif; margin: 22px 0 6px; }
+.pr-atlas__chapter p { margin: 0 0 14px; }
+.pr-atlas__lead { font-size: 21px; font-style: italic; color: var(--at-muted); }
+
+/* Map. Any size fits. */
+.pr-atlas__map { position: relative; aspect-ratio: 3 / 2; background: var(--at-frame); border: 1px solid var(--at-muted); overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 15px; color: var(--at-muted); margin: 8px 0 16px; }
+.pr-atlas__map img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pr-atlas__map img[src=&quot;&quot;] { display: none; }
+
+/* Two-column facts */
+.pr-atlas__facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 20px; margin: 16px 0 0; padding: 16px 20px; border: 1px solid var(--at-frame); }
+.pr-atlas__facts dt { font: 400 15px 'Marcellus', serif; letter-spacing: .08em; text-transform: uppercase; color: var(--at-teal); }
+.pr-atlas__facts dd { margin: 0; }
+
+/* Realms or races */
+.pr-atlas__realms { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.pr-atlas__realm { border-top: 3px solid var(--at-teal); padding-top: 10px; }
+.pr-atlas__realm h3 { margin-top: 0; }
+.pr-atlas__realm p { margin: 0; font-size: 17px; color: var(--at-muted); }
+
+/* Pull quote style note */
+.pr-atlas__note { border-left: 3px solid var(--at-teal); margin: 18px 0; padding: 4px 0 4px 18px; font-style: italic; color: var(--at-muted); }
+
+.pr-atlas__top { font-size: 15px; }
+.pr-atlas__top a { color: var(--at-teal); }
+.pr-atlas__credit { grid-column: 1 / -1; text-align: center; font-size: 15px; color: var(--at-foam); margin: 0; }
+.pr-atlas__credit a { color: var(--at-foam); }
+
+@media (max-width: 800px) {
+  .pr-atlas__inner { grid-template-columns: 1fr; }
+  .pr-atlas__side { position: static; }
+  .pr-atlas__nav { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  .pr-atlas__chapter { padding: 28px 22px; }
+}
+&lt;/style&gt;
+
+&lt;div class=&quot;pr-atlas&quot; id=&quot;atlas-top&quot;&gt;
+  &lt;div class=&quot;pr-atlas__inner&quot;&gt;
+
+    &lt;aside class=&quot;pr-atlas__side&quot;&gt;
+      &lt;svg class=&quot;pr-atlas__compass&quot; viewBox=&quot;0 0 80 80&quot; aria-hidden=&quot;true&quot;&gt;&lt;circle cx=&quot;40&quot; cy=&quot;40&quot; r=&quot;36&quot; stroke=&quot;currentColor&quot; fill=&quot;none&quot;/&gt;&lt;circle cx=&quot;40&quot; cy=&quot;40&quot; r=&quot;30&quot; stroke=&quot;currentColor&quot; fill=&quot;none&quot; stroke-dasharray=&quot;2 4&quot;/&gt;&lt;path d=&quot;M40 6l6 34-6 34-6-34z&quot; fill=&quot;currentColor&quot;/&gt;&lt;path d=&quot;M6 40l34-5 34 5-34 5z&quot; fill=&quot;currentColor&quot; opacity=&quot;.55&quot;/&gt;&lt;circle class=&quot;pr-atlas__hub&quot; cx=&quot;40&quot; cy=&quot;40&quot; r=&quot;3&quot;/&gt;&lt;/svg&gt;
+      &lt;!-- TEXT: board name and tagline --&gt;
+      &lt;h1 class=&quot;pr-atlas__title&quot;&gt;Lorem Ipsum&lt;/h1&gt;
+      &lt;p class=&quot;pr-atlas__sub&quot;&gt;Dolor sit amet&lt;/p&gt;
+      &lt;!-- CHAPTERS: one line per chapter. The word after # must match the chapter's id below. --&gt;
+      &lt;nav aria-label=&quot;Guidebook chapters&quot;&gt;
+        &lt;ol class=&quot;pr-atlas__nav&quot;&gt;
+          &lt;li&gt;&lt;a href=&quot;#atlas-welcome&quot;&gt;Welcome&lt;/a&gt;&lt;/li&gt;
+          &lt;li&gt;&lt;a href=&quot;#atlas-world&quot;&gt;The World&lt;/a&gt;&lt;/li&gt;
+          &lt;li&gt;&lt;a href=&quot;#atlas-realms&quot;&gt;Realms&lt;/a&gt;&lt;/li&gt;
+          &lt;li&gt;&lt;a href=&quot;#atlas-magic&quot;&gt;Magic&lt;/a&gt;&lt;/li&gt;
+          &lt;li&gt;&lt;a href=&quot;#atlas-joining&quot;&gt;Joining&lt;/a&gt;&lt;/li&gt;
+        &lt;/ol&gt;
+      &lt;/nav&gt;
+    &lt;/aside&gt;
+
+    &lt;main&gt;
+      &lt;!-- ===== CHAPTER: copy a whole &lt;section&gt; to add a chapter, then add its link above ===== --&gt;
+      &lt;section class=&quot;pr-atlas__chapter&quot; id=&quot;atlas-welcome&quot;&gt;
+        &lt;h2 class=&quot;pr-atlas__chapter-title&quot;&gt;Welcome&lt;/h2&gt;
+        &lt;p class=&quot;pr-atlas__lead&quot;&gt;Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.&lt;/p&gt;
+        &lt;p&gt;Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore.&lt;/p&gt;
+        &lt;!-- TEXT: quick facts. Rename the labels to suit your board. --&gt;
+        &lt;dl class=&quot;pr-atlas__facts&quot;&gt;
+          &lt;dt&gt;Genre&lt;/dt&gt;&lt;dd&gt;Lorem ipsum&lt;/dd&gt;
+          &lt;dt&gt;Rating&lt;/dt&gt;&lt;dd&gt;Dolor sit&lt;/dd&gt;
+          &lt;dt&gt;Era&lt;/dt&gt;&lt;dd&gt;Amet consectetur&lt;/dd&gt;
+        &lt;/dl&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;pr-atlas__chapter&quot; id=&quot;atlas-world&quot;&gt;
+        &lt;h2 class=&quot;pr-atlas__chapter-title&quot;&gt;The World&lt;/h2&gt;
+        &lt;!-- IMAGE: paste your map link between the quotes. Best size 1200 x 800. --&gt;
+        &lt;div class=&quot;pr-atlas__map&quot;&gt;&lt;span&gt;Map 1200 x 800&lt;/span&gt;&lt;img src=&quot;&quot; alt=&quot;&quot;&gt;&lt;/div&gt;
+        &lt;p&gt;Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam.&lt;/p&gt;
+        &lt;p class=&quot;pr-atlas__note&quot;&gt;Curabitur pretium tincidunt lacus. Nulla gravida orci a odio. Nullam varius, turpis et commodo pharetra.&lt;/p&gt;
+        &lt;p class=&quot;pr-atlas__top&quot;&gt;&lt;a href=&quot;#atlas-top&quot;&gt;Back to top&lt;/a&gt;&lt;/p&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;pr-atlas__chapter&quot; id=&quot;atlas-realms&quot;&gt;
+        &lt;h2 class=&quot;pr-atlas__chapter-title&quot;&gt;Realms&lt;/h2&gt;
+        &lt;p&gt;Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor.&lt;/p&gt;
+        &lt;div class=&quot;pr-atlas__realms&quot;&gt;
+          &lt;!-- REALM: copy a block to add a realm, race or group --&gt;
+          &lt;div class=&quot;pr-atlas__realm&quot;&gt;&lt;h3&gt;Lorem Vale&lt;/h3&gt;&lt;p&gt;Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.&lt;/p&gt;&lt;/div&gt;
+          &lt;div class=&quot;pr-atlas__realm&quot;&gt;&lt;h3&gt;Dolor Reach&lt;/h3&gt;&lt;p&gt;Duis aute irure dolor in reprehenderit in voluptate velit esse.&lt;/p&gt;&lt;/div&gt;
+          &lt;div class=&quot;pr-atlas__realm&quot;&gt;&lt;h3&gt;Amet Isles&lt;/h3&gt;&lt;p&gt;Excepteur sint occaecat cupidatat non proident, sunt in culpa.&lt;/p&gt;&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;p class=&quot;pr-atlas__top&quot;&gt;&lt;a href=&quot;#atlas-top&quot;&gt;Back to top&lt;/a&gt;&lt;/p&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;pr-atlas__chapter&quot; id=&quot;atlas-magic&quot;&gt;
+        &lt;h2 class=&quot;pr-atlas__chapter-title&quot;&gt;Magic&lt;/h2&gt;
+        &lt;p&gt;Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.&lt;/p&gt;
+        &lt;h3&gt;Lorem ipsum&lt;/h3&gt;
+        &lt;p&gt;Integer in mauris eu nibh euismod gravida. Duis ac tellus et risus vulputate vehicula. Donec lobortis risus a elit.&lt;/p&gt;
+        &lt;h3&gt;Dolor sit amet&lt;/h3&gt;
+        &lt;p&gt;Maecenas fermentum consequat mi. Donec fermentum. Pellentesque malesuada nulla a mi.&lt;/p&gt;
+        &lt;p class=&quot;pr-atlas__top&quot;&gt;&lt;a href=&quot;#atlas-top&quot;&gt;Back to top&lt;/a&gt;&lt;/p&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;pr-atlas__chapter&quot; id=&quot;atlas-joining&quot;&gt;
+        &lt;h2 class=&quot;pr-atlas__chapter-title&quot;&gt;Joining&lt;/h2&gt;
+        &lt;p&gt;Lorem ipsum dolor sit amet, consectetur adipiscing elit. Aliquam faucibus, elit ut dictum aliquet, felis nisl adipiscing sapien.&lt;/p&gt;
+        &lt;p class=&quot;pr-atlas__top&quot;&gt;&lt;a href=&quot;#atlas-top&quot;&gt;Back to top&lt;/a&gt;&lt;/p&gt;
+      &lt;/section&gt;
+    &lt;/main&gt;
+
+    &lt;p class=&quot;pr-atlas__credit&quot;&gt;&lt;a href=&quot;https://parrishrepository.jcink.net&quot;&gt;template by Parrish&lt;/a&gt;&lt;/p&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+&lt;!-- ===== END: copy to here ===== --&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</code></pre>
+
+    <div class="tpl-docs">
+      <section>
+        <h3>Features</h3>
+<ul>
+<li>Chapter links in a sidebar that stays in view on wide screens</li>
+<li>Map frame</li>
+<li>Facts list</li>
+<li>Realm cards</li>
+<li>Note block</li>
+<li>Back to top links</li>
+<li>No JavaScript</li>
+</ul>
+      </section>
+      <section>
+        <h3>Where to paste</h3>
+<ul>
+<li><strong>Webpage Maker:</strong> paste the whole file into a new page.</li>
+<li><strong>A post:</strong> copy only the part between the <code>START</code> and <code>END</code> comments. Put <code>[dohtml]</code> before it and <code>[/dohtml]</code> after it.</li>
+<li>It uses no JavaScript, so it works the same in both places.</li>
+</ul>
+      </section>
+      <section>
+        <h3>What to edit</h3>
+<ul>
+<li><strong>Colors:</strong> the variables at the top of the <code>&lt;style&gt;</code>.</li>
+<li><strong>Map:</strong> paste the link between the quotes in <code>src=&quot;&quot;</code>. Best size 1200 x 800.</li>
+<li><strong>Chapters:</strong> copy a whole <code>&lt;section&gt;</code> to add one. Give it a new id, like <code>atlas-ranks</code>, and add a matching link to the sidebar.</li>
+<li><strong>Realms:</strong> copy a block to add a realm, race or group.</li>
+<li><strong>Sample text:</strong> all the Lorem ipsum is placeholder. Replace it with your own words.</li>
+<li><strong>Empty image frames</strong> show the best size until you add a link. Images: one 1200 x 800 map.</li>
+</ul>
+      </section>
+      <section>
+        <h3>Removing the comments</h3>
+<p>The edit notes are comments. HTML comments sit between <code>&lt;!--</code> and <code>--&gt;</code>. CSS comments sit between <code>/*</code> and <code>*/</code>. Delete them before posting if you like. The template works the same either way.</p>
+      </section>
+      <section>
+        <h3>Fonts and licenses</h3>
+<ul>
+<li>Marcellus (Google Fonts, SIL Open Font License)</li>
+<li>Crimson Pro (Google Fonts, SIL Open Font License)</li>
+</ul>
+      </section>
+      <section>
+        <h3>Template rules it follows</h3>
+<ul>
+<li>Every style sits under <code>.pr-atlas</code>. It never touches the skin, the page or other posts.</li>
+<li>Colors are variables on <code>.pr-atlas</code>, never on <code>:root</code>.</li>
+<li>Body text passes WCAG contrast of 4.5:1 or better. No text is smaller than 12px.</li>
+<li>Images sit in fixed frames with <code>object-fit: cover</code>, so any upload size fits.</li>
+<li>Works at phone width (375px) and desktop.</li>
+<li>No JavaScript.</li>
+<li>Checked with <code>templates/tools/check.mjs</code> (contrast, font size, phone width) before handoff.</li>
+</ul>
+      </section>
+      <section>
+        <h3>Credit</h3>
+<p>Keep the small &quot;template by Parrish&quot; link to the Parrish Repository board. Designed and tested by Parrish.</p>
+      </section>
+    </div>
+
+    <h2>Something wrong?</h2>
+    <p>If this template breaks or looks wrong on your board, <a href="mailto:hello@musewith.app?subject=Problem%20with%20Atlas%20(free%20template)&amp;body=Template%3A%20Atlas%0APage%3A%20https%3A%2F%2Fmusewith.app%2Ftemplates%2Fguidebooks%2Fatlas%2F%0A%0AWhat%20went%20wrong%3A%0A%0AWhere%20you%20pasted%20it%20(board%20address%2C%20and%20a%20post%20or%20Webpage%20Maker%20page)%3A%0A%0ABrowser%20and%20device%3A%0A">email us about Atlas</a>. A screenshot helps.</p>
+
+    <section class="tpl-join" data-mw-join>
+      <h2>Save templates for later</h2>
+      <p>Join MuseWith with Discord or Google to save templates, find the ones you copied, and hold your place on the Skin Builder waitlist.</p>
+      <p><a class="button" href="/account/">Join MuseWith</a></p>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <p class="footer-name"><span class="muse">Muse</span><span class="with">With</span></p>
+        <p>Design tools for online roleplay forums.</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="/templates/">Free templates</a>
+        <a href="/skin-builder/">Skin Builder</a>
+        <a href="/account/">Your account</a>
+        <a href="/privacy/">Privacy</a>
+      </nav>
+      <div>
+        <p class="footer-label">Contact</p>
+        <p><a href="mailto:hello@musewith.app">hello@musewith.app</a></p>
+      </div>
+    </div>
+    <p class="footer-copy">© 2026 MuseWith</p>
+  </footer>
+  <script>
+    // Live preview width, the copy button, saving, and fitting the preview frame to its content.
+    (function () {
+      var slug = "guidebooks/atlas";
+      var frame = document.querySelector(".tpl-demo");
+      addEventListener("message", function (e) {
+        if (e.source === frame.contentWindow && e.data && e.data.mwDemoHeight) frame.style.height = Math.min(e.data.mwDemoHeight, 4000) + "px";
+      });
+      document.querySelectorAll(".tpl-width").forEach(function (b) {
+        b.addEventListener("click", function () {
+          document.querySelectorAll(".tpl-width").forEach(function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
+          frame.style.width = b.dataset.width;
+        });
+      });
+      document.getElementById("copy").addEventListener("click", function () {
+        // Counts the press for Tracey's template numbers. Sends only which template.
+        mwAccount.post("/api/copy", { slug: slug }).catch(function () {});
+        var text = document.getElementById("code").textContent;
+        var done = function () { document.getElementById("copied").textContent = "Copied. Paste it where the directions below say."; };
+        if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { select(); });
+        else select();
+        function select() {
+          var r = document.createRange(); r.selectNodeContents(document.getElementById("code"));
+          var s = getSelection(); s.removeAllRanges(); s.addRange(r);
+          document.getElementById("copied").textContent = "Selected. Press Ctrl+C or Cmd+C to copy.";
+        }
+      });
+
+      // Save for later. Logged-out visitors go to the join page, then come back and it saves.
+      var save = document.getElementById("save");
+      var saved = false;
+      function show(on) {
+        saved = on;
+        save.setAttribute("aria-pressed", on ? "true" : "false");
+        save.textContent = on ? "Saved ✓" : "Save for later";
+      }
+      function setSaved(on) {
+        return mwAccount.post("/api/favorite", { slug: slug, saved: on }).then(function (r) { if (r.ok) show(on); });
+      }
+      mwAccount.me().then(function (data) {
+        if (!data.user) return;
+        document.querySelectorAll("[data-mw-join]").forEach(function (el) { el.hidden = true; });
+        show(data.favorites.indexOf(slug) >= 0);
+        if (new URLSearchParams(location.search).get("save") === "1") {
+          history.replaceState(null, "", location.pathname);
+          if (!saved) setSaved(true);
+        }
+      });
+      save.addEventListener("click", function () {
+        mwAccount.me().then(function (data) {
+          if (!data.user) location.href = "/account/?next=" + encodeURIComponent(location.pathname + "?save=1");
+          else setSaved(!saved);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

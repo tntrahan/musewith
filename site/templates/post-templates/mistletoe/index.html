@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mistletoe: free post template | MuseWith</title>
+  <meta name="description" content="A romantic holiday post for two. A mistletoe sprig on a wine ribbon hangs over two arched portraits. Script names joined by a gold ampersand, a slim details line, soft champagne pages and a quote box.">
+  <link rel="icon" type="image/png" href="/musewith-kit-profile-800.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@400..700&family=Open+Sans:wght@400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/templates/templates.css">
+  <script src="/account.js"></script>
+</head>
+<body class="mw-wide mw-template-page">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="topbar-brand" href="/"><img src="/musewith-mark-teal-light.png" alt="" width="28" height="56"><span class="brand-name"><span class="muse">Muse</span><span class="with">With</span></span></a>
+      <nav class="tabs" aria-label="Site">
+        <a class="tab" href="/">Home</a>
+        <a class="tab" href="/templates/" aria-current="page">Free templates</a>
+        <a class="tab" href="/skin-builder/">Skin Builder <span class="tab-note">Soon</span></a>
+      </nav>
+      <a class="account-link" href="/account/" data-mw-account>Log in</a>
+    </div>
+  </header>
+  <main id="main">
+    <p class="crumbs"><a href="/templates/">Free templates</a> › Post templates</p>
+    <h1 class="tpl-title">Mistletoe</h1>
+    <p class="tpl-meta">Post template · Christmas, romantic and elegant, any genre</p>
+    <p>A romantic holiday post for two. A mistletoe sprig on a wine ribbon hangs over two arched portraits. Script names joined by a gold ampersand, a slim details line, soft champagne pages and a quote box.</p>
+
+    <div class="tpl-demo-bar">
+      <h2>Live preview</h2>
+      <div class="tpl-widths" role="group" aria-label="Preview width">
+        <button type="button" class="tpl-width" data-width="100%" aria-pressed="true">Desktop</button>
+        <button type="button" class="tpl-width" data-width="375px" aria-pressed="false">Phone</button>
+      </div>
+    </div>
+    <div class="tpl-demo-wrap">
+      <iframe class="tpl-demo" src="demo.html" title="Live preview of Mistletoe" loading="lazy" sandbox="allow-scripts"></iframe>
+    </div>
+
+    <div class="tpl-code-bar">
+      <h2>The code</h2>
+      <div class="tpl-actions">
+        <button type="button" class="button" id="copy">Copy code</button>
+        <a class="button button-quiet" href="template.txt" download="mistletoe.html">Download</a>
+        <button type="button" class="button button-quiet" id="save" aria-pressed="false">Save for later</button>
+      </div>
+    </div>
+    <p class="small" id="copied" role="status"></p>
+    <pre class="tpl-code"><code id="code">[dohtml]
+&lt;style&gt;
+@import url('https://fonts.googleapis.com/css2?family=Pinyon+Script&amp;family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&amp;family=Cinzel:wght@500&amp;display=swap');
+
+/* EDIT COLORS HERE. Every color in the template comes from these variables. */
+.pr-mistletoe {
+  --mt-champagne: #f8f0e6; /* post background */
+  --mt-ink: #3a2a2c;       /* post text */
+  --mt-muted: #6b5456;     /* small text */
+  --mt-wine: #6e1f33;      /* names and accents */
+  --mt-gold: #b8955a;      /* gold lines and sprig berries */
+  --mt-gold-text: #87672f; /* gold for text, darker so it reads */
+  --mt-leaf: #4f6b4a;      /* mistletoe leaves */
+  --mt-blush: #ecd9d2;     /* soft panels */
+  --mt-frame: #e6d6c8;     /* empty image frames */
+}
+
+.pr-mistletoe { max-width: 600px; margin: 24px auto; padding: 8px; background: var(--mt-champagne); color: var(--mt-ink); font: 15px/1.85 'Libre Baskerville', serif; text-align: left; box-sizing: border-box; border: 1px solid var(--mt-gold); }
+.pr-mistletoe * { box-sizing: border-box; }
+.pr-mistletoe__inner { border: 1px solid var(--mt-gold); padding: 30px 36px 22px; }
+
+/* Mistletoe sprig that hangs over the two portraits */
+.pr-mistletoe__sprig { display: block; width: 156px; height: 91px; margin: -6px auto 4px; }
+.pr-mistletoe__stem { fill: none; stroke: var(--mt-leaf); stroke-width: 2; }
+.pr-mistletoe__leaf { fill: var(--mt-leaf); }
+.pr-mistletoe__berry { fill: var(--mt-champagne); stroke: var(--mt-gold); stroke-width: 1.5; }
+.pr-mistletoe__ribbon { fill: var(--mt-wine); }
+
+/* Two arched portraits. Any size fits. */
+.pr-mistletoe__pair { display: flex; justify-content: center; gap: 18px; }
+.pr-mistletoe__img { position: relative; width: 150px; height: 200px; border-radius: 75px 75px 6px 6px; background: var(--mt-frame); border: 1px solid var(--mt-gold); box-shadow: 0 0 0 5px var(--mt-champagne), 0 0 0 6px var(--mt-gold); overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--mt-muted); }
+.pr-mistletoe__img img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; margin: 0; border: 0; max-width: none; }
+.pr-mistletoe__img img[src=&quot;&quot;] { display: none; }
+
+.pr-mistletoe__names { text-align: center; margin-top: 22px; font: 46px/1.1 'Pinyon Script', cursive; color: var(--mt-wine); }
+.pr-mistletoe__names span { font-size: 32px; color: var(--mt-gold-text); padding: 0 6px; }
+.pr-mistletoe__line { text-align: center; font-style: italic; color: var(--mt-muted); margin-top: 6px; }
+
+.pr-mistletoe__meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 0; margin: 16px 0 0; padding: 8px 0; border-top: 1px solid var(--mt-gold); border-bottom: 1px solid var(--mt-gold); font: 500 13px 'Cinzel', serif; letter-spacing: .14em; text-transform: uppercase; color: var(--mt-ink); }
+.pr-mistletoe__meta span { padding: 0 14px; }
+.pr-mistletoe__meta span + span { border-left: 1px solid var(--mt-gold); }
+
+/* Post text. Line breaks show exactly as you type them. */
+.pr-mistletoe__text { margin-top: 22px; white-space: pre-line; }
+
+/* Soft quote box. Delete it if you don't want it. */
+.pr-mistletoe__quote { margin: 18px 0 0; padding: 14px 20px; background: var(--mt-blush); border-left: 3px solid var(--mt-wine); font-style: italic; }
+
+.pr-mistletoe__foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 16px; margin-top: 22px; font-size: 12px; color: var(--mt-muted); }
+.pr-mistletoe__foot a { color: var(--mt-muted); }
+.pr-mistletoe__heart { width: 16px; height: 16px; vertical-align: -3px; margin-right: 6px; fill: var(--mt-wine); }
+
+@media (max-width: 480px) {
+  .pr-mistletoe { padding: 5px; }
+  .pr-mistletoe__inner { padding: 22px 16px 18px; }
+  .pr-mistletoe__pair { gap: 12px; }
+  .pr-mistletoe__img { width: 120px; height: 160px; border-radius: 60px 60px 6px 6px; }
+  .pr-mistletoe__names { font-size: 36px; }
+  .pr-mistletoe__names span { font-size: 26px; }
+  .pr-mistletoe__meta { gap: 2px 16px; }
+  .pr-mistletoe__meta span { padding: 0; }
+  .pr-mistletoe__meta span + span { border-left: 0; }
+}
+&lt;/style&gt;
+
+&lt;div class=&quot;pr-mistletoe&quot;&gt;
+  &lt;div class=&quot;pr-mistletoe__inner&quot;&gt;
+    &lt;svg class=&quot;pr-mistletoe__sprig&quot; viewBox=&quot;0 0 120 70&quot; aria-hidden=&quot;true&quot;&gt;
+      &lt;path class=&quot;pr-mistletoe__ribbon&quot; d=&quot;M54 0h12v8l-6 5-6-5z&quot;/&gt;
+      &lt;path class=&quot;pr-mistletoe__stem&quot; d=&quot;M60 10v14M60 24c-8 6-16 10-26 12M60 24c8 6 16 10 26 12M60 24v20&quot;/&gt;
+      &lt;path class=&quot;pr-mistletoe__leaf&quot; d=&quot;M34 36c-12-2-22 4-26 12 10 2 20-2 26-12z&quot;/&gt;
+      &lt;path class=&quot;pr-mistletoe__leaf&quot; d=&quot;M86 36c12-2 22 4 26 12-10 2-20-2-26-12z&quot;/&gt;
+      &lt;path class=&quot;pr-mistletoe__leaf&quot; d=&quot;M46 30c-6-8-16-10-24-6 6 7 16 9 24 6z&quot;/&gt;
+      &lt;path class=&quot;pr-mistletoe__leaf&quot; d=&quot;M74 30c6-8 16-10 24-6-6 7-16 9-24 6z&quot;/&gt;
+      &lt;circle class=&quot;pr-mistletoe__berry&quot; cx=&quot;56&quot; cy=&quot;48&quot; r=&quot;4.5&quot;/&gt;&lt;circle class=&quot;pr-mistletoe__berry&quot; cx=&quot;64&quot; cy=&quot;48&quot; r=&quot;4.5&quot;/&gt;&lt;circle class=&quot;pr-mistletoe__berry&quot; cx=&quot;60&quot; cy=&quot;56&quot; r=&quot;4.5&quot;/&gt;
+    &lt;/svg&gt;
+
+    &lt;div class=&quot;pr-mistletoe__pair&quot;&gt;
+      &lt;!-- IMAGES: paste each image link between the quotes. Best size 300 x 400.
+           For a solo thread, delete the second portrait. --&gt;
+      &lt;div class=&quot;pr-mistletoe__img&quot;&gt;&lt;span&gt;300 x 400&lt;/span&gt;&lt;img src=&quot;&quot; alt=&quot;&quot;&gt;&lt;/div&gt;
+      &lt;div class=&quot;pr-mistletoe__img&quot;&gt;&lt;span&gt;300 x 400&lt;/span&gt;&lt;img src=&quot;&quot; alt=&quot;&quot;&gt;&lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;!-- TEXT: the two names. For a solo thread, keep one name and delete the &amp; span. --&gt;
+    &lt;div class=&quot;pr-mistletoe__names&quot;&gt;Amet &lt;span&gt;&amp;amp;&lt;/span&gt; Vivamus&lt;/div&gt;
+    &lt;!-- TEXT: a short line under the names. Delete it if you don't want it. --&gt;
+    &lt;div class=&quot;pr-mistletoe__line&quot;&gt;Lorem ipsum dolor sit amet&lt;/div&gt;
+
+    &lt;!-- TEXT: thread details --&gt;
+    &lt;div class=&quot;pr-mistletoe__meta&quot;&gt;&lt;span&gt;Lorem Hall&lt;/span&gt;&lt;span&gt;Dolor Eve&lt;/span&gt;&lt;span&gt;Sit Amet&lt;/span&gt;&lt;/div&gt;
+
+    &lt;!-- TEXT: type your post between these two tags. Keep it touching the tags so no blank line shows at the top. --&gt;
+    &lt;div class=&quot;pr-mistletoe__text&quot;&gt;Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+
+Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.&lt;/div&gt;
+
+    &lt;!-- TEXT: a quote or spoken line. Delete this box if you don't want it. --&gt;
+    &lt;div class=&quot;pr-mistletoe__quote&quot;&gt;Curabitur pretium tincidunt lacus. Nulla gravida orci a odio.&lt;/div&gt;
+
+    &lt;div class=&quot;pr-mistletoe__foot&quot;&gt;
+      &lt;!-- TEXT: notes or tags --&gt;
+      &lt;span&gt;&lt;svg class=&quot;pr-mistletoe__heart&quot; viewBox=&quot;0 0 256 256&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M240,102c0,70-103.79,126.66-108.21,129a8,8,0,0,1-7.58,0C119.79,228.66,16,172,16,102A62.07,62.07,0,0,1,78,40c20.65,0,38.73,8.88,50,23.89C139.27,48.88,157.35,40,178,40A62.07,62.07,0,0,1,240,102Z&quot;/&gt;&lt;/svg&gt;Notes: lorem ipsum&lt;/span&gt;
+      &lt;a href=&quot;https://parrishrepository.jcink.net&quot;&gt;template by Parrish&lt;/a&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+[/dohtml]
+</code></pre>
+
+    <div class="tpl-docs">
+      <section>
+        <h3>Features</h3>
+<ul>
+<li>Two arched portraits in fixed frames, for couple threads</li>
+<li>Mistletoe sprig drawn in code</li>
+<li>Script names with a gold ampersand</li>
+<li>Thread details line between gold rules</li>
+<li>Optional quote box for a spoken line</li>
+<li>Works for solo threads too: delete the second portrait and the ampersand</li>
+<li>Smaller portraits and names on phones</li>
+</ul>
+      </section>
+      <section>
+        <h3>Where to paste</h3>
+<p>Paste the whole file into a post. The <code>[dohtml]</code> tags are already in it.</p>
+<ul>
+<li>Type your post where the Lorem ipsum is, between the two tags of the text box. Line breaks show exactly as you type them.</li>
+<li>Start your text right after the opening tag, with no blank line, or a blank line shows at the top.</li>
+<li>It uses no JavaScript.</li>
+</ul>
+      </section>
+      <section>
+        <h3>What to edit</h3>
+<ul>
+<li><strong>Colors:</strong> the variables at the top of the <code>&lt;style&gt;</code>. <code>--mt-gold</code> is for lines. <code>--mt-gold-text</code> is a darker gold so the ampersand stays readable.</li>
+<li><strong>Portraits:</strong> paste each link between the quotes in <code>src=&quot;&quot;</code>. Best size 300 x 400. Any size fits.</li>
+<li><strong>Names, line, details:</strong> the <code>TEXT</code> spots.</li>
+<li><strong>Solo thread:</strong> delete the second portrait <code>&lt;div&gt;</code> and the <code>&lt;span&gt;&amp;amp;&lt;/span&gt;</code>.</li>
+<li><strong>Quote box:</strong> edit it or delete it.</li>
+<li><strong>Post text:</strong> type it in the text box.</li>
+<li><strong>Sample text:</strong> all the Lorem ipsum is placeholder. Replace it with your own words.</li>
+</ul>
+      </section>
+      <section>
+        <h3>Removing the comments</h3>
+<p>The edit notes are comments. HTML comments sit between <code>&lt;!--</code> and <code>--&gt;</code>. CSS comments sit between <code>/*</code> and <code>*/</code>. Delete them before posting if you like. The template works the same either way.</p>
+      </section>
+      <section>
+        <h3>Fonts and licenses</h3>
+<ul>
+<li>Pinyon Script (Google Fonts, SIL Open Font License)</li>
+<li>Libre Baskerville (Google Fonts, SIL Open Font License)</li>
+<li>Cinzel (Google Fonts, SIL Open Font License)</li>
+<li>Icon: heart (Phosphor Icons, MIT License), drawn inline</li>
+<li>The mistletoe is drawn in code. No image files.</li>
+</ul>
+      </section>
+      <section>
+        <h3>Template rules it follows</h3>
+<ul>
+<li>Every style sits under <code>.pr-mistletoe</code>. It never touches the skin, the page or other posts.</li>
+<li>Colors are variables on <code>.pr-mistletoe</code>, never on <code>:root</code>.</li>
+<li>All text passes WCAG contrast. Body text is 4.5:1 or better. No text is smaller than 12px.</li>
+<li>Images sit in fixed frames with <code>object-fit: cover</code>, so any upload size fits.</li>
+<li>Works at phone width (375px) and desktop.</li>
+<li>No character pairs Jcink may turn into smilies.</li>
+<li>Checked with <code>templates/tools/check.mjs</code> (contrast, font size, phone width) before handoff.</li>
+</ul>
+      </section>
+      <section>
+        <h3>Credit</h3>
+<p>Keep the small &quot;template by Parrish&quot; link to the Parrish Repository board. Designed and tested by Parrish.</p>
+      </section>
+    </div>
+
+    <h2>Something wrong?</h2>
+    <p>If this template breaks or looks wrong on your board, <a href="mailto:hello@musewith.app?subject=Problem%20with%20Mistletoe%20(free%20template)&amp;body=Template%3A%20Mistletoe%0APage%3A%20https%3A%2F%2Fmusewith.app%2Ftemplates%2Fpost-templates%2Fmistletoe%2F%0A%0AWhat%20went%20wrong%3A%0A%0AWhere%20you%20pasted%20it%20(board%20address%2C%20and%20a%20post%20or%20Webpage%20Maker%20page)%3A%0A%0ABrowser%20and%20device%3A%0A">email us about Mistletoe</a>. A screenshot helps.</p>
+
+    <section class="tpl-join" data-mw-join>
+      <h2>Save templates for later</h2>
+      <p>Join MuseWith with Discord or Google to save templates, find the ones you copied, and hold your place on the Skin Builder waitlist.</p>
+      <p><a class="button" href="/account/">Join MuseWith</a></p>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <p class="footer-name"><span class="muse">Muse</span><span class="with">With</span></p>
+        <p>Design tools for online roleplay forums.</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="/templates/">Free templates</a>
+        <a href="/skin-builder/">Skin Builder</a>
+        <a href="/account/">Your account</a>
+        <a href="/privacy/">Privacy</a>
+      </nav>
+      <div>
+        <p class="footer-label">Contact</p>
+        <p><a href="mailto:hello@musewith.app">hello@musewith.app</a></p>
+      </div>
+    </div>
+    <p class="footer-copy">© 2026 MuseWith</p>
+  </footer>
+  <script>
+    // Live preview width, the copy button, saving, and fitting the preview frame to its content.
+    (function () {
+      var slug = "post-templates/mistletoe";
+      var frame = document.querySelector(".tpl-demo");
+      addEventListener("message", function (e) {
+        if (e.source === frame.contentWindow && e.data && e.data.mwDemoHeight) frame.style.height = Math.min(e.data.mwDemoHeight, 4000) + "px";
+      });
+      document.querySelectorAll(".tpl-width").forEach(function (b) {
+        b.addEventListener("click", function () {
+          document.querySelectorAll(".tpl-width").forEach(function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
+          frame.style.width = b.dataset.width;
+        });
+      });
+      document.getElementById("copy").addEventListener("click", function () {
+        // Counts the press for Tracey's template numbers. Sends only which template.
+        mwAccount.post("/api/copy", { slug: slug }).catch(function () {});
+        var text = document.getElementById("code").textContent;
+        var done = function () { document.getElementById("copied").textContent = "Copied. Paste it where the directions below say."; };
+        if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { select(); });
+        else select();
+        function select() {
+          var r = document.createRange(); r.selectNodeContents(document.getElementById("code"));
+          var s = getSelection(); s.removeAllRanges(); s.addRange(r);
+          document.getElementById("copied").textContent = "Selected. Press Ctrl+C or Cmd+C to copy.";
+        }
+      });
+
+      // Save for later. Logged-out visitors go to the join page, then come back and it saves.
+      var save = document.getElementById("save");
+      var saved = false;
+      function show(on) {
+        saved = on;
+        save.setAttribute("aria-pressed", on ? "true" : "false");
+        save.textContent = on ? "Saved ✓" : "Save for later";
+      }
+      function setSaved(on) {
+        return mwAccount.post("/api/favorite", { slug: slug, saved: on }).then(function (r) { if (r.ok) show(on); });
+      }
+      mwAccount.me().then(function (data) {
+        if (!data.user) return;
+        document.querySelectorAll("[data-mw-join]").forEach(function (el) { el.hidden = true; });
+        show(data.favorites.indexOf(slug) >= 0);
+        if (new URLSearchParams(location.search).get("save") === "1") {
+          history.replaceState(null, "", location.pathname);
+          if (!saved) setSaved(true);
+        }
+      });
+      save.addEventListener("click", function () {
+        mwAccount.me().then(function (data) {
+          if (!data.user) location.href = "/account/?next=" + encodeURIComponent(location.pathname + "?save=1");
+          else setSaved(!saved);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

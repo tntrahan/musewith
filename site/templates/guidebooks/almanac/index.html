@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Almanac: free guidebook | MuseWith</title>
+  <meta name="description" content="A survival guide in manila folders. Stencil headings, folder tabs, a corner stamp, a taped map, zone and faction blocks and a numbered history.">
+  <link rel="icon" type="image/png" href="/musewith-kit-profile-800.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@400..700&family=Open+Sans:wght@400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/templates/templates.css">
+  <script src="/account.js"></script>
+</head>
+<body class="mw-wide mw-template-page">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="topbar-brand" href="/"><img src="/musewith-mark-teal-light.png" alt="" width="28" height="56"><span class="brand-name"><span class="muse">Muse</span><span class="with">With</span></span></a>
+      <nav class="tabs" aria-label="Site">
+        <a class="tab" href="/">Home</a>
+        <a class="tab" href="/templates/" aria-current="page">Free templates</a>
+        <a class="tab" href="/skin-builder/">Skin Builder <span class="tab-note">Soon</span></a>
+      </nav>
+      <a class="account-link" href="/account/" data-mw-account>Log in</a>
+    </div>
+  </header>
+  <main id="main">
+    <p class="crumbs"><a href="/templates/">Free templates</a> › Guidebooks</p>
+    <h1 class="tpl-title">Almanac</h1>
+    <p class="tpl-meta">Guidebook · Post-apocalyptic</p>
+    <p>A survival guide in manila folders. Stencil headings, folder tabs, a corner stamp, a taped map, zone and faction blocks and a numbered history.</p>
+
+    <div class="tpl-demo-bar">
+      <h2>Live preview</h2>
+      <div class="tpl-widths" role="group" aria-label="Preview width">
+        <button type="button" class="tpl-width" data-width="100%" aria-pressed="true">Desktop</button>
+        <button type="button" class="tpl-width" data-width="375px" aria-pressed="false">Phone</button>
+      </div>
+    </div>
+    <div class="tpl-demo-wrap">
+      <iframe class="tpl-demo" src="demo.html" title="Live preview of Almanac" loading="lazy" sandbox="allow-scripts"></iframe>
+    </div>
+
+    <div class="tpl-code-bar">
+      <h2>The code</h2>
+      <div class="tpl-actions">
+        <button type="button" class="button" id="copy">Copy code</button>
+        <a class="button button-quiet" href="template.txt" download="almanac.html">Download</a>
+        <button type="button" class="button button-quiet" id="save" aria-pressed="false">Save for later</button>
+      </div>
+    </div>
+    <p class="small" id="copied" role="status"></p>
+    <pre class="tpl-code"><code id="code">&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;Guidebook&lt;/title&gt;
+&lt;/head&gt;
+&lt;body style=&quot;margin:0;background:#2b2a26&quot;&gt;
+&lt;!-- ===== START: copy from here if you paste into an existing page or post ===== --&gt;
+&lt;style&gt;
+@import url('https://fonts.googleapis.com/css2?family=Black+Ops+One&amp;family=Archivo:wght@400;600;700&amp;display=swap');
+
+/* EDIT COLORS HERE. Every color in the template comes from these variables. */
+.pr-almanac {
+  --al-ground: #2b2a26;  /* page background */
+  --al-folder: #d9cfb8;  /* folder paper */
+  --al-back: #bfb397;    /* folder tabs not selected */
+  --al-ink: #23211c;     /* main text */
+  --al-faded: #574f40;   /* small text */
+  --al-rust: #8e3a1a;    /* accent */
+  --al-olive: #4b5a35;   /* second accent */
+  --al-chalk: #ebe5d6;   /* text on the dark ground */
+  --al-frame: #c8bc9f;   /* empty image frame */
+}
+
+.pr-almanac { background: var(--al-ground); color: var(--al-ink); font: 16px/1.65 'Archivo', sans-serif; padding: 44px 16px 28px; box-sizing: border-box; text-align: left; }
+.pr-almanac * { box-sizing: border-box; }
+.pr-almanac__inner { max-width: 960px; margin: 0 auto; }
+
+.pr-almanac__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 30px; color: var(--al-chalk); margin-bottom: 26px; }
+.pr-almanac__label { display: inline-block; font: 700 12px 'Archivo', sans-serif; letter-spacing: .3em; text-transform: uppercase; color: var(--al-ground); background: var(--al-chalk); padding: 2px 10px; }
+.pr-almanac__title { font: 400 clamp(38px, 8vw, 78px)/1 'Black Ops One', sans-serif; margin: 10px 0 0; letter-spacing: .02em; }
+.pr-almanac__sub { max-width: 340px; margin: 0; font-size: 15px; }
+
+/* Folder tabs. Without JavaScript every section shows, one after another. */
+.pr-almanac__tabs { display: none; flex-wrap: wrap; gap: 4px; padding-left: 14px; }
+.pr-almanac.is-tabbed .pr-almanac__tabs { display: flex; }
+.pr-almanac__tab { font: 700 14px 'Archivo', sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--al-ink); background: var(--al-back); border: 0; border-radius: 10px 10px 0 0; padding: 10px 18px 8px; cursor: pointer; }
+.pr-almanac__tab[aria-selected=&quot;true&quot;] { background: var(--al-folder); }
+.pr-almanac__tab:focus-visible { outline: 2px solid var(--al-chalk); outline-offset: 2px; }
+.pr-almanac.is-tabbed .pr-almanac__panel[hidden] { display: none; }
+
+.pr-almanac__panel { position: relative; background: var(--al-folder); border-radius: 4px; padding: 34px 38px; margin-bottom: 22px; box-shadow: 0 6px 0 var(--al-back); }
+.pr-almanac.is-tabbed .pr-almanac__panel { border-top-left-radius: 0; }
+.pr-almanac__panel-title { font: 400 34px/1.1 'Black Ops One', sans-serif; margin: 0 0 16px; }
+.pr-almanac__stamp { position: absolute; top: 26px; right: 28px; font: 400 15px 'Black Ops One', sans-serif; letter-spacing: .1em; color: var(--al-rust); border: 2px solid var(--al-rust); padding: 2px 10px; transform: rotate(5deg); }
+.pr-almanac__panel h3 { font: 700 19px 'Archivo', sans-serif; text-transform: uppercase; letter-spacing: .06em; margin: 22px 0 6px; }
+.pr-almanac__panel p { margin: 0 0 14px; }
+
+/* Map or photo. Any size fits. */
+.pr-almanac__img { position: relative; aspect-ratio: 16 / 7; background: var(--al-frame); border: 6px solid var(--al-chalk); box-shadow: 0 2px 6px rgba(0, 0, 0, .3); transform: rotate(-.6deg); overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--al-faded); margin: 6px 0 20px; }
+.pr-almanac__img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pr-almanac__img img[src=&quot;&quot;] { display: none; }
+
+/* Fact strip */
+.pr-almanac__facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 2px; background: var(--al-ink); border: 2px solid var(--al-ink); margin: 18px 0 0; }
+.pr-almanac__facts div { padding: 10px 14px; background: var(--al-folder); }
+.pr-almanac__facts dt { font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--al-faded); }
+.pr-almanac__facts dd { margin: 0; font: 400 19px 'Black Ops One', sans-serif; }
+
+/* Zones and factions */
+.pr-almanac__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-top: 10px; }
+.pr-almanac__item { border: 2px dashed var(--al-faded); padding: 14px 16px; }
+.pr-almanac__item h3 { margin-top: 0; display: flex; align-items: center; gap: 8px; }
+.pr-almanac__item h3::before { content: &quot;&quot;; width: 12px; height: 12px; background: var(--al-rust); }
+.pr-almanac__item.is-safe h3::before { background: var(--al-olive); }
+.pr-almanac__item p { margin: 0; font-size: 15px; }
+.pr-almanac__key { font-size: 13px; color: var(--al-faded); margin-top: 12px; }
+.pr-almanac__key i { display: inline-block; width: 10px; height: 10px; margin: 0 4px 0 12px; background: var(--al-rust); }
+.pr-almanac__key i.is-safe { background: var(--al-olive); }
+
+/* Numbered list */
+.pr-almanac__steps { counter-reset: al; list-style: none; margin: 12px 0 0; padding: 0; }
+.pr-almanac__steps li { counter-increment: al; display: grid; grid-template-columns: 52px 1fr; gap: 14px; padding: 12px 0; border-top: 1px solid var(--al-back); }
+.pr-almanac__steps li::before { content: counter(al, decimal-leading-zero); font: 400 28px/1 'Black Ops One', sans-serif; color: var(--al-rust); }
+
+/* FAQ */
+.pr-almanac__faq { border-top: 2px solid var(--al-ink); }
+.pr-almanac__faq:last-of-type { border-bottom: 2px solid var(--al-ink); }
+.pr-almanac__faq summary { cursor: pointer; padding: 12px 0; font-weight: 700; }
+.pr-almanac__faq summary:focus-visible { outline: 2px solid var(--al-rust); outline-offset: 2px; }
+
+.pr-almanac__credit { text-align: center; font-size: 13px; color: var(--al-chalk); }
+.pr-almanac__credit a { color: var(--al-chalk); }
+
+@media (max-width: 600px) {
+  .pr-almanac__panel { padding: 26px 18px; }
+  .pr-almanac__stamp { position: static; display: inline-block; margin-bottom: 12px; }
+  .pr-almanac__tabs { padding-left: 0; }
+  .pr-almanac__tab { padding: 8px 12px 6px; font-size: 13px; letter-spacing: .06em; }
+}
+&lt;/style&gt;
+
+&lt;div class=&quot;pr-almanac&quot;&gt;
+  &lt;div class=&quot;pr-almanac__inner&quot;&gt;
+    &lt;header class=&quot;pr-almanac__head&quot;&gt;
+      &lt;div&gt;
+        &lt;!-- TEXT: small label and board name --&gt;
+        &lt;span class=&quot;pr-almanac__label&quot;&gt;Lorem Ipsum&lt;/span&gt;
+        &lt;h1 class=&quot;pr-almanac__title&quot;&gt;Survival Guide&lt;/h1&gt;
+      &lt;/div&gt;
+      &lt;!-- TEXT: tagline --&gt;
+      &lt;p class=&quot;pr-almanac__sub&quot;&gt;Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt.&lt;/p&gt;
+    &lt;/header&gt;
+
+    &lt;!-- The folder tabs build themselves from each section's title. --&gt;
+    &lt;div class=&quot;pr-almanac__tabs&quot; role=&quot;tablist&quot; aria-label=&quot;Guidebook sections&quot;&gt;&lt;/div&gt;
+
+    &lt;!-- ===== SECTION: copy a whole &lt;section&gt; to add a tab. The &lt;h2&gt; becomes the tab name. ===== --&gt;
+    &lt;section class=&quot;pr-almanac__panel&quot;&gt;
+      &lt;!-- TEXT: the stamp in the corner. Delete it if you don't want it. --&gt;
+      &lt;span class=&quot;pr-almanac__stamp&quot;&gt;LOREM&lt;/span&gt;
+      &lt;h2 class=&quot;pr-almanac__panel-title&quot;&gt;Overview&lt;/h2&gt;
+      &lt;p&gt;Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip.&lt;/p&gt;
+      &lt;p&gt;Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.&lt;/p&gt;
+      &lt;!-- TEXT: fact strip. Rename the labels to suit your board. --&gt;
+      &lt;dl class=&quot;pr-almanac__facts&quot;&gt;
+        &lt;div&gt;&lt;dt&gt;Genre&lt;/dt&gt;&lt;dd&gt;Lorem&lt;/dd&gt;&lt;/div&gt;
+        &lt;div&gt;&lt;dt&gt;Year&lt;/dt&gt;&lt;dd&gt;0000&lt;/dd&gt;&lt;/div&gt;
+        &lt;div&gt;&lt;dt&gt;Rating&lt;/dt&gt;&lt;dd&gt;Ipsum&lt;/dd&gt;&lt;/div&gt;
+        &lt;div&gt;&lt;dt&gt;Since&lt;/dt&gt;&lt;dd&gt;Dolor&lt;/dd&gt;&lt;/div&gt;
+      &lt;/dl&gt;
+    &lt;/section&gt;
+
+    &lt;section class=&quot;pr-almanac__panel&quot;&gt;
+      &lt;h2 class=&quot;pr-almanac__panel-title&quot;&gt;The World&lt;/h2&gt;
+      &lt;!-- IMAGE: paste your map or photo link between the quotes. Best size 1200 x 525. --&gt;
+      &lt;div class=&quot;pr-almanac__img&quot;&gt;&lt;span&gt;1200 x 525&lt;/span&gt;&lt;img src=&quot;&quot; alt=&quot;&quot;&gt;&lt;/div&gt;
+      &lt;p&gt;Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.&lt;/p&gt;
+      &lt;div class=&quot;pr-almanac__grid&quot;&gt;
+        &lt;!-- ZONE: copy a block to add a place. Add is-safe for a green marker. --&gt;
+        &lt;div class=&quot;pr-almanac__item is-safe&quot;&gt;&lt;h3&gt;Lorem Camp&lt;/h3&gt;&lt;p&gt;Curabitur pretium tincidunt lacus. Nulla gravida orci a odio.&lt;/p&gt;&lt;/div&gt;
+        &lt;div class=&quot;pr-almanac__item&quot;&gt;&lt;h3&gt;Dolor Flats&lt;/h3&gt;&lt;p&gt;Nullam varius, turpis et commodo pharetra, est eros bibendum.&lt;/p&gt;&lt;/div&gt;
+        &lt;div class=&quot;pr-almanac__item&quot;&gt;&lt;h3&gt;Amet Ruins&lt;/h3&gt;&lt;p&gt;Integer in mauris eu nibh euismod gravida. Duis ac tellus.&lt;/p&gt;&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;!-- TEXT: map key labels --&gt;
+      &lt;p class=&quot;pr-almanac__key&quot;&gt;Key: &lt;i class=&quot;is-safe&quot;&gt;&lt;/i&gt;Lorem &lt;i&gt;&lt;/i&gt;Ipsum&lt;/p&gt;
+    &lt;/section&gt;
+
+    &lt;section class=&quot;pr-almanac__panel&quot;&gt;
+      &lt;h2 class=&quot;pr-almanac__panel-title&quot;&gt;History&lt;/h2&gt;
+      &lt;p&gt;Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore.&lt;/p&gt;
+      &lt;!-- LIST: copy an &lt;li&gt; to add a step or event --&gt;
+      &lt;ol class=&quot;pr-almanac__steps&quot;&gt;
+        &lt;li&gt;&lt;div&gt;&lt;h3&gt;Lorem ipsum&lt;/h3&gt;Duis aute irure dolor in reprehenderit in voluptate velit esse cillum.&lt;/div&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;div&gt;&lt;h3&gt;Dolor sit amet&lt;/h3&gt;Excepteur sint occaecat cupidatat non proident, sunt in culpa qui.&lt;/div&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;div&gt;&lt;h3&gt;Consectetur&lt;/h3&gt;Curabitur pretium tincidunt lacus. Nulla gravida orci a odio.&lt;/div&gt;&lt;/li&gt;
+      &lt;/ol&gt;
+    &lt;/section&gt;
+
+    &lt;section class=&quot;pr-almanac__panel&quot;&gt;
+      &lt;h2 class=&quot;pr-almanac__panel-title&quot;&gt;Factions&lt;/h2&gt;
+      &lt;p&gt;Lorem ipsum dolor sit amet, consectetur adipiscing elit.&lt;/p&gt;
+      &lt;div class=&quot;pr-almanac__grid&quot;&gt;
+        &lt;!-- FACTION: copy a block to add a faction --&gt;
+        &lt;div class=&quot;pr-almanac__item is-safe&quot;&gt;&lt;h3&gt;Lorem Ipsum&lt;/h3&gt;&lt;p&gt;Ut enim ad minim veniam, quis nostrud exercitation ullamco.&lt;/p&gt;&lt;/div&gt;
+        &lt;div class=&quot;pr-almanac__item&quot;&gt;&lt;h3&gt;Dolor Sit&lt;/h3&gt;&lt;p&gt;Duis aute irure dolor in reprehenderit in voluptate velit.&lt;/p&gt;&lt;/div&gt;
+        &lt;div class=&quot;pr-almanac__item is-safe&quot;&gt;&lt;h3&gt;Amet Elit&lt;/h3&gt;&lt;p&gt;Excepteur sint occaecat cupidatat non proident, sunt in culpa.&lt;/p&gt;&lt;/div&gt;
+        &lt;div class=&quot;pr-almanac__item&quot;&gt;&lt;h3&gt;Tempor Magna&lt;/h3&gt;&lt;p&gt;Nulla gravida orci a odio. Nullam varius turpis et commodo.&lt;/p&gt;&lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/section&gt;
+
+    &lt;section class=&quot;pr-almanac__panel&quot;&gt;
+      &lt;h2 class=&quot;pr-almanac__panel-title&quot;&gt;FAQ&lt;/h2&gt;
+      &lt;!-- QUESTION: copy a whole &lt;details&gt; to add a question --&gt;
+      &lt;details class=&quot;pr-almanac__faq&quot;&gt;&lt;summary&gt;Lorem ipsum dolor sit amet?&lt;/summary&gt;&lt;p&gt;Consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.&lt;/p&gt;&lt;/details&gt;
+      &lt;details class=&quot;pr-almanac__faq&quot;&gt;&lt;summary&gt;Ut enim ad minim veniam?&lt;/summary&gt;&lt;p&gt;Quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo.&lt;/p&gt;&lt;/details&gt;
+      &lt;details class=&quot;pr-almanac__faq&quot;&gt;&lt;summary&gt;Duis aute irure dolor?&lt;/summary&gt;&lt;p&gt;In reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla.&lt;/p&gt;&lt;/details&gt;
+    &lt;/section&gt;
+
+    &lt;p class=&quot;pr-almanac__credit&quot;&gt;&lt;a href=&quot;https://parrishrepository.jcink.net&quot;&gt;template by Parrish&lt;/a&gt;&lt;/p&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;script&gt;
+/* Folder tabs. Builds one tab per section from its title. Nothing is fetched. */
+(function () {
+  var P = '.pr-almanac__';
+  document.querySelectorAll('.pr-almanac').forEach(function (root, r) {
+    var bar = root.querySelector(P + 'tabs');
+    var panels = [].slice.call(root.querySelectorAll(P + 'panel'));
+    var tabs = panels.map(function (panel, i) {
+      var id = 'pr-almanac-' + r + '-' + i;
+      panel.id = id;
+      panel.setAttribute('role', 'tabpanel');
+      panel.setAttribute('tabindex', '0');
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pr-almanac__tab';
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-controls', id);
+      btn.id = id + '-tab';
+      panel.setAttribute('aria-labelledby', btn.id);
+      btn.textContent = panel.querySelector(P + 'panel-title').textContent;
+      btn.addEventListener('click', function () { show(i); });
+      btn.addEventListener('keydown', function (e) {
+        var n = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : null;
+        if (n === null) return;
+        n = (n + panels.length) % panels.length;
+        show(n);
+        tabs[n].focus();
+      });
+      bar.appendChild(btn);
+      return btn;
+    });
+    function show(n) {
+      panels.forEach(function (p, i) {
+        p.hidden = i !== n;
+        tabs[i].setAttribute('aria-selected', i === n ? 'true' : 'false');
+        tabs[i].tabIndex = i === n ? 0 : -1;
+      });
+    }
+    root.classList.add('is-tabbed');
+    show(0);
+  });
+})();
+&lt;/script&gt;
+&lt;!-- ===== END: copy to here ===== --&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</code></pre>
+
+    <div class="tpl-docs">
+      <section>
+        <h3>Features</h3>
+<ul>
+<li>Folder tabs built from each section's title, with arrow key support</li>
+<li>Fact strip</li>
+<li>Map or photo frame</li>
+<li>Zone and faction blocks with safe and danger markers</li>
+<li>Numbered history list</li>
+<li>FAQ that folds open and shut</li>
+<li>Without JavaScript every section shows in order</li>
+</ul>
+      </section>
+      <section>
+        <h3>Where to paste</h3>
+<ul>
+<li><strong>Webpage Maker (best):</strong> paste the whole file into a new page.</li>
+<li><strong>Inside a post or an existing page:</strong> copy only the part between the <code>START</code> and <code>END</code> comments. In a post, put <code>[dohtml]</code> before it and <code>[/dohtml]</code> after it.</li>
+<li>Search, sort, filters and tabs use a small script. It only reads this page. It never fetches or polls anything. Webpage Maker runs it. In a post it depends on your board's HTML settings. Without the script, everything still shows, only the buttons don't work.</li>
+</ul>
+      </section>
+      <section>
+        <h3>What to edit</h3>
+<ul>
+<li><strong>Colors:</strong> the variables at the top of the <code>&lt;style&gt;</code>.</li>
+<li><strong>Map:</strong> paste the link between the quotes in <code>src=&quot;&quot;</code>. Best size 1200 x 525.</li>
+<li><strong>Sections:</strong> copy a whole <code>&lt;section&gt;</code> to add a tab. Its <code>&lt;h2&gt;</code> becomes the tab name.</li>
+<li><strong>Zones and factions:</strong> add <code>is-safe</code> for a green marker. Leave it off for rust.</li>
+<li><strong>Stamp:</strong> edit the word or delete it.</li>
+<li><strong>Sample text:</strong> all the Lorem ipsum is placeholder. Replace it with your own words.</li>
+<li><strong>Empty image frames</strong> show the best size until you add a link. Images: one 1200 x 525 map or photo.</li>
+</ul>
+      </section>
+      <section>
+        <h3>Removing the comments</h3>
+<p>The edit notes are comments. HTML comments sit between <code>&lt;!--</code> and <code>--&gt;</code>. CSS comments sit between <code>/*</code> and <code>*/</code>. Delete them before posting if you like. The template works the same either way.</p>
+      </section>
+      <section>
+        <h3>Fonts and licenses</h3>
+<ul>
+<li>Black Ops One (Google Fonts, SIL Open Font License)</li>
+<li>Archivo (Google Fonts, SIL Open Font License)</li>
+</ul>
+      </section>
+      <section>
+        <h3>Template rules it follows</h3>
+<ul>
+<li>Every style sits under <code>.pr-almanac</code>. It never touches the skin, the page or other posts.</li>
+<li>Colors are variables on <code>.pr-almanac</code>, never on <code>:root</code>.</li>
+<li>Body text passes WCAG contrast of 4.5:1 or better. No text is smaller than 12px.</li>
+<li>Images sit in fixed frames with <code>object-fit: cover</code>, so any upload size fits.</li>
+<li>Works at phone width (375px) and desktop.</li>
+<li>The script reads only this page. No fetching, no polling, no scraping.</li>
+<li>Checked with <code>templates/tools/check.mjs</code> (contrast, font size, phone width) before handoff.</li>
+</ul>
+      </section>
+      <section>
+        <h3>Credit</h3>
+<p>Keep the small &quot;template by Parrish&quot; link to the Parrish Repository board. Designed and tested by Parrish.</p>
+      </section>
+    </div>
+
+    <h2>Something wrong?</h2>
+    <p>If this template breaks or looks wrong on your board, <a href="mailto:hello@musewith.app?subject=Problem%20with%20Almanac%20(free%20template)&amp;body=Template%3A%20Almanac%0APage%3A%20https%3A%2F%2Fmusewith.app%2Ftemplates%2Fguidebooks%2Falmanac%2F%0A%0AWhat%20went%20wrong%3A%0A%0AWhere%20you%20pasted%20it%20(board%20address%2C%20and%20a%20post%20or%20Webpage%20Maker%20page)%3A%0A%0ABrowser%20and%20device%3A%0A">email us about Almanac</a>. A screenshot helps.</p>
+
+    <section class="tpl-join" data-mw-join>
+      <h2>Save templates for later</h2>
+      <p>Join MuseWith with Discord or Google to save templates, find the ones you copied, and hold your place on the Skin Builder waitlist.</p>
+      <p><a class="button" href="/account/">Join MuseWith</a></p>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <p class="footer-name"><span class="muse">Muse</span><span class="with">With</span></p>
+        <p>Design tools for online roleplay forums.</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="/templates/">Free templates</a>
+        <a href="/skin-builder/">Skin Builder</a>
+        <a href="/account/">Your account</a>
+        <a href="/privacy/">Privacy</a>
+      </nav>
+      <div>
+        <p class="footer-label">Contact</p>
+        <p><a href="mailto:hello@musewith.app">hello@musewith.app</a></p>
+      </div>
+    </div>
+    <p class="footer-copy">© 2026 MuseWith</p>
+  </footer>
+  <script>
+    // Live preview width, the copy button, saving, and fitting the preview frame to its content.
+    (function () {
+      var slug = "guidebooks/almanac";
+      var frame = document.querySelector(".tpl-demo");
+      addEventListener("message", function (e) {
+        if (e.source === frame.contentWindow && e.data && e.data.mwDemoHeight) frame.style.height = Math.min(e.data.mwDemoHeight, 4000) + "px";
+      });
+      document.querySelectorAll(".tpl-width").forEach(function (b) {
+        b.addEventListener("click", function () {
+          document.querySelectorAll(".tpl-width").forEach(function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
+          frame.style.width = b.dataset.width;
+        });
+      });
+      document.getElementById("copy").addEventListener("click", function () {
+        // Counts the press for Tracey's template numbers. Sends only which template.
+        mwAccount.post("/api/copy", { slug: slug }).catch(function () {});
+        var text = document.getElementById("code").textContent;
+        var done = function () { document.getElementById("copied").textContent = "Copied. Paste it where the directions below say."; };
+        if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { select(); });
+        else select();
+        function select() {
+          var r = document.createRange(); r.selectNodeContents(document.getElementById("code"));
+          var s = getSelection(); s.removeAllRanges(); s.addRange(r);
+          document.getElementById("copied").textContent = "Selected. Press Ctrl+C or Cmd+C to copy.";
+        }
+      });
+
+      // Save for later. Logged-out visitors go to the join page, then come back and it saves.
+      var save = document.getElementById("save");
+      var saved = false;
+      function show(on) {
+        saved = on;
+        save.setAttribute("aria-pressed", on ? "true" : "false");
+        save.textContent = on ? "Saved ✓" : "Save for later";
+      }
+      function setSaved(on) {
+        return mwAccount.post("/api/favorite", { slug: slug, saved: on }).then(function (r) { if (r.ok) show(on); });
+      }
+      mwAccount.me().then(function (data) {
+        if (!data.user) return;
+        document.querySelectorAll("[data-mw-join]").forEach(function (el) { el.hidden = true; });
+        show(data.favorites.indexOf(slug) >= 0);
+        if (new URLSearchParams(location.search).get("save") === "1") {
+          history.replaceState(null, "", location.pathname);
+          if (!saved) setSaved(true);
+        }
+      });
+      save.addEventListener("click", function () {
+        mwAccount.me().then(function (data) {
+          if (!data.user) location.href = "/account/?next=" + encodeURIComponent(location.pathname + "?save=1");
+          else setSaved(!saved);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

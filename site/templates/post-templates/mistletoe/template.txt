@@ -1,0 +1,108 @@
+[dohtml]
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Cinzel:wght@500&display=swap');
+
+/* EDIT COLORS HERE. Every color in the template comes from these variables. */
+.pr-mistletoe {
+  --mt-champagne: #f8f0e6; /* post background */
+  --mt-ink: #3a2a2c;       /* post text */
+  --mt-muted: #6b5456;     /* small text */
+  --mt-wine: #6e1f33;      /* names and accents */
+  --mt-gold: #b8955a;      /* gold lines and sprig berries */
+  --mt-gold-text: #87672f; /* gold for text, darker so it reads */
+  --mt-leaf: #4f6b4a;      /* mistletoe leaves */
+  --mt-blush: #ecd9d2;     /* soft panels */
+  --mt-frame: #e6d6c8;     /* empty image frames */
+}
+
+.pr-mistletoe { max-width: 600px; margin: 24px auto; padding: 8px; background: var(--mt-champagne); color: var(--mt-ink); font: 15px/1.85 'Libre Baskerville', serif; text-align: left; box-sizing: border-box; border: 1px solid var(--mt-gold); }
+.pr-mistletoe * { box-sizing: border-box; }
+.pr-mistletoe__inner { border: 1px solid var(--mt-gold); padding: 30px 36px 22px; }
+
+/* Mistletoe sprig that hangs over the two portraits */
+.pr-mistletoe__sprig { display: block; width: 156px; height: 91px; margin: -6px auto 4px; }
+.pr-mistletoe__stem { fill: none; stroke: var(--mt-leaf); stroke-width: 2; }
+.pr-mistletoe__leaf { fill: var(--mt-leaf); }
+.pr-mistletoe__berry { fill: var(--mt-champagne); stroke: var(--mt-gold); stroke-width: 1.5; }
+.pr-mistletoe__ribbon { fill: var(--mt-wine); }
+
+/* Two arched portraits. Any size fits. */
+.pr-mistletoe__pair { display: flex; justify-content: center; gap: 18px; }
+.pr-mistletoe__img { position: relative; width: 150px; height: 200px; border-radius: 75px 75px 6px 6px; background: var(--mt-frame); border: 1px solid var(--mt-gold); box-shadow: 0 0 0 5px var(--mt-champagne), 0 0 0 6px var(--mt-gold); overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--mt-muted); }
+.pr-mistletoe__img img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; margin: 0; border: 0; max-width: none; }
+.pr-mistletoe__img img[src=""] { display: none; }
+
+.pr-mistletoe__names { text-align: center; margin-top: 22px; font: 46px/1.1 'Pinyon Script', cursive; color: var(--mt-wine); }
+.pr-mistletoe__names span { font-size: 32px; color: var(--mt-gold-text); padding: 0 6px; }
+.pr-mistletoe__line { text-align: center; font-style: italic; color: var(--mt-muted); margin-top: 6px; }
+
+.pr-mistletoe__meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 0; margin: 16px 0 0; padding: 8px 0; border-top: 1px solid var(--mt-gold); border-bottom: 1px solid var(--mt-gold); font: 500 13px 'Cinzel', serif; letter-spacing: .14em; text-transform: uppercase; color: var(--mt-ink); }
+.pr-mistletoe__meta span { padding: 0 14px; }
+.pr-mistletoe__meta span + span { border-left: 1px solid var(--mt-gold); }
+
+/* Post text. Line breaks show exactly as you type them. */
+.pr-mistletoe__text { margin-top: 22px; white-space: pre-line; }
+
+/* Soft quote box. Delete it if you don't want it. */
+.pr-mistletoe__quote { margin: 18px 0 0; padding: 14px 20px; background: var(--mt-blush); border-left: 3px solid var(--mt-wine); font-style: italic; }
+
+.pr-mistletoe__foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 16px; margin-top: 22px; font-size: 12px; color: var(--mt-muted); }
+.pr-mistletoe__foot a { color: var(--mt-muted); }
+.pr-mistletoe__heart { width: 16px; height: 16px; vertical-align: -3px; margin-right: 6px; fill: var(--mt-wine); }
+
+@media (max-width: 480px) {
+  .pr-mistletoe { padding: 5px; }
+  .pr-mistletoe__inner { padding: 22px 16px 18px; }
+  .pr-mistletoe__pair { gap: 12px; }
+  .pr-mistletoe__img { width: 120px; height: 160px; border-radius: 60px 60px 6px 6px; }
+  .pr-mistletoe__names { font-size: 36px; }
+  .pr-mistletoe__names span { font-size: 26px; }
+  .pr-mistletoe__meta { gap: 2px 16px; }
+  .pr-mistletoe__meta span { padding: 0; }
+  .pr-mistletoe__meta span + span { border-left: 0; }
+}
+</style>
+
+<div class="pr-mistletoe">
+  <div class="pr-mistletoe__inner">
+    <svg class="pr-mistletoe__sprig" viewBox="0 0 120 70" aria-hidden="true">
+      <path class="pr-mistletoe__ribbon" d="M54 0h12v8l-6 5-6-5z"/>
+      <path class="pr-mistletoe__stem" d="M60 10v14M60 24c-8 6-16 10-26 12M60 24c8 6 16 10 26 12M60 24v20"/>
+      <path class="pr-mistletoe__leaf" d="M34 36c-12-2-22 4-26 12 10 2 20-2 26-12z"/>
+      <path class="pr-mistletoe__leaf" d="M86 36c12-2 22 4 26 12-10 2-20-2-26-12z"/>
+      <path class="pr-mistletoe__leaf" d="M46 30c-6-8-16-10-24-6 6 7 16 9 24 6z"/>
+      <path class="pr-mistletoe__leaf" d="M74 30c6-8 16-10 24-6-6 7-16 9-24 6z"/>
+      <circle class="pr-mistletoe__berry" cx="56" cy="48" r="4.5"/><circle class="pr-mistletoe__berry" cx="64" cy="48" r="4.5"/><circle class="pr-mistletoe__berry" cx="60" cy="56" r="4.5"/>
+    </svg>
+
+    <div class="pr-mistletoe__pair">
+      <!-- IMAGES: paste each image link between the quotes. Best size 300 x 400.
+           For a solo thread, delete the second portrait. -->
+      <div class="pr-mistletoe__img"><span>300 x 400</span><img src="" alt=""></div>
+      <div class="pr-mistletoe__img"><span>300 x 400</span><img src="" alt=""></div>
+    </div>
+
+    <!-- TEXT: the two names. For a solo thread, keep one name and delete the & span. -->
+    <div class="pr-mistletoe__names">Amet <span>&amp;</span> Vivamus</div>
+    <!-- TEXT: a short line under the names. Delete it if you don't want it. -->
+    <div class="pr-mistletoe__line">Lorem ipsum dolor sit amet</div>
+
+    <!-- TEXT: thread details -->
+    <div class="pr-mistletoe__meta"><span>Lorem Hall</span><span>Dolor Eve</span><span>Sit Amet</span></div>
+
+    <!-- TEXT: type your post between these two tags. Keep it touching the tags so no blank line shows at the top. -->
+    <div class="pr-mistletoe__text">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+
+Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.</div>
+
+    <!-- TEXT: a quote or spoken line. Delete this box if you don't want it. -->
+    <div class="pr-mistletoe__quote">Curabitur pretium tincidunt lacus. Nulla gravida orci a odio.</div>
+
+    <div class="pr-mistletoe__foot">
+      <!-- TEXT: notes or tags -->
+      <span><svg class="pr-mistletoe__heart" viewBox="0 0 256 256" aria-hidden="true"><path d="M240,102c0,70-103.79,126.66-108.21,129a8,8,0,0,1-7.58,0C119.79,228.66,16,172,16,102A62.07,62.07,0,0,1,78,40c20.65,0,38.73,8.88,50,23.89C139.27,48.88,157.35,40,178,40A62.07,62.07,0,0,1,240,102Z"/></svg>Notes: lorem ipsum</span>
+      <a href="https://parrishrepository.jcink.net">template by Parrish</a>
+    </div>
+  </div>
+</div>
+[/dohtml]

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guidebook</title>
+</head>
+<body style="margin:0;background:#2b2a26">
+<!-- ===== START: copy from here if you paste into an existing page or post ===== -->
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Archivo:wght@400;600;700&display=swap');
+
+/* EDIT COLORS HERE. Every color in the template comes from these variables. */
+.pr-almanac {
+  --al-ground: #2b2a26;  /* page background */
+  --al-folder: #d9cfb8;  /* folder paper */
+  --al-back: #bfb397;    /* folder tabs not selected */
+  --al-ink: #23211c;     /* main text */
+  --al-faded: #574f40;   /* small text */
+  --al-rust: #8e3a1a;    /* accent */
+  --al-olive: #4b5a35;   /* second accent */
+  --al-chalk: #ebe5d6;   /* text on the dark ground */
+  --al-frame: #c8bc9f;   /* empty image frame */
+}
+
+.pr-almanac { background: var(--al-ground); color: var(--al-ink); font: 16px/1.65 'Archivo', sans-serif; padding: 44px 16px 28px; box-sizing: border-box; text-align: left; }
+.pr-almanac * { box-sizing: border-box; }
+.pr-almanac__inner { max-width: 960px; margin: 0 auto; }
+
+.pr-almanac__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 30px; color: var(--al-chalk); margin-bottom: 26px; }
+.pr-almanac__label { display: inline-block; font: 700 12px 'Archivo', sans-serif; letter-spacing: .3em; text-transform: uppercase; color: var(--al-ground); background: var(--al-chalk); padding: 2px 10px; }
+.pr-almanac__title { font: 400 clamp(38px, 8vw, 78px)/1 'Black Ops One', sans-serif; margin: 10px 0 0; letter-spacing: .02em; }
+.pr-almanac__sub { max-width: 340px; margin: 0; font-size: 15px; }
+
+/* Folder tabs. Without JavaScript every section shows, one after another. */
+.pr-almanac__tabs { display: none; flex-wrap: wrap; gap: 4px; padding-left: 14px; }
+.pr-almanac.is-tabbed .pr-almanac__tabs { display: flex; }
+.pr-almanac__tab { font: 700 14px 'Archivo', sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--al-ink); background: var(--al-back); border: 0; border-radius: 10px 10px 0 0; padding: 10px 18px 8px; cursor: pointer; }
+.pr-almanac__tab[aria-selected="true"] { background: var(--al-folder); }
+.pr-almanac__tab:focus-visible { outline: 2px solid var(--al-chalk); outline-offset: 2px; }
+.pr-almanac.is-tabbed .pr-almanac__panel[hidden] { display: none; }
+
+.pr-almanac__panel { position: relative; background: var(--al-folder); border-radius: 4px; padding: 34px 38px; margin-bottom: 22px; box-shadow: 0 6px 0 var(--al-back); }
+.pr-almanac.is-tabbed .pr-almanac__panel { border-top-left-radius: 0; }
+.pr-almanac__panel-title { font: 400 34px/1.1 'Black Ops One', sans-serif; margin: 0 0 16px; }
+.pr-almanac__stamp { position: absolute; top: 26px; right: 28px; font: 400 15px 'Black Ops One', sans-serif; letter-spacing: .1em; color: var(--al-rust); border: 2px solid var(--al-rust); padding: 2px 10px; transform: rotate(5deg); }
+.pr-almanac__panel h3 { font: 700 19px 'Archivo', sans-serif; text-transform: uppercase; letter-spacing: .06em; margin: 22px 0 6px; }
+.pr-almanac__panel p { margin: 0 0 14px; }
+
+/* Map or photo. Any size fits. */
+.pr-almanac__img { position: relative; aspect-ratio: 16 / 7; background: var(--al-frame); border: 6px solid var(--al-chalk); box-shadow: 0 2px 6px rgba(0, 0, 0, .3); transform: rotate(-.6deg); overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--al-faded); margin: 6px 0 20px; }
+.pr-almanac__img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pr-almanac__img img[src=""] { display: none; }
+
+/* Fact strip */
+.pr-almanac__facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 2px; background: var(--al-ink); border: 2px solid var(--al-ink); margin: 18px 0 0; }
+.pr-almanac__facts div { padding: 10px 14px; background: var(--al-folder); }
+.pr-almanac__facts dt { font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--al-faded); }
+.pr-almanac__facts dd { margin: 0; font: 400 19px 'Black Ops One', sans-serif; }
+
+/* Zones and factions */
+.pr-almanac__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-top: 10px; }
+.pr-almanac__item { border: 2px dashed var(--al-faded); padding: 14px 16px; }
+.pr-almanac__item h3 { margin-top: 0; display: flex; align-items: center; gap: 8px; }
+.pr-almanac__item h3::before { content: ""; width: 12px; height: 12px; background: var(--al-rust); }
+.pr-almanac__item.is-safe h3::before { background: var(--al-olive); }
+.pr-almanac__item p { margin: 0; font-size: 15px; }
+.pr-almanac__key { font-size: 13px; color: var(--al-faded); margin-top: 12px; }
+.pr-almanac__key i { display: inline-block; width: 10px; height: 10px; margin: 0 4px 0 12px; background: var(--al-rust); }
+.pr-almanac__key i.is-safe { background: var(--al-olive); }
+
+/* Numbered list */
+.pr-almanac__steps { counter-reset: al; list-style: none; margin: 12px 0 0; padding: 0; }
+.pr-almanac__steps li { counter-increment: al; display: grid; grid-template-columns: 52px 1fr; gap: 14px; padding: 12px 0; border-top: 1px solid var(--al-back); }
+.pr-almanac__steps li::before { content: counter(al, decimal-leading-zero); font: 400 28px/1 'Black Ops One', sans-serif; color: var(--al-rust); }
+
+/* FAQ */
+.pr-almanac__faq { border-top: 2px solid var(--al-ink); }
+.pr-almanac__faq:last-of-type { border-bottom: 2px solid var(--al-ink); }
+.pr-almanac__faq summary { cursor: pointer; padding: 12px 0; font-weight: 700; }
+.pr-almanac__faq summary:focus-visible { outline: 2px solid var(--al-rust); outline-offset: 2px; }
+
+.pr-almanac__credit { text-align: center; font-size: 13px; color: var(--al-chalk); }
+.pr-almanac__credit a { color: var(--al-chalk); }
+
+@media (max-width: 600px) {
+  .pr-almanac__panel { padding: 26px 18px; }
+  .pr-almanac__stamp { position: static; display: inline-block; margin-bottom: 12px; }
+  .pr-almanac__tabs { padding-left: 0; }
+  .pr-almanac__tab { padding: 8px 12px 6px; font-size: 13px; letter-spacing: .06em; }
+}
+</style>
+
+<div class="pr-almanac">
+  <div class="pr-almanac__inner">
+    <header class="pr-almanac__head">
+      <div>
+        <!-- TEXT: small label and board name -->
+        <span class="pr-almanac__label">Lorem Ipsum</span>
+        <h1 class="pr-almanac__title">Survival Guide</h1>
+      </div>
+      <!-- TEXT: tagline -->
+      <p class="pr-almanac__sub">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt.</p>
+    </header>
+
+    <!-- The folder tabs build themselves from each section's title. -->
+    <div class="pr-almanac__tabs" role="tablist" aria-label="Guidebook sections"></div>
+
+    <!-- ===== SECTION: copy a whole <section> to add a tab. The <h2> becomes the tab name. ===== -->
+    <section class="pr-almanac__panel">
+      <!-- TEXT: the stamp in the corner. Delete it if you don't want it. -->
+      <span class="pr-almanac__stamp">LOREM</span>
+      <h2 class="pr-almanac__panel-title">Overview</h2>
+      <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip.</p>
+      <p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.</p>
+      <!-- TEXT: fact strip. Rename the labels to suit your board. -->
+      <dl class="pr-almanac__facts">
+        <div><dt>Genre</dt><dd>Lorem</dd></div>
+        <div><dt>Year</dt><dd>0000</dd></div>
+        <div><dt>Rating</dt><dd>Ipsum</dd></div>
+        <div><dt>Since</dt><dd>Dolor</dd></div>
+      </dl>
+    </section>
+
+    <section class="pr-almanac__panel">
+      <h2 class="pr-almanac__panel-title">The World</h2>
+      <!-- IMAGE: paste your map or photo link between the quotes. Best size 1200 x 525. -->
+      <div class="pr-almanac__img"><span>1200 x 525</span><img src="" alt=""></div>
+      <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+      <div class="pr-almanac__grid">
+        <!-- ZONE: copy a block to add a place. Add is-safe for a green marker. -->
+        <div class="pr-almanac__item is-safe"><h3>Lorem Camp</h3><p>Curabitur pretium tincidunt lacus. Nulla gravida orci a odio.</p></div>
+        <div class="pr-almanac__item"><h3>Dolor Flats</h3><p>Nullam varius, turpis et commodo pharetra, est eros bibendum.</p></div>
+        <div class="pr-almanac__item"><h3>Amet Ruins</h3><p>Integer in mauris eu nibh euismod gravida. Duis ac tellus.</p></div>
+      </div>
+      <!-- TEXT: map key labels -->
+      <p class="pr-almanac__key">Key: <i class="is-safe"></i>Lorem <i></i>Ipsum</p>
+    </section>
+
+    <section class="pr-almanac__panel">
+      <h2 class="pr-almanac__panel-title">History</h2>
+      <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore.</p>
+      <!-- LIST: copy an <li> to add a step or event -->
+      <ol class="pr-almanac__steps">
+        <li><div><h3>Lorem ipsum</h3>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum.</div></li>
+        <li><div><h3>Dolor sit amet</h3>Excepteur sint occaecat cupidatat non proident, sunt in culpa qui.</div></li>
+        <li><div><h3>Consectetur</h3>Curabitur pretium tincidunt lacus. Nulla gravida orci a odio.</div></li>
+      </ol>
+    </section>
+
+    <section class="pr-almanac__panel">
+      <h2 class="pr-almanac__panel-title">Factions</h2>
+      <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>
+      <div class="pr-almanac__grid">
+        <!-- FACTION: copy a block to add a faction -->
+        <div class="pr-almanac__item is-safe"><h3>Lorem Ipsum</h3><p>Ut enim ad minim veniam, quis nostrud exercitation ullamco.</p></div>
+        <div class="pr-almanac__item"><h3>Dolor Sit</h3><p>Duis aute irure dolor in reprehenderit in voluptate velit.</p></div>
+        <div class="pr-almanac__item is-safe"><h3>Amet Elit</h3><p>Excepteur sint occaecat cupidatat non proident, sunt in culpa.</p></div>
+        <div class="pr-almanac__item"><h3>Tempor Magna</h3><p>Nulla gravida orci a odio. Nullam varius turpis et commodo.</p></div>
+      </div>
+    </section>
+
+    <section class="pr-almanac__panel">
+      <h2 class="pr-almanac__panel-title">FAQ</h2>
+      <!-- QUESTION: copy a whole <details> to add a question -->
+      <details class="pr-almanac__faq"><summary>Lorem ipsum dolor sit amet?</summary><p>Consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p></details>
+      <details class="pr-almanac__faq"><summary>Ut enim ad minim veniam?</summary><p>Quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo.</p></details>
+      <details class="pr-almanac__faq"><summary>Duis aute irure dolor?</summary><p>In reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla.</p></details>
+    </section>
+
+    <p class="pr-almanac__credit"><a href="https://parrishrepository.jcink.net">template by Parrish</a></p>
+  </div>
+</div>
+
+<script>
+/* Folder tabs. Builds one tab per section from its title. Nothing is fetched. */
+(function () {
+  var P = '.pr-almanac__';
+  document.querySelectorAll('.pr-almanac').forEach(function (root, r) {
+    var bar = root.querySelector(P + 'tabs');
+    var panels = [].slice.call(root.querySelectorAll(P + 'panel'));
+    var tabs = panels.map(function (panel, i) {
+      var id = 'pr-almanac-' + r + '-' + i;
+      panel.id = id;
+      panel.setAttribute('role', 'tabpanel');
+      panel.setAttribute('tabindex', '0');
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pr-almanac__tab';
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-controls', id);
+      btn.id = id + '-tab';
+      panel.setAttribute('aria-labelledby', btn.id);
+      btn.textContent = panel.querySelector(P + 'panel-title').textContent;
+      btn.addEventListener('click', function () { show(i); });
+      btn.addEventListener('keydown', function (e) {
+        var n = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : null;
+        if (n === null) return;
+        n = (n + panels.length) % panels.length;
+        show(n);
+        tabs[n].focus();
+      });
+      bar.appendChild(btn);
+      return btn;
+    });
+    function show(n) {
+      panels.forEach(function (p, i) {
+        p.hidden = i !== n;
+        tabs[i].setAttribute('aria-selected', i === n ? 'true' : 'false');
+        tabs[i].tabIndex = i === n ? 0 : -1;
+      });
+    }
+    root.classList.add('is-tabbed');
+    show(0);
+  });
+})();
+</script>
+<!-- ===== END: copy to here ===== -->
+</body>
+</html>
