@@ -2,7 +2,7 @@
 // Two skins may share a layout as long as about 40% of the whole package differs.
 // Each dimension scores 0 (same) to 1 (fully different). Weights add up to 1.
 
-import { BOX_KINDS, CORNERS, FONT_SPOTS, type BoxKind, type FontSpot } from "../spec/sections";
+import { AVATAR_SPOTS, BOX_KINDS, CORNERS, FONT_SPOTS, type BoxKind, type FontSpot } from "../spec/sections";
 import type {
   ColorRoles,
   Extras,
@@ -110,7 +110,7 @@ export function typographyDifference(a: Typography, b: Typography): number {
   return 0.3 * heading + 0.3 * body + 0.2 * spotDiff + 0.1 * size + 0.1 * scale;
 }
 
-export function shapeDifference(a: Shape, b: Shape): number {
+export function shapeDifference(a: Shape, b: Shape, avA: ThemeSpec["tokens"]["avatars"] = undefined, avB: ThemeSpec["tokens"]["avatars"] = undefined): number {
   const radius = Math.min(1, Math.abs(a.radiusPx - b.radiusPx) / 12);
   const border = Math.min(1, Math.abs(a.borderWidthPx - b.borderWidthPx) / 2);
   const shadow = a.shadow === b.shadow ? 0 : 1;
@@ -119,7 +119,11 @@ export function shapeDifference(a: Shape, b: Shape): number {
   const kinds = Object.keys(BOX_KINDS) as BoxKind[];
   const corner = (sh: Shape, k: BoxKind) => CORNERS.map((c) => sh.corners?.[k]?.[c] ?? sh.radiusPx);
   const corners = kinds.filter((k) => corner(a, k).some((v, i) => Math.abs(v - corner(b, k)[i]!) >= 6)).length / kinds.length;
-  return (radius + border + shadow + density + corners) / 5;
+  // Member pictures per spot: the share of spots whose shape, frame, frame color or crop differ.
+  const spots = Object.keys(AVATAR_SPOTS) as (keyof typeof AVATAR_SPOTS)[];
+  const pic = (av: typeof avA, k: keyof typeof AVATAR_SPOTS) => JSON.stringify([av?.[k]?.shape, av?.[k]?.frame, av?.[k]?.frameColor, av?.[k]?.focus]);
+  const pictures = spots.filter((k) => pic(avA, k) !== pic(avB, k)).length / spots.length;
+  return (radius + border + shadow + density + corners + pictures) / 6;
 }
 
 export function ornamentDifference(a: Ornament, b: Ornament): number {
@@ -153,7 +157,7 @@ export function compareSpecs(a: ThemeSpec, b: ThemeSpec): DifferenceReport {
   }
   const color = colorDifference(a, b);
   const typography = typographyDifference(a.tokens.typography, b.tokens.typography);
-  const shape = shapeDifference(a.tokens.shape, b.tokens.shape);
+  const shape = shapeDifference(a.tokens.shape, b.tokens.shape, a.tokens.avatars, b.tokens.avatars);
   const ornament = ornamentDifference(a.tokens.ornament, b.tokens.ornament);
   const extras = extrasDifference(a.tokens.extras, b.tokens.extras);
   total +=

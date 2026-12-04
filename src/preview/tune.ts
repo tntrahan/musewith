@@ -7,7 +7,7 @@
 // change, free after purchase (CLAUDE.md section 8). The panel says which is which.
 
 import type { ColorRoles, LayoutSection, ThemeSpec } from "../spec/schema";
-import { BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, LAYOUT_SECTIONS, type BoxKind, type FontSpot } from "../spec/sections";
+import { AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, LAYOUT_SECTIONS, type AvatarSpot, type BoxKind, type FontSpot } from "../spec/sections";
 import type { ModifierInfo } from "../render/frame";
 import { ORNAMENT_FAMILIES, CORNER_CARDS, ornamentPlaces } from "../render/ornaments";
 import { checkContrast, checkFontFloor, shownRoles, TEXT_PAIRS } from "../checks/tokens";
@@ -129,6 +129,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
   const open = new Set<string>(matchMedia("(min-width: 1100px)").matches ? ["Layout"] : []);
   // The kind of box whose corners the panel shows, kept across redraws.
   let cornerKind: BoxKind = "post";
+  let avatarSpot: AvatarSpot = "post";
   let warnBox: HTMLElement | null = null;
   let floorBox: HTMLElement | null = null;
   // The text color whose Fix choices are open, kept while the panel redraws.
@@ -366,6 +367,66 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     warnBox = el("div", { class: "tune-warnings", "aria-live": "polite" });
     colors.append(warnBox);
 
+    // Member group colors: names in a group show in its color. Group numbers come from the
+    // buyer's Admin CP. Jcink's own groups 1 to 5 carry their usual names as a hint.
+    const JCINK_GROUPS: Record<string, string> = { "1": "Validating", "2": "Guests", "3": "Members", "4": "Admin", "5": "Banned" };
+    const gc = group(`Member group colors (${theme} theme)`, "Names of members in a group show in its color. Use the group numbers from your Admin CP.");
+    for (const [id, value] of Object.entries(spec.tokens.groupColors).sort((a, b) => Number(a[0]) - Number(b[0]))) {
+      const c = el("input", { type: "color" });
+      c.value = typeof value === "string" ? value : value[theme];
+      c.addEventListener("input", () =>
+        ctx.change((s) => {
+          const old = s.tokens.groupColors[id]!;
+          const both = typeof old === "string" ? { light: old, dark: old } : { ...old };
+          both[theme] = c.value;
+          s.tokens.groupColors[id] = both;
+        }),
+      );
+      const r = row(gc, JCINK_GROUPS[id] ? `Group ${id} (${JCINK_GROUPS[id]})` : `Group ${id}`, c);
+      const drop = el("button", { type: "button", class: "pv-btn tune-small", "aria-label": `Remove group ${id}` }, "Remove");
+      drop.addEventListener("click", () => ctx.change((s) => delete s.tokens.groupColors[id], true));
+      r.classList.add("tune-gc");
+      r.append(drop);
+    }
+    const addRow = el("div", { class: "tune-row tune-add" });
+    const num = el("input", { type: "number", min: "1", max: "999", step: "1", placeholder: "Group number", "aria-label": "Group number" });
+    const add = el("button", { type: "button", class: "pv-btn" }, "Add a group");
+    add.addEventListener("click", () => {
+      const id = String(Math.trunc(Number(num.value)));
+      if (!/^[1-9]\d{0,2}$/.test(id) || id in spec.tokens.groupColors) return;
+      const base = spec.tokens.themes[theme]!.link;
+      ctx.change((s) => (s.tokens.groupColors[id] = base), true);
+    });
+    addRow.append(num, add);
+    gc.append(addRow);
+
+    // Background photo and panels. All look settings, free to change after purchase.
+    const bg = group("Background and panels", `For the ${theme} theme, except the photo, which both themes share.`);
+    const photo = el("input", { type: "text", inputmode: "url", placeholder: "https://", spellcheck: "false" });
+    photo.value = spec.images.background ?? "";
+    const photoNote = el("p", { class: "tune-note" }, "Upload it to your board's File Manager, then paste its address. Leave it empty for plain color.");
+    photo.addEventListener("change", () => {
+      const v = photo.value.trim();
+      if (v && !/^https:\/\/[^\s"'<>()]+$/.test(v)) {
+        photoNote.textContent = "That address won't work. It must start with https:// and have no spaces, quotes or brackets.";
+        return;
+      }
+      photoNote.textContent = "Upload it to your board's File Manager, then paste its address. Leave it empty for plain color.";
+      ctx.change((s) => {
+        if (v) s.images.background = v;
+        else delete s.images.background;
+      });
+    });
+    row(bg, "Background photo", photo);
+    bg.append(photoNote);
+    const dim = spec.tokens.backgroundDim[theme];
+    row(bg, "Photo brightness", slider(0.1, 1.5, 0.05, dim.brightness, (v) => `${Math.round(v * 100)}%`, (v) => ctx.change((s) => (s.tokens.backgroundDim[theme].brightness = v))));
+    row(bg, "Photo color", slider(0, 2, 0.05, dim.saturation, (v) => (v === 0 ? "Gray" : `${Math.round(v * 100)}%`), (v) => ctx.change((s) => (s.tokens.backgroundDim[theme].saturation = v))));
+    const po = spec.tokens.panelOpacity[theme];
+    row(bg, "Cards", slider(0, 1, 0.05, po.card, (v) => `${Math.round(v * 100)}% solid`, (v) => ctx.change((s) => (s.tokens.panelOpacity[theme].card = v))));
+    row(bg, "Large panels", slider(0, 1, 0.05, po.panel, (v) => `${Math.round(v * 100)}% solid`, (v) => ctx.change((s) => (s.tokens.panelOpacity[theme].panel = v))));
+    bg.append(el("p", { class: "tune-note" }, "Below 100% the photo shows through. Readability tips under Colors update as you go."));
+
     // Fonts and sizes.
     const ty = spec.tokens.typography;
     const fonts = group("Fonts", "");
@@ -474,6 +535,46 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         (v) => ctx.change((s) => (s.tokens.shape.density = v as typeof sh.density)),
       ),
     );
+
+    // Member pictures, spot by spot. Each choice starts at the layout's own look.
+    const pics = group("Member pictures", "Pick where, then how the pictures there look. Anything left on \"layout's own\" keeps the layout's look.");
+    row(
+      pics,
+      "Where",
+      select(
+        Object.entries(AVATAR_SPOTS).map(([value, label]) => ({ value, label })),
+        avatarSpot,
+        (v) => {
+          avatarSpot = v as AvatarSpot;
+          redraw();
+        },
+      ),
+    );
+    const av = spec.tokens.avatars?.[avatarSpot] ?? {};
+    const setAv = <K extends keyof typeof av>(key: K, v: string) =>
+      ctx.change((s) => {
+        const all = (s.tokens.avatars ??= {});
+        const mine = (all[avatarSpot] ??= {});
+        if (v) (mine as Record<string, string>)[key] = v;
+        else delete mine[key];
+        if (!Object.keys(mine).length) delete all[avatarSpot];
+        if (!Object.keys(all).length) delete s.tokens.avatars;
+      }, true);
+    const ownOr = (o: Record<string, string>) => [{ value: "", label: "The layout's own" }, ...Object.entries(o).map(([value, label]) => ({ value, label }))];
+    row(pics, "Shape", select(ownOr(AVATAR_SHAPES), av.shape ?? "", (v) => setAv("shape", v)));
+    row(pics, "Frame", select(ownOr(AVATAR_FRAMES), av.frame ?? "", (v) => setAv("frame", v)));
+    row(pics, "Frame color", select(ownOr(AVATAR_FRAME_COLORS), av.frameColor ?? "", (v) => setAv("frameColor", v)));
+    row(pics, "Keep in view", select(ownOr(AVATAR_FOCUS), av.focus ?? "", (v) => setAv("focus", v)));
+    const avBack = el("button", { type: "button", class: "pv-btn tune-fix" }, "Use the layout's own look here");
+    avBack.disabled = !spec.tokens.avatars?.[avatarSpot];
+    avBack.addEventListener("click", () =>
+      ctx.change((s) => {
+        if (!s.tokens.avatars) return;
+        delete s.tokens.avatars[avatarSpot];
+        if (!Object.keys(s.tokens.avatars).length) delete s.tokens.avatars;
+      }, true),
+    );
+    pics.append(avBack);
 
     // Ornaments: family, detail, variant, and each spot.
     const o = spec.tokens.ornament;

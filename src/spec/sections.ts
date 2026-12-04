@@ -67,3 +67,36 @@ export const CORNER_LABELS: Record<Corner, string> = {
 };
 // Largest corner a slider allows, in px.
 export const CORNER_MAX_PX = 120;
+
+// Spots where member pictures show (Tracey, 2026-12-04: avatar settings). Parts mark the
+// element around each picture with the class mw-av-<spot>. A spot the buyer leaves alone keeps
+// the part's own look. Decorative blurred copies of a picture are never marked.
+export const AVATAR_SPOTS = {
+  post: "Pictures on posts",
+  profile: "Profile pictures",
+  member: "Member list pictures",
+  small: "Small pictures (menu, last post, topic starter)",
+} as const;
+export type AvatarSpot = keyof typeof AVATAR_SPOTS;
+export const AVATAR_SHAPES = {
+  square: "Square corners",
+  rounded: "Rounded corners",
+  circle: "Circle",
+  arch: "Arch (rounded top)",
+} as const;
+export const AVATAR_FRAMES = {
+  none: "No frame",
+  thin: "Thin line",
+  thick: "Thick line",
+  double: "Double line",
+  floating: "Floating line",
+} as const;
+// Frame colors come from the skin's own colors, so they follow every theme.
+export const AVATAR_FRAME_COLORS = {
+  border: "Strong lines",
+  accent: "Accent",
+  link: "Links",
+  text: "Text",
+} as const;
+export const AVATAR_FOCUS = { top: "Top", center: "Center", bottom: "Bottom" } as const;
+

@@ -3,7 +3,7 @@ import fs from "node:fs";
 import { renderJcinkSkin } from "../render/jcink";
 import { parseSkinXml } from "../jcink/xml";
 import { parseThemeSpec, type ThemeSpec } from "../spec/schema";
-import { BOX_KINDS, FONT_SPOTS, FONT_SPOT_SELECTORS } from "../spec/sections";
+import { AVATAR_SPOTS, BOX_KINDS, FONT_SPOTS, FONT_SPOT_SELECTORS } from "../spec/sections";
 import { googleFontsHref, tokensToCss } from "../render/tokens";
 
 const foundation = () => JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8")) as ThemeSpec;
@@ -551,5 +551,36 @@ describe("subforum styles", () => {
   it("ships the shared subforum styles in every skin", () => {
     const css = renderJcinkSkin(foundation()).skin.stylesheet;
     expect(css).toContain(".mw-index-subforums-tiles .mw-subs .subforums a");
+  });
+});
+
+describe("member pictures", () => {
+  const base = JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8"));
+  const withAvatars = (avatars: unknown) => ({ ...base, tokens: { ...base.tokens, avatars } });
+  const html = () =>
+    fs
+      .readdirSync("library/parts", { recursive: true })
+      .map(String)
+      .filter((f) => f.endsWith(".html"))
+      .map((f) => fs.readFileSync(`library/parts/${f}`, "utf8"))
+      .join("\n");
+
+  it("every picture spot is marked in at least one part, and blurred copies never are", () => {
+    const all = html();
+    for (const spot of Object.keys(AVATAR_SPOTS)) expect(all, spot).toMatch(new RegExp(`class=["'][^"']*\\bmw-av-${spot}\\b`));
+    expect(all).not.toMatch(/class="[^"]*blur[^"]*mw-av-/);
+  });
+
+  it("styles only the spots the buyer set", () => {
+    const css = tokensToCss(parseThemeSpec(withAvatars({ post: { shape: "circle", frame: "thick", frameColor: "accent" } })));
+    expect(css).toContain('.mw-av-post img:not([aria-hidden="true"] img) {');
+    expect(css).toContain("border-radius: 50% !important;");
+    expect(css).toContain("border: 5px solid var(--color-accent) !important;");
+    expect(css).not.toContain(".mw-av-profile");
+  });
+
+  it("refuses unknown spots and values", () => {
+    expect(() => parseThemeSpec(withAvatars({ banner: { shape: "circle" } }))).toThrow();
+    expect(() => parseThemeSpec(withAvatars({ post: { shape: "star" } }))).toThrow();
   });
 });
