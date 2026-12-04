@@ -1,0 +1,160 @@
+#logo {
+  margin: 0;
+  padding: 0;
+}
+
+/* Split cover: the header image fills one half, the board name sits on a solid half in the
+   skin's own colors, like a book cover laid open. Text never sits on the photo.
+   Option "side": image on the left or right. Option "name": script (the decorative font)
+   or capitals (the display font, spaced out). Without an image, that half shows a blend of
+   the skin's accent colors. */
+
+.mhp {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 340px;
+  margin-bottom: var(--spacing-md);
+  overflow: hidden;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-card-bg);
+  box-shadow: var(--shadow-small);
+}
+
+.mhp-image {
+  background-color: var(--color-primary);
+  background-image: var(--header-image), linear-gradient(135deg, var(--color-primary), var(--color-secondary));
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  filter: var(--bg-filter);
+}
+
+.mw-header-side-right .mhp-image {
+  order: 2;
+}
+
+.mhp-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: var(--spacing-xs);
+  min-width: 0;
+  padding: var(--spacing-xl);
+  border-left: 6px solid var(--color-border-dark);
+  text-align: left;
+}
+
+.mw-header-side-right .mhp-text {
+  border-right: 6px solid var(--color-border-dark);
+  border-left: 0;
+}
+
+.mhh-name {
+  margin: 0;
+  line-height: 1.05;
+}
+
+.mhh-name a,
+.mhh-name a:link,
+.mhh-name a:visited {
+  font: 3.4rem var(--font-decorative);
+  color: var(--color-secondary);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.mw-header-name-capitals .mhh-name a {
+  font: 600 2.2rem var(--font-display);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.mhh-name a:hover {
+  opacity: 0.8;
+}
+
+.mhp .mw-orn {
+  align-self: stretch;
+}
+
+.mhh-tagline {
+  margin: 0;
+  font: var(--font-size-small) var(--font-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.mhp .mh-search {
+  display: flex;
+  gap: var(--spacing-xs);
+  margin: var(--spacing-md) 0 0;
+}
+
+.mw-header-search-false .mh-search {
+  display: none;
+}
+
+.mhp .mh-search input[type="text"] {
+  flex: 1;
+  min-width: 0;
+}
+
+.mhp .mh-search button {
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.mhp .mh-search button:hover {
+  opacity: 0.85;
+}
+
+.mhp .mh-search {
+  align-self: stretch;
+  max-width: 360px;
+}
+
+@media (max-width: 768px),
+       (max-device-width: 768px) {
+  /* Phones and tablets: the image becomes a band across the top, the text sits under it. */
+  .mhp {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .mhp-image,
+  .mw-header-side-right .mhp-image {
+    order: 0;
+    aspect-ratio: 3 / 1;
+  }
+
+  .mhp-text,
+  .mw-header-side-right .mhp-text {
+    padding: var(--spacing-lg) var(--spacing-md);
+    border: 0;
+    border-top: 6px solid var(--color-border-dark);
+  }
+
+  .mhh-name a,
+  .mhh-name a:link,
+  .mhh-name a:visited {
+    font-size: 2.4rem;
+  }
+
+  .mw-header-name-capitals .mhh-name a {
+    font-size: 1.6rem;
+  }
+
+  .mhp .mh-search {
+    max-width: none;
+  }
+}

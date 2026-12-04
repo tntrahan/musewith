@@ -233,6 +233,25 @@ describe("stylistic profile parts", () => {
   }
 });
 
+describe("stylistic header parts", () => {
+  const picks: [string, Record<string, string | boolean>][] = [
+    ["header.split", { side: "right", name: "capitals", search: false }],
+    ["header.split", { side: "left", name: "script", search: true }],
+    ["header.arch", { frame: "circle", search: true }],
+    ["header.arch", { frame: "oval", search: false }],
+  ];
+  for (const [part, modifiers] of picks) {
+    it(`${part} ${Object.values(modifiers).join(" ")} passes every hard check`, () => {
+      const spec = foundation();
+      spec.parts.header = { part, modifiers } as ThemeSpec["parts"]["header"];
+      const r = renderJcinkSkin(spec);
+      expect(r.issues.filter((i) => i.severity !== "soft")).toEqual([]);
+      expect(r.skin.wrapper).toContain('class="mhh ');
+      expect(r.skin.wrapper).toContain("<% BOARD HEADER %>");
+    });
+  }
+});
+
 describe("stylistic index parts", () => {
   const picks: [string, Record<string, string>][] = [
     ["index.contents", { numbering: "roman", leader: "dots", subforums: "inline" }],
