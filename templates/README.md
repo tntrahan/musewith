@@ -52,3 +52,6 @@ The full rules are in `reference/handoffs/free-templates-session.md`. In short:
 | Type | Template | Genre |
 | --- | --- | --- |
 | Post template | [Hearthside](post-templates/hearthside/) | Christmas, any genre |
+| Post template | [Mistletoe](post-templates/mistletoe/) | Christmas, romantic and elegant |
+| Post template | [Jinglehoof](post-templates/jinglehoof/) | Christmas, playful reindeer |
+| Face claim list | [Evergreen](face-claims/evergreen/) | Christmas, switches to a basic look |
