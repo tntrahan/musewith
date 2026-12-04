@@ -40,7 +40,7 @@ That is the only change needed. Your claims, groups and colors stay as they are.
 
 - **Webpage Maker (best):** paste the whole file into a new page.
 - **Inside a post or an existing page:** copy only the part between the `START` and `END` comments. In a post, put `[dohtml]` before it and `[/dohtml]` after it.
-- Search, sort and filters use a small script. It only reads this page. It never fetches or polls anything. Without the script, everything still shows, only the buttons don't work.
+- Search, sort and filters use a small script. It works on a page and in a post. It only reads this page. It never fetches or polls anything. Without the script, everything still shows, only the buttons don't work.
 
 ## What to edit
 
@@ -69,6 +69,7 @@ The edit notes are comments. HTML comments sit between `<!--` and `-->`. CSS com
 - Body text passes WCAG contrast of 4.5:1 or better in both looks. No text is smaller than 12px.
 - Works at phone width (375px) and desktop in both looks.
 - The script reads only this page. No fetching, no polling, no scraping.
+- No smiley codes anywhere, so Jcink can't break the script in a post.
 - Checked with `templates/tools/check.mjs` (contrast, font size, phone width) in both looks before handoff.
 
 ## Credit

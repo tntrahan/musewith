@@ -5,6 +5,8 @@
 //   2. runs the repo's rendered contrast check (scripts/rendered-contrast.js)
 //   3. checks the 12px font floor and sideways scrolling at phone width
 //   4. writes preview.png next to the template: desktop on the left, phone on the right
+//   5. looks for smiley codes. Jcink turns them into <img> tags inside posts, even
+//      inside <style> and <script>, in any letter case. One broken `b)` stops a script.
 // Exit code 1 if any template fails a check.
 import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -41,6 +43,23 @@ const fontFloor = () => {
 };
 
 const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
+// Smiley codes from the test board's legend (act=legends&CODE=emoticons, 2026-12-04),
+// plus 8) from Jcink's older default set. A code counts when no letter or digit sits
+// right before or after it, which matches what the board converted.
+const SMILEY_CODES = ["<_<", "-_-", ":(", ":)", ":D", ":P", ":o", ";)", "B)", "8)", "^_^",
+  ":angry:", ":blink:", ":huh:", ":lol:", ":mellow:", ":ph34r:", ":rolleyes:", ":unsure:", ":wacko:", ":wub:"];
+function findSmilies(text) {
+  const hits = [];
+  text.split("\n").forEach((line, i) => {
+    for (const code of SMILEY_CODES) {
+      const esc = code.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const re = new RegExp(`(?<![A-Za-z0-9])${esc}(?![A-Za-z0-9])`, "i");
+      if (re.test(line)) hits.push(`line ${i + 1}: ${code}`);
+    }
+  });
+  return hits;
+}
+
 const browser = await playwright.chromium.launch(proxy ? { proxy: { server: proxy } } : {});
 let failed = false;
 
@@ -54,6 +73,8 @@ for (const file of process.argv.slice(2)) {
   }
   const shots = {};
   const report = [];
+  const smilies = findSmilies(readFileSync(path, "utf8"));
+  if (smilies.length) { failed = true; report.push(`SMILEY CODE FAIL (Jcink turns these into images) ${JSON.stringify(smilies)}`); }
   for (const [label, width] of [["desktop", 1280], ["phone", 375]]) {
     const page = await browser.newPage({ viewport: { width, height: 900 }, deviceScaleFactor: 1 });
     await page.setContent(html, { waitUntil: "networkidle" });

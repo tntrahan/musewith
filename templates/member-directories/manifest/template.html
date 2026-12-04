@@ -175,23 +175,23 @@
     cards.forEach(function (c) { var g = c.querySelector(P + 'group').textContent.trim(); if (names.indexOf(g) < 0) names.push(g); });
 
     ['all'].concat(names).forEach(function (n) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'pr-manifest__chip';
-      b.textContent = n === 'all' ? 'All' : n;
-      b.setAttribute('aria-pressed', n === active ? 'true' : 'false');
-      b.addEventListener('click', function () {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pr-manifest__chip';
+      btn.textContent = n === 'all' ? 'All' : n;
+      btn.setAttribute('aria-pressed', n === active ? 'true' : 'false');
+      btn.addEventListener('click', function () {
         active = n;
-        chips.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+        chips.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === btn ? 'true' : 'false'); });
         update();
       });
-      chips.appendChild(b);
+      chips.appendChild(btn);
     });
 
     function update() {
       var q = search.value.trim().toLowerCase();
       var n = 0;
-      cards.sort(function (a, b) { return key(a, sort.value).localeCompare(key(b, sort.value)) || key(a, 'name').localeCompare(key(b, 'name')); });
+      cards.sort(function (a, c) { return key(a, sort.value).localeCompare(key(c, sort.value)) || key(a, 'name').localeCompare(key(c, 'name')); });
       cards.forEach(function (c) {
         list.appendChild(c);
         var ok = (active === 'all' || c.querySelector(P + 'group').textContent.trim() === active) && (!q || c.textContent.toLowerCase().indexOf(q) > -1);

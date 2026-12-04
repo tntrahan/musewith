@@ -26,6 +26,7 @@ You are the free templates session for Tracey ("Parrish" on her Jcink board, par
 **Template code rules**
 - Everything is scoped under one unique wrapper class, such as `.pr-cottage`. Never use `:root`, bare tag selectors or global classes. A post template must not change the skin or the other posts around it.
 - Post templates must work inside a Jcink post with `[dohtml]`. Use inline `<style>` scoped to the wrapper, and no `<script>` unless the template needs it. Webpage Maker pages and directories may use JS. Even then, never fetch or poll board pages. No scraping. Jcink's rules ban heavy scripts.
+- No smiley codes anywhere in a template, scripts and styles included (found 2026-12-04). Jcink turns them into `<img>` tags inside posts, in any letter case. A variable named `b` broke Evergreen's script in a post: `appendChild(b)` became a smiley. `node templates/tools/check.mjs` now fails on them. The board's list: `<_<` `-_-` `:(` `:)` `:D` `:P` `:o` `;)` `B)` `^_^` and the word codes like `:lol:`.
 - Works at phone width (375px) and desktop. Images use fixed frames with `object-fit: cover`, so any upload size fits.
 - WCAG contrast of 4.5:1 or better for body text. Font size 12px minimum. Run a contrast check before handing anything over.
 - Use free-licensed fonts (Google Fonts) and icons (Phosphor). List them in the README.
