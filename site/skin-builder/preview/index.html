@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Skin preview | MuseWith</title>
+  <meta name="description" content="Live preview of MuseWith skins on sample board pages.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" href="/musewith-kit-profile-800.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@400..700&family=Open+Sans:wght@400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/account.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="topbar-brand" href="/"><img src="/musewith-mark-teal-light.png" alt="" width="28" height="56"><span class="brand-name"><span class="muse">Muse</span><span class="with">With</span></span></a>
+      <nav class="tabs" aria-label="Site">
+        <a class="tab" href="/">Home</a>
+        <a class="tab" href="/templates/">Free templates</a>
+        <a class="tab" href="/skin-builder/" aria-current="page">Skin Builder <span class="tab-note">Soon</span></a>
+      </nav>
+      <a class="account-link" href="/account/" data-mw-account>Log in</a>
+    </div>
+  </header>
+  <main id="main" class="plain">
+    <!-- The live preview (Phase 3). Not linked from the menus yet. Script: src/preview/client.ts,
+         built by scripts/build-preview.ts. -->
+    <section class="panel pv-tools" aria-label="Preview controls">
+      <h1 class="pv-title">Skin preview</h1>
+      <div class="pv-row">
+        <label for="pv-spec">Skin</label>
+        <select id="pv-spec"></select>
+      </div>
+      <div class="pv-row" role="group" aria-label="Page">
+        <span class="pv-label">Page</span>
+        <button type="button" class="pv-btn" data-page="index">Index</button>
+        <button type="button" class="pv-btn" data-page="forum">Forum</button>
+        <button type="button" class="pv-btn" data-page="topic">Topic</button>
+        <button type="button" class="pv-btn" data-page="profile">Profile</button>
+        <button type="button" class="pv-btn" data-page="members">Member list</button>
+      </div>
+      <div class="pv-row">
+        <span class="pv-label">View</span>
+        <span role="group" aria-label="Theme" class="pv-group">
+          <button type="button" class="pv-btn" data-theme-pick="light">Light</button>
+          <button type="button" class="pv-btn" data-theme-pick="dark">Dark</button>
+        </span>
+        <span role="group" aria-label="Width" class="pv-group">
+          <button type="button" class="pv-btn" data-width="desktop">Desktop</button>
+          <button type="button" class="pv-btn" data-width="phone">Phone</button>
+        </span>
+      </div>
+      <p class="small" id="pv-status" role="status"></p>
+    </section>
+    <div class="pv-stage">
+      <iframe id="pv-frame" title="Skin preview" sandbox="allow-scripts"></iframe>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <p class="footer-name"><span class="muse">Muse</span><span class="with">With</span></p>
+        <p>Design tools for online roleplay forums.</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="/templates/">Free templates</a>
+        <a href="/skin-builder/">Skin Builder</a>
+        <a href="/account/">Your account</a>
+        <a href="/privacy/">Privacy</a>
+      </nav>
+      <div>
+        <p class="footer-label">Contact</p>
+        <p><a href="mailto:hello@musewith.app">hello@musewith.app</a></p>
+      </div>
+    </div>
+    <p class="footer-copy">© 2026 MuseWith</p>
+  </footer>
+  <script src="/skin-builder/preview/preview.js"></script>
+</body>
+</html>

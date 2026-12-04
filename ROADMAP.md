@@ -138,7 +138,6 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
   - Navigation: Icon rail (labeled icons in a narrow column, name set sideways, icon grid on phones) and Bookmark ribbons (links hang like ribbon bookmarks). Gallery: nav-rail, nav-ribbons.
   - Broken avatars in the new member lists hide themselves instead of showing the browser's broken-image icon.
 - [ ] Still open (Tracey, gallery first): review the 12 new layouts above. Import only what the mock can't show: the account menus on nav-rail and nav-ribbons while logged in.
-- [ ] NEXT (Claude): Phase 3, starting with the live preview. The site work below is done.
 - [x] Review gallery and automatic checks. `npm run gallery` photographs every test skin on the captured pages (desktop and phone, light and dark, mock ad) and checks contrast and the ad on every shot. GitHub Actions runs it on every library push to `dev` and saves the gallery on the run. Faster testing: review the gallery first, then import only what the mock cannot show (logged-in views, real ads, tapping menus and toggles).
 - [x] Free templates round 1 (2026-12-01): 3 face claim lists, 3 member directories, 3 post templates, 3 rules pages, 3 guidebooks. Each type uses three genres (urban fantasy, modern, high fantasy, historical, sci-fi, post-apocalyptic). All pass contrast, 12px floor and phone width checks. Index: `templates/README.md`.
 - [ ] Tracey's review of the 15 free templates: look at each `preview.png`, then paste the ones you like on the test board. Pages go in Webpage Maker. Post templates go in a post.
@@ -167,12 +166,13 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Layout approved and merged to `main` (2026-12-04). Body font is now Open Sans (Tracey chose it over Raleway, replacing Inter).
 - [x] All 19 free templates live on the site (Tracey, 2026-12-04). Holiday ones first, so they lead the home page's Newest templates.
 - [x] Search over the whole template library, with type sections and jump links (2026-12-04, on `dev`).
-- [ ] ▶ NOW (Tracey): look over the live site on your phone and desktop. Post about the templates where you like, now that copies are counted.
+- [ ] Still open (Tracey): look over the live site on your phone and desktop. Post about the templates where you like, now that copies are counted.
 
 ## Phase 3: The Skin Builder
 
 - [ ] Idea to scope (Tracey, 2026-11-29): drag and drop on the live preview. The buyer drags parts around a mock Jcink board: move the sidebar to the other side, drop a different header or post style into place, drag a forum image style onto the index. Each drop swaps a part pick or option, so every result is still built from tested library parts and passes the checks. Builds on the preview and fine-tune controls, so it comes after them.
-- [ ] Live preview in the browser (watermarked, scrambled class names, sample pages)
+- [x] Live preview, first version (2026-12-04, on `dev`): musewith.app/skin-builder/preview/ once merged. Not linked from the menu yet. Pick any of the 37 example skins, then a page (index, forum, topic, profile, member list), light or dark, desktop or phone. It is built by the paid skin's own code, and a test proves every page matches the paid skin. Watermarked, class names scrambled fresh on each view, right-click and copy blocked. The page script is 17 KB.
+- [ ] ▶ NOW (Tracey): open the preview page on your phone and desktop and try a few skins. Tell Claude what feels off. Then Claude starts the fine-tune controls.
 - [ ] Fine-tune controls: colors, fonts, part picks, density, corners, avatars, page shell, inline contrast warnings
 - [ ] Button labels (Tracey, 2026-11-30): for each button and link the macros print (New Topic, Add Reply, New Poll, Closed and the rest), the buyer picks words, emoji, or both. Mix and match per button. Free to change after purchase. Emoji-only buttons keep hidden words for screen readers. See CLAUDE.md, design space.
 - [ ] Guided brief and board setup (groups, forums, prefixes)

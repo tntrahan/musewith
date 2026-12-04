@@ -12,7 +12,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { LAYOUT_SECTIONS, type LayoutSection } from "../spec/schema";
+import { LAYOUT_SECTIONS, type LayoutSection } from "../spec/sections";
 import { loadBase, loadPart, type LoadedPart } from "../render/jcink";
 import { directChildren, fill, MACRO, readCapture } from "../mock/assemble";
 import type { BaseFiles, PartManifest } from "../render/frame";
