@@ -7,6 +7,7 @@
 // Which templates go live: scripts/site-templates.json, in the order listed.
 import fs from "node:fs";
 import path from "node:path";
+import { esc, pageHead, siteFooter, topBar } from "./site-layout.ts";
 
 const root = process.cwd();
 const outDir = path.join(root, "site", "templates");
@@ -23,7 +24,6 @@ const TYPE_NAMES: Record<string, string> = {
 // post outline, which is Tracey's own planning) stay off the site.
 const SECTIONS = ["Features", "Where to paste", "What to edit", "Removing the comments", "Fonts and licenses", "Template rules it follows", "Credit"];
 
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 // A small Markdown reader for the subset the READMEs use: headings, lists, paragraphs,
 // bold, inline code and links. Images are dropped (the page shows the live demo instead).
@@ -118,27 +118,11 @@ function readTemplate(id: string): Template {
   };
 }
 
-const head = (title: string, description: string, depth: number) => `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${esc(title)}</title>
-  <meta name="description" content="${esc(description)}">
-  <link rel="icon" type="image/png" href="/musewith-kit-profile-800.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@400..700&family=Inter:wght@400..700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/style.css">
-  <link rel="stylesheet" href="/templates/templates.css">
-  <script src="/account.js"></script>
-</head>
+const head = (title: string, description: string, depth: number) =>
+  `${pageHead({ title, description, tab: "templates", styles: ["/templates/templates.css"] })}
 <body class="mw-wide${depth ? " mw-template-page" : ""}">`;
 
-const brand = `  <header class="brand brand-small">
-    <a href="/" class="brand-link"><img src="/musewith-mark-teal-light.png" alt=""><span class="brand-name"><span class="muse">Muse</span><span class="with">With</span></span></a>
-  </header>
-  <nav class="account-nav"><a href="/account/" data-mw-account>Log in</a></nav>`;
+const brand = topBar("templates");
 
 // Joining MuseWith is the waitlist (Tracey, 2026-12-04). Logged-in members don't see this.
 const signup = `    <section class="tpl-join" data-mw-join>
@@ -147,7 +131,7 @@ const signup = `    <section class="tpl-join" data-mw-join>
       <p><a class="button" href="/account/">Join MuseWith</a></p>
     </section>`;
 
-const foot = `  <footer>© 2026 MuseWith · <a href="/">Home</a> · <a href="/templates/">Free templates</a> · <a href="/privacy/">Privacy</a></footer>
+const foot = `${siteFooter()}
 </body>
 </html>
 `;
@@ -186,7 +170,7 @@ function templatePage(t: Template): string {
   const sections = t.sections.map((s) => `      <section>\n        <h3>${esc(s.title)}</h3>\n${s.html}\n      </section>`).join("\n");
   return `${head(`${t.name}: free ${t.kind.toLowerCase()} | MuseWith`, t.summary, 2)}
 ${brand}
-  <main>
+  <main id="main">
     <p class="crumbs"><a href="/templates/">Free templates</a> › ${esc(TYPE_NAMES[t.type] ?? t.kind)}</p>
     <h1 class="tpl-title">${esc(t.name)}</h1>
     <p class="tpl-meta">${esc(t.kind)}${t.genre ? ` · ${esc(t.genre)}` : ""}</p>
@@ -308,7 +292,7 @@ ${g.items
     .join("\n");
   return `${head("Free templates | MuseWith", "Free post templates, face claim lists, member directories, guidebooks and rules pages for Jcink roleplay boards.", 0)}
 ${brand}
-  <main>
+  <main id="main">
     <h1 class="tpl-title">Free templates</h1>
     <p>Free to use on any roleplay board. Preview each one live, copy the code, and keep the small credit link. Designed and tested by Parrish.</p>
 ${body}

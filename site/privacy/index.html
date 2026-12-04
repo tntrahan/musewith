@@ -10,15 +10,22 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@400..700&family=Inter:wght@400..700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">
-  <link rel="stylesheet" href="/templates/templates.css">
   <script src="/account.js"></script>
 </head>
 <body>
-  <header class="brand brand-small">
-    <a href="/" class="brand-link"><img src="/musewith-mark-teal-light.png" alt=""><span class="brand-name"><span class="muse">Muse</span><span class="with">With</span></span></a>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="topbar-brand" href="/"><img src="/musewith-mark-teal-light.png" alt="" width="28" height="56"><span class="brand-name"><span class="muse">Muse</span><span class="with">With</span></span></a>
+      <nav class="tabs" aria-label="Site">
+        <a class="tab" href="/">Home</a>
+        <a class="tab" href="/templates/">Free templates</a>
+        <a class="tab" href="/skin-builder/">Skin Builder <span class="tab-note">Soon</span></a>
+      </nav>
+      <a class="account-link" href="/account/" data-mw-account>Log in</a>
+    </div>
   </header>
-  <nav class="account-nav"><a href="/account/" data-mw-account>Log in</a></nav>
-  <main class="policy">
+  <main id="main">
     <!-- Facts here must match worker/index.ts. Update this page and its date when the site
          starts keeping anything new (payments, Skin Builder briefs, sold skin archive). -->
     <h1 class="tpl-title">Privacy policy</h1>
@@ -115,6 +122,24 @@
     <h2>Contact</h2>
     <p><a href="mailto:hello@musewith.app">hello@musewith.app</a></p>
   </main>
-  <footer>© 2026 MuseWith · <a href="/">Home</a> · <a href="/templates/">Free templates</a></footer>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <p class="footer-name"><span class="muse">Muse</span><span class="with">With</span></p>
+        <p>Design tools for online roleplay forums.</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="/templates/">Free templates</a>
+        <a href="/skin-builder/">Skin Builder</a>
+        <a href="/account/">Your account</a>
+        <a href="/privacy/">Privacy</a>
+      </nav>
+      <div>
+        <p class="footer-label">Contact</p>
+        <p><a href="mailto:hello@musewith.app">hello@musewith.app</a></p>
+      </div>
+    </div>
+    <p class="footer-copy">© 2026 MuseWith</p>
+  </footer>
 </body>
 </html>

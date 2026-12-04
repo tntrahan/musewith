@@ -158,10 +158,13 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - Save for later on every template page. Logged-out visitors join first, then come back and it saves.
   - Copy counter: every press of Copy code counts. Your numbers page, musewith.app/stats/, shows copies, copies in the last 30 days, members who copied and saves.
   - Problem reports: "Something wrong?" on every template page opens an email to hello@musewith.app with the template's name and page filled in.
-- [ ] ▶ NOW (Tracey): check the three secrets are in Cloudflare (step 4 in `reference/setup/accounts.md`), approve the merge of `dev` into `main`, then run the five tests in step 5.
+- [x] Secrets in place and logins tested (2026-12-04).
 - [x] Both client IDs added to `wrangler.jsonc` (2026-12-04). Policy stays signed "MuseWith", no personal name (Tracey).
 - [x] Privacy policy (2026-12-04): Claude wrote it at Tracey's request, at `site/privacy/index.html` (musewith.app/privacy/ once merged). Linked from every footer and both join spots. Tracey: read it once and tell Claude anything to change.
 - [x] Database ID added to `wrangler.jsonc` (2026-12-04).
+- [x] Accounts live on musewith.app (2026-12-04). Both logins, Save for later and the copied list work. The secrets had gone into the Builds list. Setup guide fixed.
+- [x] Real site layout (2026-12-04, on `dev`): top bar with tabs and the account link, a home page with the two offers and newest templates, a Skin Builder tab with the coming-soon note and the refund terms, contact and links in the footer.
+- [ ] ▶ NOW (Tracey): look over the new layout, then approve the merge to `main`.
 - [ ] Then: Tracey picks which templates go live and approves the merge to `main`
 
 ## Phase 3: The Skin Builder

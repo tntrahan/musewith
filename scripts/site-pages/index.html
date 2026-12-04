@@ -1,0 +1,67 @@
+<!--page {"out": "index.html", "title": "MuseWith: design tools for roleplay forums", "description": "Free post templates and page templates for roleplay forums, and a Skin Builder for Jcink boards, coming soon.", "tab": "home", "layout": "plain"} -->
+    <p class="notice" id="deleted" hidden>Your account is deleted.</p>
+
+    <section class="hero">
+      <img class="hero-mark" src="/musewith-mark-teal-light.png" alt="" width="240" height="1100">
+      <div>
+        <h1>Design tools for roleplay forums</h1>
+        <p class="lead">Free templates for your posts and board pages. Soon, a Skin Builder for Jcink boards.</p>
+        <div class="actions">
+          <a class="button" href="/templates/">Browse free templates</a>
+          <a class="button button-quiet" href="/skin-builder/">About the Skin Builder</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="offers">
+      <section class="offer">
+        <img class="offer-picture" src="/templates/post-templates/hearthside/preview.png" alt="" loading="lazy" width="1348" height="972">
+        <h2>Free templates</h2>
+        <p>Post templates, face claim lists, member directories, guidebooks and rules pages. Preview each one live, copy the code, and save your favorites for later.</p>
+        <div class="actions"><a class="button" href="/templates/">Browse free templates</a></div>
+      </section>
+      <section class="offer">
+        <p class="status-line">Coming soon</p>
+        <h2>Skin Builder</h2>
+        <p>Build a custom Jcink skin from a library of designed and tested parts. Preview it free in your browser, then pay once to download.</p>
+        <div class="actions"><a class="button button-quiet" href="/skin-builder/">Learn more</a></div>
+      </section>
+    </div>
+
+    <section class="section">
+      <h2>Newest templates</h2>
+      <ul class="tpl-grid">
+<!--#template-cards-->
+      </ul>
+    </section>
+
+    <section class="section panel">
+      <div id="join">
+        <h2>Join the waitlist</h2>
+        <p>Join MuseWith with Discord or Google for build updates and beta invites. Your account also saves free templates for later.</p>
+        <div class="login-buttons">
+          <a class="button" href="/auth/login/discord">Continue with Discord</a>
+          <a class="button" href="/auth/login/google">Continue with Google</a>
+        </div>
+        <p class="small">You must be 13 or older to join. Read the <a href="/privacy/">privacy policy</a>. No Discord or Google account? <a href="https://musewith.kit.com/5325be2bc2">Join by email</a> instead.</p>
+      </div>
+      <p class="joined" id="joined" hidden>You're on the waitlist. Thanks for joining! <a href="/account/">See your saved templates</a>.</p>
+    </section>
+
+    <section class="section panel">
+      <h2 id="ai">How MuseWith uses AI</h2>
+      <p>We all know that Jcink coders are both scarce and expensive. I created this skin generator to help the forum roleplay community build their own intermediate skin bases. For transparency, I want to be upfront about how the generator involves AI. This generator does not write code and cannot generate text or images. Ever. I designed and personally tested every piece in the library of components. You provide a brief about the colors, fonts, layout choices, genre, vibe words, and attach any mood images. The AI involved uses Anthropic's Claude to read your brief and select parts and settings. Everything comes from the library designed and tested by me, a whole human.</p>
+    </section>
+<!--scripts-->
+  <script>
+    // Members see a short note instead of the join buttons.
+    (function () {
+      var deleted = document.getElementById("deleted");
+      if (deleted && new URLSearchParams(location.search).get("deleted") === "1") deleted.hidden = false;
+      mwAccount.me().then(function (data) {
+        if (!data.user) return;
+        document.getElementById("join").hidden = true;
+        document.getElementById("joined").hidden = false;
+      });
+    })();
+  </script>

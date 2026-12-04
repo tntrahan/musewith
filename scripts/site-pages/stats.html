@@ -1,0 +1,39 @@
+<!--page {"out": "stats/index.html", "title": "Template numbers | MuseWith", "description": "Copy and save totals for the free templates.", "tab": "none", "robots": "noindex"} -->
+    <h1 class="tpl-title">Template numbers</h1>
+    <!-- Only the emails in the ADMIN_EMAILS setting can see these numbers. The server checks. -->
+    <p class="notice" id="denied" hidden>This page is for the site owner. <a href="/account/?next=/stats/">Log in</a> with the owner's account.</p>
+    <section id="numbers" hidden>
+      <p>Members: <strong id="members">0</strong>. New in the last 30 days: <strong id="new">0</strong>.</p>
+      <div class="stats-scroll">
+        <table class="stats-table">
+          <thead><tr><th>Template</th><th>Copies</th><th>30d</th><th>Members</th><th>Saves</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p class="small">Copies: every press of "Copy code", by anyone. 30d: copies in the last 30 days. Members: logged-in members who copied it, each counted once. Saves: members who saved it for later.</p>
+    </section>
+<!--scripts-->
+  <script>
+    Promise.all([
+      fetch("/api/stats", { credentials: "same-origin" }),
+      fetch("/templates/list.json").then(function (r) { return r.json(); }).catch(function () { return []; })
+    ]).then(function (res) {
+      if (!res[0].ok) { document.getElementById("denied").hidden = false; return; }
+      return res[0].json().then(function (data) {
+        var names = {};
+        res[1].forEach(function (t) { names[t.slug] = t.name; });
+        document.getElementById("members").textContent = data.people.members || 0;
+        document.getElementById("new").textContent = data.people.new_30d || 0;
+        var rows = document.getElementById("rows");
+        data.templates.forEach(function (t) {
+          var tr = document.createElement("tr");
+          [names[t.slug] || t.slug, t.copies, t.copies_30d, t.members, t.saves].forEach(function (v) {
+            var td = document.createElement("td"); td.textContent = v; tr.appendChild(td);
+          });
+          rows.appendChild(tr);
+        });
+        if (!data.templates.length) rows.innerHTML = '<tr><td colspan="5">No copies or saves yet.</td></tr>';
+        document.getElementById("numbers").hidden = false;
+      });
+    });
+  </script>

@@ -1,0 +1,109 @@
+<!--page {"out": "account/index.html", "title": "Your account | MuseWith", "description": "Join MuseWith to save free templates for later and hold your place on the Skin Builder waitlist.", "tab": "none"} -->
+    <p class="notice" id="error" role="alert" hidden></p>
+
+    <!-- Shown when logged out. -->
+    <section id="join" hidden>
+      <h1 class="tpl-title">Join MuseWith</h1>
+      <p>Save free templates to find them again later, see the ones you copied, and hold your place on the Skin Builder waitlist. We'll email you when beta opens.</p>
+      <div class="login-buttons">
+        <a class="button" data-provider="discord" href="/auth/login/discord">Continue with Discord</a>
+        <a class="button" data-provider="google" href="/auth/login/google">Continue with Google</a>
+      </div>
+      <p class="small">You must be 13 or older to join. We never see your password. We keep your email, your name, and the templates you save or copy. You can delete your account at any time. Read the <a href="/privacy/">privacy policy</a>.</p>
+      <p class="small">The Skin Builder uses AI in one limited way. Read <a href="/#ai">how MuseWith uses AI</a>.</p>
+      <p class="small">No Discord or Google account? <a href="https://musewith.kit.com/5325be2bc2">Join the waitlist by email</a> instead.</p>
+    </section>
+
+    <!-- Shown when logged in. -->
+    <section id="account" hidden>
+      <h1 class="tpl-title">Hi, <span id="name"></span></h1>
+      <p>You're on the Skin Builder waitlist. We'll email <strong id="email"></strong> when beta opens.</p>
+
+      <h2>Saved for later</h2>
+      <p class="small" id="saved-empty" hidden>Nothing saved yet. Press "Save for later" on any <a href="/templates/">free template</a>.</p>
+      <ul class="saved-list" id="saved"></ul>
+
+      <h2>Templates you copied</h2>
+      <p class="small" id="copied-empty" hidden>None yet. Copies count while you're logged in.</p>
+      <ul class="saved-list" id="copied"></ul>
+
+      <p id="admin" hidden><a href="/stats/">Template numbers</a></p>
+
+      <h2>Your account</h2>
+      <div class="login-buttons">
+        <button type="button" class="button button-quiet" id="logout">Log out</button>
+        <button type="button" class="button button-quiet" id="delete">Delete my account</button>
+      </div>
+    </section>
+<!--scripts-->
+  <script>
+    (function () {
+      var params = new URLSearchParams(location.search);
+      var errors = {
+        cancelled: "Login was cancelled or timed out. Please try again.",
+        failed: "Login didn't go through. Please try again.",
+        unverified: "That account has no verified email. Verify your email with Discord or Google first, then try again.",
+        unavailable: "That login isn't switched on yet. Please try the other one, or check back soon."
+      };
+      var err = params.get("error");
+      if (errors[err]) {
+        var code = (params.get("code") || "").replace(/[^a-z0-9_-]/gi, "");
+        document.getElementById("error").textContent = errors[err] + (code ? " (Code: " + code + ")" : "");
+        document.getElementById("error").hidden = false;
+      }
+      // After login, go back to the page that sent them here.
+      var next = params.get("next");
+      if (next && next.charAt(0) === "/" && next.charAt(1) !== "/") {
+        document.querySelectorAll("[data-provider]").forEach(function (a) {
+          a.href = "/auth/login/" + a.dataset.provider + "?next=" + encodeURIComponent(next);
+        });
+      }
+
+      function item(t) {
+        var li = document.createElement("li");
+        var img = document.createElement("img");
+        img.src = t.url + "preview.png"; img.alt = ""; img.loading = "lazy";
+        var div = document.createElement("div");
+        var a = document.createElement("a");
+        a.href = t.url; a.textContent = t.name;
+        var meta = document.createElement("span");
+        meta.className = "meta"; meta.textContent = t.kind + (t.genre ? " · " + t.genre : "");
+        div.appendChild(a); div.appendChild(meta);
+        li.appendChild(img); li.appendChild(div);
+        return li;
+      }
+      function fill(listId, emptyId, slugs, bySlug) {
+        var list = document.getElementById(listId);
+        var shown = slugs.filter(function (s) { return bySlug[s]; });
+        shown.forEach(function (s) { list.appendChild(item(bySlug[s])); });
+        document.getElementById(emptyId).hidden = shown.length > 0;
+      }
+
+      Promise.all([
+        mwAccount.me(),
+        fetch("/templates/list.json").then(function (r) { return r.json(); }).catch(function () { return []; })
+      ]).then(function (res) {
+        var data = res[0], bySlug = {};
+        res[1].forEach(function (t) { bySlug[t.slug] = t; });
+        if (!data.user) { document.getElementById("join").hidden = false; return; }
+        if (next && next.charAt(0) === "/" && next.charAt(1) !== "/") { location.replace(next); return; }
+        document.getElementById("account").hidden = false;
+        document.getElementById("name").textContent = data.user.name;
+        document.getElementById("email").textContent = data.user.email;
+        document.getElementById("admin").hidden = !data.user.admin;
+        fill("saved", "saved-empty", data.favorites, bySlug);
+        fill("copied", "copied-empty", data.copied, bySlug);
+      });
+
+      document.getElementById("logout").addEventListener("click", function () {
+        mwAccount.post("/auth/logout").then(function () { location.href = "/"; });
+      });
+      document.getElementById("delete").addEventListener("click", function () {
+        if (!confirm("Delete your MuseWith account? This removes your saved templates and takes you off the waitlist. It can't be undone.")) return;
+        mwAccount.post("/api/account", {}, "DELETE").then(function (r) {
+          if (r.ok) location.href = "/?deleted=1";
+          else alert("Your account wasn't deleted. Please try again, or email hello@musewith.app.");
+        });
+      });
+    })();
+  </script>
