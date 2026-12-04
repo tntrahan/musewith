@@ -12,6 +12,7 @@ import type { ModifierInfo } from "../render/frame";
 import { ORNAMENT_FAMILIES, CORNER_CARDS, ornamentPlaces } from "../render/ornaments";
 import { checkContrast, checkFontFloor, shownRoles, TEXT_PAIRS } from "../checks/tokens";
 import { contrastRatio, nudgeToward } from "../color/color";
+import { deriveTheme } from "../color/derive";
 
 export interface PartEntry {
   id: string;
@@ -126,6 +127,8 @@ function checkbox(checked: boolean, onChange: (v: boolean) => void): HTMLInputEl
 export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): void; redraw(): void } {
   // Which groups are open survives a redraw.
   // Layout starts open beside the preview on wide screens. On phones everything starts closed.
+  // Themes the buyer took out on this visit, so putting one back restores its colors.
+  const parkedThemes: { light?: ColorRoles; dark?: ColorRoles } = {};
   const open = new Set<string>(matchMedia("(min-width: 1100px)").matches ? ["Layout"] : []);
   // The kind of box whose corners the panel shows, kept across redraws.
   let cornerKind: BoxKind = "post";
@@ -352,6 +355,54 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         pos.append(back);
       }
     }
+
+    // Themes: light, dark or both with a toggle, and which one a visitor sees first.
+    // Adding a theme starts from the other theme's colors (deriveTheme). A theme taken out is
+    // kept for this visit, so putting it back brings the buyer's own colors back.
+    const th = group("Themes", "Both gives visitors a light and dark toggle. A visitor's own pick wins over the first theme.");
+    const has = spec.tokens.themes;
+    const which = has.light && has.dark ? "both" : has.light ? "light" : "dark";
+    row(
+      th,
+      "This skin has",
+      select(
+        [
+          { value: "both", label: "Light and dark, with a toggle" },
+          { value: "light", label: "Light only" },
+          { value: "dark", label: "Dark only" },
+        ],
+        which,
+        (v) =>
+          ctx.change((s) => {
+            const t = s.tokens.themes;
+            for (const name of ["light", "dark"] as const) {
+              const other = name === "light" ? "dark" : "light";
+              const keep = v === "both" || v === name;
+              if (keep && !t[name]) t[name] = parkedThemes[name] ?? deriveTheme(t[other]!, name);
+              if (!keep && t[name]) {
+                parkedThemes[name] = t[name];
+                delete t[name];
+              }
+            }
+            if (!t[t.defaultTheme]) t.defaultTheme = t.light ? "light" : "dark";
+          }, true),
+      ),
+    );
+    if (which === "both") {
+      row(
+        th,
+        "First theme",
+        select(
+          [
+            { value: "light", label: "Light" },
+            { value: "dark", label: "Dark" },
+          ],
+          has.defaultTheme,
+          (v) => ctx.change((s) => (s.tokens.themes.defaultTheme = v as "light" | "dark")),
+        ),
+      );
+    }
+    th.append(el("p", { class: "tune-note" }, "A new theme starts from your other theme's colors, flipped. Tune it under Colors."));
 
     // Colors for the theme being viewed.
     const colors = group(`Colors (${theme} theme)`, "Switch the view to Light or Dark to edit that theme.");

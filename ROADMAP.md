@@ -176,7 +176,7 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Skin Builder notes 1 to 6 merged to `main` (2026-12-04).
 - [x] Sample topic shows 3 posts (2026-12-04, on `dev`): the preview and gallery add two Lorem ipsum replies to the one-post sample topic, so ornament dividers and alternating posts show between posts. A real multi-post thread on the test board, then a recapture, still makes it better.
 - [x] Template directions (2026-12-04, on `dev`): only HTML comments need deleting in a post. CSS comments stay hidden.
-- [ ] ▶ NOW (Tracey): once Cloudflare finishes deploying, open Skin preview on musewith.app, phone and desktop. Try spot fonts, corner sliders, Move things, tags and tiles subforums and the Fix choices. Send the next round of notes.
+- [ ] ▶ NOW (Tracey): work through the test list of every change since 10pm Dec 3: https://claude.ai/artifact/7mnoU8MRDV4xWfxqTqVSia. It has steps for each, and filters for phone, desktop and the test board. Send notes on anything that fails.
 - [x] Fine-tune controls, first version (2026-12-04, on `dev`): a panel beside the preview (under it on phones). Board name and tagline, every layout part and its options, colors for the theme on screen with live readability warnings and a Fix button, fonts from a list of 68 Google Fonts, text size, corners, borders, shadows, spacing, ornament style, detail and spots, forum images. Undo all changes. Changes stay in your browser only. Saving comes with accounts in the builder.
 - [x] Preview links (2026-12-04, on `dev`): sample links in the preview now open the matching sample page (index, forum, topic, profile, member list). Any other link shows a short note: "This link works on your real board."
 - [x] Account lists (2026-12-04, on `dev`): pick boxes, Remove selected and Clear all on Saved for later and Templates you copied. Removing a copied template only hides it. Copy counts stay.
@@ -195,7 +195,8 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Fine-tune: Member group colors (2026-12-04, on `dev`): a color per group, per theme. Add a group by its Admin CP number, or remove one. Groups 1 to 5 show Jcink's usual names.
 - [ ] Topic prefixes and group theming: the spec stores prefix colors, a prefix style and a group theming choice (names or full), but no library part draws them yet. Needs the prefix HTML a buyer pastes into the ACP, plus part styles, before the panel can offer them.
 - [x] Fine-tune: Member pictures (2026-12-04, on `dev`): for post, profile, member list and small pictures, pick a shape (square, rounded, circle, arch), a frame (none, thin, thick, double, floating), its color and what stays in view. Each starts as the layout's own look. Size stays with the layout.
-- [ ] Fine-tune, still to add: adding a second theme, saving a skin to your account.
+- [x] Fine-tune: Themes (2026-12-04, on `dev`): light only, dark only, or both with a toggle, and which one opens first. A new theme starts from the other theme's colors, flipped, keeping each hue. A theme taken out comes back with its colors on the same visit.
+- [ ] Fine-tune, still to add: saving a skin to your account (needs accounts in the builder).
 - [ ] Button labels (Tracey, 2026-11-30): for each button and link the macros print (New Topic, Add Reply, New Poll, Closed and the rest), the buyer picks words, emoji, or both. Mix and match per button. Free to change after purchase. Emoji-only buttons keep hidden words for screen readers. See CLAUDE.md, design space.
 - [ ] Guided brief and board setup (groups, forums, prefixes)
 - [ ] Custom field mapping: screenshot of the ACP field list, typed or pasted list, guided form, or the skin's recommended field set. Buyer confirms every mapping.

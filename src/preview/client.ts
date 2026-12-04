@@ -151,7 +151,12 @@ async function start(): Promise<void> {
     parts: partList,
     fonts: fonts.groups,
     spec: current,
-    theme: () => state.theme,
+    // The theme on screen, moved to the other one when the skin no longer has it.
+    theme: () => {
+      const has = current().tokens.themes;
+      if (!has[state.theme]) state.theme = has.light ? "light" : "dark";
+      return state.theme;
+    },
     change(edit, rebuild) {
       edit(current());
       if (rebuild) tuner.redraw();
