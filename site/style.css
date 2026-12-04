@@ -326,6 +326,9 @@ h2 + p { margin-top: 0; }
   border: 1px solid var(--border);
 }
 .saved-list .meta { display: block; color: var(--muted); font-size: 0.9rem; }
+.saved-list .pick { flex: none; accent-color: var(--link); width: 20px; height: 20px; margin: 0; cursor: pointer; }
+.list-tools { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 4px; }
+.list-tools .button[disabled] { opacity: 0.5; cursor: default; }
 .stats-table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
 .stats-table th, .stats-table td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: right; }
 .stats-table th:first-child, .stats-table td:first-child { text-align: left; }

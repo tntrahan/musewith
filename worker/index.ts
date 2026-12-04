@@ -48,6 +48,9 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS copies_slug ON copies (slug)`,
   `CREATE INDEX IF NOT EXISTS copies_user ON copies (user_id)`,
   `CREATE TABLE IF NOT EXISTS favorites (user_id TEXT NOT NULL, slug TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (user_id, slug))`,
+  // Templates a member took off their "copied" list. Copies up to cleared_at stay hidden from
+  // that list. The copies themselves stay, so the copy counts never drop. A new copy shows again.
+  `CREATE TABLE IF NOT EXISTS copies_cleared (user_id TEXT NOT NULL, slug TEXT NOT NULL, cleared_at TEXT NOT NULL, PRIMARY KEY (user_id, slug))`,
   // Bans and discounts Tracey sets on /admin/. A separate table, so adding it needed no change
   // to users. discount_until empty means the discount never ends. Checkout reads the discount
   // (Phase 4).
@@ -132,6 +135,7 @@ export default {
       if (p === "/api/me" && req.method === "GET") return me(req, env);
       if (p === "/api/copy" && req.method === "POST") return copy(req, env);
       if (p === "/api/favorite" && req.method === "POST") return favorite(req, env);
+      if (p === "/api/list/remove" && req.method === "POST") return removeFromList(req, env);
       if (p === "/api/account" && req.method === "DELETE") return deleteAccount(req, env);
       if (p === "/api/stats" && req.method === "GET") return stats(req, env);
       if (p === "/api/admin/users" && req.method === "GET") return adminUsers(req, env);
@@ -338,7 +342,12 @@ async function me(req: Request, env: Env): Promise<Response> {
   const user = await currentUser(req, env);
   if (!user) return json({ user: null });
   const favs = await env.DB.prepare(`SELECT slug FROM favorites WHERE user_id = ? ORDER BY at DESC`).bind(user.id).all<{ slug: string }>();
-  const copied = await env.DB.prepare(`SELECT slug, MAX(at) AS last FROM copies WHERE user_id = ? GROUP BY slug ORDER BY last DESC`)
+  const copied = await env.DB.prepare(
+    `SELECT c.slug, MAX(c.at) AS last FROM copies c
+       LEFT JOIN copies_cleared x ON x.user_id = c.user_id AND x.slug = c.slug
+      WHERE c.user_id = ?1 AND (x.cleared_at IS NULL OR c.at > x.cleared_at)
+      GROUP BY c.slug ORDER BY last DESC`,
+  )
     .bind(user.id)
     .all<{ slug: string }>();
   return json({
@@ -372,6 +381,36 @@ async function favorite(req: Request, env: Env): Promise<Response> {
   return json({ ok: true, saved: !!body.saved });
 }
 
+// Takes templates off a member's "Saved for later" or "Templates you copied" list.
+// Body: { list: "saved" | "copied", slugs: string[] } or { list, all: true }.
+async function removeFromList(req: Request, env: Env): Promise<Response> {
+  if (!sameOrigin(req)) return json({ error: "Forbidden" }, 403);
+  const user = await currentUser(req, env);
+  if (!user) return json({ error: "Not logged in" }, 401);
+  let body: { list?: unknown; slugs?: unknown; all?: unknown } = {};
+  try {
+    body = (await req.json()) as typeof body;
+  } catch {}
+  if (body.list !== "saved" && body.list !== "copied") return json({ error: "Unknown list" }, 400);
+  const all = body.all === true;
+  const slugs = Array.isArray(body.slugs) ? body.slugs.filter((x): x is string => typeof x === "string" && /^[\w/-]{1,120}$/.test(x)).slice(0, 500) : [];
+  if (!all && !slugs.length) return json({ error: "Nothing picked" }, 400);
+  const at = now();
+  if (body.list === "saved") {
+    if (all) await env.DB.prepare(`DELETE FROM favorites WHERE user_id = ?`).bind(user.id).run();
+    else await env.DB.batch(slugs.map((x) => env.DB.prepare(`DELETE FROM favorites WHERE user_id = ? AND slug = ?`).bind(user.id, x)));
+  } else {
+    const mark = `INSERT INTO copies_cleared (user_id, slug, cleared_at) VALUES (?1, ?2, ?3)
+                  ON CONFLICT (user_id, slug) DO UPDATE SET cleared_at = excluded.cleared_at`;
+    if (all) {
+      const rows = await env.DB.prepare(`SELECT DISTINCT slug FROM copies WHERE user_id = ?`).bind(user.id).all<{ slug: string }>();
+      slugs.splice(0, slugs.length, ...rows.results.map((r) => r.slug));
+    }
+    if (slugs.length) await env.DB.batch(slugs.map((x) => env.DB.prepare(mark).bind(user.id, x, at)));
+  }
+  return json({ ok: true });
+}
+
 // Deletes the account, its logins, sessions and saved templates. Copy counts stay, with
 // the name taken off them, so the totals do not drop.
 async function deleteAccount(req: Request, env: Env): Promise<Response> {
@@ -380,6 +419,7 @@ async function deleteAccount(req: Request, env: Env): Promise<Response> {
   if (!user) return json({ error: "Not logged in" }, 401);
   await env.DB.batch([
     env.DB.prepare(`DELETE FROM favorites WHERE user_id = ?`).bind(user.id),
+    env.DB.prepare(`DELETE FROM copies_cleared WHERE user_id = ?`).bind(user.id),
     env.DB.prepare(`DELETE FROM user_flags WHERE user_id = ?`).bind(user.id),
     env.DB.prepare(`UPDATE copies SET user_id = NULL WHERE user_id = ?`).bind(user.id),
     env.DB.prepare(`DELETE FROM sessions WHERE user_id = ?`).bind(user.id),
