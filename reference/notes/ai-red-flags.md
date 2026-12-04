@@ -49,3 +49,4 @@ Watch for:
 - **Emoji.** Use sparingly in site text. Buttons with emoji are a buyer's choice in skins, never our default.
 - **Hover effects and animations.** Only where they help. No stock "image follows the cursor" effects.
 - **Generic copy.** Site text should sound like Tracey. Lorem ipsum stays in previews.
+- **A thick solid stripe down one side of a rounded card.** Tracey, 2026-12-04, about the template direction boxes: "a dead giveaway for AI use." Color a box with a thin border all the way round, a tint or its heading instead.
