@@ -10,6 +10,7 @@ import { assemblePage } from "../mock/assemble";
 import { buildPack, PREVIEW_PAGES, SAMPLE_FIELDS, type PreviewPage } from "../preview/pack";
 import { composePreview } from "../preview/compose";
 import { compactStyles, scrambleClasses } from "../preview/scramble";
+import { protect } from "../preview/frame-script";
 import { parseThemeSpec, type ThemeSpec } from "../spec/schema";
 
 const quiet = new VirtualConsole();
@@ -103,4 +104,16 @@ describe("every part and option works in the preview", () => {
       }
     });
   }
+});
+
+// The script the preview adds to each page is built as text. A slip in it (like a lost
+// backslash) breaks every link and the copy block with no visible error, so parse it here.
+describe("preview frame script", () => {
+  it("is valid JavaScript", () => {
+    const html = protect("<html><head></head><body></body></html>", { path: [1, 0], top: 40 });
+    const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]!);
+    expect(scripts.length).toBe(1);
+    for (const code of scripts) expect(() => new Function(code)).not.toThrow();
+    expect(html).toContain(encodeURIComponent("MuseWith preview"));
+  });
 });

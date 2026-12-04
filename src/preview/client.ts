@@ -15,6 +15,7 @@ import type { Pack, PackPage, PackPart, PreviewPage } from "./pack";
 import { composePreview } from "./compose";
 import { compactStyles, scrambleClasses } from "./scramble";
 import { buildTuner, type FontGroup, type PartEntry } from "./tune";
+import { protect, type ScrollMark } from "./frame-script";
 
 interface SpecEntry {
   id: string;
@@ -37,30 +38,6 @@ function load<T>(file: string): Promise<T> {
   return cache.get(file) as Promise<T>;
 }
 
-// Watermark: a tiled "MuseWith preview" pattern drawn over every page, in the page's own
-// styles. Clicks pass through it.
-const MARK_SVG = `<svg xmlns='http://www.w3.org/2000/svg' width='260' height='160'><text x='10' y='90' transform='rotate(-24 130 80)' font-family='sans-serif' font-size='18' fill='rgba(128,128,128,0.16)'>MuseWith preview</text></svg>`;
-const PROTECT_CSS = `<style>
-html::after{content:"";position:fixed;inset:0;z-index:2147483647;pointer-events:none;background-image:url("data:image/svg+xml,${encodeURIComponent(MARK_SVG)}");}
-body{-webkit-user-select:none;user-select:none;}
-</style>`;
-// The frame reports how far it is scrolled, so a redraw after a change keeps the buyer's place.
-// Many skins scroll an inner box, not the window, so the frame reports which element scrolled,
-// as its position among its parents (class names change on every draw).
-interface ScrollMark {
-  path: number[];
-  top: number;
-}
-const protectJs = (mark: ScrollMark | null) =>
-  `<script>(function(){["contextmenu","copy","cut","dragstart"].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault()},true)});` +
-  `var m=${JSON.stringify(mark)};if(m)addEventListener("load",function(){var e=document.documentElement;for(var i=0;i<m.path.length&&e;i++)e=e.children[m.path[i]];if(!e)return;if(e===document.documentElement)scrollTo(0,m.top);else e.scrollTop=m.top;});` +
-  `var t;document.addEventListener("scroll",function(ev){var el=ev.target===document?document.documentElement:ev.target;clearTimeout(t);t=setTimeout(function(){var p=[],e=el;while(e&&e!==document.documentElement){p.unshift([].indexOf.call(e.parentElement.children,e));e=e.parentElement;}` +
-  `parent.postMessage({mwScroll:{path:p,top:el===document.documentElement?scrollY:el.scrollTop}},"*")},100)},true);})();</script>`;
-
-function protect(html: string, mark: ScrollMark | null): string {
-  return html.replace("</head>", `${PROTECT_CSS}</head>`).replace(/<\/body>(?![\s\S]*<\/body>)/, `${protectJs(mark)}</body>`);
-}
-
 const state = {
   spec: "",
   page: "index" as PreviewPage,
@@ -80,7 +57,15 @@ const current = (): ThemeSpec => {
 
 addEventListener("message", (e) => {
   const frame = $<HTMLIFrameElement>("pv-frame");
-  if (e.source === frame.contentWindow && typeof e.data?.mwScroll?.top === "number") state.scroll = e.data.mwScroll;
+  if (e.source !== frame.contentWindow) return;
+  if (typeof e.data?.mwScroll?.top === "number") state.scroll = e.data.mwScroll;
+  // A sample link inside the preview: show that sample page.
+  const go = e.data?.mwGo;
+  if (go === "index" || go === "forum" || go === "topic" || go === "profile" || go === "members") {
+    state.page = go;
+    state.scroll = null;
+    void render();
+  }
 });
 
 let drawing = 0;
