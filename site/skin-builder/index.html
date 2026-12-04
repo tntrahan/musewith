@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Skin Builder | MuseWith</title>
+  <meta name="description" content="Build a custom Jcink skin from designed and tested parts. Preview it free, pay once to download. Coming soon.">
+  <link rel="icon" type="image/png" href="/musewith-kit-profile-800.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@400..700&family=Open+Sans:wght@400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/account.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="topbar-brand" href="/"><img src="/musewith-mark-teal-light.png" alt="" width="28" height="56"><span class="brand-name"><span class="muse">Muse</span><span class="with">With</span></span></a>
+      <nav class="tabs" aria-label="Site">
+        <a class="tab" href="/">Home</a>
+        <a class="tab" href="/templates/">Free templates</a>
+        <a class="tab" href="/skin-builder/" aria-current="page">Skin Builder <span class="tab-note">Soon</span></a>
+      </nav>
+      <a class="account-link" href="/account/" data-mw-account>Log in</a>
+    </div>
+  </header>
+  <main id="main">
+    <h1>Skin Builder</h1>
+    <p class="status-line">Coming soon</p>
+    <p class="lead">MuseWith sells digital design tools for online roleplay forums. Customers use our web app to build a custom forum theme ("skin") for Jcink-hosted forums, preview it free, then pay once to download the theme files. We also offer free post templates and paid custom theme design. All products are delivered digitally. Nothing ships physically.</p>
+
+    <h2>How it works</h2>
+    <ol>
+      <li>Tell us about your board: genre, vibe words, colors, fonts and mood images.</li>
+      <li>The builder picks parts and settings from the library to match.</li>
+      <li>Fine-tune the colors, fonts and layout yourself.</li>
+      <li>Preview your skin free in your browser, on desktop and phone, in light and dark.</li>
+      <li>Pay once and download your skin, ready to import into Jcink.</li>
+    </ol>
+
+    <h2>What you download</h2>
+    <ul>
+      <li>The full skin file to import into Jcink, plus a templates-only file</li>
+      <li>An install guide</li>
+      <li>A field sheet for your profile fields</li>
+      <li>An image size guide</li>
+    </ul>
+
+    <h2 id="ai">How MuseWith uses AI</h2>
+    <p>We all know that Jcink coders are both scarce and expensive. I created this skin generator to help the forum roleplay community build their own intermediate skin bases. For transparency, I want to be upfront about how the generator involves AI. This generator does not write code and cannot generate text or images. Ever. I designed and personally tested every piece in the library of components. You provide a brief about the colors, fonts, layout choices, genre, vibe words, and attach any mood images. The AI involved uses Anthropic's Claude to read your brief and select parts and settings. Everything comes from the library designed and tested by me, a whole human.</p>
+
+    <h2>Refunds</h2>
+    <p>Every skin can be previewed in full before purchase. Refund requests are accepted before or at the preview stage. Once theme files are delivered, sales are final.</p>
+
+    <section class="section">
+      <div id="join">
+        <h2>Join the waitlist</h2>
+        <p>Join MuseWith with Discord or Google for build updates and beta invites.</p>
+        <div class="login-buttons">
+          <a class="button" href="/auth/login/discord">Continue with Discord</a>
+          <a class="button" href="/auth/login/google">Continue with Google</a>
+        </div>
+        <p class="small">You must be 13 or older to join. Read the <a href="/privacy/">privacy policy</a>. No Discord or Google account? <a href="https://musewith.kit.com/5325be2bc2">Join by email</a> instead.</p>
+      </div>
+      <p class="joined" id="joined" hidden>You're on the waitlist. Thanks for joining!</p>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <p class="footer-name"><span class="muse">Muse</span><span class="with">With</span></p>
+        <p>Design tools for online roleplay forums.</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="/templates/">Free templates</a>
+        <a href="/skin-builder/">Skin Builder</a>
+        <a href="/account/">Your account</a>
+        <a href="/privacy/">Privacy</a>
+      </nav>
+      <div>
+        <p class="footer-label">Contact</p>
+        <p><a href="mailto:hello@musewith.app">hello@musewith.app</a></p>
+      </div>
+    </div>
+    <p class="footer-copy">© 2026 MuseWith</p>
+  </footer>
+  <script>
+    // Members see a short note instead of the join buttons.
+    (function () {
+      var deleted = document.getElementById("deleted");
+      if (deleted && new URLSearchParams(location.search).get("deleted") === "1") deleted.hidden = false;
+      mwAccount.me().then(function (data) {
+        if (!data.user) return;
+        document.getElementById("join").hidden = true;
+        document.getElementById("joined").hidden = false;
+      });
+    })();
+  </script>
+</body>
+</html>

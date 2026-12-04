@@ -4,24 +4,32 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Thank you | MuseWith</title>
-  <meta name="robots" content="noindex">
+  <meta name="description" content="Thanks for joining MuseWith.">
   <link rel="icon" type="image/png" href="/musewith-kit-profile-800.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@400..700&family=Inter:wght@400..700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@400..700&family=Open+Sans:wght@400..700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">
+  <script src="/account.js"></script>
 </head>
 <body>
-  <!-- One thank-you page for every flow. Each flow links here with ?for=<name>, and the
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="topbar-brand" href="/"><img src="/musewith-mark-teal-light.png" alt="" width="28" height="56"><span class="brand-name"><span class="muse">Muse</span><span class="with">With</span></span></a>
+      <nav class="tabs" aria-label="Site">
+        <a class="tab" href="/">Home</a>
+        <a class="tab" href="/templates/">Free templates</a>
+        <a class="tab" href="/skin-builder/">Skin Builder <span class="tab-note">Soon</span></a>
+      </nav>
+      <a class="account-link" href="/account/" data-mw-account>Log in</a>
+    </div>
+  </header>
+  <main id="main">
+    <!-- One thank-you page for every flow. Each flow links here with ?for=<name>, and the
        matching message shows. No ?for= shows the waitlist message.
        To add a flow (like purchases), add a <div data-for="purchase" hidden> block below. -->
-
-  <header class="brand">
-    <img src="/musewith-mark-teal-light.png" alt="MuseWith logo">
-    <h1><span class="muse">Muse</span><span class="with">With</span></h1>
-  </header>
-  <main>
-    <p class="status">Thank you</p>
+    <h1>Thank you</h1>
 
     <div data-for="waitlist">
       <p>You're on the MuseWith waitlist. Check your inbox for a confirmation email and click the link inside to finish signing up.</p>
@@ -29,7 +37,25 @@
 
     <p><a class="button" href="/">Back to MuseWith</a></p>
   </main>
-  <footer>© 2026 MuseWith · <a href="/privacy/">Privacy</a></footer>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <p class="footer-name"><span class="muse">Muse</span><span class="with">With</span></p>
+        <p>Design tools for online roleplay forums.</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="/templates/">Free templates</a>
+        <a href="/skin-builder/">Skin Builder</a>
+        <a href="/account/">Your account</a>
+        <a href="/privacy/">Privacy</a>
+      </nav>
+      <div>
+        <p class="footer-label">Contact</p>
+        <p><a href="mailto:hello@musewith.app">hello@musewith.app</a></p>
+      </div>
+    </div>
+    <p class="footer-copy">© 2026 MuseWith</p>
+  </footer>
   <script>
     (function () {
       var want = new URLSearchParams(location.search).get("for") || "waitlist";

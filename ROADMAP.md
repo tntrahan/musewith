@@ -137,7 +137,7 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
   - Header: Split cover (image on one half, name on a solid half) and Arched window (image in an arch, circle or oval). Gallery: header-split, header-arch.
   - Navigation: Icon rail (labeled icons in a narrow column, name set sideways, icon grid on phones) and Bookmark ribbons (links hang like ribbon bookmarks). Gallery: nav-rail, nav-ribbons.
   - Broken avatars in the new member lists hide themselves instead of showing the browser's broken-image icon.
-- [ ] ▶ NOW (Tracey, gallery first): review the 12 new layouts above. Import only what the mock can't show: the account menus on nav-rail and nav-ribbons while logged in.
+- [ ] Still open (Tracey, gallery first): review the 12 new layouts above. Import only what the mock can't show: the account menus on nav-rail and nav-ribbons while logged in.
 - [ ] NEXT (Claude): the site work below comes first. Phase 3 follows it.
 - [x] Review gallery and automatic checks. `npm run gallery` photographs every test skin on the captured pages (desktop and phone, light and dark, mock ad) and checks contrast and the ad on every shot. GitHub Actions runs it on every library push to `dev` and saves the gallery on the run. Faster testing: review the gallery first, then import only what the mock cannot show (logged-in views, real ads, tapping menus and toggles).
 - [x] Free templates round 1 (2026-12-01): 3 face claim lists, 3 member directories, 3 post templates, 3 rules pages, 3 guidebooks. Each type uses three genres (urban fantasy, modern, high fantasy, historical, sci-fi, post-apocalyptic). All pass contrast, 12px floor and phone width checks. Index: `templates/README.md`.
@@ -158,10 +158,14 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - Save for later on every template page. Logged-out visitors join first, then come back and it saves.
   - Copy counter: every press of Copy code counts. Your numbers page, musewith.app/stats/, shows copies, copies in the last 30 days, members who copied and saves.
   - Problem reports: "Something wrong?" on every template page opens an email to hello@musewith.app with the template's name and page filled in.
-- [ ] ▶ NOW (Tracey): check the three secrets are in Cloudflare (step 4 in `reference/setup/accounts.md`), approve the merge of `dev` into `main`, then run the five tests in step 5.
+- [x] Secrets in place and logins tested (2026-12-04).
 - [x] Both client IDs added to `wrangler.jsonc` (2026-12-04). Policy stays signed "MuseWith", no personal name (Tracey).
 - [x] Privacy policy (2026-12-04): Claude wrote it at Tracey's request, at `site/privacy/index.html` (musewith.app/privacy/ once merged). Linked from every footer and both join spots. Tracey: read it once and tell Claude anything to change.
 - [x] Database ID added to `wrangler.jsonc` (2026-12-04).
+- [x] Accounts live on musewith.app (2026-12-04). Both logins, Save for later and the copied list work. The secrets had gone into the Builds list. Setup guide fixed.
+- [x] Real site layout (2026-12-04, on `dev`): top bar with tabs and the account link, a home page with the two offers and newest templates, a Skin Builder tab with the coming-soon note and the refund terms, contact and links in the footer.
+- [x] Layout approved and merged to `main` (2026-12-04). Body font is now Open Sans (Tracey chose it over Raleway, replacing Inter).
+- [ ] ▶ NOW (Tracey): look over the live site on your phone and desktop. Then pick which templates go live (below).
 - [ ] Then: Tracey picks which templates go live and approves the merge to `main`
 
 ## Phase 3: The Skin Builder

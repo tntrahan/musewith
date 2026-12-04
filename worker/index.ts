@@ -128,6 +128,7 @@ export default {
       if (p === "/api/favorite" && req.method === "POST") return favorite(req, env);
       if (p === "/api/account" && req.method === "DELETE") return deleteAccount(req, env);
       if (p === "/api/stats" && req.method === "GET") return stats(req, env);
+      if (p === "/api/health" && req.method === "GET") return health(env);
       return json({ error: "Not found" }, 404);
     } catch (e) {
       console.error(e);
@@ -371,6 +372,23 @@ async function deleteAccount(req: Request, env: Env): Promise<Response> {
     env.DB.prepare(`DELETE FROM users WHERE id = ?`).bind(user.id),
   ]);
   return json({ ok: true }, 200, { "set-cookie": setCookie(SESSION_COOKIE, "", 0) });
+}
+
+// ---------- Setup check ----------
+
+// Says which login settings the live site can see: yes or no only, never a value. Setting
+// names are listed so a misspelled one shows up. musewith.app/api/health
+function health(env: Env): Response {
+  const has = (v: unknown) => typeof v === "string" && v.trim().length > 0;
+  return json({
+    database: !!env.DB,
+    discordClientId: has(env.DISCORD_CLIENT_ID),
+    discordClientSecret: has(env.DISCORD_CLIENT_SECRET),
+    googleClientId: has(env.GOOGLE_CLIENT_ID),
+    googleClientSecret: has(env.GOOGLE_CLIENT_SECRET),
+    adminEmails: has(env.ADMIN_EMAILS),
+    settingNames: Object.keys(env).sort(),
+  });
 }
 
 // ---------- Tracey's numbers ----------

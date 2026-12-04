@@ -8,17 +8,25 @@
   <link rel="icon" type="image/png" href="/musewith-kit-profile-800.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@400..700&family=Inter:wght@400..700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@400..700&family=Open+Sans:wght@400..700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/templates/templates.css">
   <script src="/account.js"></script>
 </head>
 <body class="mw-wide mw-template-page">
-  <header class="brand brand-small">
-    <a href="/" class="brand-link"><img src="/musewith-mark-teal-light.png" alt=""><span class="brand-name"><span class="muse">Muse</span><span class="with">With</span></span></a>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="topbar-brand" href="/"><img src="/musewith-mark-teal-light.png" alt="" width="28" height="56"><span class="brand-name"><span class="muse">Muse</span><span class="with">With</span></span></a>
+      <nav class="tabs" aria-label="Site">
+        <a class="tab" href="/">Home</a>
+        <a class="tab" href="/templates/" aria-current="page">Free templates</a>
+        <a class="tab" href="/skin-builder/">Skin Builder <span class="tab-note">Soon</span></a>
+      </nav>
+      <a class="account-link" href="/account/" data-mw-account>Log in</a>
+    </div>
   </header>
-  <nav class="account-nav"><a href="/account/" data-mw-account>Log in</a></nav>
-  <main>
+  <main id="main">
     <p class="crumbs"><a href="/templates/">Free templates</a> › Post templates</p>
     <h1 class="tpl-title">Hearthside</h1>
     <p class="tpl-meta">Post template · Christmas and winter holidays, any genre</p>
@@ -223,7 +231,25 @@ Curabitur pretium tincidunt lacus. Nulla gravida orci a odio. Nullam varius, tur
       <p><a class="button" href="/account/">Join MuseWith</a></p>
     </section>
   </main>
-  <footer>© 2026 MuseWith · <a href="/">Home</a> · <a href="/templates/">Free templates</a> · <a href="/privacy/">Privacy</a></footer>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <p class="footer-name"><span class="muse">Muse</span><span class="with">With</span></p>
+        <p>Design tools for online roleplay forums.</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="/templates/">Free templates</a>
+        <a href="/skin-builder/">Skin Builder</a>
+        <a href="/account/">Your account</a>
+        <a href="/privacy/">Privacy</a>
+      </nav>
+      <div>
+        <p class="footer-label">Contact</p>
+        <p><a href="mailto:hello@musewith.app">hello@musewith.app</a></p>
+      </div>
+    </div>
+    <p class="footer-copy">© 2026 MuseWith</p>
+  </footer>
   <script>
     // Live preview width, the copy button, saving, and fitting the preview frame to its content.
     (function () {

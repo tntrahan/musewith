@@ -4,7 +4,9 @@
    to the teal and opposite the coral, so neither logo color fights it. Not grey, not cream.
    Checked: coral "With" 3.13:1 (large text), teal 8.5:1, body text 15:1.
    Dark mode uses the same hue, deep. "Muse" lightens to #388B94 (4.5:1) there.
-   Fonts: Afacad Flux for the name and headings, Inter for body text and buttons. */
+   Fonts: Afacad Flux for the name and headings, Open Sans for body text and buttons (Tracey, 2026-12-04, replacing Inter, which reads as an AI default).
+   Page frame (top bar, tabs, footer): scripts/site-layout.ts.
+   Kept clear of the AI-made look listed in reference/notes/ai-red-flags.md. */
 :root {
   --page: #e5f3f8;
   --on-page: #0f4c55;
@@ -39,88 +41,252 @@
 [hidden] { display: none !important; }
 body {
   margin: 0;
-  padding: 40px 16px;
   background: var(--page);
   color: var(--text);
-  font: 17px/1.6 "Inter", system-ui, sans-serif;
+  font: 17px/1.6 "Open Sans", system-ui, sans-serif;
 }
-/* 640px wide, growing to 40% of the window on large screens. */
-main {
-  width: min(100%, max(640px, 40vw));
+a { color: var(--link); }
+img { max-width: 100%; }
+
+/* Hidden until a keyboard user tabs to it. */
+.skip {
+  position: absolute;
+  left: 8px;
+  top: -60px;
+  z-index: 20;
+  padding: 8px 14px;
+  border-radius: 6px;
+  background: var(--link);
+  color: var(--on-link);
+  font-weight: 600;
+}
+.skip:focus { top: 8px; }
+
+/* ---------- Top bar: name, tabs, account link ---------- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.topbar-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 28px;
+  width: min(calc(100% - 32px), 1100px);
   margin: 0 auto;
+}
+.topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  text-decoration: none;
+}
+.topbar-brand img {
+  width: auto;
+  height: 40px;
+  padding: 2px;
+  border-radius: 4px;
+  background: var(--logo-plate);
+}
+.brand-name, .footer-name {
+  font: 600 1.9rem/1 "Afacad Flux", system-ui, sans-serif;
+}
+.muse { color: var(--muse); }
+.with { color: var(--with); }
+.tabs {
+  display: flex;
+  gap: 4px;
+  align-self: stretch;
+}
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border-bottom: 3px solid transparent;
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.95rem;
+  text-decoration: none;
+}
+.tab:hover { border-bottom-color: var(--border); }
+.tab[aria-current="page"] { border-bottom-color: var(--with); }
+.tab-note {
+  padding: 1px 7px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.account-link {
+  margin-left: auto;
+  padding: 7px 16px;
+  border: 1px solid var(--link);
+  border-radius: 999px;
+  color: var(--link);
+  font-weight: 600;
+  font-size: 0.95rem;
+  text-decoration: none;
+}
+.account-link:hover, .account-link:focus-visible { background: var(--link); color: var(--on-link); }
+
+/* ---------- Page content ---------- */
+/* Most pages are one panel. Wide pages (templates) and plain pages (home) change it. */
+main {
+  width: min(calc(100% - 32px), 760px);
+  margin: 32px auto 0;
   padding: 32px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 8px;
-  box-shadow: 0 2px 12px rgba(15, 76, 85, 0.08);
 }
-/* Logo and name sit on the page, centered above the panel. The name is about as tall as the logo.
-   In dark mode the logo gets a light backing, or its teal half would vanish. */
-.brand {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 20px;
-  margin: 0 auto 28px;
+.mw-wide main { width: min(calc(100% - 32px), 1100px); }
+main.plain {
+  width: min(calc(100% - 32px), 1100px);
+  padding: 0;
+  background: none;
+  border: none;
 }
-.brand img {
-  display: block;
-  width: auto;
-  height: 128px;
-  padding: 6px;
-  border-radius: 8px;
-  background: var(--logo-plate);
-}
-.brand h1 {
-  font-size: 7rem;
-  font-weight: 600;
-  line-height: 0.9;
-  letter-spacing: -0.01em;
-}
-.brand .muse { color: var(--muse); }
-.brand .with { color: var(--with); }
-/* The name and all headings use Afacad Flux. Body text and buttons use Inter. */
-h1, h2 { font-family: "Afacad Flux", system-ui, sans-serif; }
-h1 { margin: 0; font-size: 3.6rem; font-weight: 600; line-height: 1.05; }
-h2 { margin: 32px 0 4px; font-size: 1.4rem; font-weight: 600; line-height: 1.25; }
+main > :first-child { margin-top: 0; }
+
+h1, h2, h3 { font-family: "Afacad Flux", system-ui, sans-serif; }
+h1 { margin: 0 0 12px; font-size: 2.6rem; font-weight: 600; line-height: 1.1; }
+h2 { margin: 32px 0 6px; font-size: 1.45rem; font-weight: 600; line-height: 1.25; }
+h3 { margin: 0 0 6px; font-size: 1.25rem; font-weight: 600; }
 h2 + p { margin-top: 0; }
-.status {
-  margin: 0 0 24px;
-  font: italic 600 2.6rem/1.1 "Afacad Flux", system-ui, sans-serif;
-  text-align: center;
-}
-main > p:first-child { margin-top: 0; }
-a { color: var(--link); }
+.tpl-title { font-size: 2.6rem; }
+.lead { font-size: 1.15rem; }
+.small { font-size: 0.9rem; color: var(--muted); }
+
 .button {
   display: inline-block;
   padding: 12px 24px;
-  border: none;
+  border: 1px solid var(--link);
   border-radius: 999px;
   background: var(--link);
   color: var(--on-link);
-  font: bold 1rem "Inter", system-ui, sans-serif;
+  font: bold 1rem "Open Sans", system-ui, sans-serif;
   text-decoration: none;
   cursor: pointer;
 }
 .button:hover, .button:focus-visible { opacity: 0.85; }
 .button-quiet {
-  border: 1px solid var(--link);
   background: transparent;
   color: var(--link);
 }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 0; }
 
-/* Account link above the panel, on every page. account.js swaps "Log in" for the
-   member's account link. */
-.account-nav {
-  width: min(100%, max(640px, 40vw));
-  margin: -12px auto 12px;
-  text-align: right;
-  font-size: 0.95rem;
+/* ---------- Home ---------- */
+.hero {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 32px;
+  padding: 40px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
 }
-.account-nav a { color: var(--on-page); font-weight: 600; }
-.mw-wide .account-nav { width: min(100%, 1100px); }
+.hero-mark {
+  width: auto;
+  height: 180px;
+  padding: 6px;
+  border-radius: 8px;
+  background: var(--logo-plate);
+}
+.hero h1 { font-size: 3.4rem; margin-bottom: 8px; }
+.hero p { margin: 0; max-width: 60ch; }
 
-/* Join and account pages. */
+.section { margin-top: 32px; }
+.section > h2 { margin-top: 0; }
+.panel {
+  padding: 28px 32px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+/* Two offers, side by side: a picture card and a text card, so they don't read as a set. */
+.offers {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 20px;
+  margin-top: 20px;
+}
+.offer {
+  display: flex;
+  flex-direction: column;
+  padding: 24px 28px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.offer p { margin: 0 0 12px; }
+.offer h2 { margin-top: 0; }
+.offer .actions { margin-top: auto; }
+.offer-picture {
+  display: block;
+  margin: 0 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  aspect-ratio: 16 / 7;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+  object-position: top left;
+}
+.status-line {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* ---------- Templates grid (home and templates index) ---------- */
+.tpl-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 16px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.tpl-card a {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  text-decoration: none;
+}
+.tpl-card a:hover,
+.tpl-card a:focus-visible { border-color: var(--link); }
+.tpl-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  object-position: top left;
+  border-bottom: 1px solid var(--border);
+}
+.tpl-card-name {
+  padding: 10px 14px 0;
+  font: 600 1.2rem "Afacad Flux", system-ui, sans-serif;
+}
+.tpl-card-genre {
+  padding: 0 14px 12px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* ---------- Join and account pages ---------- */
 .login-buttons { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
 .login-buttons .button { min-width: 220px; text-align: center; }
 .notice {
@@ -130,6 +296,14 @@ a { color: var(--link); }
   border-left: 4px solid var(--with);
   border-radius: 8px;
   background: var(--bg);
+}
+.joined {
+  margin: 8px 0 0;
+  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  font-weight: 600;
 }
 .saved-list { list-style: none; margin: 8px 0 0; padding: 0; }
 .saved-list li {
@@ -153,40 +327,57 @@ a { color: var(--link); }
 .stats-table th:first-child, .stats-table td:first-child { text-align: left; }
 .stats-scroll { overflow-x: auto; }
 
-/* Waitlist signup. Posts straight to Kit, no Kit script on our pages. */
-.signup { margin: 8px 0 24px; }
-.signup label { display: block; margin-bottom: 6px; font-weight: 600; }
-.signup-row { display: flex; flex-wrap: wrap; gap: 8px; }
-.signup input {
-  flex: 1 1 220px;
-  min-width: 0;
-  padding: 11px 14px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--bg);
-  color: var(--text);
-  font: 1rem "Inter", system-ui, sans-serif;
+/* ---------- Footer ---------- */
+.site-footer {
+  margin-top: 56px;
+  padding: 32px 0 20px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  font-size: 0.95rem;
 }
-.signup input:focus { outline: 2px solid var(--link); outline-offset: 1px; }
-.small { font-size: 0.9rem; color: var(--muted); }
-.joined {
-  margin: 8px 0 24px;
-  padding: 14px 18px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg);
-  font-weight: 600;
+.footer-inner {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 24px;
+  width: min(calc(100% - 32px), 1100px);
+  margin: 0 auto;
 }
-footer { margin: 16px auto 0; color: var(--on-page); font-size: 0.9rem; text-align: center; }
+.footer-inner p { margin: 0 0 4px; }
+.footer-name { margin-bottom: 8px !important; }
+.site-footer nav { display: flex; flex-direction: column; gap: 4px; }
+.footer-label { font-weight: 600; }
+.footer-copy {
+  width: min(calc(100% - 32px), 1100px);
+  margin: 24px auto 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* ---------- Phones and small tablets ---------- */
+@media (max-width: 760px) {
+  .offers { grid-template-columns: 1fr; }
+  .footer-inner { grid-template-columns: 1fr 1fr; }
+  .footer-inner > :first-child { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  /* Tabs move to their own row under the name. */
+  .topbar-inner { gap: 0 16px; }
+  .tabs { order: 3; width: 100%; justify-content: space-between; border-top: 1px solid var(--border); }
+  .tab { padding: 10px 4px; font-size: 0.9rem; }
+  .hero { grid-template-columns: 1fr; justify-items: start; gap: 16px; padding: 24px; }
+  .hero-mark { height: 96px; }
+  .hero h1 { font-size: 2.4rem; }
+}
 @media (max-width: 480px) {
   main { padding: 20px; }
-  .status { font-size: 2rem; }
-  .brand { gap: 12px; }
-  .brand img { height: 80px; }
-  .brand h1 { font-size: 3.6rem; }
-  
-}
-@media (max-width: 480px) {
+  main.plain { padding: 0; }
+  h1, .tpl-title { font-size: 2.1rem; }
+  .panel, .offer { padding: 20px; }
+  .brand-name { font-size: 1.6rem; }
+  .topbar-brand img { height: 32px; }
   .stats-table { font-size: 0.85rem; }
   .stats-table th, .stats-table td { padding: 8px 3px; }
 }
+
+/* First heading inside a panel sits at the top edge, not 32px down. */
+.panel :first-child > h2:first-child, .panel > h2:first-child { margin-top: 0; }

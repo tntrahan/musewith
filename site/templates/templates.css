@@ -1,31 +1,7 @@
 /* Styles for the free templates pages on musewith.app. Loads after /style.css and uses its colors.
    Source: scripts/site-templates.css. The build script copies it to site/templates/templates.css. */
 
-/* Template pages need more room than the home page's narrow panel. */
-.mw-wide main {
-  width: min(100%, 1100px);
-}
-
-/* A smaller logo and name, linking home. */
-.brand-small {
-  margin-bottom: 20px;
-}
-.brand-link {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  text-decoration: none;
-}
-.brand-small img {
-  height: 56px;
-}
-.brand-name {
-  font: 600 3rem/1 "Afacad Flux", system-ui, sans-serif;
-}
-
-.tpl-title {
-  font-size: 2.6rem;
-}
+/* The page frame, card grid and title sizes live in /style.css. */
 .tpl-meta {
   margin: 4px 0 16px;
   color: var(--muted);
@@ -35,52 +11,6 @@
   margin: 0 0 8px;
   font-size: 0.9rem;
   color: var(--muted);
-}
-
-/* Index: a grid of cards, one per template. */
-.tpl-group h2 {
-  margin-top: 28px;
-}
-.tpl-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
-  gap: 16px;
-  margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.tpl-card a {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg);
-  color: var(--text);
-  text-decoration: none;
-}
-.tpl-card a:hover,
-.tpl-card a:focus-visible {
-  border-color: var(--link);
-}
-.tpl-card img {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-  object-position: top left;
-  border-bottom: 1px solid var(--border);
-}
-.tpl-card-name {
-  padding: 10px 14px 0;
-  font: 600 1.2rem "Afacad Flux", system-ui, sans-serif;
-}
-.tpl-card-genre {
-  padding: 0 14px 12px;
-  color: var(--muted);
-  font-size: 0.9rem;
 }
 
 /* Template page: live preview, code, directions. */
@@ -109,7 +39,7 @@
   border-radius: 999px;
   background: transparent;
   color: var(--link);
-  font: 600 0.95rem "Inter", system-ui, sans-serif;
+  font: 600 0.95rem "Open Sans", system-ui, sans-serif;
   cursor: pointer;
 }
 .tpl-width[aria-pressed="true"] {
@@ -169,8 +99,4 @@
   .tpl-widths { display: none; }
 }
 
-@media (max-width: 480px) {
-  .brand-small img { height: 44px; }
-  .brand-name { font-size: 2.4rem; }
-  .tpl-title { font-size: 2.1rem; }
-}
+
