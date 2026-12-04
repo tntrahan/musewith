@@ -124,7 +124,7 @@ Curabitur pretium tincidunt lacus. Nulla gravida orci a odio. Nullam varius, tur
   <div class="pr-hearthside__foot">
     <!-- TEXT: notes, word count, or tags -->
     <span>Notes: lorem ipsum</span>
-    <a href="https://musewith.app">template by Parrish</a> of <a href="PASTE-YOUR-RPG-D-PROFILE-LINK">RPG-D</a>
+    <a href="https://musewith.app">designed by Parrish</a> of <a href="PASTE-YOUR-RPG-D-PROFILE-LINK">RPG-D</a>
   </div>
 </div>
 [/dohtml][/code]

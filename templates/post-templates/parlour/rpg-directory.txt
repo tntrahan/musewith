@@ -89,7 +89,7 @@ Curabitur pretium tincidunt lacus. Nulla gravida orci a odio. Nullam varius, tur
     <div class="pr-parlour__foot">
       <!-- TEXT: the seal letter, usually the character's initial -->
       <span class="pr-parlour__seal">A</span>
-      <span><a href="https://musewith.app">template by Parrish</a> of <a href="PASTE-YOUR-RPG-D-PROFILE-LINK">RPG-D</a></span>
+      <span><a href="https://musewith.app">designed by Parrish</a> of <a href="PASTE-YOUR-RPG-D-PROFILE-LINK">RPG-D</a></span>
     </div>
   </div>
 </div>

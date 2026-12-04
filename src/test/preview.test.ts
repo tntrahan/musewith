@@ -10,6 +10,7 @@ import { assemblePage } from "../mock/assemble";
 import { buildPack, PREVIEW_PAGES, SAMPLE_FIELDS, type PreviewPage } from "../preview/pack";
 import { composePreview } from "../preview/compose";
 import { compactStyles, scrambleClasses } from "../preview/scramble";
+import { protect } from "../preview/frame-script";
 import { parseThemeSpec, type ThemeSpec } from "../spec/schema";
 
 const quiet = new VirtualConsole();
@@ -83,4 +84,36 @@ describe("scrambled class names keep the page the same", () => {
       }
     });
   }
+});
+
+// The fine-tune panel lets a buyer pick any part in any section, with any option. Every one
+// must put a page together without errors on every preview page.
+describe("every part and option works in the preview", () => {
+  const foundation = parseThemeSpec(JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8")));
+  for (const part of Object.values(pack.parts)) {
+    it(part.manifest.id, () => {
+      const choices: Record<string, string | boolean>[] = [{}];
+      for (const [key, mod] of Object.entries(part.manifest.modifiers ?? {})) for (const v of mod.values) choices.push({ [key]: v });
+      for (const modifiers of choices) {
+        const spec = structuredClone(foundation);
+        spec.parts[part.manifest.section] = { part: part.manifest.id, modifiers };
+        for (const page of Object.keys(PREVIEW_PAGES) as PreviewPage[]) {
+          const { html } = composePreview(spec, { base: pack.base, page: pack.pages[page], parts: pack.parts }, page, { theme: "light" });
+          expect(html, `${part.manifest.id} ${JSON.stringify(modifiers)} ${page}`).toContain("</html>");
+        }
+      }
+    });
+  }
+});
+
+// The script the preview adds to each page is built as text. A slip in it (like a lost
+// backslash) breaks every link and the copy block with no visible error, so parse it here.
+describe("preview frame script", () => {
+  it("is valid JavaScript", () => {
+    const html = protect("<html><head></head><body></body></html>", { path: [1, 0], top: 40 });
+    const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]!);
+    expect(scripts.length).toBe(1);
+    for (const code of scripts) expect(() => new Function(code)).not.toThrow();
+    expect(html).toContain(encodeURIComponent("MuseWith preview"));
+  });
 });

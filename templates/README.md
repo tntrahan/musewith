@@ -47,7 +47,7 @@ The full rules are in `reference/handoffs/free-templates-session.md`. In short:
 - No smiley codes anywhere, scripts and styles included. Jcink turns `b)`, `:P` and the rest into images inside posts, in any letter case. The checker fails on them.
 - No backslashes, and plain ASCII only inside styles and scripts. Jcink posts turn them into codes. The checker fails on them.
 - Scripts hide items with an inline style too, so a skin's own rules can't keep them showing.
-- A small "template by Parrish" credit.
+- A small "designed by Parrish" credit.
 
 ## Holiday templates
 

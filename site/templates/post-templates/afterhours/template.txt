@@ -69,7 +69,7 @@ Curabitur pretium tincidunt lacus. Nulla gravida orci a odio. Nullam varius, tur
   <div class="pr-afterhours__foot">
     <!-- TEXT: notes, word count, or tags -->
     <span>Notes: lorem ipsum</span>
-    <a href="https://musewith.app">template by Parrish</a>
+    <a href="https://musewith.app">designed by Parrish</a>
   </div>
 </div>
 [/dohtml]

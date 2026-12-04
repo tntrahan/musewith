@@ -16,8 +16,9 @@ interface Meta {
   title: string;
   description: string;
   tab: Tab;
-  // "plain" drops the single white panel (home). "wide" makes the panel wider.
-  layout?: "plain" | "wide";
+  // "plain" drops the single white panel (home). "wide" makes the panel wider. "full" is plain
+  // and uses the whole window (the skin preview).
+  layout?: "plain" | "wide" | "full";
   robots?: string;
 }
 
@@ -57,9 +58,9 @@ for (const file of fs.readdirSync(srcDir).filter((f) => f.endsWith(".html"))) {
   // Anything after <!--scripts--> goes after the footer, before </body>.
   const [content, scripts = ""] = raw.slice(m[0].length).split("<!--scripts-->");
   const body = content!.replace("<!--#template-cards-->", templateCards());
-  const mainClass = meta.layout === "plain" ? ' class="plain"' : "";
+  const mainClass = meta.layout === "plain" || meta.layout === "full" ? ' class="plain"' : "";
   const out = `${pageHead({ title: meta.title, description: meta.description, tab: meta.tab, robots: meta.robots })}
-<body${meta.layout === "wide" ? ' class="mw-wide"' : ""}>
+<body${meta.layout === "wide" ? ' class="mw-wide"' : meta.layout === "full" ? ' class="mw-full"' : ""}>
 ${topBar(meta.tab)}
   <main id="main"${mainClass}>
 ${body.trimEnd()}

@@ -5,6 +5,8 @@
 //   pack/pages/<page>.json    each sample page, with Jcink's own parts already filled in
 //   pack/parts/<id>.json      each library part, filled with the sample board's content
 //   pack/specs.json           the example skins to pick from (library/specs/)
+//   pack/parts.json           every part's id, section, name and options, for the fine-tune menus
+//   pack/fonts.json           the fonts buyers can pick (library/fonts.json)
 //   preview.js                the page's script (src/preview/client.ts), bundled
 // The page itself comes from scripts/site-pages/preview.html (scripts/build-site.ts).
 // Rerun after any library or capture change. src/test/preview.test.ts proves the preview
@@ -26,15 +28,25 @@ const write = (file: string, data: unknown) => fs.writeFileSync(path.join(packDi
 write("base.json", pack.base);
 for (const [id, page] of Object.entries(pack.pages)) write(`pages/${id}.json`, page);
 for (const [id, part] of Object.entries(pack.parts)) write(`parts/${id}.json`, part);
+write(
+  "parts.json",
+  Object.values(pack.parts)
+    .map(({ manifest: m }) => ({ id: m.id, section: m.section, name: m.name, ...(m.modifiers ? { modifiers: m.modifiers } : {}) }))
+    .sort((a, b) => (a.id.endsWith(".foundation") ? -1 : b.id.endsWith(".foundation") ? 1 : a.name.localeCompare(b.name))),
+);
+const fonts = JSON.parse(fs.readFileSync("library/fonts.json", "utf8"));
+write("fonts.json", { groups: fonts.groups });
 
-// Example skins, Foundation first. Names come from the spec's own skin name.
+// Example skins, Foundation first. Names come from the file names.
 const specFiles = fs.readdirSync("library/specs").filter((f) => f.endsWith(".json")).sort((a, b) => (a === "foundation.json" ? -1 : b === "foundation.json" ? 1 : a.localeCompare(b)));
 write(
   "specs.json",
   specFiles.map((f) => {
     // Parsed here so the browser never needs the schema library.
     const spec = parseThemeSpec(JSON.parse(fs.readFileSync(path.join("library/specs", f), "utf8")));
-    return { id: f.replace(/\.json$/, ""), name: `${f.replace(/\.json$/, "")}`, spec };
+    const id = f.replace(/\.json$/, "");
+    // "nav-rail" -> "Nav rail"
+    return { id, name: id.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase()), spec };
   }),
 );
 

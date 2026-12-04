@@ -39,7 +39,7 @@ You are the free templates session for Tracey ("Parrish" on her Jcink board, par
 - Check for Tracey's known template bugs: a stray `"` in attributes, and color variables set globally on `:root`.
 
 **Credit and honesty**
-- Each template carries a small credit, "template by Parrish", with a link to https://musewith.app (Tracey, 2026-12-04. This replaces the link to the Parrish Repository board).
+- Each template carries a small credit, "designed by Parrish", with a link to https://musewith.app (Tracey, 2026-12-04. This replaces the link to the Parrish Repository board).
 - Don't advertise MuseWith's paid builder in the template or on the free Jcink board (Jcink rule). A link to the free waitlist only goes in a directory post, and only after checking that directory's rules.
 - Never claim the code was hand-written by a human. Tracey designs, directs, reviews and tests. "Designed and tested by Parrish" is accurate.
 

@@ -147,7 +147,7 @@
       </details>
     </main>
 
-    <p class="pr-fineprint__credit"><a href="https://musewith.app">template by Parrish</a></p>
+    <p class="pr-fineprint__credit"><a href="https://musewith.app">designed by Parrish</a></p>
   </div>
 </div>
 <!-- ===== END: copy to here ===== -->

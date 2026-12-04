@@ -49,7 +49,7 @@ The edit notes are comments. HTML comments sit between `<!--` and `-->`. CSS com
 
 ## Credit
 
-Keep the small "template by Parrish" link to musewith.app. Designed and tested by Parrish.
+Keep the small "designed by Parrish" link to musewith.app. Designed and tested by Parrish.
 
 ## Directory post outline
 
