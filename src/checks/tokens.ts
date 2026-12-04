@@ -9,7 +9,7 @@ export const MIN_BODY_CONTRAST = 4.5;
 export const MIN_FONT_PX = 12;
 
 // Text roles and the backgrounds they appear on.
-const TEXT_PAIRS: [keyof ColorRoles, keyof ColorRoles][] = [
+export const TEXT_PAIRS: [keyof ColorRoles, keyof ColorRoles][] = [
   ["text", "background"],
   ["text", "surface"],
   ["text", "card"],
@@ -21,19 +21,24 @@ const TEXT_PAIRS: [keyof ColorRoles, keyof ColorRoles][] = [
   ["text", "panel"],
 ];
 
+// A theme's colors as text really sits on them. Cards and panels can be see-through, so their
+// tint is blended over the page background (photo backgrounds get a separate soft flag).
+export function shownRoles(spec: ThemeSpec, name: "light" | "dark"): (ColorRoles & { panel: string; card: string }) | null {
+  const set = spec.tokens.themes[name];
+  if (!set) return null;
+  const po = spec.tokens.panelOpacity[name];
+  return {
+    ...set,
+    panel: mix(set.background, set.panel ?? set.surface, po.panel),
+    card: mix(set.background, set.card ?? set.surfaceAlt, po.card),
+  };
+}
+
 export function checkContrast(spec: ThemeSpec): CheckIssue[] {
   const issues: CheckIssue[] = [];
   for (const name of ["light", "dark"] as const) {
-    const set = spec.tokens.themes[name];
-    if (!set) continue;
-    // Cards and panels can be see-through. Check text against what actually shows:
-    // the tint blended over the page background (photo backgrounds get a separate soft flag).
-    const po = spec.tokens.panelOpacity[name];
-    const roles = {
-      ...set,
-      panel: mix(set.background, set.panel ?? set.surface, po.panel),
-      card: mix(set.background, set.card ?? set.surfaceAlt, po.card),
-    };
+    const roles = shownRoles(spec, name);
+    if (!roles) continue;
     for (const [fg, bg] of TEXT_PAIRS) {
       const ratio = contrastRatio(roles[fg]!, roles[bg]!);
       if (ratio < MIN_BODY_CONTRAST) {

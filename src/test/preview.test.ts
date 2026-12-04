@@ -84,3 +84,23 @@ describe("scrambled class names keep the page the same", () => {
     });
   }
 });
+
+// The fine-tune panel lets a buyer pick any part in any section, with any option. Every one
+// must put a page together without errors on every preview page.
+describe("every part and option works in the preview", () => {
+  const foundation = parseThemeSpec(JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8")));
+  for (const part of Object.values(pack.parts)) {
+    it(part.manifest.id, () => {
+      const choices: Record<string, string | boolean>[] = [{}];
+      for (const [key, mod] of Object.entries(part.manifest.modifiers ?? {})) for (const v of mod.values) choices.push({ [key]: v });
+      for (const modifiers of choices) {
+        const spec = structuredClone(foundation);
+        spec.parts[part.manifest.section] = { part: part.manifest.id, modifiers };
+        for (const page of Object.keys(PREVIEW_PAGES) as PreviewPage[]) {
+          const { html } = composePreview(spec, { base: pack.base, page: pack.pages[page], parts: pack.parts }, page, { theme: "light" });
+          expect(html, `${part.manifest.id} ${JSON.stringify(modifiers)} ${page}`).toContain("</html>");
+        }
+      }
+    });
+  }
+});

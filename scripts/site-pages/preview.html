@@ -1,4 +1,4 @@
-<!--page {"out": "skin-builder/preview/index.html", "title": "Skin preview | MuseWith", "description": "Live preview of MuseWith skins on sample board pages.", "tab": "builder", "layout": "plain", "robots": "noindex"} -->
+<!--page {"out": "skin-builder/preview/index.html", "title": "Skin preview | MuseWith", "description": "Live preview of MuseWith skins on sample board pages.", "tab": "builder", "layout": "full", "robots": "noindex"} -->
     <!-- The live preview (Phase 3). Not linked from the menus yet. Script: src/preview/client.ts,
          built by scripts/build-preview.ts. -->
     <section class="panel pv-tools" aria-label="Preview controls">
@@ -28,8 +28,12 @@
       </div>
       <p class="small" id="pv-status" role="status"></p>
     </section>
-    <div class="pv-stage">
-      <iframe id="pv-frame" title="Skin preview" sandbox="allow-scripts"></iframe>
+    <div class="pv-work">
+      <!-- Filled by src/preview/tune.ts. -->
+      <aside class="panel pv-tune" id="pv-tune" aria-label="Fine-tune"></aside>
+      <div class="pv-stage">
+        <iframe id="pv-frame" title="Skin preview" sandbox="allow-scripts"></iframe>
+      </div>
     </div>
 <!--scripts-->
   <script src="/skin-builder/preview/preview.js"></script>

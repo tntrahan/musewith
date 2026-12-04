@@ -1,0 +1,13 @@
+{
+  "_about": "Fonts buyers can pick in the fine-tune controls. All are Google Fonts (SIL Open Font License or Apache), free to use in skins. Every name was checked against fonts.googleapis.com on 2026-12-04: one wrong name breaks every font on the page, so check new names the same way before adding them. Groups only sort the menus. Any font may go in any slot.",
+  "groups": [
+    { "label": "Script", "fonts": ["Ephesis", "Great Vibes", "Pinyon Script", "Italianno", "Monsieur La Doulaise"] },
+    { "label": "Classic serif", "fonts": ["Playfair Display", "Cormorant Garamond", "Libre Caslon Display", "Bodoni Moda", "DM Serif Display", "Fraunces", "Marcellus"] },
+    { "label": "Carved and old world", "fonts": ["Cinzel", "Cinzel Decorative", "IM Fell English SC", "Uncial Antiqua", "UnifrakturMaguntia", "Pirata One", "Metamorphous"] },
+    { "label": "Display sans", "fonts": ["Afacad Flux", "Bebas Neue", "Josefin Sans", "Syne", "Unbounded", "Poiret One", "Oswald", "Barlow Condensed"] },
+    { "label": "Sci-fi and tech", "fonts": ["Orbitron", "Audiowide", "Exo 2", "Oxanium", "Michroma", "Space Mono", "IBM Plex Mono"] },
+    { "label": "Hand and grit", "fonts": ["Caveat", "Homemade Apple", "Special Elite", "Courier Prime", "Rubik Glitch", "Creepster"] },
+    { "label": "Reading serif", "fonts": ["Lora", "Source Serif 4", "Crimson Pro", "EB Garamond", "Libre Baskerville", "Literata", "Spectral", "Alegreya", "IBM Plex Serif"] },
+    { "label": "Reading sans", "fonts": ["Raleway", "Open Sans", "Nunito", "Karla", "Work Sans", "Lato", "Mulish", "Manrope", "IBM Plex Sans", "Alegreya Sans", "Atkinson Hyperlegible", "Figtree", "Outfit", "Jost", "Cabin", "Quicksand", "Poppins", "Montserrat", "Zain"] }
+  ]
+}
