@@ -8,19 +8,8 @@ import { z } from "zod";
 
 export const SPEC_VERSION = 1;
 
-// The major sections of a skin. Each one carries its own share of the
-// layout weight in the uniqueness score (CLAUDE.md section 13).
-export const LAYOUT_SECTIONS = [
-  "header",
-  "navigation",
-  "index",
-  "postRow",
-  "profile",
-  "topicList",
-  "memberList",
-  "boardStats",
-] as const;
-export type LayoutSection = (typeof LAYOUT_SECTIONS)[number];
+import { LAYOUT_SECTIONS, type LayoutSection } from "./sections";
+export { LAYOUT_SECTIONS, type LayoutSection } from "./sections";
 
 const hexColor = z
   .string()

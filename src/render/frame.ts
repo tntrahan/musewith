@@ -4,7 +4,7 @@
 // One copy of this logic is what keeps "what you preview is what you get" true.
 
 import type { LayoutSection, ThemeSpec } from "../spec/schema";
-import { LAYOUT_SECTIONS } from "../spec/schema";
+import { LAYOUT_SECTIONS } from "../spec/sections";
 import type { CheckIssue } from "../checks/balance";
 import { fillTemplate } from "./template";
 import { googleFontsHref, tokensToCss } from "./tokens";

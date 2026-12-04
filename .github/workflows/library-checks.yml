@@ -43,6 +43,11 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      - name: Live preview is up to date
+        run: |
+          npx tsx scripts/build-preview.ts
+          git diff --exit-code --stat site/skin-builder/preview || (echo "Run npx tsx scripts/build-preview.ts and commit site/." && exit 1)
+
       - name: Install the browser
         run: |
           npm install --no-save playwright@1.63.0

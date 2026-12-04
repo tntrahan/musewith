@@ -5,7 +5,8 @@
 // placeholders. src/test/preview.test.ts checks the result matches the paid skin on the
 // mock board, page by page.
 
-import { LAYOUT_SECTIONS, parseThemeSpec, type LayoutSection, type ThemeSpec } from "../spec/schema";
+import { LAYOUT_SECTIONS, type LayoutSection } from "../spec/sections";
+import type { ThemeSpec } from "../spec/schema";
 import { skinFrame } from "../render/frame";
 import { fillTemplate } from "../render/template";
 import type { CheckIssue } from "../checks/balance";
@@ -22,8 +23,9 @@ export interface ComposeOptions {
   theme?: "light" | "dark";
 }
 
-export function composePreview(input: ThemeSpec, data: ComposeInput, pageId: PreviewPage, options: ComposeOptions = {}): { html: string; issues: CheckIssue[] } {
-  const spec = parseThemeSpec(input);
+// The spec must already be parsed with parseThemeSpec (defaults filled in). The browser gets
+// specs parsed at build time, so it never loads the schema library (zod).
+export function composePreview(spec: ThemeSpec, data: ComposeInput, pageId: PreviewPage, options: ComposeOptions = {}): { html: string; issues: CheckIssue[] } {
   const chosen = {} as Record<LayoutSection, PackPart>;
   for (const section of LAYOUT_SECTIONS) {
     const id = spec.parts[section].part;

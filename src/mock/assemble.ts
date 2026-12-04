@@ -74,6 +74,14 @@ export interface Capture {
 export function readCapture(capturedHtml: string, options: AssembleOptions = {}): Capture {
   const dom = new JSDOM(capturedHtml);
   const doc = dom.window.document;
+  // The test board's own settings can hold macros Jcink prints as plain text, like its group
+  // formatting's class="group-<!-- |g_id| -->". Drop them, so no Jcink macro reaches the
+  // preview (CLAUDE.md section 7).
+  for (const el of Array.from(doc.querySelectorAll("*"))) {
+    for (const a of Array.from(el.attributes)) {
+      if (a.value.includes("<!--")) el.setAttribute(a.name, a.value.replace(/<!--\s*\|\w+\|\s*-->/g, ""));
+    }
+  }
   slotsFromPortWrapper(doc);
 
   const slot = (n: string) => doc.querySelector(`mw-slot[n="${n}"]`)?.innerHTML ?? "";
