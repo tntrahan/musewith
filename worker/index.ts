@@ -402,6 +402,9 @@ function health(env: Env): Response {
     googleClientId: has(env.GOOGLE_CLIENT_ID),
     googleClientSecret: has(env.GOOGLE_CLIENT_SECRET),
     adminEmails: has(env.ADMIN_EMAILS),
+    // How many owner emails the setting holds, and whether each looks like an email. Never the emails.
+    adminEmailCount: adminList(env).length,
+    adminEmailsLookValid: adminList(env).length > 0 && adminList(env).every((e) => /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(e)),
     settingNames: Object.keys(env).sort(),
   });
 }
@@ -419,9 +422,17 @@ async function activeDiscount(env: Env, userId: string): Promise<{ percent: numb
 
 // ---------- Tracey's numbers ----------
 
+// The owner emails from the ADMIN_EMAILS setting. Forgiving on purpose: commas, semicolons,
+// spaces or new lines between emails, and stray quotes or <> around them, all work.
+function adminList(env: Env): string[] {
+  return (env.ADMIN_EMAILS ?? "")
+    .split(/[\s,;]+/)
+    .map((s) => s.replace(/^["'<]+|["'>]+$/g, "").trim().toLowerCase())
+    .filter(Boolean);
+}
+
 function isAdmin(env: Env, user: User): boolean {
-  const list = (env.ADMIN_EMAILS ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
-  return list.includes(user.email.toLowerCase());
+  return adminList(env).includes(user.email.toLowerCase());
 }
 
 async function stats(req: Request, env: Env): Promise<Response> {
@@ -472,7 +483,7 @@ async function adminUsers(req: Request, env: Env): Promise<Response> {
   )
     .bind(q, like)
     .all<Record<string, unknown> & { email: string }>();
-  const admins = (env.ADMIN_EMAILS ?? "").split(",").map((s) => s.trim().toLowerCase());
+  const admins = adminList(env);
   return json({ users: rows.results.map((r) => ({ ...r, admin: admins.includes(r.email.toLowerCase()) })) });
 }
 
