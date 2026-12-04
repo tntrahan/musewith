@@ -6,6 +6,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 > - Working branch: **`dev`**. All new work and test skins are here. `main` holds only what you approved.
 > - Review gallery (check it before importing anything): https://claude.ai/artifact/U68Xtq6eUrWKEHhf3ZhG66
 > - Test skins to import, all on `dev`, all rebuilt Dec 3 3:21 PM (ornament skins Dec 3 3:54 PM). Delete older TEST skins first.
+>   - New layouts: `samples/index-contents.xml`, `samples/index-feature.xml`, `samples/topic-cards.xml`, `samples/topic-timeline.xml`, `samples/members-portraits.xml`, `samples/members-playbill.xml`, `samples/stats-gazette.xml`, `samples/stats-medallions.xml`, `samples/header-split.xml`, `samples/header-arch.xml`, `samples/nav-rail.xml`, `samples/nav-ribbons.xml`
 >   - Ornaments: `samples/orn-picked.xml` (new, picked spots), `samples/orn-botanical.xml`, `samples/orn-celestial.xml`, `samples/orn-deco.xml`, `samples/orn-minimal.xml`
 >   - Post rows: `samples/post-side.xml`, `samples/post-top.xml`, `samples/post-icon.xml` (with the phone fixes)
 >   - Profiles: `samples/profile-single.xml`, `samples/profile-tabbed.xml`, `samples/profile-split.xml`
@@ -13,7 +14,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 >   - JS layer and stock pages (logged in): `samples/foundation-port.xml` (top bar), `samples/slim-sidebar-left.xml` (sidebar)
 >   - Already passed: shells, headers, index layouts
 > - Free templates: a separate session builds them in `templates/`. Its starting prompt is `reference/handoffs/free-templates-session.md`. Round 1 is done: 15 templates, listed in `templates/README.md`. Each folder has a `preview.png`.
-> - Waiting on you: nothing. Claude is building stylistic layouts for the index, topic list, member list, board stats, header and navigation.
+> - Waiting on you: review the 12 new stylistic layouts in the gallery. Import only nav-rail and nav-ribbons, to try their account menus logged in.
 
 **How to use this file**
 - **▶ NOW** marks the current step. Finish it before starting the next one.
@@ -128,7 +129,16 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
 - [x] Corners, post dividers and folder tabs passed (Tracey, 2026-12-04).
 - [x] Buyers pick where ornaments go (Tracey, 2026-12-04). Five switches: header divider, heading dividers, post dividers, heading marks, and corners per kind of card (forums, posts, profile, topic list, member list, board stats). A look setting, free to change after purchase. The amount still works as a quick preset until the buyer picks spots. Different spots now count toward the uniqueness score. Gallery skin: orn-picked (post dividers, heading marks, corners on posts and the profile only).
 - [x] orn-picked passed (Tracey, 2026-12-04). `dev` merged into `main` the same day, with the templates page.
-- [ ] ▶ NOW (Claude): 2 stylistic layouts for each remaining component: index, topic list, member list, board stats, header and navigation. Then Phase 3 starts with the live preview.
+- [x] 2 stylistic layouts for each remaining component (2026-12-04). Every one has buyer options and passes the gallery checks.
+  - Index: Table of contents (chapters, entry numbers, leader lines) and Magazine features (wide bands, image on one side). Gallery: index-contents, index-feature.
+  - Topic list: Notecards (index cards in a grid, ruled lines optional) and Timeline (threads on a vertical line). Gallery: topic-cards, topic-timeline.
+  - Member list: Portrait wall (framed portraits with name plates) and Playbill (a theater program cast page). Gallery: members-portraits, members-playbill.
+  - Board stats: Gazette (newspaper figures and ruled columns) and Medallions (each figure in a round or diamond badge). Gallery: stats-gazette, stats-medallions. The gallery now shoots the stats block too.
+  - Header: Split cover (image on one half, name on a solid half) and Arched window (image in an arch, circle or oval). Gallery: header-split, header-arch.
+  - Navigation: Icon rail (labeled icons in a narrow column, name set sideways, icon grid on phones) and Bookmark ribbons (links hang like ribbon bookmarks). Gallery: nav-rail, nav-ribbons.
+  - Broken avatars in the new member lists hide themselves instead of showing the browser's broken-image icon.
+- [ ] ▶ NOW (Tracey, gallery first): review the 12 new layouts above. Import only what the mock can't show: the account menus on nav-rail and nav-ribbons while logged in.
+- [ ] ▶ NEXT (Claude): Phase 3 starts with the live preview.
 - [x] Review gallery and automatic checks. `npm run gallery` photographs every test skin on the captured pages (desktop and phone, light and dark, mock ad) and checks contrast and the ad on every shot. GitHub Actions runs it on every library push to `dev` and saves the gallery on the run. Faster testing: review the gallery first, then import only what the mock cannot show (logged-in views, real ads, tapping menus and toggles).
 - [x] Free templates round 1 (2026-12-01): 3 face claim lists, 3 member directories, 3 post templates, 3 rules pages, 3 guidebooks. Each type uses three genres (urban fantasy, modern, high fantasy, historical, sci-fi, post-apocalyptic). All pass contrast, 12px floor and phone width checks. Index: `templates/README.md`.
 - [ ] Tracey's review of the 15 free templates: look at each `preview.png`, then paste the ones you like on the test board. Pages go in Webpage Maker. Post templates go in a post.
