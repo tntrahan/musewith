@@ -167,8 +167,8 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
 - [ ] Archive of sold skins: spec in D1, exact delivered files in R2 per order (CLAUDE.md, section 12)
 - [x] Templates section, first version (2026-12-03): musewith.app/templates/ lists the free templates. Each has a live preview (desktop and phone), a copy button, a download and its directions. Built on `dev`, goes live when `dev` merges into `main`.
 - [ ] Tracey: pick which templates go live (edit `scripts/site-templates.json`, or tell Claude), then approve the merge to `main`
-- [ ] Turn on Cloudflare Web Analytics (free, no cookies) to see which template pages people visit. Send Claude the site token so the snippet goes on the pages.
-- [ ] Make a separate Kit form for the templates pages, so template signups show apart from home page signups
+- [x] Cloudflare Web Analytics (2026-12-04): Cloudflare set it up automatically and adds its own script to every page, so no token or snippet is needed. Visits show in the Cloudflare dashboard.
+- [x] Separate Kit form for the templates pages: dropped (Tracey, 2026-12-04). One waitlist form until accounts open at launch.
 - [ ] Commissions order form
 - [ ] Core + Posting tier: posting templates
 
