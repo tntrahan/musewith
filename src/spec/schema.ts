@@ -8,7 +8,7 @@ import { z } from "zod";
 
 export const SPEC_VERSION = 1;
 
-import { FONT_SPOTS, LAYOUT_SECTIONS, type FontSpot, type LayoutSection } from "./sections";
+import { BOX_KINDS, CORNER_MAX_PX, FONT_SPOTS, LAYOUT_SECTIONS, type FontSpot, type LayoutSection } from "./sections";
 export { FONT_SPOTS, LAYOUT_SECTIONS, type FontSpot, type LayoutSection } from "./sections";
 
 const hexColor = z
@@ -71,6 +71,19 @@ export const shapeSchema = z.object({
   borderWidthPx: z.number().min(0).max(4),
   shadow: z.enum(["none", "soft", "strong"]),
   density: z.enum(["compact", "cozy", "spacious"]),
+  // Corners per kind of box (BOX_KINDS), in px. A corner left out keeps the part's own.
+  corners: z
+    .record(
+      z.string(),
+      z.object({
+        topLeft: z.number().min(0).max(CORNER_MAX_PX).optional(),
+        topRight: z.number().min(0).max(CORNER_MAX_PX).optional(),
+        bottomRight: z.number().min(0).max(CORNER_MAX_PX).optional(),
+        bottomLeft: z.number().min(0).max(CORNER_MAX_PX).optional(),
+      }),
+    )
+    .refine((r) => Object.keys(r).every((k) => k in BOX_KINDS), { message: "Unknown kind of box" })
+    .optional(),
 });
 export type Shape = z.infer<typeof shapeSchema>;
 

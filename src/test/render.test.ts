@@ -3,7 +3,7 @@ import fs from "node:fs";
 import { renderJcinkSkin } from "../render/jcink";
 import { parseSkinXml } from "../jcink/xml";
 import { parseThemeSpec, type ThemeSpec } from "../spec/schema";
-import { FONT_SPOTS, FONT_SPOT_SELECTORS } from "../spec/sections";
+import { BOX_KINDS, FONT_SPOTS, FONT_SPOT_SELECTORS } from "../spec/sections";
 import { googleFontsHref, tokensToCss } from "../render/tokens";
 
 const foundation = () => JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8")) as ThemeSpec;
@@ -474,5 +474,33 @@ describe("spot fonts", () => {
 
   it("refuses a spot that does not exist", () => {
     expect(() => parseThemeSpec({ ...base, tokens: { ...base.tokens, typography: { ...base.tokens.typography, spotFonts: { sidebar: "Orbitron" } } } })).toThrow();
+  });
+});
+
+// Corners per kind of box (BOX_KINDS, Tracey 2026-12-04).
+describe("box corners", () => {
+  const base = JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8"));
+  const withCorners = (corners: unknown) => ({ ...base, tokens: { ...base.tokens, shape: { ...base.tokens.shape, corners } } });
+
+  it("every kind of box is marked in at least one part", () => {
+    const html = fs
+      .readdirSync("library/parts", { recursive: true })
+      .map(String)
+      .filter((f) => f.endsWith(".html"))
+      .map((f) => fs.readFileSync(`library/parts/${f}`, "utf8"))
+      .join("\n");
+    for (const kind of Object.keys(BOX_KINDS)) expect(html, kind).toMatch(new RegExp(`class=["'][^"']*\\bmw-box-${kind}\\b`));
+  });
+
+  it("sets only the corners the buyer moved, and never clips header or navigation", () => {
+    const css = tokensToCss(parseThemeSpec(withCorners({ post: { topLeft: 40 }, header: { bottomRight: 20 } })));
+    expect(css).toContain(".mw-box-post {\n  border-top-left-radius: 40px !important;\n  overflow: clip;\n}");
+    expect(css).toContain(".mw-box-header {\n  border-bottom-right-radius: 20px !important;\n}");
+    expect(css).not.toContain("border-top-right-radius: 40px");
+  });
+
+  it("refuses unknown boxes and corners past the limit", () => {
+    expect(() => parseThemeSpec(withCorners({ sidebar: { topLeft: 4 } }))).toThrow();
+    expect(() => parseThemeSpec(withCorners({ post: { topLeft: 500 } }))).toThrow();
   });
 });

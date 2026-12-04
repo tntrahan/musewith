@@ -4,7 +4,7 @@
 // data-theme attribute on <html>, which the base theme script sets before the page draws.
 
 import type { ColorRoles, ThemeSpec } from "../spec/schema";
-import { FONT_SPOT_SELECTORS, type FontSpot } from "../spec/sections";
+import { CORNERS, FONT_SPOT_SELECTORS, type FontSpot } from "../spec/sections";
 
 function quoteFont(name: string): string {
   return /^[\w-]+$/.test(name) ? name : `'${name.replace(/'/g, "")}'`;
@@ -111,6 +111,18 @@ export function tokensToCss(spec: ThemeSpec): string {
   for (const group of Object.keys(t.groupColors)) {
     const g = `.group-${group}`;
     lines.push(`${g},\n${g} a:link,\n${g} a:visited,\n${g} a:hover,\n${g} a:focus,\n${g} a:active {\n  color: var(--group-${group});\n}`);
+  }
+  // Corners the buyer shaped, per kind of box. Only the corners they set. On cards, overflow:
+  // clip keeps inner strips (a post's header bar, a forum image) inside the new shape. !important for the
+  // same reason as spot fonts below.
+  const CSS_CORNER = { topLeft: "top-left", topRight: "top-right", bottomRight: "bottom-right", bottomLeft: "bottom-left" } as const;
+  for (const [kind, c] of Object.entries(t.shape.corners ?? {})) {
+    const set = CORNERS.filter((k) => c[k] !== undefined);
+    if (!set.length) continue;
+    const decl = set.map((k) => `  border-${CSS_CORNER[k]}-radius: ${px(c[k]!)} !important;`).join("\n");
+    // Header and navigation hold dropdowns and scrolling menus, so they are never clipped.
+    const clip = kind === "header" || kind === "navigation" ? "" : "\n  overflow: clip;";
+    lines.push(`.mw-box-${kind} {\n${decl}${clip}\n}`);
   }
   // Fonts the buyer picked for single spots. !important because each part sets its own fonts
   // with more specific selectors, and this rule only exists when the buyer asked for it.

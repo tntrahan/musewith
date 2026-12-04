@@ -2,7 +2,7 @@
 // Two skins may share a layout as long as about 40% of the whole package differs.
 // Each dimension scores 0 (same) to 1 (fully different). Weights add up to 1.
 
-import { FONT_SPOTS, type FontSpot } from "../spec/sections";
+import { BOX_KINDS, CORNERS, FONT_SPOTS, type BoxKind, type FontSpot } from "../spec/sections";
 import type {
   ColorRoles,
   Extras,
@@ -115,7 +115,11 @@ export function shapeDifference(a: Shape, b: Shape): number {
   const border = Math.min(1, Math.abs(a.borderWidthPx - b.borderWidthPx) / 2);
   const shadow = a.shadow === b.shadow ? 0 : 1;
   const density = a.density === b.density ? 0 : 1;
-  return (radius + border + shadow + density) / 4;
+  // Corners shaped per kind of box: the share of box kinds whose four corners differ.
+  const kinds = Object.keys(BOX_KINDS) as BoxKind[];
+  const corner = (sh: Shape, k: BoxKind) => CORNERS.map((c) => sh.corners?.[k]?.[c] ?? sh.radiusPx);
+  const corners = kinds.filter((k) => corner(a, k).some((v, i) => Math.abs(v - corner(b, k)[i]!) >= 6)).length / kinds.length;
+  return (radius + border + shadow + density + corners) / 5;
 }
 
 export function ornamentDifference(a: Ornament, b: Ornament): number {

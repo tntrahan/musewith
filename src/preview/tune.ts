@@ -7,7 +7,7 @@
 // change, free after purchase (CLAUDE.md section 8). The panel says which is which.
 
 import type { ColorRoles, LayoutSection, ThemeSpec } from "../spec/schema";
-import { FONT_SPOTS, LAYOUT_SECTIONS, type FontSpot } from "../spec/sections";
+import { BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, LAYOUT_SECTIONS, type BoxKind, type FontSpot } from "../spec/sections";
 import type { ModifierInfo } from "../render/frame";
 import { ORNAMENT_FAMILIES, CORNER_CARDS, ornamentPlaces } from "../render/ornaments";
 import { checkContrast, checkFontFloor, shownRoles, TEXT_PAIRS } from "../checks/tokens";
@@ -126,6 +126,8 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
   // Which groups are open survives a redraw.
   // Layout starts open beside the preview on wide screens. On phones everything starts closed.
   const open = new Set<string>(matchMedia("(min-width: 1100px)").matches ? ["Layout"] : []);
+  // The kind of box whose corners the panel shows, kept across redraws.
+  let cornerKind: BoxKind = "post";
   let warnBox: HTMLElement | null = null;
   let floorBox: HTMLElement | null = null;
 
@@ -313,6 +315,53 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     const sh = spec.tokens.shape;
     const shape = group("Shape and spacing", "");
     row(shape, "Corner roundness", slider(0, 32, 1, sh.radiusPx, (v) => `${v}px`, (v) => ctx.change((s) => (s.tokens.shape.radiusPx = v))));
+
+    // Corners per kind of box. Each corner starts at the skin's own roundness until moved.
+    shape.append(el("p", { class: "tune-sub-head" }, "Shape each corner"));
+    row(
+      shape,
+      "Box",
+      select(
+        Object.entries(BOX_KINDS).map(([value, label]) => ({ value, label })),
+        cornerKind,
+        (v) => {
+          cornerKind = v as BoxKind;
+          redraw();
+        },
+      ),
+    );
+    const own = sh.corners?.[cornerKind] ?? {};
+    const back = el("button", { type: "button", class: "pv-btn tune-fix" }, "Use the skin's corners for this box");
+    for (const corner of CORNERS) {
+      const set = own[corner] !== undefined;
+      const r = row(
+        shape,
+        CORNER_LABELS[corner],
+        slider(0, CORNER_MAX_PX, 1, own[corner] ?? sh.radiusPx, (v) => `${v}px`, (v) =>
+          ctx.change((s) => {
+            const all = (s.tokens.shape.corners ??= {});
+            (all[cornerKind] ??= {})[corner] = v;
+          }),
+        ),
+      );
+      r.classList.add("tune-corner");
+      if (!set) r.classList.add("tune-unset");
+      r.querySelector("input")!.addEventListener("input", () => {
+        r.classList.remove("tune-unset");
+        back.disabled = false;
+      });
+    }
+    back.disabled = !sh.corners?.[cornerKind];
+    shape.append(back);
+    back.addEventListener("click", () =>
+      ctx.change((s) => {
+        const all = s.tokens.shape.corners;
+        if (!all) return;
+        delete all[cornerKind];
+        if (!Object.keys(all).length) delete s.tokens.shape.corners;
+      }, true),
+    );
+    shape.append(el("p", { class: "tune-note" }, "A corner shows only where the box has a background or border."));
     row(shape, "Border width", slider(0, 4, 0.5, sh.borderWidthPx, (v) => `${v}px`, (v) => ctx.change((s) => (s.tokens.shape.borderWidthPx = v))));
     row(
       shape,
