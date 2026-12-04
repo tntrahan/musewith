@@ -1,0 +1,260 @@
+/* Timeline: threads hang from a vertical line, newest activity first, like entries in a log.
+   Each marker on the line is the last poster's avatar or a plain dot. The date of the last
+   post leads each entry. Option "line": solid, dashed or dotted. Option "marker": avatar or dot.
+   Option "prefix": pill or bracket. */
+
+.mtl {
+  margin-bottom: var(--spacing-lg);
+  text-align: left;
+}
+
+.mtl-forum {
+  margin: 0 0 var(--spacing-md);
+  font: 2rem var(--font-decorative);
+  line-height: 1.2;
+  color: var(--color-secondary);
+}
+
+.mtl-link,
+.mtl-link:link,
+.mtl-link:visited {
+  color: var(--color-secondary);
+  text-decoration: none;
+}
+
+.mtl-link:hover {
+  text-decoration: underline;
+}
+
+.mtl-prefix:empty,
+.mtl-pages:empty,
+.mtl-desc:empty,
+.mtl-mod:empty {
+  display: none;
+}
+
+.mtl-pages {
+  font-size: var(--font-size-small);
+}
+
+.mtl-row a {
+  color: var(--color-secondary);
+}
+
+.mw-topiclist-prefix-pill .mtl-prefix {
+  padding: 1px var(--spacing-sm);
+  border-radius: var(--radius-lg);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.04em;
+}
+
+.mw-topiclist-prefix-pill .mtl-prefix a {
+  color: inherit;
+}
+
+.mw-topiclist-prefix-bracket .mtl-prefix {
+  font: 700 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text);
+}
+
+.mw-topiclist-prefix-bracket .mtl-prefix::before {
+  content: "[";
+}
+
+.mw-topiclist-prefix-bracket .mtl-prefix::after {
+  content: "]";
+}
+
+/* "New" tag. Jcink adds a new-post class to threads with unread posts. */
+.mtl-new {
+  display: none;
+  padding: 1px var(--spacing-sm);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-secondary);
+}
+
+.mtl-row[class*="new"] .mtl-new {
+  display: inline-block;
+}
+
+.mtl-foot {
+  padding: var(--spacing-sm) var(--spacing-lg);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--font-size-small);
+  color: var(--color-text-light);
+}
+
+/* Jcink's "users browsing" and sort boxes bring their own grey rows. Blend them in. */
+.mtl-foot [class^="darkrow"],
+.mtl-foot [class^="row"] {
+  padding: 4px 0 !important;
+  background: none;
+  color: inherit;
+}
+
+/* ---- Timeline layout ---- */
+
+.mtl-rows,
+.mtl-announce:has(.mtl-row) {
+  --mtt-marker: 44px;
+  position: relative;
+  padding: var(--spacing-md) var(--spacing-lg);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-card-bg);
+}
+
+.mw-topiclist-marker-dot :is(.mtl-rows, .mtl-announce:has(.mtl-row)) {
+  --mtt-marker: 16px;
+}
+
+.mtl-announce:has(.mtl-row) {
+  margin-bottom: var(--spacing-md);
+}
+
+/* The line runs down through the middle of the markers. */
+:is(.mtl-rows, .mtl-announce:has(.mtl-row))::before {
+  content: "";
+  position: absolute;
+  top: var(--spacing-lg);
+  bottom: var(--spacing-lg);
+  left: calc(var(--spacing-lg) + var(--mtt-marker) / 2 - 1px);
+  border-left: 3px solid var(--color-border-dark);
+}
+
+.mw-topiclist-line-dashed :is(.mtl-rows, .mtl-announce:has(.mtl-row))::before {
+  border-left-style: dashed;
+}
+
+.mw-topiclist-line-dotted :is(.mtl-rows, .mtl-announce:has(.mtl-row))::before {
+  border-left-style: dotted;
+}
+
+.mtt-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--mtt-marker) minmax(0, 1fr) auto;
+  gap: var(--spacing-md);
+  align-items: start;
+  padding: var(--spacing-sm) 0;
+  color: var(--color-text);
+}
+
+.mtt-marker {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+}
+
+.mtt-avatar {
+  display: block;
+  width: var(--mtt-marker);
+  height: var(--mtt-marker);
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 3px solid var(--color-card-bg);
+  border-radius: 50%;
+  background: var(--color-accent);
+  box-shadow: 0 0 0 2px var(--color-border-dark);
+}
+
+.mtt-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Dot marker: the avatar is hidden and the circle is filled with the accent color. */
+.mw-topiclist-marker-dot .mtt-avatar {
+  margin-top: 6px;
+  border-width: 0;
+}
+
+.mw-topiclist-marker-dot .mtt-avatar > * {
+  display: none;
+}
+
+/* Pinned threads, announcements and other special threads get the accent ring. */
+.mtt-item:not(.regular) .mtt-avatar {
+  box-shadow: 0 0 0 3px var(--color-primary);
+}
+
+.mtt-body {
+  min-width: 0;
+}
+
+.mtt-when {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.mtt-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--spacing-sm);
+  margin: 2px 0 0;
+  font: 1.6rem var(--font-decorative);
+  line-height: 1.25;
+}
+
+.mtt-sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--spacing-md);
+  margin-top: 4px;
+  font-size: var(--font-size-small);
+  color: var(--color-text-light);
+}
+
+.mtt-sub .mtl-desc {
+  flex-basis: 100%;
+  font-size: var(--font-size-base);
+  font-style: italic;
+  color: var(--color-text);
+}
+
+.mtt-count strong {
+  color: var(--color-text);
+}
+
+@media (max-width: 600px),
+       (max-device-width: 600px) {
+  .mtl-rows,
+  .mtl-announce:has(.mtl-row) {
+    --mtt-marker: 32px;
+    padding: var(--spacing-sm) var(--spacing-md);
+  }
+
+  .mw-topiclist-marker-dot :is(.mtl-rows, .mtl-announce:has(.mtl-row)) {
+    --mtt-marker: 14px;
+  }
+
+  :is(.mtl-rows, .mtl-announce:has(.mtl-row))::before {
+    left: calc(var(--spacing-md) + var(--mtt-marker) / 2 - 1px);
+  }
+
+  .mtt-item {
+    grid-template-columns: var(--mtt-marker) minmax(0, 1fr);
+    gap: var(--spacing-sm);
+  }
+
+  .mtl-mod {
+    grid-column: 2;
+  }
+}

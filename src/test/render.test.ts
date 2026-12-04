@@ -257,6 +257,8 @@ describe("topic list, member list and board stats parts", () => {
   const picks: [keyof ThemeSpec["parts"], string, Record<string, string>][] = [
     ["topicList", "topicList.compact", { prefix: "pill" }],
     ["topicList", "topicList.compact", { prefix: "bracket" }],
+    ["topicList", "topicList.cards", { prefix: "pill", columns: "3", ruled: "on" }],
+    ["topicList", "topicList.timeline", { prefix: "bracket", line: "dashed", marker: "dot" }],
     ["memberList", "memberList.table", {}],
     ["boardStats", "boardStats.strip", {}],
   ];

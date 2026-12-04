@@ -1,0 +1,38 @@
+{
+  "id": "topicList.timeline",
+  "section": "topicList",
+  "name": "Timeline",
+  "source": "MuseWith library",
+  "modifiers": {
+    "prefix": {
+      "label": "Topic prefix style",
+      "values": [
+        "pill",
+        "bracket"
+      ],
+      "default": "pill"
+    },
+    "line": {
+      "label": "Timeline line",
+      "values": [
+        "solid",
+        "dashed",
+        "dotted"
+      ],
+      "default": "solid"
+    },
+    "marker": {
+      "label": "Marker on the line",
+      "values": [
+        "avatar",
+        "dot"
+      ],
+      "default": "avatar"
+    }
+  },
+  "templates": [
+    "topic_list_head",
+    "topic_row"
+  ],
+  "fields": {}
+}
