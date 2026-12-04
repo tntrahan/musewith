@@ -1,0 +1,217 @@
+// Builds the live preview's data (CLAUDE.md section 7). Runs in Node at build time.
+//
+// The buyer's browser must never receive Jcink templates, macros or the raw wrapper. So the
+// engine does the Jcink half here: for every library part and every sample page, it fills the
+// part's templates with the captured board's content, exactly as the mock renderer does
+// (src/mock/assemble.ts). What is left holds only the library's own {{ }} placeholders, which
+// depend on the buyer's choices. The browser fills those with the same code the paid skin uses
+// (src/preview/compose.ts), so the preview and the paid skin come from one engine.
+//
+// Custom fields: a part's {{field:x}} becomes the sample board's value for that role, shown
+// only when the buyer maps the role. SAMPLE_FIELDS says which test board field holds each role.
+
+import fs from "node:fs";
+import path from "node:path";
+import { LAYOUT_SECTIONS, type LayoutSection } from "../spec/schema";
+import { loadBase, loadPart, type LoadedPart } from "../render/jcink";
+import { directChildren, fill, MACRO, readCapture } from "../mock/assemble";
+import type { BaseFiles, PartManifest } from "../render/frame";
+
+// The test board's field numbers for each role (same as library/specs/foundation.json).
+export const SAMPLE_FIELDS: Record<string, number> = {
+  writerAlias: 1,
+  pronouns: 2,
+  age: 5,
+  species: 6,
+  occupation: 9,
+  development: 10,
+  location: 11,
+  faceClaim: 16,
+  history: 17,
+  about: 18,
+};
+
+// The sample pages a buyer can flip between, with the capture each comes from.
+export const PREVIEW_PAGES = {
+  index: { label: "Index", capture: "index.html" },
+  forum: { label: "Forum", capture: "forum.html" },
+  topic: { label: "Topic", capture: "topic.html" },
+  profile: { label: "Profile", capture: "profile-1.html" },
+  members: { label: "Member list", capture: "members.html" },
+} as const;
+export type PreviewPage = keyof typeof PREVIEW_PAGES;
+
+export interface PackPage {
+  label: string;
+  // The base wrapper with the viewer's values filled in. Jcink's core tags are now
+  // {{raw:core-NAME}} placeholders, filled per page.
+  shell: string;
+  cores: Record<string, string>;
+  // The board, with each part-owned block swapped for <mw-region s="section" i="n">.
+  board: string;
+}
+
+export interface PackPartPage {
+  regions: string[];
+  // Sample values for {{raw:fN}} placeholders (custom fields).
+  values: Record<string, string>;
+  // Header and navigation parts: their wrapper block and breadcrumb block for this page.
+  wrapper?: string;
+  crumbs?: string;
+}
+
+export interface PackPart {
+  manifest: PartManifest;
+  css: string;
+  pages: Partial<Record<PreviewPage, PackPartPage>>;
+}
+
+export interface Pack {
+  base: Omit<BaseFiles, "wrapper">;
+  pages: Record<PreviewPage, PackPage>;
+  parts: Record<string, PackPart>;
+}
+
+// <% BOARD HEADER %> becomes {{raw:core-BOARD_HEADER}}.
+export const coreKey = (name: string) => `core-${name.replace(/ /g, "_")}`;
+const coresToRaw = (s: string) => s.replace(/<% ([A-Z_ ]+) %>/g, (_m, n: string) => `{{raw:${coreKey(n)}}}`);
+const fillMacros = (s: string, values: Map<string, string>) => s.replace(MACRO, (_m, n: string) => values.get(n) ?? "");
+
+export function listPartIds(libraryDir: string): string[] {
+  const ids: string[] = [];
+  for (const section of fs.readdirSync(path.join(libraryDir, "parts"))) {
+    for (const name of fs.readdirSync(path.join(libraryDir, "parts", section))) {
+      if (fs.existsSync(path.join(libraryDir, "parts", section, name, "part.json"))) ids.push(`${section}.${name}`);
+    }
+  }
+  return ids.sort();
+}
+
+// Swaps custom field placeholders for numbered sample values (see the note at the top).
+function sampleFields(source: string, values: Map<string, string>, table: Record<string, string>): string {
+  const take = (role: string) => {
+    const key = `f${Object.keys(table).length + 1}`;
+    const n = SAMPLE_FIELDS[role];
+    table[key] = n ? (values.get(`field_${n}`) ?? "") : "";
+    return key;
+  };
+  return source
+    .replace(/\{\{field:([\w-]+)\}\}/g, (_m, role: string) => `{{#if field:${role}}}{{raw:${take(role)}}}{{/if}}`)
+    .replace(
+      /\{\{fieldlink:([\w-]+)\}\}/g,
+      (_m, role: string) => `{{#if field:${role}}}<span class="mw-link-src" hidden>{{raw:${take(role)}}}</span>{{/if}}`,
+    );
+}
+
+// Fills one page's blocks for one section with one part. Returns the page's board with that
+// section's outermost blocks swapped for region markers, and the regions themselves.
+function pagePieces(captureHtml: string, part: LoadedPart, sectionOf: Map<string, LayoutSection>) {
+  const cap = readCapture(captureHtml);
+  const { doc } = cap;
+  const section = part.manifest.section;
+  const frags = new Map<string, string>();
+  const values: Record<string, string> = {};
+  const expand = (s: string): string => s.replace(/<mw-frag i="(\d+)"><\/mw-frag>/g, (_m, i: string) => expand(frags.get(i)!));
+  const regions: string[] = [];
+
+  const blocks = Array.from(doc.querySelectorAll("mw-tpl")).reverse();
+  for (const block of blocks) {
+    const name = block.getAttribute("n")!;
+    if (!block.closest('mw-slot[n="board"]')) throw new Error(`Template block ${name} sits outside the board`);
+    if (sectionOf.get(name) !== section) continue;
+    const outer = block.parentElement?.closest("mw-tpl");
+    if (outer && sectionOf.get(outer.getAttribute("n")!) !== section) {
+      throw new Error(`${name} sits inside ${outer.getAttribute("n")}, a template from another section`);
+    }
+    const source = part.templates[name as keyof LoadedPart["templates"]];
+    if (source === undefined) throw new Error(`${part.manifest.id} has no ${name} template`);
+    const macroValues = new Map(directChildren(block, "mw-m").map((m) => [m.getAttribute("n")!, expand(m.innerHTML)]));
+    const coreValues = new Map(directChildren(block, "mw-core").map((c) => [c.getAttribute("n")!, expand(c.innerHTML)]));
+    const html = fill(sampleFields(source, macroValues, values), macroValues, coreValues);
+    if (outer) {
+      // Kept as a string and swapped in later. Putting {{ }} text into the page's DOM could
+      // move it around (inside tables, for example).
+      const i = String(frags.size);
+      frags.set(i, html);
+      const marker = doc.createElement("mw-frag");
+      marker.setAttribute("i", i);
+      block.replaceWith(marker);
+    } else {
+      const marker = doc.createElement("mw-region");
+      marker.setAttribute("s", section);
+      marker.setAttribute("i", String(regions.length));
+      // Blocks are visited last first, so regions are numbered from the end. Fixed below.
+      regions.push(html);
+      block.replaceWith(marker);
+    }
+  }
+  // Number regions in page order.
+  const markers = Array.from(doc.querySelectorAll(`mw-region[s="${section}"]`));
+  const ordered = markers.map((m) => regions[Number(m.getAttribute("i"))]!);
+  markers.forEach((m, i) => m.setAttribute("i", String(i)));
+  return { cap, regions: ordered, values };
+}
+
+export function buildPack(libraryDir = "library", capturesDir = "reference/captures"): Pack {
+  const base = loadBase(libraryDir);
+  const parts = listPartIds(libraryDir).map((id) => loadPart(libraryDir, id));
+  const sectionOf = new Map<string, LayoutSection>();
+  for (const p of parts) for (const t of p.manifest.templates) sectionOf.set(t, p.manifest.section);
+
+  const pack: Pack = {
+    base: { themeInit: base.themeInit, baseJs: base.baseJs, nativeJs: base.nativeJs, css: base.css },
+    pages: {} as Pack["pages"],
+    parts: {},
+  };
+  for (const p of parts) pack.parts[p.manifest.id] = { manifest: p.manifest, css: p.css, pages: {} };
+
+  for (const [page, info] of Object.entries(PREVIEW_PAGES) as [PreviewPage, (typeof PREVIEW_PAGES)[PreviewPage]][]) {
+    const html = fs.readFileSync(path.join(capturesDir, info.capture), "utf8");
+    // The page's board, with every section's blocks swapped for region markers.
+    const boardCap = readCapture(html);
+    for (const section of LAYOUT_SECTIONS) {
+      for (const p of parts.filter((x) => x.manifest.section === section)) {
+        const { regions, values } = pagePieces(html, p, sectionOf);
+        if (regions.length || Object.keys(values).length) pack.parts[p.manifest.id]!.pages[page] = { regions, values };
+      }
+    }
+    const doc = boardCap.doc;
+    // Each block must sit inside blocks of its own section only, or one section's region
+    // would carry another section's sample markup.
+    for (const block of Array.from(doc.querySelectorAll("mw-tpl"))) {
+      const outer = block.parentElement?.closest("mw-tpl");
+      if (outer && sectionOf.get(outer.getAttribute("n")!) !== sectionOf.get(block.getAttribute("n")!)) {
+        throw new Error(`${page}: ${block.getAttribute("n")} sits inside ${outer.getAttribute("n")}, a template from another section`);
+      }
+    }
+    for (const block of Array.from(doc.querySelectorAll("mw-tpl")).filter((b) => !b.parentElement?.closest("mw-tpl"))) {
+      const marker = doc.createElement("mw-region");
+      marker.setAttribute("s", sectionOf.get(block.getAttribute("n")!)!);
+      block.replaceWith(marker);
+    }
+    const counts = new Map<string, number>();
+    for (const m of Array.from(doc.querySelectorAll("mw-region"))) {
+      const s = m.getAttribute("s")!;
+      m.setAttribute("i", String(counts.get(s) ?? 0));
+      counts.set(s, (counts.get(s) ?? 0) + 1);
+    }
+    const cores = Object.fromEntries([...boardCap.cores()].map(([k, v]) => [coreKey(k), v]));
+    const board = cores[coreKey("BOARD")]!;
+    delete cores[coreKey("BOARD")];
+    pack.pages[page] = {
+      label: info.label,
+      shell: coresToRaw(fillMacros(base.wrapper, boardCap.wrapperValues)),
+      cores,
+      board,
+    };
+    // Header and navigation parts: their wrapper and breadcrumb blocks, with this page's
+    // viewer values. Jcink's core tags inside them become placeholders too.
+    for (const p of parts) {
+      if (!p.wrapper && !p.crumbs) continue;
+      const entry = (pack.parts[p.manifest.id]!.pages[page] ??= { regions: [], values: {} });
+      if (p.wrapper) entry.wrapper = coresToRaw(fillMacros(p.wrapper, boardCap.wrapperValues));
+      if (p.crumbs) entry.crumbs = coresToRaw(fillMacros(p.crumbs, boardCap.wrapperValues));
+    }
+  }
+  return pack;
+}

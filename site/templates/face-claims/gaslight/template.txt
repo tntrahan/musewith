@@ -125,7 +125,7 @@
 
     <p class="pr-gaslight__empty" hidden>No matches.</p>
 
-    <p class="pr-gaslight__credit"><a href="https://parrishrepository.jcink.net">template by Parrish</a></p>
+    <p class="pr-gaslight__credit"><a href="https://musewith.app">template by Parrish</a></p>
   </div>
 </div>
 

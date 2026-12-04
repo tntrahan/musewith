@@ -14,13 +14,13 @@ export interface AssembleOptions {
   wrapperValues?: Record<string, string>;
 }
 
-const MACRO = /<!-- \|([\w#]+)\| -->/g;
+export const MACRO = /<!-- \|([\w#]+)\| -->/g;
 
-function directChildren(el: Element, tag: string): Element[] {
+export function directChildren(el: Element, tag: string): Element[] {
   return Array.from(el.children).filter((c) => c.tagName.toLowerCase() === tag);
 }
 
-function fill(template: string, values: Map<string, string>, cores: Map<string, string>): string {
+export function fill(template: string, values: Map<string, string>, cores: Map<string, string>): string {
   return template
     .replace(MACRO, (_m, name: string) => values.get(name) ?? "")
     .replace(/<% ([A-Z_ ]+) %>/g, (m, name: string) => cores.get(name) ?? m);
@@ -59,25 +59,22 @@ function slotsFromPortWrapper(doc: Document): void {
   make("copyright", siblingsBetween(doc.querySelector("#darkmode"), doc.querySelector(".mw-credit")));
 }
 
-export function assemblePage(capturedHtml: string, skin: SkinXml, options: AssembleOptions = {}): string {
+export interface Capture {
+  doc: Document;
+  // Values for the wrapper's macros (the viewer: a guest, unless options give others).
+  wrapperValues: Map<string, string>;
+  // Jcink's core tags (<% BOARD %> and the rest) for this page. BOARD is read live, since
+  // template blocks inside it get rebuilt first.
+  cores(): Map<string, string>;
+}
+
+// Reads a captured page: finds Jcink's pieces, the viewer's values and the board header
+// (with the ad swapped for a mock box, or removed). Shared by assemblePage and the preview
+// pack builder (src/preview/pack.ts), so both see the same page.
+export function readCapture(capturedHtml: string, options: AssembleOptions = {}): Capture {
   const dom = new JSDOM(capturedHtml);
   const doc = dom.window.document;
-  const templates = new Map(skin.templates);
   slotsFromPortWrapper(doc);
-
-  // Rebuild templates deepest first, so a category's forum rows are already rebuilt
-  // when the category itself is filled in.
-  const blocks = Array.from(doc.querySelectorAll("mw-tpl")).reverse();
-  for (const block of blocks) {
-    const name = block.getAttribute("n")!;
-    const source = templates.get(name);
-    if (source === undefined) continue;
-    const values = new Map(directChildren(block, "mw-m").map((m) => [m.getAttribute("n")!, m.innerHTML]));
-    const cores = new Map(directChildren(block, "mw-core").map((c) => [c.getAttribute("n")!, c.innerHTML]));
-    const holder = doc.createElement("template");
-    holder.innerHTML = fill(source, values, cores);
-    block.replaceWith(holder.content);
-  }
 
   const slot = (n: string) => doc.querySelector(`mw-slot[n="${n}"]`)?.innerHTML ?? "";
   const wrapperValues = new Map(
@@ -117,15 +114,38 @@ export function assemblePage(capturedHtml: string, skin: SkinXml, options: Assem
     for (const s of adScripts) s.remove();
   }
   const boardHeader = header?.innerHTML ?? "";
-  const cores = new Map([
-    ["TITLE", doc.title || "Mock board"],
-    ["CSS", `<style>\n${skin.stylesheet}\n</style>`],
-    ["NAVIGATION", slot("navigation")],
-    ["BOARD HEADER", boardHeader],
-    ["BOARD", slot("board")],
-    ["SKIN_SELECTOR", ""],
-    ["COPYRIGHT", slot("copyright")],
-  ]);
+  const cores = () =>
+    new Map([
+      ["TITLE", doc.title || "Mock board"],
+      ["NAVIGATION", slot("navigation")],
+      ["BOARD HEADER", boardHeader],
+      ["BOARD", slot("board")],
+      ["SKIN_SELECTOR", ""],
+      ["COPYRIGHT", slot("copyright")],
+    ]);
+  return { doc, wrapperValues, cores };
+}
+
+export function assemblePage(capturedHtml: string, skin: SkinXml, options: AssembleOptions = {}): string {
+  const { doc, wrapperValues, cores: readCores } = readCapture(capturedHtml, options);
+  const templates = new Map(skin.templates);
+
+  // Rebuild templates deepest first, so a category's forum rows are already rebuilt
+  // when the category itself is filled in.
+  const blocks = Array.from(doc.querySelectorAll("mw-tpl")).reverse();
+  for (const block of blocks) {
+    const name = block.getAttribute("n")!;
+    const source = templates.get(name);
+    if (source === undefined) continue;
+    const values = new Map(directChildren(block, "mw-m").map((m) => [m.getAttribute("n")!, m.innerHTML]));
+    const cores = new Map(directChildren(block, "mw-core").map((c) => [c.getAttribute("n")!, c.innerHTML]));
+    const holder = doc.createElement("template");
+    holder.innerHTML = fill(source, values, cores);
+    block.replaceWith(holder.content);
+  }
+
+  const cores = readCores();
+  cores.set("CSS", `<style>\n${skin.stylesheet}\n</style>`);
   let page = fill(skin.wrapper, wrapperValues, cores);
   if (options.theme) {
     page = page.replace("<html", `<html data-theme="${options.theme}"`);

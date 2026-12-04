@@ -1,0 +1,69 @@
+// Puts a preview page together in the buyer's browser (CLAUDE.md section 7).
+// Input: the buyer's theme spec and the pack pieces for the picked parts (src/preview/pack.ts).
+// It uses the paid skin's own code for everything that depends on the buyer's choices:
+// skinFrame for the stylesheet, body classes and scripts, and fillTemplate for the parts'
+// placeholders. src/test/preview.test.ts checks the result matches the paid skin on the
+// mock board, page by page.
+
+import { LAYOUT_SECTIONS, parseThemeSpec, type LayoutSection, type ThemeSpec } from "../spec/schema";
+import { skinFrame } from "../render/frame";
+import { fillTemplate } from "../render/template";
+import type { CheckIssue } from "../checks/balance";
+import type { Pack, PackPart, PreviewPage } from "./pack";
+
+export interface ComposeInput {
+  base: Pack["base"];
+  page: Pack["pages"][PreviewPage];
+  // At least the parts the spec picks, by id.
+  parts: Record<string, PackPart>;
+}
+
+export interface ComposeOptions {
+  theme?: "light" | "dark";
+}
+
+export function composePreview(input: ThemeSpec, data: ComposeInput, pageId: PreviewPage, options: ComposeOptions = {}): { html: string; issues: CheckIssue[] } {
+  const spec = parseThemeSpec(input);
+  const chosen = {} as Record<LayoutSection, PackPart>;
+  for (const section of LAYOUT_SECTIONS) {
+    const id = spec.parts[section].part;
+    const part = data.parts[id];
+    if (!part) throw new Error(`Preview data for ${id} is not loaded`);
+    if (part.manifest.section !== section) throw new Error(`${id} is a ${part.manifest.section} part, not ${section}`);
+    chosen[section] = part;
+  }
+  const frame = skinFrame(spec, chosen, { ...data.base, wrapper: "" });
+  const onPage = (s: LayoutSection) => chosen[s].pages[pageId];
+
+  const cores: Record<string, string> = {
+    ...data.page.cores,
+    "core-CSS": `<style>\n${frame.css}\n</style>`,
+  };
+  const slot = (name: "header" | "navigation") => {
+    const s = LAYOUT_SECTIONS.find((x) => chosen[x].manifest.slot === name);
+    const w = s ? onPage(s)?.wrapper : undefined;
+    return w ? fillTemplate(w, spec, cores) : "";
+  };
+  const crumbs = LAYOUT_SECTIONS.map((s) => {
+    const c = onPage(s)?.crumbs;
+    return c ? fillTemplate(c, spec, cores) : "";
+  }).join("");
+  const board = data.page.board.replace(/<mw-region s="(\w+)" i="(\d+)"><\/mw-region>/g, (_m, s: string, i: string) => {
+    const piece = onPage(s as LayoutSection);
+    const region = piece?.regions[Number(i)];
+    if (region === undefined) throw new Error(`${chosen[s as LayoutSection].manifest.id} has no region ${i} on the ${pageId} page`);
+    return fillTemplate(region, spec, piece!.values);
+  });
+
+  let html = fillTemplate(data.page.shell, spec, {
+    ...frame.raw,
+    ...cores,
+    "core-BOARD": board,
+    header: slot("header"),
+    navigation: slot("navigation"),
+    crumbs,
+    "license-comment": "",
+  });
+  if (options.theme) html = html.replace("<html", `<html data-theme="${options.theme}"`);
+  return { html, issues: frame.issues };
+}
