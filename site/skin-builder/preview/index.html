@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="/style.css">
   <script src="/account.js"></script>
 </head>
-<body>
+<body class="mw-full">
   <a class="skip" href="#main">Skip to content</a>
   <header class="topbar">
     <div class="topbar-inner">
@@ -56,8 +56,12 @@
       </div>
       <p class="small" id="pv-status" role="status"></p>
     </section>
-    <div class="pv-stage">
-      <iframe id="pv-frame" title="Skin preview" sandbox="allow-scripts"></iframe>
+    <div class="pv-work">
+      <!-- Filled by src/preview/tune.ts. -->
+      <aside class="panel pv-tune" id="pv-tune" aria-label="Fine-tune"></aside>
+      <div class="pv-stage">
+        <iframe id="pv-frame" title="Skin preview" sandbox="allow-scripts"></iframe>
+      </div>
     </div>
   </main>
   <footer class="site-footer">
