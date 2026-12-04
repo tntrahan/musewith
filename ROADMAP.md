@@ -137,7 +137,7 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
   - Header: Split cover (image on one half, name on a solid half) and Arched window (image in an arch, circle or oval). Gallery: header-split, header-arch.
   - Navigation: Icon rail (labeled icons in a narrow column, name set sideways, icon grid on phones) and Bookmark ribbons (links hang like ribbon bookmarks). Gallery: nav-rail, nav-ribbons.
   - Broken avatars in the new member lists hide themselves instead of showing the browser's broken-image icon.
-- [ ] ▶ NOW (Tracey, gallery first): review the 12 new layouts above. Import only what the mock can't show: the account menus on nav-rail and nav-ribbons while logged in.
+- [ ] Still open (Tracey, gallery first): review the 12 new layouts above. Import only what the mock can't show: the account menus on nav-rail and nav-ribbons while logged in.
 - [ ] NEXT (Claude): the site work below comes first. Phase 3 follows it.
 - [x] Review gallery and automatic checks. `npm run gallery` photographs every test skin on the captured pages (desktop and phone, light and dark, mock ad) and checks contrast and the ad on every shot. GitHub Actions runs it on every library push to `dev` and saves the gallery on the run. Faster testing: review the gallery first, then import only what the mock cannot show (logged-in views, real ads, tapping menus and toggles).
 - [x] Free templates round 1 (2026-12-01): 3 face claim lists, 3 member directories, 3 post templates, 3 rules pages, 3 guidebooks. Each type uses three genres (urban fantasy, modern, high fantasy, historical, sci-fi, post-apocalyptic). All pass contrast, 12px floor and phone width checks. Index: `templates/README.md`.
