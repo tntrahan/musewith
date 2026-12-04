@@ -260,6 +260,8 @@ describe("topic list, member list and board stats parts", () => {
     ["topicList", "topicList.cards", { prefix: "pill", columns: "3", ruled: "on" }],
     ["topicList", "topicList.timeline", { prefix: "bracket", line: "dashed", marker: "dot" }],
     ["memberList", "memberList.table", {}],
+    ["memberList", "memberList.portraits", { shape: "round", size: "small" }],
+    ["memberList", "memberList.playbill", { columns: "1", avatar: "off" }],
     ["boardStats", "boardStats.strip", {}],
   ];
   for (const [section, part, modifiers] of picks) {

@@ -1,0 +1,225 @@
+/* Playbill: the member list reads like the cast page of a theater program. Each member is one
+   line: name, a dotted leader, and their group, with details in italics underneath.
+   Option "columns": 1 or 2 columns on desktop. Option "avatar": a small round avatar
+   beside each name, on or off. Uses Jcink's own search, group, sort and page controls. */
+
+.mml {
+  margin-bottom: var(--spacing-lg);
+  color: var(--color-text);
+  text-align: left;
+}
+
+.mml-title {
+  margin: 0 0 var(--spacing-sm);
+  font: 2.2rem var(--font-decorative);
+  line-height: 1.2;
+  color: var(--color-secondary);
+  text-align: center;
+}
+
+.mml-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--spacing-sm) var(--spacing-md);
+  justify-content: center;
+  margin-bottom: var(--spacing-md);
+  padding: var(--spacing-md) var(--spacing-lg);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-card-bg-alt);
+}
+
+.mml-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.mml-field input,
+.mml-field select {
+  max-width: 100%;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.mml-go {
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: none;
+  border-radius: var(--radius-lg);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.mml-go:hover,
+.mml-go:focus-visible {
+  opacity: 0.85;
+}
+
+.mml-pages:empty {
+  display: none;
+}
+
+.mml-pages {
+  padding: var(--spacing-sm) var(--spacing-lg);
+}
+
+.mml-name a,
+.mml-name a:link,
+.mml-name a:visited {
+  color: var(--color-secondary);
+  text-decoration: none;
+}
+
+.mml-name a:hover {
+  text-decoration: underline;
+}
+
+.mml-group {
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+/* ---- Playbill layout ---- */
+
+.mmp-bill {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 var(--spacing-xl);
+  padding: var(--spacing-lg) var(--spacing-xl);
+  border: var(--border-width) solid var(--color-border);
+  border-top: 4px double var(--color-border-dark);
+  border-bottom: 4px double var(--color-border-dark);
+  border-radius: var(--radius-sm);
+  background: var(--color-card-bg);
+}
+
+.mw-memberlist-columns-2 .mmp-bill {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.mmp-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-sm);
+  min-width: 0;
+  padding: var(--spacing-sm) 0;
+  border-bottom: 1px solid var(--color-border);
+  break-inside: avoid;
+}
+
+.mml-avatar {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+.mml-avatar img {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  object-fit: cover;
+  object-position: center 20%;
+}
+
+.mw-memberlist-avatar-off .mml-avatar {
+  display: none;
+}
+
+.mmp-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.mmp-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-sm);
+  min-width: 0;
+}
+
+.mmp-line .mml-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  font: 600 1.15rem var(--font-display);
+  overflow-wrap: anywhere;
+}
+
+.mmp-leader {
+  flex: 1 1 24px;
+  min-width: 24px;
+  border-bottom: 2px dotted var(--color-border-dark);
+}
+
+.mml-group {
+  flex: 0 1 auto;
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.1em;
+  text-align: right;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.mml-details {
+  font-size: var(--font-size-small);
+  font-style: italic;
+}
+
+.mml-details:empty {
+  display: none;
+}
+
+.mml-detail {
+  margin-right: var(--spacing-sm);
+}
+
+.mml-label {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--color-text-light);
+}
+
+.mmp-meta {
+  font-size: var(--font-size-small);
+  color: var(--color-text-light);
+}
+
+@media (max-width: 768px),
+       (max-device-width: 768px) {
+  .mw-memberlist-columns-2 .mmp-bill,
+  .mmp-bill {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--spacing-sm) var(--spacing-md);
+  }
+
+  /* The group moves under the name. The leader has no room, so it hides. */
+  .mmp-line {
+    flex-wrap: wrap;
+    gap: 0 var(--spacing-sm);
+  }
+
+  .mmp-leader {
+    display: none;
+  }
+
+  .mmp-line .mml-name,
+  .mml-group {
+    flex-basis: 100%;
+    text-align: left;
+  }
+}
