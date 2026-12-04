@@ -186,7 +186,8 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - [x] 4. Drag and drop, first case: "Move things" in the preview drags the hero header's board name box anywhere in the header (or use the Positions sliders). Desktop only. Phones stack it as usual.
   - [ ] 4b. More movable boxes, part by part. Tracey picks which ones next.
   - [x] 5. At least 2 more ways to show subforums on the index. Done: tags (small rounded labels) and tiles (a box per subforum with its description). Every index layout offers both, Foundation too.
-  - [ ] 6. Readability problems become recommendations, not blocks. Fix opens a few choices instead of auto-fixing.
+  - [x] 6. Readability problems become recommendations, not blocks. Fix opens a few choices instead of auto-fixing. Done: the panel says a fix is recommended, not required. Fix shows darker or lighter text, extra clear text, or a changed background, each with a small sample. "Keep my colors" closes it.
+  - [ ] 6b. Checkout (Phase 4): list any readability advice and ask the buyer to confirm once.
 - [ ] Fine-tune, still to add: avatar settings, group colors, prefixes, background image and its dimming, panel see-through, adding a second theme, saving a skin to your account.
 - [ ] Button labels (Tracey, 2026-11-30): for each button and link the macros print (New Topic, Add Reply, New Poll, Closed and the rest), the buyer picks words, emoji, or both. Mix and match per button. Free to change after purchase. Emoji-only buttons keep hidden words for screen readers. See CLAUDE.md, design space.
 - [ ] Guided brief and board setup (groups, forums, prefixes)

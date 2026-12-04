@@ -11,6 +11,7 @@ const foundation = () => JSON.parse(fs.readFileSync("library/specs/foundation.js
 describe("Jcink renderer with the Foundation parts", () => {
   it("builds a skin that passes every hard check", () => {
     const r = renderJcinkSkin(foundation(), { date: new Date(Date.UTC(2026, 10, 29)) });
+    // Advice (contrast) counts here too: our own library skins stay easy to read.
     const hard = r.issues.filter((i) => i.severity !== "soft");
     if (process.env.SHOW_ISSUES) fs.writeFileSync(process.env.SHOW_ISSUES, r.issues.map((i) => `[${i.check}] ${i.message}`).join("\n") + "\n");
     expect(hard).toEqual([]);

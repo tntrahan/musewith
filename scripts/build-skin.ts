@@ -27,9 +27,10 @@ if (test) {
 const result = renderJcinkSkin(spec);
 fs.mkdirSync(path.dirname(outFile), { recursive: true });
 fs.writeFileSync(outFile, result.xml);
-const hard = result.issues.filter((i) => i.severity !== "soft");
+const hard = result.issues.filter((i) => !i.severity || i.severity === "hard");
 const soft = result.issues.filter((i) => i.severity === "soft");
+const advice = result.issues.filter((i) => i.severity === "advice");
 console.log(`Wrote ${outFile} (${Math.round(result.xml.length / 1024)} KB) as skin "${spec.skinName}"`);
-console.log(`Hard issues: ${hard.length}. Soft flags: ${soft.length}.`);
+console.log(`Hard issues: ${hard.length}. Soft flags: ${soft.length}. Advice for the buyer: ${advice.length}.`);
 for (const i of result.issues) console.log(`  [${i.severity ?? "hard"}] [${i.check}] ${i.message}`);
 if (hard.length) process.exit(2);

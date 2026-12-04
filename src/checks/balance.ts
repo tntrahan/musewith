@@ -5,8 +5,9 @@
 export interface CheckIssue {
   check: string;
   message: string;
-  // Hard issues block release. Soft issues go to Tracey's QA queue. Default is hard.
-  severity?: "hard" | "soft";
+  // Hard issues block release. Soft issues go to Tracey's QA queue. Advice is shown to the
+  // buyer, who confirms it once at checkout (contrast, Tracey 2026-12-04). Default is hard.
+  severity?: "hard" | "soft" | "advice";
   // 1-based line where the problem was found, when known.
   line?: number;
 }

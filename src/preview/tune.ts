@@ -11,7 +11,7 @@ import { BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, LAYOUT_SE
 import type { ModifierInfo } from "../render/frame";
 import { ORNAMENT_FAMILIES, CORNER_CARDS, ornamentPlaces } from "../render/ornaments";
 import { checkContrast, checkFontFloor, shownRoles, TEXT_PAIRS } from "../checks/tokens";
-import { nudgeForContrast } from "../color/color";
+import { contrastRatio, nudgeToward } from "../color/color";
 
 export interface PartEntry {
   id: string;
@@ -131,6 +131,8 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
   let cornerKind: BoxKind = "post";
   let warnBox: HTMLElement | null = null;
   let floorBox: HTMLElement | null = null;
+  // The text color whose Fix choices are open, kept while the panel redraws.
+  let fixOpen: keyof ColorRoles | null = null;
 
   function group(title: string, note: string): HTMLElement {
     const d = el("details", { class: "tune-group" });
@@ -157,7 +159,39 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     return s;
   }
 
-  // Contrast and font size problems, in plain words, with a one-tap fix where one exists.
+  // Ways to make one text color readable, for the buyer to pick from (Tracey, 2026-12-04:
+  // recommend, never auto fix). Each keeps the hue and moves lightness only (CLAUDE.md,
+  // defensive build rules). Text darker or lighter, text extra clear, or the background instead.
+  type FixChoice = { label: string; role: keyof ColorRoles; color: string; fg: string; bg: string };
+  function fixChoices(role: keyof ColorRoles, roles: Record<string, string>, set: Partial<Record<keyof ColorRoles, string>>, failing: (keyof ColorRoles)[]): FixChoice[] {
+    const out: FixChoice[] = [];
+    const bgRoles = TEXT_PAIRS.filter(([fg]) => fg === role).map(([, bg]) => bg);
+    const bgs = bgRoles.map((b) => roles[b]!);
+    const first = roles[failing[0] ?? bgRoles[0]!]!;
+    const add = (label: string, target: keyof ColorRoles, color: string | null, fg: string, bg: string) => {
+      if (!color || out.some((c) => c.role === target && c.color === color)) return;
+      out.push({ label, role: target, color, fg, bg });
+    };
+    const textName = ROLE_LABELS[role].toLowerCase();
+    const darker = nudgeToward(roles[role]!, bgs, "#000000");
+    const lighter = nudgeToward(roles[role]!, bgs, "#ffffff");
+    add(`Darker ${textName}`, role, darker, darker ?? "", first);
+    add(`Lighter ${textName}`, role, lighter, lighter ?? "", first);
+    const darkPage = bgs.every((b) => contrastRatio(b, "#000000") < contrastRatio(b, "#ffffff"));
+    const strong = nudgeToward(roles[role]!, bgs, darkPage ? "#ffffff" : "#000000", 7);
+    add(`Extra clear ${textName}`, role, strong, strong ?? "", first);
+    // Or change the background. Only plain colors the buyer sets here, not the blended tints.
+    for (const bg of failing) {
+      if (bg === "panel" || bg === "card" || !set[bg]) continue;
+      const textIsDark = contrastRatio(roles[role]!, "#000000") < contrastRatio(roles[role]!, "#ffffff");
+      const moved = nudgeToward(set[bg]!, [roles[role]!], textIsDark ? "#ffffff" : "#000000");
+      add(`${textIsDark ? "Lighter" : "Darker"} ${ROLE_LABELS[bg].toLowerCase()}`, bg, moved, roles[role]!, moved ?? "");
+    }
+    return out;
+  }
+
+  // Contrast and font size problems, in plain words. Contrast is a recommendation: the buyer
+  // decides, and confirms once at checkout (CLAUDE.md section 14).
   function refresh(): void {
     const spec = ctx.spec();
     const theme = ctx.theme();
@@ -165,33 +199,59 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       warnBox.textContent = "";
       const issues = checkContrast(spec).filter((i) => i.message.startsWith(`${theme} theme`));
       if (!issues.length) {
+        fixOpen = null;
         warnBox.append(el("p", { class: "tune-ok" }, "All text is easy to read on its background."));
       } else {
-        warnBox.append(el("p", { class: "tune-warn-head" }, "Hard to read. These must be fixed before checkout:"));
+        warnBox.append(el("p", { class: "tune-warn-head" }, "Some text may be hard to read. A fix is recommended, not required. You confirm your choice once at checkout."));
         const ul = el("ul", { class: "tune-warn" });
-        const roles = shownRoles(spec, theme)!;
-        const fixable = new Set<keyof ColorRoles>();
+        const roles = shownRoles(spec, theme)! as unknown as Record<string, string>;
+        const set = spec.tokens.themes[theme]!;
+        const failing = new Map<keyof ColorRoles, (keyof ColorRoles)[]>();
         for (const i of issues) {
           const m = i.message.match(/: (\w+) on (\w+) is ([\d.]+):1/);
           if (m && m[1]! in ROLE_LABELS) {
-            fixable.add(m[1] as keyof ColorRoles);
-            ul.append(el("li", {}, `${ROLE_LABELS[m[1] as keyof ColorRoles]} on ${ROLE_LABELS[m[2] as keyof ColorRoles].toLowerCase()}: ${m[3]} to 1, needs 4.5 to 1.`));
+            const fg = m[1] as keyof ColorRoles;
+            failing.set(fg, [...(failing.get(fg) ?? []), m[2] as keyof ColorRoles]);
+            ul.append(el("li", {}, `${ROLE_LABELS[fg]} on ${ROLE_LABELS[m[2] as keyof ColorRoles].toLowerCase()}: ${m[3]} to 1. Easy reading starts at 4.5 to 1.`));
           } else {
             ul.append(el("li", {}, i.message.replace(/^\w+ theme: /, "")));
           }
         }
         warnBox.append(ul);
-        for (const role of fixable) {
-          // Keep the hue, move lightness only as far as needed (CLAUDE.md, defensive build rules).
-          const b = el("button", { type: "button", class: "pv-btn tune-fix" }, `Fix ${ROLE_LABELS[role].toLowerCase()}`);
+        if (fixOpen && !failing.has(fixOpen)) fixOpen = null;
+        for (const [role, bgs] of failing) {
+          const b = el("button", { type: "button", class: "pv-btn tune-fix", "aria-expanded": String(fixOpen === role) }, `Fix ${ROLE_LABELS[role].toLowerCase()}`);
           b.addEventListener("click", () => {
-            const bgs = TEXT_PAIRS.filter(([fg]) => fg === role).map(([, bg]) => roles[bg] as string);
-            ctx.change((s) => {
-              const set = s.tokens.themes[theme]!;
-              set[role] = nudgeForContrast(set[role] as string, bgs);
-            }, true);
+            fixOpen = fixOpen === role ? null : role;
+            refresh();
           });
           warnBox.append(b);
+        }
+        if (fixOpen) {
+          const role = fixOpen;
+          const box = el("div", { class: "tune-choices", role: "group", "aria-label": `Ways to fix ${ROLE_LABELS[role].toLowerCase()}` });
+          box.append(el("p", { class: "tune-note" }, "Pick one, or keep your colors as they are."));
+          for (const c of fixChoices(role, roles, set, failing.get(role)!)) {
+            const pick = el("button", { type: "button", class: "tune-choice" });
+            const sample = el("span", { class: "tune-sample", "aria-hidden": "true" }, "Aa");
+            sample.style.color = c.fg;
+            sample.style.background = c.bg;
+            pick.append(sample, el("span", {}, c.label));
+            pick.addEventListener("click", () => {
+              fixOpen = null;
+              ctx.change((s) => {
+                s.tokens.themes[theme]![c.role] = c.color;
+              }, true);
+            });
+            box.append(pick);
+          }
+          const keep = el("button", { type: "button", class: "pv-btn" }, "Keep my colors");
+          keep.addEventListener("click", () => {
+            fixOpen = null;
+            refresh();
+          });
+          box.append(keep);
+          warnBox.append(box);
         }
       }
     }

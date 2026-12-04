@@ -465,6 +465,12 @@ main { margin-bottom: 56px; }
 .tune-warn-head { margin: 8px 0 4px; font-weight: 600; font-size: 0.9rem; }
 .tune-warn { margin: 0 0 8px; padding-left: 18px; }
 .tune-fix { margin: 0 6px 6px 0; }
+/* Fix choices: each shows a small sample of the result, then what it changes. */
+.tune-choices { display: grid; gap: 6px; margin: 4px 0 8px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; }
+.tune-choices .tune-note { margin: 0 0 2px; }
+.tune-choice { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tune-choice:hover, .tune-choice:focus-visible { border-color: currentColor; }
+.tune-sample { flex: none; display: inline-grid; place-items: center; width: 40px; height: 28px; border: 1px solid var(--border); border-radius: 4px; font-weight: 700; }
 .pv-btn:disabled { opacity: 0.5; cursor: default; }
 /* A corner still at the skin's own roundness. */
 /* Corner sliders line up: fixed label column, room for "(skin)". */

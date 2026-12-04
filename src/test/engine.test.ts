@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseThemeSpec } from "../spec/schema";
 import { compareSpecs, checkUniqueness, LAYOUT_WEIGHTS, TOKEN_WEIGHTS } from "../uniqueness/score";
-import { contrastRatio } from "../color/color";
+import { contrastRatio, nudgeToward } from "../color/color";
 import { checkCssBraces, checkHtmlComments } from "../checks/balance";
 import { checkContrast, checkFontFloor, checkMaturePrefix } from "../checks/tokens";
 import { sampleSpec } from "./fixtures";
@@ -131,6 +131,16 @@ describe("contrast", () => {
     const issues = checkContrast(s);
     expect(issues.some((i) => i.message.includes("textMuted"))).toBe(true);
     expect(issues.some((i) => i.message.includes("group 4"))).toBe(true);
+    // A recommendation for the buyer, never a hard fail (Tracey, 2026-12-04).
+    expect(issues.every((i) => i.severity === "advice")).toBe(true);
+  });
+
+  it("offers fixes in both directions that keep the hue", () => {
+    const dark = nudgeToward("#888888", ["#ffffff"], "#000000");
+    expect(dark && contrastRatio(dark, "#ffffff")).toBeGreaterThanOrEqual(4.5);
+    expect(nudgeToward("#888888", ["#ffffff"], "#ffffff")).toBeNull();
+    const clear = nudgeToward("#888888", ["#ffffff"], "#000000", 7);
+    expect(clear && contrastRatio(clear, "#ffffff")).toBeGreaterThanOrEqual(7);
   });
 });
 
