@@ -194,7 +194,8 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Fine-tune: Background and panels (2026-12-04, on `dev`): background photo address, photo brightness and color per theme, and how solid cards and large panels are. A bad address shows a note and changes nothing.
 - [x] Fine-tune: Member group colors (2026-12-04, on `dev`): a color per group, per theme. Add a group by its Admin CP number, or remove one. Groups 1 to 5 show Jcink's usual names.
 - [ ] Topic prefixes and group theming: the spec stores prefix colors, a prefix style and a group theming choice (names or full), but no library part draws them yet. Needs the prefix HTML a buyer pastes into the ACP, plus part styles, before the panel can offer them.
-- [ ] Fine-tune, still to add: avatar settings, adding a second theme, saving a skin to your account.
+- [x] Fine-tune: Member pictures (2026-12-04, on `dev`): for post, profile, member list and small pictures, pick a shape (square, rounded, circle, arch), a frame (none, thin, thick, double, floating), its color and what stays in view. Each starts as the layout's own look. Size stays with the layout.
+- [ ] Fine-tune, still to add: adding a second theme, saving a skin to your account.
 - [ ] Button labels (Tracey, 2026-11-30): for each button and link the macros print (New Topic, Add Reply, New Poll, Closed and the rest), the buyer picks words, emoji, or both. Mix and match per button. Free to change after purchase. Emoji-only buttons keep hidden words for screen readers. See CLAUDE.md, design space.
 - [ ] Guided brief and board setup (groups, forums, prefixes)
 - [ ] Custom field mapping: screenshot of the ACP field list, typed or pasted list, guided form, or the skin's recommended field set. Buyer confirms every mapping.

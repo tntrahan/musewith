@@ -5,6 +5,7 @@
 
 import type { ColorRoles, ThemeSpec } from "../spec/schema";
 import { CORNERS, FONT_SPOT_SELECTORS, type FontSpot } from "../spec/sections";
+import type { AvatarStyle } from "../spec/schema";
 
 function quoteFont(name: string): string {
   return /^[\w-]+$/.test(name) ? name : `'${name.replace(/'/g, "")}'`;
@@ -137,6 +138,13 @@ export function tokensToCss(spec: ThemeSpec): string {
     });
     lines.push(`@media (min-width: 601px) and (min-device-width: 601px) {\n${rules.join("\n")}\n}`);
   }
+  // Member pictures per spot (tokens.avatars). Only what the buyer set. The picture is the img
+  // inside the marked element, never a decorative blurred copy. !important for the same reason
+  // as spot fonts below.
+  for (const [spot, a] of Object.entries(t.avatars ?? {})) {
+    const decl = avatarCss(a);
+    if (decl.length) lines.push(`.mw-av-${spot} img:not([aria-hidden="true"] img) {\n${decl.map((d) => `  ${d} !important;`).join("\n")}\n}`);
+  }
   // Fonts the buyer picked for single spots. !important because each part sets its own fonts
   // with more specific selectors, and this rule only exists when the buyer asked for it.
   for (const [spot, font] of Object.entries(t.typography.spotFonts ?? {})) {
@@ -154,3 +162,27 @@ export function googleFontsHref(spec: ThemeSpec): string {
   const params = families.map((f) => `family=${encodeURIComponent(f).replace(/%20/g, "+")}`);
   return `https://fonts.googleapis.com/css2?${params.join("&")}&display=swap`;
 }
+
+const FRAME_VAR = { border: "--color-border-dark", accent: "--color-accent", link: "--color-link", text: "--color-text" } as const;
+
+// CSS for one picture spot. Circles are made square first, then trimmed, so a tall portrait
+// becomes a round one instead of an oval.
+function avatarCss(a: AvatarStyle): string[] {
+  const out: string[] = [];
+  const color = `var(${FRAME_VAR[a.frameColor ?? "border"]})`;
+  if (a.shape === "square") out.push("border-radius: 0");
+  if (a.shape === "rounded") out.push("border-radius: 14px");
+  if (a.shape === "arch") out.push("border-radius: 999px 999px 0 0");
+  if (a.shape === "circle") out.push("border-radius: 50%", "aspect-ratio: 1 / 1", "height: auto", "object-fit: cover");
+  if (a.shape === "arch" || a.focus) out.push("object-fit: cover");
+  if (a.focus) out.push(`object-position: center ${a.focus}`);
+  if (a.frame === "none") out.push("border: 0", "outline: 0");
+  if (a.frame === "thin") out.push(`border: 2px solid ${color}`, "outline: 0");
+  if (a.frame === "thick") out.push(`border: 5px solid ${color}`, "outline: 0");
+  if (a.frame === "double") out.push(`border: 6px double ${color}`, "outline: 0");
+  if (a.frame === "floating") out.push("border: 0", `outline: 2px solid ${color}`, "outline-offset: 4px");
+  if (a.frameColor && !a.frame) out.push(`border-color: ${color}`, `outline-color: ${color}`);
+  if (a.frame && a.frame !== "none") out.push("box-sizing: border-box");
+  return [...new Set(out)];
+}
+

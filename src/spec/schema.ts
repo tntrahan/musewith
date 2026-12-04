@@ -8,7 +8,7 @@ import { z } from "zod";
 
 export const SPEC_VERSION = 1;
 
-import { BOX_KINDS, CORNER_MAX_PX, FONT_SPOTS, LAYOUT_SECTIONS, type FontSpot, type LayoutSection } from "./sections";
+import { AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_MAX_PX, FONT_SPOTS, LAYOUT_SECTIONS, type FontSpot, type LayoutSection } from "./sections";
 export { FONT_SPOTS, LAYOUT_SECTIONS, type FontSpot, type LayoutSection } from "./sections";
 
 const hexColor = z
@@ -130,6 +130,18 @@ export const extrasSchema = z.object({
 });
 export type Extras = z.infer<typeof extrasSchema>;
 
+// Member pictures per spot (AVATAR_SPOTS). A look setting, free to change after purchase.
+// Every field is optional: what the buyer leaves alone keeps the part's own look.
+const keys = <T extends Record<string, string>>(o: T) => Object.keys(o) as [keyof T & string, ...(keyof T & string)[]];
+export const avatarStyleSchema = z.object({
+  shape: z.enum(keys(AVATAR_SHAPES)).optional(),
+  frame: z.enum(keys(AVATAR_FRAMES)).optional(),
+  frameColor: z.enum(keys(AVATAR_FRAME_COLORS)).optional(),
+  // What stays in view when a shape trims the picture.
+  focus: z.enum(keys(AVATAR_FOCUS)).optional(),
+});
+export type AvatarStyle = z.infer<typeof avatarStyleSchema>;
+
 export const tokensSchema = z.object({
   // Where the buyer dragged movable things (part.json "movable"), keyed "<part id>:<name>".
   // x and y run 0 to 1 across the area it moves in: 0 is the left or top edge, 1 the right or
@@ -140,6 +152,10 @@ export const tokensSchema = z.object({
   shape: shapeSchema,
   ornament: ornamentSchema,
   forumImages: forumImagesSchema.default({ style: "auto", shape: "auto", focus: "center" }),
+  avatars: z
+    .record(z.string(), avatarStyleSchema)
+    .refine((r) => Object.keys(r).every((k) => k in AVATAR_SPOTS), { message: "Unknown picture spot" })
+    .optional(),
   extras: extrasSchema,
   // Member group id (as set in the buyer's ACP) to a color. One color for both themes,
   // or a color per theme when one color cannot read well on both backgrounds.

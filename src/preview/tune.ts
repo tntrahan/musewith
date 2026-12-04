@@ -7,7 +7,7 @@
 // change, free after purchase (CLAUDE.md section 8). The panel says which is which.
 
 import type { ColorRoles, LayoutSection, ThemeSpec } from "../spec/schema";
-import { BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, LAYOUT_SECTIONS, type BoxKind, type FontSpot } from "../spec/sections";
+import { AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, LAYOUT_SECTIONS, type AvatarSpot, type BoxKind, type FontSpot } from "../spec/sections";
 import type { ModifierInfo } from "../render/frame";
 import { ORNAMENT_FAMILIES, CORNER_CARDS, ornamentPlaces } from "../render/ornaments";
 import { checkContrast, checkFontFloor, shownRoles, TEXT_PAIRS } from "../checks/tokens";
@@ -129,6 +129,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
   const open = new Set<string>(matchMedia("(min-width: 1100px)").matches ? ["Layout"] : []);
   // The kind of box whose corners the panel shows, kept across redraws.
   let cornerKind: BoxKind = "post";
+  let avatarSpot: AvatarSpot = "post";
   let warnBox: HTMLElement | null = null;
   let floorBox: HTMLElement | null = null;
   // The text color whose Fix choices are open, kept while the panel redraws.
@@ -534,6 +535,46 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         (v) => ctx.change((s) => (s.tokens.shape.density = v as typeof sh.density)),
       ),
     );
+
+    // Member pictures, spot by spot. Each choice starts at the layout's own look.
+    const pics = group("Member pictures", "Pick where, then how the pictures there look. Anything left on \"layout's own\" keeps the layout's look.");
+    row(
+      pics,
+      "Where",
+      select(
+        Object.entries(AVATAR_SPOTS).map(([value, label]) => ({ value, label })),
+        avatarSpot,
+        (v) => {
+          avatarSpot = v as AvatarSpot;
+          redraw();
+        },
+      ),
+    );
+    const av = spec.tokens.avatars?.[avatarSpot] ?? {};
+    const setAv = <K extends keyof typeof av>(key: K, v: string) =>
+      ctx.change((s) => {
+        const all = (s.tokens.avatars ??= {});
+        const mine = (all[avatarSpot] ??= {});
+        if (v) (mine as Record<string, string>)[key] = v;
+        else delete mine[key];
+        if (!Object.keys(mine).length) delete all[avatarSpot];
+        if (!Object.keys(all).length) delete s.tokens.avatars;
+      }, true);
+    const ownOr = (o: Record<string, string>) => [{ value: "", label: "The layout's own" }, ...Object.entries(o).map(([value, label]) => ({ value, label }))];
+    row(pics, "Shape", select(ownOr(AVATAR_SHAPES), av.shape ?? "", (v) => setAv("shape", v)));
+    row(pics, "Frame", select(ownOr(AVATAR_FRAMES), av.frame ?? "", (v) => setAv("frame", v)));
+    row(pics, "Frame color", select(ownOr(AVATAR_FRAME_COLORS), av.frameColor ?? "", (v) => setAv("frameColor", v)));
+    row(pics, "Keep in view", select(ownOr(AVATAR_FOCUS), av.focus ?? "", (v) => setAv("focus", v)));
+    const avBack = el("button", { type: "button", class: "pv-btn tune-fix" }, "Use the layout's own look here");
+    avBack.disabled = !spec.tokens.avatars?.[avatarSpot];
+    avBack.addEventListener("click", () =>
+      ctx.change((s) => {
+        if (!s.tokens.avatars) return;
+        delete s.tokens.avatars[avatarSpot];
+        if (!Object.keys(s.tokens.avatars).length) delete s.tokens.avatars;
+      }, true),
+    );
+    pics.append(avBack);
 
     // Ornaments: family, detail, variant, and each spot.
     const o = spec.tokens.ornament;
