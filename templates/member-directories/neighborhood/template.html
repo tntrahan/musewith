@@ -175,23 +175,23 @@
     rows.forEach(function (r) { var g = r.querySelector(P + 'group').textContent.trim(); if (names.indexOf(g) < 0) names.push(g); });
 
     ['all'].concat(names).forEach(function (n) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'pr-neighborhood__chip';
-      b.textContent = n === 'all' ? 'Everyone' : n;
-      b.setAttribute('aria-pressed', n === active ? 'true' : 'false');
-      b.addEventListener('click', function () {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pr-neighborhood__chip';
+      btn.textContent = n === 'all' ? 'Everyone' : n;
+      btn.setAttribute('aria-pressed', n === active ? 'true' : 'false');
+      btn.addEventListener('click', function () {
         active = n;
-        chips.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+        chips.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === btn ? 'true' : 'false'); });
         update();
       });
-      chips.appendChild(b);
+      chips.appendChild(btn);
     });
 
     function update() {
       var q = search.value.trim().toLowerCase();
       var n = 0;
-      rows.sort(function (a, b) { return key(a, sort.value).localeCompare(key(b, sort.value)) || key(a, 'name').localeCompare(key(b, 'name')); });
+      rows.sort(function (a, c) { return key(a, sort.value).localeCompare(key(c, sort.value)) || key(a, 'name').localeCompare(key(c, 'name')); });
       rows.forEach(function (r) {
         list.appendChild(r);
         var ok = (active === 'all' || r.querySelector(P + 'group').textContent.trim() === active) && (!q || r.textContent.toLowerCase().indexOf(q) > -1);

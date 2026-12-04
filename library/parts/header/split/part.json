@@ -1,0 +1,38 @@
+{
+  "id": "header.split",
+  "section": "header",
+  "name": "Split cover",
+  "source": "MuseWith library",
+  "slot": "header",
+  "modifiers": {
+    "side": {
+      "label": "Which side the image sits on",
+      "values": [
+        "left",
+        "right"
+      ],
+      "default": "left"
+    },
+    "name": {
+      "label": "Board name style",
+      "values": [
+        "script",
+        "capitals"
+      ],
+      "default": "script"
+    },
+    "search": {
+      "label": "Search box in the header",
+      "values": [
+        true,
+        false
+      ],
+      "default": true
+    }
+  },
+  "images": {
+    "header": "Header image for one half of the header. 1000 \u00d7 700 px, landscape or square. Text never sits on it. Without an image, that half shows a blend of the skin's accent colors."
+  },
+  "templates": [],
+  "fields": {}
+}

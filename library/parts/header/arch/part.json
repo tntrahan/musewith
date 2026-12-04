@@ -1,0 +1,31 @@
+{
+  "id": "header.arch",
+  "section": "header",
+  "name": "Arched window",
+  "source": "MuseWith library",
+  "slot": "header",
+  "modifiers": {
+    "frame": {
+      "label": "Image frame shape",
+      "values": [
+        "arch",
+        "circle",
+        "oval"
+      ],
+      "default": "arch"
+    },
+    "search": {
+      "label": "Search box in the header",
+      "values": [
+        true,
+        false
+      ],
+      "default": true
+    }
+  },
+  "images": {
+    "header": "Header image shown through a window-shaped frame above the board name. 800 \u00d7 1000 px, portrait. Keep the subject in the middle: the frame trims the edges. Without an image, the frame shows a blend of the skin's accent colors."
+  },
+  "templates": [],
+  "fields": {}
+}

@@ -138,7 +138,17 @@
     }
   });
 
-  // 8. Account switcher. Jcink prints it inside #userlinks, which skins hide.
+  // 8. Photo frames (avatars and portraits marked data-mw-photo). A broken image hides
+  // itself, so the frame shows its plain color instead of the browser's broken-image icon.
+  each("[data-mw-photo] img", function (img) {
+    function broken() {
+      img.hidden = true;
+    }
+    if (img.complete && img.naturalWidth === 0) broken();
+    img.addEventListener("error", broken);
+  });
+
+  // 9. Account switcher. Jcink prints it inside #userlinks, which skins hide.
   // Show it in every spot the navigation part saves for it, marked data-mw-switcher
   // (a top bar and its phone menu, for example). The first spot gets Jcink's own form,
   // the others an exact copy, which submits the same way.

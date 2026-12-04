@@ -233,12 +233,77 @@ describe("stylistic profile parts", () => {
   }
 });
 
+describe("stylistic header parts", () => {
+  const picks: [string, Record<string, string | boolean>][] = [
+    ["header.split", { side: "right", name: "capitals", search: false }],
+    ["header.split", { side: "left", name: "script", search: true }],
+    ["header.arch", { frame: "circle", search: true }],
+    ["header.arch", { frame: "oval", search: false }],
+  ];
+  for (const [part, modifiers] of picks) {
+    it(`${part} ${Object.values(modifiers).join(" ")} passes every hard check`, () => {
+      const spec = foundation();
+      spec.parts.header = { part, modifiers } as ThemeSpec["parts"]["header"];
+      const r = renderJcinkSkin(spec);
+      expect(r.issues.filter((i) => i.severity !== "soft")).toEqual([]);
+      expect(r.skin.wrapper).toContain('class="mhh ');
+      expect(r.skin.wrapper).toContain("<% BOARD HEADER %>");
+    });
+  }
+});
+
+describe("stylistic navigation parts", () => {
+  const picks: [string, Record<string, string>][] = [
+    ["navigation.rail", { side: "right", name: "hidden" }],
+    ["navigation.rail", { side: "left", name: "sideways" }],
+    ["navigation.ribbons", { end: "point", length: "short" }],
+    ["navigation.ribbons", { end: "flat", length: "long" }],
+  ];
+  for (const [part, modifiers] of picks) {
+    it(`${part} ${Object.values(modifiers).join(" ")} passes every hard check`, () => {
+      const spec = foundation();
+      spec.parts.navigation = { part, modifiers } as ThemeSpec["parts"]["navigation"];
+      const r = renderJcinkSkin(spec);
+      expect(r.issues.filter((i) => i.severity !== "soft")).toEqual([]);
+      expect(r.skin.wrapper).toContain("data-mw-switcher");
+      expect(r.skin.wrapper).toContain('<nav id="mw-crumbs"');
+      for (const [k, v] of Object.entries(modifiers)) expect(r.skin.wrapper).toContain(`mw-navigation-${k}-${v}`);
+    });
+  }
+});
+
+describe("stylistic index parts", () => {
+  const picks: [string, Record<string, string>][] = [
+    ["index.contents", { numbering: "roman", leader: "dots", subforums: "inline" }],
+    ["index.contents", { numbering: "none", leader: "rule", subforums: "list" }],
+    ["index.feature", { side: "alternate", category: "masthead", subforums: "list" }],
+    ["index.feature", { side: "right", category: "banner", subforums: "inline" }],
+  ];
+  for (const [part, modifiers] of picks) {
+    it(`${part} ${Object.values(modifiers).join(" ")} passes every hard check`, () => {
+      const spec = foundation();
+      spec.parts.index = { part, modifiers };
+      const r = renderJcinkSkin(spec);
+      expect(r.issues.filter((i) => i.severity !== "soft")).toEqual([]);
+      for (const [k, v] of Object.entries(modifiers)) expect(r.skin.wrapper).toContain(`mw-index-${k}-${v}`);
+      const row = r.skin.templates.find(([n]) => n === "forum_row")![1];
+      expect(row).toContain("data-mw-frame-source");
+    });
+  }
+});
+
 describe("topic list, member list and board stats parts", () => {
   const picks: [keyof ThemeSpec["parts"], string, Record<string, string>][] = [
     ["topicList", "topicList.compact", { prefix: "pill" }],
     ["topicList", "topicList.compact", { prefix: "bracket" }],
+    ["topicList", "topicList.cards", { prefix: "pill", columns: "3", ruled: "on" }],
+    ["topicList", "topicList.timeline", { prefix: "bracket", line: "dashed", marker: "dot" }],
     ["memberList", "memberList.table", {}],
+    ["memberList", "memberList.portraits", { shape: "round", size: "small" }],
+    ["memberList", "memberList.playbill", { columns: "1", avatar: "off" }],
     ["boardStats", "boardStats.strip", {}],
+    ["boardStats", "boardStats.gazette", { rules: "single" }],
+    ["boardStats", "boardStats.medallions", { shape: "circle" }],
   ];
   for (const [section, part, modifiers] of picks) {
     it(`${part} ${Object.values(modifiers).join(" ")} passes every hard check`, () => {

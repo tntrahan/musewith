@@ -1,9 +1,28 @@
-// Cloudflare config for musewith.app. The site is plain files in site/, served free as static assets.
+// Cloudflare config for musewith.app.
 // Deploy: Cloudflare runs `npx wrangler deploy` on every push to main. No build step. (Checked 2026-11-29.)
+// The site is plain files in site/, served free as static assets. Only /auth/* and /api/*
+// run the Worker in worker/index.ts (accounts, saved templates, the copy counter).
 {
   "name": "musewith",
   "compatibility_date": "2026-11-01",
+  "main": "worker/index.ts",
   "assets": {
-    "directory": "./site"
-  }
+    "directory": "./site",
+    "binding": "ASSETS",
+    "run_worker_first": ["/auth/*", "/api/*"]
+  },
+  // Login app IDs are public (they show in every login link). The secrets live only in the
+  // Cloudflare dashboard. Fill these in from the Discord and Google developer pages.
+  "vars": {
+    "DISCORD_CLIENT_ID": "1578238339834978324",
+    "GOOGLE_CLIENT_ID": "94547603719-7rl3k3b1o75nakc4rsf9q1r9jr6rbcau.apps.googleusercontent.com"
+  },
+  // The accounts database. Free tier. Tables are created on first use.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "musewith",
+      "database_id": "fbf95445-4632-4c82-b4dd-7a372fa3f5d8"
+    }
+  ]
 }

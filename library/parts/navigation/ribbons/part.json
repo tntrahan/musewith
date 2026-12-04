@@ -1,0 +1,28 @@
+{
+  "id": "navigation.ribbons",
+  "section": "navigation",
+  "name": "Bookmark ribbons",
+  "source": "MuseWith library",
+  "slot": "navigation",
+  "modifiers": {
+    "end": {
+      "label": "Ribbon ends",
+      "values": [
+        "notch",
+        "point",
+        "flat"
+      ],
+      "default": "notch"
+    },
+    "length": {
+      "label": "Ribbon length",
+      "values": [
+        "short",
+        "long"
+      ],
+      "default": "long"
+    }
+  },
+  "templates": [],
+  "fields": {}
+}

@@ -1,0 +1,20 @@
+{
+  "id": "boardStats.medallions",
+  "section": "boardStats",
+  "name": "Medallions",
+  "source": "MuseWith library",
+  "modifiers": {
+    "shape": {
+      "label": "Medallion shape",
+      "values": [
+        "circle",
+        "diamond"
+      ],
+      "default": "circle"
+    }
+  },
+  "templates": [
+    "board_stats"
+  ],
+  "fields": {}
+}

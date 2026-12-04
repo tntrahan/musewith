@@ -60,7 +60,8 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 
 // Each test skin is photographed only on the pages its own part changes (Tracey, 2026-12-04:
 // a post row change needs topic shots, not the index). A skin that differs from Foundation in
-// its header, navigation, colors, fonts or ornaments changes every page, so it gets them all.
+// its colors, fonts or ornaments changes every page, so it gets them all. The header and
+// navigation look the same on every page, so the index and a topic show them in full.
 const base = JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8"));
 const sectionPages: Record<string, string[]> = {
   index: ["index", "forum"],
@@ -69,6 +70,8 @@ const sectionPages: Record<string, string[]> = {
   profile: ["profile"],
   memberList: ["members"],
   boardStats: ["index"],
+  header: ["index", "topic"],
+  navigation: ["index", "topic"],
 };
 const everyPage = new Set([...pages, ...stockPages].map((p) => p.replace(/-\d+$/, "")));
 function pagesFor(spec: { parts: Record<string, unknown>; [k: string]: unknown }): Set<string> {
@@ -77,6 +80,13 @@ function pagesFor(spec: { parts: Record<string, unknown>; [k: string]: unknown }
   // Forum image settings only show on the index and forum pages, so they count as an index change.
   const tokens = { ...(spec.tokens as object), forumImages: undefined };
   const baseTokens = { ...base.tokens, forumImages: undefined };
+  // Ornament-only skins: the index, a topic and a profile show every ornament spot.
+  const ornamentOnly =
+    !same(spec.tokens.ornament, base.tokens.ornament) &&
+    same({ ...tokens, ornament: undefined }, { ...baseTokens, ornament: undefined }) &&
+    ["images", "board", "boardPremium"].every((k) => same(spec[k], base[k])) &&
+    Object.keys(spec.parts).every((k) => same(spec.parts[k], base.parts[k]));
+  if (ornamentOnly) return new Set(["index", "topic", "profile"]);
   const lookChanged = !same(tokens, baseTokens) || ["images", "board", "boardPremium"].some((k) => !same(spec[k], base[k]));
   const changed = Object.keys(spec.parts).filter((k) => !same(spec.parts[k], base.parts[k]));
   if (lookChanged || changed.length === 0 || changed.some((k) => !(k in sectionPages))) return everyPage;
@@ -98,7 +108,7 @@ for (const specFile of specs) {
     .map(([, p]) => p.part + (Object.keys(p.modifiers).length ? ` (${Object.entries(p.modifiers).map(([k, v]) => `${k}: ${v}`).join(", ")})` : ""))
     .join(" · ");
   const rows: string[] = [];
-  const skinPages = (stockSkins.includes(id) ? [...pages, ...stockPages] : pages).filter((pg) => pagesFor(spec).has(pg.replace(/-\d+$/, "")));
+  const skinPages = (stockSkins.includes(id) ? [...pages, ...stockPages] : pages).filter((pg) => stockSkins.includes(id) || pagesFor(spec).has(pg.replace(/-\d+$/, "")));
   for (const page of skinPages) {
     const capture = path.join("reference/captures", `${page}.html`);
     if (!fs.existsSync(capture)) continue;
@@ -166,6 +176,23 @@ for (const specFile of specs) {
             const endFile = `img/${id}-${page}-end-${label}-${theme}.jpg`;
             await tab.screenshot({ path: path.join(outDir, endFile), type: "jpeg", quality: 70 });
             cells.push(`<figure><a href="${endFile}"><img src="${endFile}" alt="${esc(`${id} ${page} end of post ${view}`)}" loading="lazy" width="${label === "phone" ? 130 : 300}"></a><figcaption>${view}, end of post</figcaption></figure>`);
+          }
+        }
+        // Board stats sit below the first shot on the index. Skins that change the board stats
+        // part get a second shot with the stats block in view.
+        if (page === "index" && JSON.stringify(spec.parts.boardStats) !== JSON.stringify(base.parts.boardStats)) {
+          await tab.setViewportSize({ width, height: 900 });
+          const found = await tab.evaluate(() => {
+            const stats = document.querySelector(".mbs");
+            if (!stats) return false;
+            stats.scrollIntoView({ block: "center" });
+            return true;
+          });
+          if (found) {
+            await tab.waitForTimeout(250);
+            const statsFile = `img/${id}-${page}-stats-${label}-${theme}.jpg`;
+            await tab.screenshot({ path: path.join(outDir, statsFile), type: "jpeg", quality: 70 });
+            cells.push(`<figure><a href="${statsFile}"><img src="${statsFile}" alt="${esc(`${id} ${page} board stats ${view}`)}" loading="lazy" width="${label === "phone" ? 130 : 300}"></a><figcaption>${view}, board stats</figcaption></figure>`);
           }
         }
         await tab.close();

@@ -1,0 +1,42 @@
+{
+  "id": "memberList.playbill",
+  "section": "memberList",
+  "name": "Playbill",
+  "source": "MuseWith library",
+  "modifiers": {
+    "columns": {
+      "label": "Columns on desktop",
+      "values": [
+        "1",
+        "2"
+      ],
+      "default": "2"
+    },
+    "avatar": {
+      "label": "Small avatar beside each name",
+      "values": [
+        "on",
+        "off"
+      ],
+      "default": "on"
+    }
+  },
+  "templates": [
+    "memberlist_head",
+    "memberlist_row"
+  ],
+  "fields": {
+    "pronouns": {
+      "label": "Pronouns",
+      "kind": "text"
+    },
+    "age": {
+      "label": "Age",
+      "kind": "text"
+    },
+    "occupation": {
+      "label": "Occupation",
+      "kind": "text"
+    }
+  }
+}

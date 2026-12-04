@@ -6,6 +6,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 > - Working branch: **`dev`**. All new work and test skins are here. `main` holds only what you approved.
 > - Review gallery (check it before importing anything): https://claude.ai/artifact/U68Xtq6eUrWKEHhf3ZhG66
 > - Test skins to import, all on `dev`, all rebuilt Dec 3 3:21 PM (ornament skins Dec 3 3:54 PM). Delete older TEST skins first.
+>   - New layouts: `samples/index-contents.xml`, `samples/index-feature.xml`, `samples/topic-cards.xml`, `samples/topic-timeline.xml`, `samples/members-portraits.xml`, `samples/members-playbill.xml`, `samples/stats-gazette.xml`, `samples/stats-medallions.xml`, `samples/header-split.xml`, `samples/header-arch.xml`, `samples/nav-rail.xml`, `samples/nav-ribbons.xml`
 >   - Ornaments: `samples/orn-picked.xml` (new, picked spots), `samples/orn-botanical.xml`, `samples/orn-celestial.xml`, `samples/orn-deco.xml`, `samples/orn-minimal.xml`
 >   - Post rows: `samples/post-side.xml`, `samples/post-top.xml`, `samples/post-icon.xml` (with the phone fixes)
 >   - Profiles: `samples/profile-single.xml`, `samples/profile-tabbed.xml`, `samples/profile-split.xml`
@@ -13,7 +14,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 >   - JS layer and stock pages (logged in): `samples/foundation-port.xml` (top bar), `samples/slim-sidebar-left.xml` (sidebar)
 >   - Already passed: shells, headers, index layouts
 > - Free templates: a separate session builds them in `templates/`. Its starting prompt is `reference/handoffs/free-templates-session.md`. Round 1 is done: 15 templates, listed in `templates/README.md`. Each folder has a `preview.png`.
-> - Waiting on you: check orn-picked in the gallery (no imports needed). Nothing blocks Claude.
+> - Waiting on you: turn on accounts (`reference/setup/accounts.md`) and send Claude the 3 IDs. Also still open: review the 12 new stylistic layouts in the gallery.
 
 **How to use this file**
 - **▶ NOW** marks the current step. Finish it before starting the next one.
@@ -127,17 +128,41 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
 - [x] Dossier tabs shaped like a manila folder tab (2026-12-04): slanted sides, rounded top, on a rule in the same color.
 - [x] Corners, post dividers and folder tabs passed (Tracey, 2026-12-04).
 - [x] Buyers pick where ornaments go (Tracey, 2026-12-04). Five switches: header divider, heading dividers, post dividers, heading marks, and corners per kind of card (forums, posts, profile, topic list, member list, board stats). A look setting, free to change after purchase. The amount still works as a quick preset until the buyer picks spots. Different spots now count toward the uniqueness score. Gallery skin: orn-picked (post dividers, heading marks, corners on posts and the profile only).
-- [ ] ▶ NOW (Tracey, gallery only): look at orn-picked. Ornaments should show only on posts, the profile and before headings. None in the header or under section headings.
-- [ ] ▶ NEXT (Claude, starting now): 2 stylistic layouts for each remaining component: index, topic list, member list, board stats, header and navigation. Then Phase 3 starts with the live preview.
+- [x] orn-picked passed (Tracey, 2026-12-04). `dev` merged into `main` the same day, with the templates page.
+- [x] 2 stylistic layouts for each remaining component (2026-12-04). Every one has buyer options and passes the gallery checks.
+  - Index: Table of contents (chapters, entry numbers, leader lines) and Magazine features (wide bands, image on one side). Gallery: index-contents, index-feature.
+  - Topic list: Notecards (index cards in a grid, ruled lines optional) and Timeline (threads on a vertical line). Gallery: topic-cards, topic-timeline.
+  - Member list: Portrait wall (framed portraits with name plates) and Playbill (a theater program cast page). Gallery: members-portraits, members-playbill.
+  - Board stats: Gazette (newspaper figures and ruled columns) and Medallions (each figure in a round or diamond badge). Gallery: stats-gazette, stats-medallions. The gallery now shoots the stats block too.
+  - Header: Split cover (image on one half, name on a solid half) and Arched window (image in an arch, circle or oval). Gallery: header-split, header-arch.
+  - Navigation: Icon rail (labeled icons in a narrow column, name set sideways, icon grid on phones) and Bookmark ribbons (links hang like ribbon bookmarks). Gallery: nav-rail, nav-ribbons.
+  - Broken avatars in the new member lists hide themselves instead of showing the browser's broken-image icon.
+- [ ] ▶ NOW (Tracey, gallery first): review the 12 new layouts above. Import only what the mock can't show: the account menus on nav-rail and nav-ribbons while logged in.
+- [ ] NEXT (Claude): the site work below comes first. Phase 3 follows it.
 - [x] Review gallery and automatic checks. `npm run gallery` photographs every test skin on the captured pages (desktop and phone, light and dark, mock ad) and checks contrast and the ad on every shot. GitHub Actions runs it on every library push to `dev` and saves the gallery on the run. Faster testing: review the gallery first, then import only what the mock cannot show (logged-in views, real ads, tapping menus and toggles).
 - [x] Free templates round 1 (2026-12-01): 3 face claim lists, 3 member directories, 3 post templates, 3 rules pages, 3 guidebooks. Each type uses three genres (urban fantasy, modern, high fantasy, historical, sci-fi, post-apocalyptic). All pass contrast, 12px floor and phone width checks. Index: `templates/README.md`.
 - [ ] Tracey's review of the 15 free templates: look at each `preview.png`, then paste the ones you like on the test board. Pages go in Webpage Maker. Post templates go in a post.
-- [ ] Free holiday templates, before Christmas (Dec 25, 2026). Built: Hearthside (cozy post, 2026-12-02), Mistletoe (romantic post for two), Jinglehoof (playful reindeer post) and Evergreen (Christmas face claim that turns basic by deleting `is-holiday`), 2026-12-04. All in `templates/`. Tracey: test them on the board, then post on directories in time for December threads.
+- [ ] Free holiday templates, before Christmas (Dec 25, 2026). Built: Hearthside (cozy post, 2026-12-02), Mistletoe (romantic post for two), Jinglehoof (playful reindeer post) and Evergreen (Christmas face claim that turns basic by deleting `is-holiday`), 2026-12-04. All in `templates/`. Tracey: test them on the board, then post on directories in time for December threads. Fixed 2026-12-04: Evergreen's search and sort broke in a post because Jcink turned `b)` in the script into a smiley. Same fix in every face claim, directory and tabbed guidebook. Repost Evergreen in thread 24 to retest.
 
 **Tracey, meanwhile**
 - [ ] Test each part as it lands (Claude installs test skins you switch between with the skin selector)
 - [ ] Save the logged-in-only pages (UserCP, PM inbox) from the browser for stock page styling
 - [ ] Draft word lists for brief suggestions (vibe words, genre words), our own, not copied
+
+## Phase 2.5: Site first (Tracey, 2026-12-04)
+
+The free templates bring traffic, so this site work moves ahead of Phase 3. This reverses the build order: accounts were a Phase 4 item.
+
+- [x] Accounts, copy counter and problem reports, built 2026-12-04 on `dev`. Tested on a local server: login links, saving, copying, the numbers page and account deletion all work, at phone and desktop width.
+  - Accounts: Continue with Discord or Google. Joining is the waitlist. The account page lists saved and copied templates, with log out and delete.
+  - Save for later on every template page. Logged-out visitors join first, then come back and it saves.
+  - Copy counter: every press of Copy code counts. Your numbers page, musewith.app/stats/, shows copies, copies in the last 30 days, members who copied and saves.
+  - Problem reports: "Something wrong?" on every template page opens an email to hello@musewith.app with the template's name and page filled in.
+- [ ] ▶ NOW (Tracey): check the three secrets are in Cloudflare (step 4 in `reference/setup/accounts.md`), approve the merge of `dev` into `main`, then run the five tests in step 5.
+- [x] Both client IDs added to `wrangler.jsonc` (2026-12-04). Policy stays signed "MuseWith", no personal name (Tracey).
+- [x] Privacy policy (2026-12-04): Claude wrote it at Tracey's request, at `site/privacy/index.html` (musewith.app/privacy/ once merged). Linked from every footer and both join spots. Tracey: read it once and tell Claude anything to change.
+- [x] Database ID added to `wrangler.jsonc` (2026-12-04).
+- [ ] Then: Tracey picks which templates go live and approves the merge to `main`
 
 ## Phase 3: The Skin Builder
 
@@ -160,7 +185,7 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
 ## Phase 4: The site
 
 - [x] Quiet landing page and waitlist (Kit), "how we use AI" note. Live 2026-11-29: logo, Afacad Flux and Inter, signup box posting to Kit, Tracey's AI note, thanks page at /thanks.
-- [ ] Accounts (verified email)
+- [ ] Accounts (verified email): moved up to Phase 2.5
 - [ ] Checkout with Stripe Managed Payments, downloads unlock on payment
 - [ ] Download package: full XML, templates-only XML, install guide PDF, field sheet, image size guide
   - Install guide (Tracey, 2026-11-29): short, clear directions, separate from the XML, for every image spot on the board: where to paste it, in what form (HTML, BBCode, plain address, [dohtml] or not), and the exact upload size for the buyer's chosen frame. Built from the image spots each part declares.

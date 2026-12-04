@@ -1,0 +1,37 @@
+{
+  "id": "topicList.cards",
+  "section": "topicList",
+  "name": "Notecards",
+  "source": "MuseWith library",
+  "modifiers": {
+    "prefix": {
+      "label": "Topic prefix style",
+      "values": [
+        "pill",
+        "bracket"
+      ],
+      "default": "pill"
+    },
+    "columns": {
+      "label": "Cards across on desktop",
+      "values": [
+        "2",
+        "3"
+      ],
+      "default": "2"
+    },
+    "ruled": {
+      "label": "Ruled lines on the cards",
+      "values": [
+        "on",
+        "off"
+      ],
+      "default": "on"
+    }
+  },
+  "templates": [
+    "topic_list_head",
+    "topic_row"
+  ],
+  "fields": {}
+}

@@ -184,24 +184,24 @@
       panel.id = id;
       panel.setAttribute('role', 'tabpanel');
       panel.setAttribute('tabindex', '0');
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'pr-almanac__tab';
-      b.setAttribute('role', 'tab');
-      b.setAttribute('aria-controls', id);
-      b.id = id + '-tab';
-      panel.setAttribute('aria-labelledby', b.id);
-      b.textContent = panel.querySelector(P + 'panel-title').textContent;
-      b.addEventListener('click', function () { show(i); });
-      b.addEventListener('keydown', function (e) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pr-almanac__tab';
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-controls', id);
+      btn.id = id + '-tab';
+      panel.setAttribute('aria-labelledby', btn.id);
+      btn.textContent = panel.querySelector(P + 'panel-title').textContent;
+      btn.addEventListener('click', function () { show(i); });
+      btn.addEventListener('keydown', function (e) {
         var n = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : null;
         if (n === null) return;
         n = (n + panels.length) % panels.length;
         show(n);
         tabs[n].focus();
       });
-      bar.appendChild(b);
-      return b;
+      bar.appendChild(btn);
+      return btn;
     });
     function show(n) {
       panels.forEach(function (p, i) {

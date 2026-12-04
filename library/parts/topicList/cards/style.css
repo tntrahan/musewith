@@ -1,0 +1,246 @@
+/* Notecards: each thread is a card like an index card, in a grid. The prefix and "New" tag
+   sit along the top, the title runs large, the starter and counts sit below.
+   Option "columns": 2 or 3 cards across on desktop. Option "ruled": faint ruled lines on
+   the card, like a real index card. Option "prefix": pill or bracket. */
+
+.mtl {
+  margin-bottom: var(--spacing-lg);
+  text-align: left;
+}
+
+.mtl-forum {
+  margin: 0 0 var(--spacing-md);
+  font: 2rem var(--font-decorative);
+  line-height: 1.2;
+  color: var(--color-secondary);
+}
+
+.mtl-link,
+.mtl-link:link,
+.mtl-link:visited {
+  color: var(--color-secondary);
+  text-decoration: none;
+}
+
+.mtl-link:hover {
+  text-decoration: underline;
+}
+
+.mtl-prefix:empty,
+.mtl-pages:empty,
+.mtl-desc:empty,
+.mtl-mod:empty {
+  display: none;
+}
+
+.mtl-pages {
+  font-size: var(--font-size-small);
+}
+
+.mtl-row a {
+  color: var(--color-secondary);
+}
+
+.mw-topiclist-prefix-pill .mtl-prefix {
+  padding: 1px var(--spacing-sm);
+  border-radius: var(--radius-lg);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.04em;
+}
+
+.mw-topiclist-prefix-pill .mtl-prefix a {
+  color: inherit;
+}
+
+.mw-topiclist-prefix-bracket .mtl-prefix {
+  font: 700 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text);
+}
+
+.mw-topiclist-prefix-bracket .mtl-prefix::before {
+  content: "[";
+}
+
+.mw-topiclist-prefix-bracket .mtl-prefix::after {
+  content: "]";
+}
+
+/* "New" tag. Jcink adds a new-post class to threads with unread posts. */
+.mtl-new {
+  display: none;
+  padding: 1px var(--spacing-sm);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-secondary);
+}
+
+.mtl-row[class*="new"] .mtl-new {
+  display: inline-block;
+}
+
+.mtl-foot {
+  padding: var(--spacing-sm) var(--spacing-lg);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--font-size-small);
+  color: var(--color-text-light);
+}
+
+/* Jcink's "users browsing" and sort boxes bring their own grey rows. Blend them in. */
+.mtl-foot [class^="darkrow"],
+.mtl-foot [class^="row"] {
+  padding: 4px 0 !important;
+  background: none;
+  color: inherit;
+}
+
+/* ---- Notecards layout ---- */
+
+.mtl-rows,
+.mtl-announce:has(.mtl-row) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-md);
+}
+
+.mtl-announce:has(.mtl-row) {
+  margin-bottom: var(--spacing-md);
+}
+
+.mw-topiclist-columns-3 :is(.mtl-rows, .mtl-announce:has(.mtl-row)) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.mtc-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  min-width: 0;
+  padding: var(--spacing-md) var(--spacing-lg) var(--spacing-md);
+  border: var(--border-width) solid var(--color-border);
+  border-top: 6px solid var(--color-border-dark);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-card-bg);
+  box-shadow: var(--shadow-small);
+  color: var(--color-text);
+}
+
+/* Ruled lines sit behind the text, 28px apart, like an index card. */
+.mw-topiclist-ruled-on .mtc-card {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 27px,
+    color-mix(in srgb, var(--color-border-dark) 20%, transparent) 27px 28px
+  );
+  background-position: 0 var(--spacing-sm);
+}
+
+/* Pinned threads, announcements and other special threads get the accent color on top. */
+.mtc-card:not(.regular) {
+  border-top-color: var(--color-primary);
+}
+
+.mtc-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--spacing-sm);
+}
+
+.mtc-top:not(:has(> :not(:empty))) {
+  display: none;
+}
+
+.mtc-title {
+  margin: 0;
+  font: 1.7rem var(--font-decorative);
+  line-height: 1.25;
+}
+
+.mtl-desc {
+  font-style: italic;
+  line-height: 1.5;
+}
+
+.mtc-starter {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  margin-top: auto;
+  font-size: var(--font-size-small);
+  color: var(--color-text-light);
+}
+
+.mtc-avatar {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+.mtc-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mtc-starter-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.35;
+}
+
+.mtc-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--spacing-xs) var(--spacing-md);
+  padding-top: var(--spacing-sm);
+  border-top: 1px dashed var(--color-border-dark);
+  font-size: var(--font-size-small);
+  color: var(--color-text-light);
+}
+
+.mtc-count {
+  font: var(--font-size-small) var(--font-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.mtc-count strong {
+  font-size: var(--font-size-medium);
+  color: var(--color-text);
+}
+
+.mtc-last {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+@media (max-width: 900px),
+       (max-device-width: 900px) {
+  .mw-topiclist-columns-3 :is(.mtl-rows, .mtl-announce:has(.mtl-row)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px),
+       (max-device-width: 600px) {
+  .mtl-rows,
+  .mtl-announce:has(.mtl-row),
+  .mw-topiclist-columns-3 :is(.mtl-rows, .mtl-announce:has(.mtl-row)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mtc-card {
+    padding: var(--spacing-md);
+  }
+}

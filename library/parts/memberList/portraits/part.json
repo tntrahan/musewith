@@ -1,0 +1,43 @@
+{
+  "id": "memberList.portraits",
+  "section": "memberList",
+  "name": "Portrait wall",
+  "source": "MuseWith library",
+  "modifiers": {
+    "shape": {
+      "label": "Portrait shape",
+      "values": [
+        "tall",
+        "square",
+        "round"
+      ],
+      "default": "tall"
+    },
+    "size": {
+      "label": "Portrait size",
+      "values": [
+        "small",
+        "large"
+      ],
+      "default": "large"
+    }
+  },
+  "templates": [
+    "memberlist_head",
+    "memberlist_row"
+  ],
+  "fields": {
+    "pronouns": {
+      "label": "Pronouns",
+      "kind": "text"
+    },
+    "age": {
+      "label": "Age",
+      "kind": "text"
+    },
+    "occupation": {
+      "label": "Occupation",
+      "kind": "text"
+    }
+  }
+}
