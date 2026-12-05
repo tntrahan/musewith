@@ -3,13 +3,7 @@
 
   <header class="post-header">
     <div class="post-header-left">
-      <div class="post-user-avatar mw-av-small">
-        <!-- |avatar| -->
-      </div>
-      <div class="post-user-info">
-        <div class="post-username group-<!-- |g_id| --> mw-f-postname"><!-- |name| --></div>
-        <div class="post-user-group" aria-hidden="true">{{#if field:writerAlias}}{{field:writerAlias}}{{/if}}{{#unless field:writerAlias}}<!-- |author_name| -->{{/unless}}</div>
-      </div>
+      {{slot:head}}
     </div>
     <div class="post-header-right">
       <div class="post-date">

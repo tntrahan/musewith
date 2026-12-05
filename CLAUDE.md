@@ -383,12 +383,13 @@ Buyer brief → AI interpreter → theme spec ← fine-tune controls. Theme spec
 
 - A part is the layout starting point. Inside it, slots hold pieces (blocks) the buyer reorders, adds and takes out. Code: `src/render/blocks.ts` (documented at its top). Browser safe, no zod.
 - A template marks a slot with `{{slot:name}}`. `part.json` `slots` names each slot's label, template, the block id for each kind of piece it allows, and the part's own order (`default`).
-- Kinds of piece: `BLOCK_KINDS` in `src/spec/sections.ts` (portrait, character name, writer's alias, member group, character facts, post count, links). One kind can look different per part: Foundation's facts are `foundation-fields`, the side, top, icon, editorial and dossier parts share `mwm-fields`.
+- Kinds of piece: `BLOCK_KINDS` in `src/spec/sections.ts` (portrait, character name, writer's alias, member group, character facts, post count, post date, links). One kind can look different per part: Foundation's facts are `foundation-fields`, the side, top, icon, editorial and dossier parts share `mwm-fields`.
 - Blocks live in `library/blocks/<id>/`: `block.json` (id, kind, templates, fields), `block.html` (same placeholders as parts, Jcink macros included) and an optional `style.css`. Blocks styled by their parts have no CSS. Shared blocks (`name`, `alias`, `group`) bring their own, using only the skin's variables. A block's CSS and custom fields join the skin only when the buyer uses it. Fields used only inside blocks are declared in `block.json`, not `part.json`.
 - The spec stores the arrangement with the part pick: `parts.postRow.slots = { mini: ["portrait", "fields"] }`. Left out, a slot keeps the part's own order. A layout setting, so the paid kind of change. Switching parts keeps an arrangement only when the new part has the same slot and allows every piece.
 - The paid skin expands slots before filling placeholders (`expandSlots`). The preview pack keeps every allowed block, marked (`slotChoices`), and the browser keeps and orders the buyer's (`pickSlots`). Tests prove both match.
 - Splitting a template into blocks must not change the default output. Compare every spec's rendered skin before and after, whitespace aside.
-- First slot: the mini profile of every post row part (2026-12-05).
+- Slots so far (2026-12-05): every post row part's mini profile and its post header. Jcink's required pieces (the permalink anchor and the quick-edit block) always stay outside slots.
+- Kinds of piece that look the same everywhere (`name`, `alias`, `group`, `stats`, `date`, `avatar-small`) can be added to any slot whose template has their macros. A part whose layout could clip added pieces lets them wrap (Foundation's header uses `:has(> [class^="mwb-"])`).
 
 ### How PBP boards are set up (Tracey, 2026-11-29)
 
@@ -599,7 +600,7 @@ Exact copies of Tracey's own files, uploaded 2026-11-29. Read these, never Drive
 
 ## 18. Open items
 
-- Block editor (Tracey, 2026-12-05): buyers with no coding experience arrange any component, worth $50 or more. Decided 2026-12-05: start with the post row and mini profile, use slots (not free placement), and keep today's parts as layout starting points. Buyers pick a starting point per component, then arrange pieces in its slots. This reverses "a part is a whole template picked from a list." First slot done (section 13, "Slots and blocks"). Next: the post header, profile and member list slots, then settings per piece.
+- Block editor (Tracey, 2026-12-05): buyers with no coding experience arrange any component, worth $50 or more. Decided 2026-12-05: start with the post row and mini profile, use slots (not free placement), and keep today's parts as layout starting points. Buyers pick a starting point per component, then arrange pieces in its slots. This reverses "a part is a whole template picked from a list." Mini profile and post header slots done (section 13, "Slots and blocks"). Next: profile and member list slots, then settings per piece.
 
 - Whether Tracey wants a separate tool for her own commissions beyond the order form
 - Final prices for tiers, layout-change fee and add-ons. Revisit as buyer choices grow: custom skins sell for $200 to $300.

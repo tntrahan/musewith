@@ -1,0 +1,8 @@
+/* Block: post count (library/blocks/stats) */
+.mwb-stats {
+  font-size: var(--font-size-small);
+  color: var(--color-text-light);
+}
+.mwb-stats strong {
+  color: var(--color-text);
+}

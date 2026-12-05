@@ -1,0 +1,7 @@
+{
+  "id": "mwp-date",
+  "kind": "date",
+  "templates": [
+    "post_row"
+  ]
+}

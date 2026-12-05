@@ -50,6 +50,22 @@
     }
   },
   "slots": {
+    "head": {
+      "label": "Post header",
+      "template": "post_row",
+      "blocks": {
+        "name": "dossier-names",
+        "alias": "alias",
+        "group": "group",
+        "stats": "stats",
+        "date": "mwp-date",
+        "portrait": "avatar-small"
+      },
+      "default": [
+        "name",
+        "date"
+      ]
+    },
     "details": {
       "label": "Mini profile details",
       "template": "mini_profile",

@@ -1,0 +1,8 @@
+{
+  "id": "stats",
+  "kind": "stats",
+  "templates": [
+    "mini_profile",
+    "post_row"
+  ]
+}

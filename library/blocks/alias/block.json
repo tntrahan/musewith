@@ -2,7 +2,8 @@
   "id": "alias",
   "kind": "alias",
   "templates": [
-    "mini_profile"
+    "mini_profile",
+    "post_row"
   ],
   "fields": {
     "writerAlias": {
