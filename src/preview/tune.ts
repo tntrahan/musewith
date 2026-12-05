@@ -34,6 +34,9 @@ export interface TunerContext {
   // Apply a change. rebuild: redraw the panel too (when the change adds or removes controls).
   change(edit: (spec: ThemeSpec) => void, rebuild?: boolean): void;
   reset(): void;
+  // Show a sample page, so a control's change is in view (Tracey, 2026-12-05: forum image
+  // settings looked broken while the preview sat on a topic).
+  showPage?(page: "index" | "forum" | "topic" | "profile" | "members"): void;
 }
 
 const SECTION_LABELS: Record<LayoutSection, string> = {
@@ -58,6 +61,15 @@ const AREAS = {
   profile: "Profile",
   members: "Member list",
 } as const;
+
+// The sample page where each area's controls show.
+const AREA_PAGE: Partial<Record<keyof typeof AREAS, "index" | "forum" | "topic" | "profile" | "members">> = {
+  index: "index",
+  topics: "forum",
+  posts: "topic",
+  profile: "profile",
+  members: "members",
+};
 type Area = keyof typeof AREAS;
 
 const ROLE_LABELS: Record<keyof ColorRoles, string> = {
@@ -843,6 +855,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         t.tabIndex = id === area ? 0 : -1;
         t.addEventListener("click", () => {
           area = id;
+          showAreaPage(id);
           redraw();
           root.querySelector<HTMLElement>(`#tune-tab-${id}`)?.focus();
         });
@@ -855,6 +868,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         if (!step) return;
         e.preventDefault();
         area = ids[(ids.indexOf(area) + step + ids.length) % ids.length]!;
+        showAreaPage(area);
         redraw();
         root.querySelector<HTMLElement>(`#tune-tab-${area}`)?.focus();
       });
@@ -877,11 +891,23 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         BUILD[id](inner);
         seen.add(id);
         area = prev;
-        d.addEventListener("toggle", () => (d.open ? openAreas.add(id) : openAreas.delete(id)));
+        d.addEventListener("toggle", () => {
+          if (d.open) {
+            openAreas.add(id);
+            showAreaPage(id);
+          } else openAreas.delete(id);
+        });
       }
     }
 
     refresh();
+  }
+
+  // Each area's controls change one sample page. Opening the area shows that page. Whole skin
+  // and Header and menu show on every page, so the preview stays where it is.
+  function showAreaPage(a: Area): void {
+    const page = AREA_PAGE[a];
+    if (page) ctx.showPage?.(page);
   }
 
   return { refresh, redraw };
