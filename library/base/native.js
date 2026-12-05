@@ -138,9 +138,10 @@
     }
   });
 
-  // 8. Photo frames (avatars and portraits marked data-mw-photo). A broken image hides
-  // itself, so the frame shows its plain color instead of the browser's broken-image icon.
-  each("[data-mw-photo] img", function (img) {
+  // 8. Photo frames (avatars and portraits marked data-mw-photo, and every member picture
+  // spot). A broken image hides itself, so the frame shows its plain color instead of the
+  // browser's broken-image icon.
+  each("[data-mw-photo] img, .mw-av-post img, .mw-av-profile img, .mw-av-member img, .mw-av-small img", function (img) {
     function broken() {
       img.hidden = true;
     }
