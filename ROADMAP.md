@@ -196,6 +196,8 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [ ] Topic prefixes and group theming: the spec stores prefix colors, a prefix style and a group theming choice (names or full), but no library part draws them yet. Needs the prefix HTML a buyer pastes into the ACP, plus part styles, before the panel can offer them.
 - [x] Fine-tune: Member pictures (2026-12-04, on `dev`): for post, profile, member list and small pictures, pick a shape (square, rounded, circle, arch), a frame (none, thin, thick, double, floating), its color and what stays in view. Each starts as the layout's own look. Size stays with the layout.
 - [x] Fine-tune: Themes (2026-12-04, on `dev`): light only, dark only, or both with a toggle, and which one opens first. A new theme starts from the other theme's colors, flipped, keeping each hue. A theme taken out comes back with its colors on the same visit.
+- [x] Preview views (Tracey, 2026-12-05, on `dev`): Desktop, Tablet and Phone each draw the page at its real width (1280, 768, 375px) and shrink it to fit a smaller screen, so a phone shows the true desktop skin. Zoom in shows it full size with scrolling.
+- [ ] Next: brainstorm a better grouping for the fine-tune panel with Tracey, then remap it.
 - [ ] Fine-tune, still to add: saving a skin to your account (needs accounts in the builder).
 - [ ] Button labels (Tracey, 2026-11-30): for each button and link the macros print (New Topic, Add Reply, New Poll, Closed and the rest), the buyer picks words, emoji, or both. Mix and match per button. Free to change after purchase. Emoji-only buttons keep hidden words for screen readers. See CLAUDE.md, design space.
 - [ ] Guided brief and board setup (groups, forums, prefixes)

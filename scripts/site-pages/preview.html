@@ -24,8 +24,10 @@
         </span>
         <span role="group" aria-label="Width" class="pv-group">
           <button type="button" class="pv-btn" data-width="desktop">Desktop</button>
+          <button type="button" class="pv-btn" data-width="tablet">Tablet</button>
           <button type="button" class="pv-btn" data-width="phone">Phone</button>
         </span>
+        <button type="button" class="pv-btn" id="pv-zoom" aria-pressed="false" hidden>Zoom in</button>
       </div>
       <div class="pv-row">
         <span class="pv-label">Edit</span>
@@ -38,7 +40,10 @@
       <!-- Filled by src/preview/tune.ts. -->
       <aside class="panel pv-tune" id="pv-tune" aria-label="Fine-tune"></aside>
       <div class="pv-stage">
-        <iframe id="pv-frame" title="Skin preview" sandbox="allow-scripts"></iframe>
+        <!-- The page is drawn at its real width and shrunk to fit when the screen is narrower. -->
+        <div class="pv-fit" id="pv-fit">
+          <iframe id="pv-frame" title="Skin preview" sandbox="allow-scripts"></iframe>
+        </div>
       </div>
     </div>
 <!--scripts-->

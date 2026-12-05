@@ -42,7 +42,9 @@ const state = {
   spec: "",
   page: "index" as PreviewPage,
   theme: "light" as "light" | "dark",
-  width: "desktop" as "desktop" | "phone",
+  width: "desktop" as View,
+  // Zoom in: show a shrunk view at full size, with scrolling.
+  zoom: false,
   scroll: null as ScrollMark | null,
   // Move mode: boxes a part marks as movable can be dragged in the preview.
   move: false,
@@ -109,12 +111,12 @@ async function render(): Promise<void> {
     const { html } = composePreview(spec, { base, page, parts }, state.page, { theme: state.theme });
     const frame = $<HTMLIFrameElement>("pv-frame");
     // Positions apply on wide screens only, so moving is for the Desktop view.
-    const moving = state.move && state.width === "desktop";
+    const moving = state.move && state.width !== "phone";
     frame.srcdoc = protect(compactStyles(scrambleClasses(html).html), state.scroll, moving);
     const note = $("pv-move-note");
     note.hidden = !state.move;
-    note.textContent = state.width === "phone" ? "Switch to Desktop to move things. On phones, boxes stack in their usual place." : html.includes("data-mw-move") ? "Drag a dashed box, or tab to it and use the arrow keys." : "Nothing on this page can move yet. Try the Hero image header on the Index.";
-    frame.style.width = state.width === "phone" ? "375px" : "100%";
+    note.textContent = state.width === "phone" ? "Switch to Desktop or Tablet to move things. On phones, boxes stack in their usual place." : html.includes("data-mw-move") ? "Drag a dashed box, or tab to it and use the arrow keys." : "Nothing on this page can move yet. Try the Hero image header on the Index.";
+    fit();
     status.textContent = "";
   } catch (e) {
     console.error(e);
@@ -124,6 +126,35 @@ async function render(): Promise<void> {
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-theme-pick]")) b.setAttribute("aria-pressed", String(b.dataset.themePick === state.theme));
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-width]")) b.setAttribute("aria-pressed", String(b.dataset.width === state.width));
   $("pv-move").setAttribute("aria-pressed", String(state.move));
+}
+
+// The real page width of each view. Desktop is at least 1280px, wider when the stage is.
+type View = "desktop" | "tablet" | "phone";
+const VIEW_WIDTH: Record<View, number> = { desktop: 1280, tablet: 768, phone: 375 };
+
+// Draws the page at the view's real width, then shrinks it to fit a narrower stage, so a
+// phone can show the true desktop layout. The frame keeps 80% of the screen's height on
+// screen, and shows more of the page the more it shrinks.
+function fit(): void {
+  const box = $("pv-fit");
+  const frame = $<HTMLIFrameElement>("pv-frame");
+  const zoom = $<HTMLButtonElement>("pv-zoom");
+  const stage = box.parentElement!;
+  const pad = parseFloat(getComputedStyle(stage).paddingLeft) + parseFloat(getComputedStyle(stage).paddingRight);
+  const avail = Math.max(200, stage.clientWidth - pad);
+  const width = state.width === "desktop" ? Math.max(avail, VIEW_WIDTH.desktop) : VIEW_WIDTH[state.width];
+  const shrunk = avail < width;
+  const scale = shrunk && !state.zoom ? avail / width : 1;
+  const tall = Math.round(innerHeight * 0.8);
+  frame.style.width = `${width}px`;
+  frame.style.height = `${Math.round(tall / scale)}px`;
+  frame.style.transform = scale < 1 ? `scale(${scale})` : "";
+  box.style.width = `${Math.min(avail, width * scale)}px`;
+  box.style.height = `${tall}px`;
+  box.classList.toggle("pv-zoomed", shrunk && state.zoom);
+  zoom.hidden = !shrunk;
+  zoom.setAttribute("aria-pressed", String(state.zoom));
+  zoom.textContent = state.zoom ? "Fit to screen" : "Zoom in";
 }
 
 // Sliders and color pickers fire many times a second. Redraw once they settle.
@@ -171,6 +202,12 @@ async function start(): Promise<void> {
   });
 
   onMoved = () => tuner.redraw();
+  $("pv-zoom").addEventListener("click", () => {
+    state.zoom = !state.zoom;
+    fit();
+  });
+  // Turning the phone or resizing the window changes how much the page shrinks.
+  new ResizeObserver(() => fit()).observe($("pv-fit").parentElement!);
   $("pv-move").addEventListener("click", () => {
     state.move = !state.move;
     void render();
@@ -188,7 +225,10 @@ async function start(): Promise<void> {
       state.page = b.dataset.page as PreviewPage;
       state.scroll = null;
     } else if (b.dataset.themePick) state.theme = b.dataset.themePick as "light" | "dark";
-    else if (b.dataset.width) state.width = b.dataset.width as "desktop" | "phone";
+    else if (b.dataset.width) {
+      state.width = b.dataset.width as View;
+      state.zoom = false;
+    }
     else return;
     // Colors edit the theme on screen, so the panel follows the theme.
     tuner.redraw();
