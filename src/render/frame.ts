@@ -39,6 +39,8 @@ export interface PartManifest {
   images?: Record<string, string>;
   // Index parts: the forum image style used when the buyer leaves it on "auto".
   forumImageDefault?: "none" | "thumbnail" | "banner" | "tile";
+  // Where the forum image sits when the buyer keeps "the layout's own spot".
+  forumImagePlace?: "top" | "left" | "right" | "center" | "bottom" | "alternate" | "behind";
   templates: JcinkTemplate[];
   fields: Record<string, FieldInfo>;
 }
@@ -70,6 +72,21 @@ export function modifierClasses(section: LayoutSection, part: PartManifest, pick
   return classes;
 }
 
+// Top bars can sit above the header or under it (Tracey, 2026-12-05). Option "place" on the
+// navigation part picks which wrapper slot gets the bar. Parts without the option sit above.
+export function navigationSlots(spec: ThemeSpec, manifest: PartManifest, html: string): { navigation: string; "navigation-below": string } {
+  const place = spec.parts.navigation.modifiers.place ?? manifest.modifiers?.place?.default ?? "above";
+  return place === "below" ? { navigation: "", "navigation-below": html } : { navigation: html, "navigation-below": "" };
+}
+
+// The light and dark switch settings for base.js, as the inside of a double-quoted JS string
+// holding JSON. "<" is escaped so the value can never close the script tag.
+export function toggleConfig(spec: ThemeSpec): string {
+  const t = spec.tokens.toggle ?? { spot: "corner", look: "icon" };
+  const json = JSON.stringify({ spot: t.spot, look: t.look, light: t.custom?.light ?? "", dark: t.custom?.dark ?? "" });
+  return JSON.stringify(json).slice(1, -1).replace(/</g, "\\u003c");
+}
+
 export interface SkinFrame {
   css: string;
   bodyClasses: string[];
@@ -85,13 +102,19 @@ export function skinFrame(
 ): SkinFrame {
   const issues: CheckIssue[] = [];
   const bodyClasses = LAYOUT_SECTIONS.flatMap((s) => modifierClasses(s, parts[s].manifest, spec.parts[s].modifiers));
+  // One class per part pick, mw-part-<section>-<name>, so a part can adapt to its neighbors
+  // (the Foundation top bar shows board links unless the Foundation header already does).
+  for (const s of LAYOUT_SECTIONS) bodyClasses.push(`mw-part-${s}-${spec.parts[s].part.split(".").pop()}`);
 
   // Forum images: style, shape and focus as body classes. The frames' CSS reads them.
   const fi = spec.tokens.forumImages;
   const imageStyle = fi.style === "auto" ? (parts.index.manifest.forumImageDefault ?? "banner") : fi.style;
   const AUTO_SHAPE = { none: "wide", thumbnail: "square", banner: "wide", tile: "landscape" } as const;
-  const imageShape = fi.shape === "auto" ? AUTO_SHAPE[imageStyle] : fi.shape;
-  bodyClasses.push(`mw-forumimg-${imageStyle}`, `mw-forumimg-shape-${imageShape}`, `mw-forumimg-focus-${fi.focus}`);
+  const imagePlace = fi.place === "auto" || !fi.place ? (parts.index.manifest.forumImagePlace ?? "auto") : fi.place;
+  // A wide strip beside the words is too thin to see, so side spots default to landscape.
+  const side = imagePlace === "left" || imagePlace === "right" || imagePlace === "alternate";
+  const imageShape = fi.shape === "auto" ? (side && imageStyle !== "thumbnail" ? "landscape" : AUTO_SHAPE[imageStyle]) : fi.shape;
+  bodyClasses.push(`mw-forumimg-${imageStyle}`, `mw-forumimg-shape-${imageShape}`, `mw-forumimg-focus-${fi.focus}`, `mw-forumimg-place-${imagePlace}`);
 
   // Ornaments: three SVG motifs as CSS variables, a body class for the family, and one body
   // class for each spot where the buyer wants ornaments (see ornamentPlaces).
@@ -112,7 +135,9 @@ export function skinFrame(
     "fonts-href": googleFontsHref(spec),
     "body-class": bodyClasses.join(" "),
     "theme-toggle": themes.light && themes.dark ? "yes" : "",
-    "base-script": fillTemplate(base.baseJs, spec, { "default-theme": themes.defaultTheme }).trim(),
+    // A bar of board links fixed to the bottom of phone screens (option "phonebar").
+    phonebar: (spec.parts.navigation.modifiers.phonebar ?? parts.navigation.manifest.modifiers?.phonebar?.default) === true ? "yes" : "",
+    "base-script": fillTemplate(base.baseJs, spec, { "default-theme": themes.defaultTheme, "toggle-config": toggleConfig(spec) }).trim(),
     // The JS layer for Jcink's own page parts (pagination, topic tools, search, mark as read,
     // account switcher). Styled by base/native.css.
     "native-script": base.nativeJs.trim(),

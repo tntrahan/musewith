@@ -96,10 +96,10 @@ function sampleFields(source: string, values: Map<string, string>, table: Record
     return key;
   };
   return source
-    .replace(/\{\{field:([\w-]+)\}\}/g, (_m, role: string) => `{{#if field:${role}}}{{raw:${take(role)}}}{{/if}}`)
+    .replace(/\{\{field:([\w-]+)\}\}/g, (_m, role: string) => `{{#if field:${role}}}<span class="mw-fv" data-mw-empty>{{raw:${take(role)}}}</span>{{/if}}`)
     .replace(
       /\{\{fieldlink:([\w-]+)\}\}/g,
-      (_m, role: string) => `{{#if field:${role}}}<span class="mw-link-src" hidden>{{raw:${take(role)}}}</span>{{/if}}`,
+      (_m, role: string) => `{{#if field:${role}}}<span class="mw-link-src" data-mw-empty hidden>{{raw:${take(role)}}}</span>{{/if}}`,
     );
 }
 

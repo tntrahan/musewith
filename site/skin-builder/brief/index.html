@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your brief | MuseWith</title>
+  <meta name="description" content="Tell the Skin Builder about your board: genre, vibe, colors, fonts and mood images.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" href="/musewith-kit-profile-800.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@400..700&family=Open+Sans:wght@400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/account.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="topbar-brand" href="/"><img src="/musewith-mark-teal-light.png" alt="" width="28" height="56"><span class="brand-name"><span class="muse">Muse</span><span class="with">With</span></span></a>
+      <nav class="tabs" aria-label="Site">
+        <a class="tab" href="/">Home</a>
+        <a class="tab" href="/templates/">Free templates</a>
+        <a class="tab" href="/skin-builder/" aria-current="page">Skin Builder <span class="tab-note">Soon</span></a>
+      </nav>
+      <a class="account-link" href="/account/" data-mw-account>Log in</a>
+    </div>
+  </header>
+  <main id="main">
+    <!-- The brief form (Phase 3, buyer flow step 2). Not linked from the menus yet.
+         Script: src/brief/client.ts, built by scripts/build-preview.ts. -->
+    <h1>Your brief</h1>
+    <p class="lead">Tell us about your board. Only the genre and a vibe word are needed. Everything else helps.</p>
+    <p class="small">The builder reads your brief and picks parts and settings from our library. It never writes text, code or images. Your brief is saved in this browser only for now.</p>
+
+    <form id="brief" class="brief" novalidate>
+      <section class="panel brief-part">
+        <h2>Names</h2>
+        <label class="brief-field">Skin name
+          <input type="text" id="b-skin" maxlength="60" autocomplete="off">
+          <span class="small">What you'll call this skin. Only you see it, in your account and the Jcink Admin CP.</span>
+        </label>
+        <label class="brief-field">Board name
+          <input type="text" id="b-board" maxlength="80" autocomplete="off">
+          <span class="small">Shows in your header. You can change it any time.</span>
+        </label>
+      </section>
+
+      <section class="panel brief-part">
+        <h2>Genre and vibe</h2>
+        <label class="brief-field"><span>Genre <span class="brief-need">needed</span></span>
+          <input type="text" id="b-genre" maxlength="80" autocomplete="off" aria-describedby="b-genre-help">
+          <span class="small" id="b-genre-help">In your own words. Any genre works, however niche.</span>
+        </label>
+        <div class="brief-field">
+          <label for="b-vibe-in">Vibe words <span class="brief-need">needed</span></label>
+          <ul class="brief-chips" id="b-vibe" aria-label="Your vibe words"></ul>
+          <div class="brief-add">
+            <input type="text" id="b-vibe-in" maxlength="30" autocomplete="off" aria-describedby="b-vibe-help">
+            <button type="button" class="button button-quiet brief-small-btn" id="b-vibe-add">Add</button>
+          </div>
+          <span class="small" id="b-vibe-help">Up to 8 words or short phrases. Press Enter or a comma after each.</span>
+        </div>
+      </section>
+
+      <section class="panel brief-part">
+        <h2>Mood images</h2>
+        <p class="small">Add up to 6 pictures that feel like your board. Your images stay on your device. We only keep the colors picked out of them. Tap a color to add it to your palette.</p>
+        <label class="button button-quiet brief-file">Add images
+          <input type="file" id="b-images" accept="image/png, image/jpeg, image/webp, image/gif" multiple>
+        </label>
+        <p class="small brief-note" id="b-images-note" role="status"></p>
+        <ul class="brief-moods" id="b-moods"></ul>
+      </section>
+
+      <section class="panel brief-part">
+        <h2>Colors</h2>
+        <p class="small">Colors you want in the skin, up to 8. Leave it empty and the builder picks from your images and vibe.</p>
+        <ul class="brief-palette" id="b-palette" aria-label="Your palette"></ul>
+        <div class="brief-add">
+          <input type="color" id="b-color" value="#7a5c8e" aria-label="Pick a color">
+          <button type="button" class="button button-quiet brief-small-btn" id="b-color-add">Add color</button>
+        </div>
+      </section>
+
+      <section class="panel brief-part">
+        <h2>Fonts and themes</h2>
+        <div class="brief-field">
+          <label for="b-font">Fonts you like</label>
+          <ul class="brief-chips" id="b-fonts" aria-label="Your fonts"></ul>
+          <div class="brief-add">
+            <select id="b-font"><option value="">Pick a font...</option></select>
+            <button type="button" class="button button-quiet brief-small-btn" id="b-font-add">Add</button>
+          </div>
+          <span class="small">Up to 3. Leave it empty and the builder picks.</span>
+        </div>
+        <fieldset class="brief-field brief-radios">
+          <legend>Themes</legend>
+          <label><input type="radio" name="b-themes" value="both-light"> Light and dark, light first</label>
+          <label><input type="radio" name="b-themes" value="both-dark"> Light and dark, dark first</label>
+          <label><input type="radio" name="b-themes" value="light"> Light only</label>
+          <label><input type="radio" name="b-themes" value="dark"> Dark only</label>
+        </fieldset>
+      </section>
+
+      <section class="panel brief-part">
+        <h2>Skins you like</h2>
+        <p class="small">Links to up to 3 skins whose mood you like. We use them for mood only. We never copy another designer's layout or code.</p>
+        <ul class="brief-links" id="b-refs"></ul>
+        <div class="brief-add">
+          <input type="url" id="b-ref" maxlength="300" placeholder="https://" aria-label="Link to a skin you like">
+          <button type="button" class="button button-quiet brief-small-btn" id="b-ref-add">Add link</button>
+        </div>
+        <p class="small brief-note" id="b-ref-note" role="status"></p>
+      </section>
+
+      <section class="panel brief-part">
+        <h2>Anything else</h2>
+        <label class="brief-field">Notes
+          <textarea id="b-notes" rows="4" maxlength="600"></textarea>
+          <span class="small">Anything the builder should know about your board, in your own words.</span>
+        </label>
+      </section>
+
+      <div class="brief-end">
+        <p class="brief-problems" id="b-problems" role="alert"></p>
+        <div class="actions">
+          <button type="submit" class="button">Save my brief</button>
+          <button type="button" class="button button-quiet" id="b-reset">Start over</button>
+        </div>
+        <p class="joined" id="b-saved" role="status" hidden>Brief saved in this browser. Building a skin from it comes next.</p>
+      </div>
+    </form>
+    <script src="/skin-builder/brief/brief.js" defer></script>
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <p class="footer-name"><span class="muse">Muse</span><span class="with">With</span></p>
+        <p>Design tools for online roleplay forums.</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="/templates/">Free templates</a>
+        <a href="/skin-builder/">Skin Builder</a>
+        <a href="/account/">Your account</a>
+        <a href="/privacy/">Privacy</a>
+      </nav>
+      <div>
+        <p class="footer-label">Contact</p>
+        <p><a href="mailto:hello@musewith.app">hello@musewith.app</a></p>
+      </div>
+    </div>
+    <p class="footer-copy">© 2026 MuseWith</p>
+  </footer>
+</body>
+</html>

@@ -6,7 +6,22 @@
   "slot": "navigation",
   "bodyClass": "mw-shell-sidebar",
   "modifiers": {
-    "side": { "label": "Sidebar side", "values": ["left", "right"], "default": "left" }
+    "side": {
+      "label": "Sidebar side",
+      "values": [
+        "left",
+        "right"
+      ],
+      "default": "left"
+    },
+    "phonebar": {
+      "label": "Bottom bar of links on phones",
+      "values": [
+        false,
+        true
+      ],
+      "default": false
+    }
   },
   "templates": [],
   "fields": {}

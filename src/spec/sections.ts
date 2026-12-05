@@ -100,3 +100,10 @@ export const AVATAR_FRAME_COLORS = {
 } as const;
 export const AVATAR_FOCUS = { top: "Top", center: "Center", bottom: "Bottom" } as const;
 
+
+// The light and dark switch: where it sits and what it shows (see toggleSchema).
+export const TOGGLE_SPOTS = ["corner", "nav", "header", "footer"] as const;
+export const TOGGLE_LOOKS = ["icon", "words", "both", "custom"] as const;
+export function isToggleFace(v: string): boolean {
+  return /^https:\/\/[^\s"'<>()\\]+$/.test(v) || (v.length <= 12 && !/[<>"'&\\`]/.test(v));
+}

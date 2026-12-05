@@ -132,10 +132,12 @@ export function readCapture(capturedHtml: string, options: AssembleOptions = {})
   for (const [k, v] of Object.entries(options.wrapperValues ?? {})) wrapperValues.set(k, v);
 
   // BOARD HEADER holds Jcink's own header (menu, guest links) and, on free boards, the ad.
-  // Keep the header. Swap the ad for a same-size mock box, or drop it for an ads-off view.
+  // Free boards also put an ad between posts in a topic. Swap every ad for a same-size mock
+  // box, or drop it for an ads-off view. A real ad script left in would load a real ad in
+  // CI (2026-12-05: a 728px ad between posts ran past the phone screen).
   const header = doc.querySelector('mw-slot[n="board-header"]');
-  if (header) {
-    const adScripts = Array.from(header.querySelectorAll("script")).filter((s) =>
+  {
+    const adScripts = Array.from(doc.querySelectorAll("script")).filter((s) =>
       /googlesyndication|google_ad|adsbygoogle/.test((s.getAttribute("src") ?? "") + s.textContent),
     );
     const adBoxes = new Set(adScripts.map((s) => s.closest("table") ?? s.parentElement ?? s));

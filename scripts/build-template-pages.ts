@@ -31,6 +31,8 @@ const SECTION_KEYS: Record<string, string> = {
   "What to edit": "edit",
   "Fonts and credit": "fonts",
 };
+// Short tab names, so all four fit on one line in the sidebar and on phones.
+const TAB_NAMES: Record<string, string> = { "Where to paste": "Paste", "What to edit": "Edit" };
 
 
 // A small Markdown reader for the subset the READMEs use: headings, lists, paragraphs,
@@ -198,7 +200,7 @@ function templatePage(t: Template): string {
   const tabs = t.sections
     .map((s, i) => {
       const key = SECTION_KEYS[s.title] ?? "other";
-      return `          <button type="button" role="tab" class="tpl-tab tpl-c-${key}" id="tab-${key}" aria-controls="panel-${key}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">${esc(s.title)}</button>`;
+      return `          <button type="button" role="tab" class="tpl-tab tpl-c-${key}" id="tab-${key}" aria-controls="panel-${key}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">${esc(TAB_NAMES[s.title] ?? s.title)}</button>`;
     })
     .join("\n");
   const terms = searchTerms(t);

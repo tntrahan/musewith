@@ -21,6 +21,14 @@
         "hidden"
       ],
       "default": "sideways"
+    },
+    "phonebar": {
+      "label": "Bottom bar of links on phones",
+      "values": [
+        false,
+        true
+      ],
+      "default": false
     }
   },
   "templates": [],

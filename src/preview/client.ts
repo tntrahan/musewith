@@ -194,6 +194,12 @@ async function start(): Promise<void> {
       else tuner.refresh();
       renderSoon();
     },
+    showPage(page) {
+      if (state.page === page) return;
+      state.page = page;
+      state.scroll = null;
+      void render();
+    },
     reset() {
       edited.delete(state.spec);
       tuner.redraw();

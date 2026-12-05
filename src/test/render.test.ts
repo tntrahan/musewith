@@ -5,6 +5,7 @@ import { parseSkinXml } from "../jcink/xml";
 import { parseThemeSpec, type ThemeSpec } from "../spec/schema";
 import { AVATAR_SPOTS, BOX_KINDS, FONT_SPOTS, FONT_SPOT_SELECTORS } from "../spec/sections";
 import { googleFontsHref, tokensToCss } from "../render/tokens";
+import { toggleConfig } from "../render/frame";
 
 const foundation = () => JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8")) as ThemeSpec;
 
@@ -41,7 +42,7 @@ describe("Jcink renderer with the Foundation parts", () => {
     const r = renderJcinkSkin(spec);
     const mini = r.skin.templates.find(([n]) => n === "mini_profile")![1];
     expect(mini).toContain("<!-- |field_7| -->");
-    expect(mini).toContain('<span class="mw-link-src" hidden><!-- |field_9| --></span>');
+    expect(mini).toContain('<span class="mw-link-src" data-mw-empty hidden><!-- |field_9| --></span>');
     expect(mini).not.toContain(">Age<");
   });
 
@@ -86,7 +87,7 @@ describe("post row name backdrop", () => {
     expect(postRow({})).toContain('<div class="post-user-group" aria-hidden="true"><!-- |author_name| --></div>');
   });
   it("uses the mapped field when there is one", () => {
-    expect(postRow({ writerAlias: 1 })).toContain('<div class="post-user-group" aria-hidden="true"><!-- |field_1| --></div>');
+    expect(postRow({ writerAlias: 1 })).toContain('<div class="post-user-group" aria-hidden="true"><span class="mw-fv" data-mw-empty><!-- |field_1| --></span></div>');
   });
 });
 
@@ -193,7 +194,7 @@ describe("post row parts", () => {
     const spec = foundation();
     spec.parts.postRow = { part: "postRow.side", modifiers: {} };
     const row = () => renderJcinkSkin(spec).skin.templates.find(([n]) => n === "post_row")![1];
-    expect(row()).toContain("written by <!-- |field_1| -->");
+    expect(row()).toContain('written by <span class="mw-fv" data-mw-empty><!-- |field_1| --></span>');
     delete spec.fields.writerAlias;
     expect(row()).not.toContain("written by");
     // The faded name still shows, using the character's name.
@@ -406,6 +407,40 @@ describe("ornaments", async () => {
     expect(ornamentPlaces({ family: "none", amount: 0.9, seed: 1 }).corners).toEqual([]);
   });
 
+  it("places forum images where the buyer picks, or in the layout's own spot", () => {
+    const spec = foundation();
+    const body = (index: string, place: string) => {
+      spec.parts.index = { part: index, modifiers: {} };
+      spec.tokens.forumImages = { style: "auto", shape: "auto", focus: "center", place: place as never };
+      return renderJcinkSkin(spec).skin.wrapper.match(/<body class="([^"]*)"/)![1]!;
+    };
+    expect(body("index.cards", "auto")).toContain("mw-forumimg-place-left");
+    expect(body("index.cards", "auto")).toContain("mw-forumimg-shape-landscape");
+    expect(body("index.grid", "auto")).toContain("mw-forumimg-place-behind");
+    expect(body("index.rows", "auto")).toContain("mw-forumimg-place-auto");
+    expect(body("index.grid", "alternate")).toContain("mw-forumimg-place-alternate");
+    // Every index part wraps the words beside its image frame.
+    for (const p of ["foundation", "rows", "cards", "grid", "feature", "contents"]) {
+      for (const t of ["forum_row", "redirect_row"]) {
+        expect(fs.readFileSync(`library/parts/index/${p}/${t}.html`, "utf8"), `${p} ${t}`).toContain('class="mw-frame-body"');
+      }
+    }
+  });
+
+  it("shows picked spots even when the skin started at amount 0", () => {
+    // Foundation starts with no ornaments (amount 0). A buyer who picks a style and spots
+    // must see them (Tracey, 2026-12-05: Celestial with marks showed nothing).
+    const spec = foundation();
+    spec.tokens.ornament = {
+      family: "celestial", amount: 0, seed: 2, ornate: 0.9,
+      places: { header: false, headings: true, posts: false, marks: true, corners: [] },
+    };
+    const w = renderJcinkSkin(spec).skin.wrapper;
+    expect(w).toContain("mw-ornament-celestial");
+    expect(w).toMatch(/mw-orn-headings\b/);
+    expect(w).toMatch(/mw-orn-marks\b/);
+  });
+
   it("shows ornaments only in the spots the buyer picked", () => {
     const spec = foundation();
     spec.tokens.ornament = {
@@ -423,7 +458,7 @@ describe("forum image frames", () => {
     const pick = (part: string, style?: string) => {
       const spec = foundation();
       spec.parts.index = { part, modifiers: {} };
-      if (style) spec.tokens.forumImages = { style: style as "none", shape: "wide", focus: "top" };
+      if (style) spec.tokens.forumImages = { style: style as "none", shape: "wide", focus: "top", place: "auto" };
       return renderJcinkSkin(spec).skin.wrapper;
     };
     expect(pick("index.rows")).toContain("mw-forumimg-thumbnail mw-forumimg-shape-square mw-forumimg-focus-center");
@@ -582,5 +617,84 @@ describe("member pictures", () => {
   it("refuses unknown spots and values", () => {
     expect(() => parseThemeSpec(withAvatars({ banner: { shape: "circle" } }))).toThrow();
     expect(() => parseThemeSpec(withAvatars({ post: { shape: "star" } }))).toThrow();
+  });
+});
+
+describe("backdrop", () => {
+  const base = JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8"));
+  const withBackdrop = (backdrop: unknown) => parseThemeSpec({ ...base, tokens: { ...base.tokens, backdrop } });
+  const grad = { from: "#f1f2f4", to: "#f5dbcb", angle: 180, shape: "linear" };
+
+  it("a gradient replaces the photo, undimmed, per theme", () => {
+    const css = tokensToCss(withBackdrop({ kind: "gradient", gradient: { light: grad, dark: { ...grad, from: "#101418", to: "#2a1a20", shape: "radial" } } }));
+    expect(css).toContain("--bg-image: linear-gradient(180deg, #f1f2f4, #f5dbcb);");
+    expect(css).toContain("--bg-image: radial-gradient(circle at center, #101418, #2a1a20);");
+    expect(css).toContain("--bg-filter: none;");
+  });
+
+  it("plain drops the photo", () => {
+    const css = tokensToCss(withBackdrop({ kind: "plain" }));
+    expect(css).not.toContain("--bg-image: url(");
+  });
+
+  it("refuses a gradient shape it does not know", () => {
+    expect(() => withBackdrop({ kind: "gradient", gradient: { light: { ...grad, shape: "conic" } } })).toThrow();
+  });
+});
+
+describe("navigation spots", () => {
+  const base = JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8"));
+  const wrapperFor = (navigation: unknown) => renderJcinkSkin(parseThemeSpec({ ...base, parts: { ...base.parts, navigation } })).skin.wrapper;
+
+  it("puts a top bar above the header by default and under it when picked", () => {
+    const above = wrapperFor({ part: "navigation.centered", modifiers: {} });
+    expect(above.indexOf('id="mw-centered"')).toBeLessThan(above.indexOf('id="logo"'));
+    const below = wrapperFor({ part: "navigation.centered", modifiers: { place: "below" } });
+    expect(below.indexOf('id="mw-centered"')).toBeGreaterThan(below.indexOf('id="logo"'));
+    expect(below.indexOf('id="mw-centered"')).toBeLessThan(below.indexOf("<% BOARD HEADER %>"));
+  });
+
+  it("adds the phone bottom bar only when picked, on any navigation", () => {
+    expect(wrapperFor({ part: "navigation.tworows", modifiers: {} })).not.toContain("mw-phonebar");
+    expect(wrapperFor({ part: "navigation.tworows", modifiers: { phonebar: true } })).toContain('class="mw-phonebar');
+    expect(wrapperFor({ part: "navigation.none", modifiers: { phonebar: true } })).toContain('class="mw-phonebar');
+  });
+});
+
+describe("light and dark switch", () => {
+  const base = JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8"));
+  const withToggle = (toggle: unknown) => parseThemeSpec({ ...base, tokens: { ...base.tokens, toggle } });
+
+  it("passes the buyer's pick to the switch script, safe inside a script tag", () => {
+    const spec = withToggle({ spot: "header", look: "custom", custom: { light: "🌒" } });
+    spec.tokens.toggle!.custom!.light = "x</script>";
+    const cfg = toggleConfig(spec);
+    expect(cfg).not.toContain("<");
+    expect(JSON.parse(JSON.parse(`"${cfg}"`)).light).toBe("x</script>");
+    const skin = renderJcinkSkin(withToggle({ spot: "nav", look: "words" })).skin.wrapper;
+    expect(skin).toContain('JSON.parse("{\\"spot\\":\\"nav\\",\\"look\\":\\"words\\"');
+  });
+
+  it("the skin's scripts parse for every toggle look", () => {
+    for (const look of ["icon", "words", "both", "custom"]) {
+      const wrapper = renderJcinkSkin(withToggle({ spot: "nav", look, custom: { light: "Night" } })).skin.wrapper;
+      for (const [, src] of wrapper.matchAll(/<script>([\s\S]*?)<\/script>/g)) expect(() => new Function(src!), look).not.toThrow();
+    }
+  });
+
+  it("refuses faces that could break out of their spot", () => {
+    expect(() => withToggle({ spot: "corner", look: "custom", custom: { light: '"><img src=x>' } })).toThrow();
+    expect(() => withToggle({ spot: "corner", look: "custom", custom: { dark: "http://example.com/a.png" } })).toThrow();
+    expect(() => withToggle({ spot: "corner", look: "custom", custom: { light: "🌒", dark: "Lights on" } })).not.toThrow();
+  });
+
+  it("every header but none and every navigation part marks a spot for it", () => {
+    for (const dir of ["header", "navigation"]) {
+      for (const part of fs.readdirSync(`library/parts/${dir}`)) {
+        if (dir === "header" && part === "none") continue;
+        const html = fs.readFileSync(`library/parts/${dir}/${part}/wrapper.html`, "utf8");
+        expect(html, `${dir}.${part}`).toContain(`data-mw-toggle-spot="${dir === "header" ? "header" : "nav"}"`);
+      }
+    }
   });
 });

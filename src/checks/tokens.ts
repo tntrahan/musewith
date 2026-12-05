@@ -50,6 +50,20 @@ export function checkContrast(spec: ThemeSpec): CheckIssue[] {
         });
       }
     }
+    // A gradient sits right behind text printed on the page itself (breadcrumbs, credits).
+    const g = spec.tokens.backdrop?.kind === "gradient" ? spec.tokens.backdrop.gradient?.[name] : undefined;
+    if (g) {
+      for (const [stop, color] of [["start", g.from], ["end", g.to]] as const) {
+        const ratio = contrastRatio(roles.text, color);
+        if (ratio < MIN_BODY_CONTRAST) {
+          issues.push({
+            check: "contrast",
+            severity: "advice",
+            message: `${name} theme: text on the gradient's ${stop} color is ${ratio.toFixed(2)}:1, needs ${MIN_BODY_CONTRAST}:1`,
+          });
+        }
+      }
+    }
     // Group colors and prefix tags are text too. Check them on the main surfaces.
     for (const [group, value] of Object.entries(spec.tokens.groupColors)) {
       const color = typeof value === "string" ? value : value[name];

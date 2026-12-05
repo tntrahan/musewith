@@ -7,9 +7,10 @@
 // change, free after purchase (CLAUDE.md section 8). The panel says which is which.
 
 import type { ColorRoles, LayoutSection, ThemeSpec } from "../spec/schema";
-import { AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, LAYOUT_SECTIONS, type AvatarSpot, type BoxKind, type FontSpot } from "../spec/sections";
+import { AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isToggleFace, LAYOUT_SECTIONS, type AvatarSpot, type BoxKind, type FontSpot } from "../spec/sections";
 import type { ModifierInfo } from "../render/frame";
 import { ORNAMENT_FAMILIES, CORNER_CARDS, ornamentPlaces } from "../render/ornaments";
+import { backdropKind } from "../render/tokens";
 import { checkContrast, checkFontFloor, shownRoles, TEXT_PAIRS } from "../checks/tokens";
 import { contrastRatio, nudgeToward } from "../color/color";
 import { deriveTheme } from "../color/derive";
@@ -34,6 +35,9 @@ export interface TunerContext {
   // Apply a change. rebuild: redraw the panel too (when the change adds or removes controls).
   change(edit: (spec: ThemeSpec) => void, rebuild?: boolean): void;
   reset(): void;
+  // Show a sample page, so a control's change is in view (Tracey, 2026-12-05: forum image
+  // settings looked broken while the preview sat on a topic).
+  showPage?(page: "index" | "forum" | "topic" | "profile" | "members"): void;
 }
 
 const SECTION_LABELS: Record<LayoutSection, string> = {
@@ -58,6 +62,15 @@ const AREAS = {
   profile: "Profile",
   members: "Member list",
 } as const;
+
+// The sample page where each area's controls show.
+const AREA_PAGE: Partial<Record<keyof typeof AREAS, "index" | "forum" | "topic" | "profile" | "members">> = {
+  index: "index",
+  topics: "forum",
+  posts: "topic",
+  profile: "profile",
+  members: "members",
+};
 type Area = keyof typeof AREAS;
 
 const ROLE_LABELS: Record<keyof ColorRoles, string> = {
@@ -85,6 +98,9 @@ const CARD_LABELS: Record<(typeof CORNER_CARDS)[number], string> = {
   members: "Members",
   stats: "Stats",
 };
+
+// Option values that read better as a phrase than as the value itself.
+const VALUE_LABELS: Record<string, string> = { above: "Above the header", below: "Under the header", tworows: "Two rows" };
 
 // "portrait-left" -> "Portrait left", true -> "On"
 const words = (v: string | boolean | number): string =>
@@ -291,28 +307,59 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
   // ---------- Blocks that areas share ----------
 
   // One layout section: its part, then that part's options. A paid change after purchase.
+  let lastNav: { part: string; modifiers: Record<string, string | number | boolean> } | undefined;
   function layoutBlock(parent: HTMLElement, section: LayoutSection): void {
     const spec = ctx.spec();
     const pick = spec.parts[section];
-    const choices = ctx.parts.filter((p) => p.section === section);
+    // "No navigation bar" shows as a checkbox, not as one more style in the list
+    // (Tracey, 2026-12-05). Unticking it brings back the last bar the buyer had.
+    const NONE_NAV = "navigation.none";
     const box = el("div", { class: "tune-part" });
-    row(
-      box,
-      SECTION_LABELS[section],
-      select(
-        choices.map((p) => ({ value: p.id, label: p.name })),
-        pick.part,
-        (v) => ctx.change((s) => (s.parts[section] = { part: v, modifiers: {} }), true),
-      ),
-    );
-    const info = choices.find((p) => p.id === pick.part);
+    if (section === "navigation" && ctx.parts.some((p) => p.id === NONE_NAV)) {
+      const off = pick.part === NONE_NAV;
+      const l = el("label", { class: "tune-check" });
+      l.append(
+        checkbox(off, (v) =>
+          ctx.change((s) => {
+            if (v) {
+              lastNav = s.parts.navigation;
+              const pb = s.parts.navigation.modifiers.phonebar;
+              s.parts.navigation = { part: NONE_NAV, modifiers: pb === undefined ? {} : { phonebar: pb } };
+            } else {
+              s.parts.navigation = lastNav ?? { part: "navigation.foundation", modifiers: {} };
+            }
+          }, true),
+        ),
+        document.createTextNode("No navigation bar (keeps a small line of account links)"),
+      );
+      box.append(l);
+    }
+    const choices = ctx.parts.filter((p) => p.section === section && p.id !== NONE_NAV);
+    if (pick.part !== NONE_NAV) {
+      row(
+        box,
+        SECTION_LABELS[section],
+        select(
+          choices.map((p) => ({ value: p.id, label: p.name })),
+          pick.part,
+          // Options the new part shares with the old one (like the phone bottom bar) carry over.
+          (v) =>
+            ctx.change((s) => {
+              const next = ctx.parts.find((p) => p.id === v)?.modifiers ?? {};
+              const kept = Object.fromEntries(Object.entries(s.parts[section].modifiers).filter(([k, val]) => next[k]?.values.includes(val as string | boolean)));
+              s.parts[section] = { part: v, modifiers: kept };
+            }, true),
+        ),
+      );
+    }
+    const info = ctx.parts.find((p) => p.id === pick.part);
     for (const [key, mod] of Object.entries(info?.modifiers ?? {})) {
       const current = pick.modifiers[key] ?? mod.default;
       row(
         box,
         mod.label,
         select(
-          mod.values.map((v) => ({ value: String(v), label: words(v) })),
+          mod.values.map((v) => ({ value: String(v), label: VALUE_LABELS[String(v)] ?? words(v) })),
           String(current),
           (v) =>
             ctx.change((s) => {
@@ -323,6 +370,65 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       ).classList.add("tune-sub");
     }
     parent.append(box);
+  }
+
+  // The light and dark switch: where it sits and what it shows (Tracey, 2026-12-05).
+  function toggleControls(parent: HTMLElement): void {
+    const t = ctx.spec().tokens.toggle ?? { spot: "corner" as const, look: "icon" as const };
+    const edit = (fn: (x: NonNullable<ThemeSpec["tokens"]["toggle"]>) => void, rebuild = false) =>
+      ctx.change((s) => fn((s.tokens.toggle ??= { spot: "corner", look: "icon" })), rebuild);
+    row(
+      parent,
+      "Toggle sits",
+      select(
+        [
+          { value: "corner", label: "Floating in the corner" },
+          { value: "nav", label: "In the navigation" },
+          { value: "header", label: "In the header" },
+          { value: "footer", label: "At the bottom of the page" },
+        ],
+        t.spot,
+        (v) => edit((x) => (x.spot = v as typeof x.spot)),
+      ),
+    ).classList.add("tune-sub");
+    row(
+      parent,
+      "Toggle shows",
+      select(
+        [
+          { value: "icon", label: "Moon and sun" },
+          { value: "words", label: "Words (Dark, Light)" },
+          { value: "both", label: "Moon and sun with words" },
+          { value: "custom", label: "My own emoji, word or image" },
+        ],
+        t.look,
+        (v) => edit((x) => (x.look = v as typeof x.look), true),
+      ),
+    ).classList.add("tune-sub");
+    if (t.look === "custom") {
+      const tip = "An emoji, a word up to 12 letters, or an image address that starts with https://";
+      const note = el("p", { class: "tune-note" }, tip);
+      for (const [name, label] of [["light", "Shown in light theme"], ["dark", "Shown in dark theme"]] as const) {
+        const input = el("input", { type: "text", maxlength: "300", spellcheck: "false", placeholder: name === "light" ? "🌙" : "☀️" });
+        input.value = t.custom?.[name] ?? "";
+        input.addEventListener("change", () => {
+          const v = input.value.trim();
+          if (v && !isToggleFace(v)) {
+            note.textContent = "That won't work. Use an emoji, a short word with no quotes or brackets, or an https:// image address.";
+            return;
+          }
+          note.textContent = tip;
+          edit((x) => {
+            x.custom ??= {};
+            if (v) x.custom[name] = v;
+            else delete x.custom[name];
+          });
+        });
+        row(parent, label, input).classList.add("tune-sub");
+      }
+      parent.append(note);
+    }
+    parent.append(el("p", { class: "tune-note" }, "When the spot you pick isn't on screen (some headers hide on phones), the toggle floats in the corner instead."));
   }
 
   function layoutGroup(parent: HTMLElement, sections: LayoutSection[]): void {
@@ -546,6 +652,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
           (v) => ctx.change((s) => (s.tokens.themes.defaultTheme = v as "light" | "dark")),
         ),
       );
+      toggleControls(th);
     }
     th.append(el("p", { class: "tune-note" }, "A new theme starts from your other theme's colors, flipped. Tune it under Colors."));
 
@@ -597,32 +704,108 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     gc.append(addRow);
 
     // Background photo and panels. All look settings, free to change after purchase.
-    const bg = group(parent, "Background and panels", `For the ${theme} theme, except the photo, which both themes share.`);
-    const photo = el("input", { type: "text", inputmode: "url", placeholder: "https://", spellcheck: "false" });
-    photo.value = spec.images.background ?? "";
-    const photoTip = "Upload it to your board's File Manager, then paste its address. Leave it empty for plain color.";
-    const photoNote = el("p", { class: "tune-note" }, photoTip);
-    photo.addEventListener("change", () => {
-      const v = photo.value.trim();
-      if (v && !/^https:\/\/[^\s"'<>()]+$/.test(v)) {
-        photoNote.textContent = "That address won't work. It must start with https:// and have no spaces, quotes or brackets.";
-        return;
-      }
-      photoNote.textContent = photoTip;
-      ctx.change((s) => {
-        if (v) s.images.background = v;
-        else delete s.images.background;
+    const bg = group(parent, "Background and panels", `What sits behind the page. The photo is shared by both themes. Gradients and panels are set for the ${theme} theme.`);
+    const kind = backdropKind(spec);
+    row(
+      bg,
+      "Behind the page",
+      select(
+        [
+          { value: "photo", label: "A photo" },
+          { value: "gradient", label: "A gradient" },
+          { value: "plain", label: "Plain color" },
+        ],
+        kind,
+        (v) =>
+          ctx.change((s) => {
+            const b = (s.tokens.backdrop ??= { kind: "plain" });
+            b.kind = v as "photo" | "gradient" | "plain";
+            // A first gradient starts from the skin's own colors, per theme.
+            if (v === "gradient" && !b.gradient) {
+              const from = (n: "light" | "dark") => {
+                const t = s.tokens.themes[n] ?? s.tokens.themes[n === "light" ? "dark" : "light"]!;
+                return { from: t.background, to: t.surfaceAlt, angle: 180, shape: "linear" as const };
+              };
+              b.gradient = { light: from("light"), dark: from("dark") };
+            }
+          }, true),
+      ),
+    );
+    if (kind === "photo" || (kind === "plain" && spec.tokens.backdrop?.kind !== "plain")) {
+      const photo = el("input", { type: "text", inputmode: "url", placeholder: "https://", spellcheck: "false" });
+      photo.value = spec.images.background?.startsWith("blob:") ? "" : (spec.images.background ?? "");
+      const photoTip = "Upload it to your board's File Manager, then paste its address.";
+      const photoNote = el("p", { class: "tune-note" }, photoTip);
+      photo.addEventListener("change", () => {
+        const v = photo.value.trim();
+        if (v && !/^https:\/\/[^\s"'<>()]+$/.test(v)) {
+          photoNote.textContent = "That address won't work. It must start with https:// and have no spaces, quotes or brackets.";
+          return;
+        }
+        photoNote.textContent = photoTip;
+        ctx.change((s) => {
+          if (v) s.images.background = v;
+          else delete s.images.background;
+          if (s.tokens.backdrop) s.tokens.backdrop.kind = "photo";
+        }, true);
       });
-    });
-    row(bg, "Background photo", photo);
-    bg.append(photoNote);
-    const dim = spec.tokens.backgroundDim[theme];
-    row(bg, "Photo brightness", slider(0.1, 1.5, 0.05, dim.brightness, (v) => `${Math.round(v * 100)}%`, (v) => ctx.change((s) => (s.tokens.backgroundDim[theme].brightness = v))));
-    row(bg, "Photo color", slider(0, 2, 0.05, dim.saturation, (v) => (v === 0 ? "Gray" : `${Math.round(v * 100)}%`), (v) => ctx.change((s) => (s.tokens.backgroundDim[theme].saturation = v))));
+      row(bg, "Background photo", photo);
+      bg.append(photoNote);
+      // A picture from the buyer's device, shown in this preview only. It never leaves the
+      // device. The real skin needs the photo on the board's File Manager.
+      const file = el("input", { type: "file", accept: "image/png, image/jpeg, image/webp, image/gif", class: "tune-file" });
+      file.addEventListener("change", () => {
+        const f = file.files?.[0];
+        if (!f) return;
+        ctx.change((s) => {
+          if (s.images.background?.startsWith("blob:")) URL.revokeObjectURL(s.images.background);
+          s.images.background = URL.createObjectURL(f);
+          if (s.tokens.backdrop) s.tokens.backdrop.kind = "photo";
+        }, true);
+      });
+      const pick = el("label", { class: "pv-btn tune-file-btn" }, "Try a picture from this device");
+      pick.append(file);
+      const r = el("div", { class: "tune-row" });
+      r.append(pick);
+      bg.append(r);
+      if (spec.images.background?.startsWith("blob:")) {
+        bg.append(el("p", { class: "tune-note" }, "Showing a picture from this device, in this preview only. For your skin, upload it to your board's File Manager and paste its address above."));
+      }
+      if (spec.images.background) {
+        const dim = spec.tokens.backgroundDim[theme];
+        row(bg, "Photo brightness", slider(0.1, 1.5, 0.05, dim.brightness, (v) => `${Math.round(v * 100)}%`, (v) => ctx.change((s) => (s.tokens.backgroundDim[theme].brightness = v))));
+        row(bg, "Photo color", slider(0, 2, 0.05, dim.saturation, (v) => (v === 0 ? "Gray" : `${Math.round(v * 100)}%`), (v) => ctx.change((s) => (s.tokens.backgroundDim[theme].saturation = v))));
+      }
+    }
+    if (kind === "gradient") {
+      const g = spec.tokens.backdrop!.gradient![theme];
+      const edit = (fn: (x: typeof g) => void, rebuild = false) => ctx.change((s) => fn(s.tokens.backdrop!.gradient![theme]), rebuild);
+      for (const [key, label] of [["from", "Start color"], ["to", "End color"]] as const) {
+        const c = el("input", { type: "color" });
+        c.value = g[key];
+        c.addEventListener("input", () => edit((x) => (x[key] = c.value)));
+        row(bg, label, c);
+      }
+      row(
+        bg,
+        "Gradient shape",
+        select(
+          [
+            { value: "linear", label: "In a line" },
+            { value: "radial", label: "From the center out" },
+          ],
+          g.shape,
+          (v) => edit((x) => (x.shape = v as "linear" | "radial"), true),
+        ),
+      );
+      if (g.shape === "linear") {
+        row(bg, "Direction", slider(0, 360, 15, g.angle, (v) => `${v}°`, (v) => edit((x) => (x.angle = Math.round(v)))));
+      }
+    }
     const po = spec.tokens.panelOpacity[theme];
     row(bg, "Cards", slider(0, 1, 0.05, po.card, (v) => `${Math.round(v * 100)}% solid`, (v) => ctx.change((s) => (s.tokens.panelOpacity[theme].card = v))));
     row(bg, "Large panels", slider(0, 1, 0.05, po.panel, (v) => `${Math.round(v * 100)}% solid`, (v) => ctx.change((s) => (s.tokens.panelOpacity[theme].panel = v))));
-    bg.append(el("p", { class: "tune-note" }, "Below 100% the photo shows through. Readability tips under Colors update as you go."));
+    bg.append(el("p", { class: "tune-note" }, "Below 100% the background shows through. Readability tips under Colors update as you go."));
 
     // Main fonts and sizes. Single spots get their own font in each area.
     const ty = spec.tokens.typography;
@@ -675,7 +858,13 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     row(
       orn,
       "Style",
-      select(ORNAMENT_FAMILIES.map((f) => ({ value: f, label: f === "deco" ? "Art Deco" : words(f) })), o.family, (v) => ctx.change((s) => (s.tokens.ornament.family = v), true)),
+      select(ORNAMENT_FAMILIES.map((f) => ({ value: f, label: f === "deco" ? "Art Deco" : words(f) })), o.family, (v) =>
+        ctx.change((s) => {
+          s.tokens.ornament.family = v;
+          // A skin that started with no ornaments has amount 0. Picking a style shows dividers.
+          if (v !== "none" && s.tokens.ornament.amount <= 0 && !s.tokens.ornament.places) s.tokens.ornament.amount = 0.3;
+        }, true),
+      ),
     );
     if (o.family !== "none") {
       row(orn, "Detail", slider(0, 1, 0.05, o.ornate ?? 0.5, (v) => (v < 0.34 ? "Plain" : v < 0.67 ? "Medium" : "Ornate"), (v) => ctx.change((s) => (s.tokens.ornament.ornate = v))));
@@ -738,6 +927,24 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         ],
         fi.shape,
         (v) => ctx.change((s) => (s.tokens.forumImages.shape = v as typeof fi.shape)),
+      ),
+    );
+    row(
+      img,
+      "Where it sits",
+      select(
+        [
+          { value: "auto", label: "The layout's own spot" },
+          { value: "top", label: "Top" },
+          { value: "left", label: "Left" },
+          { value: "right", label: "Right" },
+          { value: "alternate", label: "Left and right, taking turns" },
+          { value: "center", label: "Center, under the description" },
+          { value: "bottom", label: "Bottom" },
+          { value: "behind", label: "Behind the words" },
+        ],
+        fi.place ?? "auto",
+        (v) => ctx.change((s) => (s.tokens.forumImages.place = v as NonNullable<typeof fi.place>)),
       ),
     );
     row(
@@ -811,6 +1018,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         t.tabIndex = id === area ? 0 : -1;
         t.addEventListener("click", () => {
           area = id;
+          showAreaPage(id);
           redraw();
           root.querySelector<HTMLElement>(`#tune-tab-${id}`)?.focus();
         });
@@ -823,6 +1031,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         if (!step) return;
         e.preventDefault();
         area = ids[(ids.indexOf(area) + step + ids.length) % ids.length]!;
+        showAreaPage(area);
         redraw();
         root.querySelector<HTMLElement>(`#tune-tab-${area}`)?.focus();
       });
@@ -845,11 +1054,23 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         BUILD[id](inner);
         seen.add(id);
         area = prev;
-        d.addEventListener("toggle", () => (d.open ? openAreas.add(id) : openAreas.delete(id)));
+        d.addEventListener("toggle", () => {
+          if (d.open) {
+            openAreas.add(id);
+            showAreaPage(id);
+          } else openAreas.delete(id);
+        });
       }
     }
 
     refresh();
+  }
+
+  // Each area's controls change one sample page. Opening the area shows that page. Whole skin
+  // and Header and menu show on every page, so the preview stays where it is.
+  function showAreaPage(a: Area): void {
+    const page = AREA_PAGE[a];
+    if (page) ctx.showPage?.(page);
   }
 
   return { refresh, redraw };

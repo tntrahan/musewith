@@ -5,7 +5,7 @@
 
 import type { ColorRoles, ThemeSpec } from "../spec/schema";
 import { CORNERS, FONT_SPOT_SELECTORS, type FontSpot } from "../spec/sections";
-import type { AvatarStyle } from "../spec/schema";
+import type { AvatarStyle, Gradient } from "../spec/schema";
 
 function quoteFont(name: string): string {
   return /^[\w-]+$/.test(name) ? name : `'${name.replace(/'/g, "")}'`;
@@ -15,13 +15,27 @@ function pct(n: number): string {
   return `${Math.round(n * 1000) / 10}%`;
 }
 
+// What sits behind the page: "photo", "gradient" or "plain". See tokens.backdrop.
+export function backdropKind(spec: ThemeSpec): "photo" | "gradient" | "plain" {
+  const k = spec.tokens.backdrop?.kind;
+  if (k === "gradient" && spec.tokens.backdrop?.gradient) return "gradient";
+  if (k === "plain") return "plain";
+  return spec.images.background ? "photo" : "plain";
+}
+
+export function gradientCss(g: Gradient): string {
+  return g.shape === "radial" ? `radial-gradient(circle at center, ${g.from}, ${g.to})` : `linear-gradient(${g.angle}deg, ${g.from}, ${g.to})`;
+}
+
 function colorVars(
   c: ColorRoles,
   dim: { brightness: number; saturation: number },
   panels: { card: number; panel: number },
+  gradient?: Gradient,
 ): string[] {
   return [
-    `--bg-filter: brightness(${dim.brightness}) saturate(${dim.saturation});`,
+    // A gradient replaces the photo for this theme, undimmed.
+    ...(gradient ? [`--bg-image: ${gradientCss(gradient)};`, `--bg-filter: none;`] : [`--bg-filter: brightness(${dim.brightness}) saturate(${dim.saturation});`]),
     `--color-bg: ${c.background};`,
     `--color-white: ${c.surface};`,
     `--color-accent: ${c.surfaceAlt};`,
@@ -79,7 +93,7 @@ export function tokensToCss(spec: ThemeSpec): string {
     `--shadow-small: 0 2px 8px rgba(0, 0, 0, ${a});`,
     `--shadow-medium: -1px 3px 8px rgba(0, 0, 0, ${a * 2});`,
     `--shadow-large: 5px 6px 8px rgba(0, 0, 0, ${a * 2});`,
-    `--bg-image: ${spec.images.background ? `url("${spec.images.background}")` : "none"};`,
+    `--bg-image: ${spec.images.background && backdropKind(spec) === "photo" ? `url("${spec.images.background}")` : "none"};`,
     `--header-image: ${spec.images.header ? `url("${spec.images.header}")` : "none"};`,
   ];
 
@@ -87,17 +101,18 @@ export function tokensToCss(spec: ThemeSpec): string {
   const def = themes[themes.defaultTheme]!;
   const lines: string[] = [];
   const dim = t.backgroundDim;
-  lines.push(`:root {\n  ${[...base, ...colorVars(def, dim[themes.defaultTheme], t.panelOpacity[themes.defaultTheme])].join("\n  ")}\n}`);
+  const grad = (name: "light" | "dark") => (backdropKind(spec) === "gradient" ? t.backdrop!.gradient![name] : undefined);
+  lines.push(`:root {\n  ${[...base, ...colorVars(def, dim[themes.defaultTheme], t.panelOpacity[themes.defaultTheme], grad(themes.defaultTheme))].join("\n  ")}\n}`);
   for (const name of ["light", "dark"] as const) {
     const roles = themes[name];
-    if (roles) lines.push(`:root[data-theme="${name}"] {\n  ${colorVars(roles, dim[name], t.panelOpacity[name]).join("\n  ")}\n}`);
+    if (roles) lines.push(`:root[data-theme="${name}"] {\n  ${colorVars(roles, dim[name], t.panelOpacity[name], grad(name)).join("\n  ")}\n}`);
   }
   // Jcink's "please wait" page (body#redirect-screen) has no wrapper, so the theme script never
   // runs there. When the skin has both themes, follow the device's light or dark setting.
   if (themes.light && themes.dark) {
     for (const name of ["light", "dark"] as const) {
       const roles = themes[name]!;
-      lines.push(`@media (prefers-color-scheme: ${name}) {\n  :root:has(#redirect-screen) {\n    ${colorVars(roles, dim[name], t.panelOpacity[name]).join("\n    ")}\n  }\n}`);
+      lines.push(`@media (prefers-color-scheme: ${name}) {\n  :root:has(#redirect-screen) {\n    ${colorVars(roles, dim[name], t.panelOpacity[name], grad(name)).join("\n    ")}\n  }\n}`);
     }
   }
   // Group colors go through a variable per group, so per-theme colors switch with the theme.

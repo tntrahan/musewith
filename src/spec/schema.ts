@@ -8,7 +8,7 @@ import { z } from "zod";
 
 export const SPEC_VERSION = 1;
 
-import { AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_MAX_PX, FONT_SPOTS, LAYOUT_SECTIONS, type FontSpot, type LayoutSection } from "./sections";
+import { AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_MAX_PX, FONT_SPOTS, isToggleFace, TOGGLE_LOOKS, TOGGLE_SPOTS, LAYOUT_SECTIONS, type FontSpot, type LayoutSection } from "./sections";
 export { FONT_SPOTS, LAYOUT_SECTIONS, type FontSpot, type LayoutSection } from "./sections";
 
 const hexColor = z
@@ -113,12 +113,38 @@ export type Ornament = z.infer<typeof ornamentSchema>;
 
 // Forum images (CLAUDE.md "Images in a skin"). A look setting, free to change after purchase.
 // style "auto" uses the index part's own default (rows: thumbnail, cards: banner, grid: tile).
+// A two-color gradient behind the page. angle: 0 runs bottom to top, 90 left to right.
+// radial spreads from the center out.
+export const gradientSchema = z.object({
+  from: hexColor,
+  to: hexColor,
+  angle: z.number().int().min(0).max(360),
+  shape: z.enum(["linear", "radial"]),
+});
+export type Gradient = z.infer<typeof gradientSchema>;
+
+// The light and dark switch (Tracey, 2026-12-05): where it sits and what it shows. A look
+// setting, free to change after purchase. "custom" shows the buyer's own emoji or short word,
+// or an https image address, per theme (the face shown while that theme is on).
+const toggleFace = z.string().trim().min(1).max(300).refine(isToggleFace, "An emoji or short word, or an https image address");
+export const toggleSchema = z.object({
+  spot: z.enum(TOGGLE_SPOTS),
+  look: z.enum(TOGGLE_LOOKS),
+  custom: z.object({ light: toggleFace.optional(), dark: toggleFace.optional() }).optional(),
+});
+export type Toggle = z.infer<typeof toggleSchema>;
+
 export const forumImagesSchema = z.object({
   style: z.enum(["auto", "none", "thumbnail", "banner", "tile"]).default("auto"),
   // "auto" fits the style: banners wide, tiles landscape, thumbnails square.
   shape: z.enum(["auto", "wide", "landscape", "square"]).default("auto"),
   // What stays in view when the frame trims the image.
   focus: z.enum(["top", "center", "bottom"]).default("center"),
+  // Where the image sits in each forum (Tracey, 2026-12-05). "auto" keeps the layout's own
+  // spot. "center" sits under the forum name and description, above the counts. "alternate" puts it left, then
+  // right, forum by forum. "behind" fills the forum box with the image, words on a dark band.
+  // Phones show left, right and taking turns on top.
+  place: z.enum(["auto", "top", "left", "right", "center", "bottom", "alternate", "behind"]).default("auto"),
 });
 export type ForumImages = z.infer<typeof forumImagesSchema>;
 
@@ -151,7 +177,7 @@ export const tokensSchema = z.object({
   typography: typographySchema,
   shape: shapeSchema,
   ornament: ornamentSchema,
-  forumImages: forumImagesSchema.default({ style: "auto", shape: "auto", focus: "center" }),
+  forumImages: forumImagesSchema.default({ style: "auto", shape: "auto", focus: "center", place: "auto" }),
   avatars: z
     .record(z.string(), avatarStyleSchema)
     .refine((r) => Object.keys(r).every((k) => k in AVATAR_SPOTS), { message: "Unknown picture spot" })
@@ -170,6 +196,21 @@ export const tokensSchema = z.object({
       dark: z.object({ brightness: z.number().min(0.1).max(1.5), saturation: z.number().min(0).max(2) }),
     })
     .default({ light: { brightness: 1, saturation: 1 }, dark: { brightness: 0.25, saturation: 0.4 } }),
+  // What sits behind the page (Tracey, 2026-12-05): the background photo (images.background),
+  // a gradient made of two colors per theme, or plain background color. A look setting, free
+  // to change after purchase. When it is not set: the photo if there is one, else plain.
+  backdrop: z
+    .object({
+      kind: z.enum(["photo", "gradient", "plain"]),
+      gradient: z
+        .object({
+          light: gradientSchema,
+          dark: gradientSchema,
+        })
+        .optional(),
+    })
+    .optional(),
+  toggle: toggleSchema.optional(),
   // How solid cards and panels are, per theme. Below 1 the background image shows through.
   // "card" tints with surfaceAlt, "panel" with surface.
   panelOpacity: z

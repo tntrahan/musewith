@@ -140,6 +140,13 @@
   box-shadow: var(--shadow-small);
 }
 
+/* The box around each staff picture, marked as a small picture so buyers' picture settings
+   reach it. */
+.fh-staff-pic {
+  display: flex;
+  flex-shrink: 0;
+}
+
 .fh-staff-member img {
   width: 28px;
   height: 28px;

@@ -1,0 +1,19 @@
+{
+  "id": "navigation.none",
+  "section": "navigation",
+  "name": "No navigation bar",
+  "source": "MuseWith library",
+  "slot": "navigation",
+  "modifiers": {
+    "phonebar": {
+      "label": "Bottom bar of links on phones",
+      "values": [
+        false,
+        true
+      ],
+      "default": false
+    }
+  },
+  "templates": [],
+  "fields": {}
+}

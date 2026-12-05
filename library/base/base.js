@@ -3,20 +3,73 @@
   var DEFAULT_THEME = "{{raw:default-theme}}";
 
   // Light and dark switch. The choice is remembered in this browser only.
-  var button = document.getElementById("darkmode");
+  // TOGGLE: where it sits (corner, nav, header, footer) and what it shows (icon, words,
+  // both, or the buyer's own emoji, word or image per theme). Parts mark the spots it can sit
+  // in with data-mw-toggle-spot. When no marked spot shows on this screen (a header hidden on
+  // phones, say), the floating corner switch stays, so visitors can always switch.
+  var TOGGLE = JSON.parse("{{raw:toggle-config}}");
+  var floating = document.getElementById("darkmode");
+  var buttons = [];
+  if (floating) {
+    if (TOGGLE.spot !== "corner") {
+      var spots = document.querySelectorAll('[data-mw-toggle-spot="' + TOGGLE.spot + '"]');
+      for (var s = 0; s < spots.length; s++) {
+        var b = floating.cloneNode(false);
+        b.removeAttribute("id");
+        b.className = "mw-theme-btn";
+        spots[s].appendChild(b);
+        buttons.push(b);
+      }
+    }
+    buttons.push(floating);
+  }
   function current() {
     return root.getAttribute("data-theme") || DEFAULT_THEME;
+  }
+  // What one button shows while a theme is on: the way to the other theme.
+  function face(button, dark) {
+    var icon = dark ? "\u2600\uFE0F" : "\uD83C\uDF19";
+    var word = dark ? "Light" : "Dark";
+    var own = dark ? TOGGLE.dark : TOGGLE.light;
+    button.textContent = "";
+    if (TOGGLE.look === "custom" && own) {
+      if (/^https:\/\//.test(own)) {
+        var img = document.createElement("img");
+        img.src = own;
+        img.alt = "";
+        img.className = "mw-theme-img";
+        button.appendChild(img);
+      } else {
+        button.textContent = own;
+      }
+    } else if (TOGGLE.look === "words") {
+      button.textContent = word;
+    } else if (TOGGLE.look === "both") {
+      button.textContent = icon + " " + word;
+    } else {
+      button.textContent = icon;
+    }
+    var ownWord = TOGGLE.look === "custom" && own && !/^https:\/\//.test(own) && Array.from(own).length > 2;
+    button.classList.toggle("mw-theme-wide", TOGGLE.look === "words" || TOGGLE.look === "both" || ownWord);
   }
   function paint() {
     var dark = current() === "dark";
     document.body.classList.toggle("dark-mode", dark);
-    if (button) {
-      button.textContent = dark ? "☀️" : "🌙";
-      button.setAttribute("aria-pressed", dark ? "true" : "false");
+    for (var i = 0; i < buttons.length; i++) {
+      face(buttons[i], dark);
+      buttons[i].setAttribute("aria-pressed", dark ? "true" : "false");
     }
   }
-  if (button) {
-    button.addEventListener("click", function () {
+  function placeFloating() {
+    if (!floating || TOGGLE.spot === "corner") return;
+    var shown = false;
+    for (var i = 0; i < buttons.length; i++) {
+      if (buttons[i] !== floating && buttons[i].getClientRects().length) shown = true;
+    }
+    floating.hidden = shown;
+  }
+  for (var j = 0; j < buttons.length; j++) {
+    buttons[j].addEventListener("click", function () {
       var next = current() === "dark" ? "light" : "dark";
       root.setAttribute("data-theme", next);
       try {
@@ -26,17 +79,31 @@
     });
   }
   paint();
+  placeFloating();
+  window.addEventListener("resize", placeFloating);
 
   // Empty fields. Jcink prints "No Information" for a profile field the member left blank,
-  // so CSS alone cannot hide it. A value marked data-mw-empty hides when it is blank or
-  // exactly that text. If it sits inside a data-mw-empty-group (a label and value pair,
-  // or a whole section), the group hides with it.
+  // and nothing in a mini profile, so CSS alone cannot hide them. A value marked
+  // data-mw-empty hides when it is blank or exactly that text. A data-mw-empty-group (a label
+  // and value pair, a card of fields or a whole section) hides when every value in it is
+  // blank. The template engine marks every field block this way.
+  function blank(el) {
+    var text = el.textContent.replace(/\s+/g, " ").trim();
+    return (text === "" || text === "No Information") && !el.querySelector("img, iframe, video");
+  }
   var values = document.querySelectorAll("[data-mw-empty]");
   for (var v = 0; v < values.length; v++) {
-    var text = values[v].textContent.replace(/\s+/g, " ").trim();
-    if (text === "" || text === "No Information") {
-      (values[v].closest("[data-mw-empty-group]") || values[v]).hidden = true;
+    if (blank(values[v])) {
+      values[v].hidden = true;
+      values[v].setAttribute("data-mw-blank", "");
     }
+  }
+  var groups = document.querySelectorAll("[data-mw-empty-group]");
+  for (var g = 0; g < groups.length; g++) {
+    var inside = groups[g].querySelectorAll("[data-mw-empty]");
+    var all = inside.length > 0;
+    for (var i = 0; i < inside.length && all; i++) if (!inside[i].hasAttribute("data-mw-blank")) all = false;
+    if (all) groups[g].hidden = true;
   }
 
   // Character info that opens on tap. When a post row part hides the info behind the

@@ -38,7 +38,7 @@ describe("mock page assembly", () => {
   it("fills the post row, mini profile and custom fields", () => {
     const page = assemblePage(capture, skin());
     expect(page).toMatch(/<a name=["']entry55["']><\/a>/);
-    expect(page).toContain('<div class="post-user-group" aria-hidden="true">Bright</div>');
+    expect(page).toContain('<div class="post-user-group" aria-hidden="true"><span class="mw-fv" data-mw-empty="">Bright</span></div>');
     expect(page).toContain('class="mini-profile mw-box-miniprofile"');
     expect(page).toContain("she/her");
   });
@@ -48,6 +48,13 @@ describe("mock page assembly", () => {
     expect(page).toContain("--bg-filter");
     expect(page).toContain("Welcome Guest");
     expect(page).toContain("Powered by Jcink");
+  });
+  it("swaps every ad on the page, including the one between posts", () => {
+    const topic = fs.readFileSync("reference/captures/topic.html", "utf8");
+    const on = assemblePage(topic, skin(), { ads: true });
+    expect(on).not.toMatch(/googlesyndication|google_ad_client|adsbygoogle/);
+    expect((on.match(/Jcink ad \(mock\)/g) ?? []).length).toBeGreaterThan(1);
+    expect(assemblePage(topic, skin(), { ads: false })).not.toMatch(/googlesyndication|google_ad_client|Jcink ad \(mock\)/);
   });
   it("swaps the ad for a mock box, or drops it", () => {
     expect(assemblePage(capture, skin(), { ads: true })).toContain("Jcink ad (mock)");

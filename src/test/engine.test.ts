@@ -206,7 +206,9 @@ describe("template placeholders", async () => {
     const s = sampleSpec();
     s.fields = { age: 4 };
     const t = "{{#if field:age|field:pronouns}}<box>{{#if field:pronouns}}P{{/if}}{{#if field:age}}A{{field:age}}{{/if}}</box>{{/if}}";
-    expect(fillTemplate(t, s)).toBe("<box>A<!-- |field_4| --></box>");
+    // A kept field block's first element is marked as a group, and the value is wrapped, so
+    // the base script can hide the block when the member left the field blank.
+    expect(fillTemplate(t, s)).toBe('<box data-mw-empty-group>A<span class="mw-fv" data-mw-empty><!-- |field_4| --></span></box>');
     s.fields = {};
     expect(fillTemplate(t, s)).toBe("");
   });

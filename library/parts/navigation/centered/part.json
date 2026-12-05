@@ -1,0 +1,44 @@
+{
+  "id": "navigation.centered",
+  "section": "navigation",
+  "name": "Centered",
+  "source": "MuseWith library",
+  "slot": "navigation",
+  "modifiers": {
+    "line": {
+      "label": "Line under the bar",
+      "values": [
+        "none",
+        "thin",
+        "double"
+      ],
+      "default": "thin"
+    },
+    "sticky": {
+      "label": "Bar stays on screen while scrolling",
+      "values": [
+        false,
+        true
+      ],
+      "default": false
+    },
+    "place": {
+      "label": "Where the bar sits",
+      "values": [
+        "above",
+        "below"
+      ],
+      "default": "above"
+    },
+    "phonebar": {
+      "label": "Bottom bar of links on phones",
+      "values": [
+        false,
+        true
+      ],
+      "default": false
+    }
+  },
+  "templates": [],
+  "fields": {}
+}

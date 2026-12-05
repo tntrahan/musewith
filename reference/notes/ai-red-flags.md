@@ -50,3 +50,4 @@ Watch for:
 - **Hover effects and animations.** Only where they help. No stock "image follows the cursor" effects.
 - **Generic copy.** Site text should sound like Tracey. Lorem ipsum stays in previews.
 - **A thick solid stripe down one side of a rounded card.** Tracey, 2026-12-04, about the template direction boxes: "a dead giveaway for AI use." Color a box with a thin border all the way round, a tint or its heading instead.
+- **Tabs drawn as rounded cards with a colored stripe on one side.** Tracey, 2026-12-05, about the template page tabs: "a huge flag." The same stripe across the top of a rounded panel counts too. Make tabs plain text on a shared line, with an underline under the open one.

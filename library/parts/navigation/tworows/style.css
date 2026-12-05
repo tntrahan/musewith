@@ -1,0 +1,219 @@
+/* Two-row top bar: the board name and the account menu on the first row, a strip of board
+   links with icons on the second. In the page flow, so it never covers Jcink's ad.
+   Option "strip": plain (links on the bar's color) or filled (links on the main color).
+   Option "sticky": the bar stays at the top while scrolling. Links wrap on narrow screens. */
+
+.mnt {
+  position: relative;
+  z-index: 20;
+  margin-bottom: var(--spacing-md);
+  background: var(--color-white);
+  box-shadow: var(--shadow-small);
+  font-family: var(--font-body);
+}
+.mw-navigation-sticky-true .mnt {
+  position: sticky;
+  top: 0;
+}
+
+.mnt-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  max-width: var(--width-wrapper);
+  margin: 0 auto;
+  padding: var(--spacing-sm) var(--spacing-lg);
+}
+
+.mnt-name,
+.mnt-name:link,
+.mnt-name:visited {
+  min-width: 0;
+  font: 1.8rem var(--font-decorative);
+  line-height: 1.1;
+  color: var(--color-secondary);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.mnt-name:hover {
+  opacity: 0.8;
+}
+
+.mnt-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px var(--spacing-xs);
+  padding: 4px var(--spacing-lg);
+  border-top: 1px solid var(--color-border);
+}
+.mw-navigation-strip-filled .mnt-strip {
+  border-top: none;
+  background: var(--color-primary);
+}
+
+.mnt-link,
+.mnt-link:link,
+.mnt-link:visited {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  color: var(--color-primary);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+.mw-navigation-strip-filled .mnt-link {
+  color: var(--color-on-primary);
+}
+.mnt-link:hover,
+.mnt-link:focus-visible {
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+}
+.mw-navigation-strip-filled .mnt-link:hover,
+.mw-navigation-strip-filled .mnt-link:focus-visible {
+  background: color-mix(in srgb, var(--color-on-primary) 18%, transparent);
+}
+.mnt-link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+.mnt-link svg {
+  flex-shrink: 0;
+}
+
+/* Account menu: avatar and links for members, Log in and Register for guests, plus search. */
+.mnt-account {
+  position: relative;
+}
+.mnt-account-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: 6px 12px;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  color: var(--color-primary);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  list-style: none;
+  cursor: pointer;
+}
+.mnt-account-btn::-webkit-details-marker {
+  display: none;
+}
+.mnt-account-btn:hover,
+.mnt-account[open] > .mnt-account-btn {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+.mnt-account-btn:focus-visible {
+  outline: 2px solid var(--color-secondary);
+  outline-offset: 2px;
+}
+.mnt-avatar {
+  display: block;
+  width: 24px;
+  height: 24px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+.mnt-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mnt-account:not([open]) .mnt-panel {
+  display: none;
+}
+.mnt-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  min-width: 230px;
+  padding: var(--spacing-sm);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+  box-shadow: var(--shadow-large);
+  text-align: left;
+}
+.mnt-panel a,
+.mnt-panel a:link,
+.mnt-panel a:visited {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: var(--spacing-sm);
+  border-radius: var(--radius-sm);
+  color: var(--color-secondary);
+  font: var(--font-size-medium) var(--font-display);
+  text-decoration: none;
+}
+.mnt-panel a:hover,
+.mnt-panel a:focus-visible {
+  background: color-mix(in srgb, var(--color-text) 8%, var(--color-white));
+}
+.mnt-panel a.acp-0,
+.mnt-panel a.mcp-0 {
+  display: none;
+}
+.mnt-user {
+  padding: var(--spacing-xs) var(--spacing-sm) var(--spacing-sm);
+  margin-bottom: var(--spacing-xs);
+  border-bottom: 1px solid var(--color-border);
+}
+.mnt-username {
+  font: 600 var(--font-size-medium) var(--font-display);
+  overflow-wrap: anywhere;
+}
+
+/* Breadcrumb, under Jcink's board header. */
+#mw-crumbs {
+  margin: var(--spacing-sm) 0;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+  box-shadow: var(--shadow-small);
+  color: var(--color-text);
+}
+#mw-crumbs #navstrip {
+  padding: 0;
+}
+#mw-crumbs br {
+  display: none;
+}
+
+@media (max-width: 600px),
+       (max-device-width: 600px) {
+  .mnt-top {
+    padding: var(--spacing-sm);
+  }
+  .mnt-name {
+    font-size: 1.4rem;
+  }
+  .mnt-strip {
+    padding: 4px var(--spacing-xs);
+  }
+  .mnt-link {
+    padding: 6px 8px;
+  }
+  .mnt-account {
+    position: static;
+  }
+  .mnt-top {
+    position: relative;
+  }
+  .mnt-panel {
+    right: var(--spacing-sm);
+    left: var(--spacing-sm);
+  }
+}
