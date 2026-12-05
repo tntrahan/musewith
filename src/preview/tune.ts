@@ -12,6 +12,7 @@ import type { ModifierInfo } from "../render/frame";
 import { ORNAMENT_FAMILIES, CORNER_CARDS, ornamentPlaces } from "../render/ornaments";
 import { checkContrast, checkFontFloor, shownRoles, TEXT_PAIRS } from "../checks/tokens";
 import { contrastRatio, nudgeToward } from "../color/color";
+import { deriveTheme } from "../color/derive";
 
 export interface PartEntry {
   id: string;
@@ -45,6 +46,19 @@ const SECTION_LABELS: Record<LayoutSection, string> = {
   memberList: "Member list",
   boardStats: "Board stats",
 };
+
+// Areas of the panel, in the order a skin is built (Tracey, 2026-12-05: by area, the way she
+// builds a skin). Controls that change more than one area say which others they change.
+const AREAS = {
+  skin: "Whole skin",
+  header: "Header and menu",
+  index: "Index",
+  topics: "Topic list",
+  posts: "Posts",
+  profile: "Profile",
+  members: "Member list",
+} as const;
+type Area = keyof typeof AREAS;
 
 const ROLE_LABELS: Record<keyof ColorRoles, string> = {
   background: "Page background",
@@ -126,22 +140,33 @@ function checkbox(checked: boolean, onChange: (v: boolean) => void): HTMLInputEl
 export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): void; redraw(): void } {
   // Which groups are open survives a redraw.
   // Layout starts open beside the preview on wide screens. On phones everything starts closed.
-  const open = new Set<string>(matchMedia("(min-width: 1100px)").matches ? ["Layout"] : []);
-  // The kind of box whose corners the panel shows, kept across redraws.
-  let cornerKind: BoxKind = "post";
-  let avatarSpot: AvatarSpot = "post";
+  // Themes the buyer took out on this visit, so putting one back restores its colors.
+  const parkedThemes: { light?: ColorRoles; dark?: ColorRoles } = {};
+  const open = new Set<string>();
+  // The area on screen (desktop tabs), the areas open on phones, and areas already shown once.
+  let area: Area = "skin";
+  const openAreas = new Set<Area>();
+  const seen = new Set<Area>();
+  // Desktop shows tabs, phones show folding areas (Tracey, 2026-12-05).
+  const wide = matchMedia("(min-width: 1100px)");
+  wide.addEventListener("change", () => redraw());
   let warnBox: HTMLElement | null = null;
   let floorBox: HTMLElement | null = null;
   // The text color whose Fix choices are open, kept while the panel redraws.
   let fixOpen: keyof ColorRoles | null = null;
 
-  function group(title: string, note: string): HTMLElement {
+  // A folding group of controls inside an area. Which groups are open survives a redraw.
+  // The first group of an area opens the first time the area shows.
+  function group(parent: HTMLElement, title: string, note: string, also?: string): HTMLElement {
+    const key = `${area}:${title}`;
     const d = el("details", { class: "tune-group" });
-    d.open = open.has(title);
-    d.addEventListener("toggle", () => (d.open ? open.add(title) : open.delete(title)));
+    d.open = open.has(key) || (!seen.has(area) && !parent.querySelector("details"));
+    if (d.open) open.add(key);
+    d.addEventListener("toggle", () => (d.open ? open.add(key) : open.delete(key)));
     d.append(el("summary", {}, title));
+    if (also) d.append(el("p", { class: "tune-also" }, `Also changes: ${also}.`));
     if (note) d.append(el("p", { class: "tune-note" }, note));
-    root.append(d);
+    parent.append(d);
     return d;
   }
 
@@ -263,98 +288,269 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     }
   }
 
-  function redraw(): void {
-    root.textContent = "";
+  // ---------- Blocks that areas share ----------
+
+  // One layout section: its part, then that part's options. A paid change after purchase.
+  function layoutBlock(parent: HTMLElement, section: LayoutSection): void {
     const spec = ctx.spec();
-    const theme = ctx.theme();
-
-    const head = el("div", { class: "tune-head" });
-    head.append(el("h2", {}, "Fine-tune"));
-    const reset = el("button", { type: "button", class: "pv-btn" }, "Undo all changes");
-    reset.addEventListener("click", () => ctx.reset());
-    head.append(reset);
-    root.append(head);
-
-    // Board text: the buyer's own words.
-    const board = group("Board name", "Your own words. Shown in the header.");
-    const name = el("input", { type: "text", maxlength: "80" });
-    name.value = spec.board.name;
-    name.addEventListener("input", () => ctx.change((s) => (s.board.name = name.value.trim() || "Your Board")));
-    row(board, "Name", name);
-    const tag = el("input", { type: "text", maxlength: "160" });
-    tag.value = spec.board.tagline;
-    tag.addEventListener("input", () => ctx.change((s) => (s.board.tagline = tag.value.trim())));
-    row(board, "Tagline", tag);
-
-    // Layout: one part per section, then that part's options.
-    const layout = group("Layout", "Layout changes after purchase carry a small fee. Everything below Layout is free to change.");
-    for (const section of LAYOUT_SECTIONS) {
-      const pick = spec.parts[section];
-      const choices = ctx.parts.filter((p) => p.section === section);
-      const box = el("div", { class: "tune-part" });
+    const pick = spec.parts[section];
+    const choices = ctx.parts.filter((p) => p.section === section);
+    const box = el("div", { class: "tune-part" });
+    row(
+      box,
+      SECTION_LABELS[section],
+      select(
+        choices.map((p) => ({ value: p.id, label: p.name })),
+        pick.part,
+        (v) => ctx.change((s) => (s.parts[section] = { part: v, modifiers: {} }), true),
+      ),
+    );
+    const info = choices.find((p) => p.id === pick.part);
+    for (const [key, mod] of Object.entries(info?.modifiers ?? {})) {
+      const current = pick.modifiers[key] ?? mod.default;
       row(
         box,
-        SECTION_LABELS[section],
+        mod.label,
         select(
-          choices.map((p) => ({ value: p.id, label: p.name })),
-          pick.part,
-          (v) => ctx.change((s) => (s.parts[section] = { part: v, modifiers: {} }), true),
+          mod.values.map((v) => ({ value: String(v), label: words(v) })),
+          String(current),
+          (v) =>
+            ctx.change((s) => {
+              const typed = mod.values.find((x) => String(x) === v)!;
+              s.parts[section].modifiers[key] = typed;
+            }),
         ),
-      );
-      const info = choices.find((p) => p.id === pick.part);
-      for (const [key, mod] of Object.entries(info?.modifiers ?? {})) {
-        const current = pick.modifiers[key] ?? mod.default;
-        row(
-          box,
-          mod.label,
-          select(
-            mod.values.map((v) => ({ value: String(v), label: words(v) })),
-            String(current),
-            (v) =>
-              ctx.change((s) => {
-                const typed = mod.values.find((x) => String(x) === v)!;
-                s.parts[section].modifiers[key] = typed;
-              }),
-          ),
-        ).classList.add("tune-sub");
-      }
-      layout.append(box);
+      ).classList.add("tune-sub");
     }
+    parent.append(box);
+  }
 
-    // Boxes the buyer can move (part.json "movable"), for the parts this skin uses. The same
-    // places the drag in "Move things" sets.
-    const movers = LAYOUT_SECTIONS.flatMap((sec) => {
+  function layoutGroup(parent: HTMLElement, sections: LayoutSection[]): void {
+    const g = group(parent, "Layout", "A layout change after purchase carries a small fee. Everything else here is free to change.");
+    for (const sec of sections) layoutBlock(g, sec);
+  }
+
+  // Boxes the buyer can move (part.json "movable"), for the parts this skin uses in these
+  // sections. The same places the drag in "Move things" sets.
+  function positionsGroup(parent: HTMLElement, sections: LayoutSection[]): void {
+    const spec = ctx.spec();
+    const movers = sections.flatMap((sec) => {
       const p = ctx.parts.find((x) => x.id === spec.parts[sec].part);
       return Object.entries(p?.movable ?? {}).map(([name, label]) => ({ id: `${p!.id}:${name}`, label }));
     });
-    if (movers.length) {
-      const pos = group("Positions", "Drag these boxes on the preview with Move things, or use the sliders. Positions show on wide screens. On phones, boxes stack in their usual place.");
-      for (const m of movers) {
-        const at = spec.tokens.positions?.[m.id];
-        pos.append(el("p", { class: "tune-sub-head" }, m.label));
-        const set = (axis: "x" | "y") => (v: number) =>
-          ctx.change((s) => {
-            const all = (s.tokens.positions ??= {});
-            all[m.id] = { ...(all[m.id] ?? { x: 0.5, y: 0.5 }), [axis]: v / 100 };
-          });
-        const rows = [] as HTMLElement[];
-        rows.push(row(pos, "Across", slider(0, 100, 1, Math.round((at?.x ?? 0.5) * 100), (v) => (v === 0 ? "Left" : v === 100 ? "Right" : `${v}%`), set("x"))));
-        rows.push(row(pos, "Down", slider(0, 100, 1, Math.round((at?.y ?? 0.5) * 100), (v) => (v === 0 ? "Top" : v === 100 ? "Bottom" : `${v}%`), set("y"))));
-        const back = el("button", { type: "button", class: "pv-btn tune-fix" }, "Put it back");
-        back.disabled = !at;
-        for (const r of rows) r.querySelector("input")!.addEventListener("input", () => (back.disabled = false));
-        back.addEventListener("click", () =>
-          ctx.change((s) => {
-            delete s.tokens.positions?.[m.id];
-            if (s.tokens.positions && !Object.keys(s.tokens.positions).length) delete s.tokens.positions;
-          }, true),
-        );
-        pos.append(back);
-      }
+    if (!movers.length) return;
+    const pos = group(parent, "Positions", "Drag these boxes on the preview with Move things, or use the sliders. Positions show on desktop and tablet. On phones, boxes stack in their usual place.");
+    for (const m of movers) {
+      const at = spec.tokens.positions?.[m.id];
+      pos.append(el("p", { class: "tune-sub-head" }, m.label));
+      const set = (axis: "x" | "y") => (v: number) =>
+        ctx.change((s) => {
+          const all = (s.tokens.positions ??= {});
+          const cur = all[m.id] ?? { x: 0.5, y: 0.5 };
+          all[m.id] = { ...cur, [axis]: v / 100 };
+        });
+      const rows = [] as HTMLElement[];
+      rows.push(row(pos, "Across", slider(0, 100, 1, Math.round((at?.x ?? 0.5) * 100), (v) => (v === 0 ? "Left" : v === 100 ? "Right" : `${v}%`), set("x"))));
+      rows.push(row(pos, "Down", slider(0, 100, 1, Math.round((at?.y ?? 0.5) * 100), (v) => (v === 0 ? "Top" : v === 100 ? "Bottom" : `${v}%`), set("y"))));
+      const back = el("button", { type: "button", class: "pv-btn tune-fix" }, "Put it back");
+      back.disabled = !at;
+      for (const r of rows) r.querySelector("input")!.addEventListener("input", () => (back.disabled = false));
+      back.addEventListener("click", () =>
+        ctx.change((s) => {
+          delete s.tokens.positions?.[m.id];
+          if (s.tokens.positions && !Object.keys(s.tokens.positions).length) delete s.tokens.positions;
+        }, true),
+      );
+      pos.append(back);
     }
+  }
+
+  // A font of its own for single spots. "Keep the skin's font" leaves the skin's choice.
+  function spotFontsGroup(parent: HTMLElement, spots: FontSpot[], also?: string): void {
+    const ty = ctx.spec().tokens.typography;
+    const g = group(parent, "Fonts", "Give these spots a font of their own. The skin's main fonts are under Whole skin.", also);
+    for (const spot of spots) {
+      row(
+        g,
+        FONT_SPOTS[spot],
+        fontSelect(ty.spotFonts?.[spot], "Keep the skin's font", (v) =>
+          ctx.change((s) => {
+            const t = s.tokens.typography;
+            const all = { ...(t.spotFonts ?? {}) };
+            if (v) all[spot] = v;
+            else delete all[spot];
+            if (Object.keys(all).length) t.spotFonts = all;
+            else delete t.spotFonts;
+          }),
+        ),
+      );
+    }
+  }
+
+  // Four corner sliders per kind of box. Each corner starts at the skin's own roundness.
+  function cornersGroup(parent: HTMLElement, kinds: BoxKind[]): void {
+    const sh = ctx.spec().tokens.shape;
+    const g = group(parent, "Corners", "Each corner starts at the skin's roundness (Whole skin, Shape). A corner shows only where the box has a background or border.");
+    for (const kind of kinds) {
+      g.append(el("p", { class: "tune-sub-head" }, BOX_KINDS[kind]));
+      const own = sh.corners?.[kind] ?? {};
+      const back = el("button", { type: "button", class: "pv-btn tune-fix" }, "Use the skin's corners");
+      for (const corner of CORNERS) {
+        const r = row(
+          g,
+          CORNER_LABELS[corner],
+          slider(0, CORNER_MAX_PX, 1, own[corner] ?? sh.radiusPx, (v) => `${v}px`, (v) =>
+            ctx.change((s) => {
+              const all = (s.tokens.shape.corners ??= {});
+              (all[kind] ??= {})[corner] = v;
+            }),
+          ),
+        );
+        r.classList.add("tune-corner");
+        if (own[corner] === undefined) r.classList.add("tune-unset");
+        r.querySelector("input")!.addEventListener("input", () => {
+          r.classList.remove("tune-unset");
+          back.disabled = false;
+        });
+      }
+      back.disabled = !sh.corners?.[kind];
+      back.addEventListener("click", () =>
+        ctx.change((s) => {
+          const all = s.tokens.shape.corners;
+          if (!all) return;
+          delete all[kind];
+          if (!Object.keys(all).length) delete s.tokens.shape.corners;
+        }, true),
+      );
+      g.append(back);
+    }
+  }
+
+  // Member pictures in one spot. Each choice starts at the layout's own look.
+  function picturesGroup(parent: HTMLElement, spot: AvatarSpot, also?: string): void {
+    const spec = ctx.spec();
+    const g = group(parent, spot === "small" ? "Small pictures" : AVATAR_SPOTS[spot], "Anything left on \"The layout's own\" keeps the layout's look. Size stays with the layout.", also);
+    const av = spec.tokens.avatars?.[spot] ?? {};
+    const setAv = <K extends keyof typeof av>(key: K, v: string) =>
+      ctx.change((s) => {
+        const all = (s.tokens.avatars ??= {});
+        const mine = (all[spot] ??= {});
+        if (v) (mine as Record<string, string>)[key] = v;
+        else delete mine[key];
+        if (!Object.keys(mine).length) delete all[spot];
+        if (!Object.keys(all).length) delete s.tokens.avatars;
+      }, true);
+    const ownOr = (o: Record<string, string>) => [{ value: "", label: "The layout's own" }, ...Object.entries(o).map(([value, label]) => ({ value, label }))];
+    row(g, "Shape", select(ownOr(AVATAR_SHAPES), av.shape ?? "", (v) => setAv("shape", v)));
+    row(g, "Frame", select(ownOr(AVATAR_FRAMES), av.frame ?? "", (v) => setAv("frame", v)));
+    row(g, "Frame color", select(ownOr(AVATAR_FRAME_COLORS), av.frameColor ?? "", (v) => setAv("frameColor", v)));
+    row(g, "Keep in view", select(ownOr(AVATAR_FOCUS), av.focus ?? "", (v) => setAv("focus", v)));
+    const back = el("button", { type: "button", class: "pv-btn tune-fix" }, "Use the layout's own look here");
+    back.disabled = !spec.tokens.avatars?.[spot];
+    back.addEventListener("click", () =>
+      ctx.change((s) => {
+        if (!s.tokens.avatars) return;
+        delete s.tokens.avatars[spot];
+        if (!Object.keys(s.tokens.avatars).length) delete s.tokens.avatars;
+      }, true),
+    );
+    g.append(back);
+  }
+
+  // Ornament spots that belong to one area: dividers and card corners. The ornament style
+  // itself is under Whole skin.
+  type PlaceSpot = "header" | "headings" | "posts" | "marks";
+  const PLACE_LABELS: Record<PlaceSpot, string> = {
+    header: "Under the header",
+    headings: "Under headings",
+    posts: "Between posts",
+    marks: "Marks before headings",
+  };
+  function ornamentGroup(parent: HTMLElement, spots: PlaceSpot[], cards: (typeof CORNER_CARDS)[number][], title = "Ornaments"): void {
+    const o = ctx.spec().tokens.ornament;
+    const g = group(parent, title, "");
+    if (o.family === "none") {
+      g.append(el("p", { class: "tune-note" }, "Pick an ornament style under Whole skin first."));
+      return;
+    }
+    const places = o.places ?? ornamentPlaces(o);
+    const setPlace = (edit: (p: NonNullable<typeof o.places>) => void) =>
+      ctx.change((s) => {
+        const p = structuredClone(s.tokens.ornament.places ?? ornamentPlaces(s.tokens.ornament));
+        edit(p);
+        s.tokens.ornament.places = p;
+      });
+    const check = (label: string, on: boolean, edit: (v: boolean) => void) => {
+      const l = el("label", { class: "tune-check" });
+      l.append(checkbox(on, edit), document.createTextNode(label));
+      g.append(l);
+    };
+    for (const sp of spots) check(PLACE_LABELS[sp], places[sp], (v) => setPlace((p) => (p[sp] = v)));
+    for (const card of cards) {
+      check(`Corners on ${CARD_LABELS[card].toLowerCase()}`, places.corners.includes(card), (v) =>
+        setPlace((p) => {
+          p.corners = v ? [...new Set([...p.corners, card])] : p.corners.filter((c) => c !== card);
+        }),
+      );
+    }
+  }
+
+  // ---------- Areas ----------
+
+  function wholeSkin(parent: HTMLElement): void {
+    const spec = ctx.spec();
+    const theme = ctx.theme();
+
+    // Themes: light, dark or both with a toggle, and which one a visitor sees first.
+    // Adding a theme starts from the other theme's colors (deriveTheme). A theme taken out is
+    // kept for this visit, so putting it back brings the buyer's own colors back.
+    const th = group(parent, "Themes", "Both gives visitors a light and dark toggle. A visitor's own pick wins over the first theme.");
+    const has = spec.tokens.themes;
+    const which = has.light && has.dark ? "both" : has.light ? "light" : "dark";
+    row(
+      th,
+      "This skin has",
+      select(
+        [
+          { value: "both", label: "Light and dark, with a toggle" },
+          { value: "light", label: "Light only" },
+          { value: "dark", label: "Dark only" },
+        ],
+        which,
+        (v) =>
+          ctx.change((s) => {
+            const t = s.tokens.themes;
+            for (const name of ["light", "dark"] as const) {
+              const other = name === "light" ? "dark" : "light";
+              const keep = v === "both" || v === name;
+              if (keep && !t[name]) t[name] = parkedThemes[name] ?? deriveTheme(t[other]!, name);
+              if (!keep && t[name]) {
+                parkedThemes[name] = t[name];
+                delete t[name];
+              }
+            }
+            if (!t[t.defaultTheme]) t.defaultTheme = t.light ? "light" : "dark";
+          }, true),
+      ),
+    );
+    if (which === "both") {
+      row(
+        th,
+        "First theme",
+        select(
+          [
+            { value: "light", label: "Light" },
+            { value: "dark", label: "Dark" },
+          ],
+          has.defaultTheme,
+          (v) => ctx.change((s) => (s.tokens.themes.defaultTheme = v as "light" | "dark")),
+        ),
+      );
+    }
+    th.append(el("p", { class: "tune-note" }, "A new theme starts from your other theme's colors, flipped. Tune it under Colors."));
 
     // Colors for the theme being viewed.
-    const colors = group(`Colors (${theme} theme)`, "Switch the view to Light or Dark to edit that theme.");
+    const colors = group(parent, `Colors (${theme} theme)`, "Switch the view to Light or Dark to edit that theme.");
     const set = spec.tokens.themes[theme]!;
     const grid = el("div", { class: "tune-colors" });
     for (const role of [...REQUIRED_ROLES, ...OPTIONAL_ROLES.filter((r) => set[r])]) {
@@ -370,7 +566,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     // Member group colors: names in a group show in its color. Group numbers come from the
     // buyer's Admin CP. Jcink's own groups 1 to 5 carry their usual names as a hint.
     const JCINK_GROUPS: Record<string, string> = { "1": "Validating", "2": "Guests", "3": "Members", "4": "Admin", "5": "Banned" };
-    const gc = group(`Member group colors (${theme} theme)`, "Names of members in a group show in its color. Use the group numbers from your Admin CP.");
+    const gc = group(parent, `Member group colors (${theme} theme)`, "Names of members in a group show in its color. Use the group numbers from your Admin CP.");
     for (const [id, value] of Object.entries(spec.tokens.groupColors).sort((a, b) => Number(a[0]) - Number(b[0]))) {
       const c = el("input", { type: "color" });
       c.value = typeof value === "string" ? value : value[theme];
@@ -401,17 +597,18 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     gc.append(addRow);
 
     // Background photo and panels. All look settings, free to change after purchase.
-    const bg = group("Background and panels", `For the ${theme} theme, except the photo, which both themes share.`);
+    const bg = group(parent, "Background and panels", `For the ${theme} theme, except the photo, which both themes share.`);
     const photo = el("input", { type: "text", inputmode: "url", placeholder: "https://", spellcheck: "false" });
     photo.value = spec.images.background ?? "";
-    const photoNote = el("p", { class: "tune-note" }, "Upload it to your board's File Manager, then paste its address. Leave it empty for plain color.");
+    const photoTip = "Upload it to your board's File Manager, then paste its address. Leave it empty for plain color.";
+    const photoNote = el("p", { class: "tune-note" }, photoTip);
     photo.addEventListener("change", () => {
       const v = photo.value.trim();
       if (v && !/^https:\/\/[^\s"'<>()]+$/.test(v)) {
         photoNote.textContent = "That address won't work. It must start with https:// and have no spaces, quotes or brackets.";
         return;
       }
-      photoNote.textContent = "Upload it to your board's File Manager, then paste its address. Leave it empty for plain color.";
+      photoNote.textContent = photoTip;
       ctx.change((s) => {
         if (v) s.images.background = v;
         else delete s.images.background;
@@ -427,9 +624,9 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     row(bg, "Large panels", slider(0, 1, 0.05, po.panel, (v) => `${Math.round(v * 100)}% solid`, (v) => ctx.change((s) => (s.tokens.panelOpacity[theme].panel = v))));
     bg.append(el("p", { class: "tune-note" }, "Below 100% the photo shows through. Readability tips under Colors update as you go."));
 
-    // Fonts and sizes.
+    // Main fonts and sizes. Single spots get their own font in each area.
     const ty = spec.tokens.typography;
-    const fonts = group("Fonts", "");
+    const fonts = group(parent, "Fonts and sizes", "Each area can also give single spots a font of their own.");
     row(fonts, "Headings", fontSelect(ty.headingFont, false, (v) => ctx.change((s) => (s.tokens.typography.headingFont = v))));
     row(fonts, "Body text", fontSelect(ty.bodyFont, false, (v) => ctx.change((s) => (s.tokens.typography.bodyFont = v))));
     row(
@@ -442,80 +639,15 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         }),
       ),
     );
-    // A font of its own for single spots. "Keep the skin's font" leaves the part's own choice.
-    fonts.append(el("p", { class: "tune-sub-head" }, "Fonts for single spots"));
-    for (const [spot, label] of Object.entries(FONT_SPOTS) as [FontSpot, string][]) {
-      row(
-        fonts,
-        label,
-        fontSelect(ty.spotFonts?.[spot], "Keep the skin's font", (v) =>
-          ctx.change((s) => {
-            const t = s.tokens.typography;
-            const all = { ...(t.spotFonts ?? {}) };
-            if (v) all[spot] = v;
-            else delete all[spot];
-            if (Object.keys(all).length) t.spotFonts = all;
-            else delete t.spotFonts;
-          }),
-        ),
-      );
-    }
     row(fonts, "Text size", slider(13, 20, 0.5, ty.baseSizePx, (v) => `${v}px`, (v) => ctx.change((s) => (s.tokens.typography.baseSizePx = v))));
     row(fonts, "Step between sizes", slider(1.1, 1.4, 0.01, ty.scaleRatio, (v) => v.toFixed(2), (v) => ctx.change((s) => (s.tokens.typography.scaleRatio = v))));
     floorBox = el("p", { class: "tune-warn-head", role: "status" });
     fonts.append(floorBox);
 
-    // Shape and spacing.
+    // Shape and spacing for the whole skin. Each area can reshape its own boxes' corners.
     const sh = spec.tokens.shape;
-    const shape = group("Shape and spacing", "");
+    const shape = group(parent, "Shape and spacing", "Each area can also shape the corners of its own boxes.");
     row(shape, "Corner roundness", slider(0, 32, 1, sh.radiusPx, (v) => `${v}px`, (v) => ctx.change((s) => (s.tokens.shape.radiusPx = v))));
-
-    // Corners per kind of box. Each corner starts at the skin's own roundness until moved.
-    shape.append(el("p", { class: "tune-sub-head" }, "Shape each corner"));
-    row(
-      shape,
-      "Box",
-      select(
-        Object.entries(BOX_KINDS).map(([value, label]) => ({ value, label })),
-        cornerKind,
-        (v) => {
-          cornerKind = v as BoxKind;
-          redraw();
-        },
-      ),
-    );
-    const own = sh.corners?.[cornerKind] ?? {};
-    const back = el("button", { type: "button", class: "pv-btn tune-fix" }, "Use the skin's corners for this box");
-    for (const corner of CORNERS) {
-      const set = own[corner] !== undefined;
-      const r = row(
-        shape,
-        CORNER_LABELS[corner],
-        slider(0, CORNER_MAX_PX, 1, own[corner] ?? sh.radiusPx, (v) => `${v}px`, (v) =>
-          ctx.change((s) => {
-            const all = (s.tokens.shape.corners ??= {});
-            (all[cornerKind] ??= {})[corner] = v;
-          }),
-        ),
-      );
-      r.classList.add("tune-corner");
-      if (!set) r.classList.add("tune-unset");
-      r.querySelector("input")!.addEventListener("input", () => {
-        r.classList.remove("tune-unset");
-        back.disabled = false;
-      });
-    }
-    back.disabled = !sh.corners?.[cornerKind];
-    shape.append(back);
-    back.addEventListener("click", () =>
-      ctx.change((s) => {
-        const all = s.tokens.shape.corners;
-        if (!all) return;
-        delete all[cornerKind];
-        if (!Object.keys(all).length) delete s.tokens.shape.corners;
-      }, true),
-    );
-    shape.append(el("p", { class: "tune-note" }, "A corner shows only where the box has a background or border."));
     row(shape, "Border width", slider(0, 4, 0.5, sh.borderWidthPx, (v) => `${v}px`, (v) => ctx.change((s) => (s.tokens.shape.borderWidthPx = v))));
     row(
       shape,
@@ -536,49 +668,10 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       ),
     );
 
-    // Member pictures, spot by spot. Each choice starts at the layout's own look.
-    const pics = group("Member pictures", "Pick where, then how the pictures there look. Anything left on \"layout's own\" keeps the layout's look.");
-    row(
-      pics,
-      "Where",
-      select(
-        Object.entries(AVATAR_SPOTS).map(([value, label]) => ({ value, label })),
-        avatarSpot,
-        (v) => {
-          avatarSpot = v as AvatarSpot;
-          redraw();
-        },
-      ),
-    );
-    const av = spec.tokens.avatars?.[avatarSpot] ?? {};
-    const setAv = <K extends keyof typeof av>(key: K, v: string) =>
-      ctx.change((s) => {
-        const all = (s.tokens.avatars ??= {});
-        const mine = (all[avatarSpot] ??= {});
-        if (v) (mine as Record<string, string>)[key] = v;
-        else delete mine[key];
-        if (!Object.keys(mine).length) delete all[avatarSpot];
-        if (!Object.keys(all).length) delete s.tokens.avatars;
-      }, true);
-    const ownOr = (o: Record<string, string>) => [{ value: "", label: "The layout's own" }, ...Object.entries(o).map(([value, label]) => ({ value, label }))];
-    row(pics, "Shape", select(ownOr(AVATAR_SHAPES), av.shape ?? "", (v) => setAv("shape", v)));
-    row(pics, "Frame", select(ownOr(AVATAR_FRAMES), av.frame ?? "", (v) => setAv("frame", v)));
-    row(pics, "Frame color", select(ownOr(AVATAR_FRAME_COLORS), av.frameColor ?? "", (v) => setAv("frameColor", v)));
-    row(pics, "Keep in view", select(ownOr(AVATAR_FOCUS), av.focus ?? "", (v) => setAv("focus", v)));
-    const avBack = el("button", { type: "button", class: "pv-btn tune-fix" }, "Use the layout's own look here");
-    avBack.disabled = !spec.tokens.avatars?.[avatarSpot];
-    avBack.addEventListener("click", () =>
-      ctx.change((s) => {
-        if (!s.tokens.avatars) return;
-        delete s.tokens.avatars[avatarSpot];
-        if (!Object.keys(s.tokens.avatars).length) delete s.tokens.avatars;
-      }, true),
-    );
-    pics.append(avBack);
-
-    // Ornaments: family, detail, variant, and each spot.
+    // Ornament style for the whole skin. Spots that sit on every page live here too. Each
+    // area holds the spots that belong to it.
     const o = spec.tokens.ornament;
-    const orn = group("Ornaments", "Each design is drawn from our own shape rules, never by AI.");
+    const orn = group(parent, "Ornaments", "Each design is drawn from our own shape rules, never by AI. Each area picks where its ornaments show.");
     row(
       orn,
       "Style",
@@ -591,37 +684,33 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       const r = el("div", { class: "tune-row" });
       r.append(another);
       orn.append(r);
-      const places = o.places ?? ornamentPlaces(o);
-      const spots = el("fieldset", { class: "tune-spots" });
-      spots.append(el("legend", {}, "Where ornaments show"));
-      const setPlace = (edit: (p: NonNullable<typeof o.places>) => void) =>
-        ctx.change((s) => {
-          const p = structuredClone(s.tokens.ornament.places ?? ornamentPlaces(s.tokens.ornament));
-          edit(p);
-          s.tokens.ornament.places = p;
-        });
-      const spot = (label: string, on: boolean, edit: (v: boolean) => void) => {
-        const l = el("label", { class: "tune-check" });
-        l.append(checkbox(on, edit), document.createTextNode(label));
-        spots.append(l);
-      };
-      spot("Under the header", places.header, (v) => setPlace((p) => (p.header = v)));
-      spot("Under headings", places.headings, (v) => setPlace((p) => (p.headings = v)));
-      spot("Between posts", places.posts, (v) => setPlace((p) => (p.posts = v)));
-      spot("Marks before headings", places.marks, (v) => setPlace((p) => (p.marks = v)));
-      for (const card of CORNER_CARDS) {
-        spot(`Corners: ${CARD_LABELS[card].toLowerCase()}`, places.corners.includes(card), (v) =>
-          setPlace((p) => {
-            p.corners = v ? [...new Set([...p.corners, card])] : p.corners.filter((c) => c !== card);
-          }),
-        );
-      }
-      orn.append(spots);
     }
+    ornamentGroup(parent, ["headings", "marks"], [], "Ornaments on every heading");
+  }
 
-    // Forum images.
-    const fi = spec.tokens.forumImages;
-    const img = group("Forum images", "Shown on the Index page. Admins paste an image into each forum's description.");
+  function headerArea(parent: HTMLElement): void {
+    const spec = ctx.spec();
+    const board = group(parent, "Board name", "Your own words.");
+    const name = el("input", { type: "text", maxlength: "80" });
+    name.value = spec.board.name;
+    name.addEventListener("input", () => ctx.change((s) => (s.board.name = name.value.trim() || "Your Board")));
+    row(board, "Name", name);
+    const tag = el("input", { type: "text", maxlength: "160" });
+    tag.value = spec.board.tagline;
+    tag.addEventListener("input", () => ctx.change((s) => (s.board.tagline = tag.value.trim())));
+    row(board, "Tagline", tag);
+    layoutGroup(parent, ["header", "navigation"]);
+    positionsGroup(parent, ["header", "navigation"]);
+    spotFontsGroup(parent, ["board", "nav"]);
+    cornersGroup(parent, ["header", "navigation"]);
+    ornamentGroup(parent, ["header"], []);
+  }
+
+  function indexArea(parent: HTMLElement): void {
+    const fi = ctx.spec().tokens.forumImages;
+    layoutGroup(parent, ["index", "boardStats"]);
+    spotFontsGroup(parent, ["category", "forum"], "forum titles on the Topic list too");
+    const img = group(parent, "Forum images", "Admins paste an image into each forum's description.");
     row(
       img,
       "Style",
@@ -656,6 +745,109 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       "Keep in view",
       select(["top", "center", "bottom"].map((v) => ({ value: v, label: words(v) })), fi.focus, (v) => ctx.change((s) => (s.tokens.forumImages.focus = v as typeof fi.focus))),
     );
+    cornersGroup(parent, ["category", "forum", "stats"]);
+    picturesGroup(parent, "small", "Header and menu, Topic list, Posts");
+    ornamentGroup(parent, [], ["forums", "stats"]);
+  }
+
+  function topicsArea(parent: HTMLElement): void {
+    layoutGroup(parent, ["topicList"]);
+    spotFontsGroup(parent, ["topic"]);
+    cornersGroup(parent, ["topic"]);
+    ornamentGroup(parent, [], ["topics"]);
+  }
+
+  function postsArea(parent: HTMLElement): void {
+    layoutGroup(parent, ["postRow"]);
+    spotFontsGroup(parent, ["postname", "posttext"]);
+    cornersGroup(parent, ["post", "miniprofile"]);
+    picturesGroup(parent, "post");
+    ornamentGroup(parent, ["posts"], ["posts"]);
+  }
+
+  function profileArea(parent: HTMLElement): void {
+    layoutGroup(parent, ["profile"]);
+    spotFontsGroup(parent, ["profilename"]);
+    cornersGroup(parent, ["profile"]);
+    picturesGroup(parent, "profile");
+    ornamentGroup(parent, [], ["profile"]);
+  }
+
+  function membersArea(parent: HTMLElement): void {
+    layoutGroup(parent, ["memberList"]);
+    spotFontsGroup(parent, ["membername"]);
+    cornersGroup(parent, ["member"]);
+    picturesGroup(parent, "member");
+    ornamentGroup(parent, [], ["members"]);
+  }
+
+  const BUILD: Record<Area, (parent: HTMLElement) => void> = {
+    skin: wholeSkin,
+    header: headerArea,
+    index: indexArea,
+    topics: topicsArea,
+    posts: postsArea,
+    profile: profileArea,
+    members: membersArea,
+  };
+
+  function redraw(): void {
+    root.textContent = "";
+    warnBox = null;
+    floorBox = null;
+
+    const head = el("div", { class: "tune-head" });
+    head.append(el("h2", {}, "Fine-tune"));
+    const reset = el("button", { type: "button", class: "pv-btn" }, "Undo all changes");
+    reset.addEventListener("click", () => ctx.reset());
+    head.append(reset);
+    root.append(head);
+
+    if (wide.matches) {
+      // Desktop: one area at a time, picked from tabs.
+      const tabs = el("div", { class: "tune-tabs", role: "tablist", "aria-label": "Areas of the skin" });
+      for (const [id, label] of Object.entries(AREAS) as [Area, string][]) {
+        const t = el("button", { type: "button", role: "tab", class: "tune-tab", id: `tune-tab-${id}`, "aria-selected": String(id === area), "aria-controls": "tune-area" }, label);
+        t.tabIndex = id === area ? 0 : -1;
+        t.addEventListener("click", () => {
+          area = id;
+          redraw();
+          root.querySelector<HTMLElement>(`#tune-tab-${id}`)?.focus();
+        });
+        tabs.append(t);
+      }
+      // Arrow keys move between tabs.
+      tabs.addEventListener("keydown", (e) => {
+        const ids = Object.keys(AREAS) as Area[];
+        const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+        if (!step) return;
+        e.preventDefault();
+        area = ids[(ids.indexOf(area) + step + ids.length) % ids.length]!;
+        redraw();
+        root.querySelector<HTMLElement>(`#tune-tab-${area}`)?.focus();
+      });
+      root.append(tabs);
+      const panel = el("div", { class: "tune-area", id: "tune-area", role: "tabpanel", "aria-labelledby": `tune-tab-${area}` });
+      root.append(panel);
+      BUILD[area](panel);
+      seen.add(area);
+    } else {
+      // Phones: every area folds open on its own.
+      for (const [id, label] of Object.entries(AREAS) as [Area, string][]) {
+        const d = el("details", { class: "tune-area-fold" });
+        d.open = openAreas.has(id);
+        d.append(el("summary", {}, label));
+        const inner = el("div", { class: "tune-area" });
+        d.append(inner);
+        root.append(d);
+        const prev = area;
+        area = id;
+        BUILD[id](inner);
+        seen.add(id);
+        area = prev;
+        d.addEventListener("toggle", () => (d.open ? openAreas.add(id) : openAreas.delete(id)));
+      }
+    }
 
     refresh();
   }

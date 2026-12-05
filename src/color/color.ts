@@ -89,3 +89,21 @@ export function nudgeToward(color: string, backgrounds: string[], toward: "#0000
   }
   return null;
 }
+
+// CIELAB (D65) back to sRGB hex. Values outside sRGB are clipped.
+export function labToHex(lab: { l: number; a: number; b: number }): string {
+  const fy = (lab.l + 16) / 116;
+  const fx = fy + lab.a / 500;
+  const fz = fy - lab.b / 200;
+  const inv = (t: number) => (t ** 3 > 0.008856 ? t ** 3 : (t - 16 / 116) / 7.787);
+  const x = inv(fx) * 0.95047;
+  const y = inv(fy);
+  const z = inv(fz) * 1.08883;
+  const lin = [x * 3.2406 + y * -1.5372 + z * -0.4986, x * -0.9689 + y * 1.8758 + z * 0.0415, x * 0.0557 + y * -0.204 + z * 1.057];
+  const [r, g, b] = lin.map((c) => {
+    const v = Math.max(0, Math.min(1, c));
+    return 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
+  });
+  return rgbToHex({ r: r!, g: g!, b: b! });
+}
+

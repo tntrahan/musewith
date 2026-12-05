@@ -13,34 +13,40 @@ A clean, warm directory in rows. Round photo, name, group pill, age, job, home a
 - Filter buttons built from the group names
 - Four soft group pill colors
 - Rows turn into small cards on phones, with labels
+- Images sit in fixed frames, so any upload size fits
 
 ## Where to paste
 
 - **Webpage Maker (best):** paste the whole file into a new page.
-- **Inside a post or an existing page:** copy only the part between the `START` and `END` comments. In a post, put `[dohtml]` before it and `[/dohtml]` after it.
-- Search, sort, filters and tabs use a small script. It only reads this page. It never fetches or polls anything. Webpage Maker runs it. In a post it depends on your board's HTML settings. Without the script, everything still shows, only the buttons don't work.
-- **In a post, use the full editor, not Quick Edit.** Quick Edit swaps the post in without reloading the page, so the script doesn't start. If you already used Quick Edit, refresh the page.
+- **As a thread or post:** copy only the part between the `START` and `END` comments. Place it between `[dohtml]` and `[/dohtml]`.
+- **Use the full editor, not Quick Edit.** Quick Edit doesn't start the script. If you already used it, refresh the page.
 
 ## What to edit
 
 - **Colors:** the variables at the top of the `<style>`. Each group has a pill color and a text color.
-- **Rows:** copy a whole `<li>` to add a character. Give it `is-g1` to `is-g4`.
+- **Rows:** to add a character, paste this after the last `</li>`. Give it `is-g1` to `is-g4`.
+
+```html
+<li class="pr-neighborhood__row is-g1">
+  <div class="pr-neighborhood__img"><span>120</span><img src="" alt=""></div>
+  <div class="pr-neighborhood__who"><h2 class="pr-neighborhood__name">Amet Consectetur</h2><span class="pr-neighborhood__group">Lorem Ipsum</span></div>
+  <div class="pr-neighborhood__cell"><small>Age</small>27</div>
+  <div class="pr-neighborhood__cell pr-neighborhood__job"><small>Job</small>Lorem ipsum</div>
+  <div class="pr-neighborhood__cell pr-neighborhood__home"><small>Home</small>Dolor Street</div>
+  <div class="pr-neighborhood__cell pr-neighborhood__by"><small>Played by</small>dolor</div>
+</li>
+```
+
 - **Images:** paste the image link between the quotes in `src=""`. Best size 120 x 120.
 - **Columns:** rename the labels row and the `<small>` labels in each row to match. Keep each value after its `<small>`.
-- **Sample text:** all the Lorem ipsum is placeholder. Replace it with your own words.
 - **Empty image frames** show the best size until you add a link. Images: 120 x 120 photos.
+- **Comments:** in a post, delete every `<!-- -->` note before you submit. Jcink shows them in posts. Webpage Maker hides them.
 
-## Removing the comments
-
-The edit notes are comments. HTML comments sit between `<!--` and `-->`. CSS comments sit between `/*` and `*/`, inside the style block.
-
-- **In a post:** delete every HTML comment before you submit. Jcink doesn't hide them like a normal web page does, so they can show up in your post. CSS comments stay hidden, so you can keep them.
-- **In Webpage Maker:** comments stay hidden. Keep them or delete them.
-
-## Fonts and licenses
+## Fonts and credit
 
 - DM Serif Display (Google Fonts, SIL Open Font License)
 - DM Sans (Google Fonts, SIL Open Font License)
+- Keep the small "designed by Parrish" link to musewith.app.
 
 ## Template rules it follows
 
@@ -51,10 +57,6 @@ The edit notes are comments. HTML comments sit between `<!--` and `-->`. CSS com
 - Works at phone width (375px) and desktop.
 - The script reads only this page. No fetching, no polling, no scraping.
 - Checked with `templates/tools/check.mjs` (contrast, font size, phone width) before handoff.
-
-## Credit
-
-Keep the small "designed by Parrish" link to musewith.app. Designed and tested by Parrish.
 
 ## Directory post outline
 

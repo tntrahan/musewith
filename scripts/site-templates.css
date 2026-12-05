@@ -116,69 +116,112 @@
   }
 }
 
-/* Direction boxes. Each kind has its own color: a thin border in its shade all the way round,
-   a tinted heading and colored list marks. No thick side stripe (Tracey, 2026-12-04: the
-   rounded solid side stripe reads as AI-made). */
-.tpl-box {
-  --box: var(--muted);
-  --box-tint: transparent;
-  margin: 0 0 10px;
-  border: 1px solid color-mix(in srgb, var(--box) 45%, var(--surface));
-  border-radius: 3px;
-  background: var(--surface);
-}
-.tpl-box-features { --box: #0f6e7a; --box-tint: #e3f2f4; }
-.tpl-box-paste { --box: #c4502f; --box-tint: #fbe9e3; }
-.tpl-box-edit { --box: #9a6a12; --box-tint: #f8efdc; }
-.tpl-box-comments { --box: #a3364f; --box-tint: #f8e4e9; }
-.tpl-box-fonts { --box: #4f6b3a; --box-tint: #eaf1e3; }
-.tpl-box-rules { --box: #5b6670; --box-tint: #eceff2; }
-.tpl-box-credit { --box: #7a5a3c; --box-tint: #f3ebe3; }
+/* Direction tabs. Each kind has its own color: Features teal, Where to paste coral,
+   What to edit amber, Fonts and credit green. */
+.tpl-c-features { --tab: #0f6e7a; --tab-tint: #e3f2f4; }
+.tpl-c-paste { --tab: #c4502f; --tab-tint: #fbe9e3; }
+.tpl-c-edit { --tab: #8a5f10; --tab-tint: #f8efdc; }
+.tpl-c-fonts { --tab: #4f6b3a; --tab-tint: #eaf1e3; }
 @media (prefers-color-scheme: dark) {
-  .tpl-box-features { --box: #4fb3bf; --box-tint: #12313a; }
-  .tpl-box-paste { --box: #e8806a; --box-tint: #3a211b; }
-  .tpl-box-edit { --box: #d9a845; --box-tint: #352a14; }
-  .tpl-box-comments { --box: #e07a91; --box-tint: #3a1c24; }
-  .tpl-box-fonts { --box: #93b874; --box-tint: #1f2c18; }
-  .tpl-box-rules { --box: #a3afba; --box-tint: #232a30; }
-  .tpl-box-credit { --box: #c9a07a; --box-tint: #31251a; }
+  .tpl-c-features { --tab: #4fb3bf; --tab-tint: #12313a; }
+  .tpl-c-paste { --tab: #e8806a; --tab-tint: #3a211b; }
+  .tpl-c-edit { --tab: #d9a845; --tab-tint: #352a14; }
+  .tpl-c-fonts { --tab: #93b874; --tab-tint: #1f2c18; }
 }
-.tpl-box > summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 14px;
-  background: var(--box-tint);
+.tpl-tabs { display: none; }
+.tpl-side.has-tabs .tpl-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.tpl-tab {
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--tab);
+  border-radius: 8px;
+  background: var(--surface);
   color: var(--text);
-  font: 600 1.1rem "Afacad Flux", system-ui, sans-serif;
+  font: 600 0.95rem "Open Sans", system-ui, sans-serif;
+  text-align: left;
   cursor: pointer;
+}
+.tpl-tab[aria-selected="true"] {
+  border-color: var(--tab);
+  background: var(--tab-tint);
+}
+.tpl-tab:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.tpl-panel {
+  margin: 0 0 12px;
+  padding: 4px 16px 14px;
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--tab);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 0.95rem;
+}
+.tpl-panel-title { margin: 12px 0 4px; font-size: 1.15rem; }
+/* With tabs the tab names the panel, so its own title steps aside. */
+.tpl-side.has-tabs .tpl-panel-title {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.tpl-panel p { margin: 10px 0; }
+.tpl-panel ul,
+.tpl-panel ol { margin: 10px 0; padding-left: 1.2em; }
+.tpl-panel li { margin: 5px 0; }
+.tpl-panel li::marker { color: var(--tab); }
+.tpl-panel code { font-size: 0.9em; overflow-wrap: anywhere; }
+
+/* Search words that find this template, as links to the index search. */
+.tpl-tags-head { margin: 16px 0 6px; font-weight: 600; }
+.tpl-panel .tpl-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
-.tpl-box > summary::-webkit-details-marker { display: none; }
-.tpl-box > summary::after {
-  content: "";
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-right: 2px solid var(--box);
-  border-bottom: 2px solid var(--box);
-  transform: rotate(45deg);
-  margin: -4px 4px 0 0;
+.tpl-panel .tpl-tags li { margin: 0; }
+.tpl-tags a {
+  display: inline-block;
+  padding: 3px 11px;
+  border: 1px solid var(--tab);
+  border-radius: 999px;
+  background: var(--tab-tint);
+  color: var(--text);
+  font-size: 0.85rem;
+  text-decoration: none;
 }
-.tpl-box[open] > summary { border-bottom: 1px solid color-mix(in srgb, var(--box) 45%, var(--surface)); }
-.tpl-box[open] > summary::after { transform: rotate(-135deg); margin-top: 4px; }
-.tpl-box > summary:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
-.tpl-box-body { padding: 4px 14px 12px; font-size: 0.95rem; }
-.tpl-box-body p { margin: 8px 0; }
-.tpl-box-body ul,
-.tpl-box-body ol { margin: 8px 0; padding-left: 1.2em; }
-.tpl-box-body li { margin: 4px 0; }
-.tpl-box-body li::marker { color: var(--box); }
-.tpl-box-body code {
-  font-size: 0.9em;
+.tpl-tags a:hover { text-decoration: underline; }
+
+/* Small code snippets in What to edit, each with a Copy button. */
+.tpl-snippet { position: relative; margin: 6px 0 12px; }
+.tpl-snippet pre {
+  max-height: 260px;
+  margin: 0;
+  padding: 36px 12px 10px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  font: 0.8rem/1.5 ui-monospace, "SFMono-Regular", Consolas, monospace;
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.tpl-snip-copy {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 3px 12px;
+  border: 1px solid var(--link);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--link);
+  font: 600 0.8rem "Open Sans", system-ui, sans-serif;
+  cursor: pointer;
+}
+.tpl-snip-copy:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 
 /* On a phone the preview is already phone width, so the width buttons step aside. */
 @media (max-width: 600px) {

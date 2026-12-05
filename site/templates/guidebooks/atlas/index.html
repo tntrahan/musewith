@@ -219,9 +219,14 @@
 
       <aside class="tpl-side" aria-label="About this template">
         <h2>How to use it</h2>
-        <details class="tpl-box tpl-box-features" open>
-          <summary>Features</summary>
-          <div class="tpl-box-body">
+        <div class="tpl-tabs" role="tablist" aria-label="How to use it">
+          <button type="button" role="tab" class="tpl-tab tpl-c-features" id="tab-features" aria-controls="panel-features" aria-selected="true" tabindex="0">Features</button>
+          <button type="button" role="tab" class="tpl-tab tpl-c-paste" id="tab-paste" aria-controls="panel-paste" aria-selected="false" tabindex="-1">Where to paste</button>
+          <button type="button" role="tab" class="tpl-tab tpl-c-edit" id="tab-edit" aria-controls="panel-edit" aria-selected="false" tabindex="-1">What to edit</button>
+          <button type="button" role="tab" class="tpl-tab tpl-c-fonts" id="tab-fonts" aria-controls="panel-fonts" aria-selected="false" tabindex="-1">Fonts and credit</button>
+        </div>
+          <div class="tpl-panel tpl-c-features" role="tabpanel" id="panel-features" aria-labelledby="tab-features">
+            <h3 class="tpl-panel-title">Features</h3>
 <ul>
 <li>Chapter links in a sidebar that stays in view on wide screens</li>
 <li>Map frame</li>
@@ -230,71 +235,38 @@
 <li>Note block</li>
 <li>Back to top links</li>
 <li>No JavaScript</li>
+<li>Works at phone width and desktop</li>
+<li>Images sit in fixed frames, so any upload size fits</li>
 </ul>
+            <p class="tpl-tags-head">Find it by searching</p>
+            <ul class="tpl-tags"><li><a href="/templates/?q=guidebook">guidebook</a></li><li><a href="/templates/?q=high%20fantasy">high fantasy</a></li><li><a href="/templates/?q=guide">guide</a></li><li><a href="/templates/?q=lore">lore</a></li></ul>
           </div>
-        </details>
-        <details class="tpl-box tpl-box-paste" open>
-          <summary>Where to paste</summary>
-          <div class="tpl-box-body">
+          <div class="tpl-panel tpl-c-paste" role="tabpanel" id="panel-paste" aria-labelledby="tab-paste">
+            <h3 class="tpl-panel-title">Where to paste</h3>
 <ul>
 <li><strong>Webpage Maker:</strong> paste the whole file into a new page.</li>
-<li><strong>A post:</strong> copy only the part between the <code>START</code> and <code>END</code> comments. Put <code>[dohtml]</code> before it and <code>[/dohtml]</code> after it.</li>
-<li>It uses no JavaScript, so it works the same in both places.</li>
+<li><strong>As a thread or post:</strong> copy only the part between the <code>START</code> and <code>END</code> comments. Place it between <code>[dohtml]</code> and <code>[/dohtml]</code>.</li>
 </ul>
           </div>
-        </details>
-        <details class="tpl-box tpl-box-edit">
-          <summary>What to edit</summary>
-          <div class="tpl-box-body">
+          <div class="tpl-panel tpl-c-edit" role="tabpanel" id="panel-edit" aria-labelledby="tab-edit">
+            <h3 class="tpl-panel-title">What to edit</h3>
 <ul>
 <li><strong>Colors:</strong> the variables at the top of the <code>&lt;style&gt;</code>.</li>
 <li><strong>Map:</strong> paste the link between the quotes in <code>src=&quot;&quot;</code>. Best size 1200 x 800.</li>
 <li><strong>Chapters:</strong> copy a whole <code>&lt;section&gt;</code> to add one. Give it a new id, like <code>atlas-ranks</code>, and add a matching link to the sidebar.</li>
 <li><strong>Realms:</strong> copy a block to add a realm, race or group.</li>
-<li><strong>Sample text:</strong> all the Lorem ipsum is placeholder. Replace it with your own words.</li>
 <li><strong>Empty image frames</strong> show the best size until you add a link. Images: one 1200 x 800 map.</li>
+<li><strong>Comments:</strong> in a post, delete every <code>&lt;!-- --&gt;</code> note before you submit. Jcink shows them in posts. Webpage Maker hides them.</li>
 </ul>
           </div>
-        </details>
-        <details class="tpl-box tpl-box-comments">
-          <summary>Removing the comments</summary>
-          <div class="tpl-box-body">
-<p>The edit notes are comments. HTML comments sit between <code>&lt;!--</code> and <code>--&gt;</code>. CSS comments sit between <code>/*</code> and <code>*/</code>, inside the style block.</p>
-<ul>
-<li><strong>In a post:</strong> delete every HTML comment before you submit. Jcink doesn't hide them like a normal web page does, so they can show up in your post. CSS comments stay hidden, so you can keep them.</li>
-<li><strong>In Webpage Maker:</strong> comments stay hidden. Keep them or delete them.</li>
-</ul>
-          </div>
-        </details>
-        <details class="tpl-box tpl-box-fonts">
-          <summary>Fonts and licenses</summary>
-          <div class="tpl-box-body">
+          <div class="tpl-panel tpl-c-fonts" role="tabpanel" id="panel-fonts" aria-labelledby="tab-fonts">
+            <h3 class="tpl-panel-title">Fonts and credit</h3>
 <ul>
 <li>Marcellus (Google Fonts, SIL Open Font License)</li>
 <li>Crimson Pro (Google Fonts, SIL Open Font License)</li>
+<li>Keep the small &quot;designed by Parrish&quot; link to musewith.app.</li>
 </ul>
           </div>
-        </details>
-        <details class="tpl-box tpl-box-rules">
-          <summary>Template rules it follows</summary>
-          <div class="tpl-box-body">
-<ul>
-<li>Every style sits under <code>.pr-atlas</code>. It never touches the skin, the page or other posts.</li>
-<li>Colors are variables on <code>.pr-atlas</code>, never on <code>:root</code>.</li>
-<li>Body text passes WCAG contrast of 4.5:1 or better. No text is smaller than 12px.</li>
-<li>Images sit in fixed frames with <code>object-fit: cover</code>, so any upload size fits.</li>
-<li>Works at phone width (375px) and desktop.</li>
-<li>No JavaScript.</li>
-<li>Checked with <code>templates/tools/check.mjs</code> (contrast, font size, phone width) before handoff.</li>
-</ul>
-          </div>
-        </details>
-        <details class="tpl-box tpl-box-credit">
-          <summary>Credit</summary>
-          <div class="tpl-box-body">
-<p>Keep the small &quot;designed by Parrish&quot; link to musewith.app. Designed and tested by Parrish.</p>
-          </div>
-        </details>
       </aside>
     </div>
 
@@ -338,6 +310,35 @@
         b.addEventListener("click", function () {
           document.querySelectorAll(".tpl-width").forEach(function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
           frame.style.width = b.dataset.width;
+        });
+      });
+      // Tabs: one panel at a time. Arrow keys move between tabs.
+      var tabs = [].slice.call(document.querySelectorAll(".tpl-tab"));
+      function pick(tab, focus) {
+        tabs.forEach(function (o) {
+          var on = o === tab;
+          o.setAttribute("aria-selected", on ? "true" : "false");
+          o.tabIndex = on ? 0 : -1;
+          document.getElementById(o.getAttribute("aria-controls")).hidden = !on;
+        });
+        if (focus) tab.focus();
+      }
+      tabs.forEach(function (tab, i) {
+        tab.addEventListener("click", function () { pick(tab); });
+        tab.addEventListener("keydown", function (e) {
+          var n = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : null;
+          if (n === null) return;
+          e.preventDefault();
+          pick(tabs[(n + tabs.length) % tabs.length], true);
+        });
+      });
+      if (tabs.length) { document.querySelector(".tpl-side").classList.add("has-tabs"); pick(tabs[0]); }
+      // Copy buttons on the small snippets in What to edit.
+      document.querySelectorAll(".tpl-snip-copy").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var text = btn.nextElementSibling.textContent;
+          var done = function () { btn.textContent = "Copied"; setTimeout(function () { btn.textContent = "Copy"; }, 1500); };
+          if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () {});
         });
       });
       document.getElementById("copy").addEventListener("click", function () {

@@ -429,6 +429,23 @@ main { margin-bottom: 56px; }
 .tune-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
 .tune-head h2 { margin: 0; font-size: 1.4rem; }
 .tune-group { border-top: 1px solid var(--border); padding: 10px 0; }
+/* Areas: tabs beside the preview on desktop, folding areas on phones (Tracey, 2026-12-05). */
+.tune-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
+.tune-tab {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: 600 0.88rem "Open Sans", system-ui, sans-serif;
+  cursor: pointer;
+}
+.tune-tab[aria-selected="true"] { background: var(--link); border-color: var(--link); color: var(--on-link); }
+.tune-tab:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.tune-area-fold { border-top: 1px solid var(--border); }
+.tune-area-fold > summary { padding: 12px 0; cursor: pointer; font: 700 1.2rem "Afacad Flux", system-ui, sans-serif; }
+.tune-area-fold > .tune-area { padding: 0 0 10px 12px; }
+.tune-also { margin: 6px 0 4px; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
 .tune-group summary { cursor: pointer; font: 600 1.1rem "Afacad Flux", system-ui, sans-serif; }
 .tune-note { margin: 6px 0 4px; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
 .tune-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; margin-top: 8px; font-size: 0.9rem; }
@@ -488,14 +505,18 @@ main { margin-bottom: 56px; }
   border: 1px solid var(--border);
   border-radius: 8px;
 }
+/* Each view draws the page at its real width (desktop 1280px, tablet 768px, phone 375px).
+   When the stage is narrower, src/preview/client.ts shrinks it to fit with a scale transform,
+   so a phone still shows the true desktop layout. Zoom in shows it full size with scrolling. */
+.pv-fit { margin: 0 auto; overflow: hidden; border: 1px solid var(--border); }
+.pv-fit.pv-zoomed { overflow: auto; -webkit-overflow-scrolling: touch; }
 #pv-frame {
   display: block;
   width: 100%;
-  max-width: 100%;
   height: 80vh;
-  margin: 0 auto;
-  border: 1px solid var(--border);
+  border: 0;
   background: #fff;
+  transform-origin: 0 0;
 }
 
 /* ---------- Members page (/admin/) and owner links ---------- */
