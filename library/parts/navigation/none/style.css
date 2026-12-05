@@ -1,5 +1,10 @@
 /* No navigation bar: a small line of account links, right-aligned above the page. */
 .mnn {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--spacing-xs) var(--spacing-md);
   max-width: var(--width-wrapper);
   margin: 0 auto;
   padding: var(--spacing-xs) var(--spacing-lg);

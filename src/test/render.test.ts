@@ -5,6 +5,7 @@ import { parseSkinXml } from "../jcink/xml";
 import { parseThemeSpec, type ThemeSpec } from "../spec/schema";
 import { AVATAR_SPOTS, BOX_KINDS, FONT_SPOTS, FONT_SPOT_SELECTORS } from "../spec/sections";
 import { googleFontsHref, tokensToCss } from "../render/tokens";
+import { toggleConfig } from "../render/frame";
 
 const foundation = () => JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8")) as ThemeSpec;
 
@@ -657,5 +658,43 @@ describe("navigation spots", () => {
     expect(wrapperFor({ part: "navigation.tworows", modifiers: {} })).not.toContain("mw-phonebar");
     expect(wrapperFor({ part: "navigation.tworows", modifiers: { phonebar: true } })).toContain('class="mw-phonebar');
     expect(wrapperFor({ part: "navigation.none", modifiers: { phonebar: true } })).toContain('class="mw-phonebar');
+  });
+});
+
+describe("light and dark switch", () => {
+  const base = JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8"));
+  const withToggle = (toggle: unknown) => parseThemeSpec({ ...base, tokens: { ...base.tokens, toggle } });
+
+  it("passes the buyer's pick to the switch script, safe inside a script tag", () => {
+    const spec = withToggle({ spot: "header", look: "custom", custom: { light: "🌒" } });
+    spec.tokens.toggle!.custom!.light = "x</script>";
+    const cfg = toggleConfig(spec);
+    expect(cfg).not.toContain("<");
+    expect(JSON.parse(JSON.parse(`"${cfg}"`)).light).toBe("x</script>");
+    const skin = renderJcinkSkin(withToggle({ spot: "nav", look: "words" })).skin.wrapper;
+    expect(skin).toContain('JSON.parse("{\\"spot\\":\\"nav\\",\\"look\\":\\"words\\"');
+  });
+
+  it("the skin's scripts parse for every toggle look", () => {
+    for (const look of ["icon", "words", "both", "custom"]) {
+      const wrapper = renderJcinkSkin(withToggle({ spot: "nav", look, custom: { light: "Night" } })).skin.wrapper;
+      for (const [, src] of wrapper.matchAll(/<script>([\s\S]*?)<\/script>/g)) expect(() => new Function(src!), look).not.toThrow();
+    }
+  });
+
+  it("refuses faces that could break out of their spot", () => {
+    expect(() => withToggle({ spot: "corner", look: "custom", custom: { light: '"><img src=x>' } })).toThrow();
+    expect(() => withToggle({ spot: "corner", look: "custom", custom: { dark: "http://example.com/a.png" } })).toThrow();
+    expect(() => withToggle({ spot: "corner", look: "custom", custom: { light: "🌒", dark: "Lights on" } })).not.toThrow();
+  });
+
+  it("every header but none and every navigation part marks a spot for it", () => {
+    for (const dir of ["header", "navigation"]) {
+      for (const part of fs.readdirSync(`library/parts/${dir}`)) {
+        if (dir === "header" && part === "none") continue;
+        const html = fs.readFileSync(`library/parts/${dir}/${part}/wrapper.html`, "utf8");
+        expect(html, `${dir}.${part}`).toContain(`data-mw-toggle-spot="${dir === "header" ? "header" : "nav"}"`);
+      }
+    }
   });
 });

@@ -7,7 +7,7 @@
 // change, free after purchase (CLAUDE.md section 8). The panel says which is which.
 
 import type { ColorRoles, LayoutSection, ThemeSpec } from "../spec/schema";
-import { AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, LAYOUT_SECTIONS, type AvatarSpot, type BoxKind, type FontSpot } from "../spec/sections";
+import { AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isToggleFace, LAYOUT_SECTIONS, type AvatarSpot, type BoxKind, type FontSpot } from "../spec/sections";
 import type { ModifierInfo } from "../render/frame";
 import { ORNAMENT_FAMILIES, CORNER_CARDS, ornamentPlaces } from "../render/ornaments";
 import { backdropKind } from "../render/tokens";
@@ -372,6 +372,65 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     parent.append(box);
   }
 
+  // The light and dark switch: where it sits and what it shows (Tracey, 2026-12-05).
+  function toggleControls(parent: HTMLElement): void {
+    const t = ctx.spec().tokens.toggle ?? { spot: "corner" as const, look: "icon" as const };
+    const edit = (fn: (x: NonNullable<ThemeSpec["tokens"]["toggle"]>) => void, rebuild = false) =>
+      ctx.change((s) => fn((s.tokens.toggle ??= { spot: "corner", look: "icon" })), rebuild);
+    row(
+      parent,
+      "Toggle sits",
+      select(
+        [
+          { value: "corner", label: "Floating in the corner" },
+          { value: "nav", label: "In the navigation" },
+          { value: "header", label: "In the header" },
+          { value: "footer", label: "At the bottom of the page" },
+        ],
+        t.spot,
+        (v) => edit((x) => (x.spot = v as typeof x.spot)),
+      ),
+    ).classList.add("tune-sub");
+    row(
+      parent,
+      "Toggle shows",
+      select(
+        [
+          { value: "icon", label: "Moon and sun" },
+          { value: "words", label: "Words (Dark, Light)" },
+          { value: "both", label: "Moon and sun with words" },
+          { value: "custom", label: "My own emoji, word or image" },
+        ],
+        t.look,
+        (v) => edit((x) => (x.look = v as typeof x.look), true),
+      ),
+    ).classList.add("tune-sub");
+    if (t.look === "custom") {
+      const tip = "An emoji, a word up to 12 letters, or an image address that starts with https://";
+      const note = el("p", { class: "tune-note" }, tip);
+      for (const [name, label] of [["light", "Shown in light theme"], ["dark", "Shown in dark theme"]] as const) {
+        const input = el("input", { type: "text", maxlength: "300", spellcheck: "false", placeholder: name === "light" ? "🌙" : "☀️" });
+        input.value = t.custom?.[name] ?? "";
+        input.addEventListener("change", () => {
+          const v = input.value.trim();
+          if (v && !isToggleFace(v)) {
+            note.textContent = "That won't work. Use an emoji, a short word with no quotes or brackets, or an https:// image address.";
+            return;
+          }
+          note.textContent = tip;
+          edit((x) => {
+            x.custom ??= {};
+            if (v) x.custom[name] = v;
+            else delete x.custom[name];
+          });
+        });
+        row(parent, label, input).classList.add("tune-sub");
+      }
+      parent.append(note);
+    }
+    parent.append(el("p", { class: "tune-note" }, "When the spot you pick isn't on screen (some headers hide on phones), the toggle floats in the corner instead."));
+  }
+
   function layoutGroup(parent: HTMLElement, sections: LayoutSection[]): void {
     const g = group(parent, "Layout", "A layout change after purchase carries a small fee. Everything else here is free to change.");
     for (const sec of sections) layoutBlock(g, sec);
@@ -593,6 +652,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
           (v) => ctx.change((s) => (s.tokens.themes.defaultTheme = v as "light" | "dark")),
         ),
       );
+      toggleControls(th);
     }
     th.append(el("p", { class: "tune-note" }, "A new theme starts from your other theme's colors, flipped. Tune it under Colors."));
 

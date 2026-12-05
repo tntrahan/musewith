@@ -79,6 +79,14 @@ export function navigationSlots(spec: ThemeSpec, manifest: PartManifest, html: s
   return place === "below" ? { navigation: "", "navigation-below": html } : { navigation: html, "navigation-below": "" };
 }
 
+// The light and dark switch settings for base.js, as the inside of a double-quoted JS string
+// holding JSON. "<" is escaped so the value can never close the script tag.
+export function toggleConfig(spec: ThemeSpec): string {
+  const t = spec.tokens.toggle ?? { spot: "corner", look: "icon" };
+  const json = JSON.stringify({ spot: t.spot, look: t.look, light: t.custom?.light ?? "", dark: t.custom?.dark ?? "" });
+  return JSON.stringify(json).slice(1, -1).replace(/</g, "\\u003c");
+}
+
 export interface SkinFrame {
   css: string;
   bodyClasses: string[];
@@ -129,7 +137,7 @@ export function skinFrame(
     "theme-toggle": themes.light && themes.dark ? "yes" : "",
     // A bar of board links fixed to the bottom of phone screens (option "phonebar").
     phonebar: (spec.parts.navigation.modifiers.phonebar ?? parts.navigation.manifest.modifiers?.phonebar?.default) === true ? "yes" : "",
-    "base-script": fillTemplate(base.baseJs, spec, { "default-theme": themes.defaultTheme }).trim(),
+    "base-script": fillTemplate(base.baseJs, spec, { "default-theme": themes.defaultTheme, "toggle-config": toggleConfig(spec) }).trim(),
     // The JS layer for Jcink's own page parts (pagination, topic tools, search, mark as read,
     // account switcher). Styled by base/native.css.
     "native-script": base.nativeJs.trim(),

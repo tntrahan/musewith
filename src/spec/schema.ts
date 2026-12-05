@@ -8,7 +8,7 @@ import { z } from "zod";
 
 export const SPEC_VERSION = 1;
 
-import { AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_MAX_PX, FONT_SPOTS, LAYOUT_SECTIONS, type FontSpot, type LayoutSection } from "./sections";
+import { AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_MAX_PX, FONT_SPOTS, isToggleFace, TOGGLE_LOOKS, TOGGLE_SPOTS, LAYOUT_SECTIONS, type FontSpot, type LayoutSection } from "./sections";
 export { FONT_SPOTS, LAYOUT_SECTIONS, type FontSpot, type LayoutSection } from "./sections";
 
 const hexColor = z
@@ -123,6 +123,17 @@ export const gradientSchema = z.object({
 });
 export type Gradient = z.infer<typeof gradientSchema>;
 
+// The light and dark switch (Tracey, 2026-12-05): where it sits and what it shows. A look
+// setting, free to change after purchase. "custom" shows the buyer's own emoji or short word,
+// or an https image address, per theme (the face shown while that theme is on).
+const toggleFace = z.string().trim().min(1).max(300).refine(isToggleFace, "An emoji or short word, or an https image address");
+export const toggleSchema = z.object({
+  spot: z.enum(TOGGLE_SPOTS),
+  look: z.enum(TOGGLE_LOOKS),
+  custom: z.object({ light: toggleFace.optional(), dark: toggleFace.optional() }).optional(),
+});
+export type Toggle = z.infer<typeof toggleSchema>;
+
 export const forumImagesSchema = z.object({
   style: z.enum(["auto", "none", "thumbnail", "banner", "tile"]).default("auto"),
   // "auto" fits the style: banners wide, tiles landscape, thumbnails square.
@@ -199,6 +210,7 @@ export const tokensSchema = z.object({
         .optional(),
     })
     .optional(),
+  toggle: toggleSchema.optional(),
   // How solid cards and panels are, per theme. Below 1 the background image shows through.
   // "card" tints with surfaceAlt, "panel" with surface.
   panelOpacity: z
