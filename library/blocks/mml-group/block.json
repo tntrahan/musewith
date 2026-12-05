@@ -1,0 +1,7 @@
+{
+  "id": "mml-group",
+  "kind": "group",
+  "templates": [
+    "memberlist_row"
+  ]
+}

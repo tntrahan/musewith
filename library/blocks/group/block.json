@@ -3,6 +3,7 @@
   "kind": "group",
   "templates": [
     "mini_profile",
-    "post_row"
+    "post_row",
+    "memberlist_row"
   ]
 }

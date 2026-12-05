@@ -1,0 +1,7 @@
+{
+  "id": "fmc-posts",
+  "kind": "allposts",
+  "templates": [
+    "memberlist_row"
+  ]
+}

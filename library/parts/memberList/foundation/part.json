@@ -7,14 +7,22 @@
     "memberlist_head",
     "memberlist_row"
   ],
-  "fields": {
-    "age": {
-      "label": "Age",
-      "kind": "text"
-    },
-    "occupation": {
-      "label": "Occupation",
-      "kind": "text"
+  "fields": {},
+  "slots": {
+    "body": {
+      "label": "Member card",
+      "template": "memberlist_row",
+      "blocks": {
+        "stats": "fmc-meta",
+        "fields": "fmc-fields",
+        "allposts": "fmc-posts",
+        "group": "group"
+      },
+      "default": [
+        "stats",
+        "fields",
+        "allposts"
+      ]
     }
   }
 }

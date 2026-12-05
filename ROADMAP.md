@@ -214,7 +214,9 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - [x] Block editor, post header slot (2026-12-05, on `dev`): every post row layout's header is a slot too (name, date, small portrait, group, writer's alias, post count).
   - [x] Merged to main 2026-12-05 (34b7eb0): post header slot.
   - [x] Block editor, profile slots (2026-12-05, on `dev`): every profile layout's sections (facts, about, history, the writer, all posts link) can be reordered, taken out and added. Cover has a slot per column. Gallery skin: blocks-profile.
-  - [ ] ▶ NOW (Claude): block editor, member list slots. Then settings per piece (which facts show, labels).
+  - [x] Merged to main 2026-12-05 (86b1255): profile slots.
+  - [x] Block editor, member list slots (2026-12-05, on `dev`): Foundation cards, Portraits and Playbill entries. The Table layout stays fixed so its columns line up. Gallery skin: blocks-members.
+  - [ ] ▶ NOW (Claude): block editor, settings per piece (which facts show, their labels).
   - [ ] Tracey: new captures. An index with several forums that have images, and a forum page with subforums, several topics and a pinned topic.
   - [x] Navigation in 3 or 4 spots, not only the top bar, plus at least 2 more top bar layouts. Done 2026-12-05: top bars sit above or under the header, sidebars and the icon rail sit left or right, and any navigation can add a bottom bar of links on phones. New top bars: Centered and Two rows. Gallery skins: nav-centered, nav-tworows.
   - [x] Light and dark toggle: a few spots to pick from, and words, emoji or the buyer's own image or emoji. Done 2026-12-05: under Themes, "Toggle sits" (corner, navigation, header, page bottom) and "Toggle shows" (moon and sun, words, both, or your own emoji, word or image per theme). If the picked spot hides on a screen, the toggle floats in the corner there.

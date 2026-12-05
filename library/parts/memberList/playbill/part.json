@@ -25,18 +25,22 @@
     "memberlist_head",
     "memberlist_row"
   ],
-  "fields": {
-    "pronouns": {
-      "label": "Pronouns",
-      "kind": "text"
-    },
-    "age": {
-      "label": "Age",
-      "kind": "text"
-    },
-    "occupation": {
-      "label": "Occupation",
-      "kind": "text"
+  "fields": {},
+  "slots": {
+    "text": {
+      "label": "Entry",
+      "template": "memberlist_row",
+      "blocks": {
+        "name": "mmp-line",
+        "fields": "mml-details",
+        "stats": "mmp-meta",
+        "group": "group"
+      },
+      "default": [
+        "name",
+        "fields",
+        "stats"
+      ]
     }
   }
 }

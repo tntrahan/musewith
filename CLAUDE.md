@@ -389,7 +389,7 @@ Buyer brief → AI interpreter → theme spec ← fine-tune controls. Theme spec
 - The paid skin expands slots before filling placeholders (`expandSlots`). The preview pack keeps every allowed block, marked (`slotChoices`), and the browser keeps and orders the buyer's (`pickSlots`). Tests prove both match.
 - Every field a block uses is declared in its `block.json` (a test checks).
 - Splitting a template into blocks must not change the default output. Compare every spec's rendered skin before and after, whitespace aside.
-- Slots so far (2026-12-05): every post row part's mini profile and its post header, and every profile part's sections (facts, about, history, the writer, all posts link). Profiles with two columns (Cover) have a slot per column. Jcink's required pieces (the permalink anchor and the quick-edit block) always stay outside slots.
+- Slots so far (2026-12-05): every post row part's mini profile and its post header, and every profile part's sections (facts, about, history, the writer, all posts link). Profiles with two columns (Cover) have a slot per column. Member list entries (Foundation cards, Portraits, Playbill) have one slot each. The Table member list stays fixed, since its cells must line up with the header row. Jcink's required pieces (the permalink anchor and the quick-edit block) always stay outside slots.
 - Kinds of piece that look the same everywhere (`name`, `alias`, `group`, `stats`, `date`, `avatar-small`) can be added to any slot whose template has their macros. A part whose layout could clip added pieces lets them wrap (Foundation's header uses `:has(> [class^="mwb-"])`).
 
 ### How PBP boards are set up (Tracey, 2026-11-29)
@@ -601,7 +601,7 @@ Exact copies of Tracey's own files, uploaded 2026-11-29. Read these, never Drive
 
 ## 18. Open items
 
-- Block editor (Tracey, 2026-12-05): buyers with no coding experience arrange any component, worth $50 or more. Decided 2026-12-05: start with the post row and mini profile, use slots (not free placement), and keep today's parts as layout starting points. Buyers pick a starting point per component, then arrange pieces in its slots. This reverses "a part is a whole template picked from a list." Mini profile, post header and profile slots done (section 13, "Slots and blocks"). Next: member list slots, then settings per piece.
+- Block editor (Tracey, 2026-12-05): buyers with no coding experience arrange any component, worth $50 or more. Decided 2026-12-05: start with the post row and mini profile, use slots (not free placement), and keep today's parts as layout starting points. Buyers pick a starting point per component, then arrange pieces in its slots. This reverses "a part is a whole template picked from a list." Mini profile, post header, profile and member list slots done (section 13, "Slots and blocks"). Next: settings per piece (which facts show, labels).
 
 - Whether Tracey wants a separate tool for her own commissions beyond the order form
 - Final prices for tiers, layout-change fee and add-ons. Revisit as buyer choices grow: custom skins sell for $200 to $300.

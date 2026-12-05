@@ -1,0 +1,17 @@
+<div class="fmc-stats">
+      <ul>
+        <!-- Edit field numbers to match your custom fields -->
+        {{#if field:age}}<li>
+          <strong>Age:</strong>
+          <span>{{field:age}}</span>
+        </li>{{/if}}
+        {{#if field:occupation}}<li>
+          <strong>Occupation:</strong>
+          <span>{{field:occupation}}</span>
+        </li>{{/if}}
+        <li>
+          <strong>Last Active:</strong>
+          <span><!-- |last_activity| --></span>
+        </li>
+      </ul>
+    </div>

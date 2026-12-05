@@ -1,16 +1,6 @@
 <article class="mml-row mmw-card group-<!-- |g_id| --> mw-box-member">
   <div class="mmw-photo mml-avatar mw-av-member" data-mw-photo><!-- |avatar| --></div>
   <div class="mmw-plate">
-    <span class="mml-name group-<!-- |g_id| --> mw-f-membername"><!-- |name| --></span>
-    <span class="mml-group"><!-- |g_title| --></span>
-    <div class="mml-details">
-    {{#if field:pronouns}}<span class="mml-detail" data-mw-empty-group><span class="mml-label">Pronouns</span> <span data-mw-empty>{{field:pronouns}}</span></span>{{/if}}
-    {{#if field:age}}<span class="mml-detail" data-mw-empty-group><span class="mml-label">Age</span> <span data-mw-empty>{{field:age}}</span></span>{{/if}}
-    {{#if field:occupation}}<span class="mml-detail" data-mw-empty-group><span class="mml-label">Occupation</span> <span data-mw-empty>{{field:occupation}}</span></span>{{/if}}
-    </div>
-    <div class="mmw-stats">
-      <span><strong><!-- |posts| --></strong> posts</span>
-      <span>Active <!-- |last_activity| --></span>
-    </div>
+    {{slot:plate}}
   </div>
 </article>
