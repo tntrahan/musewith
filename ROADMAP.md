@@ -234,6 +234,7 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Buttons and board setup merged into `main` 2026-12-05 (a21273d), after local checks and CI passed.
 - [x] Custom field mapping, typed and guided (2026-12-05, on `dev`): list your board's fields on the brief page (one at a time, or paste a whole list). In the builder, Whole skin, Custom profile fields: each spot your skin uses picks one of your fields or "Not on my board". "Match my fields by name" fills in the obvious ones for you to check. The screenshot reader waits for the AI.
 - [x] Field sheet (2026-12-05, on `dev`): Custom profile fields has a "Download field sheet" button. It lists the fields to make and the fields your board already has, with what each one holds. The skin's recommended fields are the ones its parts use, so the sheet doubles as the recommended set. It goes into the paid download in Phase 4.
+- [x] Field mapping and field sheet merged into `main` 2026-12-05 (db26ef8), after local checks and CI passed.
 - [ ] ▶ NOW (Claude): download package pieces that need nothing from you: full XML, templates-only XML, field sheet, image size guide and install guide, built from the skin's own parts. Checkout wires them up later.
 - [ ] AI brief reader (Sonnet builds, Haiku tweaks), image palette extraction with local fallback
 - [ ] ACP screenshot field reader
