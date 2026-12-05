@@ -246,6 +246,7 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 **Tracey, meanwhile**
 - [ ] Try the builder on your phone and desktop, note anything confusing
 - [ ] Set final prices: tiers, layout-change fee, add-ons
+- [ ] Pick a look for the builder (2026-12-05): try the three samples at https://claude.ai/artifact/Ph4uyVr63SJ3tVvKasUjZn (Web Awesome, daisyUI, Pico CSS, all free, MIT). Claude recommends Web Awesome. Nothing changes until you pick.
 - [ ] Write the license, refund and AI disclosure wording (Claude can draft structure, the words are yours)
 
 ## Phase 4: The site
