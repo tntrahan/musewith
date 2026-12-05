@@ -49,6 +49,13 @@ describe("mock page assembly", () => {
     expect(page).toContain("Welcome Guest");
     expect(page).toContain("Powered by Jcink");
   });
+  it("swaps every ad on the page, including the one between posts", () => {
+    const topic = fs.readFileSync("reference/captures/topic.html", "utf8");
+    const on = assemblePage(topic, skin(), { ads: true });
+    expect(on).not.toMatch(/googlesyndication|google_ad_client|adsbygoogle/);
+    expect((on.match(/Jcink ad \(mock\)/g) ?? []).length).toBeGreaterThan(1);
+    expect(assemblePage(topic, skin(), { ads: false })).not.toMatch(/googlesyndication|google_ad_client|Jcink ad \(mock\)/);
+  });
   it("swaps the ad for a mock box, or drops it", () => {
     expect(assemblePage(capture, skin(), { ads: true })).toContain("Jcink ad (mock)");
     const off = assemblePage(capture, skin(), { ads: false });
