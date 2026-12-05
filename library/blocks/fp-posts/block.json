@@ -1,0 +1,7 @@
+{
+  "id": "fp-posts",
+  "kind": "allposts",
+  "templates": [
+    "profile"
+  ]
+}

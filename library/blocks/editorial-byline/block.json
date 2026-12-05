@@ -3,5 +3,12 @@
   "kind": "date",
   "templates": [
     "post_row"
-  ]
+  ],
+  "fields": {
+    "writerAlias": {
+      "label": "Writer's alias: the OOC name of the person writing this character. Shown as \"Writer\" in the profile. Jcink's linked parent account also shows, as \"Played by\".",
+      "kind": "text",
+      "recommended": true
+    }
+  }
 }

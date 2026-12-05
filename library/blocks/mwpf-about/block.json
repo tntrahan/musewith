@@ -1,0 +1,13 @@
+{
+  "id": "mwpf-about",
+  "kind": "about",
+  "templates": [
+    "profile"
+  ],
+  "fields": {
+    "about": {
+      "label": "About (long text)",
+      "kind": "long"
+    }
+  }
+}

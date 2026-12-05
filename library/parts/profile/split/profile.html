@@ -16,24 +16,7 @@
   <div class="mwpf-split">
     <div class="mwpf-ic">
       <p class="mwpf-side-label">In character</p>
-      {{#if field:pronouns|field:age|field:species|field:occupation|field:location|field:faceClaim}}<dl class="mwpf-facts">
-        {{#if field:pronouns}}<div class="mwpf-item" data-mw-empty-group><dt>Pronouns</dt><dd data-mw-empty>{{field:pronouns}}</dd></div>{{/if}}
-        {{#if field:age}}<div class="mwpf-item" data-mw-empty-group><dt>Age</dt><dd data-mw-empty>{{field:age}}</dd></div>{{/if}}
-        {{#if field:species}}<div class="mwpf-item" data-mw-empty-group><dt>Species</dt><dd data-mw-empty>{{field:species}}</dd></div>{{/if}}
-        {{#if field:occupation}}<div class="mwpf-item" data-mw-empty-group><dt>Occupation</dt><dd data-mw-empty>{{field:occupation}}</dd></div>{{/if}}
-        {{#if field:location}}<div class="mwpf-item" data-mw-empty-group><dt>Location</dt><dd data-mw-empty>{{field:location}}</dd></div>{{/if}}
-        {{#if field:faceClaim}}<div class="mwpf-item" data-mw-empty-group><dt>Face claim</dt><dd data-mw-empty>{{field:faceClaim}}</dd></div>{{/if}}
-      </dl>{{/if}}
-      {{#if field:about}}<section class="mwpf-section" data-mw-empty-group>
-        <h2>About</h2>
-        <span class="mw-orn" aria-hidden="true"></span>
-        <div class="mwpf-text" data-mw-empty>{{field:about}}</div>
-      </section>{{/if}}
-      {{#if field:history}}<section class="mwpf-section" data-mw-empty-group>
-        <h2>History</h2>
-        <span class="mw-orn" aria-hidden="true"></span>
-        <div class="mwpf-text" data-mw-empty>{{field:history}}</div>
-      </section>{{/if}}
+      {{slot:ic}}
     </div>
     <aside class="mwpf-oc">
       <p class="mwpf-side-label">Out of character</p>

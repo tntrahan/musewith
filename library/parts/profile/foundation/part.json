@@ -34,18 +34,24 @@
     "faceClaim": {
       "label": "Face claim",
       "kind": "text"
-    },
-    "about": {
-      "label": "About (long text)",
-      "kind": "long"
-    },
-    "history": {
-      "label": "History (long text)",
-      "kind": "long"
-    },
-    "ooc": {
-      "label": "Out of character notes (long text)",
-      "kind": "long"
+    }
+  },
+  "slots": {
+    "sections": {
+      "label": "Profile sections",
+      "template": "profile",
+      "blocks": {
+        "about": "fp-about",
+        "history": "fp-history",
+        "writer": "fp-ooc",
+        "allposts": "fp-posts"
+      },
+      "default": [
+        "about",
+        "history",
+        "writer",
+        "allposts"
+      ]
     }
   }
 }
