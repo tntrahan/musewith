@@ -46,7 +46,7 @@ jobs:
       - name: Live preview is up to date
         run: |
           npx tsx scripts/build-preview.ts
-          git diff --exit-code --stat site/skin-builder/preview || (echo "Run npx tsx scripts/build-preview.ts and commit site/." && exit 1)
+          git diff --exit-code --stat site/skin-builder/preview site/skin-builder/brief || (echo "Run npx tsx scripts/build-preview.ts and commit site/." && exit 1)
 
       - name: Install the browser
         run: |

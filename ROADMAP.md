@@ -198,7 +198,15 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Fine-tune: Themes (2026-12-04, on `dev`): light only, dark only, or both with a toggle, and which one opens first. A new theme starts from the other theme's colors, flipped, keeping each hue. A theme taken out comes back with its colors on the same visit.
 - [x] Preview views (Tracey, 2026-12-05, on `dev`): Desktop, Tablet and Phone each draw the page at its real width (1280, 768, 375px) and shrink it to fit a smaller screen, so a phone shows the true desktop skin. Zoom in shows it full size with scrolling.
 - [x] Panel by area (Tracey, 2026-12-05, on `dev`): tabs on desktop, folding areas on phones. Whole skin, Header and menu, Index, Topic list, Posts, Profile, Member list. Shared controls say what else they change.
-- [ ] Brief page (Phase 3): the buyer's brief form, then the AI reader that turns it into a starting skin. See the plan in CLAUDE.md, buyer flow.
+- [x] Brief form, first version (Tracey, 2026-12-05, on `dev`): musewith.app/skin-builder/brief/ (not linked yet). Skin and board names, genre and vibe words (the only two needed), up to 6 mood images, colors, fonts, themes, up to 3 skins you like (mood only), notes. Mood images never leave the device: the page picks each image's main colors, and a tap adds one to the palette. Saved in the browser for now.
+- [ ] Brief, next: the AI reader that turns a brief into a starting skin (needs the Anthropic API key), then saving briefs to accounts.
+- Testing notes from Tracey (2026-12-05):
+  - [x] Ornaments did nothing on a skin that started with none. Fixed: picked spots always show.
+  - [x] Split cover header with the Foundation top bar had no board links. Fixed: the top bar shows board links next to any header but Foundation's own. Added a "No navigation bar" checkbox (keeps a small line of account links).
+  - [x] Empty field rows hide in every part (labels with no value).
+  - [ ] Navigation in 3 or 4 spots, not only the top bar, plus at least 2 more top bar layouts.
+  - [ ] Light and dark toggle: a few spots to pick from, and words, emoji or the buyer's own image or emoji.
+  - [ ] Background and panels: build a gradient, upload an image, or no image at all.
 - [ ] Fine-tune, still to add: saving a skin to your account (needs accounts in the builder).
 - [ ] Button labels (Tracey, 2026-11-30): for each button and link the macros print (New Topic, Add Reply, New Poll, Closed and the rest), the buyer picks words, emoji, or both. Mix and match per button. Free to change after purchase. Emoji-only buttons keep hidden words for screen readers. See CLAUDE.md, design space.
 - [ ] Guided brief and board setup (groups, forums, prefixes)

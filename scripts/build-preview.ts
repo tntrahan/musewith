@@ -8,6 +8,7 @@
 //   pack/parts.json           every part's id, section, name and options, for the fine-tune menus
 //   pack/fonts.json           the fonts buyers can pick (library/fonts.json)
 //   preview.js                the page's script (src/preview/client.ts), bundled
+// Also writes site/skin-builder/brief/brief.js, the brief page's script (src/brief/client.ts).
 // The page itself comes from scripts/site-pages/preview.html (scripts/build-site.ts).
 // Rerun after any library or capture change. src/test/preview.test.ts proves the preview
 // matches the paid skin.
@@ -55,6 +56,17 @@ await build({
   format: "iife",
   target: "es2019",
   outfile: path.join(out, "preview.js"),
+  logLevel: "warning",
+});
+
+// The brief page's script (src/brief/client.ts). Its page source is scripts/site-pages/brief.html.
+await build({
+  entryPoints: ["src/brief/client.ts"],
+  bundle: true,
+  minify: true,
+  format: "iife",
+  target: "es2019",
+  outfile: "site/skin-builder/brief/brief.js",
   logLevel: "warning",
 });
 
