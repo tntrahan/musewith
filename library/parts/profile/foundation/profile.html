@@ -29,31 +29,10 @@
   </div>
 </section>
 
-  {{#if field:about}}<section class="fp-section">
-    <h2>About</h2>
-    <p>
-      {{field:about}}
-    </p>
-  </section>{{/if}}
+      {{slot:sections}}
 
-  {{#if field:history}}<section class="fp-section">
-    <h2>History</h2>
-    <p>
-      {{field:history}}
-    </p>
-  </section>{{/if}}
 
-  {{#if field:ooc}}<section class="fp-section fp-ooc">
-    <h2>Out of Character</h2>
-    <p>
-      {{field:ooc}}
-    </p>
-  </section>{{/if}}
 
-  <section class="fp-section fp-recent">
-    <h2>Posts</h2>
-    <a class="fp-all-posts" href="index.php?act=Search&amp;CODE=getalluser&amp;mid=<!-- |id| -->">All posts by <!-- |name| --></a>
-  </section>
 
 </div>
 </div>

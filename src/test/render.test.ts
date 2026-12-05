@@ -726,6 +726,15 @@ describe("slots and blocks", () => {
     expect(row).toContain("<a name='entry<!-- |pid| -->'></a>");
   });
 
+  it("arranges profile sections", () => {
+    const spec = foundation();
+    spec.parts.profile = { part: "profile.single", modifiers: {}, slots: { body: ["history", "fields"] } };
+    const html = renderJcinkSkin(spec).skin.templates.find(([n]) => n === "profile")![1];
+    expect(html.indexOf("<h2>History</h2>")).toBeLessThan(html.indexOf("mwpf-facts"));
+    expect(html).not.toContain("<h2>About</h2>");
+    expect(html).not.toContain("mwpf-posts");
+  });
+
   it("adds a piece's styles and fields only when it is used", () => {
     const plain = renderJcinkSkin(foundation());
     expect(plain.skin.stylesheet).not.toContain(".mwb-alias");
@@ -744,13 +753,17 @@ describe("slots and blocks", () => {
   });
 
   it("every part with slots passes the checks with every piece in", () => {
-    for (const name of fs.readdirSync("library/parts/postRow")) {
-      const manifest = JSON.parse(fs.readFileSync(`library/parts/postRow/${name}/part.json`, "utf8"));
-      if (!manifest.slots) continue;
-      const slots = Object.fromEntries(Object.entries(manifest.slots as Record<string, { blocks: object }>).map(([n, i]) => [n, Object.keys(i.blocks)]));
-      const r = renderJcinkSkin(withSlots(manifest.id, slots));
-      expect(r.issues.filter((i) => i.severity === "hard"), manifest.id).toEqual([]);
-      expect(mini(withSlots(manifest.id, slots))).not.toMatch(/\{\{|mw-slotset|<mw-b/);
+    for (const section of fs.readdirSync("library/parts")) {
+      for (const name of fs.readdirSync(`library/parts/${section}`)) {
+        const manifest = JSON.parse(fs.readFileSync(`library/parts/${section}/${name}/part.json`, "utf8"));
+        if (!manifest.slots) continue;
+        const slots = Object.fromEntries(Object.entries(manifest.slots as Record<string, { blocks: object }>).map(([n, i]) => [n, Object.keys(i.blocks)]));
+        const spec = foundation();
+        spec.parts[section as keyof ThemeSpec["parts"]] = { part: manifest.id, modifiers: {}, slots };
+        const r = renderJcinkSkin(spec);
+        expect(r.issues.filter((i) => i.severity === "hard"), manifest.id).toEqual([]);
+        for (const [t, html] of r.skin.templates) expect(html, `${manifest.id} ${t}`).not.toMatch(/\{\{|mw-slotset|<mw-b/);
+      }
     }
   });
 
@@ -759,6 +772,9 @@ describe("slots and blocks", () => {
       const m = JSON.parse(fs.readFileSync(`library/blocks/${id}/block.json`, "utf8"));
       expect(m.id).toBe(id);
       expect(m.templates.length).toBeGreaterThan(0);
+      // Every custom field a block uses is declared with it, for the buyer's field sheet.
+      const used = new Set([...fs.readFileSync(`library/blocks/${id}/block.html`, "utf8").matchAll(/field(?:link)?:([\w-]+)/g)].map((x) => x[1]!));
+      for (const f of used) expect(m.fields ?? {}, `${id} uses ${f}`).toHaveProperty(f);
       // A block never holds a slot, so slot markers cannot nest.
       expect(fs.readFileSync(`library/blocks/${id}/block.html`, "utf8")).not.toContain("{{slot:");
     }

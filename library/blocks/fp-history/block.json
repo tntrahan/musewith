@@ -1,0 +1,13 @@
+{
+  "id": "fp-history",
+  "kind": "history",
+  "templates": [
+    "profile"
+  ],
+  "fields": {
+    "history": {
+      "label": "History (long text)",
+      "kind": "long"
+    }
+  }
+}

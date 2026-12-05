@@ -120,6 +120,10 @@ export const BLOCK_KINDS = {
   stats: "Post count",
   date: "Post date",
   links: "Links",
+  about: "About",
+  history: "History",
+  writer: "The writer (OOC)",
+  allposts: "All posts link",
 } as const;
 export type BlockKind = keyof typeof BLOCK_KINDS;
 // Most pieces one slot may hold.

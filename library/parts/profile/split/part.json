@@ -26,41 +26,25 @@
       "label": "Quote under the name",
       "kind": "text"
     },
-    "pronouns": {
-      "label": "Pronouns",
-      "kind": "text"
-    },
-    "age": {
-      "label": "Age",
-      "kind": "text"
-    },
-    "species": {
-      "label": "Species",
-      "kind": "text"
-    },
-    "occupation": {
-      "label": "Occupation",
-      "kind": "text"
-    },
-    "location": {
-      "label": "Location",
-      "kind": "text"
-    },
-    "faceClaim": {
-      "label": "Face claim",
-      "kind": "text"
-    },
-    "about": {
-      "label": "About (long text)",
-      "kind": "long"
-    },
-    "history": {
-      "label": "History (long text)",
-      "kind": "long"
-    },
     "ooc": {
       "label": "Out of character notes (long text)",
       "kind": "long"
+    }
+  },
+  "slots": {
+    "ic": {
+      "label": "In character column",
+      "template": "profile",
+      "blocks": {
+        "fields": "mwpf-fields",
+        "about": "mwpf-about",
+        "history": "mwpf-history"
+      },
+      "default": [
+        "fields",
+        "about",
+        "history"
+      ]
     }
   }
 }
