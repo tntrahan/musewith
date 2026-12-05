@@ -2,6 +2,7 @@
   "id": "name",
   "kind": "name",
   "templates": [
-    "mini_profile"
+    "mini_profile",
+    "post_row"
   ]
 }

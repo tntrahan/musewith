@@ -5,11 +5,7 @@
     <div class="mwd-main">
       <header class="mwp-head">
         <div class="mwd-tab"><div class="mw-tab-label"><span>Entry</span> No. <!-- |pid| --></div></div>
-        <div class="mwp-names">
-          <div class="mwp-name group-<!-- |g_id| --> mw-f-postname"><!-- |name| --></div>
-          {{#if field:writerAlias}}<div class="mwp-writer">written by {{field:writerAlias}}</div>{{/if}}
-        </div>
-        <a class="mwp-date" href="<!-- |permalink| -->"><!-- |post_date| --></a>
+        {{slot:head}}
       </header>
       <div class="mwp-content">
         <div id="pid_<!-- |pid| -->"><!-- THE POST <!-- |pid| --> --><div class='postcolor'><!-- |post| --></div><!-- |signature| --><!-- THE POST --></div>

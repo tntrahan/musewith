@@ -7,6 +7,18 @@ import { AVATAR_SPOTS, BOX_KINDS, FONT_SPOTS, FONT_SPOT_SELECTORS } from "../spe
 import { googleFontsHref, tokensToCss } from "../render/tokens";
 import { toggleConfig } from "../render/frame";
 
+// Every template file in the library: parts, and the blocks that fill their slots.
+const libraryHtml = () =>
+  ["library/parts", "library/blocks"]
+    .flatMap((dir) =>
+      fs
+        .readdirSync(dir, { recursive: true })
+        .map(String)
+        .filter((f) => f.endsWith(".html"))
+        .map((f) => fs.readFileSync(`${dir}/${f}`, "utf8")),
+    )
+    .join("\n");
+
 const foundation = () => JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8")) as ThemeSpec;
 
 describe("Jcink renderer with the Foundation parts", () => {
@@ -488,12 +500,7 @@ describe("spot fonts", () => {
   const base = JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8"));
 
   it("every spot is marked in at least one part", () => {
-    const html = fs
-      .readdirSync("library/parts", { recursive: true })
-      .map(String)
-      .filter((f) => f.endsWith(".html"))
-      .map((f) => fs.readFileSync(`library/parts/${f}`, "utf8"))
-      .join("\n");
+    const html = libraryHtml();
     for (const spot of Object.keys(FONT_SPOTS)) {
       if (spot === "posttext") expect(html).toContain("class='postcolor'");
       else expect(html, spot).toMatch(new RegExp(`class=["'][^"']*\\bmw-f-${spot}\\b`));
@@ -519,12 +526,7 @@ describe("box corners", () => {
   const withCorners = (corners: unknown) => ({ ...base, tokens: { ...base.tokens, shape: { ...base.tokens.shape, corners } } });
 
   it("every kind of box is marked in at least one part", () => {
-    const html = fs
-      .readdirSync("library/parts", { recursive: true })
-      .map(String)
-      .filter((f) => f.endsWith(".html"))
-      .map((f) => fs.readFileSync(`library/parts/${f}`, "utf8"))
-      .join("\n");
+    const html = libraryHtml();
     for (const kind of Object.keys(BOX_KINDS)) expect(html, kind).toMatch(new RegExp(`class=["'][^"']*\\bmw-box-${kind}\\b`));
   });
 
@@ -593,12 +595,7 @@ describe("member pictures", () => {
   const base = JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8"));
   const withAvatars = (avatars: unknown) => ({ ...base, tokens: { ...base.tokens, avatars } });
   const html = () =>
-    fs
-      .readdirSync("library/parts", { recursive: true })
-      .map(String)
-      .filter((f) => f.endsWith(".html"))
-      .map((f) => fs.readFileSync(`library/parts/${f}`, "utf8"))
-      .join("\n");
+    libraryHtml();
 
   it("every picture spot is marked in at least one part, and blurred copies never are", () => {
     const all = html();
@@ -717,6 +714,16 @@ describe("slots and blocks", () => {
     expect(at("mwb-name")).toBeLessThan(at("mp-avatar"));
     expect(html).not.toContain("mp-actions");
     expect(html).not.toContain("mp-card");
+  });
+
+  it("arranges the post header too", () => {
+    const row = renderJcinkSkin(withSlots("postRow.side", { head: ["date", "group", "name"] })).skin.templates.find(([n]) => n === "post_row")![1];
+    const at = (s: string) => row.indexOf(s);
+    expect(at("mwp-date")).toBeGreaterThan(-1);
+    expect(at("mwp-date")).toBeLessThan(at("mwb-group"));
+    expect(at("mwb-group")).toBeLessThan(at("mwp-names"));
+    // Jcink's required pieces stay outside every slot.
+    expect(row).toContain("<a name='entry<!-- |pid| -->'></a>");
   });
 
   it("adds a piece's styles and fields only when it is used", () => {

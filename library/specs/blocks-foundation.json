@@ -129,6 +129,11 @@
           "stats",
           "fields",
           "links"
+        ],
+        "head": [
+          "name",
+          "stats",
+          "group"
         ]
       }
     },

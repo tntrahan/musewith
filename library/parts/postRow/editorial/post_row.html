@@ -1,12 +1,7 @@
 <article class="mwp mwe <!-- |post_css| --> mw-box-post">
   <a name='entry<!-- |pid| -->'></a>
   <header class="mwe-head">
-    <div class="mwe-kicker group-<!-- |g_id| -->"><!-- |g_title| --></div>
-    <div class="mwp-name mwe-name group-<!-- |g_id| --> mw-f-postname"><!-- |name| --></div>
-    <div class="mwe-byline">
-      {{#if field:writerAlias}}<span class="mwp-writer">written by {{field:writerAlias}}</span>{{/if}}
-      <a class="mwp-date" href="<!-- |permalink| -->"><!-- |post_date| --></a>
-    </div>
+    {{slot:head}}
     <span class="mw-orn" aria-hidden="true"></span>
   </header>
   <div class="mwp-body">

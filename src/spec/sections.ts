@@ -118,6 +118,7 @@ export const BLOCK_KINDS = {
   group: "Member group",
   fields: "Character facts",
   stats: "Post count",
+  date: "Post date",
   links: "Links",
 } as const;
 export type BlockKind = keyof typeof BLOCK_KINDS;

@@ -15,6 +15,22 @@
     }
   },
   "slots": {
+    "head": {
+      "label": "Post header",
+      "template": "post_row",
+      "blocks": {
+        "name": "foundation-head-names",
+        "alias": "alias",
+        "group": "group",
+        "stats": "stats",
+        "date": "date",
+        "portrait": "foundation-head-avatar"
+      },
+      "default": [
+        "portrait",
+        "name"
+      ]
+    },
     "mini": {
       "label": "Mini profile",
       "template": "mini_profile",

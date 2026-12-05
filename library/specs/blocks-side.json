@@ -127,6 +127,12 @@
           "fields",
           "group",
           "links"
+        ],
+        "head": [
+          "portrait",
+          "name",
+          "group",
+          "date"
         ]
       }
     },

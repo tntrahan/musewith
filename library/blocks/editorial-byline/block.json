@@ -1,0 +1,7 @@
+{
+  "id": "editorial-byline",
+  "kind": "date",
+  "templates": [
+    "post_row"
+  ]
+}

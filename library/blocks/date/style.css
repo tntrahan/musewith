@@ -1,0 +1,12 @@
+/* Block: post date (library/blocks/date) */
+.mwb-date,
+.mwb-date:link,
+.mwb-date:visited {
+  font-size: var(--font-size-small);
+  color: var(--color-text-light);
+  text-decoration: none;
+}
+.mwb-date:hover,
+.mwb-date:focus-visible {
+  text-decoration: underline;
+}

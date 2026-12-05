@@ -41,6 +41,23 @@
     }
   },
   "slots": {
+    "head": {
+      "label": "Post header",
+      "template": "post_row",
+      "blocks": {
+        "name": "mwp-names",
+        "alias": "alias",
+        "group": "group",
+        "stats": "stats",
+        "date": "mwp-date",
+        "portrait": "mwp-icon"
+      },
+      "default": [
+        "portrait",
+        "name",
+        "date"
+      ]
+    },
     "details": {
       "label": "Mini profile details",
       "template": "mini_profile",

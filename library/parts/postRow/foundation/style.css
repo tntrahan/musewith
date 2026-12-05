@@ -76,6 +76,12 @@
   min-width: 0;
 }
 
+/* Block editor: added pieces wrap onto a new line instead of running off narrow screens. */
+.post-header-left:has(> [class^="mwb-"]) {
+  flex-wrap: wrap;
+  row-gap: var(--spacing-xs);
+}
+
 .post-header-right {
   text-align: right;
 }

@@ -2,6 +2,7 @@
   "id": "group",
   "kind": "group",
   "templates": [
-    "mini_profile"
+    "mini_profile",
+    "post_row"
   ]
 }

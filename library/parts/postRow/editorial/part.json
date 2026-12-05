@@ -49,6 +49,23 @@
     }
   },
   "slots": {
+    "head": {
+      "label": "Post header",
+      "template": "post_row",
+      "blocks": {
+        "name": "editorial-name",
+        "alias": "alias",
+        "group": "editorial-kicker",
+        "stats": "stats",
+        "date": "editorial-byline",
+        "portrait": "avatar-small"
+      },
+      "default": [
+        "group",
+        "name",
+        "date"
+      ]
+    },
     "details": {
       "label": "Mini profile details",
       "template": "mini_profile",

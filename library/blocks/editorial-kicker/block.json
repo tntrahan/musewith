@@ -1,0 +1,7 @@
+{
+  "id": "editorial-kicker",
+  "kind": "group",
+  "templates": [
+    "post_row"
+  ]
+}
