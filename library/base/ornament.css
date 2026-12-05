@@ -147,6 +147,15 @@
   padding-bottom: calc(var(--orn-corner-size) - 6px);
 }
 
+/* Phones: narrow forum cards center their last line (the last post time) right over the
+   bottom corner, so the card keeps the whole corner clear below the text. */
+@media (max-width: 600px),
+       (max-device-width: 600px) {
+  .mw-orn-corners-forums .mi-forum {
+    padding-bottom: calc(var(--orn-corner-size) + 4px);
+  }
+}
+
 .mw-orn-corners-forums .mi-forum > :not(.mw-frame) {
   margin-right: calc(var(--orn-corner-size) - 14px);
   margin-left: calc(var(--orn-corner-size) - 14px);
