@@ -114,6 +114,12 @@
             "kind": "link",
             "label": "Guidebook",
             "href": "index.php?act=Pages&pid=1"
+          },
+          {
+            "kind": "link",
+            "label": "Rules",
+            "href": "index.php?act=Pages&pid=2",
+            "style": "button"
           }
         ]
       }
@@ -132,6 +138,12 @@
             "kind": "link",
             "label": "Discord",
             "href": "https://discord.com"
+          },
+          {
+            "kind": "link",
+            "label": "Claims",
+            "href": "index.php?act=Pages&pid=3",
+            "style": "pill"
           }
         ]
       }
@@ -151,6 +163,18 @@
             "field": 15,
             "label": "Eyes"
           },
+          {
+            "kind": "fact",
+            "field": 15,
+            "label": "Eyes pill",
+            "style": "pill"
+          },
+          {
+            "kind": "fact",
+            "field": 15,
+            "label": "Eyes box",
+            "style": "box"
+          },
           "fields",
           {
             "kind": "fact",
@@ -162,7 +186,13 @@
             "label": "Discord",
             "href": "https://discord.com"
           },
-          "links"
+          "links",
+          {
+            "kind": "link",
+            "label": "Threads",
+            "href": "index.php?act=Search",
+            "style": "button"
+          }
         ],
         "head": [
           "portrait",
@@ -171,6 +201,12 @@
             "kind": "link",
             "label": "Plot page",
             "href": "index.php?showforum=2"
+          },
+          {
+            "kind": "link",
+            "label": "Ask",
+            "href": "index.php?act=Msg",
+            "style": "pill"
           },
           "date"
         ]
@@ -186,11 +222,23 @@
             "field": 15,
             "label": "Eyes"
           },
+          {
+            "kind": "fact",
+            "field": 15,
+            "label": "Eyes line",
+            "style": "line"
+          },
           "fields",
           {
             "kind": "link",
             "label": "Wanted ads",
             "href": "/index.php?showforum=3"
+          },
+          {
+            "kind": "link",
+            "label": "Plotter",
+            "href": "index.php?showforum=4",
+            "style": "text"
           },
           "about"
         ]
@@ -211,11 +259,23 @@
             "field": 15,
             "label": "Eyes"
           },
+          {
+            "kind": "fact",
+            "field": 15,
+            "label": "Eyes",
+            "style": "pill"
+          },
           "group",
           {
             "kind": "link",
             "label": "Claims",
             "href": "https://example.com/claims"
+          },
+          {
+            "kind": "link",
+            "label": "Profile",
+            "href": "index.php?act=Members",
+            "style": "pill"
           }
         ]
       }

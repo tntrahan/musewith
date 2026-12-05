@@ -1,5 +1,5 @@
 {
   "id": "link",
   "kind": "link",
-  "templates": ["mini_profile", "post_row", "profile", "memberlist_row"]
+  "templates": ["mini_profile", "post_row", "profile", "memberlist_row", "wrapper"]
 }

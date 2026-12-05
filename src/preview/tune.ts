@@ -7,7 +7,7 @@
 // change, free after purchase (CLAUDE.md section 8). The panel says which is which.
 
 import type { ColorRoles, LayoutSection, ThemeSpec } from "../spec/schema";
-import { AVATAR_FOCUS, BLOCK_KINDS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isSafeHref, isSafeLabel, isToggleFace, CUSTOM_KINDS, FIELD_NUMBER_MAX, LAYOUT_SECTIONS, type SlotEntry, type AvatarSpot, type BlockKind, type BoxKind, type FontSpot } from "../spec/sections";
+import { AVATAR_FOCUS, BLOCK_KINDS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isSafeHref, isSafeLabel, isToggleFace, CUSTOM_KINDS, FIELD_NUMBER_MAX, FACT_STYLES, LINK_STYLES, type FactStyle, type LinkStyle, LAYOUT_SECTIONS, type SlotEntry, type AvatarSpot, type BlockKind, type BoxKind, type FontSpot } from "../spec/sections";
 import type { ModifierInfo } from "../render/frame";
 import { ORNAMENT_FAMILIES, CORNER_CARDS, ornamentPlaces } from "../render/ornaments";
 import { backdropKind } from "../render/tokens";
@@ -396,7 +396,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       }, true);
     // Buyer-made pieces show their own words: "Fact: Hometown (field 7)", "Link: Discord".
     const label = (e: SlotEntry) =>
-      typeof e === "string" ? (BLOCK_KINDS[e as BlockKind] ?? words(e)) : e.kind === "fact" ? `Fact: ${e.label} (field ${e.field})` : `Link: ${e.label}`;
+      typeof e === "string" ? (BLOCK_KINDS[e as BlockKind] ?? words(e)) : (e.kind === "fact" ? `Fact: ${e.label} (field ${e.field})` : `Link: ${e.label}`) + (e.style ? `, ${(e.kind === "fact" ? FACT_STYLES : LINK_STYLES)[e.style as never]}` : "");
     const list = current();
     const wrap = el("div", { class: "tune-slot" });
     wrap.append(el("p", { class: "tune-slot-title" }, `${slot.label}: pieces, top to bottom`));
@@ -482,6 +482,14 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       row(form, "Goes to", second);
       form.append(el("p", { class: "tune-note" }, "A full https:// address, or a board page starting with / or index.php."));
     }
+    // The layout's own look, or a shared pill, box, button or plain style (Tracey, 2026-12-05).
+    const styles: Record<string, string> = kind === "fact" ? FACT_STYLES : LINK_STYLES;
+    let style = "";
+    row(
+      form,
+      "Looks like",
+      select([{ value: "", label: "The layout's own style" }, ...Object.entries(styles).map(([value, label]) => ({ value, label }))], style, (v) => (style = v)),
+    );
     const msg = el("p", { class: "tune-note tune-slot-error", role: "alert" });
     const ok = el("button", { type: "button" }, kind === "fact" ? "Add fact" : "Add link");
     const no = el("button", { type: "button" }, "Cancel");
@@ -496,11 +504,11 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       if (kind === "fact") {
         const n = Number(second.value);
         if (!(Number.isInteger(n) && n >= 1 && n <= FIELD_NUMBER_MAX)) return void (msg.textContent = `Type a field number from 1 to ${FIELD_NUMBER_MAX}.`);
-        done({ kind, field: n, label: words });
+        done({ kind, field: n, label: words, ...(style ? { style: style as FactStyle } : {}) });
       } else {
         const href = second.value.trim();
         if (!isSafeHref(href)) return void (msg.textContent = "Start the address with https://, / or index.php, with no spaces or quotes.");
-        done({ kind, label: words, href });
+        done({ kind, label: words, href, ...(style ? { style: style as LinkStyle } : {}) });
       }
     });
     no.addEventListener("click", close);

@@ -217,12 +217,14 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - [x] Merged to main 2026-12-05 (86b1255): profile slots.
   - [x] Block editor, member list slots (2026-12-05, on `dev`): Foundation cards, Portraits and Playbill entries. The Table layout stays fixed so its columns line up. Gallery skin: blocks-members.
   - [x] Block editor, your own pieces (Tracey, 2026-12-05: "a way for a buyer to add a block (a link, nav item, character fact/custom field)"). Done on `dev`: in every slot, "Add a piece" offers "Your own fact" (any custom field number plus the words to show beside it) and "Your own link" (words plus an address). Add as many as you like. Each layout shows them in its own style. A fact hides when its field is blank. Every navigation bar and header got a "Your links" spot too (Foundation's header puts them with its quick links). Links must start with https://, / or index.php. Gallery skin: blocks-custom.
+- [x] Block editor, looks for your own pieces (Tracey, 2026-12-05): each fact or link you add can use the layout's own style, or a pill, box, plain line (facts) or pill, button, plain text (links). Works in every slot, headers and menus too.
   - [x] Merged to main 2026-12-05 (ee225bd): your own facts and links.
   - [ ] ▶ NOW (Claude): block editor, settings per piece (which facts show, their labels).
   - [ ] Tracey: new captures. An index with several forums that have images, and a forum page with subforums, several topics and a pinned topic.
   - [x] Navigation in 3 or 4 spots, not only the top bar, plus at least 2 more top bar layouts. Done 2026-12-05: top bars sit above or under the header, sidebars and the icon rail sit left or right, and any navigation can add a bottom bar of links on phones. New top bars: Centered and Two rows. Gallery skins: nav-centered, nav-tworows.
   - [x] Light and dark toggle: a few spots to pick from, and words, emoji or the buyer's own image or emoji. Done 2026-12-05: under Themes, "Toggle sits" (corner, navigation, header, page bottom) and "Toggle shows" (moon and sun, words, both, or your own emoji, word or image per theme). If the picked spot hides on a screen, the toggle floats in the corner there.
   - [x] Background and panels: build a gradient, upload an image, or no image at all. Done 2026-12-05: "Behind the page" picks photo, gradient or plain. A gradient has start and end colors per theme, straight or round, and a direction. "Try a picture from this device" shows it in the preview only. Real uploads come with saving to accounts.
+- [ ] Better color picker (Tracey, 2026-12-05). Build before the checkout steps. The browser's own color box is too plain for choosing a palette.
 - [ ] Fine-tune, still to add: saving a skin to your account (needs accounts in the builder).
 - [ ] Button labels (Tracey, 2026-11-30): for each button and link the macros print (New Topic, Add Reply, New Poll, Closed and the rest), the buyer picks words, emoji, or both. Mix and match per button. Free to change after purchase. Emoji-only buttons keep hidden words for screen readers. See CLAUDE.md, design space.
 - [ ] Guided brief and board setup (groups, forums, prefixes)
@@ -241,7 +243,7 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 
 - [x] Quiet landing page and waitlist (Kit), "how we use AI" note. Live 2026-11-29: logo, Afacad Flux and Inter, signup box posting to Kit, Tracey's AI note, thanks page at /thanks.
 - [x] Accounts (verified email): done in Phase 2.5
-- [ ] Checkout with Stripe Managed Payments, downloads unlock on payment
+- [ ] Checkout with Stripe Managed Payments, downloads unlock on payment. The better color picker (Phase 3) comes first.
 - [ ] Download package: full XML, templates-only XML, install guide PDF, field sheet, image size guide
   - Install guide (Tracey, 2026-11-29): short, clear directions, separate from the XML, for every image spot on the board: where to paste it, in what form (HTML, BBCode, plain address, [dohtml] or not), and the exact upload size for the buyer's chosen frame. Built from the image spots each part declares.
 - [ ] Skin library: re-downloads, edits (free look changes, paid layout changes), update notices
