@@ -64,8 +64,23 @@ await build({
   bundle: true,
   minify: true,
   format: "iife",
-  target: "es2019",
+  // Web Awesome (src/preview/wa.ts) needs class fields and other 2022 features.
+  target: "es2022",
+  // Phosphor icons are bundled as text.
+  loader: { ".svg": "text" },
+  // Web Awesome's license comments stay in the file.
+  legalComments: "inline",
   outfile: path.join(out, "preview.js"),
+  logLevel: "warning",
+});
+
+// Web Awesome's theme (its color, size and font settings), bundled into one local file. The
+// builder's own colors for it live in site/style.css (.pv-tune).
+await build({
+  entryPoints: ["node_modules/@awesome.me/webawesome/dist/styles/themes/default.css"],
+  bundle: true,
+  minify: true,
+  outfile: path.join(out, "wa.css"),
   logLevel: "warning",
 });
 

@@ -137,30 +137,60 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string,
   return e;
 }
 
+// Web Awesome controls (src/preview/wa.ts registers them in the browser). Each keeps the plain
+// value and disabled properties and fires the usual input and change events, so the panel
+// code reads them like the native controls they replace.
+export type WaControl = HTMLElement & { value: string; disabled: boolean };
+export type WaSwitch = HTMLElement & { checked: boolean; disabled: boolean };
+function wa<T extends HTMLElement = WaControl>(tag: string, attrs: Record<string, string> = {}, text?: string): T {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text !== undefined) e.textContent = text;
+  return e as T;
+}
+
 let uid = 0;
-// A labeled control row. Returns the row so callers can add notes.
+// A labeled control row. Returns the row so callers can add notes. A Web Awesome control
+// shows its own label (switches beside the switch, the rest above), so it reads as one piece.
 function row(parent: HTMLElement, label: string, control: HTMLElement): HTMLElement {
-  const id = `tune-${++uid}`;
-  // The label points at the input itself, even inside a wrapper (sliders).
-  (control.matches("input, select") ? control : (control.querySelector("input, select") ?? control)).id = id;
   const r = el("div", { class: "tune-row" });
-  r.append(el("label", { for: id }, label), control);
+  const own = control.matches("wa-select, wa-slider, wa-switch") ? control : control.querySelector<HTMLElement>(":scope > wa-select, :scope > wa-slider, :scope > wa-switch");
+  if (own?.tagName === "WA-SWITCH") own.textContent = label;
+  else if (own) own.setAttribute("label", label);
+  else {
+    const id = `tune-${++uid}`;
+    // The label points at the input itself, even inside a wrapper.
+    (control.matches("input, select") ? control : (control.querySelector("input, select") ?? control)).id = id;
+    r.append(el("label", { for: id }, label));
+  }
+  r.append(control);
   parent.append(r);
   return r;
 }
 
-function select(options: { value: string; label: string }[], current: string, onChange: (v: string) => void): HTMLSelectElement {
-  const s = el("select");
-  for (const o of options) s.append(el("option", { value: o.value }, o.label));
-  s.value = current;
-  s.addEventListener("change", () => onChange(s.value));
+// Web Awesome reads an empty value as "nothing picked", so a real empty choice ("The layout's
+// own style") travels as NONE inside the control. A first empty choice whose words end in "…"
+// ("Add a piece…") is a prompt, shown as the control's placeholder.
+const NONE = "__none";
+function select(options: { value: string; label: string }[], current: string, onChange: (v: string) => void): WaControl {
+  const prompt = options[0]?.value === "" && options[0].label.endsWith("…") ? options[0].label : "";
+  const s = wa("wa-select", { size: "small" });
+  if (prompt) s.setAttribute("placeholder", prompt);
+  for (const o of prompt ? options.slice(1) : options) s.append(wa("wa-option", { value: o.value || NONE }, o.label));
+  const set = (v: string) => {
+    const inner = v || (prompt ? "" : NONE);
+    s.setAttribute("value", inner);
+    s.value = inner;
+  };
+  set(current);
+  s.addEventListener("change", () => onChange(s.value === NONE ? "" : s.value));
   return s;
 }
 
+// A slider with its value written beside it ("12 px").
 function slider(min: number, max: number, step: number, value: number, show: (v: number) => string, onInput: (v: number) => void): HTMLElement {
   const wrap = el("span", { class: "tune-slider" });
-  const input = el("input", { type: "range", min: String(min), max: String(max), step: String(step) });
-  input.value = String(value);
+  const input = wa<HTMLElement & { value: number }>("wa-slider", { min: String(min), max: String(max), step: String(step), value: String(value), size: "small" });
   const out = el("output", {}, show(value));
   input.addEventListener("input", () => {
     out.textContent = show(Number(input.value));
@@ -170,11 +200,33 @@ function slider(min: number, max: number, step: number, value: number, show: (v:
   return wrap;
 }
 
-function checkbox(checked: boolean, onChange: (v: boolean) => void): HTMLInputElement {
-  const c = el("input", { type: "checkbox" });
+function checkbox(checked: boolean, onChange: (v: boolean) => void): WaSwitch {
+  const c = wa<WaSwitch>("wa-switch", { size: "small" });
+  if (checked) c.setAttribute("checked", "");
   c.checked = checked;
   c.addEventListener("change", () => onChange(c.checked));
   return c;
+}
+
+// A small button with an icon only. Its words are the icon's label, for screen readers.
+function iconButton(icon: string, words: string, disabled: boolean, act: () => void): HTMLElement {
+  const b = wa<WaControl>("wa-button", { size: "small", appearance: "outlined", class: "tune-icon-btn", title: words });
+  b.append(wa("wa-icon", { name: icon, label: words }));
+  b.disabled = disabled;
+  b.addEventListener("click", act);
+  return b;
+}
+
+// A folding section. open: starts open. onToggle hears every open and close.
+function fold(cls: string, title: string, isOpen: boolean, onToggle?: (open: boolean) => void): HTMLElement & { open: boolean } {
+  const d = wa<HTMLElement & { open: boolean }>("wa-details", { class: cls, summary: title, appearance: "plain" });
+  if (isOpen) d.setAttribute("open", "");
+  // Only the fold's own events count: one inside it (a select's menu) bubbles up too.
+  if (onToggle) {
+    d.addEventListener("wa-show", (e) => e.target === d && onToggle(true));
+    d.addEventListener("wa-hide", (e) => e.target === d && onToggle(false));
+  }
+  return d;
 }
 
 export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): void; redraw(): void } {
@@ -199,29 +251,26 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
   // The first group of an area opens the first time the area shows.
   function group(parent: HTMLElement, title: string, note: string, also?: string): HTMLElement {
     const key = `${area}:${title}`;
-    const d = el("details", { class: "tune-group" });
-    d.open = open.has(key) || (!seen.has(area) && !parent.querySelector("details"));
-    if (d.open) open.add(key);
-    d.addEventListener("toggle", () => (d.open ? open.add(key) : open.delete(key)));
-    d.append(el("summary", {}, title));
+    const first = open.has(key) || (!seen.has(area) && !parent.querySelector("wa-details.tune-group"));
+    if (first) open.add(key);
+    const d = fold("tune-group", title, first, (o) => (o ? open.add(key) : open.delete(key)));
     if (also) d.append(el("p", { class: "tune-also" }, `Also changes: ${also}.`));
     if (note) d.append(el("p", { class: "tune-note" }, note));
     parent.append(d);
     return d;
   }
 
-  function fontSelect(current: string | undefined, allowSame: boolean | string, onChange: (v: string) => void): HTMLSelectElement {
-    const s = el("select");
-    if (allowSame) s.append(el("option", { value: "" }, typeof allowSame === "string" ? allowSame : "Same as body text"));
+  function fontSelect(current: string | undefined, allowSame: boolean | string, onChange: (v: string) => void): WaControl {
+    const s = wa("wa-select", { size: "small", value: current || NONE });
+    if (allowSame) s.append(wa("wa-option", { value: NONE }, typeof allowSame === "string" ? allowSame : "Same as body text"));
     const known = ctx.fonts.some((g) => g.fonts.includes(current ?? ""));
-    if (current && !known) s.append(el("option", { value: current }, current));
+    if (current && !known) s.append(wa("wa-option", { value: current }, current));
     for (const g of ctx.fonts) {
-      const og = el("optgroup", { label: g.label });
-      for (const f of g.fonts) og.append(el("option", { value: f }, f));
-      s.append(og);
+      s.append(el("small", {}, g.label));
+      for (const f of g.fonts) s.append(wa("wa-option", { value: f }, f));
     }
-    s.value = current ?? "";
-    s.addEventListener("change", () => onChange(s.value));
+    s.value = current || NONE;
+    s.addEventListener("change", () => onChange(s.value === NONE ? "" : s.value));
     return s;
   }
 
@@ -464,12 +513,10 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         const entry = it.entry;
         const li = el("li");
         li.append(el("span", { class: "tune-slot-name" }, label(entry)));
-        const btn = (text: string, aria: string, disabled: boolean, act: () => void) => {
-          const b = el("button", { type: "button", "aria-label": `${aria} ${label(entry)}` }, text);
-          b.disabled = disabled;
-          b.addEventListener("click", act);
-          li.append(b);
-        };
+        // Small icon buttons in one strip: arrows, Remove, Edit.
+        const tools = el("div", { class: "tune-piece-tools" });
+        const ICONS: Record<string, string> = { "↑": "arrow-up", "↓": "arrow-down", "←": "arrow-left", "→": "arrow-right", Remove: "trash", Edit: "pencil" };
+        const btn = (text: string, aria: string, disabled: boolean, act: () => void) => tools.append(iconButton(ICONS[text] ?? "ellipsis", `${aria} ${label(entry)}`, disabled, act));
         const alone = rowData.items.length === 1;
         btn("↑", "Move up", r === 0 && alone, () => commit(movePiece(rows, r, c, "up")));
         btn("↓", "Move down", r === rows.length - 1 && alone, () => commit(movePiece(rows, r, c, "down")));
@@ -488,6 +535,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
               entry,
             ),
           );
+        li.append(tools);
         // Page zones: move the piece to another zone, where it starts a new last row.
         if (zones) {
           const others = Object.entries(zones).filter(([z, info]) => z !== name && info.kinds.includes(typeof entry === "string" ? entry : entry.kind));
@@ -541,8 +589,8 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
   // Nudge: two sliders that move one piece a few pixels, wide screens only. The sliders change
   // the preview live without redrawing the panel, so a finger or the keys stay on them.
   function nudgeControls(it: LayoutRow["items"][number], rows: LayoutRow[], commit: (next: LayoutRow[], redraw?: boolean) => void, name: string): HTMLElement {
-    const d = el("details", { class: "tune-nudge" });
-    d.append(el("summary", {}, it.nudge ? `Nudged ${it.nudge[0]}, ${it.nudge[1]}` : "Nudge"));
+    const d = fold("tune-nudge", it.nudge ? `Nudged ${it.nudge[0]}, ${it.nudge[1]}` : "Nudge", false);
+    d.setAttribute("aria-label", `Nudge ${name}`);
     const set = (axis: 0 | 1, v: number) => {
       const n: [number, number] = [...(it.nudge ?? [0, 0])] as [number, number];
       n[axis] = v;
@@ -551,8 +599,8 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       commit(rows, false);
     };
     const px = (v: number) => (v ? `${v > 0 ? "+" : ""}${v}px` : "0");
-    row(d, `Left and right, ${name}`, slider(-NUDGE_MAX, NUDGE_MAX, 1, it.nudge?.[0] ?? 0, px, (v) => set(0, v))).classList.add("tune-sub");
-    row(d, `Up and down, ${name}`, slider(-NUDGE_MAX, NUDGE_MAX, 1, it.nudge?.[1] ?? 0, px, (v) => set(1, v))).classList.add("tune-sub");
+    row(d, "Left and right", slider(-NUDGE_MAX, NUDGE_MAX, 1, it.nudge?.[0] ?? 0, px, (v) => set(0, v))).classList.add("tune-sub");
+    row(d, "Up and down", slider(-NUDGE_MAX, NUDGE_MAX, 1, it.nudge?.[1] ?? 0, px, (v) => set(1, v))).classList.add("tune-sub");
     const back = el("button", { type: "button", class: "pv-btn tune-small" }, "No nudge");
     back.addEventListener("click", () => {
       delete it.nudge;
@@ -585,8 +633,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
   // Which facts a piece shows and the words beside each (Tracey, 2026-12-05). A look the
   // buyer can see change at once, so the panel stays open while they type.
   function factSettings(section: LayoutSection, slotName: string, kind: string, facts: { role: string; label: string }[]): HTMLElement {
-    const box = el("details", { class: "tune-slot-piece" });
-    box.append(el("summary", {}, "Which facts show, and their words"));
+    const box = fold("tune-slot-piece", "Which facts show, and their words", false);
     const msg = el("p", { class: "tune-note tune-slot-error", role: "alert" });
     const now = () => ctx.spec().parts[section].pieces?.[slotName]?.[kind] ?? {};
     const edit = (fn: (set: PieceSettings) => void) =>
@@ -597,8 +644,8 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       });
     for (const f of facts) {
       const line = el("div", { class: "tune-slot-fact" });
-      const show = el("input", { type: "checkbox", "aria-label": `Show ${f.label}` });
-      show.checked = !now().hide?.includes(f.role);
+      const show = checkbox(!now().hide?.includes(f.role), () => {});
+      show.setAttribute("aria-label", `Show ${f.label}`);
       show.addEventListener("change", () => {
         const hidden = new Set(now().hide ?? []);
         if (show.checked) hidden.delete(f.role);
@@ -802,7 +849,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       rows.push(row(pos, "Down", slider(0, 100, 1, Math.round((at?.y ?? 0.5) * 100), (v) => (v === 0 ? "Top" : v === 100 ? "Bottom" : `${v}%`), set("y"))));
       const back = el("button", { type: "button", class: "pv-btn tune-fix" }, "Put it back");
       back.disabled = !at;
-      for (const r of rows) r.querySelector("input")!.addEventListener("input", () => (back.disabled = false));
+      for (const r of rows) r.querySelector("wa-slider")!.addEventListener("input", () => (back.disabled = false));
       back.addEventListener("click", () =>
         ctx.change((s) => {
           delete s.tokens.positions?.[m.id];
@@ -856,7 +903,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         );
         r.classList.add("tune-corner");
         if (own[corner] === undefined) r.classList.add("tune-unset");
-        r.querySelector("input")!.addEventListener("input", () => {
+        r.querySelector("wa-slider")!.addEventListener("input", () => {
           r.classList.remove("tune-unset");
           back.disabled = false;
         });
@@ -1522,41 +1569,43 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     root.append(head);
 
     if (wide.matches) {
-      // Desktop: one area at a time, picked from tabs.
-      const tabs = el("div", { class: "tune-tabs", role: "tablist", "aria-label": "Areas of the skin" });
+      // Desktop: one area at a time, picked from tabs on one line. The tabs scroll with arrows
+      // when the panel is narrow. Only the area on screen is built.
+      const tabs = wa("wa-tab-group", { class: "tune-tabs", active: area, "aria-label": "Areas of the skin" });
+      let panel = el("div");
       for (const [id, label] of Object.entries(AREAS) as [Area, string][]) {
-        const t = el("button", { type: "button", role: "tab", class: "tune-tab", id: `tune-tab-${id}`, "aria-selected": String(id === area), "aria-controls": "tune-area" }, label);
-        t.tabIndex = id === area ? 0 : -1;
-        t.addEventListener("click", () => {
-          area = id;
-          showAreaPage(id);
-          redraw();
-          root.querySelector<HTMLElement>(`#tune-tab-${id}`)?.focus();
-        });
-        tabs.append(t);
+        tabs.append(wa("wa-tab", { slot: "nav", panel: id }, label));
+        const p = wa("wa-tab-panel", { name: id });
+        if (id === area) {
+          panel = el("div", { class: "tune-area", id: "tune-area" });
+          p.append(panel);
+        }
+        tabs.append(p);
       }
-      // Arrow keys move between tabs.
-      tabs.addEventListener("keydown", (e) => {
-        const ids = Object.keys(AREAS) as Area[];
-        const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
-        if (!step) return;
-        e.preventDefault();
-        area = ids[(ids.indexOf(area) + step + ids.length) % ids.length]!;
-        showAreaPage(area);
-        redraw();
-        root.querySelector<HTMLElement>(`#tune-tab-${area}`)?.focus();
+      tabs.addEventListener("wa-tab-show", (e) => {
+        const name = (e as CustomEvent<{ name: string }>).detail?.name as Area | undefined;
+        if (!name || name === area || !(name in AREAS)) return;
+        area = name;
+        showAreaPage(name);
+        // Redraw after the tab group finishes its own switch.
+        setTimeout(() => {
+          redraw();
+          root.querySelector<HTMLElement>(`wa-tab[panel="${name}"]`)?.focus();
+        });
       });
       root.append(tabs);
-      const panel = el("div", { class: "tune-area", id: "tune-area", role: "tabpanel", "aria-labelledby": `tune-tab-${area}` });
-      root.append(panel);
       BUILD[area](panel);
       seen.add(area);
     } else {
       // Phones: every area folds open on its own.
       for (const [id, label] of Object.entries(AREAS) as [Area, string][]) {
-        const d = el("details", { class: "tune-area-fold" });
-        d.open = openAreas.has(id);
-        d.append(el("summary", {}, label));
+        const d = fold("tune-area-fold", label, openAreas.has(id), (o) => {
+          if (o) {
+            openAreas.add(id);
+            showAreaPage(id);
+          } else openAreas.delete(id);
+        });
+        d.setAttribute("appearance", "outlined");
         const inner = el("div", { class: "tune-area" });
         d.append(inner);
         root.append(d);
@@ -1565,12 +1614,6 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         BUILD[id](inner);
         seen.add(id);
         area = prev;
-        d.addEventListener("toggle", () => {
-          if (d.open) {
-            openAreas.add(id);
-            showAreaPage(id);
-          } else openAreas.delete(id);
-        });
       }
     }
 

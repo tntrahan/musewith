@@ -10,6 +10,7 @@
 // as a speed bump. It never blocks dev tools. The frame runs without the site's origin, so
 // skin scripts can't read the visitor's MuseWith login.
 
+import "./wa";
 import type { ThemeSpec } from "../spec/schema";
 import type { Pack, PackPage, PackPart, PreviewPage } from "./pack";
 import { composePreview } from "./compose";
