@@ -422,26 +422,14 @@ main { margin-bottom: 56px; }
 .pv-work > .pv-stage { order: -1; }
 @media (min-width: 1100px) { .pv-work > .pv-stage { order: 0; } }
 @media (min-width: 1100px) {
-  .pv-work { grid-template-columns: 340px minmax(0, 1fr); align-items: start; }
+  .pv-work { grid-template-columns: 380px minmax(0, 1fr); align-items: start; }
   .pv-tune { position: sticky; top: 76px; max-height: calc(100vh - 92px); overflow-y: auto; }
 }
 .pv-tune { padding: 16px 18px; }
 .tune-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
 .tune-head h2 { margin: 0; font-size: 1.4rem; }
-.tune-group { border-top: 1px solid var(--border); padding: 10px 0; }
+.tune-group { border-top: 1px solid var(--border); }
 /* Areas: tabs beside the preview on desktop, folding areas on phones (Tracey, 2026-12-05). */
-.tune-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
-.tune-tab {
-  padding: 6px 12px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text);
-  font: 600 0.88rem "Open Sans", system-ui, sans-serif;
-  cursor: pointer;
-}
-.tune-tab[aria-selected="true"] { background: var(--link); border-color: var(--link); color: var(--on-link); }
-.tune-tab:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 .tune-area-fold { border-top: 1px solid var(--border); }
 .tune-area-fold > summary { padding: 12px 0; cursor: pointer; font: 700 1.2rem "Afacad Flux", system-ui, sans-serif; }
 .tune-area-fold > .tune-area { padding: 0 0 10px 12px; }
@@ -713,3 +701,73 @@ main { margin-bottom: 56px; }
 .skin-list { margin: 8px 0 0; padding-left: 20px; }
 .skin-list li { margin: 4px 0; }
 .skin-list .meta { color: var(--muted); font-size: 0.9rem; }
+
+/* Builder controls: Web Awesome (src/preview/wa.ts, Tracey 2026-12-05), in MuseWith's teal and
+   coral and the site's fonts. Its theme file is site/skin-builder/preview/wa.css. */
+.pv-tune {
+  --wa-color-brand-fill-loud: var(--link);
+  --wa-color-brand-on-loud: var(--on-link);
+  --wa-color-brand-fill-normal: color-mix(in oklab, var(--link) 22%, var(--surface));
+  --wa-color-brand-fill-quiet: color-mix(in oklab, var(--link) 9%, var(--surface));
+  --wa-color-brand-on-normal: var(--text);
+  --wa-color-brand-on-quiet: var(--link);
+  --wa-color-brand-border-loud: var(--link);
+  --wa-color-brand-border-normal: color-mix(in oklab, var(--link) 45%, var(--surface));
+  --wa-color-brand-border-quiet: var(--border);
+  --wa-color-focus: var(--link);
+  --wa-form-control-activated-color: var(--link);
+  --wa-form-control-background-color: var(--surface);
+  --wa-form-control-border-color: var(--border);
+  --wa-form-control-value-color: var(--text);
+  --wa-form-control-label-color: var(--text);
+  --wa-color-surface-default: var(--surface);
+  --wa-color-surface-raised: var(--surface);
+  --wa-color-text-normal: var(--text);
+  --wa-color-text-quiet: var(--muted);
+  --wa-font-family-body: "Open Sans", system-ui, sans-serif;
+  --wa-font-family-heading: "Afacad Flux", system-ui, sans-serif;
+  --wa-font-size-s: 0.9rem;
+}
+/* Area tabs: one line that scrolls, the open tab marked in coral. */
+.tune-tabs { --indicator-color: var(--with); --track-color: var(--border); margin: 4px 0 0; }
+.tune-tabs wa-tab::part(base), .tune-tabs wa-tab::part(tab) { padding: 10px 12px; font: 600 1rem "Afacad Flux", system-ui, sans-serif; }
+.tune-tabs wa-tab-panel::part(base) { padding: 6px 0 0; }
+/* Folding groups: a heading line with the arrow at the end. */
+.tune-group::part(header) { padding: 12px 0; font: 600 1.1rem "Afacad Flux", system-ui, sans-serif; }
+.tune-group::part(content) { padding: 0 0 12px; }
+.tune-area-fold { margin-bottom: 8px; }
+.tune-area-fold::part(header) { font: 700 1.2rem "Afacad Flux", system-ui, sans-serif; }
+.tune-nudge, .tune-slot-piece { flex-basis: 100%; margin: 0; font-size: 0.85rem; }
+.tune-nudge::part(header), .tune-slot-piece::part(header) { padding: 4px 0; color: var(--link); font-weight: 600; }
+.tune-nudge::part(content), .tune-slot-piece::part(content) { padding: 0 0 6px; }
+/* Rows with a Web Awesome control: its label sits above it, full width. */
+.tune-row:has(> wa-select, > wa-slider, > .tune-slider) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.tune-row > wa-select { width: 100%; }
+.tune-row wa-select::part(label), .tune-row wa-slider::part(label) { font-weight: 600; font-size: 0.9rem; }
+.tune-slider wa-slider { flex: 1; min-width: 0; }
+.tune-slider:has(wa-slider[label]) output { align-self: end; padding-bottom: 2px; }
+.tune-row > wa-switch { font-size: 0.9rem; font-weight: 600; }
+/* A piece: its name, then one strip of small icon buttons, then its other settings. */
+.tune-slot-list li { gap: 6px 8px; padding: 8px; }
+.tune-slot-name { flex: 1 1 100%; font-weight: 600; }
+.tune-piece-tools { display: flex; flex-wrap: wrap; gap: 4px; }
+.tune-icon-btn::part(base) { min-width: 32px; height: 32px; padding: 0 6px; }
+.tune-icon-btn wa-icon { font-size: 1rem; }
+.tune-slot-list wa-select { flex: 1 1 10em; }
+.tune-slot-rowhead wa-select { width: 9em; }
+.tune-slot-fact wa-switch { flex: none; }
+/* The preview's toolbar: compact on wide screens, every row on one wrapping line. Theme and
+   width pick as joined button strips. */
+.pv-group { gap: 0; }
+.pv-group .pv-btn { border-radius: 0; margin-left: -1px; }
+.pv-group .pv-btn:first-child { border-radius: 999px 0 0 999px; margin-left: 0; }
+.pv-group .pv-btn:last-child { border-radius: 0 999px 999px 0; }
+@media (min-width: 1100px) {
+  .pv-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; padding: 14px 20px; }
+  .pv-title { margin: 0; font-size: 1.4rem; }
+  .pv-tools .pv-row { margin-top: 0; }
+  .pv-row label, .pv-label { min-width: 0; }
+  .pv-tools > p.small { flex-basis: 100%; margin: 0; }
+  .pv-tools > p.small:empty { display: none; }
+  .pv-btn { padding: 5px 12px; font-size: 0.85rem; }
+}

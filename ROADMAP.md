@@ -239,7 +239,8 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Fixed: turning a phone from landscape to portrait left the builder page too wide.
 - [x] Merged to main 2026-12-05 (c286042): rows and nudges.
 - [x] Page zones, first step (2026-12-05): the "Build your own" header with three zones (above the header, the header, above the board). Pieces: header image, board name, tagline, your own words, board links, your links, search and the light and dark switch. Each moves between zones with "Move to", or by dragging it onto a piece in another zone in Move things. Your example is the test skin `library/specs/header-custom.json`.
-- [ ] ▶ NOW (Claude): rebuild the builder panel with Web Awesome, then phones get free changes with a small preview, then more zones (left side, right side, footer) and today's headers and menus as starting layouts for the zones.
+- [x] Builder panel rebuilt with Web Awesome (2026-12-05): tabs on one scrolling line, cleaner menus, sliders, switches and folding groups, icon buttons for moving pieces, Phosphor icons, and a compact toolbar above the preview. All bundled into the site, nothing loaded from outside.
+- [ ] ▶ NOW (Claude): phones get free changes with a small preview, then more zones (left side, right side, footer) and today's headers and menus as starting layouts for the zones.
 - [ ] Next (Claude): download package pieces that need nothing from you: full XML, templates-only XML, field sheet, image size guide and install guide, built from the skin's own parts. Checkout wires them up later.
 - [ ] AI brief reader (Sonnet builds, Haiku tweaks), image palette extraction with local fallback
 - [ ] ACP screenshot field reader
