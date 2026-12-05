@@ -4,7 +4,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 
 > **Where things are**
 > - Working branch: **`dev`**. All new work and test skins are here. `main` holds only what you approved.
-> - Review gallery (check it before importing anything): https://claude.ai/artifact/U68Xtq6eUrWKEHhf3ZhG66
+> - Test on the live builder: https://musewith.app/skin-builder/preview/. Test list: https://claude.ai/artifact/7mnoU8MRDV4xWfxqTqVSia. (The old review gallery is retired, 2026-12-05.)
 > - Test skins to import, all on `dev`, all rebuilt Dec 3 3:21 PM (ornament skins Dec 3 3:54 PM). Delete older TEST skins first.
 >   - New layouts: `samples/index-contents.xml`, `samples/index-feature.xml`, `samples/topic-cards.xml`, `samples/topic-timeline.xml`, `samples/members-portraits.xml`, `samples/members-playbill.xml`, `samples/stats-gazette.xml`, `samples/stats-medallions.xml`, `samples/header-split.xml`, `samples/header-arch.xml`, `samples/nav-rail.xml`, `samples/nav-ribbons.xml`
 >   - Ornaments: `samples/orn-picked.xml` (new, picked spots), `samples/orn-botanical.xml`, `samples/orn-celestial.xml`, `samples/orn-deco.xml`, `samples/orn-minimal.xml`
@@ -14,7 +14,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 >   - JS layer and stock pages (logged in): `samples/foundation-port.xml` (top bar), `samples/slim-sidebar-left.xml` (sidebar)
 >   - Already passed: shells, headers, index layouts
 > - Free templates: a separate session builds them in `templates/`. Its starting prompt is `reference/handoffs/free-templates-session.md`. Round 1 is done: 15 templates, listed in `templates/README.md`. Each folder has a `preview.png`.
-> - Waiting on you: turn on accounts (`reference/setup/accounts.md`) and send Claude the 3 IDs. Also still open: review the 12 new stylistic layouts in the gallery.
+> - Waiting on you: turn on accounts (`reference/setup/accounts.md`) and send Claude the 3 IDs. Also still open: try the new layouts in the live builder.
 
 **How to use this file**
 - **▶ NOW** marks the current step. Finish it before starting the next one.
