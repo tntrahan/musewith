@@ -576,6 +576,8 @@ Exact copies of Tracey's own files, uploaded 2026-11-29. Read these, never Drive
 - `reference/foundation/`: Foundation, the base library. Board wrapper, stylesheet, all 12 templates, screenshots. Port this.
 - `reference/sunshine-summertime/`: an unfinished hobby skin, screenshots only. Tracey's own, fair to learn from and use.
 - `reference/ebon-ash/ebon-ash-complete-code.txt`: Ebon Ash code and training report. **Exclusive to its client (Cole).** Learn techniques and pitfalls from it. Never copy its design, layout or distinctive features into the library.
+- `reference/jcink-default/`: Jcink's default skin from its wiki (templates XML, all 11 templates as the wiki shows them, stylesheet 1.0.2), saved 2026-12-05. The default wrapper is in `reference/jcink-wiki/jfb-skinning-board-wrappers.txt`. Jcink publishes no default profile template.
+- `reference/notes/skin-anatomy.html`: map of everything Ebon Ash changes from Jcink's default, in eight layers (look settings, page shell, templates, native elements by script, stock pages, board data features, extra pages, fixes), and what a drag and drop editor needs (Tracey asked 2026-12-05). Published privately: https://claude.ai/artifact/AbMz8BEuWKwt1HNLL5UBMu
 - Foundation Nocturne: the dark scheme lives in Foundation's wrapper script. No separate Nocturne files arrived yet.
 
 
@@ -584,6 +586,8 @@ Exact copies of Tracey's own files, uploaded 2026-11-29. Read these, never Drive
 - Original plan doc (Nov 27 planning session): https://claude.ai/artifact/NYg7WzXHyZh2WLBZYVHNaL
 
 ## 18. Open items
+
+- Block editor (Tracey, 2026-12-05): she wants a truly in-depth tool where buyers with no coding experience drag, drop and adjust any component, and the skin is written from that, worth $50 or more. The proposal in `reference/notes/skin-anatomy.html` turns parts into small blocks placed in slots, with script behaviors as switches. If approved, this reverses "a part is a whole template picked from a list." Waiting on her three decisions: where to start, slots or free placement, what happens to today's parts.
 
 - Whether Tracey wants a separate tool for her own commissions beyond the order form
 - Final prices for tiers, layout-change fee and add-ons. Revisit as buyer choices grow: custom skins sell for $200 to $300.
