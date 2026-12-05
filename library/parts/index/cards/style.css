@@ -1,4 +1,5 @@
-/* Cards: forums as cards in a responsive grid, two or three across on desktop, one on phones. */
+/* Cards: wide forum cards, two across on desktop and one on phones, with the forum image
+   beside the words (part.json forumImagePlace "left"). */
 
 /* ---- Category headings. Option "category": banner (a colored band) or line (a title over a rule). ---- */
 
@@ -229,7 +230,7 @@
 
 .mi-forums {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
   gap: var(--spacing-md);
 }
 

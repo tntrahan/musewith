@@ -119,6 +119,11 @@ export const forumImagesSchema = z.object({
   shape: z.enum(["auto", "wide", "landscape", "square"]).default("auto"),
   // What stays in view when the frame trims the image.
   focus: z.enum(["top", "center", "bottom"]).default("center"),
+  // Where the image sits in each forum (Tracey, 2026-12-05). "auto" keeps the layout's own
+  // spot. "center" sits under the forum name and description, above the counts. "alternate" puts it left, then
+  // right, forum by forum. "behind" fills the forum box with the image, words on a dark band.
+  // Phones show left, right and taking turns on top.
+  place: z.enum(["auto", "top", "left", "right", "center", "bottom", "alternate", "behind"]).default("auto"),
 });
 export type ForumImages = z.infer<typeof forumImagesSchema>;
 
@@ -151,7 +156,7 @@ export const tokensSchema = z.object({
   typography: typographySchema,
   shape: shapeSchema,
   ornament: ornamentSchema,
-  forumImages: forumImagesSchema.default({ style: "auto", shape: "auto", focus: "center" }),
+  forumImages: forumImagesSchema.default({ style: "auto", shape: "auto", focus: "center", place: "auto" }),
   avatars: z
     .record(z.string(), avatarStyleSchema)
     .refine((r) => Object.keys(r).every((k) => k in AVATAR_SPOTS), { message: "Unknown picture spot" })

@@ -399,7 +399,7 @@ body {
     gap: var(--spacing-sm) var(--spacing-md);
   }
 
-  .mw-forumimg-thumbnail .mi-forum:not(:has(> .mw-frame[hidden])) > .mi-main {
+  .mw-forumimg-thumbnail .mi-forum:not(:has(> .mw-frame[hidden])) .mi-main {
     grid-column: 1 / -1;
   }
 }

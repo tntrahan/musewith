@@ -786,6 +786,24 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     );
     row(
       img,
+      "Where it sits",
+      select(
+        [
+          { value: "auto", label: "The layout's own spot" },
+          { value: "top", label: "Top" },
+          { value: "left", label: "Left" },
+          { value: "right", label: "Right" },
+          { value: "alternate", label: "Left and right, taking turns" },
+          { value: "center", label: "Center, under the description" },
+          { value: "bottom", label: "Bottom" },
+          { value: "behind", label: "Behind the words" },
+        ],
+        fi.place ?? "auto",
+        (v) => ctx.change((s) => (s.tokens.forumImages.place = v as NonNullable<typeof fi.place>)),
+      ),
+    );
+    row(
+      img,
       "Keep in view",
       select(["top", "center", "bottom"].map((v) => ({ value: v, label: words(v) })), fi.focus, (v) => ctx.change((s) => (s.tokens.forumImages.focus = v as typeof fi.focus))),
     );

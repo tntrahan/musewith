@@ -176,7 +176,7 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Skin Builder notes 1 to 6 merged to `main` (2026-12-04).
 - [x] Sample topic shows 3 posts (2026-12-04, on `dev`): the preview and gallery add two Lorem ipsum replies to the one-post sample topic, so ornament dividers and alternating posts show between posts. A real multi-post thread on the test board, then a recapture, still makes it better.
 - [x] Template directions (2026-12-04, on `dev`): only HTML comments need deleting in a post. CSS comments stay hidden.
-- [ ] ▶ NOW (Tracey): work through the test list of every change since 10pm Dec 3: https://claude.ai/artifact/7mnoU8MRDV4xWfxqTqVSia. It has steps for each, and filters for phone, desktop and the test board. Send notes on anything that fails.
+- [ ] (Tracey): work through the test list of every change since 10pm Dec 3: https://claude.ai/artifact/7mnoU8MRDV4xWfxqTqVSia. It has steps for each, and filters for phone, desktop and the test board. Send notes on anything that fails.
 - [x] Fine-tune controls, first version (2026-12-04, on `dev`): a panel beside the preview (under it on phones). Board name and tagline, every layout part and its options, colors for the theme on screen with live readability warnings and a Fix button, fonts from a list of 68 Google Fonts, text size, corners, borders, shadows, spacing, ornament style, detail and spots, forum images. Undo all changes. Changes stay in your browser only. Saving comes with accounts in the builder.
 - [x] Preview links (2026-12-04, on `dev`): sample links in the preview now open the matching sample page (index, forum, topic, profile, member list). Any other link shows a short note: "This link works on your real board."
 - [x] Account lists (2026-12-04, on `dev`): pick boxes, Remove selected and Clear all on Saved for later and Templates you copied. Removing a copied template only hides it. Copy counts stay.
@@ -204,6 +204,9 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - [x] Ornaments did nothing on a skin that started with none. Fixed: picked spots always show.
   - [x] Split cover header with the Foundation top bar had no board links. Fixed: the top bar shows board links next to any header but Foundation's own. Added a "No navigation bar" checkbox (keeps a small line of account links).
   - [x] Empty field rows hide in every part (labels with no value).
+  - [x] Forum image and small picture settings looked broken: the preview stayed on another page. Opening a panel area now moves the preview to its page. Foundation's staff pictures follow the small picture settings.
+  - [x] Cards and grid tiles looked alike. Cards now put the image beside the words, two across. Grid tiles fill each tile with the image, words on a dark band. Every index layout can place the image: top, left, right, taking turns, center, bottom or behind the words.
+  - [ ] ▶ NOW (Tracey): new captures. An index with several forums that have images, and a forum page with subforums, several topics and a pinned topic.
   - [ ] Navigation in 3 or 4 spots, not only the top bar, plus at least 2 more top bar layouts.
   - [ ] Light and dark toggle: a few spots to pick from, and words, emoji or the buyer's own image or emoji.
   - [ ] Background and panels: build a gradient, upload an image, or no image at all.
