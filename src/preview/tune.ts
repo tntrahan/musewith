@@ -6,8 +6,8 @@
 // Layout picks (parts and their options) are layout changes. Everything else is a look
 // change, free after purchase (CLAUDE.md section 8). The panel says which is which.
 
-import type { ColorRoles, LayoutSection, PartPick, ThemeSpec } from "../spec/schema";
-import { AVATAR_FOCUS, BLOCK_KINDS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isSafeHref, isSafeLabel, isToggleFace, CUSTOM_KINDS, FIELD_NUMBER_MAX, FACT_STYLES, LINK_STYLES, type FactStyle, type LinkStyle, type PieceSettings, LAYOUT_SECTIONS, type SlotEntry, type AvatarSpot, type BlockKind, type BoxKind, type FontSpot } from "../spec/sections";
+import type { ButtonSetting, ColorRoles, LayoutSection, PartPick, ThemeSpec } from "../spec/schema";
+import { AVATAR_FOCUS, BLOCK_KINDS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isSafeHref, isSafeLabel, isToggleFace, isButtonEmoji, BUTTONS, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, type ButtonId, type ButtonShow, CUSTOM_KINDS, FIELD_NUMBER_MAX, FACT_STYLES, LINK_STYLES, type FactStyle, type LinkStyle, type PieceSettings, LAYOUT_SECTIONS, type SlotEntry, type AvatarSpot, type BlockKind, type BoxKind, type FontSpot } from "../spec/sections";
 import type { ModifierInfo } from "../render/frame";
 import { ORNAMENT_FAMILIES, CORNER_CARDS, ornamentPlaces } from "../render/ornaments";
 import { backdropKind } from "../render/tokens";
@@ -1138,6 +1138,76 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       orn.append(r);
     }
     ornamentGroup(parent, ["headings", "marks"], [], "Ornaments on every heading");
+    buttonsGroup(parent);
+  }
+
+  // Jcink's buttons: words, an emoji, or both, per button (Tracey, 2026-11-30). A look setting.
+  // The emoji is the buyer's own: no suggestions, since the AI never picks them.
+  function buttonsGroup(parent: HTMLElement): void {
+    const set = ctx.spec().tokens.buttons ?? {};
+    const box = group(parent, "Buttons", "Each button can show its words, an emoji, or both. Paste or type any emoji. Emoji-only buttons keep their words for screen readers.");
+    const edit = (id: ButtonId, fn: (b: ButtonSetting) => void, redraw = false) =>
+      ctx.change((s) => {
+        const all = (s.tokens.buttons ??= {});
+        const b: ButtonSetting = all[id] ?? { show: "words" };
+        fn(b);
+        if (b.show === "words" && !b.words && !b.emoji) delete all[id];
+        else all[id] = b;
+        if (!Object.keys(all).length) delete s.tokens.buttons;
+      }, redraw);
+    for (const [size, title] of [["large", "Topic and forum buttons"], ["small", "Post buttons"]] as const) {
+      box.append(el("p", { class: "tune-subhead" }, title));
+      for (const id of BUTTON_IDS.filter((x) => BUTTONS[x].size === size)) {
+        const b = set[id];
+        const label = BUTTONS[id].label;
+        row(
+          box,
+          label,
+          select(
+            (Object.keys(BUTTON_SHOWS) as ButtonShow[]).map((v) => ({ value: v, label: BUTTON_SHOWS[v] })),
+            b?.show ?? "words",
+            (v) => edit(id, (x) => (x.show = v as ButtonShow), true),
+          ),
+        );
+        const show = b?.show ?? "words";
+        if (show !== "emoji") {
+          const w = el("input", { type: "text", maxlength: String(BUTTON_WORDS_MAX), placeholder: label });
+          w.value = b?.words ?? "";
+          w.addEventListener("change", () => {
+            const v = w.value.trim().replace(/[<>]/g, "");
+            w.value = v;
+            edit(id, (x) => {
+              if (v && v !== label) x.words = v;
+              else delete x.words;
+            });
+          });
+          row(box, "Words", w).classList.add("tune-sub");
+        }
+        if (show !== "words") {
+          const note = el("p", { class: "tune-note" });
+          const e = el("input", { type: "text", maxlength: "12", spellcheck: "false" });
+          e.value = b?.emoji ?? "";
+          e.addEventListener("change", () => {
+            const v = e.value.trim();
+            if (v && !isButtonEmoji(v)) {
+              note.textContent = "That won't work. Use one emoji or a few characters, with no spaces, quotes or brackets.";
+              return;
+            }
+            note.textContent = v ? "" : "Add an emoji. Until then the button shows its words.";
+            edit(id, (x) => {
+              if (v) x.emoji = v;
+              else delete x.emoji;
+            });
+          });
+          if (!b?.emoji) note.textContent = "Add an emoji. Until then the button shows its words.";
+          const r = row(box, "Emoji", e);
+          r.classList.add("tune-sub");
+          note.id = `${e.id}-note`;
+          e.setAttribute("aria-describedby", note.id);
+          r.after(note);
+        }
+      }
+    }
   }
 
   function headerArea(parent: HTMLElement): void {

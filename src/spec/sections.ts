@@ -108,6 +108,36 @@ export function isToggleFace(v: string): boolean {
   return /^https:\/\/[^\s"'<>()\\]+$/.test(v) || (v.length <= 12 && !/[<>"'&\\`]/.test(v));
 }
 
+// Jcink's buttons (Tracey, 2026-11-30): every button a skin macro prints can show words, an
+// emoji, or both, picked per button. A look setting. Words default to Jcink's own labels.
+// Emoji come from the buyer, never the AI. "macros" are the skin macros that print the button.
+export const BUTTONS = {
+  newTopic: { label: "New Topic", macros: ["A_POST"], size: "large" },
+  reply: { label: "Add Reply", macros: ["A_REPLY"], size: "large" },
+  poll: { label: "New Poll", macros: ["A_POLL"], size: "large" },
+  closed: { label: "Closed", macros: ["A_LOCKED_B", "A_POLLONLY_B"], size: "large" },
+  fastReply: { label: "Fast Reply", macros: ["T_QREPLY"], size: "large" },
+  topicOptions: { label: "Topic Options", macros: ["T_OPTS"], size: "large" },
+  addEvent: { label: "Add Event", macros: ["CAL_NEWEVENT"], size: "large" },
+  quote: { label: "Quote", macros: ["P_QUOTE"], size: "small" },
+  edit: { label: "Edit", macros: ["P_EDIT"], size: "small" },
+  delete: { label: "Delete", macros: ["P_DELETE"], size: "small" },
+  report: { label: "Report", macros: ["P_REPORT"], size: "small" },
+  pm: { label: "PM", macros: ["P_MSG"], size: "small" },
+  email: { label: "Email", macros: ["P_EMAIL"], size: "small" },
+  website: { label: "Website", macros: ["P_WEBSITE"], size: "small" },
+  card: { label: "Card", macros: ["ADDRESS_CARD"], size: "small" },
+} as const;
+export type ButtonId = keyof typeof BUTTONS;
+export const BUTTON_IDS = Object.keys(BUTTONS) as ButtonId[];
+export const BUTTON_SHOWS = { words: "Words", emoji: "Emoji", both: "Emoji and words" } as const;
+export type ButtonShow = keyof typeof BUTTON_SHOWS;
+export const BUTTON_WORDS_MAX = 30;
+// An emoji or a few characters: no markup characters.
+export function isButtonEmoji(v: string): boolean {
+  return v.length >= 1 && v.length <= 12 && !/[<>"'&\\`\s]/.test(v);
+}
+
 // Pieces a buyer arranges inside a part's slots (block editor, Tracey 2026-12-05). The part is
 // the layout starting point. Each slot holds pieces the buyer can reorder, add and remove.
 // A kind can look different from part to part: the part's slot names the block that draws it.

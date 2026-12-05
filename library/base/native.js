@@ -39,7 +39,8 @@
     var link = button.closest("a");
     if (!link) return;
     link.classList.add("mw-action");
-    if (/poll/i.test(button.textContent)) link.classList.add("mw-action-quiet");
+    var kind = button.getAttribute("data-mw-btn");
+    if (kind ? kind === "poll" : /poll/i.test(button.textContent)) link.classList.add("mw-action-quiet");
     var bar = link.closest("table");
     if (bar) bar.classList.add("mw-action-bar");
   });

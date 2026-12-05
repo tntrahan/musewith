@@ -102,6 +102,24 @@
         "card": 0.07,
         "panel": 0.95
       }
+    },
+    "buttons": {
+      "reply": {
+        "show": "both",
+        "emoji": "✒️"
+      },
+      "newTopic": {
+        "show": "emoji",
+        "emoji": "📜"
+      },
+      "quote": {
+        "show": "words",
+        "words": "Cite"
+      },
+      "pm": {
+        "show": "emoji",
+        "emoji": "✉️"
+      }
     }
   },
   "parts": {

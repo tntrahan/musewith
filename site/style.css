@@ -466,6 +466,7 @@ main { margin-bottom: 56px; }
 }
 .tune-row input[type="color"] { width: 44px; height: 30px; padding: 0 2px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
 .tune-sub { padding-left: 14px; }
+.tune-subhead { margin: 12px 0 4px; font-weight: 700; }
 .tune-sub label { font-weight: 400; }
 .tune-part { padding: 4px 0 8px; border-bottom: 1px dashed var(--border); }
 .tune-part:last-child { border-bottom: none; }

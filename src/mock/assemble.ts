@@ -5,6 +5,7 @@
 
 import { JSDOM } from "jsdom";
 import type { SkinXml } from "../jcink/xml";
+import { swapButtonsFromMacros } from "../render/buttons";
 
 export interface AssembleOptions {
   theme?: "light" | "dark";
@@ -191,7 +192,8 @@ export function assemblePage(capturedHtml: string, skin: SkinXml, options: Assem
 
   const cores = readCores();
   cores.set("CSS", `<style>\n${skin.stylesheet}\n</style>`);
-  let page = fill(skin.wrapper, wrapperValues, cores);
+  // The captures hold the original button macros. Show the skin's own (src/render/buttons.ts).
+  let page = swapButtonsFromMacros(fill(skin.wrapper, wrapperValues, cores), skin.macros);
   if (options.theme) {
     page = page.replace("<html", `<html data-theme="${options.theme}"`);
   }

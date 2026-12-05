@@ -51,6 +51,18 @@ describe("live preview matches the paid skin", () => {
       }
     });
   }
+
+  it("shows the buyer's buttons on both", () => {
+    const spec = parseThemeSpec(JSON.parse(fs.readFileSync("library/specs/blocks-custom.json", "utf8")));
+    const capture = fs.readFileSync(`reference/captures/${PREVIEW_PAGES.topic.capture}`, "utf8");
+    const paid = assemblePage(capture, renderJcinkSkin(spec).skin);
+    const preview = composePreview(spec, { base: pack.base, page: pack.pages.topic, parts: pack.parts }, "topic").html;
+    for (const html of [paid, preview]) {
+      expect(html).toContain("data-mw-btn='reply'");
+      expect(html).toContain("<span class='mw-btn-sr'>New Topic</span>");
+      expect(html).toContain("data-mw-btn='quote'>Cite</span>");
+    }
+  });
 });
 
 // Scrambled class names must not change the look: every stylesheet rule must match the same
