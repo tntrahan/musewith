@@ -13,6 +13,7 @@ import { ORNAMENT_FAMILIES, CORNER_CARDS, ornamentPlaces } from "../render/ornam
 import { backdropKind } from "../render/tokens";
 import { checkContrast, checkFontFloor, shownRoles, TEXT_PAIRS } from "../checks/tokens";
 import { contrastRatio, nudgeToward } from "../color/color";
+import { colorPicker } from "./picker";
 import { deriveTheme } from "../color/derive";
 
 export interface PartEntry {
@@ -92,6 +93,19 @@ const ROLE_LABELS: Record<keyof ColorRoles, string> = {
 };
 const REQUIRED_ROLES: (keyof ColorRoles)[] = ["background", "surface", "surfaceAlt", "text", "textMuted", "accent", "onAccent", "link", "border"];
 const OPTIONAL_ROLES: (keyof ColorRoles)[] = ["panel", "card", "borderStrong"];
+// What each color is read against, for the picker's contrast readout.
+const PARTNER: Partial<Record<keyof ColorRoles, keyof ColorRoles>> = {
+  background: "text",
+  surface: "text",
+  surfaceAlt: "text",
+  panel: "text",
+  card: "text",
+  text: "surface",
+  textMuted: "surface",
+  link: "surface",
+  accent: "onAccent",
+  onAccent: "accent",
+};
 
 const CARD_LABELS: Record<(typeof CORNER_CARDS)[number], string> = {
   forums: "Forums",
@@ -485,6 +499,13 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       wrap.append(reset);
     }
     parent.append(wrap);
+  }
+
+  // The skin's colors for the theme on screen, offered in every color picker for reuse.
+  function skinColors(): { label: string; hex: string }[] {
+    const roles = ctx.spec().tokens.themes[ctx.theme()];
+    if (!roles) return [];
+    return [...REQUIRED_ROLES, ...OPTIONAL_ROLES].flatMap((r) => (roles[r] ? [{ label: ROLE_LABELS[r], hex: roles[r]! }] : []));
   }
 
   // Drops empty piece settings, so an untouched skin keeps no trace of them.
@@ -894,9 +915,17 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     const set = spec.tokens.themes[theme]!;
     const grid = el("div", { class: "tune-colors" });
     for (const role of [...REQUIRED_ROLES, ...OPTIONAL_ROLES.filter((r) => set[r])]) {
-      const c = el("input", { type: "color" });
-      c.value = set[role]!;
-      c.addEventListener("input", () => ctx.change((s) => (s.tokens.themes[theme]![role] = c.value)));
+      const partner = PARTNER[role];
+      const c = colorPicker({
+        label: ROLE_LABELS[role],
+        value: set[role]!,
+        onInput: (v) => ctx.change((s) => (s.tokens.themes[theme]![role] = v)),
+        palette: skinColors,
+        against: () => {
+          const hex = partner && ctx.spec().tokens.themes[theme]?.[partner];
+          return hex ? { label: ROLE_LABELS[partner!].toLowerCase(), hex } : undefined;
+        },
+      });
       row(grid, ROLE_LABELS[role], c);
     }
     colors.append(grid);
@@ -908,16 +937,20 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     const JCINK_GROUPS: Record<string, string> = { "1": "Validating", "2": "Guests", "3": "Members", "4": "Admin", "5": "Banned" };
     const gc = group(parent, `Member group colors (${theme} theme)`, "Names of members in a group show in its color. Use the group numbers from your Admin CP.");
     for (const [id, value] of Object.entries(spec.tokens.groupColors).sort((a, b) => Number(a[0]) - Number(b[0]))) {
-      const c = el("input", { type: "color" });
-      c.value = typeof value === "string" ? value : value[theme];
-      c.addEventListener("input", () =>
-        ctx.change((s) => {
-          const old = s.tokens.groupColors[id]!;
-          const both = typeof old === "string" ? { light: old, dark: old } : { ...old };
-          both[theme] = c.value;
-          s.tokens.groupColors[id] = both;
-        }),
-      );
+      const c = colorPicker({
+        label: `Group ${id}`,
+        value: typeof value === "string" ? value : value[theme],
+        onInput: (v) =>
+          ctx.change((s) => {
+            const old = s.tokens.groupColors[id]!;
+            const both = typeof old === "string" ? { light: old, dark: old } : { ...old };
+            both[theme] = v;
+            s.tokens.groupColors[id] = both;
+          }),
+        palette: skinColors,
+        // Names in the group sit on panels.
+        against: () => ({ label: "panels", hex: ctx.spec().tokens.themes[theme]!.surface }),
+      });
       const r = row(gc, JCINK_GROUPS[id] ? `Group ${id} (${JCINK_GROUPS[id]})` : `Group ${id}`, c);
       const drop = el("button", { type: "button", class: "pv-btn tune-small", "aria-label": `Remove group ${id}` }, "Remove");
       drop.addEventListener("click", () => ctx.change((s) => delete s.tokens.groupColors[id], true));
@@ -1014,10 +1047,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       const g = spec.tokens.backdrop!.gradient![theme];
       const edit = (fn: (x: typeof g) => void, rebuild = false) => ctx.change((s) => fn(s.tokens.backdrop!.gradient![theme]), rebuild);
       for (const [key, label] of [["from", "Start color"], ["to", "End color"]] as const) {
-        const c = el("input", { type: "color" });
-        c.value = g[key];
-        c.addEventListener("input", () => edit((x) => (x[key] = c.value)));
-        row(bg, label, c);
+        row(bg, label, colorPicker({ label, value: g[key], onInput: (v) => edit((x) => (x[key] = v)), palette: skinColors }));
       }
       row(
         bg,
