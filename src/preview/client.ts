@@ -16,6 +16,7 @@ import { composePreview } from "./compose";
 import { compactStyles, scrambleClasses } from "./scramble";
 import { buildTuner, type FontGroup, type PartEntry } from "./tune";
 import { protect, type ScrollMark } from "./frame-script";
+import { clearDraft, deleteSkin, getSkin, hasDevicePicture, listSkins, loggedIn, readDraft, saveSkin, writeDraft, type SkinSummary } from "./saved";
 
 interface SpecEntry {
   id: string;
@@ -79,6 +80,79 @@ addEventListener("message", (e) => {
     void render();
   }
 });
+
+// ---------- Saving (src/preview/saved.ts) ----------
+
+// The saved skin on screen, if any, and its last saved spec (Undo all changes goes back to it).
+const saved = { id: "", spec: null as ThemeSpec | null, list: [] as SkinSummary[], max: 25, member: false };
+const saveStatus = (text: string) => ($("pv-save-status").textContent = text);
+
+let draftTimer: ReturnType<typeof setTimeout> | undefined;
+function keepDraft(): void {
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(() => writeDraft({ base: state.spec, ...(saved.id ? { savedId: saved.id } : {}), name: $<HTMLInputElement>("pv-name").value, spec: current() }), 400);
+}
+
+function drawSaveRow(): void {
+  $("pv-login").hidden = saved.member;
+  $("pv-save-tools").hidden = !saved.member;
+  if (!saved.member) return;
+  $("pv-save").textContent = saved.id ? "Save changes" : "Save";
+  $("pv-save-new").hidden = !saved.id;
+  $("pv-delete").hidden = !saved.id;
+  const pick = $<HTMLSelectElement>("pv-saved");
+  pick.replaceChildren(
+    Object.assign(document.createElement("option"), { value: "", textContent: saved.list.length ? `Your saved skins (${saved.list.length} of ${saved.max})` : "No saved skins yet" }),
+    ...saved.list.map((s) => Object.assign(document.createElement("option"), { value: s.id, textContent: s.name })),
+  );
+  pick.value = saved.id;
+  pick.disabled = !saved.list.length;
+}
+
+async function refreshList(): Promise<void> {
+  const r = await listSkins();
+  saved.list = r.skins;
+  saved.max = r.max;
+}
+
+async function openSaved(id: string, redraw: () => void): Promise<void> {
+  saveStatus("Opening…");
+  try {
+    const s = await getSkin(id);
+    saved.id = s.id;
+    saved.spec = structuredClone(s.spec);
+    edited.set(state.spec, s.spec);
+    $<HTMLInputElement>("pv-name").value = s.name;
+    history.replaceState(null, "", `?skin=${encodeURIComponent(s.id)}`);
+    clearDraft();
+    saveStatus(`Opened ${s.name}.`);
+  } catch (e) {
+    saveStatus((e as Error).message);
+  }
+  drawSaveRow();
+  redraw();
+  void render();
+}
+
+async function save(asNew: boolean): Promise<void> {
+  const nameIn = $<HTMLInputElement>("pv-name");
+  const name = nameIn.value.trim() || current().board.name;
+  nameIn.value = name;
+  const spec = current();
+  saveStatus("Saving…");
+  try {
+    const r = await saveSkin(name, spec, asNew ? undefined : saved.id || undefined);
+    saved.id = r.id;
+    saved.spec = structuredClone(spec);
+    history.replaceState(null, "", `?skin=${encodeURIComponent(r.id)}`);
+    await refreshList();
+    clearDraft();
+    saveStatus(`Saved ${r.name}.${hasDevicePicture(spec) ? " The picture from this device stays here only. Paste its address from your board's File Manager to keep it." : ""}`);
+  } catch (e) {
+    saveStatus((e as Error).message);
+  }
+  drawSaveRow();
+}
 
 // Set by start(): lets the panel's position sliders follow a drag.
 let onMoved: (() => void) | undefined;
@@ -193,6 +267,7 @@ async function start(): Promise<void> {
       if (rebuild) tuner.redraw();
       else tuner.refresh();
       renderSoon();
+      keepDraft();
     },
     showPage(page) {
       if (state.page === page) return;
@@ -201,13 +276,72 @@ async function start(): Promise<void> {
       void render();
     },
     reset() {
-      edited.delete(state.spec);
+      // Back to the saved version when a saved skin is open, else to the base skin.
+      if (saved.spec) edited.set(state.spec, structuredClone(saved.spec));
+      else edited.delete(state.spec);
+      clearDraft();
       tuner.redraw();
       void render();
     },
   });
 
-  onMoved = () => tuner.redraw();
+  onMoved = () => {
+    tuner.redraw();
+    keepDraft();
+  };
+
+  // Saving: members see the save tools, visitors a login link. A draft in this browser
+  // brings back unsaved changes after a login or a refresh.
+  const redraw = () => tuner.redraw();
+  saved.member = await loggedIn();
+  const wanted = new URLSearchParams(location.search).get("skin");
+  const draft = readDraft();
+  if (saved.member) {
+    await refreshList().catch(() => {});
+    const id = wanted ?? draft?.savedId;
+    if (id && saved.list.some((x) => x.id === id)) {
+      await openSaved(id, redraw);
+      // Unsaved changes to that skin come back on top of the saved version.
+      if (draft && draft.savedId === id) {
+        edited.set(state.spec, draft.spec);
+        $<HTMLInputElement>("pv-name").value = draft.name;
+        writeDraft(draft);
+        saveStatus("Your unsaved changes are back. Press Save changes to keep them.");
+      }
+    }
+  }
+  if (!saved.id && draft && !draft.savedId && original.some((x) => x.id === draft.base)) {
+    state.spec = draft.base;
+    select.value = draft.base;
+    edited.set(state.spec, draft.spec);
+    $<HTMLInputElement>("pv-name").value = draft.name;
+    writeDraft(draft);
+    saveStatus(saved.member ? "Your unsaved changes are back. Press Save to keep them." : "Your changes from last time are back.");
+  }
+  drawSaveRow();
+  $("pv-name").addEventListener("input", keepDraft);
+  $("pv-save").addEventListener("click", () => void save(false));
+  $("pv-save-new").addEventListener("click", () => void save(true));
+  $<HTMLSelectElement>("pv-saved").addEventListener("change", (e) => {
+    const id = (e.target as HTMLSelectElement).value;
+    if (id) void openSaved(id, redraw);
+  });
+  $("pv-delete").addEventListener("click", async () => {
+    const name = $<HTMLInputElement>("pv-name").value || "this skin";
+    if (!saved.id || !confirm(`Delete ${name}? This can't be undone.`)) return;
+    try {
+      await deleteSkin(saved.id);
+      saved.id = "";
+      saved.spec = null;
+      history.replaceState(null, "", location.pathname);
+      await refreshList();
+      keepDraft();
+      saveStatus(`Deleted ${name}. What's on screen stays until you leave or press Undo all changes.`);
+    } catch (e) {
+      saveStatus((e as Error).message);
+    }
+    drawSaveRow();
+  });
   $("pv-zoom").addEventListener("click", () => {
     state.zoom = !state.zoom;
     fit();

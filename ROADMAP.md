@@ -4,7 +4,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 
 > **Where things are**
 > - Working branch: **`dev`**. All new work and test skins are here. `main` holds only what you approved.
-> - Review gallery (check it before importing anything): https://claude.ai/artifact/U68Xtq6eUrWKEHhf3ZhG66
+> - Test on the live builder: https://musewith.app/skin-builder/preview/. Test list: https://claude.ai/artifact/7mnoU8MRDV4xWfxqTqVSia. (The old review gallery is retired, 2026-12-05.)
 > - Test skins to import, all on `dev`, all rebuilt Dec 3 3:21 PM (ornament skins Dec 3 3:54 PM). Delete older TEST skins first.
 >   - New layouts: `samples/index-contents.xml`, `samples/index-feature.xml`, `samples/topic-cards.xml`, `samples/topic-timeline.xml`, `samples/members-portraits.xml`, `samples/members-playbill.xml`, `samples/stats-gazette.xml`, `samples/stats-medallions.xml`, `samples/header-split.xml`, `samples/header-arch.xml`, `samples/nav-rail.xml`, `samples/nav-ribbons.xml`
 >   - Ornaments: `samples/orn-picked.xml` (new, picked spots), `samples/orn-botanical.xml`, `samples/orn-celestial.xml`, `samples/orn-deco.xml`, `samples/orn-minimal.xml`
@@ -14,7 +14,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 >   - JS layer and stock pages (logged in): `samples/foundation-port.xml` (top bar), `samples/slim-sidebar-left.xml` (sidebar)
 >   - Already passed: shells, headers, index layouts
 > - Free templates: a separate session builds them in `templates/`. Its starting prompt is `reference/handoffs/free-templates-session.md`. Round 1 is done: 15 templates, listed in `templates/README.md`. Each folder has a `preview.png`.
-> - Waiting on you: turn on accounts (`reference/setup/accounts.md`) and send Claude the 3 IDs. Also still open: review the 12 new stylistic layouts in the gallery.
+> - Waiting on you: nothing blocks Claude. When you have time, work through the test list.
 
 **How to use this file**
 - **▶ NOW** marks the current step. Finish it before starting the next one.
@@ -220,13 +220,15 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - [x] Block editor, looks for your own pieces (Tracey, 2026-12-05): each fact or link you add can use the layout's own style, or a pill, box, plain line (facts) or pill, button, plain text (links). Works in every slot, headers and menus too.
   - [x] Merged to main 2026-12-05 (ee225bd): your own facts and links.
   - [x] Block editor, settings per piece (2026-12-05, on `dev`): under a Character facts piece, "Which facts show, and their words" lets you untick a fact or type new words for it, piece by piece. Your own facts and links have an Edit button that reopens their form. The field sheet leaves out facts you hid everywhere. Gallery skin: blocks-custom.
+  - [x] Merged to main 2026-12-05 (f06f555): looks for your own pieces, settings per piece.
+- [x] Merged to main 2026-12-05: better color picker.
   - [ ] Tracey: new captures. An index with several forums that have images, and a forum page with subforums, several topics and a pinned topic.
   - [x] Navigation in 3 or 4 spots, not only the top bar, plus at least 2 more top bar layouts. Done 2026-12-05: top bars sit above or under the header, sidebars and the icon rail sit left or right, and any navigation can add a bottom bar of links on phones. New top bars: Centered and Two rows. Gallery skins: nav-centered, nav-tworows.
   - [x] Light and dark toggle: a few spots to pick from, and words, emoji or the buyer's own image or emoji. Done 2026-12-05: under Themes, "Toggle sits" (corner, navigation, header, page bottom) and "Toggle shows" (moon and sun, words, both, or your own emoji, word or image per theme). If the picked spot hides on a screen, the toggle floats in the corner there.
   - [x] Background and panels: build a gradient, upload an image, or no image at all. Done 2026-12-05: "Behind the page" picks photo, gradient or plain. A gradient has start and end colors per theme, straight or round, and a direction. "Try a picture from this device" shows it in the preview only. Real uploads come with saving to accounts.
 - [x] Better color picker (Tracey, 2026-12-05). Done on `dev`: every color control opens a picker under it with a shade square, a hue strip, a hex box, lighter and darker steps, your skin's colors and your brief's mood colors to reuse with one tap, a contrast readout against the color it sits on, and "Pick from screen" where the browser offers it. Works with a finger, a mouse or the arrow keys.
-- [ ] ▶ NOW (Claude): fine-tune, saving a skin to your account (needs accounts in the builder).
-- [ ] Button labels (Tracey, 2026-11-30): for each button and link the macros print (New Topic, Add Reply, New Poll, Closed and the rest), the buyer picks words, emoji, or both. Mix and match per button. Free to change after purchase. Emoji-only buttons keep hidden words for screen readers. See CLAUDE.md, design space.
+- [x] Saving a skin to your account (2026-12-05, on `dev`): a "Your skin" row on the preview page. Name it, Save, Save as a new skin, open any saved skin from the list, Delete. Up to 25 skins. Your changes stay in your browser until you save, so logging in never loses them. Your account page lists your skins. Privacy policy updated.
+- [ ] ▶ NOW (Claude): button labels (Tracey, 2026-11-30): for each button and link the macros print (New Topic, Add Reply, New Poll, Closed and the rest), the buyer picks words, emoji, or both. Mix and match per button. Free to change after purchase. Emoji-only buttons keep hidden words for screen readers. See CLAUDE.md, design space.
 - [ ] Guided brief and board setup (groups, forums, prefixes)
 - [ ] Custom field mapping: screenshot of the ACP field list, typed or pasted list, guided form, or the skin's recommended field set. Buyer confirms every mapping.
 - [ ] Recommended field set and field sheet for every skin, built from the parts' field roles
