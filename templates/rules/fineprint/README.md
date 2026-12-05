@@ -17,8 +17,7 @@ A clean, modern rules page. A contents list on the side, an "at a glance" box, a
 ## Where to paste
 
 - **Webpage Maker:** paste the whole file into a new page.
-- **A post:** copy only the part between the `START` and `END` comments. Put `[dohtml]` before it and `[/dohtml]` after it.
-- It uses no JavaScript, so it works the same in both places.
+- **As a thread or post:** copy only the part between the `START` and `END` comments. Place it between `[dohtml]` and `[/dohtml]`.
 
 ## What to edit
 
@@ -26,19 +25,13 @@ A clean, modern rules page. A contents list on the side, an "at a glance" box, a
 - **Rules:** copy a whole `<details>` to add one. Give it the next id, like `fineprint-7`, and add a matching line to the contents list.
 - **Open or closed:** the word `open` in `<details ... open>` starts a rule open. Delete it to start closed.
 - **At a glance:** edit the list or delete the whole box.
-- **Sample text:** all the Lorem ipsum is placeholder. Replace it with your own words.
+- **Comments:** in a post, delete every `<!-- -->` note before you submit. Jcink shows them in posts. Webpage Maker hides them.
 
-## Removing the comments
-
-The edit notes are comments. HTML comments sit between `<!--` and `-->`. CSS comments sit between `/*` and `*/`, inside the style block.
-
-- **In a post:** delete every HTML comment before you submit. Jcink doesn't hide them like a normal web page does, so they can show up in your post. CSS comments stay hidden, so you can keep them.
-- **In Webpage Maker:** comments stay hidden. Keep them or delete them.
-
-## Fonts and licenses
+## Fonts and credit
 
 - Space Grotesk (Google Fonts, SIL Open Font License)
 - Inter (Google Fonts, SIL Open Font License)
+- Keep the small "designed by Parrish" link to musewith.app.
 
 ## Template rules it follows
 
@@ -49,10 +42,6 @@ The edit notes are comments. HTML comments sit between `<!--` and `-->`. CSS com
 - Works at phone width (375px) and desktop.
 - No JavaScript.
 - Checked with `templates/tools/check.mjs` (contrast, font size, phone width) before handoff.
-
-## Credit
-
-Keep the small "designed by Parrish" link to musewith.app. Designed and tested by Parrish.
 
 ## Directory post outline
 

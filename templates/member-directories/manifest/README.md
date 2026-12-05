@@ -14,34 +14,39 @@ A crew manifest of ID badges. Square photo with corner brackets, name, division 
 - Four division colors
 - Status light: green by default, amber with `is-away`
 - One badge per row on phones
+- Images sit in fixed frames, so any upload size fits
 
 ## Where to paste
 
 - **Webpage Maker (best):** paste the whole file into a new page.
-- **Inside a post or an existing page:** copy only the part between the `START` and `END` comments. In a post, put `[dohtml]` before it and `[/dohtml]` after it.
-- Search, sort, filters and tabs use a small script. It only reads this page. It never fetches or polls anything. Webpage Maker runs it. In a post it depends on your board's HTML settings. Without the script, everything still shows, only the buttons don't work.
-- **In a post, use the full editor, not Quick Edit.** Quick Edit swaps the post in without reloading the page, so the script doesn't start. If you already used Quick Edit, refresh the page.
+- **As a thread or post:** copy only the part between the `START` and `END` comments. Place it between `[dohtml]` and `[/dohtml]`.
+- **Use the full editor, not Quick Edit.** Quick Edit doesn't start the script. If you already used it, refresh the page.
 
 ## What to edit
 
 - **Colors:** the variables at the top of the `<style>`. `--mf-g1` to `--mf-g4` are the division colors.
-- **Badges:** copy a whole `<li>` to add a character. Give it `is-g1` to `is-g4`. Add `is-away` for an amber light.
+- **Badges:** to add a character, paste this after the last `</li>`. Give it `is-g1` to `is-g4`. Add `is-away` for an amber light.
+
+```html
+<li class="pr-manifest__card is-g1">
+  <div class="pr-manifest__img"><span>200 x 200</span><img src="" alt=""></div>
+  <h2 class="pr-manifest__name">Amet Consectetur</h2>
+  <span class="pr-manifest__group">Lorem Ipsum</span>
+  <dl class="pr-manifest__data"><dt>Rank</dt><dd>Lorem ipsum</dd><dt>Post</dt><dd>Dolor sit</dd><dt>Origin</dt><dd>Amet elit</dd></dl>
+  <div class="pr-manifest__foot"><span class="pr-manifest__by">dolor</span><span class="pr-manifest__id">ID 0417</span></div>
+</li>
+```
+
 - **Images:** paste the image link between the quotes in `src=""`. Best size 200 x 200.
 - **Data lines:** rename Rank, Post and Origin in each `<dt>`. Add or remove `<dt>` and `<dd>` pairs.
-- **Sample text:** all the Lorem ipsum is placeholder. Replace it with your own words.
 - **Empty image frames** show the best size until you add a link. Images: 200 x 200 photos.
+- **Comments:** in a post, delete every `<!-- -->` note before you submit. Jcink shows them in posts. Webpage Maker hides them.
 
-## Removing the comments
-
-The edit notes are comments. HTML comments sit between `<!--` and `-->`. CSS comments sit between `/*` and `*/`, inside the style block.
-
-- **In a post:** delete every HTML comment before you submit. Jcink doesn't hide them like a normal web page does, so they can show up in your post. CSS comments stay hidden, so you can keep them.
-- **In Webpage Maker:** comments stay hidden. Keep them or delete them.
-
-## Fonts and licenses
+## Fonts and credit
 
 - Chakra Petch (Google Fonts, SIL Open Font License)
 - IBM Plex Sans (Google Fonts, SIL Open Font License)
+- Keep the small "designed by Parrish" link to musewith.app.
 
 ## Template rules it follows
 
@@ -52,10 +57,6 @@ The edit notes are comments. HTML comments sit between `<!--` and `-->`. CSS com
 - Works at phone width (375px) and desktop.
 - The script reads only this page. No fetching, no polling, no scraping.
 - Checked with `templates/tools/check.mjs` (contrast, font size, phone width) before handoff.
-
-## Credit
-
-Keep the small "designed by Parrish" link to musewith.app. Designed and tested by Parrish.
 
 ## Directory post outline
 

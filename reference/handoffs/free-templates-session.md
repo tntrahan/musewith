@@ -19,7 +19,12 @@ You are the free templates session for Tracey ("Parrish" on her Jcink board, par
 3. Work only on the `dev` branch. Never create other branches. Pull before you push. Another session also pushes to `dev`.
 4. Save each template in `templates/<type>/<short-name>/`:
    - `template.html`: the full code, ready to paste
-   - `README.md`: what it is, where to paste it, what to edit, and its fonts and licenses
+   - `README.md`: the title, type line and summary, then these sections, which become tabs on the site (Tracey, 2026-12-05):
+     - `## Features`: include phone width and image frames here, if the template has them.
+     - `## Where to paste`: short. Page templates: **Webpage Maker (best)**, then **As a thread or post** (copy between `START` and `END`, place between `[dohtml]` tags), then the full editor note if it has a script. Post templates: paste the whole file into a post, plus the text box notes.
+     - `## What to edit`: no "Sample text" line. End with a short **Comments** line (delete `<!-- -->` notes before posting). For anything people add more of (groups, claims, cards, rows), give the exact snippet to copy in a fenced `html` block. The site adds a Copy button to each.
+     - `## Fonts and credit`: the fonts and licenses, then the credit line.
+     - `## Template rules it follows`: for maintainers. It stays off the site.
    - `preview.png`: a screenshot at desktop and phone width (Playwright is preinstalled)
 5. Hand Tracey complete files, never diffs.
 

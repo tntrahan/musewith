@@ -15,13 +15,14 @@ A moonlit guidebook with tabs. Wide header image, board name under a moon, and s
 - Ranks table
 - FAQ that folds open and shut
 - Without JavaScript every section shows in order
+- Works at phone width and desktop
+- Images sit in fixed frames, so any upload size fits
 
 ## Where to paste
 
 - **Webpage Maker (best):** paste the whole file into a new page.
-- **Inside a post or an existing page:** copy only the part between the `START` and `END` comments. In a post, put `[dohtml]` before it and `[/dohtml]` after it.
-- Search, sort, filters and tabs use a small script. It only reads this page. It never fetches or polls anything. Webpage Maker runs it. In a post it depends on your board's HTML settings. Without the script, everything still shows, only the buttons don't work.
-- **In a post, use the full editor, not Quick Edit.** Quick Edit swaps the post in without reloading the page, so the script doesn't start. If you already used Quick Edit, refresh the page.
+- **As a thread or post:** copy only the part between the `START` and `END` comments. Place it between `[dohtml]` and `[/dohtml]`.
+- **Use the full editor, not Quick Edit.** Quick Edit doesn't start the script. If you already used it, refresh the page.
 
 ## What to edit
 
@@ -29,21 +30,15 @@ A moonlit guidebook with tabs. Wide header image, board name under a moon, and s
 - **Header image:** paste the link between the quotes in `src=""`. Best size 1600 x 500.
 - **Sections:** copy a whole `<section>` to add a tab. Its `<h2>` becomes the tab name.
 - **Cards, timeline, ranks, FAQ:** copy one item to add another.
-- **Sample text:** all the Lorem ipsum is placeholder. Replace it with your own words.
 - **Empty image frames** show the best size until you add a link. Images: one 1600 x 500 header.
+- **Comments:** in a post, delete every `<!-- -->` note before you submit. Jcink shows them in posts. Webpage Maker hides them.
 
-## Removing the comments
-
-The edit notes are comments. HTML comments sit between `<!--` and `-->`. CSS comments sit between `/*` and `*/`, inside the style block.
-
-- **In a post:** delete every HTML comment before you submit. Jcink doesn't hide them like a normal web page does, so they can show up in your post. CSS comments stay hidden, so you can keep them.
-- **In Webpage Maker:** comments stay hidden. Keep them or delete them.
-
-## Fonts and licenses
+## Fonts and credit
 
 - Cormorant Garamond (Google Fonts, SIL Open Font License)
 - Source Sans 3 (Google Fonts, SIL Open Font License)
 - Icon: moon (Phosphor Icons, MIT License), drawn inline
+- Keep the small "designed by Parrish" link to musewith.app.
 
 ## Template rules it follows
 
@@ -54,10 +49,6 @@ The edit notes are comments. HTML comments sit between `<!--` and `-->`. CSS com
 - Works at phone width (375px) and desktop.
 - The script reads only this page. No fetching, no polling, no scraping.
 - Checked with `templates/tools/check.mjs` (contrast, font size, phone width) before handoff.
-
-## Credit
-
-Keep the small "designed by Parrish" link to musewith.app. Designed and tested by Parrish.
 
 ## Directory post outline
 

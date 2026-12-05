@@ -18,30 +18,46 @@ A magazine style face claim list. Big serif masthead, red accent, and claims in 
 ## Where to paste
 
 - **Webpage Maker (best):** paste the whole file into a new page.
-- **Inside a post or an existing page:** copy only the part between the `START` and `END` comments. In a post, put `[dohtml]` before it and `[/dohtml]` after it.
-- Search, sort, filters and tabs use a small script. It only reads this page. It never fetches or polls anything. Webpage Maker runs it. In a post it depends on your board's HTML settings. Without the script, everything still shows, only the buttons don't work.
-- **In a post, use the full editor, not Quick Edit.** Quick Edit swaps the post in without reloading the page, so the script doesn't start. If you already used Quick Edit, refresh the page.
+- **As a thread or post:** copy only the part between the `START` and `END` comments. Place it between `[dohtml]` and `[/dohtml]`.
+- **Use the full editor, not Quick Edit.** Quick Edit doesn't start the script. If you already used it, refresh the page.
 
 ## What to edit
 
 - **Colors:** the variables at the top of the `<style>`.
 - **Masthead:** the `TEXT` spots in the header.
-- **Groups:** copy a whole `<section>` to add one. Rename the `<h2>` to rename it.
-- **Claims:** one `<li>` per claim: face claim, character, writer, in that order.
-- **Reserved:** add `<span class="pr-headliner__tag">reserved</span>` after the face claim name.
-- **Sample text:** all the Lorem ipsum is placeholder. Replace it with your own words.
+- **Groups:** to add one, paste this after the last `</section>` of a group. Change the group name.
 
-## Removing the comments
+```html
+<section class="pr-headliner__group">
+  <div class="pr-headliner__group-head">
+    <h2 class="pr-headliner__group-name">Group Name</h2>
+    <span class="pr-headliner__count"></span>
+  </div>
+  <ul class="pr-headliner__list">
+    <li class="pr-headliner__entry"><span class="pr-headliner__fc">Face Claim</span><span class="pr-headliner__char">Character Name</span><span class="pr-headliner__by">writer</span></li>
+  </ul>
+</section>
+```
 
-The edit notes are comments. HTML comments sit between `<!--` and `-->`. CSS comments sit between `/*` and `*/`, inside the style block.
+- **Claims:** to add one, paste this line inside a group's list. Face claim, character, writer, in that order.
 
-- **In a post:** delete every HTML comment before you submit. Jcink doesn't hide them like a normal web page does, so they can show up in your post. CSS comments stay hidden, so you can keep them.
-- **In Webpage Maker:** comments stay hidden. Keep them or delete them.
+```html
+<li class="pr-headliner__entry"><span class="pr-headliner__fc">Face Claim</span><span class="pr-headliner__char">Character Name</span><span class="pr-headliner__by">writer</span></li>
+```
 
-## Fonts and licenses
+- **Reserved:** use this line instead to stamp a claim reserved.
+
+```html
+<li class="pr-headliner__entry"><span class="pr-headliner__fc">Face Claim<span class="pr-headliner__tag">reserved</span></span><span class="pr-headliner__char">Character Name</span><span class="pr-headliner__by">writer</span></li>
+```
+
+- **Comments:** in a post, delete every `<!-- -->` note before you submit. Jcink shows them in posts. Webpage Maker hides them.
+
+## Fonts and credit
 
 - Bodoni Moda (Google Fonts, SIL Open Font License)
 - Work Sans (Google Fonts, SIL Open Font License)
+- Keep the small "designed by Parrish" link to musewith.app.
 
 ## Template rules it follows
 
@@ -52,10 +68,6 @@ The edit notes are comments. HTML comments sit between `<!--` and `-->`. CSS com
 - Works at phone width (375px) and desktop.
 - The script reads only this page. No fetching, no polling, no scraping.
 - Checked with `templates/tools/check.mjs` (contrast, font size, phone width) before handoff.
-
-## Credit
-
-Keep the small "designed by Parrish" link to musewith.app. Designed and tested by Parrish.
 
 ## Directory post outline
 

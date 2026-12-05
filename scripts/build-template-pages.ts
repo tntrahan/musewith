@@ -20,25 +20,21 @@ const TYPE_NAMES: Record<string, string> = {
   "guidebooks": "Guidebooks",
   "rules": "Rules pages",
 };
-// README sections shown on a template's page, in this order. Others (like the directory
-// post outline, which is Tracey's own planning) stay off the site.
-const SECTIONS = ["Features", "Where to paste", "What to edit", "Removing the comments", "Fonts and licenses", "Template rules it follows", "Credit"];
+// README sections shown on a template's page, as tabs, in this order (Tracey, 2026-12-05).
+// Others stay off the site: "Template rules it follows" is for whoever maintains the templates,
+// and the directory post outline is Tracey's own planning.
+const SECTIONS = ["Features", "Where to paste", "What to edit", "Fonts and credit"];
 // Class name per section, for its color in site-templates.css.
 const SECTION_KEYS: Record<string, string> = {
   "Features": "features",
   "Where to paste": "paste",
   "What to edit": "edit",
-  "Removing the comments": "comments",
-  "Fonts and licenses": "fonts",
-  "Template rules it follows": "rules",
-  "Credit": "credit",
+  "Fonts and credit": "fonts",
 };
-// Sections that start open. The rest start closed.
-const OPEN_SECTIONS = ["Features", "Where to paste"];
 
 
 // A small Markdown reader for the subset the READMEs use: headings, lists, paragraphs,
-// bold, inline code and links. Images are dropped (the page shows the live demo instead).
+// fenced code, bold, inline code and links. Images are dropped (the page shows the live demo instead).
 function inline(s: string): string {
   return esc(s)
     .replace(/`([^`]+)`/g, "<code>$1</code>")
@@ -58,8 +54,25 @@ function markdown(md: string): string {
     if (list) out.push(`</${list}>`);
     list = null;
   };
+  let fence: string[] | null = null;
   for (const raw of md.split("\n")) {
     const line = raw.trimEnd();
+    // Fenced code: a snippet to copy, with its own Copy button.
+    if (/^```/.test(line)) {
+      if (fence) {
+        out.push(`<div class="tpl-snippet"><button type="button" class="tpl-snip-copy">Copy</button><pre><code>${esc(fence.join("\n"))}</code></pre></div>`);
+        fence = null;
+      } else {
+        flush();
+        close();
+        fence = [];
+      }
+      continue;
+    }
+    if (fence) {
+      fence.push(raw);
+      continue;
+    }
     if (/^!\[/.test(line)) continue;
     const bullet = line.match(/^\s*-\s+(.*)$/);
     const num = line.match(/^\s*\d+\.\s+(.*)$/);
@@ -179,13 +192,24 @@ function reportLink(t: Template): string {
 }
 
 function templatePage(t: Template): string {
-  // Each README section is a collapsible box with its own color (Tracey, 2026-12-05).
-  // On desktop they sit in a sidebar beside the preview and code. On phones they stack below.
-  const sections = t.sections
+  // The README sections are tabs, each with its own color (Tracey, 2026-12-05).
+  // On desktop they sit in a sidebar beside the preview and code. On phones they sit below.
+  // Without the page script every panel shows, one after another.
+  const tabs = t.sections
+    .map((s, i) => {
+      const key = SECTION_KEYS[s.title] ?? "other";
+      return `          <button type="button" role="tab" class="tpl-tab tpl-c-${key}" id="tab-${key}" aria-controls="panel-${key}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">${esc(s.title)}</button>`;
+    })
+    .join("\n");
+  const terms = searchTerms(t);
+  const pills = terms.length
+    ? `\n            <p class="tpl-tags-head">Find it by searching</p>\n            <ul class="tpl-tags">${terms.map((w) => `<li><a href="/templates/?q=${encodeURIComponent(w)}">${esc(w)}</a></li>`).join("")}</ul>`
+    : "";
+  const panels = t.sections
     .map((s) => {
       const key = SECTION_KEYS[s.title] ?? "other";
-      const open = OPEN_SECTIONS.includes(s.title) ? " open" : "";
-      return `        <details class="tpl-box tpl-box-${key}"${open}>\n          <summary>${esc(s.title)}</summary>\n          <div class="tpl-box-body">\n${s.html}\n          </div>\n        </details>`;
+      const extra = s.title === "Features" ? pills : "";
+      return `          <div class="tpl-panel tpl-c-${key}" role="tabpanel" id="panel-${key}" aria-labelledby="tab-${key}">\n            <h3 class="tpl-panel-title">${esc(s.title)}</h3>\n${s.html}${extra}\n          </div>`;
     })
     .join("\n");
   return `${head(`${t.name}: free ${t.kind.toLowerCase()} | MuseWith`, t.summary, 2)}
@@ -223,7 +247,10 @@ ${brand}
 
       <aside class="tpl-side" aria-label="About this template">
         <h2>How to use it</h2>
-${sections}
+        <div class="tpl-tabs" role="tablist" aria-label="How to use it">
+${tabs}
+        </div>
+${panels}
       </aside>
     </div>
 
@@ -244,6 +271,35 @@ ${foot.replace("</body>", `  <script>
         b.addEventListener("click", function () {
           document.querySelectorAll(".tpl-width").forEach(function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
           frame.style.width = b.dataset.width;
+        });
+      });
+      // Tabs: one panel at a time. Arrow keys move between tabs.
+      var tabs = [].slice.call(document.querySelectorAll(".tpl-tab"));
+      function pick(tab, focus) {
+        tabs.forEach(function (o) {
+          var on = o === tab;
+          o.setAttribute("aria-selected", on ? "true" : "false");
+          o.tabIndex = on ? 0 : -1;
+          document.getElementById(o.getAttribute("aria-controls")).hidden = !on;
+        });
+        if (focus) tab.focus();
+      }
+      tabs.forEach(function (tab, i) {
+        tab.addEventListener("click", function () { pick(tab); });
+        tab.addEventListener("keydown", function (e) {
+          var n = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : null;
+          if (n === null) return;
+          e.preventDefault();
+          pick(tabs[(n + tabs.length) % tabs.length], true);
+        });
+      });
+      if (tabs.length) { document.querySelector(".tpl-side").classList.add("has-tabs"); pick(tabs[0]); }
+      // Copy buttons on the small snippets in What to edit.
+      document.querySelectorAll(".tpl-snip-copy").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var text = btn.nextElementSibling.textContent;
+          var done = function () { btn.textContent = "Copied"; setTimeout(function () { btn.textContent = "Copy"; }, 1500); };
+          if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () {});
         });
       });
       document.getElementById("copy").addEventListener("click", function () {
@@ -375,6 +431,26 @@ const ALSO: Record<string, string> = {
   "slice of life": "sol",
   historical: "period",
 };
+
+// Spellings the search still finds, left off the pills so they don't crowd them.
+const PILL_SKIP = ["scifi", "faceclaim", "postapoc", "apocalyptic"];
+
+// Search words shown as pills on a template's page. Each one finds this template on the index.
+function searchTerms(t: Template): string[] {
+  const genre = t.genre
+    .replace(/\(([^)]*)\)/g, ", $1")
+    .split(/,|\band\b|\bto\b/i)
+    .map((w) => w.trim().toLowerCase())
+    .filter((w) => w && w !== "any genre" && w.split(" ").length <= 4);
+  const base = [t.kind.toLowerCase(), ...genre];
+  // Extra words only from the type and genre, so a feature like "brass rules" adds no "rulebook".
+  const label = `${t.kind} ${t.genre}`.toLowerCase();
+  const also = Object.entries(ALSO)
+    .filter(([key]) => label.includes(key))
+    .flatMap(([, words]) => words.split(" "));
+  const text = searchText(t);
+  return [...new Set([...base, ...also])].filter((w) => !PILL_SKIP.includes(w) && text.includes(w));
+}
 
 // Everything a search can match on a template's card, lowercased.
 function searchText(t: Template): string {

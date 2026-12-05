@@ -259,9 +259,14 @@
 
       <aside class="tpl-side" aria-label="About this template">
         <h2>How to use it</h2>
-        <details class="tpl-box tpl-box-features" open>
-          <summary>Features</summary>
-          <div class="tpl-box-body">
+        <div class="tpl-tabs" role="tablist" aria-label="How to use it">
+          <button type="button" role="tab" class="tpl-tab tpl-c-features" id="tab-features" aria-controls="panel-features" aria-selected="true" tabindex="0">Features</button>
+          <button type="button" role="tab" class="tpl-tab tpl-c-paste" id="tab-paste" aria-controls="panel-paste" aria-selected="false" tabindex="-1">Where to paste</button>
+          <button type="button" role="tab" class="tpl-tab tpl-c-edit" id="tab-edit" aria-controls="panel-edit" aria-selected="false" tabindex="-1">What to edit</button>
+          <button type="button" role="tab" class="tpl-tab tpl-c-fonts" id="tab-fonts" aria-controls="panel-fonts" aria-selected="false" tabindex="-1">Fonts and credit</button>
+        </div>
+          <div class="tpl-panel tpl-c-features" role="tabpanel" id="panel-features" aria-labelledby="tab-features">
+            <h3 class="tpl-panel-title">Features</h3>
 <ul>
 <li>Search box that matches any name</li>
 <li>Sort by face claim, character or writer</li>
@@ -270,71 +275,53 @@
 <li>Optional red &quot;reserved&quot; tag</li>
 <li>One column on phones</li>
 </ul>
+            <p class="tpl-tags-head">Find it by searching</p>
+            <ul class="tpl-tags"><li><a href="/templates/?q=face%20claim%20list">face claim list</a></li><li><a href="/templates/?q=modern">modern</a></li><li><a href="/templates/?q=contemporary">contemporary</a></li><li><a href="/templates/?q=fc">fc</a></li></ul>
           </div>
-        </details>
-        <details class="tpl-box tpl-box-paste" open>
-          <summary>Where to paste</summary>
-          <div class="tpl-box-body">
+          <div class="tpl-panel tpl-c-paste" role="tabpanel" id="panel-paste" aria-labelledby="tab-paste">
+            <h3 class="tpl-panel-title">Where to paste</h3>
 <ul>
 <li><strong>Webpage Maker (best):</strong> paste the whole file into a new page.</li>
-<li><strong>Inside a post or an existing page:</strong> copy only the part between the <code>START</code> and <code>END</code> comments. In a post, put <code>[dohtml]</code> before it and <code>[/dohtml]</code> after it.</li>
-<li>Search, sort, filters and tabs use a small script. It only reads this page. It never fetches or polls anything. Webpage Maker runs it. In a post it depends on your board's HTML settings. Without the script, everything still shows, only the buttons don't work.</li>
-<li><strong>In a post, use the full editor, not Quick Edit.</strong> Quick Edit swaps the post in without reloading the page, so the script doesn't start. If you already used Quick Edit, refresh the page.</li>
+<li><strong>As a thread or post:</strong> copy only the part between the <code>START</code> and <code>END</code> comments. Place it between <code>[dohtml]</code> and <code>[/dohtml]</code>.</li>
+<li><strong>Use the full editor, not Quick Edit.</strong> Quick Edit doesn't start the script. If you already used it, refresh the page.</li>
 </ul>
           </div>
-        </details>
-        <details class="tpl-box tpl-box-edit">
-          <summary>What to edit</summary>
-          <div class="tpl-box-body">
+          <div class="tpl-panel tpl-c-edit" role="tabpanel" id="panel-edit" aria-labelledby="tab-edit">
+            <h3 class="tpl-panel-title">What to edit</h3>
 <ul>
 <li><strong>Colors:</strong> the variables at the top of the <code>&lt;style&gt;</code>.</li>
 <li><strong>Masthead:</strong> the <code>TEXT</code> spots in the header.</li>
-<li><strong>Groups:</strong> copy a whole <code>&lt;section&gt;</code> to add one. Rename the <code>&lt;h2&gt;</code> to rename it.</li>
-<li><strong>Claims:</strong> one <code>&lt;li&gt;</code> per claim: face claim, character, writer, in that order.</li>
-<li><strong>Reserved:</strong> add <code>&lt;span class=&quot;pr-headliner__tag&quot;&gt;reserved&lt;/span&gt;</code> after the face claim name.</li>
-<li><strong>Sample text:</strong> all the Lorem ipsum is placeholder. Replace it with your own words.</li>
+<li><strong>Groups:</strong> to add one, paste this after the last <code>&lt;/section&gt;</code> of a group. Change the group name.</li>
 </ul>
-          </div>
-        </details>
-        <details class="tpl-box tpl-box-comments">
-          <summary>Removing the comments</summary>
-          <div class="tpl-box-body">
-<p>The edit notes are comments. HTML comments sit between <code>&lt;!--</code> and <code>--&gt;</code>. CSS comments sit between <code>/*</code> and <code>*/</code>, inside the style block.</p>
+<div class="tpl-snippet"><button type="button" class="tpl-snip-copy">Copy</button><pre><code>&lt;section class=&quot;pr-headliner__group&quot;&gt;
+  &lt;div class=&quot;pr-headliner__group-head&quot;&gt;
+    &lt;h2 class=&quot;pr-headliner__group-name&quot;&gt;Group Name&lt;/h2&gt;
+    &lt;span class=&quot;pr-headliner__count&quot;&gt;&lt;/span&gt;
+  &lt;/div&gt;
+  &lt;ul class=&quot;pr-headliner__list&quot;&gt;
+    &lt;li class=&quot;pr-headliner__entry&quot;&gt;&lt;span class=&quot;pr-headliner__fc&quot;&gt;Face Claim&lt;/span&gt;&lt;span class=&quot;pr-headliner__char&quot;&gt;Character Name&lt;/span&gt;&lt;span class=&quot;pr-headliner__by&quot;&gt;writer&lt;/span&gt;&lt;/li&gt;
+  &lt;/ul&gt;
+&lt;/section&gt;</code></pre></div>
 <ul>
-<li><strong>In a post:</strong> delete every HTML comment before you submit. Jcink doesn't hide them like a normal web page does, so they can show up in your post. CSS comments stay hidden, so you can keep them.</li>
-<li><strong>In Webpage Maker:</strong> comments stay hidden. Keep them or delete them.</li>
+<li><strong>Claims:</strong> to add one, paste this line inside a group's list. Face claim, character, writer, in that order.</li>
+</ul>
+<div class="tpl-snippet"><button type="button" class="tpl-snip-copy">Copy</button><pre><code>&lt;li class=&quot;pr-headliner__entry&quot;&gt;&lt;span class=&quot;pr-headliner__fc&quot;&gt;Face Claim&lt;/span&gt;&lt;span class=&quot;pr-headliner__char&quot;&gt;Character Name&lt;/span&gt;&lt;span class=&quot;pr-headliner__by&quot;&gt;writer&lt;/span&gt;&lt;/li&gt;</code></pre></div>
+<ul>
+<li><strong>Reserved:</strong> use this line instead to stamp a claim reserved.</li>
+</ul>
+<div class="tpl-snippet"><button type="button" class="tpl-snip-copy">Copy</button><pre><code>&lt;li class=&quot;pr-headliner__entry&quot;&gt;&lt;span class=&quot;pr-headliner__fc&quot;&gt;Face Claim&lt;span class=&quot;pr-headliner__tag&quot;&gt;reserved&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;pr-headliner__char&quot;&gt;Character Name&lt;/span&gt;&lt;span class=&quot;pr-headliner__by&quot;&gt;writer&lt;/span&gt;&lt;/li&gt;</code></pre></div>
+<ul>
+<li><strong>Comments:</strong> in a post, delete every <code>&lt;!-- --&gt;</code> note before you submit. Jcink shows them in posts. Webpage Maker hides them.</li>
 </ul>
           </div>
-        </details>
-        <details class="tpl-box tpl-box-fonts">
-          <summary>Fonts and licenses</summary>
-          <div class="tpl-box-body">
+          <div class="tpl-panel tpl-c-fonts" role="tabpanel" id="panel-fonts" aria-labelledby="tab-fonts">
+            <h3 class="tpl-panel-title">Fonts and credit</h3>
 <ul>
 <li>Bodoni Moda (Google Fonts, SIL Open Font License)</li>
 <li>Work Sans (Google Fonts, SIL Open Font License)</li>
+<li>Keep the small &quot;designed by Parrish&quot; link to musewith.app.</li>
 </ul>
           </div>
-        </details>
-        <details class="tpl-box tpl-box-rules">
-          <summary>Template rules it follows</summary>
-          <div class="tpl-box-body">
-<ul>
-<li>Every style sits under <code>.pr-headliner</code>. It never touches the skin, the page or other posts.</li>
-<li>Colors are variables on <code>.pr-headliner</code>, never on <code>:root</code>.</li>
-<li>Body text passes WCAG contrast of 4.5:1 or better. No text is smaller than 12px.</li>
-<li>Images sit in fixed frames with <code>object-fit: cover</code>, so any upload size fits.</li>
-<li>Works at phone width (375px) and desktop.</li>
-<li>The script reads only this page. No fetching, no polling, no scraping.</li>
-<li>Checked with <code>templates/tools/check.mjs</code> (contrast, font size, phone width) before handoff.</li>
-</ul>
-          </div>
-        </details>
-        <details class="tpl-box tpl-box-credit">
-          <summary>Credit</summary>
-          <div class="tpl-box-body">
-<p>Keep the small &quot;designed by Parrish&quot; link to musewith.app. Designed and tested by Parrish.</p>
-          </div>
-        </details>
       </aside>
     </div>
 
@@ -378,6 +365,35 @@
         b.addEventListener("click", function () {
           document.querySelectorAll(".tpl-width").forEach(function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
           frame.style.width = b.dataset.width;
+        });
+      });
+      // Tabs: one panel at a time. Arrow keys move between tabs.
+      var tabs = [].slice.call(document.querySelectorAll(".tpl-tab"));
+      function pick(tab, focus) {
+        tabs.forEach(function (o) {
+          var on = o === tab;
+          o.setAttribute("aria-selected", on ? "true" : "false");
+          o.tabIndex = on ? 0 : -1;
+          document.getElementById(o.getAttribute("aria-controls")).hidden = !on;
+        });
+        if (focus) tab.focus();
+      }
+      tabs.forEach(function (tab, i) {
+        tab.addEventListener("click", function () { pick(tab); });
+        tab.addEventListener("keydown", function (e) {
+          var n = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : null;
+          if (n === null) return;
+          e.preventDefault();
+          pick(tabs[(n + tabs.length) % tabs.length], true);
+        });
+      });
+      if (tabs.length) { document.querySelector(".tpl-side").classList.add("has-tabs"); pick(tabs[0]); }
+      // Copy buttons on the small snippets in What to edit.
+      document.querySelectorAll(".tpl-snip-copy").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var text = btn.nextElementSibling.textContent;
+          var done = function () { btn.textContent = "Copied"; setTimeout(function () { btn.textContent = "Copy"; }, 1500); };
+          if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () {});
         });
       });
       document.getElementById("copy").addEventListener("click", function () {
