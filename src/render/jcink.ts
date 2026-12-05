@@ -6,8 +6,9 @@ import fs from "node:fs";
 import path from "node:path";
 import type { LayoutSection, ThemeSpec } from "../spec/schema";
 import { LAYOUT_SECTIONS, parseThemeSpec } from "../spec/schema";
+import { CUSTOM_KINDS } from "../spec/sections";
 import { fillTemplate } from "./template";
-import { expandSlots, partCss, partFields, slotBlockIds, type BlockManifest, type LoadedBlock } from "./blocks";
+import { expandSlots, partCss, partFields, slotBlockIds, STYLED, type BlockManifest, type LoadedBlock } from "./blocks";
 import { buildSkinXml, jcinkDate, type SkinXml } from "../jcink/xml";
 import { checkCssBraces, checkHtmlComments, type CheckIssue } from "../checks/balance";
 import { checkContrast, checkFontFloor, checkMaturePrefix } from "../checks/tokens";
@@ -91,6 +92,10 @@ function loadSlotBlocks(libraryDir: string, manifest: PartManifest): Record<stri
       const b = blocks[id!]!;
       if (b.manifest.kind !== kind) throw new Error(`${manifest.id} slot "${name}" uses ${id} as ${kind}, but it is a ${b.manifest.kind} block`);
       if (!b.manifest.templates.includes(info.template)) throw new Error(`Block ${id} cannot go in ${info.template}`);
+    }
+    // A buyer's piece with a style uses the shared block, so it must fit this slot too.
+    for (const kind of CUSTOM_KINDS) {
+      if (info.blocks[kind] && !blocks[STYLED[kind]!]!.manifest.templates.includes(info.template)) throw new Error(`Block ${STYLED[kind]} cannot go in ${info.template}`);
     }
     for (const kind of info.default) if (!info.blocks[kind]) throw new Error(`${manifest.id} slot "${name}" starts with ${kind}, which it does not allow`);
   }

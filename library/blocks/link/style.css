@@ -1,7 +1,42 @@
-/* Block: the buyer's own link (library/blocks/link) */
+/* Block: the buyer's own link (library/blocks/link). Also the shared look when the buyer
+   picks a style for a link: pill, button or plain text. Works in headers and menus too. */
 .mwb-link {
   display: inline-block;
   font-size: var(--font-size-small);
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+.mwb-link.mwb-s-pill,
+.mwb-link.mwb-s-button {
+  margin: 2px 4px 2px 0;
+  padding: 3px 12px;
+  line-height: 1.5;
+  text-decoration: none;
+  max-width: 100%;
+}
+.mwb-link.mwb-s-pill {
+  border-radius: 999px;
+  background: var(--color-card-bg-alt);
+  border: 1px solid var(--color-border);
+  color: var(--color-link);
+}
+.mwb-link.mwb-s-pill:hover {
+  border-color: var(--color-link-hover);
+  color: var(--color-link-hover);
+}
+.mwb-link.mwb-s-button {
+  border-radius: 4px;
+  background: var(--color-primary);
+  border: 1px solid var(--color-primary);
+  color: var(--color-on-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.mwb-link.mwb-s-button:hover {
+  filter: brightness(1.1);
+}
+.mwb-link.mwb-s-text {
+  font-weight: 400;
+  text-decoration: underline;
+  color: var(--color-link);
 }

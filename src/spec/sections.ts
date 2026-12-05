@@ -132,7 +132,16 @@ export type BlockKind = keyof typeof BLOCK_KINDS;
 // goes where the buyer says with the buyer's words. Each can sit in a slot more than once.
 export const CUSTOM_KINDS = ["fact", "link"] as const;
 export type CustomKind = (typeof CUSTOM_KINDS)[number];
-export type SlotEntry = string | { kind: "fact"; field: number; label: string } | { kind: "link"; label: string; href: string };
+// How a buyer's piece looks. Left out, it takes the layout's own style (the part's fact or
+// link block). A style swaps in the shared block (library/blocks/fact or link) with that look.
+export const FACT_STYLES = { pill: "Pill", box: "Box", line: "Plain line" } as const;
+export const LINK_STYLES = { pill: "Pill", button: "Button", text: "Plain text link" } as const;
+export type FactStyle = keyof typeof FACT_STYLES;
+export type LinkStyle = keyof typeof LINK_STYLES;
+export type SlotEntry =
+  | string
+  | { kind: "fact"; field: number; label: string; style?: FactStyle }
+  | { kind: "link"; label: string; href: string; style?: LinkStyle };
 export const CUSTOM_LABEL_MAX = 40;
 export const FIELD_NUMBER_MAX = 999;
 // A link may go to a full https address or a page on the same board.
@@ -141,6 +150,12 @@ export function isSafeHref(v: string): boolean {
 }
 export function isSafeLabel(v: string): boolean {
   return v.trim().length > 0 && v.length <= CUSTOM_LABEL_MAX && !/[<>]/.test(v);
+}
+// Settings for one piece of the layout's own (Tracey, 2026-12-05): which of its facts show,
+// and the words beside each. Facts are named by role, as the block marks them ({{label:role|...}}).
+export interface PieceSettings {
+  hide?: string[];
+  labels?: Record<string, string>;
 }
 // Most pieces one slot may hold.
 export const SLOT_MAX = 12;

@@ -478,7 +478,7 @@ main { margin-bottom: 56px; }
 .tune-slot { margin: 8px 0 4px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; }
 .tune-slot-title { margin: 0 0 6px; font-weight: 600; font-size: 0.9rem; }
 .tune-slot-list { list-style: none; margin: 0; padding: 0; }
-.tune-slot-list li { display: flex; align-items: center; gap: 6px; padding: 4px 6px; margin-bottom: 4px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); cursor: grab; }
+.tune-slot-list li { display: flex; align-items: center; gap: 6px; padding: 4px 6px; margin-bottom: 4px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); cursor: grab; flex-wrap: wrap; }
 .tune-slot-list li.is-dragging { opacity: 0.5; }
 .tune-slot-grip { color: var(--muted); }
 .tune-slot-name { flex: 1; font-size: 0.9rem; }
@@ -641,3 +641,8 @@ main { margin-bottom: 56px; }
 .tune-slot-form { margin: 6px 0; padding: 8px; border: 1px dashed var(--border); border-radius: 4px; }
 .tune-slot-formbuttons { display: flex; gap: 8px; margin-top: 6px; }
 .tune-slot-error:empty { display: none; }
+.tune-slot-piece { flex-basis: 100%; margin: 2px 0 2px 22px; font-size: 0.85rem; cursor: auto; }
+.tune-slot-piece summary { cursor: pointer; color: var(--link); }
+.tune-slot-fact { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+.tune-slot-fact input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--link); flex: none; }
+.tune-slot-fact input[type="text"] { flex: 1; min-width: 0; }

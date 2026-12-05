@@ -6,8 +6,8 @@
 // Layout picks (parts and their options) are layout changes. Everything else is a look
 // change, free after purchase (CLAUDE.md section 8). The panel says which is which.
 
-import type { ColorRoles, LayoutSection, ThemeSpec } from "../spec/schema";
-import { AVATAR_FOCUS, BLOCK_KINDS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isSafeHref, isSafeLabel, isToggleFace, CUSTOM_KINDS, FIELD_NUMBER_MAX, LAYOUT_SECTIONS, type SlotEntry, type AvatarSpot, type BlockKind, type BoxKind, type FontSpot } from "../spec/sections";
+import type { ColorRoles, LayoutSection, PartPick, ThemeSpec } from "../spec/schema";
+import { AVATAR_FOCUS, BLOCK_KINDS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isSafeHref, isSafeLabel, isToggleFace, CUSTOM_KINDS, FIELD_NUMBER_MAX, FACT_STYLES, LINK_STYLES, type FactStyle, type LinkStyle, type PieceSettings, LAYOUT_SECTIONS, type SlotEntry, type AvatarSpot, type BlockKind, type BoxKind, type FontSpot } from "../spec/sections";
 import type { ModifierInfo } from "../render/frame";
 import { ORNAMENT_FAMILIES, CORNER_CARDS, ornamentPlaces } from "../render/ornaments";
 import { backdropKind } from "../render/tokens";
@@ -22,7 +22,8 @@ export interface PartEntry {
   modifiers?: Record<string, ModifierInfo>;
   movable?: Record<string, string>;
   // Block editor slots: label, the pieces each allows (BLOCK_KINDS) and the part's own order.
-  slots?: Record<string, { label: string; kinds: string[]; default: string[] }>;
+  // facts: per kind of piece, the facts it offers settings for (which show, their words).
+  slots?: Record<string, { label: string; kinds: string[]; default: string[]; facts?: Record<string, { role: string; label: string }[]> }>;
 }
 export interface FontGroup {
   label: string;
@@ -354,7 +355,19 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
               const slots = Object.fromEntries(
                 Object.entries(s.parts[section].slots ?? {}).filter(([n, list]) => nextSlots[n] && list.every((k) => nextSlots[n]!.kinds.includes(typeof k === "string" ? k : k.kind))),
               );
-              s.parts[section] = { part: v, modifiers: kept, ...(Object.keys(slots).length ? { slots } : {}) };
+              // Piece settings carry over for facts the new part's piece also has.
+              const pieces: NonNullable<PartPick["pieces"]> = {};
+              for (const [n, kinds] of Object.entries(s.parts[section].pieces ?? {})) {
+                for (const [kind, set] of Object.entries(kinds)) {
+                  const roles = nextSlots[n]?.facts?.[kind]?.map((f) => f.role) ?? [];
+                  const hide = set.hide?.filter((r) => roles.includes(r)) ?? [];
+                  const labels = Object.fromEntries(Object.entries(set.labels ?? {}).filter(([r]) => roles.includes(r)));
+                  if (!roles.length || roles.every((r) => hide.includes(r))) continue;
+                  if (!hide.length && !Object.keys(labels).length) continue;
+                  ((pieces[n] ??= {})[kind] = { ...(hide.length ? { hide } : {}), ...(Object.keys(labels).length ? { labels } : {}) });
+                }
+              }
+              s.parts[section] = { part: v, modifiers: kept, ...(Object.keys(slots).length ? { slots } : {}), ...(Object.keys(pieces).length ? { pieces } : {}) };
             }, true),
         ),
       );
@@ -393,10 +406,14 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         else slots[name] = list;
         if (Object.keys(slots).length) pick.slots = slots;
         else delete pick.slots;
+        // Settings for a piece taken out go with it.
+        const mine = pick.pieces?.[name];
+        if (mine) for (const kind of Object.keys(mine)) if (!list.includes(kind)) delete mine[kind];
+        tidyPieces(pick);
       }, true);
     // Buyer-made pieces show their own words: "Fact: Hometown (field 7)", "Link: Discord".
     const label = (e: SlotEntry) =>
-      typeof e === "string" ? (BLOCK_KINDS[e as BlockKind] ?? words(e)) : e.kind === "fact" ? `Fact: ${e.label} (field ${e.field})` : `Link: ${e.label}`;
+      typeof e === "string" ? (BLOCK_KINDS[e as BlockKind] ?? words(e)) : (e.kind === "fact" ? `Fact: ${e.label} (field ${e.field})` : `Link: ${e.label}`) + (e.style ? `, ${(e.kind === "fact" ? FACT_STYLES : LINK_STYLES)[e.style as never]}` : "");
     const list = current();
     const wrap = el("div", { class: "tune-slot" });
     wrap.append(el("p", { class: "tune-slot-title" }, `${slot.label}: pieces, top to bottom`));
@@ -419,6 +436,13 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       btn("↑", "Move up", i === 0, () => move(i - 1));
       btn("↓", "Move down", i === list.length - 1, () => move(i + 1));
       btn("Remove", "Remove", false, () => set(list.filter((_k, j) => j !== i)));
+      // Settings per piece: a buyer's own piece reopens its form, a piece of the layout's own
+      // lists its facts (which show, their words).
+      if (typeof entry !== "string") btn("Edit", "Edit", false, () => customForm(form, entry.kind, (e) => set(list.map((x, j) => (j === i ? e : x))), () => {}, entry));
+      const facts = typeof entry === "string" ? slot.facts?.[entry] : undefined;
+      if (facts && typeof entry === "string") {
+        li.append(factSettings(section, name, entry, facts));
+      }
       li.addEventListener("dragstart", (e) => {
         dragFrom = i;
         e.dataTransfer?.setData("text/plain", String(i));
@@ -463,16 +487,79 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     parent.append(wrap);
   }
 
+  // Drops empty piece settings, so an untouched skin keeps no trace of them.
+  function tidyPieces(pick: PartPick): void {
+    for (const [n, kinds] of Object.entries(pick.pieces ?? {})) {
+      for (const [k, set] of Object.entries(kinds)) {
+        if (set.hide && !set.hide.length) delete set.hide;
+        if (set.labels && !Object.keys(set.labels).length) delete set.labels;
+        if (!set.hide && !set.labels) delete kinds[k];
+      }
+      if (!Object.keys(kinds).length) delete pick.pieces![n];
+    }
+    if (pick.pieces && !Object.keys(pick.pieces).length) delete pick.pieces;
+  }
+
+  // Which facts a piece shows and the words beside each (Tracey, 2026-12-05). A look the
+  // buyer can see change at once, so the panel stays open while they type.
+  function factSettings(section: LayoutSection, slotName: string, kind: string, facts: { role: string; label: string }[]): HTMLElement {
+    const box = el("details", { class: "tune-slot-piece" });
+    box.append(el("summary", {}, "Which facts show, and their words"));
+    const msg = el("p", { class: "tune-note tune-slot-error", role: "alert" });
+    const now = () => ctx.spec().parts[section].pieces?.[slotName]?.[kind] ?? {};
+    const edit = (fn: (set: PieceSettings) => void) =>
+      ctx.change((s) => {
+        const pick = s.parts[section];
+        fn((((pick.pieces ??= {})[slotName] ??= {})[kind] ??= {}));
+        tidyPieces(pick);
+      });
+    for (const f of facts) {
+      const line = el("div", { class: "tune-slot-fact" });
+      const show = el("input", { type: "checkbox", "aria-label": `Show ${f.label}` });
+      show.checked = !now().hide?.includes(f.role);
+      show.addEventListener("change", () => {
+        const hidden = new Set(now().hide ?? []);
+        if (show.checked) hidden.delete(f.role);
+        else hidden.add(f.role);
+        if (facts.every((x) => hidden.has(x.role))) {
+          show.checked = true;
+          return void (msg.textContent = "Keep at least one fact. To show none, remove the piece.");
+        }
+        msg.textContent = "";
+        edit((set) => (set.hide = facts.map((x) => x.role).filter((r) => hidden.has(r))));
+      });
+      const words = el("input", { type: "text", maxlength: "40", placeholder: f.label, "aria-label": `Words for ${f.label}` });
+      words.value = now().labels?.[f.role] ?? "";
+      words.addEventListener("change", () => {
+        const v = words.value.trim();
+        if (v && !isSafeLabel(v)) return void (msg.textContent = "Type 1 to 40 characters, with no < or >.");
+        msg.textContent = "";
+        edit((set) => {
+          const labels = { ...(set.labels ?? {}) };
+          if (v && v !== f.label) labels[f.role] = v;
+          else delete labels[f.role];
+          set.labels = labels;
+        });
+      });
+      line.append(show, words);
+      box.append(line);
+    }
+    box.append(msg, el("p", { class: "tune-note" }, "Leave the words blank to keep the layout's own."));
+    return box;
+  }
+
   // The small form for a buyer-made piece. A fact asks for the field number from the buyer's
   // Admin CP and the words to show beside it. A link asks for its words and its address.
-  function customForm(form: HTMLElement, kind: "fact" | "link", done: (e: SlotEntry) => void, cancel: () => void): void {
+  function customForm(form: HTMLElement, kind: "fact" | "link", done: (e: SlotEntry) => void, cancel: () => void, was?: Exclude<SlotEntry, string>): void {
     form.replaceChildren();
     form.hidden = false;
     const labelIn = el("input", { type: "text", maxlength: "40", placeholder: kind === "fact" ? "Hometown" : "Discord" });
+    if (was) labelIn.value = was.label;
     const second =
       kind === "fact"
         ? el("input", { type: "number", min: "1", max: String(FIELD_NUMBER_MAX), step: "1", inputmode: "numeric", placeholder: "7" })
         : el("input", { type: "url", maxlength: "300", spellcheck: "false", placeholder: "https://" });
+    if (was) second.value = was.kind === "fact" ? String(was.field) : was.href;
     if (kind === "fact") {
       row(form, "Field number", second);
       form.append(el("p", { class: "tune-note" }, "The number Jcink gives the field in Admin CP, Custom Profile Fields."));
@@ -482,8 +569,16 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       row(form, "Goes to", second);
       form.append(el("p", { class: "tune-note" }, "A full https:// address, or a board page starting with / or index.php."));
     }
+    // The layout's own look, or a shared pill, box, button or plain style (Tracey, 2026-12-05).
+    const styles: Record<string, string> = kind === "fact" ? FACT_STYLES : LINK_STYLES;
+    let style: string = was?.style ?? "";
+    row(
+      form,
+      "Looks like",
+      select([{ value: "", label: "The layout's own style" }, ...Object.entries(styles).map(([value, label]) => ({ value, label }))], style, (v) => (style = v)),
+    );
     const msg = el("p", { class: "tune-note tune-slot-error", role: "alert" });
-    const ok = el("button", { type: "button" }, kind === "fact" ? "Add fact" : "Add link");
+    const ok = el("button", { type: "button" }, was ? "Save" : kind === "fact" ? "Add fact" : "Add link");
     const no = el("button", { type: "button" }, "Cancel");
     const close = () => {
       form.hidden = true;
@@ -496,11 +591,11 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       if (kind === "fact") {
         const n = Number(second.value);
         if (!(Number.isInteger(n) && n >= 1 && n <= FIELD_NUMBER_MAX)) return void (msg.textContent = `Type a field number from 1 to ${FIELD_NUMBER_MAX}.`);
-        done({ kind, field: n, label: words });
+        done({ kind, field: n, label: words, ...(style ? { style: style as FactStyle } : {}) });
       } else {
         const href = second.value.trim();
         if (!isSafeHref(href)) return void (msg.textContent = "Start the address with https://, / or index.php, with no spaces or quotes.");
-        done({ kind, label: words, href });
+        done({ kind, label: words, href, ...(style ? { style: style as LinkStyle } : {}) });
       }
     });
     no.addEventListener("click", close);

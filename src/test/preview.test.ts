@@ -2,6 +2,7 @@
 // For every example spec and every preview page, the browser-built preview must match the
 // paid skin installed on the mock board (src/mock/assemble.ts), element for element.
 
+import type { SlotEntry } from "../spec/sections";
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 import { JSDOM, VirtualConsole } from "jsdom";
@@ -113,10 +114,10 @@ describe("every part and option works in the preview", () => {
       // Block editor: every piece a slot allows, in reverse order, still composes.
       if (part.manifest.slots) {
         const spec = structuredClone(foundation);
-        // The buyer's own pieces go in too, twice each.
+        // The buyer's own pieces go in too, once in the layout's style and once as a pill.
         const own = (k: string) => (k === "fact" ? { kind: "fact" as const, field: 15, label: "Eyes" } : k === "link" ? { kind: "link" as const, label: "Claims", href: "https://example.com" } : k);
         const slots = Object.fromEntries(
-          Object.entries(part.manifest.slots).map(([n, info]) => [n, [...Object.keys(info.blocks).reverse(), ...Object.keys(info.blocks).filter((k) => k === "fact" || k === "link")].map(own)]),
+          Object.entries(part.manifest.slots).map(([n, info]) => [n, [...Object.keys(info.blocks).reverse().map(own), ...Object.keys(info.blocks).filter((k) => k === "fact" || k === "link").map((k) => ({ ...(own(k) as object), style: "pill" }) as SlotEntry)]]),
         );
         spec.parts[part.manifest.section] = { part: part.manifest.id, modifiers: {}, slots };
         for (const page of Object.keys(PREVIEW_PAGES) as PreviewPage[]) {
