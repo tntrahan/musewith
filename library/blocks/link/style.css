@@ -1,0 +1,7 @@
+/* Block: the buyer's own link (library/blocks/link) */
+.mwb-link {
+  display: inline-block;
+  font-size: var(--font-size-small);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}

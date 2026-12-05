@@ -124,7 +124,23 @@ export const BLOCK_KINDS = {
   history: "History",
   writer: "The writer (OOC)",
   allposts: "All posts link",
+  fact: "Your own fact",
+  link: "Your own link",
 } as const;
 export type BlockKind = keyof typeof BLOCK_KINDS;
+// Pieces the buyer makes: a fact shows any custom field under the buyer's own label, a link
+// goes where the buyer says with the buyer's words. Each can sit in a slot more than once.
+export const CUSTOM_KINDS = ["fact", "link"] as const;
+export type CustomKind = (typeof CUSTOM_KINDS)[number];
+export type SlotEntry = string | { kind: "fact"; field: number; label: string } | { kind: "link"; label: string; href: string };
+export const CUSTOM_LABEL_MAX = 40;
+export const FIELD_NUMBER_MAX = 999;
+// A link may go to a full https address or a page on the same board.
+export function isSafeHref(v: string): boolean {
+  return v.length <= 300 && /^(https:\/\/|\/|index\.php|\?)/.test(v) && !/["'<>\s\\`]/.test(v);
+}
+export function isSafeLabel(v: string): boolean {
+  return v.trim().length > 0 && v.length <= CUSTOM_LABEL_MAX && !/[<>]/.test(v);
+}
 // Most pieces one slot may hold.
 export const SLOT_MAX = 12;

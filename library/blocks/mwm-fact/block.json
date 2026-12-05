@@ -1,0 +1,5 @@
+{
+  "id": "mwm-fact",
+  "kind": "fact",
+  "templates": ["mini_profile"]
+}

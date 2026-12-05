@@ -24,7 +24,9 @@
         "group": "group",
         "stats": "stats",
         "date": "date",
-        "portrait": "foundation-head-avatar"
+        "portrait": "foundation-head-avatar",
+        "fact": "fact",
+        "link": "link"
       },
       "default": [
         "portrait",
@@ -41,7 +43,9 @@
         "group": "group",
         "fields": "foundation-fields",
         "stats": "foundation-stats",
-        "links": "foundation-links"
+        "links": "foundation-links",
+        "fact": "foundation-fact",
+        "link": "foundation-link"
       },
       "default": [
         "portrait",

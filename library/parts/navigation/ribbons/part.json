@@ -40,5 +40,15 @@
     }
   },
   "templates": [],
-  "fields": {}
+  "fields": {},
+  "slots": {
+    "links": {
+      "label": "Your links",
+      "template": "wrapper",
+      "blocks": {
+        "link": "mnb-link"
+      },
+      "default": []
+    }
+  }
 }

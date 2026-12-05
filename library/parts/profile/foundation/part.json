@@ -44,7 +44,9 @@
         "about": "fp-about",
         "history": "fp-history",
         "writer": "fp-ooc",
-        "allposts": "fp-posts"
+        "allposts": "fp-posts",
+        "fact": "fact",
+        "link": "link"
       },
       "default": [
         "about",

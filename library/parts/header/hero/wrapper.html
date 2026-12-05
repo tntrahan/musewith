@@ -2,7 +2,7 @@
       <div class="mhh-plate" data-mw-move="header.hero:plate">
         <h1 class="mhh-name mw-f-board"><a href="/index.php">{{board.name}}</a></h1>
         <span class="mw-orn" aria-hidden="true"></span>
-        {{#if board.tagline}}<p class="mhh-tagline">{{board.tagline}}</p>{{/if}}
+        {{#if board.tagline}}<p class="mhh-tagline">{{board.tagline}}</p>{{/if}}{{slot:links}}
         <form class="mh-search" role="search" action="index.php?act=Search&amp;CODE=01" method="post">
           <input type="hidden" name="forums" value="all">
           <input type="text" name="keywords" placeholder="Search..." aria-label="Search the board">

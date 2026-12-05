@@ -1,0 +1,5 @@
+{
+  "id": "foundation-fact",
+  "kind": "fact",
+  "templates": ["mini_profile"]
+}

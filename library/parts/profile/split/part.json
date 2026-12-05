@@ -38,7 +38,9 @@
       "blocks": {
         "fields": "mwpf-fields",
         "about": "mwpf-about",
-        "history": "mwpf-history"
+        "history": "mwpf-history",
+        "fact": "mwpf-fact",
+        "link": "mwpf-link"
       },
       "default": [
         "fields",

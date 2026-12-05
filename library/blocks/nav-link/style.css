@@ -1,0 +1,6 @@
+/* Block: the buyer's own link in a menu that styles its links by place (library/blocks/nav-link).
+   Text-only bars hide the icon. */
+.fub-nav .mwn-icon,
+.mnn-links .mwn-icon {
+  display: none;
+}

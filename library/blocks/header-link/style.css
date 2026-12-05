@@ -1,0 +1,18 @@
+/* Block: the buyer's own links in the header (library/blocks/header-link) */
+.mh-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--spacing-xs) var(--spacing-md);
+  margin: var(--spacing-sm) 0;
+}
+.mhs-bar .mh-links {
+  margin: 0;
+}
+.mh-link {
+  font-size: var(--font-size-small);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}

@@ -58,7 +58,9 @@
         "group": "editorial-kicker",
         "stats": "stats",
         "date": "editorial-byline",
-        "portrait": "avatar-small"
+        "portrait": "avatar-small",
+        "fact": "fact",
+        "link": "link"
       },
       "default": [
         "group",
@@ -75,7 +77,9 @@
         "group": "group",
         "fields": "mwm-fields",
         "stats": "mwm-stats",
-        "links": "mwm-links"
+        "links": "mwm-links",
+        "fact": "mwm-fact",
+        "link": "mwm-link"
       },
       "default": [
         "fields",

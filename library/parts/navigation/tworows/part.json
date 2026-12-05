@@ -39,5 +39,15 @@
     }
   },
   "templates": [],
-  "fields": {}
+  "fields": {},
+  "slots": {
+    "links": {
+      "label": "Your links",
+      "template": "wrapper",
+      "blocks": {
+        "link": "mnt-link"
+      },
+      "default": []
+    }
+  }
 }

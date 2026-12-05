@@ -1,0 +1,13 @@
+/* Block: the buyer's own fact (library/blocks/fact) */
+.mwb-fact {
+  font-size: var(--font-size-small);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+.mwb-fact-label {
+  color: var(--color-text-light);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-right: 0.35em;
+}

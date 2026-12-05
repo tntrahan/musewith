@@ -7,7 +7,7 @@
 // change, free after purchase (CLAUDE.md section 8). The panel says which is which.
 
 import type { ColorRoles, LayoutSection, ThemeSpec } from "../spec/schema";
-import { AVATAR_FOCUS, BLOCK_KINDS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isToggleFace, LAYOUT_SECTIONS, type AvatarSpot, type BlockKind, type BoxKind, type FontSpot } from "../spec/sections";
+import { AVATAR_FOCUS, BLOCK_KINDS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isSafeHref, isSafeLabel, isToggleFace, CUSTOM_KINDS, FIELD_NUMBER_MAX, LAYOUT_SECTIONS, type SlotEntry, type AvatarSpot, type BlockKind, type BoxKind, type FontSpot } from "../spec/sections";
 import type { ModifierInfo } from "../render/frame";
 import { ORNAMENT_FAMILIES, CORNER_CARDS, ornamentPlaces } from "../render/ornaments";
 import { backdropKind } from "../render/tokens";
@@ -352,7 +352,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
               // A slot arrangement carries over only to a slot of the same name that allows every piece in it.
               const nextSlots = ctx.parts.find((p) => p.id === v)?.slots ?? {};
               const slots = Object.fromEntries(
-                Object.entries(s.parts[section].slots ?? {}).filter(([n, list]) => nextSlots[n] && list.every((k) => nextSlots[n]!.kinds.includes(k))),
+                Object.entries(s.parts[section].slots ?? {}).filter(([n, list]) => nextSlots[n] && list.every((k) => nextSlots[n]!.kinds.includes(typeof k === "string" ? k : k.kind))),
               );
               s.parts[section] = { part: v, modifiers: kept, ...(Object.keys(slots).length ? { slots } : {}) };
             }, true),
@@ -383,8 +383,8 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
   // Block editor (Tracey, 2026-12-05): the part is the starting point, and each slot's pieces
   // can be reordered, added and removed. Buttons work everywhere. Dragging works with a mouse.
   function slotEditor(parent: HTMLElement, section: LayoutSection, name: string, slot: NonNullable<PartEntry["slots"]>[string]): void {
-    const current = (): string[] => ctx.spec().parts[section].slots?.[name] ?? slot.default;
-    const set = (list: string[]) =>
+    const current = (): SlotEntry[] => ctx.spec().parts[section].slots?.[name] ?? slot.default;
+    const set = (list: SlotEntry[]) =>
       ctx.change((s) => {
         const pick = s.parts[section];
         const same = list.length === slot.default.length && list.every((k, i) => k === slot.default[i]);
@@ -394,22 +394,24 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         if (Object.keys(slots).length) pick.slots = slots;
         else delete pick.slots;
       }, true);
-    const label = (k: string) => BLOCK_KINDS[k as BlockKind] ?? words(k);
+    // Buyer-made pieces show their own words: "Fact: Hometown (field 7)", "Link: Discord".
+    const label = (e: SlotEntry) =>
+      typeof e === "string" ? (BLOCK_KINDS[e as BlockKind] ?? words(e)) : e.kind === "fact" ? `Fact: ${e.label} (field ${e.field})` : `Link: ${e.label}`;
     const list = current();
     const wrap = el("div", { class: "tune-slot" });
     wrap.append(el("p", { class: "tune-slot-title" }, `${slot.label}: pieces, top to bottom`));
     const ol = el("ol", { class: "tune-slot-list" });
     let dragFrom = -1;
-    list.forEach((kind, i) => {
+    list.forEach((entry, i) => {
       const li = el("li", { draggable: "true" });
-      li.append(el("span", { class: "tune-slot-grip", "aria-hidden": "true" }, "⠿"), el("span", { class: "tune-slot-name" }, label(kind)));
+      li.append(el("span", { class: "tune-slot-grip", "aria-hidden": "true" }, "⠿"), el("span", { class: "tune-slot-name" }, label(entry)));
       const move = (to: number) => {
         const next = list.slice();
         next.splice(to, 0, next.splice(i, 1)[0]!);
         set(next);
       };
       const btn = (text: string, aria: string, disabled: boolean, act: () => void) => {
-        const b = el("button", { type: "button", "aria-label": `${aria} ${label(kind)}` }, text);
+        const b = el("button", { type: "button", "aria-label": `${aria} ${label(entry)}` }, text);
         b.disabled = disabled;
         b.addEventListener("click", act);
         li.append(b);
@@ -419,7 +421,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       btn("Remove", "Remove", false, () => set(list.filter((_k, j) => j !== i)));
       li.addEventListener("dragstart", (e) => {
         dragFrom = i;
-        e.dataTransfer?.setData("text/plain", kind);
+        e.dataTransfer?.setData("text/plain", String(i));
         li.classList.add("is-dragging");
       });
       li.addEventListener("dragend", () => li.classList.remove("is-dragging"));
@@ -436,19 +438,76 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     });
     if (!list.length) wrap.append(el("p", { class: "tune-note" }, "This spot is empty. Add a piece below."));
     wrap.append(ol);
-    const missing = slot.kinds.filter((k) => !list.includes(k));
-    if (missing.length) {
-      const add = select([{ value: "", label: "Add a piece…" }, ...missing.map((k) => ({ value: k, label: label(k) }))], "", (v) => {
-        if (v) set([...list, v]);
+    const custom = (CUSTOM_KINDS as readonly string[]).filter((k) => slot.kinds.includes(k));
+    const missing = slot.kinds.filter((k) => !custom.includes(k) && !list.includes(k));
+    const full = list.length >= 12;
+    const form = el("div", { class: "tune-slot-form" });
+    form.hidden = true;
+    if (!full && (missing.length || custom.length)) {
+      const options = [{ value: "", label: "Add a piece…" }, ...missing.map((k) => ({ value: k, label: label(k) }))];
+      if (custom.includes("fact")) options.push({ value: "fact", label: "Your own fact (any custom field)…" });
+      if (custom.includes("link")) options.push({ value: "link", label: "Your own link…" });
+      const add = select(options, "", (v) => {
+        if (v === "fact" || v === "link") customForm(form, v, (e) => set([...list, e]), () => (add.value = ""));
+        else if (v) set([...list, v]);
       });
       row(wrap, "Add", add);
     }
+    if (full) wrap.append(el("p", { class: "tune-note" }, "This spot holds 12 pieces, the most it can take."));
+    wrap.append(form);
     if (ctx.spec().parts[section].slots?.[name]) {
       const reset = el("button", { type: "button", class: "tune-slot-reset" }, "Back to the layout's own pieces");
       reset.addEventListener("click", () => set(slot.default));
       wrap.append(reset);
     }
     parent.append(wrap);
+  }
+
+  // The small form for a buyer-made piece. A fact asks for the field number from the buyer's
+  // Admin CP and the words to show beside it. A link asks for its words and its address.
+  function customForm(form: HTMLElement, kind: "fact" | "link", done: (e: SlotEntry) => void, cancel: () => void): void {
+    form.replaceChildren();
+    form.hidden = false;
+    const labelIn = el("input", { type: "text", maxlength: "40", placeholder: kind === "fact" ? "Hometown" : "Discord" });
+    const second =
+      kind === "fact"
+        ? el("input", { type: "number", min: "1", max: String(FIELD_NUMBER_MAX), step: "1", inputmode: "numeric", placeholder: "7" })
+        : el("input", { type: "url", maxlength: "300", spellcheck: "false", placeholder: "https://" });
+    if (kind === "fact") {
+      row(form, "Field number", second);
+      form.append(el("p", { class: "tune-note" }, "The number Jcink gives the field in Admin CP, Custom Profile Fields."));
+    }
+    row(form, kind === "fact" ? "Show it as" : "Link words", labelIn);
+    if (kind === "link") {
+      row(form, "Goes to", second);
+      form.append(el("p", { class: "tune-note" }, "A full https:// address, or a board page starting with / or index.php."));
+    }
+    const msg = el("p", { class: "tune-note tune-slot-error", role: "alert" });
+    const ok = el("button", { type: "button" }, kind === "fact" ? "Add fact" : "Add link");
+    const no = el("button", { type: "button" }, "Cancel");
+    const close = () => {
+      form.hidden = true;
+      form.replaceChildren();
+      cancel();
+    };
+    ok.addEventListener("click", () => {
+      const words = labelIn.value.trim();
+      if (!isSafeLabel(words)) return void (msg.textContent = "Type 1 to 40 characters, with no < or >.");
+      if (kind === "fact") {
+        const n = Number(second.value);
+        if (!(Number.isInteger(n) && n >= 1 && n <= FIELD_NUMBER_MAX)) return void (msg.textContent = `Type a field number from 1 to ${FIELD_NUMBER_MAX}.`);
+        done({ kind, field: n, label: words });
+      } else {
+        const href = second.value.trim();
+        if (!isSafeHref(href)) return void (msg.textContent = "Start the address with https://, / or index.php, with no spaces or quotes.");
+        done({ kind, label: words, href });
+      }
+    });
+    no.addEventListener("click", close);
+    const buttons = el("div", { class: "tune-slot-formbuttons" });
+    buttons.append(ok, no);
+    form.append(msg, buttons);
+    labelIn.focus();
   }
 
   // The light and dark switch: where it sits and what it shows (Tracey, 2026-12-05).
