@@ -1,0 +1,5 @@
+{
+  "id": "mnt-link",
+  "kind": "link",
+  "templates": ["wrapper"]
+}

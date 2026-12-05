@@ -9,7 +9,7 @@ import { LAYOUT_SECTIONS, type LayoutSection } from "../spec/sections";
 import type { ThemeSpec } from "../spec/schema";
 import { navigationSlots, skinFrame } from "../render/frame";
 import { fillTemplate } from "../render/template";
-import { partCss, pickSlots } from "../render/blocks";
+import { expandSlots, partCss, pickSlots } from "../render/blocks";
 import type { CheckIssue } from "../checks/balance";
 import type { Pack, PackPart, PreviewPage } from "./pack";
 
@@ -51,7 +51,9 @@ export function composePreview(spec: ThemeSpec, data: ComposeInput, pageId: Prev
   const slot = (name: "header" | "navigation") => {
     const s = LAYOUT_SECTIONS.find((x) => chosen[x].manifest.slot === name);
     const w = s ? onPage(s)?.wrapper : undefined;
-    return w ? fillTemplate(w, spec, cores) : "";
+    if (!s || !w) return "";
+    const part = chosen[s];
+    return fillTemplate(expandSlots(w, "wrapper", part.manifest, spec.parts[s], (id) => part.blocks[id]?.html ?? ""), spec, cores);
   };
   const crumbs = LAYOUT_SECTIONS.map((s) => {
     const c = onPage(s)?.crumbs;

@@ -15,20 +15,28 @@
 
 import { BLOCK_KINDS, CUSTOM_KINDS, FIELD_NUMBER_MAX, isSafeHref, isSafeLabel, SLOT_MAX, type BlockKind, type SlotEntry } from "../spec/sections";
 import { escapeHtml } from "./template";
-import type { JcinkTemplate } from "../checks/macros";
+import type { MacroScope } from "../checks/macros";
 import type { FieldInfo, PartManifest } from "./frame";
 
+// A slot sits in one of the part's templates, or in its wrapper block ("wrapper", for header
+// and navigation parts). Wrapper blocks hold no Jcink macros, so the preview fills those slots
+// in the browser with expandSlots, like the paid skin. "wrap" goes around the pieces only when
+// the slot holds any, so an empty slot leaves no trace.
 export interface SlotInfo {
   label: string;
-  template: JcinkTemplate;
+  template: MacroScope;
   blocks: Partial<Record<BlockKind, string>>;
   default: BlockKind[];
+  wrap?: [string, string];
 }
+
+const wrapped = (info: SlotInfo, pieces: string[]): string =>
+  pieces.length && info.wrap ? `${info.wrap[0]}${pieces.join("\n")}${info.wrap[1]}` : pieces.join("\n");
 
 export interface BlockManifest {
   id: string;
   kind: BlockKind;
-  templates: JcinkTemplate[];
+  templates: MacroScope[];
   fields?: Record<string, FieldInfo>;
 }
 
@@ -131,9 +139,10 @@ export function expandSlots(source: string, template: string, manifest: PartMani
   const arrangement = slotArrangement(manifest, pick);
   return source.replace(SLOT, (_m, name: string) => {
     const info = slotFor(manifest, name, template);
-    return arrangement[name]!
-      .map((e) => customHtml(blockHtml(info.blocks[entryKind(e) as BlockKind]!), e, (n) => `<!-- |field_${n}| -->`))
-      .join("\n");
+    return wrapped(
+      info,
+      arrangement[name]!.map((e) => customHtml(blockHtml(info.blocks[entryKind(e) as BlockKind]!), e, (n) => `<!-- |field_${n}| -->`)),
+    );
   });
 }
 
@@ -162,7 +171,10 @@ export function pickSlots(html: string, manifest: PartManifest, pick: Pick): str
     const vals = (json ? JSON.parse(json) : {}) as Record<string, string>;
     const list = arrangement[name];
     if (!list) throw new Error(`${manifest.id} has no slot "${name}"`);
-    return list.map((e) => customHtml(found.get(entryKind(e)) ?? "", e, (n) => vals[n] ?? "")).join("\n");
+    return wrapped(
+      manifest.slots![name]!,
+      list.map((e) => customHtml(found.get(entryKind(e)) ?? "", e, (n) => vals[n] ?? "")),
+    );
   });
 }
 

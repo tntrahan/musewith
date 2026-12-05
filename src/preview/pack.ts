@@ -65,7 +65,8 @@ export interface PackPart {
   manifest: PartManifest;
   css: string;
   // Blocks the part's slots can hold (src/render/blocks.ts), by block id.
-  blocks: Record<string, { css: string; fields?: Record<string, FieldInfo> }>;
+  // Wrapper blocks (header and navigation links) also carry their HTML: they hold no macros.
+  blocks: Record<string, { css: string; fields?: Record<string, FieldInfo>; html?: string }>;
   pages: Partial<Record<PreviewPage, PackPartPage>>;
 }
 
@@ -175,7 +176,13 @@ export function buildPack(libraryDir = "library", capturesDir = "reference/captu
   for (const p of parts) pack.parts[p.manifest.id] = {
       manifest: p.manifest,
       css: p.css,
-      blocks: Object.fromEntries(Object.entries(p.blocks).map(([id, b]) => [id, { css: b.css, fields: b.manifest.fields }])),
+      blocks: Object.fromEntries(
+        Object.entries(p.blocks).map(([id, b]) => {
+          if (!b.manifest.templates.includes("wrapper")) return [id, { css: b.css, fields: b.manifest.fields }];
+          if (new RegExp(MACRO.source).test(b.html) || /<%/.test(b.html)) throw new Error(`Wrapper block ${id} holds a Jcink macro or tag, which the preview must not carry`);
+          return [id, { css: b.css, fields: b.manifest.fields, html: b.html }];
+        }),
+      ),
       pages: {},
     };
 

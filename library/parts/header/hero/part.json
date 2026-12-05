@@ -29,5 +29,19 @@
     "header": "Large header image. 1600 × 600 px, landscape. Keep the middle calm: the board name sits on a solid panel there. Without an image, the header uses a blend of the skin's accent colors."
   },
   "templates": [],
-  "fields": {}
+  "fields": {},
+  "slots": {
+    "links": {
+      "label": "Your links",
+      "template": "wrapper",
+      "blocks": {
+        "link": "header-link"
+      },
+      "default": [],
+      "wrap": [
+        "<nav class=\"mh-links\" aria-label=\"Board links\">",
+        "</nav>"
+      ]
+    }
+  }
 }

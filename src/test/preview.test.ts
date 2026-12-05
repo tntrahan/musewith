@@ -116,7 +116,7 @@ describe("every part and option works in the preview", () => {
         // The buyer's own pieces go in too, twice each.
         const own = (k: string) => (k === "fact" ? { kind: "fact" as const, field: 15, label: "Eyes" } : k === "link" ? { kind: "link" as const, label: "Claims", href: "https://example.com" } : k);
         const slots = Object.fromEntries(
-          Object.entries(part.manifest.slots).map(([n, info]) => [n, [...Object.keys(info.blocks).reverse(), "fact", "link"].map(own)]),
+          Object.entries(part.manifest.slots).map(([n, info]) => [n, [...Object.keys(info.blocks).reverse(), ...Object.keys(info.blocks).filter((k) => k === "fact" || k === "link")].map(own)]),
         );
         spec.parts[part.manifest.section] = { part: part.manifest.id, modifiers: {}, slots };
         for (const page of Object.keys(PREVIEW_PAGES) as PreviewPage[]) {

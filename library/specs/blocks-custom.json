@@ -107,11 +107,34 @@
   "parts": {
     "header": {
       "part": "header.foundation",
-      "modifiers": {}
+      "modifiers": {},
+      "slots": {
+        "links": [
+          {
+            "kind": "link",
+            "label": "Guidebook",
+            "href": "index.php?act=Pages&pid=1"
+          }
+        ]
+      }
     },
     "navigation": {
       "part": "navigation.foundation",
-      "modifiers": {}
+      "modifiers": {},
+      "slots": {
+        "links": [
+          {
+            "kind": "link",
+            "label": "Guidebook",
+            "href": "index.php?act=Pages&pid=1"
+          },
+          {
+            "kind": "link",
+            "label": "Discord",
+            "href": "https://discord.com"
+          }
+        ]
+      }
     },
     "index": {
       "part": "index.foundation",

@@ -85,7 +85,8 @@ export function loadPart(libraryDir: string, id: string): LoadedPart {
 function loadSlotBlocks(libraryDir: string, manifest: PartManifest): Record<string, LoadedBlock> {
   const blocks = Object.fromEntries(slotBlockIds(manifest).map((b) => [b, loadBlock(libraryDir, b)]));
   for (const [name, info] of Object.entries(manifest.slots ?? {})) {
-    if (!manifest.templates.includes(info.template)) throw new Error(`${manifest.id} slot "${name}" sits in ${info.template}, a template the part does not fill`);
+    const fills = info.template === "wrapper" ? !!manifest.slot : manifest.templates.includes(info.template as JcinkTemplate);
+    if (!fills) throw new Error(`${manifest.id} slot "${name}" sits in ${info.template}, a template the part does not fill`);
     for (const [kind, id] of Object.entries(info.blocks)) {
       const b = blocks[id!]!;
       if (b.manifest.kind !== kind) throw new Error(`${manifest.id} slot "${name}" uses ${id} as ${kind}, but it is a ${b.manifest.kind} block`);
@@ -141,7 +142,7 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
   // Wrapper: the base frame with the header and navigation parts in their slots.
   const slot = (s: "header" | "navigation") => {
     const p = Object.values(parts).find((x) => x.manifest.slot === s);
-    return p?.wrapper ? fillTemplate(p.wrapper, spec) : "";
+    return p?.wrapper ? fillTemplate(expandSlots(p.wrapper, "wrapper", p.manifest, spec.parts[p.manifest.section], (id) => p.blocks[id]!.html), spec) : "";
   };
   const crumbs = Object.values(parts)
     .map((p) => (p.crumbs ? fillTemplate(p.crumbs, spec) : ""))

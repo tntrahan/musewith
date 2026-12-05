@@ -24,8 +24,22 @@
     }
   },
   "images": {
-    "header": "Header image shown through a window-shaped frame above the board name. 800 \u00d7 1000 px, portrait. Keep the subject in the middle: the frame trims the edges. Without an image, the frame shows a blend of the skin's accent colors."
+    "header": "Header image shown through a window-shaped frame above the board name. 800 × 1000 px, portrait. Keep the subject in the middle: the frame trims the edges. Without an image, the frame shows a blend of the skin's accent colors."
   },
   "templates": [],
-  "fields": {}
+  "fields": {},
+  "slots": {
+    "links": {
+      "label": "Your links",
+      "template": "wrapper",
+      "blocks": {
+        "link": "header-link"
+      },
+      "default": [],
+      "wrap": [
+        "<nav class=\"mh-links\" aria-label=\"Board links\">",
+        "</nav>"
+      ]
+    }
+  }
 }

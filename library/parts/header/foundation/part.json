@@ -5,5 +5,15 @@
   "source": "Ported from Tracey's Foundation skin",
   "slot": "header",
   "templates": [],
-  "fields": {}
+  "fields": {},
+  "slots": {
+    "links": {
+      "label": "Your quick links",
+      "template": "wrapper",
+      "blocks": {
+        "link": "nav-link"
+      },
+      "default": []
+    }
+  }
 }
