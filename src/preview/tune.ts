@@ -10,6 +10,7 @@ import type { ColorRoles, LayoutSection, ThemeSpec } from "../spec/schema";
 import { AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, LAYOUT_SECTIONS, type AvatarSpot, type BoxKind, type FontSpot } from "../spec/sections";
 import type { ModifierInfo } from "../render/frame";
 import { ORNAMENT_FAMILIES, CORNER_CARDS, ornamentPlaces } from "../render/ornaments";
+import { backdropKind } from "../render/tokens";
 import { checkContrast, checkFontFloor, shownRoles, TEXT_PAIRS } from "../checks/tokens";
 import { contrastRatio, nudgeToward } from "../color/color";
 import { deriveTheme } from "../color/derive";
@@ -635,32 +636,108 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     gc.append(addRow);
 
     // Background photo and panels. All look settings, free to change after purchase.
-    const bg = group(parent, "Background and panels", `For the ${theme} theme, except the photo, which both themes share.`);
-    const photo = el("input", { type: "text", inputmode: "url", placeholder: "https://", spellcheck: "false" });
-    photo.value = spec.images.background ?? "";
-    const photoTip = "Upload it to your board's File Manager, then paste its address. Leave it empty for plain color.";
-    const photoNote = el("p", { class: "tune-note" }, photoTip);
-    photo.addEventListener("change", () => {
-      const v = photo.value.trim();
-      if (v && !/^https:\/\/[^\s"'<>()]+$/.test(v)) {
-        photoNote.textContent = "That address won't work. It must start with https:// and have no spaces, quotes or brackets.";
-        return;
-      }
-      photoNote.textContent = photoTip;
-      ctx.change((s) => {
-        if (v) s.images.background = v;
-        else delete s.images.background;
+    const bg = group(parent, "Background and panels", `What sits behind the page. The photo is shared by both themes. Gradients and panels are set for the ${theme} theme.`);
+    const kind = backdropKind(spec);
+    row(
+      bg,
+      "Behind the page",
+      select(
+        [
+          { value: "photo", label: "A photo" },
+          { value: "gradient", label: "A gradient" },
+          { value: "plain", label: "Plain color" },
+        ],
+        kind,
+        (v) =>
+          ctx.change((s) => {
+            const b = (s.tokens.backdrop ??= { kind: "plain" });
+            b.kind = v as "photo" | "gradient" | "plain";
+            // A first gradient starts from the skin's own colors, per theme.
+            if (v === "gradient" && !b.gradient) {
+              const from = (n: "light" | "dark") => {
+                const t = s.tokens.themes[n] ?? s.tokens.themes[n === "light" ? "dark" : "light"]!;
+                return { from: t.background, to: t.surfaceAlt, angle: 180, shape: "linear" as const };
+              };
+              b.gradient = { light: from("light"), dark: from("dark") };
+            }
+          }, true),
+      ),
+    );
+    if (kind === "photo" || (kind === "plain" && spec.tokens.backdrop?.kind !== "plain")) {
+      const photo = el("input", { type: "text", inputmode: "url", placeholder: "https://", spellcheck: "false" });
+      photo.value = spec.images.background?.startsWith("blob:") ? "" : (spec.images.background ?? "");
+      const photoTip = "Upload it to your board's File Manager, then paste its address.";
+      const photoNote = el("p", { class: "tune-note" }, photoTip);
+      photo.addEventListener("change", () => {
+        const v = photo.value.trim();
+        if (v && !/^https:\/\/[^\s"'<>()]+$/.test(v)) {
+          photoNote.textContent = "That address won't work. It must start with https:// and have no spaces, quotes or brackets.";
+          return;
+        }
+        photoNote.textContent = photoTip;
+        ctx.change((s) => {
+          if (v) s.images.background = v;
+          else delete s.images.background;
+          if (s.tokens.backdrop) s.tokens.backdrop.kind = "photo";
+        }, true);
       });
-    });
-    row(bg, "Background photo", photo);
-    bg.append(photoNote);
-    const dim = spec.tokens.backgroundDim[theme];
-    row(bg, "Photo brightness", slider(0.1, 1.5, 0.05, dim.brightness, (v) => `${Math.round(v * 100)}%`, (v) => ctx.change((s) => (s.tokens.backgroundDim[theme].brightness = v))));
-    row(bg, "Photo color", slider(0, 2, 0.05, dim.saturation, (v) => (v === 0 ? "Gray" : `${Math.round(v * 100)}%`), (v) => ctx.change((s) => (s.tokens.backgroundDim[theme].saturation = v))));
+      row(bg, "Background photo", photo);
+      bg.append(photoNote);
+      // A picture from the buyer's device, shown in this preview only. It never leaves the
+      // device. The real skin needs the photo on the board's File Manager.
+      const file = el("input", { type: "file", accept: "image/png, image/jpeg, image/webp, image/gif", class: "tune-file" });
+      file.addEventListener("change", () => {
+        const f = file.files?.[0];
+        if (!f) return;
+        ctx.change((s) => {
+          if (s.images.background?.startsWith("blob:")) URL.revokeObjectURL(s.images.background);
+          s.images.background = URL.createObjectURL(f);
+          if (s.tokens.backdrop) s.tokens.backdrop.kind = "photo";
+        }, true);
+      });
+      const pick = el("label", { class: "pv-btn tune-file-btn" }, "Try a picture from this device");
+      pick.append(file);
+      const r = el("div", { class: "tune-row" });
+      r.append(pick);
+      bg.append(r);
+      if (spec.images.background?.startsWith("blob:")) {
+        bg.append(el("p", { class: "tune-note" }, "Showing a picture from this device, in this preview only. For your skin, upload it to your board's File Manager and paste its address above."));
+      }
+      if (spec.images.background) {
+        const dim = spec.tokens.backgroundDim[theme];
+        row(bg, "Photo brightness", slider(0.1, 1.5, 0.05, dim.brightness, (v) => `${Math.round(v * 100)}%`, (v) => ctx.change((s) => (s.tokens.backgroundDim[theme].brightness = v))));
+        row(bg, "Photo color", slider(0, 2, 0.05, dim.saturation, (v) => (v === 0 ? "Gray" : `${Math.round(v * 100)}%`), (v) => ctx.change((s) => (s.tokens.backgroundDim[theme].saturation = v))));
+      }
+    }
+    if (kind === "gradient") {
+      const g = spec.tokens.backdrop!.gradient![theme];
+      const edit = (fn: (x: typeof g) => void, rebuild = false) => ctx.change((s) => fn(s.tokens.backdrop!.gradient![theme]), rebuild);
+      for (const [key, label] of [["from", "Start color"], ["to", "End color"]] as const) {
+        const c = el("input", { type: "color" });
+        c.value = g[key];
+        c.addEventListener("input", () => edit((x) => (x[key] = c.value)));
+        row(bg, label, c);
+      }
+      row(
+        bg,
+        "Gradient shape",
+        select(
+          [
+            { value: "linear", label: "In a line" },
+            { value: "radial", label: "From the center out" },
+          ],
+          g.shape,
+          (v) => edit((x) => (x.shape = v as "linear" | "radial"), true),
+        ),
+      );
+      if (g.shape === "linear") {
+        row(bg, "Direction", slider(0, 360, 15, g.angle, (v) => `${v}°`, (v) => edit((x) => (x.angle = Math.round(v)))));
+      }
+    }
     const po = spec.tokens.panelOpacity[theme];
     row(bg, "Cards", slider(0, 1, 0.05, po.card, (v) => `${Math.round(v * 100)}% solid`, (v) => ctx.change((s) => (s.tokens.panelOpacity[theme].card = v))));
     row(bg, "Large panels", slider(0, 1, 0.05, po.panel, (v) => `${Math.round(v * 100)}% solid`, (v) => ctx.change((s) => (s.tokens.panelOpacity[theme].panel = v))));
-    bg.append(el("p", { class: "tune-note" }, "Below 100% the photo shows through. Readability tips under Colors update as you go."));
+    bg.append(el("p", { class: "tune-note" }, "Below 100% the background shows through. Readability tips under Colors update as you go."));
 
     // Main fonts and sizes. Single spots get their own font in each area.
     const ty = spec.tokens.typography;

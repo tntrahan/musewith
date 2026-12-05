@@ -209,7 +209,7 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - [ ] ▶ NOW (Tracey): new captures. An index with several forums that have images, and a forum page with subforums, several topics and a pinned topic.
   - [ ] Navigation in 3 or 4 spots, not only the top bar, plus at least 2 more top bar layouts.
   - [ ] Light and dark toggle: a few spots to pick from, and words, emoji or the buyer's own image or emoji.
-  - [ ] Background and panels: build a gradient, upload an image, or no image at all.
+  - [x] Background and panels: build a gradient, upload an image, or no image at all. Done 2026-12-05: "Behind the page" picks photo, gradient or plain. A gradient has start and end colors per theme, straight or round, and a direction. "Try a picture from this device" shows it in the preview only. Real uploads come with saving to accounts.
 - [ ] Fine-tune, still to add: saving a skin to your account (needs accounts in the builder).
 - [ ] Button labels (Tracey, 2026-11-30): for each button and link the macros print (New Topic, Add Reply, New Poll, Closed and the rest), the buyer picks words, emoji, or both. Mix and match per button. Free to change after purchase. Emoji-only buttons keep hidden words for screen readers. See CLAUDE.md, design space.
 - [ ] Guided brief and board setup (groups, forums, prefixes)

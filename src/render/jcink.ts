@@ -12,6 +12,7 @@ import { checkCssBraces, checkHtmlComments, type CheckIssue } from "../checks/ba
 import { checkContrast, checkFontFloor, checkMaturePrefix } from "../checks/tokens";
 import { checkTemplate, JCINK_TEMPLATES, type JcinkTemplate } from "../checks/macros";
 import { checkScripts } from "../checks/scripts";
+import { backdropKind } from "./tokens";
 import { modifierClasses, skinFrame, type BaseFiles, type FieldInfo, type ModifierInfo, type PartManifest } from "./frame";
 
 export { modifierClasses };
@@ -137,7 +138,7 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
     issues.push(...issueFor(t, [...checkHtmlComments(html), ...checkTemplate(t, html), ...checkScripts(html)]));
   }
   issues.push(...checkContrast(spec), ...checkFontFloor(spec), ...checkMaturePrefix(spec));
-  if (spec.images.background) {
+  if (spec.images.background && backdropKind(spec) === "photo") {
     const po = spec.tokens.panelOpacity;
     const thin = (["light", "dark"] as const).filter((n) => themes[n] && Math.min(po[n].card, po[n].panel) < 0.9);
     if (thin.length) {

@@ -626,3 +626,6 @@ main { margin-bottom: 56px; }
 @media (max-width: 600px) {
   .brief-part { padding: 20px 16px; }
 }
+.tune-file-btn { position: relative; cursor: pointer; }
+.tune-file-btn input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.tune-file-btn:focus-within { outline: 2px solid var(--link); outline-offset: 2px; }

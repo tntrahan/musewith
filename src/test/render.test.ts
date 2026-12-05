@@ -618,3 +618,25 @@ describe("member pictures", () => {
     expect(() => parseThemeSpec(withAvatars({ post: { shape: "star" } }))).toThrow();
   });
 });
+
+describe("backdrop", () => {
+  const base = JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8"));
+  const withBackdrop = (backdrop: unknown) => parseThemeSpec({ ...base, tokens: { ...base.tokens, backdrop } });
+  const grad = { from: "#f1f2f4", to: "#f5dbcb", angle: 180, shape: "linear" };
+
+  it("a gradient replaces the photo, undimmed, per theme", () => {
+    const css = tokensToCss(withBackdrop({ kind: "gradient", gradient: { light: grad, dark: { ...grad, from: "#101418", to: "#2a1a20", shape: "radial" } } }));
+    expect(css).toContain("--bg-image: linear-gradient(180deg, #f1f2f4, #f5dbcb);");
+    expect(css).toContain("--bg-image: radial-gradient(circle at center, #101418, #2a1a20);");
+    expect(css).toContain("--bg-filter: none;");
+  });
+
+  it("plain drops the photo", () => {
+    const css = tokensToCss(withBackdrop({ kind: "plain" }));
+    expect(css).not.toContain("--bg-image: url(");
+  });
+
+  it("refuses a gradient shape it does not know", () => {
+    expect(() => withBackdrop({ kind: "gradient", gradient: { light: { ...grad, shape: "conic" } } })).toThrow();
+  });
+});
