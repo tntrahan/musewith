@@ -1,0 +1,45 @@
+/* No navigation bar: a small line of account links, right-aligned above the page. */
+.mnn {
+  max-width: var(--width-wrapper);
+  margin: 0 auto;
+  padding: var(--spacing-xs) var(--spacing-lg);
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+}
+.mnn-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--spacing-xs) var(--spacing-md);
+}
+.mnn-links.m-2 {
+  display: none;
+}
+.mnn-links.g-2 {
+  display: flex !important;
+}
+.mnn a {
+  color: var(--color-primary);
+  text-decoration: none;
+}
+.mnn a:hover,
+.mnn a:focus-visible {
+  text-decoration: underline;
+}
+.mnn-switcher select {
+  font-size: 0.8rem;
+}
+
+#mw-crumbs {
+  max-width: var(--width-wrapper);
+  margin: var(--spacing-sm) auto;
+  padding: 0 var(--spacing-lg);
+  color: var(--color-text);
+}
+#mw-crumbs #navstrip {
+  padding: 0;
+}
+#mw-crumbs br {
+  display: none;
+}

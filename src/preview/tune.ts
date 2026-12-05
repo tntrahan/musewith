@@ -291,11 +291,37 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
   // ---------- Blocks that areas share ----------
 
   // One layout section: its part, then that part's options. A paid change after purchase.
+  let lastNav: { part: string; modifiers: Record<string, string | number | boolean> } | undefined;
   function layoutBlock(parent: HTMLElement, section: LayoutSection): void {
     const spec = ctx.spec();
     const pick = spec.parts[section];
-    const choices = ctx.parts.filter((p) => p.section === section);
+    // "No navigation bar" shows as a checkbox, not as one more style in the list
+    // (Tracey, 2026-12-05). Unticking it brings back the last bar the buyer had.
+    const NONE_NAV = "navigation.none";
     const box = el("div", { class: "tune-part" });
+    if (section === "navigation" && ctx.parts.some((p) => p.id === NONE_NAV)) {
+      const off = pick.part === NONE_NAV;
+      const l = el("label", { class: "tune-check" });
+      l.append(
+        checkbox(off, (v) =>
+          ctx.change((s) => {
+            if (v) {
+              lastNav = s.parts.navigation;
+              s.parts.navigation = { part: NONE_NAV, modifiers: {} };
+            } else {
+              s.parts.navigation = lastNav ?? { part: "navigation.foundation", modifiers: {} };
+            }
+          }, true),
+        ),
+        document.createTextNode("No navigation bar (keeps a small line of account links)"),
+      );
+      box.append(l);
+      if (off) {
+        parent.append(box);
+        return;
+      }
+    }
+    const choices = ctx.parts.filter((p) => p.section === section && p.id !== NONE_NAV);
     row(
       box,
       SECTION_LABELS[section],
@@ -675,7 +701,13 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     row(
       orn,
       "Style",
-      select(ORNAMENT_FAMILIES.map((f) => ({ value: f, label: f === "deco" ? "Art Deco" : words(f) })), o.family, (v) => ctx.change((s) => (s.tokens.ornament.family = v), true)),
+      select(ORNAMENT_FAMILIES.map((f) => ({ value: f, label: f === "deco" ? "Art Deco" : words(f) })), o.family, (v) =>
+        ctx.change((s) => {
+          s.tokens.ornament.family = v;
+          // A skin that started with no ornaments has amount 0. Picking a style shows dividers.
+          if (v !== "none" && s.tokens.ornament.amount <= 0 && !s.tokens.ornament.places) s.tokens.ornament.amount = 0.3;
+        }, true),
+      ),
     );
     if (o.family !== "none") {
       row(orn, "Detail", slider(0, 1, 0.05, o.ornate ?? 0.5, (v) => (v < 0.34 ? "Plain" : v < 0.67 ? "Medium" : "Ornate"), (v) => ctx.change((s) => (s.tokens.ornament.ornate = v))));

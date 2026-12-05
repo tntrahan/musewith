@@ -406,6 +406,20 @@ describe("ornaments", async () => {
     expect(ornamentPlaces({ family: "none", amount: 0.9, seed: 1 }).corners).toEqual([]);
   });
 
+  it("shows picked spots even when the skin started at amount 0", () => {
+    // Foundation starts with no ornaments (amount 0). A buyer who picks a style and spots
+    // must see them (Tracey, 2026-12-05: Celestial with marks showed nothing).
+    const spec = foundation();
+    spec.tokens.ornament = {
+      family: "celestial", amount: 0, seed: 2, ornate: 0.9,
+      places: { header: false, headings: true, posts: false, marks: true, corners: [] },
+    };
+    const w = renderJcinkSkin(spec).skin.wrapper;
+    expect(w).toContain("mw-ornament-celestial");
+    expect(w).toMatch(/mw-orn-headings\b/);
+    expect(w).toMatch(/mw-orn-marks\b/);
+  });
+
   it("shows ornaments only in the spots the buyer picked", () => {
     const spec = foundation();
     spec.tokens.ornament = {

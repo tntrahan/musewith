@@ -85,6 +85,9 @@ export function skinFrame(
 ): SkinFrame {
   const issues: CheckIssue[] = [];
   const bodyClasses = LAYOUT_SECTIONS.flatMap((s) => modifierClasses(s, parts[s].manifest, spec.parts[s].modifiers));
+  // One class per part pick, mw-part-<section>-<name>, so a part can adapt to its neighbors
+  // (the Foundation top bar shows board links unless the Foundation header already does).
+  for (const s of LAYOUT_SECTIONS) bodyClasses.push(`mw-part-${s}-${spec.parts[s].part.split(".").pop()}`);
 
   // Forum images: style, shape and focus as body classes. The frames' CSS reads them.
   const fi = spec.tokens.forumImages;

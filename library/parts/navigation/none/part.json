@@ -1,0 +1,9 @@
+{
+  "id": "navigation.none",
+  "section": "navigation",
+  "name": "No navigation bar",
+  "source": "MuseWith library",
+  "slot": "navigation",
+  "templates": [],
+  "fields": {}
+}

@@ -40,6 +40,36 @@
   flex: 1;
 }
 
+/* Board links in the bar. Foundation's own header already carries them, so the bar leaves
+   them out next to it. On phones the menu button holds them. */
+.fub-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs) var(--spacing-md);
+}
+.fub-nav a {
+  color: var(--color-primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+.fub-nav a:hover,
+.fub-nav a:focus-visible {
+  color: var(--color-secondary);
+  text-decoration: underline;
+}
+.mw-part-header-foundation .fub-nav {
+  display: none;
+}
+@media (max-width: 900px),
+       (max-device-width: 900px) {
+  .fub-nav {
+    display: none;
+  }
+}
+
 .fub-right .m-4 {
   flex: 1;
   display: flex;

@@ -205,7 +205,8 @@ function minimal(rnd: () => number, ornate: number): OrnamentSet {
 export function buildOrnaments(o: Ornament & { ornate?: number }): OrnamentSet | null {
   const family = o.family as OrnamentFamily;
   if (!ORNAMENT_FAMILIES.includes(family)) throw new Error(`Unknown ornament family "${o.family}"`);
-  if (family === "none" || o.amount <= 0) return null;
+  // Spots the buyer picked win over the amount preset (a skin can start at amount 0).
+  if (family === "none" || (o.amount <= 0 && !o.places)) return null;
   const rnd = random(o.seed);
   const ornate = Math.min(1, Math.max(0, o.ornate ?? 0.5));
   const set =
@@ -225,8 +226,9 @@ export type OrnamentPlaces = NonNullable<Ornament["places"]>;
 // Where this skin's ornaments show: the buyer's own picks, or the amount preset.
 export function ornamentPlaces(o: Ornament): OrnamentPlaces {
   const off = { header: false, headings: false, posts: false, marks: false, corners: [] };
-  if (o.family === "none" || o.amount <= 0) return off;
+  if (o.family === "none") return off;
   if (o.places) return o.places;
+  if (o.amount <= 0) return off;
   const level = ornamentLevel(o.amount);
   return {
     header: true,
