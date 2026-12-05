@@ -1,0 +1,7 @@
+{
+  "id": "mmw-stats",
+  "kind": "stats",
+  "templates": [
+    "memberlist_row"
+  ]
+}

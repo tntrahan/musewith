@@ -26,18 +26,23 @@
     "memberlist_head",
     "memberlist_row"
   ],
-  "fields": {
-    "pronouns": {
-      "label": "Pronouns",
-      "kind": "text"
-    },
-    "age": {
-      "label": "Age",
-      "kind": "text"
-    },
-    "occupation": {
-      "label": "Occupation",
-      "kind": "text"
+  "fields": {},
+  "slots": {
+    "plate": {
+      "label": "Name plate",
+      "template": "memberlist_row",
+      "blocks": {
+        "name": "mml-name",
+        "group": "mml-group",
+        "fields": "mml-details",
+        "stats": "mmw-stats"
+      },
+      "default": [
+        "name",
+        "group",
+        "fields",
+        "stats"
+      ]
     }
   }
 }

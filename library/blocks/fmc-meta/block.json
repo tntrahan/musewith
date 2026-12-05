@@ -1,0 +1,7 @@
+{
+  "id": "fmc-meta",
+  "kind": "stats",
+  "templates": [
+    "memberlist_row"
+  ]
+}

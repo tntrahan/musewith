@@ -1,0 +1,7 @@
+{
+  "id": "mmp-meta",
+  "kind": "stats",
+  "templates": [
+    "memberlist_row"
+  ]
+}

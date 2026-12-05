@@ -1,0 +1,17 @@
+{
+  "id": "fmc-fields",
+  "kind": "fields",
+  "templates": [
+    "memberlist_row"
+  ],
+  "fields": {
+    "age": {
+      "label": "Age",
+      "kind": "text"
+    },
+    "occupation": {
+      "label": "Occupation",
+      "kind": "text"
+    }
+  }
+}
