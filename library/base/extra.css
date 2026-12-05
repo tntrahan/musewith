@@ -282,3 +282,50 @@
 .msb-toggle {
   margin-bottom: var(--spacing-md);
 }
+
+/* ---- Rows and nudges inside a part's spots (src/render/blocks.ts) ---- */
+
+.mw-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm);
+  flex-basis: 100%;
+  width: 100%;
+  min-width: 0;
+  grid-column: 1 / -1;
+}
+
+.mw-row > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.mw-row-start { justify-content: flex-start; }
+.mw-row-center { justify-content: center; }
+.mw-row-end { justify-content: flex-end; }
+.mw-row-between { justify-content: space-between; }
+
+/* A single piece in an aligned row keeps its own width, so the alignment shows. */
+.mw-row > :only-child {
+  flex: 0 1 auto;
+}
+
+/* Phones keep the plain stack: rows step aside and their pieces sit as the part lays them out. */
+@media (max-width: 600px), (max-device-width: 600px) {
+  .mw-row {
+    display: contents;
+  }
+}
+
+/* Nudges apply on wide screens only. Phones keep the plain stack. Each nudged piece sets its
+   own amounts in its style attribute, which wins over these defaults. */
+:root {
+  --mw-nx: 0px;
+  --mw-ny: 0px;
+}
+@media (min-width: 601px) and (min-device-width: 601px) {
+  [data-mw-nudge] {
+    translate: var(--mw-nx) var(--mw-ny);
+  }
+}

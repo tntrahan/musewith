@@ -417,7 +417,7 @@ main { margin-bottom: 56px; }
 .pv-btn[aria-pressed="true"] { background: var(--link); color: var(--on-link); }
 .mw-full main.plain { width: min(calc(100% - 32px), 1600px); }
 /* Fine-tune panel beside the preview on wide screens, above it on narrow ones. */
-.pv-work { display: grid; gap: 16px; margin-top: 16px; }
+.pv-work { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 16px; }
 /* Narrow screens: the preview first, the controls under it. */
 .pv-work > .pv-stage { order: -1; }
 @media (min-width: 1100px) { .pv-work > .pv-stage { order: 0; } }
@@ -479,9 +479,13 @@ main { margin-bottom: 56px; }
 .tune-slot { margin: 8px 0 4px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; }
 .tune-slot-title { margin: 0 0 6px; font-weight: 600; font-size: 0.9rem; }
 .tune-slot-list { list-style: none; margin: 0; padding: 0; }
-.tune-slot-list li { display: flex; align-items: center; gap: 6px; padding: 4px 6px; margin-bottom: 4px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); cursor: grab; flex-wrap: wrap; }
-.tune-slot-list li.is-dragging { opacity: 0.5; }
-.tune-slot-grip { color: var(--muted); }
+.tune-slot-list li { display: flex; align-items: center; gap: 6px; padding: 4px 6px; margin-bottom: 4px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); flex-wrap: wrap; }
+.tune-slot-row { margin: 0 0 8px; padding: 6px; border: 1px dashed var(--border); border-radius: 6px; }
+.tune-slot-rowhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 6px; font-size: 0.85rem; color: var(--muted); }
+.tune-slot-rowhead select { width: auto; min-width: 0; }
+.tune-nudge { flex-basis: 100%; margin: 2px 0 2px 22px; font-size: 0.85rem; }
+.tune-nudge summary { cursor: pointer; color: var(--link); }
+.tune-nudge .pv-btn { margin-top: 4px; }
 .tune-slot-name { flex: 1; font-size: 0.9rem; }
 .tune-slot-list button { min-width: 32px; min-height: 32px; padding: 2px 8px; font-size: 0.85rem; }
 .tune-slot-reset { margin-top: 6px; font-size: 0.85rem; }
@@ -518,7 +522,7 @@ main { margin-bottom: 56px; }
 /* Each view draws the page at its real width (desktop 1280px, tablet 768px, phone 375px).
    When the stage is narrower, src/preview/client.ts shrinks it to fit with a scale transform,
    so a phone still shows the true desktop layout. Zoom in shows it full size with scrolling. */
-.pv-fit { margin: 0 auto; overflow: hidden; border: 1px solid var(--border); }
+.pv-fit { max-width: 100%; margin: 0 auto; overflow: hidden; border: 1px solid var(--border); }
 .pv-fit.pv-zoomed { overflow: auto; -webkit-overflow-scrolling: touch; }
 #pv-frame {
   display: block;

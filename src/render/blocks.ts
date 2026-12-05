@@ -13,7 +13,7 @@
 // (slotChoices), and the browser picks and orders them (pickSlots). Both end in the same HTML.
 // No zod and no Node imports here: the preview runs this code in the browser.
 
-import { BLOCK_KINDS, CUSTOM_KINDS, FACT_STYLES, FIELD_NUMBER_MAX, LINK_STYLES, isSafeHref, isSafeLabel, SLOT_MAX, type BlockKind, type PieceSettings, type SlotEntry } from "../spec/sections";
+import { BLOCK_KINDS, CUSTOM_KINDS, FACT_STYLES, FIELD_NUMBER_MAX, LINK_STYLES, isSafeHref, isSafeLabel, NUDGE_MAX, ROW_ALIGNS, SLOT_MAX, type BlockKind, type PieceSettings, type RowAlign, type SlotEntry, type SlotLayout } from "../spec/sections";
 import { escapeHtml } from "./template";
 import type { MacroScope } from "../checks/macros";
 import type { FieldInfo, PartManifest } from "./frame";
@@ -46,7 +46,160 @@ export interface LoadedBlock {
   css: string;
 }
 
-type Pick = { part: string; slots?: Record<string, SlotEntry[]>; pieces?: Record<string, Record<string, PieceSettings>> };
+type Pick = { part: string; slots?: Record<string, SlotEntry[]>; pieces?: Record<string, Record<string, PieceSettings>>; layout?: Record<string, SlotLayout> };
+
+// ---------- Rows and nudges (Tracey, 2026-12-05) ----------
+// Pieces in a slot sit in rows, in list order. spec.parts[section].layout[slot] holds:
+//   row:   the row number of each piece (0, then the same or one more at each step)
+//   align: per row, start, center, end or between (spread out)
+//   nudge: per piece, [x, y] in px, up to NUDGE_MAX each way. Wide screens only.
+// A row is drawn as <div class="mw-row mw-row-<align>"> only when it holds two or more pieces
+// or has an alignment. So a slot with no layout keeps the part's own output exactly.
+// A nudge goes on the piece's root element (every block has exactly one, a test checks) as
+// data-mw-nudge with CSS variables. library/base/extra.css reads both.
+// Stale settings never break a skin: numbers past the end of the list are ignored.
+
+export interface LayoutRow {
+  align?: RowAlign;
+  items: { entry: SlotEntry; nudge?: [number, number] }[];
+}
+
+// The rows of a slot, from its list and layout. Tolerant of stale or missing settings.
+export function slotRows(list: SlotEntry[], layout: SlotLayout | undefined): LayoutRow[] {
+  const rows: LayoutRow[] = [];
+  let r = 0;
+  list.forEach((entry, i) => {
+    // No row number (no layout, or a piece added later): a row of its own.
+    const want = layout?.row?.[i];
+    if (i > 0 && (want === undefined || want > r)) r += 1;
+    while (rows.length <= r) rows.push({ items: [] });
+    const n = layout?.nudge?.[String(i)];
+    rows[r]!.items.push({ entry, ...(n && (n[0] || n[1]) ? { nudge: [clampNudge(n[0]), clampNudge(n[1])] as [number, number] } : {}) });
+  });
+  rows.forEach((row, k) => {
+    const a = layout?.align?.[String(k)];
+    if (a && Object.hasOwn(ROW_ALIGNS, a)) row.align = a;
+  });
+  return rows.filter((row) => row.items.length);
+}
+
+const clampNudge = (v: number) => Math.max(-NUDGE_MAX, Math.min(NUDGE_MAX, Math.round(Number(v) || 0)));
+
+// Back to a list and a layout. The layout is left out when it changes nothing.
+export function rowsToSlot(rows: LayoutRow[]): { list: SlotEntry[]; layout?: SlotLayout } {
+  const list: SlotEntry[] = [];
+  const row: number[] = [];
+  const align: Record<string, RowAlign> = {};
+  const nudge: Record<string, [number, number]> = {};
+  rows.filter((x) => x.items.length).forEach((x, k) => {
+    if (x.align) align[String(k)] = x.align;
+    for (const it of x.items) {
+      if (it.nudge && (it.nudge[0] || it.nudge[1])) nudge[String(list.length)] = [clampNudge(it.nudge[0]), clampNudge(it.nudge[1])];
+      list.push(it.entry);
+      row.push(k);
+    }
+  });
+  const stacked = row.every((v, i) => v === i);
+  const layout: SlotLayout = {
+    ...(stacked ? {} : { row }),
+    ...(Object.keys(align).length ? { align } : {}),
+    ...(Object.keys(nudge).length ? { nudge } : {}),
+  };
+  return Object.keys(layout).length ? { list, layout } : { list };
+}
+
+// Moves for the panel and for dragging in the preview. Each returns new rows.
+export type PieceMove = "up" | "down" | "left" | "right";
+export function movePiece(rows: LayoutRow[], r: number, c: number, move: PieceMove): LayoutRow[] {
+  const out = rows.map((x) => ({ ...x, items: x.items.slice() }));
+  const row = out[r];
+  if (!row || !row.items[c]) return out;
+  if (move === "left" || move === "right") {
+    const to = move === "left" ? c - 1 : c + 1;
+    if (to < 0 || to >= row.items.length) return out;
+    [row.items[c], row.items[to]] = [row.items[to]!, row.items[c]!];
+    return out;
+  }
+  const [item] = row.items.splice(c, 1);
+  if (row.items.length) {
+    // A piece that shares its row gets a row of its own, just above or below.
+    out.splice(move === "up" ? r : r + 1, 0, { items: [item!] });
+  } else {
+    // A piece alone joins the row next to it: the end of the row above, the start of the one below.
+    const next = move === "up" ? r - 1 : r + 1;
+    if (next < 0 || next >= out.length) {
+      row.items.push(item!);
+      return out;
+    }
+    if (move === "up") out[next]!.items.push(item!);
+    else out[next]!.items.unshift(item!);
+    out.splice(r, 1);
+  }
+  return out.filter((x) => x.items.length);
+}
+
+// Drops piece (r, c) next to piece (tr, tc): beside it in its row, or in a new row above or below.
+export function dropPiece(rows: LayoutRow[], r: number, c: number, tr: number, tc: number, where: "before" | "after" | "above" | "below"): LayoutRow[] {
+  if (r === tr && c === tc) return rows;
+  const out = rows.map((x) => ({ ...x, items: x.items.slice() }));
+  const target = out[tr]?.items[tc];
+  const [item] = out[r]?.items.splice(c, 1) ?? [];
+  if (!item || !target) return rows;
+  const at = out.findIndex((x) => x.items.includes(target));
+  if (where === "above" || where === "below") out.splice(where === "above" ? at : at + 1, 0, { items: [item] });
+  else {
+    const i = out[at]!.items.indexOf(target);
+    out[at]!.items.splice(where === "before" ? i : i + 1, 0, item);
+  }
+  return out.filter((x) => x.items.length);
+}
+
+// Writes a slot's rows back into a part pick. The list is left out when it matches the part's
+// own order, and the layout when it changes nothing. Settings for pieces taken out go with them.
+export function setSlotRows(pick: Pick, name: string, rows: LayoutRow[], dflt: readonly SlotEntry[]): void {
+  const { list, layout } = rowsToSlot(rows);
+  const same = list.length === dflt.length && list.every((k, i) => k === dflt[i]);
+  if (same) delete pick.slots?.[name];
+  else (pick.slots ??= {})[name] = list;
+  if (pick.slots && !Object.keys(pick.slots).length) delete pick.slots;
+  if (layout) (pick.layout ??= {})[name] = layout;
+  else delete pick.layout?.[name];
+  if (pick.layout && !Object.keys(pick.layout).length) delete pick.layout;
+  const mine = pick.pieces?.[name];
+  if (mine) for (const kind of Object.keys(mine)) if (!list.includes(kind)) delete mine[kind];
+  if (mine && !Object.keys(mine).length) delete pick.pieces![name];
+  if (pick.pieces && !Object.keys(pick.pieces).length) delete pick.pieces;
+}
+
+// Where piece number i sits: its row and its place in the row.
+export function pieceAt(rows: LayoutRow[], i: number): [number, number] | null {
+  let n = 0;
+  for (let r = 0; r < rows.length; r++) {
+    for (let c = 0; c < rows[r]!.items.length; c++) if (n++ === i) return [r, c];
+  }
+  return null;
+}
+
+// The first tag of a piece's HTML gets extra attributes.
+function onRoot(html: string, attrs: string): string {
+  return html.replace(/<([a-zA-Z][\w-]*)/, (m) => `${m} ${attrs}`);
+}
+
+// Pieces in rows, with nudges. mark adds data-mw-piece for dragging in the preview.
+function arrange(info: SlotInfo, rows: LayoutRow[], html: (e: SlotEntry) => string, mark?: string): string {
+  let n = 0;
+  const parts = rows.map((row) => {
+    const pieces = row.items.map((it) => {
+      let h = html(it.entry);
+      if (it.nudge) h = onRoot(h, `data-mw-nudge style="--mw-nx:${it.nudge[0]}px;--mw-ny:${it.nudge[1]}px"`);
+      if (mark) h = onRoot(h, `data-mw-piece="${mark}.${n}"`);
+      n++;
+      return h;
+    });
+    return pieces.length > 1 || row.align ? `<div class="mw-row mw-row-${row.align ?? "start"}">${pieces.join("\n")}</div>` : pieces[0]!;
+  });
+  return wrapped(info, parts);
+}
 
 // Settings per piece (Tracey, 2026-12-05). A block marks each fact's words as
 // {{label:role|Default words}}, inside the fact's own {{#if field:role}} ... {{/if}}.
@@ -162,7 +315,7 @@ export function fieldValuesJson(values: Map<string, string>): string {
 export function slotArrangement(manifest: PartManifest, pick: Pick): Record<string, SlotEntry[]> {
   const slots = manifest.slots ?? {};
   const chosen = pick.slots ?? {};
-  for (const name of Object.keys(chosen)) {
+  for (const name of [...Object.keys(chosen), ...Object.keys(pick.layout ?? {})]) {
     if (!(name in slots)) throw new Error(`${manifest.id} has no slot "${name}"`);
   }
   const out: Record<string, SlotEntry[]> = {};
@@ -205,20 +358,23 @@ function slotFor(manifest: PartManifest, name: string, template: string): SlotIn
 }
 
 // Paid skin: swaps each {{slot:x}} in one template for the buyer's blocks, in order.
-export function expandSlots(source: string, template: string, manifest: PartManifest, pick: Pick, blockHtml: (id: string) => string): string {
+// mark: the preview's move mode marks each piece for dragging (never in the paid skin).
+export function expandSlots(source: string, template: string, manifest: PartManifest, pick: Pick, blockHtml: (id: string) => string, mark = false): string {
   const arrangement = slotArrangement(manifest, pick);
   const settings = pieceSettings(manifest, pick, arrangement);
   return source.replace(SLOT, (_m, name: string) => {
     const info = slotFor(manifest, name, template);
-    return wrapped(
+    return arrange(
       info,
-      arrangement[name]!.map((e) => {
+      slotRows(arrangement[name]!, pick.layout?.[name]),
+      (e) => {
         const html = blockHtml(blockFor(info, e));
         if (typeof e !== "string") return customHtml(html, e, (n) => `<!-- |field_${n}| -->`);
         const set = settings(name, e);
         if (set) checkPiece(`${manifest.id} slot "${name}" ${e}`, blockFacts(html), set);
         return applyPiece(html, set);
-      }),
+      },
+      mark ? `${manifest.section}.${name}` : undefined,
     );
   });
 }
@@ -238,7 +394,7 @@ export function slotChoices(source: string, template: string, manifest: PartMani
 
 // Browser: keeps the buyer's blocks from each marked slot, in their order. Blocks never hold
 // slots, so a slot's markers do not nest.
-export function pickSlots(html: string, manifest: PartManifest, pick: Pick): string {
+export function pickSlots(html: string, manifest: PartManifest, pick: Pick, mark = false): string {
   if (!html.includes("<mw-slotset")) return html;
   const arrangement = slotArrangement(manifest, pick);
   const settings = pieceSettings(manifest, pick, arrangement);
@@ -249,15 +405,17 @@ export function pickSlots(html: string, manifest: PartManifest, pick: Pick): str
     const vals = (json ? JSON.parse(json) : {}) as Record<string, string>;
     const list = arrangement[name];
     if (!list) throw new Error(`${manifest.id} has no slot "${name}"`);
-    return wrapped(
+    return arrange(
       manifest.slots![name]!,
-      list.map((e) => {
+      slotRows(list, pick.layout?.[name]),
+      (e) => {
         const block = found.get(choiceKey(e)) ?? "";
         if (typeof e !== "string") return customHtml(block, e, (n) => vals[n] ?? "");
         const set = settings(name, e);
         if (set) checkPiece(`${manifest.id} slot "${name}" ${e}`, [...block.matchAll(/<mw-f k="(\w+)">/g)].map((m) => ({ role: m[1]!, label: "" })), set);
         return pickFacts(block, set);
-      }),
+      },
+      mark ? `${manifest.section}.${name}` : undefined,
     );
   });
 }

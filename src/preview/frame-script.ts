@@ -60,9 +60,35 @@ const MOVE_JS =
   `document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("[data-mw-move]")){e.preventDefault();e.stopImmediatePropagation();}},true);` +
   `})();`;
 
+// Pieces in a part's spots (Tracey, 2026-12-05): in move mode each piece carries
+// data-mw-piece="<section>.<slot>.<number>". Drag one onto another piece of the same spot to
+// put it beside (left or right half), above (top quarter) or below (bottom quarter) it. Drop it
+// anywhere else to nudge it by the distance dragged. Arrow keys nudge it by 2px (Shift: 10px).
+// Alt and an arrow key move it a row up or down, or a place left or right. The frame tells the
+// preview page, which changes the spec and redraws. Runs before MOVE_JS, so a piece inside a
+// movable box drags as a piece. Same rule as above: no backslashes.
+const PIECE_CSS = `<style>[data-mw-piece]{outline:1px dashed #2f6fd0;outline-offset:2px;cursor:grab;touch-action:none}[data-mw-piece]:focus-visible{outline:2px solid #2f6fd0}[data-mw-piece].mw-pv-drop{outline:2px solid #2f6fd0}</style>`;
+const PIECE_JS =
+  `(function(){var drag=null,over=null;` +
+  `function id(el){return el.getAttribute("data-mw-piece")}function spot(v){return v.slice(0,v.lastIndexOf("."))}` +
+  `function send(m){parent.postMessage({mwPiece:m},"*")}` +
+  `function zone(t,x,y){var r=t.getBoundingClientRect();if(y<r.top+r.height/4)return"above";if(y>r.bottom-r.height/4)return"below";return x<r.left+r.width/2?"before":"after"}` +
+  `function target(x,y){var e=document.elementFromPoint(x,y),t=e&&e.closest&&e.closest("[data-mw-piece]");return t&&drag&&t!==drag.el&&spot(id(t))===spot(id(drag.el))&&id(t)!==id(drag.el)?t:null}` +
+  `document.querySelectorAll("[data-mw-piece]").forEach(function(el){el.tabIndex=0;el.setAttribute("role","group");el.setAttribute("aria-label","Piece you can move. Drag it, or use the arrow keys. Alt and an arrow key moves it a row or a place.");` +
+  `el.addEventListener("keydown",function(e){var k={ArrowLeft:[-1,0,"left"],ArrowRight:[1,0,"right"],ArrowUp:[0,-1,"up"],ArrowDown:[0,1,"down"]}[e.key];if(!k||e.target!==el)return;e.preventDefault();e.stopPropagation();` +
+  `if(e.altKey)send({id:id(el),move:k[2]});else{var st=e.shiftKey?10:2;send({id:id(el),dx:k[0]*st,dy:k[1]*st});}});});` +
+  `document.addEventListener("pointerdown",function(e){var el=e.target.closest&&e.target.closest("[data-mw-piece]");if(!el)return;e.preventDefault();e.stopImmediatePropagation();` +
+  `drag={el:el,sx:e.clientX,sy:e.clientY,dx:0,dy:0};el.style.pointerEvents="none";el.style.zIndex="50";},true);` +
+  `document.addEventListener("pointermove",function(e){if(!drag)return;e.stopImmediatePropagation();drag.dx=e.clientX-drag.sx;drag.dy=e.clientY-drag.sy;` +
+  `drag.el.style.translate="calc(var(--mw-nx, 0px) + "+drag.dx+"px) calc(var(--mw-ny, 0px) + "+drag.dy+"px)";var t=target(e.clientX,e.clientY);if(over&&over!==t)over.classList.remove("mw-pv-drop");if(t)t.classList.add("mw-pv-drop");over=t;},true);` +
+  `document.addEventListener("pointerup",function(e){if(!drag)return;e.stopImmediatePropagation();var d=drag,t=target(e.clientX,e.clientY);drag=null;if(over)over.classList.remove("mw-pv-drop");over=null;d.el.style.pointerEvents="";d.el.style.zIndex="";` +
+  `if(t)send({id:id(d.el),to:id(t),where:zone(t,e.clientX,e.clientY)});else if(Math.abs(d.dx)>2||Math.abs(d.dy)>2)send({id:id(d.el),dx:Math.round(d.dx),dy:Math.round(d.dy)});else d.el.style.translate="";},true);` +
+  `document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("[data-mw-piece]")){e.preventDefault();e.stopImmediatePropagation();}},true);` +
+  `})();`;
+
 export function protect(html: string, mark: ScrollMark | null, move = false): string {
-  const css = PROTECT_CSS + (move ? MOVE_CSS : "");
-  const js = move ? protectJs(mark).replace("</script>", `${MOVE_JS}</script>`) : protectJs(mark);
+  const css = PROTECT_CSS + (move ? MOVE_CSS + PIECE_CSS : "");
+  const js = move ? protectJs(mark).replace("</script>", `${PIECE_JS}${MOVE_JS}</script>`) : protectJs(mark);
   return html.replace("</head>", `${css}</head>`).replace(/<\/body>(?![\s\S]*<\/body>)/, `${js}</body>`);
 }
 
