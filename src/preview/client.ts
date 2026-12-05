@@ -15,6 +15,9 @@ import type { Pack, PackPage, PackPart, PreviewPage } from "./pack";
 import { composePreview } from "./compose";
 import { compactStyles, scrambleClasses } from "./scramble";
 import { buildTuner, type FontGroup, type PartEntry } from "./tune";
+import { partFields } from "../render/blocks";
+import type { FieldInfo } from "../render/frame";
+import { LAYOUT_SECTIONS } from "../spec/sections";
 import { protect, type ScrollMark } from "./frame-script";
 import { clearDraft, deleteSkin, getSkin, hasDevicePicture, listSkins, loggedIn, readDraft, saveSkin, writeDraft, type SkinSummary } from "./saved";
 
@@ -158,6 +161,8 @@ async function save(asNew: boolean): Promise<void> {
 let onMoved: (() => void) | undefined;
 
 let drawing = 0;
+let fieldRoles: Record<string, FieldInfo> = {};
+let tunerRedraw: (() => void) | null = null;
 async function render(): Promise<void> {
   const mine = ++drawing;
   const status = $("pv-status");
@@ -170,6 +175,16 @@ async function render(): Promise<void> {
     await Promise.all(ids.map(async (id) => (parts[id] = await load<PackPart>(`parts/${id}.json`))));
     // A newer change started while this one loaded. Let it draw instead.
     if (mine !== drawing) return;
+    // The custom field spots the picked parts use, for the panel's field matching.
+    const roles: Record<string, FieldInfo> = {};
+    for (const section of LAYOUT_SECTIONS) {
+      const part = parts[spec.parts[section].part]!;
+      Object.assign(roles, partFields(part.manifest, spec.parts[section], (id) => part.blocks[id]?.fields));
+    }
+    if (JSON.stringify(roles) !== JSON.stringify(fieldRoles)) {
+      fieldRoles = roles;
+      tunerRedraw?.();
+    }
 
     // Themes this skin has. A one-theme skin hides the other.
     const themes = spec.tokens.themes;
@@ -269,6 +284,7 @@ async function start(): Promise<void> {
       renderSoon();
       keepDraft();
     },
+    fieldRoles: () => fieldRoles,
     showPage(page) {
       if (state.page === page) return;
       state.page = page;
@@ -284,6 +300,7 @@ async function start(): Promise<void> {
       void render();
     },
   });
+  tunerRedraw = () => tuner.redraw();
 
   onMoved = () => {
     tuner.redraw();

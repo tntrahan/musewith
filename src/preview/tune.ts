@@ -8,7 +8,8 @@
 
 import type { ButtonSetting, ColorRoles, LayoutSection, PartPick, ThemeSpec } from "../spec/schema";
 import { AVATAR_FOCUS, BLOCK_KINDS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isSafeHref, isSafeLabel, isToggleFace, isButtonEmoji, BUTTONS, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, type ButtonId, type ButtonShow, CUSTOM_KINDS, FIELD_NUMBER_MAX, FACT_STYLES, LINK_STYLES, type FactStyle, type LinkStyle, type PieceSettings, LAYOUT_SECTIONS, type SlotEntry, type AvatarSpot, type BlockKind, type BoxKind, type FontSpot } from "../spec/sections";
-import type { ModifierInfo } from "../render/frame";
+import type { FieldInfo, ModifierInfo } from "../render/frame";
+import { briefFields, matchFields, shortLabel } from "./fields";
 import { ORNAMENT_FAMILIES, CORNER_CARDS, ornamentPlaces } from "../render/ornaments";
 import { backdropKind } from "../render/tokens";
 import { checkContrast, checkFontFloor, shownRoles, TEXT_PAIRS } from "../checks/tokens";
@@ -42,6 +43,8 @@ export interface TunerContext {
   // Show a sample page, so a control's change is in view (Tracey, 2026-12-05: forum image
   // settings looked broken while the preview sat on a topic).
   showPage?(page: "index" | "forum" | "topic" | "profile" | "members"): void;
+  // The custom field spots the picked parts use, by role.
+  fieldRoles?(): Record<string, FieldInfo>;
 }
 
 const SECTION_LABELS: Record<LayoutSection, string> = {
@@ -1159,7 +1162,62 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       orn.append(r);
     }
     ornamentGroup(parent, ["headings", "marks"], [], "Ornaments on every heading");
+    fieldsGroup(parent);
     buttonsGroup(parent);
+  }
+
+  // Which of the board's custom fields fills each spot the skin uses (buyer flow step 4).
+  // The buyer confirms every pick. Matching by name is plain word matching, never AI.
+  function fieldsGroup(parent: HTMLElement): void {
+    const roles = Object.entries(ctx.fieldRoles?.() ?? {}).filter(([role]) => !role.startsWith("field_"));
+    if (!roles.length) return;
+    const spec = ctx.spec();
+    const fields = briefFields();
+    const box = group(parent, "Custom profile fields", "Pick the field from your board that fills each spot. A spot set to Not on my board stays out of the skin. The preview shows sample answers, so it looks the same whatever number you pick.");
+    const set = (role: string, id: number | null) =>
+      ctx.change((s) => {
+        if (id) s.fields[role] = id;
+        else delete s.fields[role];
+      }, true);
+    if (fields.length) {
+      const match = el("button", { type: "button", class: "pv-btn" }, "Match my fields by name");
+      const note = el("p", { class: "tune-note", role: "status" });
+      match.addEventListener("click", () => {
+        const found = matchFields(Object.fromEntries(roles), fields);
+        ctx.change((s) => {
+          for (const [role] of roles) delete s.fields[role];
+          Object.assign(s.fields, found);
+        }, true);
+        note.textContent = `Matched ${Object.keys(found).length} of ${roles.length} spots. Check each one below.`;
+      });
+      const r = el("div", { class: "tune-row" });
+      r.append(match);
+      box.append(r, note);
+    } else {
+      const p = el("p", { class: "tune-note" });
+      const a = el("a", { href: "/skin-builder/brief/" }, "your brief");
+      p.append("List your board's fields in ", a, " to pick them by name. Or type each field's number from your Admin CP.");
+      box.append(p);
+    }
+    for (const [role, info] of roles) {
+      const current = spec.fields[role];
+      let control: HTMLElement;
+      if (fields.length) {
+        const options = [{ value: "", label: "Not on my board" }, ...fields.map((f) => ({ value: String(f.id), label: f.name ? `Field ${f.id}: ${f.name}` : `Field ${f.id}` }))];
+        if (current && !fields.some((f) => f.id === current)) options.push({ value: String(current), label: `Field ${current}` });
+        control = select(options, current ? String(current) : "", (v) => set(role, v ? Number(v) : null));
+      } else {
+        const n = el("input", { type: "number", min: "1", max: "999", step: "1", inputmode: "numeric", placeholder: "Not on my board" });
+        n.value = current ? String(current) : "";
+        n.addEventListener("change", () => {
+          const v = Math.trunc(Number(n.value));
+          set(role, n.value.trim() && v >= 1 && v <= 999 ? v : null);
+        });
+        control = n;
+      }
+      const r = row(box, shortLabel(info.label), control);
+      if (info.label !== shortLabel(info.label)) r.title = info.label;
+    }
   }
 
   // Jcink's buttons: words, an emoji, or both, per button (Tracey, 2026-11-30). A look setting.

@@ -2,7 +2,7 @@
 // images on the device and picks their main colors (src/brief/palette.ts). Nothing leaves the
 // browser yet. Built into site/skin-builder/brief/brief.js by scripts/build-preview.ts.
 
-import { briefNotes, briefProblems, cleanBrief, emptyBrief, isLink, isMature, LIMITS, type Brief } from "./brief";
+import { briefNotes, briefProblems, cleanBrief, emptyBrief, isLink, isMature, LIMITS, parseFieldList, type Brief } from "./brief";
 import { extractPalette } from "./palette";
 
 const KEY = "musewith-brief";
@@ -89,6 +89,18 @@ function drawBoard(): void {
     groups.append(li);
   });
   ($("b-group-add") as HTMLButtonElement).disabled = bd.groups.length >= LIMITS.groups;
+
+  const fields = $("b-fields");
+  fields.replaceChildren();
+  bd.fields.forEach((f, i) => {
+    const li = el("li", { class: "brief-row" });
+    const nameIn = el("input", { type: "text", maxlength: String(LIMITS.fieldName), "aria-label": `Name of field ${f.id}`, placeholder: "Name" });
+    nameIn.value = f.name;
+    nameIn.addEventListener("change", () => changeInPlace((b) => (b.board.fields[i]!.name = nameIn.value)));
+    li.append(el("span", { class: "brief-num" }, `Field ${f.id}`), nameIn, removeButton(`field ${f.id}`, () => change((b) => (b.board.fields = b.board.fields.filter((x) => x.id !== f.id)))));
+    fields.append(li);
+  });
+  ($("b-field-add") as HTMLButtonElement).disabled = bd.fields.length >= LIMITS.fields;
 
   const cats = $("b-cats");
   cats.replaceChildren();
@@ -309,6 +321,45 @@ function addGroup(): void {
   idIn.focus();
 }
 
+function addField(): void {
+  const idIn = $("b-field-id") as HTMLInputElement;
+  const nameIn = $("b-field-name") as HTMLInputElement;
+  const note = $("b-field-note");
+  if (!idIn.value.trim() && !nameIn.value.trim()) return;
+  const id = Number(idIn.value);
+  if (!Number.isInteger(id) || id < 1 || id > 999) {
+    note.textContent = "Type the field's number from your Admin CP, like 3.";
+    idIn.focus();
+    return;
+  }
+  if (brief.board.fields.some((f) => f.id === id)) {
+    note.textContent = `Field ${id} is already in your list.`;
+    return;
+  }
+  const name = nameIn.value;
+  note.textContent = "";
+  idIn.value = "";
+  nameIn.value = "";
+  change((b) => b.board.fields.push({ id, name }));
+  idIn.focus();
+}
+
+function pasteFields(): void {
+  const box = $("b-field-paste") as HTMLTextAreaElement;
+  const { fields, skipped } = parseFieldList(box.value);
+  const have = new Set(brief.board.fields.map((f) => f.id));
+  const fresh = fields.filter((f) => !have.has(f.id));
+  const room = LIMITS.fields - brief.board.fields.length;
+  const added = fresh.slice(0, Math.max(room, 0));
+  const parts: string[] = [`Added ${added.length} field${added.length === 1 ? "" : "s"}.`];
+  if (fields.length - fresh.length) parts.push(`${fields.length - fresh.length} already in your list.`);
+  if (skipped) parts.push(`${skipped} line${skipped === 1 ? "" : "s"} had no number, so ${skipped === 1 ? "it was" : "they were"} skipped.`);
+  if (fresh.length > added.length) parts.push(`Only ${LIMITS.fields} fields fit.`);
+  $("b-field-note").textContent = parts.join(" ");
+  if (added.length) box.value = "";
+  change((b) => b.board.fields.push(...added));
+}
+
 function addPrefix(text: string): void {
   const note = $("b-prefix-note");
   const v = text.trim().replace(/[<>]/g, "");
@@ -372,6 +423,16 @@ function wire(): void {
       }
     });
   }
+  $("b-field-add").addEventListener("click", addField);
+  for (const id of ["b-field-id", "b-field-name"]) {
+    $(id).addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        addField();
+      }
+    });
+  }
+  $("b-field-paste-add").addEventListener("click", pasteFields);
   $("b-cat-add").addEventListener("click", () => {
     // An empty category stays until the buyer fills it or removes it, so cleaning can't drop it.
     brief.board.categories.push({ name: "", forums: [] });

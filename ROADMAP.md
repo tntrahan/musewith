@@ -232,9 +232,8 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Button words and emoji (Tracey, 2026-11-30). Done 2026-12-05 on `dev`: Whole skin, Buttons. Each of Jcink's 15 buttons (New Topic, Add Reply, New Poll, Closed, Fast Reply, Topic Options, Add Event, Quote, Edit, Delete, Report, PM, Email, Website, Card) shows its words, your own emoji, or both. You can also change its words. Emoji-only buttons keep their words for screen readers. Free to change after purchase. Note: Foundation's mini profile PM link is part of the layout, not Jcink's PM button, so it stays as it is.
 - [x] Board setup on the brief page (2026-12-05, on `dev`): a "Your board" section. Jcink plan, member groups by number with your names, categories and their forums, topic prefixes (Open, Closed, Private to start, rename, remove or add), and stats or ranks. "Add Mature" shows only for Premium boards. The builder's group colors list your group names and add each one in one tap.
 - [x] Buttons and board setup merged into `main` 2026-12-05 (a21273d), after local checks and CI passed.
-- [ ] ▶ NOW (Claude): custom field mapping, the typed or pasted list and the guided form first (the screenshot reader needs the AI)
-- [ ] Custom field mapping: screenshot of the ACP field list, typed or pasted list, guided form, or the skin's recommended field set. Buyer confirms every mapping.
-- [ ] Recommended field set and field sheet for every skin, built from the parts' field roles
+- [x] Custom field mapping, typed and guided (2026-12-05, on `dev`): list your board's fields on the brief page (one at a time, or paste a whole list). In the builder, Whole skin, Custom profile fields: each spot your skin uses picks one of your fields or "Not on my board". "Match my fields by name" fills in the obvious ones for you to check. The screenshot reader waits for the AI.
+- [ ] ▶ NOW (Claude): recommended field set and field sheet for every skin, built from the parts' field roles
 - [ ] AI brief reader (Sonnet builds, Haiku tweaks), image palette extraction with local fallback
 - [ ] ACP screenshot field reader
 - [ ] Uniqueness check in the flow

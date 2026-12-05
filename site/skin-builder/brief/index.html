@@ -144,6 +144,25 @@
           <p class="small brief-note" id="b-prefix-note" role="status"></p>
         </div>
 
+        <div class="brief-field">
+          <h3 class="brief-sub">Custom profile fields</h3>
+          <p class="small" id="b-fields-help">Each field's number is in your Admin CP, under Custom Profile Fields. The builder matches your fields to the spots in your skin. New board? Leave this empty and set up the skin's recommended fields later.</p>
+          <ul class="brief-rows" id="b-fields" aria-label="Your custom profile fields"></ul>
+          <div class="brief-add">
+            <input type="number" id="b-field-id" min="1" max="999" inputmode="numeric" placeholder="Number" aria-label="Field number" aria-describedby="b-fields-help">
+            <input type="text" id="b-field-name" maxlength="60" autocomplete="off" placeholder="Name" aria-label="Field name">
+            <button type="button" class="button button-quiet brief-small-btn" id="b-field-add">Add field</button>
+          </div>
+          <details class="brief-paste">
+            <summary>Paste a whole list</summary>
+            <label class="brief-field">One field per line, number first, like 3 Age
+              <textarea id="b-field-paste" rows="5"></textarea>
+            </label>
+            <button type="button" class="button button-quiet brief-small-btn" id="b-field-paste-add">Add these fields</button>
+          </details>
+          <p class="small brief-note" id="b-field-note" role="status"></p>
+        </div>
+
         <label class="brief-check"><input type="checkbox" id="b-stats"> My board shows character stats or ranks</label>
       </section>
 
