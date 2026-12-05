@@ -16,7 +16,24 @@ export type Brief = {
   fonts: string[]; // font names from library/fonts.json
   themes: ThemeChoice;
   notes: string;
+  board: BoardSetup;
 };
+
+// Board setup (buyer flow step 3). All optional, all the buyer's own words.
+export type BoardSetup = {
+  // Jcink Premium: no ads, and a Mature prefix is allowed (CLAUDE.md section 10). Null: not said.
+  premium: boolean | null;
+  // Member groups by their number in the Jcink Admin CP, with the buyer's name for each.
+  groups: { id: number; name: string }[];
+  // Categories and the forums in each, as the buyer names them.
+  categories: { name: string; forums: string[] }[];
+  // Topic prefixes. Starts with the neutral defaults. The buyer renames or adds.
+  prefixes: string[];
+  stats: boolean; // the board shows character stats or ranks
+};
+
+export const DEFAULT_PREFIXES = ["Open", "Closed", "Private"];
+export const isMature = (p: string) => /^mature$/i.test(p.trim());
 
 export const LIMITS = {
   skinName: 60,
@@ -29,10 +46,23 @@ export const LIMITS = {
   references: 3,
   fonts: 3,
   notes: 600,
+  groups: 20,
+  groupName: 40,
+  groupId: 999,
+  categories: 12,
+  categoryName: 60,
+  forums: 30,
+  forumName: 60,
+  prefixes: 12,
+  prefix: 20,
 } as const;
 
+export function emptyBoard(): BoardSetup {
+  return { premium: null, groups: [], categories: [], prefixes: [...DEFAULT_PREFIXES], stats: false };
+}
+
 export function emptyBrief(): Brief {
-  return { version: 1, skinName: "", boardName: "", genre: "", vibe: [], palette: [], moodColors: [], references: [], fonts: [], themes: "both-light", notes: "" };
+  return { version: 1, skinName: "", boardName: "", genre: "", vibe: [], palette: [], moodColors: [], references: [], fonts: [], themes: "both-light", notes: "", board: emptyBoard() };
 }
 
 const HEX = /^#[0-9a-f]{6}$/;
@@ -88,6 +118,44 @@ export function cleanBrief(raw: unknown, fontNames: string[] = []): Brief {
     }),
     themes,
     notes: typeof r.notes === "string" ? r.notes.trim().slice(0, LIMITS.notes) : "",
+    board: cleanBoard(r.board),
+  };
+}
+
+// No markup characters in names: they reach the builder and, later, the install guide.
+const name = (v: unknown, max: number) => text(v, max).replace(/[<>]/g, "");
+
+export function cleanBoard(raw: unknown): BoardSetup {
+  if (!raw || typeof raw !== "object") return emptyBoard();
+  const r = raw as Record<string, unknown>;
+  const ids = new Set<number>();
+  const groups = list(r.groups, LIMITS.groups, (x) => {
+    const g = (x && typeof x === "object" ? x : {}) as Record<string, unknown>;
+    const id = Number(g.id);
+    if (!Number.isInteger(id) || id < 1 || id > LIMITS.groupId || ids.has(id)) return null;
+    ids.add(id);
+    return { id, name: name(g.name, LIMITS.groupName) };
+  }).sort((a, b) => a.id - b.id);
+  const categories = list(r.categories, LIMITS.categories, (x) => {
+    const c = (x && typeof x === "object" ? x : {}) as Record<string, unknown>;
+    const forums = list(c.forums, LIMITS.forums, (f) => name(f, LIMITS.forumName) || null);
+    const n = name(c.name, LIMITS.categoryName);
+    return n || forums.length ? { name: n, forums } : null;
+  });
+  // Prefixes compare without case, so "open" and "Open" are one prefix.
+  const seen = new Set<string>();
+  const prefixes = list(r.prefixes, LIMITS.prefixes, (x) => {
+    const p = name(x, LIMITS.prefix);
+    if (!p || seen.has(p.toLowerCase())) return null;
+    seen.add(p.toLowerCase());
+    return p;
+  });
+  return {
+    premium: r.premium === true ? true : r.premium === false ? false : null,
+    groups,
+    categories,
+    prefixes: Array.isArray(r.prefixes) ? prefixes : [...DEFAULT_PREFIXES],
+    stats: r.stats === true,
   };
 }
 
@@ -96,5 +164,15 @@ export function briefProblems(b: Brief): string[] {
   const out: string[] = [];
   if (!b.genre) out.push("Add your board's genre.");
   if (!b.vibe.length) out.push("Add at least one vibe word.");
+  return out;
+}
+
+// Things worth a second look, but never blocking. A Mature section on a free Jcink board breaks
+// Jcink's rules (CLAUDE.md section 10).
+export function briefNotes(b: Brief): string[] {
+  const out: string[] = [];
+  if (b.board.premium !== true && b.board.prefixes.some(isMature)) {
+    out.push("Jcink allows mature content only on Premium boards. Keep the Mature prefix only if your board is Premium.");
+  }
   return out;
 }

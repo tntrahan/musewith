@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { briefProblems, cleanBrief, emptyBrief } from "../brief/brief";
+import { briefNotes, briefProblems, cleanBrief, emptyBrief } from "../brief/brief";
 import { extractPalette } from "../brief/palette";
 import { deltaE } from "../color/color";
 
@@ -65,5 +65,40 @@ describe("brief", () => {
     expect(b.fonts).toEqual(["Lora"]);
     expect(b.themes).toBe("both-light");
     expect(b.notes).toBe("");
+  });
+});
+
+describe("board setup", () => {
+  it("starts with the neutral prefixes and nothing else", () => {
+    const b = emptyBrief().board;
+    expect(b.prefixes).toEqual(["Open", "Closed", "Private"]);
+    expect(b.premium).toBeNull();
+    expect(cleanBrief({}).board).toEqual(b);
+  });
+
+  it("keeps groups by number, sorted, without repeats or markup", () => {
+    const b = cleanBrief({ board: { groups: [{ id: 6, name: "Staff <b>" }, { id: 4, name: "Admin" }, { id: 4, name: "Again" }, { id: 0, name: "No" }, { id: 2.5, name: "No" }, { id: "7", name: "" }] } }).board;
+    expect(b.groups).toEqual([
+      { id: 4, name: "Admin" },
+      { id: 6, name: "Staff b" },
+      { id: 7, name: "" },
+    ]);
+  });
+
+  it("keeps categories with their forums and drops empty ones", () => {
+    const b = cleanBrief({ board: { categories: [{ name: "In character", forums: ["The city", " ", "The city", "The woods"] }, { name: "", forums: [] }, "junk"] } }).board;
+    expect(b.categories).toEqual([{ name: "In character", forums: ["The city", "The woods"] }]);
+  });
+
+  it("lets the buyer rename, add and remove prefixes", () => {
+    expect(cleanBrief({ board: { prefixes: [] } }).board.prefixes).toEqual([]);
+    expect(cleanBrief({ board: { prefixes: ["Open", "open", "Seeking", "x".repeat(40)] } }).board.prefixes).toEqual(["Open", "Seeking", "x".repeat(20)]);
+  });
+
+  it("notes a Mature prefix on a board that isn't Premium, without blocking", () => {
+    const free = cleanBrief({ genre: "Fantasy", vibe: ["moody"], board: { premium: false, prefixes: ["Open", "Mature"] } });
+    expect(briefProblems(free)).toEqual([]);
+    expect(briefNotes(free)).toHaveLength(1);
+    expect(briefNotes(cleanBrief({ board: { premium: true, prefixes: ["Mature"] } }))).toEqual([]);
   });
 });

@@ -2,7 +2,7 @@
 // images on the device and picks their main colors (src/brief/palette.ts). Nothing leaves the
 // browser yet. Built into site/skin-builder/brief/brief.js by scripts/build-preview.ts.
 
-import { briefProblems, cleanBrief, emptyBrief, isLink, LIMITS, type Brief } from "./brief";
+import { briefNotes, briefProblems, cleanBrief, emptyBrief, isLink, isMature, LIMITS, type Brief } from "./brief";
 import { extractPalette } from "./palette";
 
 const KEY = "musewith-brief";
@@ -54,6 +54,82 @@ function change(edit: (b: Brief) => void): void {
   draw();
 }
 
+// For text typed into a row: save without redrawing, so focus stays where the buyer is.
+// Redraws only when cleaning changed the list (a repeat or an empty row dropped out).
+function changeInPlace(edit: (b: Brief) => void): void {
+  edit(brief);
+  const before = JSON.stringify(brief.board);
+  brief = cleanBrief(brief, fontNames);
+  $("b-saved").hidden = true;
+  save();
+  if (JSON.stringify(brief.board) !== before) draw();
+  else drawAdvice();
+}
+
+function drawAdvice(): void {
+  $("b-advice").textContent = briefNotes(brief).join(" ");
+}
+
+function removeButton(label: string, onClick: () => void): HTMLButtonElement {
+  const x = el("button", { type: "button", class: "brief-x", "aria-label": `Remove ${label}` }, "×");
+  x.addEventListener("click", onClick);
+  return x;
+}
+
+function drawBoard(): void {
+  const bd = brief.board;
+  const groups = $("b-groups");
+  groups.replaceChildren();
+  bd.groups.forEach((g, i) => {
+    const li = el("li", { class: "brief-row" });
+    const nameIn = el("input", { type: "text", maxlength: String(LIMITS.groupName), "aria-label": `Name of group ${g.id}`, placeholder: "Name" });
+    nameIn.value = g.name;
+    nameIn.addEventListener("change", () => changeInPlace((b) => (b.board.groups[i]!.name = nameIn.value)));
+    li.append(el("span", { class: "brief-num" }, `Group ${g.id}`), nameIn, removeButton(`group ${g.id}`, () => change((b) => (b.board.groups = b.board.groups.filter((x) => x.id !== g.id)))));
+    groups.append(li);
+  });
+  ($("b-group-add") as HTMLButtonElement).disabled = bd.groups.length >= LIMITS.groups;
+
+  const cats = $("b-cats");
+  cats.replaceChildren();
+  bd.categories.forEach((c, i) => {
+    const li = el("li", { class: "brief-cat" });
+    const nameLabel = el("label", {}, `Category ${i + 1}`);
+    const nameIn = el("input", { type: "text", maxlength: String(LIMITS.categoryName) });
+    nameIn.value = c.name;
+    nameIn.addEventListener("change", () => changeInPlace((b) => (b.board.categories[i]!.name = nameIn.value)));
+    nameLabel.append(nameIn);
+    const forumLabel = el("label", {}, "Forums, one per line");
+    const forums = el("textarea", { rows: "3" });
+    forums.value = c.forums.join("\n");
+    forums.addEventListener("change", () => changeInPlace((b) => (b.board.categories[i]!.forums = forums.value.split("\n"))));
+    forumLabel.append(forums);
+    const x = el("button", { type: "button", class: "button button-quiet brief-small-btn brief-cat-x" }, "Remove this category");
+    x.addEventListener("click", () => change((b) => b.board.categories.splice(i, 1)));
+    li.append(nameLabel, forumLabel, x);
+    cats.append(li);
+  });
+  ($("b-cat-add") as HTMLButtonElement).disabled = bd.categories.length >= LIMITS.categories;
+
+  const prefixes = $("b-prefixes");
+  prefixes.replaceChildren();
+  bd.prefixes.forEach((p, i) => {
+    const li = el("li", { class: "brief-row" });
+    const input = el("input", { type: "text", maxlength: String(LIMITS.prefix), "aria-label": `Prefix ${i + 1}` });
+    input.value = p;
+    input.addEventListener("change", () => changeInPlace((b) => (b.board.prefixes[i] = input.value)));
+    li.append(input, removeButton(`prefix ${p}`, () => change((b) => b.board.prefixes.splice(i, 1))));
+    prefixes.append(li);
+  });
+  const full = bd.prefixes.length >= LIMITS.prefixes;
+  ($("b-prefix-add") as HTMLButtonElement).disabled = full;
+  // Mature is offered only for Premium boards (CLAUDE.md section 5).
+  const mature = $("b-mature") as HTMLButtonElement;
+  mature.hidden = bd.premium !== true || bd.prefixes.some(isMature);
+  mature.disabled = full;
+  drawAdvice();
+}
+
 function draw(): void {
   const vibe = $("b-vibe");
   vibe.replaceChildren();
@@ -83,6 +159,7 @@ function draw(): void {
   ($("b-ref-add") as HTMLButtonElement).disabled = brief.references.length >= LIMITS.references;
 
   drawMoods();
+  drawBoard();
 }
 
 // Mood images live only on this page. Their colors stay in the brief.
@@ -204,6 +281,44 @@ function fillInputs(): void {
   ($("b-genre") as HTMLInputElement).value = brief.genre;
   ($("b-notes") as HTMLTextAreaElement).value = brief.notes;
   for (const r of document.querySelectorAll<HTMLInputElement>('input[name="b-themes"]')) r.checked = r.value === brief.themes;
+  const plan = brief.board.premium === true ? "premium" : brief.board.premium === false ? "free" : "";
+  for (const r of document.querySelectorAll<HTMLInputElement>('input[name="b-plan"]')) r.checked = r.value === plan;
+  ($("b-stats") as HTMLInputElement).checked = brief.board.stats;
+}
+
+function addGroup(): void {
+  const idIn = $("b-group-id") as HTMLInputElement;
+  const nameIn = $("b-group-name") as HTMLInputElement;
+  const note = $("b-group-note");
+  if (!idIn.value.trim() && !nameIn.value.trim()) return;
+  const id = Number(idIn.value);
+  if (!Number.isInteger(id) || id < 1 || id > LIMITS.groupId) {
+    note.textContent = "Type the group's number from your Admin CP, like 4.";
+    idIn.focus();
+    return;
+  }
+  if (brief.board.groups.some((g) => g.id === id)) {
+    note.textContent = `Group ${id} is already in your list.`;
+    return;
+  }
+  const name = nameIn.value;
+  note.textContent = "";
+  idIn.value = "";
+  nameIn.value = "";
+  change((b) => b.board.groups.push({ id, name }));
+  idIn.focus();
+}
+
+function addPrefix(text: string): void {
+  const note = $("b-prefix-note");
+  const v = text.trim().replace(/[<>]/g, "");
+  if (!v) return;
+  if (brief.board.prefixes.some((p) => p.toLowerCase() === v.toLowerCase())) {
+    note.textContent = `${v} is already in your list.`;
+    return;
+  }
+  note.textContent = "";
+  change((b) => b.board.prefixes.push(v));
 }
 
 function wire(): void {
@@ -243,6 +358,40 @@ function wire(): void {
     }
   });
   $("b-ref-add").addEventListener("click", addRef);
+
+  for (const r of document.querySelectorAll<HTMLInputElement>('input[name="b-plan"]')) {
+    r.addEventListener("change", () => change((b) => (b.board.premium = r.value === "premium" ? true : r.value === "free" ? false : null)));
+  }
+  $("b-stats").addEventListener("change", (e) => change((b) => (b.board.stats = (e.target as HTMLInputElement).checked)));
+  $("b-group-add").addEventListener("click", addGroup);
+  for (const id of ["b-group-id", "b-group-name"]) {
+    $(id).addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        addGroup();
+      }
+    });
+  }
+  $("b-cat-add").addEventListener("click", () => {
+    // An empty category stays until the buyer fills it or removes it, so cleaning can't drop it.
+    brief.board.categories.push({ name: "", forums: [] });
+    save();
+    drawBoard();
+    $("b-cats").querySelector<HTMLInputElement>("li:last-child input")?.focus();
+  });
+  const prefixIn = $("b-prefix") as HTMLInputElement;
+  const addTyped = () => {
+    addPrefix(prefixIn.value);
+    prefixIn.value = "";
+  };
+  prefixIn.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      addTyped();
+    }
+  });
+  $("b-prefix-add").addEventListener("click", addTyped);
+  $("b-mature").addEventListener("click", () => addPrefix("Mature"));
 
   const files = $("b-images") as HTMLInputElement;
   files.addEventListener("change", () => {

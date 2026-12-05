@@ -935,6 +935,14 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     // Member group colors: names in a group show in its color. Group numbers come from the
     // buyer's Admin CP. Jcink's own groups 1 to 5 carry their usual names as a hint.
     const JCINK_GROUPS: Record<string, string> = { "1": "Validating", "2": "Guests", "3": "Members", "4": "Admin", "5": "Banned" };
+    // Groups the buyer listed on the brief page, by number, with their names.
+    const briefGroups: Record<string, string> = {};
+    try {
+      const raw = JSON.parse(localStorage.getItem("musewith-brief") ?? "{}") as { board?: { groups?: { id?: unknown; name?: unknown }[] } };
+      for (const g of raw.board?.groups ?? []) {
+        if (Number.isInteger(g.id) && (g.id as number) > 0 && (g.id as number) < 1000) briefGroups[String(g.id)] = typeof g.name === "string" ? g.name.slice(0, 40) : "";
+      }
+    } catch {}
     const gc = group(parent, `Member group colors (${theme} theme)`, "Names of members in a group show in its color. Use the group numbers from your Admin CP.");
     for (const [id, value] of Object.entries(spec.tokens.groupColors).sort((a, b) => Number(a[0]) - Number(b[0]))) {
       const c = colorPicker({
@@ -951,7 +959,8 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         // Names in the group sit on panels.
         against: () => ({ label: "panels", hex: ctx.spec().tokens.themes[theme]!.surface }),
       });
-      const r = row(gc, JCINK_GROUPS[id] ? `Group ${id} (${JCINK_GROUPS[id]})` : `Group ${id}`, c);
+      const known = briefGroups[id] || JCINK_GROUPS[id];
+      const r = row(gc, known ? `Group ${id} (${known})` : `Group ${id}`, c);
       const drop = el("button", { type: "button", class: "pv-btn tune-small", "aria-label": `Remove group ${id}` }, "Remove");
       drop.addEventListener("click", () => ctx.change((s) => delete s.tokens.groupColors[id], true));
       r.classList.add("tune-gc");
@@ -968,6 +977,18 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     });
     addRow.append(num, add);
     gc.append(addRow);
+    // One tap adds each group from the brief that has no color yet.
+    const fromBrief = Object.keys(briefGroups).filter((id) => !(id in spec.tokens.groupColors));
+    if (fromBrief.length) {
+      const quick = el("div", { class: "tune-row tune-add" });
+      quick.append(el("span", { class: "tune-note" }, "From your brief:"));
+      for (const id of fromBrief) {
+        const b = el("button", { type: "button", class: "pv-btn" }, briefGroups[id] ? `Add ${briefGroups[id]} (${id})` : `Add group ${id}`);
+        b.addEventListener("click", () => ctx.change((s) => (s.tokens.groupColors[id] = spec.tokens.themes[theme]!.link), true));
+        quick.append(b);
+      }
+      gc.append(quick);
+    }
 
     // Background photo and panels. All look settings, free to change after purchase.
     const bg = group(parent, "Background and panels", `What sits behind the page. The photo is shared by both themes. Gradients and panels are set for the ${theme} theme.`);
