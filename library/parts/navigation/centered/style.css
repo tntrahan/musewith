@@ -1,0 +1,209 @@
+/* Centered top bar: the board name in the middle, board links split to both sides, the
+   account menu at the far right. In the page flow, so it never covers Jcink's ad.
+   Option "line": none, thin or double line under the bar. Option "sticky": the bar stays
+   at the top while scrolling. Phones stack the name over one centered row of links. */
+
+.mnc {
+  position: relative;
+  z-index: 20;
+  margin-bottom: var(--spacing-md);
+  background: var(--color-white);
+  box-shadow: var(--shadow-small);
+  font-family: var(--font-body);
+}
+.mw-navigation-line-thin .mnc {
+  border-bottom: 2px solid var(--color-primary);
+}
+.mw-navigation-line-double .mnc {
+  border-bottom: 4px double var(--color-primary);
+}
+.mw-navigation-sticky-true .mnc {
+  position: sticky;
+  top: 0;
+}
+
+.mnc-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--spacing-lg);
+  max-width: var(--width-wrapper);
+  margin: 0 auto;
+  padding: var(--spacing-sm) var(--spacing-lg);
+}
+
+.mnc-side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs) var(--spacing-lg);
+}
+.mnc-left {
+  justify-content: flex-end;
+}
+.mnc-right {
+  justify-content: flex-start;
+}
+
+.mnc-name,
+.mnc-name:link,
+.mnc-name:visited {
+  font: 2rem var(--font-decorative);
+  line-height: 1.1;
+  color: var(--color-secondary);
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.mnc-name:hover {
+  opacity: 0.8;
+}
+
+.mnc-link,
+.mnc-link:link,
+.mnc-link:visited {
+  color: var(--color-primary);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+.mnc-link:hover,
+.mnc-link:focus-visible {
+  color: var(--color-secondary);
+  text-decoration: underline;
+}
+
+/* Account menu: avatar and links for members, Log in and Register for guests, plus search. */
+.mnc-account {
+  position: relative;
+}
+.mnc-account-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: 6px 12px;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  color: var(--color-primary);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  list-style: none;
+  cursor: pointer;
+}
+.mnc-account-btn::-webkit-details-marker {
+  display: none;
+}
+.mnc-account-btn:hover,
+.mnc-account[open] > .mnc-account-btn {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+.mnc-account-btn:focus-visible {
+  outline: 2px solid var(--color-secondary);
+  outline-offset: 2px;
+}
+.mnc-avatar {
+  display: block;
+  width: 24px;
+  height: 24px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+.mnc-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mnc-account:not([open]) .mnc-panel {
+  display: none;
+}
+.mnc-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  min-width: 230px;
+  padding: var(--spacing-sm);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+  box-shadow: var(--shadow-large);
+  text-align: left;
+}
+.mnc-panel a,
+.mnc-panel a:link,
+.mnc-panel a:visited {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: var(--spacing-sm);
+  border-radius: var(--radius-sm);
+  color: var(--color-secondary);
+  font: var(--font-size-medium) var(--font-display);
+  text-decoration: none;
+}
+.mnc-panel a:hover,
+.mnc-panel a:focus-visible {
+  background: color-mix(in srgb, var(--color-text) 8%, var(--color-white));
+}
+.mnc-panel a.acp-0,
+.mnc-panel a.mcp-0 {
+  display: none;
+}
+.mnc-user {
+  padding: var(--spacing-xs) var(--spacing-sm) var(--spacing-sm);
+  margin-bottom: var(--spacing-xs);
+  border-bottom: 1px solid var(--color-border);
+}
+.mnc-username {
+  font: 600 var(--font-size-medium) var(--font-display);
+  overflow-wrap: anywhere;
+}
+
+/* Breadcrumb, under Jcink's board header. */
+#mw-crumbs {
+  margin: var(--spacing-sm) 0;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+  box-shadow: var(--shadow-small);
+  color: var(--color-text);
+}
+#mw-crumbs #navstrip {
+  padding: 0;
+}
+#mw-crumbs br {
+  display: none;
+}
+
+@media (max-width: 900px),
+       (max-device-width: 900px) {
+  .mnc-inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--spacing-sm);
+    padding: var(--spacing-sm);
+  }
+  .mnc-name {
+    grid-row: 1;
+    font-size: 1.6rem;
+  }
+  .mnc-side,
+  .mnc-left,
+  .mnc-right {
+    justify-content: center;
+  }
+  .mnc-account {
+    position: static;
+  }
+  .mnc-inner {
+    position: relative;
+  }
+  .mnc-panel {
+    right: var(--spacing-sm);
+    left: var(--spacing-sm);
+  }
+}

@@ -13,7 +13,7 @@ import { checkContrast, checkFontFloor, checkMaturePrefix } from "../checks/toke
 import { checkTemplate, JCINK_TEMPLATES, type JcinkTemplate } from "../checks/macros";
 import { checkScripts } from "../checks/scripts";
 import { backdropKind } from "./tokens";
-import { modifierClasses, skinFrame, type BaseFiles, type FieldInfo, type ModifierInfo, type PartManifest } from "./frame";
+import { modifierClasses, navigationSlots, skinFrame, type BaseFiles, type FieldInfo, type ModifierInfo, type PartManifest } from "./frame";
 
 export { modifierClasses };
 export type { BaseFiles, FieldInfo, ModifierInfo, PartManifest };
@@ -122,7 +122,7 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
   const themes = spec.tokens.themes;
   const raw = {
     ...frame.raw,
-    navigation: slot("navigation"),
+    ...navigationSlots(spec, parts.navigation.manifest, slot("navigation")),
     header: slot("header"),
     crumbs,
     "license-comment": options.buyerId ? `\n          <!-- Musewith license ${options.buyerId.replace(/[^\w-]/g, "")} -->` : "",

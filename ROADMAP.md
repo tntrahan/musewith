@@ -207,7 +207,7 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - [x] Forum image and small picture settings looked broken: the preview stayed on another page. Opening a panel area now moves the preview to its page. Foundation's staff pictures follow the small picture settings.
   - [x] Cards and grid tiles looked alike. Cards now put the image beside the words, two across. Grid tiles fill each tile with the image, words on a dark band. Every index layout can place the image: top, left, right, taking turns, center, bottom or behind the words.
   - [ ] ▶ NOW (Tracey): new captures. An index with several forums that have images, and a forum page with subforums, several topics and a pinned topic.
-  - [ ] Navigation in 3 or 4 spots, not only the top bar, plus at least 2 more top bar layouts.
+  - [x] Navigation in 3 or 4 spots, not only the top bar, plus at least 2 more top bar layouts. Done 2026-12-05: top bars sit above or under the header, sidebars and the icon rail sit left or right, and any navigation can add a bottom bar of links on phones. New top bars: Centered and Two rows. Gallery skins: nav-centered, nav-tworows.
   - [ ] Light and dark toggle: a few spots to pick from, and words, emoji or the buyer's own image or emoji.
   - [x] Background and panels: build a gradient, upload an image, or no image at all. Done 2026-12-05: "Behind the page" picks photo, gradient or plain. A gradient has start and end colors per theme, straight or round, and a direction. "Try a picture from this device" shows it in the preview only. Real uploads come with saving to accounts.
 - [ ] Fine-tune, still to add: saving a skin to your account (needs accounts in the builder).

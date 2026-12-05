@@ -5,7 +5,30 @@
   "source": "Ported from Tracey's Foundation skin",
   "slot": "navigation",
   "modifiers": {
-    "sticky": { "label": "Top bar stays on screen while scrolling", "values": [true, false], "default": true }
+    "sticky": {
+      "label": "Top bar stays on screen while scrolling",
+      "values": [
+        true,
+        false
+      ],
+      "default": true
+    },
+    "place": {
+      "label": "Where the bar sits",
+      "values": [
+        "above",
+        "below"
+      ],
+      "default": "above"
+    },
+    "phonebar": {
+      "label": "Bottom bar of links on phones",
+      "values": [
+        false,
+        true
+      ],
+      "default": false
+    }
   },
   "templates": [],
   "fields": {}

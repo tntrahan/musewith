@@ -72,6 +72,13 @@ export function modifierClasses(section: LayoutSection, part: PartManifest, pick
   return classes;
 }
 
+// Top bars can sit above the header or under it (Tracey, 2026-12-05). Option "place" on the
+// navigation part picks which wrapper slot gets the bar. Parts without the option sit above.
+export function navigationSlots(spec: ThemeSpec, manifest: PartManifest, html: string): { navigation: string; "navigation-below": string } {
+  const place = spec.parts.navigation.modifiers.place ?? manifest.modifiers?.place?.default ?? "above";
+  return place === "below" ? { navigation: "", "navigation-below": html } : { navigation: html, "navigation-below": "" };
+}
+
 export interface SkinFrame {
   css: string;
   bodyClasses: string[];
@@ -120,6 +127,8 @@ export function skinFrame(
     "fonts-href": googleFontsHref(spec),
     "body-class": bodyClasses.join(" "),
     "theme-toggle": themes.light && themes.dark ? "yes" : "",
+    // A bar of board links fixed to the bottom of phone screens (option "phonebar").
+    phonebar: (spec.parts.navigation.modifiers.phonebar ?? parts.navigation.manifest.modifiers?.phonebar?.default) === true ? "yes" : "",
     "base-script": fillTemplate(base.baseJs, spec, { "default-theme": themes.defaultTheme }).trim(),
     // The JS layer for Jcink's own page parts (pagination, topic tools, search, mark as read,
     // account switcher). Styled by base/native.css.

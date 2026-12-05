@@ -640,3 +640,22 @@ describe("backdrop", () => {
     expect(() => withBackdrop({ kind: "gradient", gradient: { light: { ...grad, shape: "conic" } } })).toThrow();
   });
 });
+
+describe("navigation spots", () => {
+  const base = JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8"));
+  const wrapperFor = (navigation: unknown) => renderJcinkSkin(parseThemeSpec({ ...base, parts: { ...base.parts, navigation } })).skin.wrapper;
+
+  it("puts a top bar above the header by default and under it when picked", () => {
+    const above = wrapperFor({ part: "navigation.centered", modifiers: {} });
+    expect(above.indexOf('id="mw-centered"')).toBeLessThan(above.indexOf('id="logo"'));
+    const below = wrapperFor({ part: "navigation.centered", modifiers: { place: "below" } });
+    expect(below.indexOf('id="mw-centered"')).toBeGreaterThan(below.indexOf('id="logo"'));
+    expect(below.indexOf('id="mw-centered"')).toBeLessThan(below.indexOf("<% BOARD HEADER %>"));
+  });
+
+  it("adds the phone bottom bar only when picked, on any navigation", () => {
+    expect(wrapperFor({ part: "navigation.tworows", modifiers: {} })).not.toContain("mw-phonebar");
+    expect(wrapperFor({ part: "navigation.tworows", modifiers: { phonebar: true } })).toContain('class="mw-phonebar');
+    expect(wrapperFor({ part: "navigation.none", modifiers: { phonebar: true } })).toContain('class="mw-phonebar');
+  });
+});

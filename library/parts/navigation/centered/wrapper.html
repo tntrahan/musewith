@@ -1,0 +1,38 @@
+    <!-- Centered top bar: the board name in the middle, board links split to both sides. -->
+    <nav id="mw-centered" class="mnc mw-box-navigation" aria-label="Board menu">
+      <div class="mnc-inner">
+        <div class="mnc-side mnc-left">
+          <a href="/index.php" class="mnc-link mw-f-nav">Home</a>
+          <a href="/index.php?act=Search&amp;CODE=getactive" class="mnc-link mw-f-nav">Active</a>
+          <a href="/index.php?act=Search&amp;CODE=getnew" class="mnc-link mw-f-nav">New posts</a>
+        </div>
+        <a href="/index.php" class="mnc-name mw-f-board">{{board.name}}</a>
+        <div class="mnc-side mnc-right">
+          <a href="/index.php?act=Members" class="mnc-link mw-f-nav">Members</a>
+          <a href="/index.php?act=Help" class="mnc-link mw-f-nav">Help</a>
+          <details class="mnc-account mw-f-nav">
+            <summary class="mnc-account-btn"><span class="m-<!-- |g_id| -->"><span class="mnc-avatar mw-av-small" data-mw-photo><!-- |avatar| --></span></span><span>Account</span></summary>
+            <div class="mnc-panel">
+              <div class="m-<!-- |g_id| -->">
+                <div class="mnc-user"><span class="mnc-username group-<!-- |g_id| -->"><!-- |name| --></span></div>
+                <a href="/index.php?act=UserCP">Settings</a>
+                <a href="/index.php?act=Msg&amp;CODE=01">Messages <span class="mw-nav-badge nm-<!-- |new_msg| -->"><!-- |new_msg| --></span></a>
+                <a href="/admin.php" class="acp-<!-- |g_access_cp| -->">Admin CP</a>
+                <a href="/index.php?act=modcp" class="mcp-<!-- |g_is_supmod| -->">Mod CP</a>
+                <div class="mw-switcher" data-mw-switcher></div>
+                <a href="/index.php?act=Login&amp;CODE=03">Log out</a>
+              </div>
+              <div class="g-<!-- |g_id| -->" style="display: none;">
+                <a href="index.php?act=Login&amp;CODE=00">Log in</a>
+                <a href="index.php?act=Reg&amp;CODE=00">Register</a>
+              </div>
+              <form class="mw-menu-search" role="search" action="index.php?act=Search&amp;CODE=01" method="post">
+                <input type="hidden" name="forums" value="all">
+                <input type="text" name="keywords" placeholder="Search..." aria-label="Search the board">
+                <button type="submit">Search</button>
+              </form>
+            </div>
+          </details>
+        </div>
+      </div>
+    </nav>

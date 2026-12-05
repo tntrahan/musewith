@@ -19,6 +19,7 @@
       <div id="logo">
 {{raw:header}}
       </div>
+{{raw:navigation-below}}
       <% BOARD HEADER %>
 {{raw:crumbs}}
       <div id="innerwrapper">
@@ -34,6 +35,14 @@
       </div>
     </div>
     </div>
+    {{#if raw:phonebar}}<nav class="mw-phonebar mw-f-nav" aria-label="Board">
+      <a href="/index.php"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg><span>Home</span></a>
+      <a href="/index.php?act=Search&amp;CODE=getactive"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg><span>Active</span></a>
+      <a href="/index.php?act=Search&amp;CODE=getnew"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg><span>New</span></a>
+      <a href="/index.php?act=Members"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg><span>Members</span></a>
+      <a href="/index.php?act=UserCP" class="m-<!-- |g_id| -->"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><span>Account</span></a>
+      <a href="/index.php?act=Login&amp;CODE=00" class="g-<!-- |g_id| -->" style="display: none;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg><span>Log in</span></a>
+    </nav>{{/if}}
     <nav class="mw-scroll" aria-label="Scroll the page">
       <button type="button" class="mw-scroll-btn" data-mw-scroll="top" aria-label="Back to top">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="18 15 12 9 6 15"></polyline></svg>

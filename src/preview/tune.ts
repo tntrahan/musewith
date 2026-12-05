@@ -99,6 +99,9 @@ const CARD_LABELS: Record<(typeof CORNER_CARDS)[number], string> = {
   stats: "Stats",
 };
 
+// Option values that read better as a phrase than as the value itself.
+const VALUE_LABELS: Record<string, string> = { above: "Above the header", below: "Under the header", tworows: "Two rows" };
+
 // "portrait-left" -> "Portrait left", true -> "On"
 const words = (v: string | boolean | number): string =>
   v === true ? "On" : v === false ? "Off" : String(v).replace(/[-_]/g, " ").replace(/^./, (c) => c.toUpperCase());
@@ -320,7 +323,8 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
           ctx.change((s) => {
             if (v) {
               lastNav = s.parts.navigation;
-              s.parts.navigation = { part: NONE_NAV, modifiers: {} };
+              const pb = s.parts.navigation.modifiers.phonebar;
+              s.parts.navigation = { part: NONE_NAV, modifiers: pb === undefined ? {} : { phonebar: pb } };
             } else {
               s.parts.navigation = lastNav ?? { part: "navigation.foundation", modifiers: {} };
             }
@@ -329,29 +333,33 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         document.createTextNode("No navigation bar (keeps a small line of account links)"),
       );
       box.append(l);
-      if (off) {
-        parent.append(box);
-        return;
-      }
     }
     const choices = ctx.parts.filter((p) => p.section === section && p.id !== NONE_NAV);
-    row(
-      box,
-      SECTION_LABELS[section],
-      select(
-        choices.map((p) => ({ value: p.id, label: p.name })),
-        pick.part,
-        (v) => ctx.change((s) => (s.parts[section] = { part: v, modifiers: {} }), true),
-      ),
-    );
-    const info = choices.find((p) => p.id === pick.part);
+    if (pick.part !== NONE_NAV) {
+      row(
+        box,
+        SECTION_LABELS[section],
+        select(
+          choices.map((p) => ({ value: p.id, label: p.name })),
+          pick.part,
+          // Options the new part shares with the old one (like the phone bottom bar) carry over.
+          (v) =>
+            ctx.change((s) => {
+              const next = ctx.parts.find((p) => p.id === v)?.modifiers ?? {};
+              const kept = Object.fromEntries(Object.entries(s.parts[section].modifiers).filter(([k, val]) => next[k]?.values.includes(val as string | boolean)));
+              s.parts[section] = { part: v, modifiers: kept };
+            }, true),
+        ),
+      );
+    }
+    const info = ctx.parts.find((p) => p.id === pick.part);
     for (const [key, mod] of Object.entries(info?.modifiers ?? {})) {
       const current = pick.modifiers[key] ?? mod.default;
       row(
         box,
         mod.label,
         select(
-          mod.values.map((v) => ({ value: String(v), label: words(v) })),
+          mod.values.map((v) => ({ value: String(v), label: VALUE_LABELS[String(v)] ?? words(v) })),
           String(current),
           (v) =>
             ctx.change((s) => {

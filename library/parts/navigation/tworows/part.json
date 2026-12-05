@@ -1,0 +1,43 @@
+{
+  "id": "navigation.tworows",
+  "section": "navigation",
+  "name": "Two rows",
+  "source": "MuseWith library",
+  "slot": "navigation",
+  "modifiers": {
+    "strip": {
+      "label": "Link strip",
+      "values": [
+        "plain",
+        "filled"
+      ],
+      "default": "filled"
+    },
+    "sticky": {
+      "label": "Bar stays on screen while scrolling",
+      "values": [
+        false,
+        true
+      ],
+      "default": false
+    },
+    "place": {
+      "label": "Where the bar sits",
+      "values": [
+        "above",
+        "below"
+      ],
+      "default": "above"
+    },
+    "phonebar": {
+      "label": "Bottom bar of links on phones",
+      "values": [
+        false,
+        true
+      ],
+      "default": false
+    }
+  },
+  "templates": [],
+  "fields": {}
+}

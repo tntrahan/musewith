@@ -123,3 +123,66 @@
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
+
+/* ---- Phone bottom bar (navigation option "phonebar") ----
+   Board links fixed to the bottom of phone screens, in the thumb's reach. Hidden on wider
+   screens. The floating buttons move up to clear it. */
+
+.mw-phonebar {
+  display: none;
+}
+
+@media (max-width: 600px),
+       (max-device-width: 600px) {
+  .mw-phonebar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 997;
+    display: flex;
+    justify-content: space-around;
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+    border-top: 2px solid var(--color-primary);
+    background: var(--color-white);
+    box-shadow: var(--shadow-small);
+    font-family: var(--font-body);
+  }
+
+  .mw-phonebar a,
+  .mw-phonebar a:link,
+  .mw-phonebar a:visited {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    padding: 4px 2px;
+    color: var(--color-primary);
+    font-size: 12px;
+    line-height: 1.2;
+    text-decoration: none;
+  }
+
+  .mw-phonebar a.m-2 {
+    display: none;
+  }
+
+  .mw-phonebar a.g-2 {
+    display: flex !important;
+  }
+
+  .mw-phonebar a:focus-visible {
+    outline: 2px solid var(--color-secondary);
+    outline-offset: -2px;
+  }
+
+  .mw-navigation-phonebar-true .mw-scroll {
+    bottom: 170px;
+  }
+
+  .mw-navigation-phonebar-true .floating-darkmode-btn {
+    bottom: 84px;
+  }
+}

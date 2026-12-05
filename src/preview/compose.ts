@@ -7,7 +7,7 @@
 
 import { LAYOUT_SECTIONS, type LayoutSection } from "../spec/sections";
 import type { ThemeSpec } from "../spec/schema";
-import { skinFrame } from "../render/frame";
+import { navigationSlots, skinFrame } from "../render/frame";
 import { fillTemplate } from "../render/template";
 import type { CheckIssue } from "../checks/balance";
 import type { Pack, PackPart, PreviewPage } from "./pack";
@@ -62,7 +62,7 @@ export function composePreview(spec: ThemeSpec, data: ComposeInput, pageId: Prev
     ...cores,
     "core-BOARD": board,
     header: slot("header"),
-    navigation: slot("navigation"),
+    ...navigationSlots(spec, chosen.navigation.manifest, slot("navigation")),
     crumbs,
     "license-comment": "",
   });
