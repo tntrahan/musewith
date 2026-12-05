@@ -41,6 +41,9 @@ jobs:
         run: npm run typecheck
 
       - name: Unit tests
+        # The preview tests compose every test skin on every page. More heap than Node's default.
+        env:
+          NODE_OPTIONS: --max-old-space-size=5120
         run: npm test
 
       - name: Live preview is up to date

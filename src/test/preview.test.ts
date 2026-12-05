@@ -16,7 +16,13 @@ import { parseThemeSpec, type ThemeSpec } from "../spec/schema";
 const quiet = new VirtualConsole();
 // Parsing both sides the same way makes harmless differences in how HTML was written
 // (quotes, spacing inside tags) disappear. What is left is a real difference.
-const normal = (html: string) => new JSDOM(html, { virtualConsole: quiet }).window.document.documentElement.outerHTML;
+// Each window is closed once read, or the suite runs out of memory in CI.
+const normal = (html: string) => {
+  const w = new JSDOM(html, { virtualConsole: quiet }).window;
+  const out = w.document.documentElement.outerHTML;
+  w.close();
+  return out;
+};
 
 const pack = buildPack();
 const specs = fs.readdirSync("library/specs").filter((f) => f.endsWith(".json"));
@@ -81,6 +87,8 @@ describe("scrambled class names keep the page the same", () => {
         const rb = rules(b);
         expect(rb.length).toBe(ra.length);
         for (let i = 0; i < ra.length; i++) expect(count(b, rb[i]!), `${file} ${page}: ${ra[i]}`).toBe(count(a, ra[i]!));
+        a.defaultView?.close();
+        b.defaultView?.close();
       }
     });
   }
