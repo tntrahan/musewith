@@ -690,7 +690,9 @@ describe("light and dark switch", () => {
     for (const dir of ["header", "navigation"]) {
       for (const part of fs.readdirSync(`library/parts/${dir}`)) {
         if (dir === "header" && part === "none") continue;
-        const html = fs.readFileSync(`library/parts/${dir}/${part}/wrapper.html`, "utf8");
+        // Build your own puts the switch in a piece of its own (library/blocks/hd-toggle).
+        const file = dir === "header" && part === "custom" ? "library/blocks/hd-toggle/block.html" : `library/parts/${dir}/${part}/wrapper.html`;
+        const html = fs.readFileSync(file, "utf8");
         expect(html, `${dir}.${part}`).toContain(`data-mw-toggle-spot="${dir === "header" ? "header" : "nav"}"`);
       }
     }
@@ -850,7 +852,7 @@ describe("slots and blocks", () => {
       for (const name of fs.readdirSync(`library/parts/${section}`)) {
         const manifest = JSON.parse(fs.readFileSync(`library/parts/${section}/${name}/part.json`, "utf8"));
         if (!manifest.slots) continue;
-        const own = (k: string) => (k === "fact" ? { kind: "fact" as const, field: 15, label: "Eyes" } : k === "link" ? { kind: "link" as const, label: "Claims", href: "https://example.com" } : k);
+        const own = (k: string) => (k === "fact" ? { kind: "fact" as const, field: 15, label: "Eyes" } : k === "link" ? { kind: "link" as const, label: "Claims", href: "https://example.com" } : k === "text" ? { kind: "text" as const, text: "Our own words & more" } : k);
         const slots = Object.fromEntries(Object.entries(manifest.slots as Record<string, { blocks: object }>).map(([n, i]) => [n, [...Object.keys(i.blocks).map(own), ...Object.keys(i.blocks).filter((k) => k === "fact" || k === "link").map((k) => ({ ...(own(k) as object), style: k === "fact" ? "box" : "button" }) as SlotEntry)]]));
         const spec = foundation();
         spec.parts[section as keyof ThemeSpec["parts"]] = { part: manifest.id, modifiers: {}, slots };

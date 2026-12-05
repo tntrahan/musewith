@@ -7,12 +7,12 @@
 // change, free after purchase (CLAUDE.md section 8). The panel says which is which.
 
 import type { ButtonSetting, ColorRoles, LayoutSection, PartPick, ThemeSpec } from "../spec/schema";
-import { AVATAR_FOCUS, BLOCK_KINDS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isSafeHref, isSafeLabel, isToggleFace, isButtonEmoji, ROW_ALIGNS, NUDGE_MAX, type RowAlign, BUTTONS, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, type ButtonId, type ButtonShow, CUSTOM_KINDS, FIELD_NUMBER_MAX, FACT_STYLES, LINK_STYLES, type FactStyle, type LinkStyle, type PieceSettings, LAYOUT_SECTIONS, type SlotEntry, type AvatarSpot, type BlockKind, type BoxKind, type FontSpot } from "../spec/sections";
+import { AVATAR_FOCUS, BLOCK_KINDS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, type CustomKind, isToggleFace, isButtonEmoji, ROW_ALIGNS, NUDGE_MAX, type RowAlign, BUTTONS, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, type ButtonId, type ButtonShow, CUSTOM_KINDS, FIELD_NUMBER_MAX, FACT_STYLES, LINK_STYLES, type FactStyle, type LinkStyle, type PieceSettings, LAYOUT_SECTIONS, type SlotEntry, type AvatarSpot, type BlockKind, type BoxKind, type FontSpot } from "../spec/sections";
 import type { FieldInfo, ModifierInfo } from "../render/frame";
 import { briefFields, matchFields, shortLabel } from "./fields";
 import { fieldSheetHtml, fieldSheetRows } from "../render/fieldsheet";
 import { ORNAMENT_FAMILIES, CORNER_CARDS, ornamentPlaces } from "../render/ornaments";
-import { movePiece, setSlotRows, slotRows, type LayoutRow } from "../render/blocks";
+import { movePiece, moveToSlot as moveBetween, setSlotRows, slotRows, type LayoutRow } from "../render/blocks";
 import { backdropKind } from "../render/tokens";
 import { checkContrast, checkFontFloor, shownRoles, TEXT_PAIRS } from "../checks/tokens";
 import { contrastRatio, nudgeToward } from "../color/color";
@@ -25,6 +25,8 @@ export interface PartEntry {
   name: string;
   modifiers?: Record<string, ModifierInfo>;
   movable?: Record<string, string>;
+  // Page zones: the slots are zones, and pieces move between them.
+  zones?: boolean;
   // Block editor slots: label, the pieces each allows (BLOCK_KINDS) and the part's own order.
   // facts: per kind of piece, the facts it offers settings for (which show, their words).
   slots?: Record<string, { label: string; kinds: string[]; default: string[]; facts?: Record<string, { role: string; label: string }[]> }>;
@@ -411,7 +413,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         ),
       ).classList.add("tune-sub");
     }
-    for (const [name, slot] of Object.entries(info?.slots ?? {})) slotEditor(box, section, name, slot);
+    for (const [name, slot] of Object.entries(info?.slots ?? {})) slotEditor(box, section, name, slot, info?.zones ? info.slots : undefined);
     parent.append(box);
   }
 
@@ -419,14 +421,24 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
   // in rows. A piece moves a row up or down, or a place left or right, with the buttons here or
   // by dragging it in the preview's move mode. Each row lines up its pieces. A nudge moves one
   // piece a few pixels on wide screens. Phones keep the plain stack.
-  function slotEditor(parent: HTMLElement, section: LayoutSection, name: string, slot: NonNullable<PartEntry["slots"]>[string]): void {
+  function moveToSlot(pick: ThemeSpec["parts"][LayoutSection], from: string, i: number, to: string, zones: NonNullable<PartEntry["slots"]>): void {
+    moveBetween(pick, from, zones[from]!.default as SlotEntry[], i, to, zones[to]!.default as SlotEntry[]);
+  }
+
+  // zones: for a part whose slots are zones of the page, every zone, so a piece can move to
+  // another one and each piece of the layout's own sits in one zone only.
+  function slotEditor(parent: HTMLElement, section: LayoutSection, name: string, slot: NonNullable<PartEntry["slots"]>[string], zones?: NonNullable<PartEntry["slots"]>): void {
     const pick = ctx.spec().parts[section];
     const list: SlotEntry[] = pick.slots?.[name] ?? slot.default;
     const rows = slotRows(list, pick.layout?.[name]);
     const commit = (next: LayoutRow[], redraw = true) => ctx.change((s) => setSlotRows(s.parts[section], name, next, slot.default), redraw);
     // Buyer-made pieces show their own words: "Fact: Hometown (field 7)", "Link: Discord".
     const label = (e: SlotEntry) =>
-      typeof e === "string" ? (BLOCK_KINDS[e as BlockKind] ?? words(e)) : (e.kind === "fact" ? `Fact: ${e.label} (field ${e.field})` : `Link: ${e.label}`) + (e.style ? `, ${(e.kind === "fact" ? FACT_STYLES : LINK_STYLES)[e.style as never]}` : "");
+      typeof e === "string"
+        ? (BLOCK_KINDS[e as BlockKind] ?? words(e))
+        : e.kind === "text"
+          ? `Your words: ${e.text.length > 28 ? e.text.slice(0, 28).trimEnd() + "…" : e.text}`
+          : (e.kind === "fact" ? `Fact: ${e.label} (field ${e.field})` : `Link: ${e.label}`) + (e.style ? `, ${(e.kind === "fact" ? FACT_STYLES : LINK_STYLES)[e.style as never]}` : "");
     const wrap = el("div", { class: "tune-slot" });
     wrap.append(el("p", { class: "tune-slot-title" }, `${slot.label}: pieces in rows, top to bottom`));
     if (list.length) wrap.append(el("p", { class: "tune-note" }, "↑ and ↓ move a piece to the row above or below. ← and → move it within its row. Pieces in one row sit side by side when they fit, and stack on phones."));
@@ -476,6 +488,20 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
               entry,
             ),
           );
+        // Page zones: move the piece to another zone, where it starts a new last row.
+        if (zones) {
+          const others = Object.entries(zones).filter(([z, info]) => z !== name && info.kinds.includes(typeof entry === "string" ? entry : entry.kind));
+          if (others.length) {
+            const index = rows.slice(0, r).reduce((n, x) => n + x.items.length, 0) + c;
+            const to = select(
+              [{ value: "", label: "Move to…" }, ...others.map(([z, info]) => ({ value: z, label: info.label }))],
+              "",
+              (z) => z && ctx.change((sp) => moveToSlot(sp.parts[section], name, index, z, zones), true),
+            );
+            to.setAttribute("aria-label", `Move ${label(entry)} to another zone`);
+            li.append(to);
+          }
+        }
         const facts = typeof entry === "string" ? slot.facts?.[entry] : undefined;
         if (facts && typeof entry === "string") li.append(factSettings(section, name, entry, facts));
         li.append(nudgeControls(it, rows, commit, label(entry)));
@@ -486,15 +512,18 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     });
     if (!list.length) wrap.append(el("p", { class: "tune-note" }, "This spot is empty. Add a piece below."));
     const custom = (CUSTOM_KINDS as readonly string[]).filter((k) => slot.kinds.includes(k));
-    const missing = slot.kinds.filter((k) => !custom.includes(k) && !list.includes(k));
+    // In page zones, a piece of the layout's own already in another zone is moved, not added.
+    const usedElsewhere = zones ? Object.entries(zones).flatMap(([z, info]) => (z === name ? [] : (ctx.spec().parts[section].slots?.[z] ?? info.default))) : [];
+    const missing = slot.kinds.filter((k) => !custom.includes(k) && !list.includes(k) && !usedElsewhere.includes(k));
     const full = list.length >= 12;
     const addPiece = (e: SlotEntry) => commit([...rows, { items: [{ entry: e }] }]);
     if (!full && (missing.length || custom.length)) {
       const options = [{ value: "", label: "Add a piece…" }, ...missing.map((k) => ({ value: k, label: label(k) }))];
       if (custom.includes("fact")) options.push({ value: "fact", label: "Your own fact (any custom field)…" });
       if (custom.includes("link")) options.push({ value: "link", label: "Your own link…" });
+      if (custom.includes("text")) options.push({ value: "text", label: "Your own words…" });
       const add = select(options, "", (v) => {
-        if (v === "fact" || v === "link") customForm(form, v, addPiece, () => (add.value = ""));
+        if (v === "fact" || v === "link" || v === "text") customForm(form, v, addPiece, () => (add.value = ""));
         else if (v) addPiece(v);
       });
       row(wrap, "Add", add);
@@ -603,9 +632,11 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
 
   // The small form for a buyer-made piece. A fact asks for the field number from the buyer's
   // Admin CP and the words to show beside it. A link asks for its words and its address.
-  function customForm(form: HTMLElement, kind: "fact" | "link", done: (e: SlotEntry) => void, cancel: () => void, was?: Exclude<SlotEntry, string>): void {
+  function customForm(form: HTMLElement, kind: CustomKind, done: (e: SlotEntry) => void, cancel: () => void, was?: Exclude<SlotEntry, string>): void {
     form.replaceChildren();
     form.hidden = false;
+    if (kind === "text") return textForm(form, done, cancel, was?.kind === "text" ? was : undefined);
+    if (was?.kind === "text") return;
     const labelIn = el("input", { type: "text", maxlength: "40", placeholder: kind === "fact" ? "Hometown" : "Discord" });
     if (was) labelIn.value = was.label;
     const second =
@@ -656,6 +687,31 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     buttons.append(ok, no);
     form.append(msg, buttons);
     labelIn.focus();
+  }
+
+  // The buyer's own words, like a blurb beside the header image. Plain text only. The AI never
+  // writes these (CLAUDE.md section 5).
+  function textForm(form: HTMLElement, done: (e: SlotEntry) => void, cancel: () => void, was?: { kind: "text"; text: string }): void {
+    const area = el("textarea", { rows: "4", maxlength: String(TEXT_MAX), placeholder: "A line or two about your board" }) as HTMLTextAreaElement;
+    if (was) area.value = was.text;
+    row(form, "Your words", area);
+    const msg = el("p", { class: "tune-note tune-slot-error", role: "alert" });
+    const ok = el("button", { type: "button" }, was ? "Save" : "Add words");
+    const no = el("button", { type: "button" }, "Cancel");
+    ok.addEventListener("click", () => {
+      const text = area.value.replace(/\r\n/g, "\n").trim();
+      if (!isSafeText(text)) return void (msg.textContent = `Type 1 to ${TEXT_MAX} characters, with no < or >.`);
+      done({ kind: "text", text });
+    });
+    no.addEventListener("click", () => {
+      form.hidden = true;
+      form.replaceChildren();
+      cancel();
+    });
+    const buttons = el("div", { class: "tune-slot-formbuttons" });
+    buttons.append(ok, no);
+    form.append(msg, buttons);
+    area.focus();
   }
 
   // The light and dark switch: where it sits and what it shows (Tracey, 2026-12-05).

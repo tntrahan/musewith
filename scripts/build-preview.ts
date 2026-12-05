@@ -42,7 +42,7 @@ for (const [id, part] of Object.entries(pack.parts)) write(`parts/${id}.json`, p
 write(
   "parts.json",
   Object.values(pack.parts)
-    .map(({ manifest: m, blocks }) => ({ id: m.id, section: m.section, name: m.name, ...(m.modifiers ? { modifiers: m.modifiers } : {}), ...(m.movable ? { movable: m.movable } : {}), ...(m.slots ? { slots: slotEntries(m.slots, blocks) } : {}) }))
+    .map(({ manifest: m, blocks }) => ({ id: m.id, section: m.section, name: m.name, ...(m.modifiers ? { modifiers: m.modifiers } : {}), ...(m.movable ? { movable: m.movable } : {}), ...(m.zones ? { zones: true } : {}), ...(m.slots ? { slots: slotEntries(m.slots, blocks) } : {}) }))
     .sort((a, b) => (a.id.endsWith(".foundation") ? -1 : b.id.endsWith(".foundation") ? 1 : a.name.localeCompare(b.name))),
 );
 const fonts = JSON.parse(fs.readFileSync("library/fonts.json", "utf8"));

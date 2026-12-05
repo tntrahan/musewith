@@ -8,7 +8,7 @@ import { z } from "zod";
 
 export const SPEC_VERSION = 1;
 
-import { AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_MAX_PX, FONT_SPOTS, isToggleFace, isButtonEmoji, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, TOGGLE_LOOKS, TOGGLE_SPOTS, LAYOUT_SECTIONS, SLOT_MAX, FIELD_NUMBER_MAX, isSafeHref, isSafeLabel, FACT_STYLES, LINK_STYLES, ROW_ALIGNS, NUDGE_MAX, type RowAlign, type FactStyle, type LinkStyle, type FontSpot, type LayoutSection, type ButtonId as ButtonIdT } from "./sections";
+import { AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_MAX_PX, FONT_SPOTS, isToggleFace, isButtonEmoji, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, TOGGLE_LOOKS, TOGGLE_SPOTS, LAYOUT_SECTIONS, SLOT_MAX, FIELD_NUMBER_MAX, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, FACT_STYLES, LINK_STYLES, ROW_ALIGNS, NUDGE_MAX, type RowAlign, type FactStyle, type LinkStyle, type FontSpot, type LayoutSection, type ButtonId as ButtonIdT } from "./sections";
 export { FONT_SPOTS, LAYOUT_SECTIONS, type FontSpot, type LayoutSection } from "./sections";
 
 const hexColor = z
@@ -241,6 +241,7 @@ export const slotEntrySchema = z.union([
   z.string().regex(/^\w+$/),
   z.object({ kind: z.literal("fact"), field: z.number().int().min(1).max(FIELD_NUMBER_MAX), label: customLabel, style: z.enum(Object.keys(FACT_STYLES) as [FactStyle, ...FactStyle[]]).optional() }).strict(),
   z.object({ kind: z.literal("link"), label: customLabel, href: z.string().refine(isSafeHref, "A link must start with https://, / or index.php"), style: z.enum(Object.keys(LINK_STYLES) as [LinkStyle, ...LinkStyle[]]).optional() }).strict(),
+  z.object({ kind: z.literal("text"), text: z.string().refine(isSafeText, `Your words need 1 to ${TEXT_MAX} characters, with no < or >`) }).strict(),
 ]);
 
 // Rows and nudges per slot (see SlotLayout in sections.ts). A layout setting.

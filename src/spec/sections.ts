@@ -156,11 +156,20 @@ export const BLOCK_KINDS = {
   allposts: "All posts link",
   fact: "Your own fact",
   link: "Your own link",
+  // Page zones (Tracey, 2026-12-05): pieces of the header and the zones around it.
+  image: "Header image",
+  boardname: "Board name",
+  tagline: "Tagline",
+  text: "Your own words",
+  quicklinks: "Board links",
+  search: "Search bar",
+  toggle: "Light and dark switch",
 } as const;
 export type BlockKind = keyof typeof BLOCK_KINDS;
 // Pieces the buyer makes: a fact shows any custom field under the buyer's own label, a link
 // goes where the buyer says with the buyer's words. Each can sit in a slot more than once.
-export const CUSTOM_KINDS = ["fact", "link"] as const;
+// "text" is a short note in the buyer's own words (a blurb beside the header image, say).
+export const CUSTOM_KINDS = ["fact", "link", "text"] as const;
 export type CustomKind = (typeof CUSTOM_KINDS)[number];
 // How a buyer's piece looks. Left out, it takes the layout's own style (the part's fact or
 // link block). A style swaps in the shared block (library/blocks/fact or link) with that look.
@@ -171,12 +180,18 @@ export type LinkStyle = keyof typeof LINK_STYLES;
 export type SlotEntry =
   | string
   | { kind: "fact"; field: number; label: string; style?: FactStyle }
-  | { kind: "link"; label: string; href: string; style?: LinkStyle };
+  | { kind: "link"; label: string; href: string; style?: LinkStyle }
+  | { kind: "text"; text: string };
 export const CUSTOM_LABEL_MAX = 40;
 export const FIELD_NUMBER_MAX = 999;
 // A link may go to a full https address or a page on the same board.
 export function isSafeHref(v: string): boolean {
   return v.length <= 300 && /^(https:\/\/|\/|index\.php|\?)/.test(v) && !/["'<>\s\\`]/.test(v);
+}
+// The buyer's own words: plain text, no markup. Line breaks stay as typed.
+export const TEXT_MAX = 400;
+export function isSafeText(v: string): boolean {
+  return v.trim().length > 0 && v.length <= TEXT_MAX && !/[<>]/.test(v);
 }
 export function isSafeLabel(v: string): boolean {
   return v.trim().length > 0 && v.length <= CUSTOM_LABEL_MAX && !/[<>]/.test(v);

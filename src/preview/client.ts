@@ -15,7 +15,7 @@ import type { Pack, PackPage, PackPart, PreviewPage } from "./pack";
 import { composePreview } from "./compose";
 import { compactStyles, scrambleClasses } from "./scramble";
 import { buildTuner, type FontGroup, type PartEntry } from "./tune";
-import { dropPiece, movePiece, partFields, pieceAt, setSlotRows, slotRows } from "../render/blocks";
+import { dropPiece, movePiece, moveToSlot, partFields, pieceAt, setSlotRows, slotRows } from "../render/blocks";
 import type { FieldInfo } from "../render/frame";
 import { LAYOUT_SECTIONS, NUDGE_MAX, type LayoutSection, type SlotEntry } from "../spec/sections";
 import { protect, type ScrollMark } from "./frame-script";
@@ -78,10 +78,10 @@ addEventListener("message", (e) => {
   // A piece the buyer dragged or moved with the keys in move mode (src/render/blocks.ts).
   const pc = e.data?.mwPiece;
   if (pc && typeof pc.id === "string") {
-    if (applyPieceMove(pc)) {
-      onMoved?.();
-      void render();
-    }
+    // A drop that changes nothing (onto a spot that doesn't take the piece) still redraws, so
+    // the piece goes back where it was.
+    if (applyPieceMove(pc)) onMoved?.();
+    void render();
   }
   // A sample link inside the preview: show that sample page.
   const go = e.data?.mwGo;
@@ -183,6 +183,17 @@ function applyPieceMove(m: { id: string; to?: unknown; where?: unknown; move?: u
   if (!at) return false;
   if (typeof m.to === "string" && ["before", "after", "above", "below"].includes(m.where as string)) {
     const [s2, slot2, num2] = m.to.split(".");
+    // Page zones: a piece dropped beside a piece of another zone moves there, when that zone
+    // takes it.
+    if (s2 === section && slot2 && slot2 !== slot) {
+      const info = loadedParts.find((p) => p.id === pick.part);
+      const there = info?.zones ? info.slots?.[slot2] : undefined;
+      const entry = rows[at[0]]!.items[at[1]]!.entry;
+      if (!there || !there.kinds.includes(typeof entry === "string" ? entry : entry.kind)) return false;
+      moveToSlot(pick, slot, dflt as SlotEntry[], Number(num), slot2, there.default as SlotEntry[], { index: Number(num2), where: m.where as "before" });
+      keepDraft();
+      return true;
+    }
     const to = s2 === section && slot2 === slot ? pieceAt(rows, Number(num2)) : null;
     if (!to) return false;
     rows = dropPiece(rows, at[0], at[1], to[0], to[1], m.where as "before");

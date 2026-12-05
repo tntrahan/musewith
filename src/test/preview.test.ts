@@ -127,7 +127,7 @@ describe("every part and option works in the preview", () => {
       if (part.manifest.slots) {
         const spec = structuredClone(foundation);
         // The buyer's own pieces go in too, once in the layout's style and once as a pill.
-        const own = (k: string) => (k === "fact" ? { kind: "fact" as const, field: 15, label: "Eyes" } : k === "link" ? { kind: "link" as const, label: "Claims", href: "https://example.com" } : k);
+        const own = (k: string) => (k === "fact" ? { kind: "fact" as const, field: 15, label: "Eyes" } : k === "link" ? { kind: "link" as const, label: "Claims", href: "https://example.com" } : k === "text" ? { kind: "text" as const, text: "Our own words & more" } : k);
         const slots = Object.fromEntries(
           Object.entries(part.manifest.slots).map(([n, info]) => [n, [...Object.keys(info.blocks).reverse().map(own), ...Object.keys(info.blocks).filter((k) => k === "fact" || k === "link").map((k) => ({ ...(own(k) as object), style: "pill" }) as SlotEntry)]]),
         );

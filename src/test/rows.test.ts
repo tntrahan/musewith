@@ -1,10 +1,11 @@
 // Rows and nudges inside a part's spots (src/render/blocks.ts).
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
-import { dropPiece, movePiece, pieceAt, rowsToSlot, setSlotRows, slotRows, type LayoutRow } from "../render/blocks";
+import { dropPiece, movePiece, moveToSlot, pieceAt, rowsToSlot, setSlotRows, slotRows, type LayoutRow } from "../render/blocks";
 import type { SlotEntry } from "../spec/sections";
 import { parseThemeSpec } from "../spec/schema";
 import { renderJcinkSkin } from "../render/jcink";
+import { splitZones } from "../render/frame";
 
 const names = (rows: LayoutRow[]) => rows.map((r) => r.items.map((i) => i.entry as string));
 
@@ -91,5 +92,50 @@ describe("rows in the skin", () => {
       expect(roots, dir).toBe(1);
       expect(src.match(/<[a-zA-Z][^>]*>/)?.[0] ?? "", `${dir} root has no inline style`).not.toMatch(/\sstyle=/);
     }
+  });
+});
+
+// Page zones (Tracey, 2026-12-05): the Build your own header hands pieces to the spot above
+// the header and the spot just above the board. The ad and copyright never move.
+describe("page zones", () => {
+  const spec = () => parseThemeSpec(JSON.parse(fs.readFileSync("library/specs/header-custom.json", "utf8")));
+
+  it("puts her example together: image, words and links in one row, search above the board", () => {
+    const w = renderJcinkSkin(spec()).skin.wrapper;
+    const header = w.slice(w.indexOf('<header class="mwz mwz-header'), w.indexOf("</header>"));
+    expect(header).toMatch(/mw-row-between"><div class="mwz-image"[\s\S]*mwz-text[\s\S]*Rules[\s\S]*Claims/);
+    const ad = w.indexOf("<% BOARD HEADER %>");
+    const under = w.indexOf('class="mwz mwz-under"');
+    const inner = w.indexOf('id="innerwrapper"');
+    expect(ad).toBeGreaterThan(-1);
+    expect(under).toBeGreaterThan(ad);
+    expect(inner).toBeGreaterThan(under);
+    expect(w.slice(under, inner)).toContain("mwz-search");
+    expect(w.indexOf('class="mwz mwz-above"')).toBeLessThan(w.indexOf('id="logo"'));
+    expect(w).not.toContain("mw-zone");
+  });
+
+  it("other headers leave the zone spots empty", () => {
+    const w = renderJcinkSkin(parseThemeSpec(JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8")))).skin.wrapper;
+    expect(w).not.toContain("mwz");
+  });
+
+  it("moves a piece to another zone and back", () => {
+    const pick = spec().parts.header;
+    const words = (z: string) => (pick.slots?.[z] ?? []).map((e) => (typeof e === "string" ? e : e.kind));
+    moveToSlot(pick, "under", [], 0, "header", ["image"], { index: 0, where: "after" });
+    expect(words("under")).toEqual([]);
+    expect(words("header").slice(0, 2)).toEqual(["image", "search"]);
+    moveToSlot(pick, "header", [], 1, "under", []);
+    expect(words("under")).toEqual(["search"]);
+    expect(words("header")[1]).toBe("text");
+  });
+
+  it("splitZones pulls zone pieces out of the header", () => {
+    expect(splitZones("<!--mw-zone:above-->A<!--/mw-zone-->H<!--mw-zone:under-->U<!--/mw-zone-->")).toEqual({ header: "H", "zone-above": "A", "zone-under": "U" });
+  });
+
+  it("the words piece escapes its text", () => {
+    expect(() => parseThemeSpec({ ...spec(), parts: { ...spec().parts, header: { part: "header.custom", modifiers: {}, slots: { header: [{ kind: "text", text: "<b>hi</b>" }] } } } })).toThrow();
   });
 });

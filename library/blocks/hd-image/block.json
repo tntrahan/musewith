@@ -1,0 +1,5 @@
+{
+  "id": "hd-image",
+  "kind": "image",
+  "templates": ["wrapper"]
+}

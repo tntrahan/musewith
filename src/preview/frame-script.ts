@@ -70,7 +70,7 @@ const MOVE_JS =
 const PIECE_CSS = `<style>[data-mw-piece]{outline:1px dashed #2f6fd0;outline-offset:2px;cursor:grab;touch-action:none}[data-mw-piece]:focus-visible{outline:2px solid #2f6fd0}[data-mw-piece].mw-pv-drop{outline:2px solid #2f6fd0}</style>`;
 const PIECE_JS =
   `(function(){var drag=null,over=null;` +
-  `function id(el){return el.getAttribute("data-mw-piece")}function spot(v){return v.slice(0,v.lastIndexOf("."))}` +
+  `function id(el){return el.getAttribute("data-mw-piece")}function spot(v){return v.slice(0,v.indexOf("."))}` +
   `function send(m){parent.postMessage({mwPiece:m},"*")}` +
   `function zone(t,x,y){var r=t.getBoundingClientRect();if(y<r.top+r.height/4)return"above";if(y>r.bottom-r.height/4)return"below";return x<r.left+r.width/2?"before":"after"}` +
   `function target(x,y){var e=document.elementFromPoint(x,y),t=e&&e.closest&&e.closest("[data-mw-piece]");return t&&drag&&t!==drag.el&&spot(id(t))===spot(id(drag.el))&&id(t)!==id(drag.el)?t:null}` +

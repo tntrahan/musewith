@@ -1,0 +1,136 @@
+#logo {
+  margin: 0;
+  padding: 0;
+}
+
+/* Build your own: three zones (above the header, the header, above the board). Each holds
+   the buyer's pieces in rows (src/render/blocks.ts). An empty zone takes no room. Pieces are
+   the header image, board name, tagline, the buyer's own words, board links, the buyer's
+   links, search and the light and dark switch. */
+
+.mwz {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-sm);
+  text-align: center;
+}
+.mwz:empty {
+  display: none;
+}
+
+.mwz-header {
+  margin-bottom: var(--spacing-md);
+  padding: var(--spacing-lg);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-card-bg);
+  box-shadow: var(--shadow-small);
+}
+
+.mwz-above,
+.mwz-under {
+  margin-bottom: var(--spacing-md);
+}
+
+/* In a row, the buyer's own words take the free room, so pieces before them sit left and
+   pieces after them sit right. */
+.mwz .mw-row {
+  align-items: center;
+  gap: var(--spacing-sm) var(--spacing-md);
+}
+.mwz .mw-row > .mwz-text {
+  flex: 1 1 14em;
+  max-width: none;
+}
+
+.mwz-image {
+  width: 240px;
+  max-width: 100%;
+  aspect-ratio: 3 / 2;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-primary);
+  background-image: var(--header-image), linear-gradient(160deg, var(--color-primary), var(--color-secondary));
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  filter: var(--bg-filter);
+}
+
+.mwz-name {
+  margin: 0;
+  line-height: 1.05;
+}
+.mwz-name a,
+.mwz-name a:link,
+.mwz-name a:visited {
+  font: 2.5rem var(--font-decorative);
+  color: var(--color-secondary);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.mwz-tagline {
+  margin: 0;
+  color: var(--color-text-light);
+  font-size: var(--font-size-small);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.mwz-tagline:empty {
+  display: none;
+}
+
+.mwz-text {
+  margin: 0;
+  max-width: 60ch;
+  overflow-wrap: anywhere;
+}
+
+.mwz-quicklinks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--spacing-xs) var(--spacing-md);
+}
+.mwz-quicklinks a,
+.mwz .mh-link {
+  font-size: var(--font-size-small);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.mwz-search {
+  display: flex;
+  gap: var(--spacing-xs);
+  width: min(100%, 22em);
+}
+.mwz-search input[type="text"] {
+  flex: 1;
+  min-width: 0;
+}
+.mwz-search button {
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.mwz-search button:hover {
+  opacity: 0.85;
+}
+
+/* A row spread out or aligned to an end lines its words up the same way. */
+.mwz .mw-row-start { text-align: left; }
+.mwz .mw-row-end { text-align: right; }
+
+@media (max-width: 600px), (max-device-width: 600px) {
+  .mwz-header {
+    padding: var(--spacing-md);
+  }
+}
