@@ -5,14 +5,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 > **Where things are**
 > - Working branch: **`dev`**. All new work and test skins are here. `main` holds only what you approved.
 > - Test on the live builder: https://musewith.app/skin-builder/preview/. Test list: https://claude.ai/artifact/7mnoU8MRDV4xWfxqTqVSia. (The old review gallery is retired, 2026-12-05.)
-> - Test skins to import, all on `dev`, all rebuilt Dec 3 3:21 PM (ornament skins Dec 3 3:54 PM). Delete older TEST skins first.
->   - New layouts: `samples/index-contents.xml`, `samples/index-feature.xml`, `samples/topic-cards.xml`, `samples/topic-timeline.xml`, `samples/members-portraits.xml`, `samples/members-playbill.xml`, `samples/stats-gazette.xml`, `samples/stats-medallions.xml`, `samples/header-split.xml`, `samples/header-arch.xml`, `samples/nav-rail.xml`, `samples/nav-ribbons.xml`
->   - Ornaments: `samples/orn-picked.xml` (new, picked spots), `samples/orn-botanical.xml`, `samples/orn-celestial.xml`, `samples/orn-deco.xml`, `samples/orn-minimal.xml`
->   - Post rows: `samples/post-side.xml`, `samples/post-top.xml`, `samples/post-icon.xml` (with the phone fixes)
->   - Profiles: `samples/profile-single.xml`, `samples/profile-tabbed.xml`, `samples/profile-split.xml`
->   - Topic list, member list, board stats: `samples/topic-compact.xml`, `samples/members-table.xml`, `samples/stats-strip.xml`
->   - JS layer and stock pages (logged in): `samples/foundation-port.xml` (top bar), `samples/slim-sidebar-left.xml` (sidebar)
->   - Already passed: shells, headers, index layouts
+> - Test skins: you test in the live builder now. The old test skin files were removed 2026-12-05 (still in git history). `samples/foundation-port.xml` stays for the capture workflow. To get a fresh file for the test board, ask for one: `npm run build:skin -- <spec> samples/<name>.xml --test`.
 > - Free templates: a separate session builds them in `templates/`. Its starting prompt is `reference/handoffs/free-templates-session.md`. Round 1 is done: 15 templates, listed in `templates/README.md`. Each folder has a `preview.png`.
 > - Waiting on you: nothing blocks Claude. When you have time, work through the test list.
 
