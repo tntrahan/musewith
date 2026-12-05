@@ -6,8 +6,8 @@
 // Layout picks (parts and their options) are layout changes. Everything else is a look
 // change, free after purchase (CLAUDE.md section 8). The panel says which is which.
 
-import type { ColorRoles, LayoutSection, PartPick, ThemeSpec } from "../spec/schema";
-import { AVATAR_FOCUS, BLOCK_KINDS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isSafeHref, isSafeLabel, isToggleFace, CUSTOM_KINDS, FIELD_NUMBER_MAX, FACT_STYLES, LINK_STYLES, type FactStyle, type LinkStyle, type PieceSettings, LAYOUT_SECTIONS, type SlotEntry, type AvatarSpot, type BlockKind, type BoxKind, type FontSpot } from "../spec/sections";
+import type { ButtonSetting, ColorRoles, LayoutSection, PartPick, ThemeSpec } from "../spec/schema";
+import { AVATAR_FOCUS, BLOCK_KINDS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isSafeHref, isSafeLabel, isToggleFace, isButtonEmoji, BUTTONS, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, type ButtonId, type ButtonShow, CUSTOM_KINDS, FIELD_NUMBER_MAX, FACT_STYLES, LINK_STYLES, type FactStyle, type LinkStyle, type PieceSettings, LAYOUT_SECTIONS, type SlotEntry, type AvatarSpot, type BlockKind, type BoxKind, type FontSpot } from "../spec/sections";
 import type { ModifierInfo } from "../render/frame";
 import { ORNAMENT_FAMILIES, CORNER_CARDS, ornamentPlaces } from "../render/ornaments";
 import { backdropKind } from "../render/tokens";
@@ -935,6 +935,14 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     // Member group colors: names in a group show in its color. Group numbers come from the
     // buyer's Admin CP. Jcink's own groups 1 to 5 carry their usual names as a hint.
     const JCINK_GROUPS: Record<string, string> = { "1": "Validating", "2": "Guests", "3": "Members", "4": "Admin", "5": "Banned" };
+    // Groups the buyer listed on the brief page, by number, with their names.
+    const briefGroups: Record<string, string> = {};
+    try {
+      const raw = JSON.parse(localStorage.getItem("musewith-brief") ?? "{}") as { board?: { groups?: { id?: unknown; name?: unknown }[] } };
+      for (const g of raw.board?.groups ?? []) {
+        if (Number.isInteger(g.id) && (g.id as number) > 0 && (g.id as number) < 1000) briefGroups[String(g.id)] = typeof g.name === "string" ? g.name.slice(0, 40) : "";
+      }
+    } catch {}
     const gc = group(parent, `Member group colors (${theme} theme)`, "Names of members in a group show in its color. Use the group numbers from your Admin CP.");
     for (const [id, value] of Object.entries(spec.tokens.groupColors).sort((a, b) => Number(a[0]) - Number(b[0]))) {
       const c = colorPicker({
@@ -951,7 +959,8 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         // Names in the group sit on panels.
         against: () => ({ label: "panels", hex: ctx.spec().tokens.themes[theme]!.surface }),
       });
-      const r = row(gc, JCINK_GROUPS[id] ? `Group ${id} (${JCINK_GROUPS[id]})` : `Group ${id}`, c);
+      const known = briefGroups[id] || JCINK_GROUPS[id];
+      const r = row(gc, known ? `Group ${id} (${known})` : `Group ${id}`, c);
       const drop = el("button", { type: "button", class: "pv-btn tune-small", "aria-label": `Remove group ${id}` }, "Remove");
       drop.addEventListener("click", () => ctx.change((s) => delete s.tokens.groupColors[id], true));
       r.classList.add("tune-gc");
@@ -968,6 +977,18 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     });
     addRow.append(num, add);
     gc.append(addRow);
+    // One tap adds each group from the brief that has no color yet.
+    const fromBrief = Object.keys(briefGroups).filter((id) => !(id in spec.tokens.groupColors));
+    if (fromBrief.length) {
+      const quick = el("div", { class: "tune-row tune-add" });
+      quick.append(el("span", { class: "tune-note" }, "From your brief:"));
+      for (const id of fromBrief) {
+        const b = el("button", { type: "button", class: "pv-btn" }, briefGroups[id] ? `Add ${briefGroups[id]} (${id})` : `Add group ${id}`);
+        b.addEventListener("click", () => ctx.change((s) => (s.tokens.groupColors[id] = spec.tokens.themes[theme]!.link), true));
+        quick.append(b);
+      }
+      gc.append(quick);
+    }
 
     // Background photo and panels. All look settings, free to change after purchase.
     const bg = group(parent, "Background and panels", `What sits behind the page. The photo is shared by both themes. Gradients and panels are set for the ${theme} theme.`);
@@ -1138,6 +1159,76 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       orn.append(r);
     }
     ornamentGroup(parent, ["headings", "marks"], [], "Ornaments on every heading");
+    buttonsGroup(parent);
+  }
+
+  // Jcink's buttons: words, an emoji, or both, per button (Tracey, 2026-11-30). A look setting.
+  // The emoji is the buyer's own: no suggestions, since the AI never picks them.
+  function buttonsGroup(parent: HTMLElement): void {
+    const set = ctx.spec().tokens.buttons ?? {};
+    const box = group(parent, "Buttons", "Each button can show its words, an emoji, or both. Paste or type any emoji. Emoji-only buttons keep their words for screen readers.");
+    const edit = (id: ButtonId, fn: (b: ButtonSetting) => void, redraw = false) =>
+      ctx.change((s) => {
+        const all = (s.tokens.buttons ??= {});
+        const b: ButtonSetting = all[id] ?? { show: "words" };
+        fn(b);
+        if (b.show === "words" && !b.words && !b.emoji) delete all[id];
+        else all[id] = b;
+        if (!Object.keys(all).length) delete s.tokens.buttons;
+      }, redraw);
+    for (const [size, title] of [["large", "Topic and forum buttons"], ["small", "Post buttons"]] as const) {
+      box.append(el("p", { class: "tune-subhead" }, title));
+      for (const id of BUTTON_IDS.filter((x) => BUTTONS[x].size === size)) {
+        const b = set[id];
+        const label = BUTTONS[id].label;
+        row(
+          box,
+          label,
+          select(
+            (Object.keys(BUTTON_SHOWS) as ButtonShow[]).map((v) => ({ value: v, label: BUTTON_SHOWS[v] })),
+            b?.show ?? "words",
+            (v) => edit(id, (x) => (x.show = v as ButtonShow), true),
+          ),
+        );
+        const show = b?.show ?? "words";
+        if (show !== "emoji") {
+          const w = el("input", { type: "text", maxlength: String(BUTTON_WORDS_MAX), placeholder: label });
+          w.value = b?.words ?? "";
+          w.addEventListener("change", () => {
+            const v = w.value.trim().replace(/[<>]/g, "");
+            w.value = v;
+            edit(id, (x) => {
+              if (v && v !== label) x.words = v;
+              else delete x.words;
+            });
+          });
+          row(box, "Words", w).classList.add("tune-sub");
+        }
+        if (show !== "words") {
+          const note = el("p", { class: "tune-note" });
+          const e = el("input", { type: "text", maxlength: "12", spellcheck: "false" });
+          e.value = b?.emoji ?? "";
+          e.addEventListener("change", () => {
+            const v = e.value.trim();
+            if (v && !isButtonEmoji(v)) {
+              note.textContent = "That won't work. Use one emoji or a few characters, with no spaces, quotes or brackets.";
+              return;
+            }
+            note.textContent = v ? "" : "Add an emoji. Until then the button shows its words.";
+            edit(id, (x) => {
+              if (v) x.emoji = v;
+              else delete x.emoji;
+            });
+          });
+          if (!b?.emoji) note.textContent = "Add an emoji. Until then the button shows its words.";
+          const r = row(box, "Emoji", e);
+          r.classList.add("tune-sub");
+          note.id = `${e.id}-note`;
+          e.setAttribute("aria-describedby", note.id);
+          r.after(note);
+        }
+      }
+    }
   }
 
   function headerArea(parent: HTMLElement): void {

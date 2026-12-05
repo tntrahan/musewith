@@ -466,6 +466,7 @@ main { margin-bottom: 56px; }
 }
 .tune-row input[type="color"] { width: 44px; height: 30px; padding: 0 2px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
 .tune-sub { padding-left: 14px; }
+.tune-subhead { margin: 12px 0 4px; font-weight: 700; }
 .tune-sub label { font-weight: 400; }
 .tune-part { padding: 4px 0 8px; border-bottom: 1px dashed var(--border); }
 .tune-part:last-child { border-bottom: none; }
@@ -562,7 +563,8 @@ main { margin-bottom: 56px; }
 .adm-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 16px; }
 
 /* ---------- Brief page ---------- */
-.brief { display: grid; gap: 18px; margin-top: 20px; }
+.brief { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; margin-top: 20px; }
+.brief-row input[type="text"] { width: 100%; }
 .brief-part h2 { margin-top: 0; }
 .brief-field { display: flex; flex-direction: column; gap: 6px; margin: 0 0 16px; font-weight: 600; }
 .brief-field:last-child { margin-bottom: 0; }
@@ -630,6 +632,27 @@ main { margin-bottom: 56px; }
 .brief-radios legend { padding: 0; margin-bottom: 6px; }
 .brief-radios label { display: flex; gap: 8px; align-items: center; font-weight: 400; padding: 4px 0; }
 .brief-radios input { width: 18px; height: 18px; accent-color: var(--link); }
+.brief-sub { margin: 8px 0 0; font-size: 1.05rem; }
+.brief-rows, .brief-cats { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.brief-rows:empty, .brief-cats:empty { display: none; }
+.brief-row { display: flex; gap: 8px; align-items: center; font-weight: 400; }
+.brief-row input[type="text"] { flex: 1 1 auto; min-width: 0; }
+.brief-num { flex: 0 0 auto; min-width: 4.5em; color: var(--muted); }
+.brief-add input[type="number"], .brief-row input[type="number"] {
+  width: 6.5em;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: 1rem "Open Sans", system-ui, sans-serif;
+}
+.brief-cat { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); font-weight: 400; }
+.brief-cat label { display: grid; gap: 4px; font-weight: 600; }
+.brief-cat-x { justify-self: start; }
+#b-cat-add { align-self: flex-start; }
+.brief-check { display: flex; gap: 8px; align-items: center; font-weight: 400; }
+.brief-check input { width: 18px; height: 18px; accent-color: var(--link); }
 .brief-problems { margin: 0; color: var(--text); font-weight: 600; }
 .brief-problems:empty { display: none; }
 @media (max-width: 600px) {

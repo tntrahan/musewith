@@ -10,6 +10,7 @@ import type { ThemeSpec } from "../spec/schema";
 import { navigationSlots, skinFrame } from "../render/frame";
 import { fillTemplate } from "../render/template";
 import { expandSlots, partCss, pickSlots } from "../render/blocks";
+import { swapButtons } from "../render/buttons";
 import type { CheckIssue } from "../checks/balance";
 import type { Pack, PackPart, PreviewPage } from "./pack";
 
@@ -76,6 +77,7 @@ export function composePreview(spec: ThemeSpec, data: ComposeInput, pageId: Prev
     crumbs,
     "license-comment": "",
   });
+  html = swapButtons(html, spec.tokens.buttons);
   if (options.theme) html = html.replace("<html", `<html data-theme="${options.theme}"`);
   return { html, issues: frame.issues };
 }

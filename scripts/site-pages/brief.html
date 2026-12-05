@@ -76,6 +76,50 @@
       </section>
 
       <section class="panel brief-part">
+        <h2>Your board</h2>
+        <p class="small">All optional. It helps the builder fit your board, and later fills in your install guide.</p>
+        <fieldset class="brief-field brief-radios">
+          <legend>Jcink plan</legend>
+          <label><input type="radio" name="b-plan" value="free"> Free (shows Jcink's ads)</label>
+          <label><input type="radio" name="b-plan" value="premium"> Premium (no ads)</label>
+          <label><input type="radio" name="b-plan" value=""> Not sure yet</label>
+        </fieldset>
+
+        <div class="brief-field">
+          <h3 class="brief-sub">Member groups</h3>
+          <p class="small" id="b-groups-help">Each group's number is in your Admin CP, under Member groups. The builder gives group colors by these numbers.</p>
+          <ul class="brief-rows" id="b-groups" aria-label="Your member groups"></ul>
+          <div class="brief-add">
+            <input type="number" id="b-group-id" min="1" max="999" inputmode="numeric" placeholder="Number" aria-label="Group number" aria-describedby="b-groups-help">
+            <input type="text" id="b-group-name" maxlength="40" autocomplete="off" placeholder="Name" aria-label="Group name">
+            <button type="button" class="button button-quiet brief-small-btn" id="b-group-add">Add group</button>
+          </div>
+          <p class="small brief-note" id="b-group-note" role="status"></p>
+        </div>
+
+        <div class="brief-field">
+          <h3 class="brief-sub">Categories and forums</h3>
+          <p class="small">Name each category, then list its forums, one per line.</p>
+          <ul class="brief-cats" id="b-cats"></ul>
+          <button type="button" class="button button-quiet brief-small-btn" id="b-cat-add">Add a category</button>
+        </div>
+
+        <div class="brief-field">
+          <h3 class="brief-sub">Topic prefixes</h3>
+          <p class="small" id="b-prefix-help">Tags on topic titles. Rename these, take them out or add your own.</p>
+          <ul class="brief-rows" id="b-prefixes" aria-label="Your topic prefixes"></ul>
+          <div class="brief-add">
+            <input type="text" id="b-prefix" maxlength="20" autocomplete="off" aria-label="New prefix" aria-describedby="b-prefix-help">
+            <button type="button" class="button button-quiet brief-small-btn" id="b-prefix-add">Add prefix</button>
+            <button type="button" class="button button-quiet brief-small-btn" id="b-mature" hidden>Add Mature</button>
+          </div>
+          <p class="small brief-note" id="b-prefix-note" role="status"></p>
+        </div>
+
+        <label class="brief-check"><input type="checkbox" id="b-stats"> My board shows character stats or ranks</label>
+      </section>
+
+      <section class="panel brief-part">
         <h2>Skins you like</h2>
         <p class="small">Links to up to 3 skins whose mood you like. We use them for mood only. We never copy another designer's layout or code.</p>
         <ul class="brief-links" id="b-refs"></ul>
@@ -96,6 +140,7 @@
 
       <div class="brief-end">
         <p class="brief-problems" id="b-problems" role="alert"></p>
+        <p class="small brief-note" id="b-advice" role="status"></p>
         <div class="actions">
           <button type="submit" class="button">Save my brief</button>
           <button type="button" class="button button-quiet" id="b-reset">Start over</button>

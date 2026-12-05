@@ -8,7 +8,7 @@ import { z } from "zod";
 
 export const SPEC_VERSION = 1;
 
-import { AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_MAX_PX, FONT_SPOTS, isToggleFace, TOGGLE_LOOKS, TOGGLE_SPOTS, LAYOUT_SECTIONS, SLOT_MAX, FIELD_NUMBER_MAX, isSafeHref, isSafeLabel, FACT_STYLES, LINK_STYLES, type FactStyle, type LinkStyle, type FontSpot, type LayoutSection } from "./sections";
+import { AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_MAX_PX, FONT_SPOTS, isToggleFace, isButtonEmoji, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, TOGGLE_LOOKS, TOGGLE_SPOTS, LAYOUT_SECTIONS, SLOT_MAX, FIELD_NUMBER_MAX, isSafeHref, isSafeLabel, FACT_STYLES, LINK_STYLES, type FactStyle, type LinkStyle, type FontSpot, type LayoutSection, type ButtonId as ButtonIdT } from "./sections";
 export { FONT_SPOTS, LAYOUT_SECTIONS, type FontSpot, type LayoutSection } from "./sections";
 
 const hexColor = z
@@ -134,6 +134,17 @@ export const toggleSchema = z.object({
 });
 export type Toggle = z.infer<typeof toggleSchema>;
 
+// Jcink's buttons (Tracey, 2026-11-30): per button, words, an emoji or both. A look setting.
+// Words left out use Jcink's own label. An emoji setting with no emoji falls back to words.
+export const buttonSchema = z
+  .object({
+    show: z.enum(Object.keys(BUTTON_SHOWS) as [keyof typeof BUTTON_SHOWS, ...(keyof typeof BUTTON_SHOWS)[]]),
+    words: z.string().trim().min(1).max(BUTTON_WORDS_MAX).refine((v) => !/[<>]/.test(v), "No < or > in button words").optional(),
+    emoji: z.string().trim().refine(isButtonEmoji, "An emoji or a few characters, no spaces or markup").optional(),
+  })
+  .strict();
+export type ButtonSetting = z.infer<typeof buttonSchema>;
+
 export const forumImagesSchema = z.object({
   style: z.enum(["auto", "none", "thumbnail", "banner", "tile"]).default("auto"),
   // "auto" fits the style: banners wide, tiles landscape, thumbnails square.
@@ -211,6 +222,7 @@ export const tokensSchema = z.object({
     })
     .optional(),
   toggle: toggleSchema.optional(),
+  buttons: z.partialRecord(z.enum(BUTTON_IDS as [ButtonIdT, ...ButtonIdT[]]), buttonSchema).optional(),
   // How solid cards and panels are, per theme. Below 1 the background image shows through.
   // "card" tints with surfaceAlt, "panel" with surface.
   panelOpacity: z

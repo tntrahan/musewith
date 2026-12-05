@@ -16,6 +16,7 @@ import { checkTemplate, JCINK_TEMPLATES, type JcinkTemplate } from "../checks/ma
 import { checkScripts } from "../checks/scripts";
 import { backdropKind } from "./tokens";
 import { modifierClasses, navigationSlots, skinFrame, type BaseFiles, type FieldInfo, type ModifierInfo, type PartManifest } from "./frame";
+import { skinMacros } from "./buttons";
 
 export { modifierClasses };
 export type { BaseFiles, FieldInfo, ModifierInfo, PartManifest };
@@ -203,7 +204,8 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
     }
   }
 
-  const macros = (JSON.parse(read(path.join(lib, "base", "macros.json"))) as { macros: [string, string][] }).macros;
+  // Foundation's macros, with the buyer's buttons swapped in (src/render/buttons.ts).
+  const macros = skinMacros((JSON.parse(read(path.join(lib, "base", "macros.json"))) as { macros: [string, string][] }).macros, spec.tokens.buttons);
   const skin: SkinXml = {
     skinName: spec.skinName,
     date: jcinkDate(options.date ?? new Date()),
