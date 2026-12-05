@@ -237,7 +237,10 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Field mapping and field sheet merged into `main` 2026-12-05 (db26ef8), after local checks and CI passed.
 - [x] Pieces in rows, moved up, down and side to side (Tracey, 2026-12-05: "Each little piece of every component should be able to move up, down, and side to side"). Done on `dev`, in every spot (mini profile, post header, profile sections, member list entries, header and menu links). In the panel, each spot shows its pieces in rows. ↑ and ↓ move a piece to the row above or below, ← and → move it within its row. Each row lines up left, center, right or spread out. Pieces in one row sit side by side when they fit and stack on phones. Each piece also has a Nudge: two sliders that move it up to 80px any way, on wide screens only. With Move things on (desktop and tablet), drag a piece onto another piece in the same spot to place it beside, above or below, or drag it anywhere else to nudge it. Arrow keys nudge it, Alt plus an arrow moves it a row or a place. Gallery skin: blocks-custom.
 - [x] Fixed: turning a phone from landscape to portrait left the builder page too wide.
-- [ ] ▶ NOW (Claude): download package pieces that need nothing from you: full XML, templates-only XML, field sheet, image size guide and install guide, built from the skin's own parts. Checkout wires them up later.
+- [x] Merged to main 2026-12-05 (c286042): rows and nudges.
+- [x] Page zones, first step (2026-12-05): the "Build your own" header with three zones (above the header, the header, above the board). Pieces: header image, board name, tagline, your own words, board links, your links, search and the light and dark switch. Each moves between zones with "Move to", or by dragging it onto a piece in another zone in Move things. Your example is the test skin `library/specs/header-custom.json`.
+- [ ] ▶ NOW (Claude): rebuild the builder panel with Web Awesome, then phones get free changes with a small preview, then more zones (left side, right side, footer) and today's headers and menus as starting layouts for the zones.
+- [ ] Next (Claude): download package pieces that need nothing from you: full XML, templates-only XML, field sheet, image size guide and install guide, built from the skin's own parts. Checkout wires them up later.
 - [ ] AI brief reader (Sonnet builds, Haiku tweaks), image palette extraction with local fallback
 - [ ] ACP screenshot field reader
 - [ ] Uniqueness check in the flow. Waits for checkout: it compares against sold skins, and the archive of sold skins comes with checkout.
@@ -245,6 +248,7 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 **Tracey, meanwhile**
 - [ ] Try the builder on your phone and desktop, note anything confusing
 - [ ] Set final prices: tiers, layout-change fee, add-ons
+- [x] Builder look: Web Awesome (picked 2026-12-05). Samples: https://claude.ai/artifact/Ph4uyVr63SJ3tVvKasUjZn
 - [ ] Write the license, refund and AI disclosure wording (Claude can draft structure, the words are yours)
 
 ## Phase 4: The site

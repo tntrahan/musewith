@@ -1,0 +1,5 @@
+{
+  "id": "hd-search",
+  "kind": "search",
+  "templates": ["wrapper"]
+}

@@ -36,6 +36,9 @@ export interface PartManifest {
   // Things the buyer can drag inside the part, by name, with a label. The template marks each
   // with data-mw-move="<part id>:<name>". Its nearest positioned parent is the area it moves in.
   movable?: Record<string, string>;
+  // Page zones: the part's slots are zones of the page, and a piece moves between them. Each
+  // piece of the layout's own (not the buyer's) sits in one zone at a time.
+  zones?: boolean;
   // Images this part shows, with the size to upload. Feeds the buyer's image size guide.
   images?: Record<string, string>;
   // Index parts: the forum image style used when the buyer leaves it on "auto".
@@ -80,6 +83,19 @@ export function modifierClasses(section: LayoutSection, part: PartManifest, pick
 export function navigationSlots(spec: ThemeSpec, manifest: PartManifest, html: string): { navigation: string; "navigation-below": string } {
   const place = spec.parts.navigation.modifiers.place ?? manifest.modifiers?.place?.default ?? "above";
   return place === "below" ? { navigation: "", "navigation-below": html } : { navigation: html, "navigation-below": "" };
+}
+
+// Page zones: a header part may hand pieces to the spot above the header and the spot just
+// above the board, by wrapping them in <!--mw-zone:above--> ... <!--/mw-zone--> (or "under").
+// This pulls those pieces out of the header and returns them for the base wrapper's
+// {{raw:zone-above}} and {{raw:zone-under}}. The Jcink ad and copyright never move.
+export function splitZones(html: string): { header: string; "zone-above": string; "zone-under": string } {
+  const zones = { "zone-above": "", "zone-under": "" };
+  const header = html.replace(/<!--mw-zone:(above|under)-->([\s\S]*?)<!--\/mw-zone-->/g, (_m, z: "above" | "under", inner: string) => {
+    zones[`zone-${z}`] += inner;
+    return "";
+  });
+  return { header, ...zones };
 }
 
 // The light and dark switch settings for base.js, as the inside of a double-quoted JS string

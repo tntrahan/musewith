@@ -13,7 +13,7 @@
 // (slotChoices), and the browser picks and orders them (pickSlots). Both end in the same HTML.
 // No zod and no Node imports here: the preview runs this code in the browser.
 
-import { BLOCK_KINDS, CUSTOM_KINDS, FACT_STYLES, FIELD_NUMBER_MAX, LINK_STYLES, isSafeHref, isSafeLabel, NUDGE_MAX, ROW_ALIGNS, SLOT_MAX, type BlockKind, type PieceSettings, type RowAlign, type SlotEntry, type SlotLayout } from "../spec/sections";
+import { BLOCK_KINDS, CUSTOM_KINDS, FACT_STYLES, FIELD_NUMBER_MAX, LINK_STYLES, isSafeHref, isSafeLabel, isSafeText, NUDGE_MAX, ROW_ALIGNS, SLOT_MAX, type BlockKind, type PieceSettings, type RowAlign, type SlotEntry, type SlotLayout } from "../spec/sections";
 import { escapeHtml } from "./template";
 import type { MacroScope } from "../checks/macros";
 import type { FieldInfo, PartManifest } from "./frame";
@@ -171,6 +171,34 @@ export function setSlotRows(pick: Pick, name: string, rows: LayoutRow[], dflt: r
   if (pick.pieces && !Object.keys(pick.pieces).length) delete pick.pieces;
 }
 
+// Page zones: moves piece number i of one slot into another slot. With a target (piece number
+// j there and where to drop it, as dropPiece), it lands beside that piece. Otherwise it starts
+// a new last row. Its nudge stays behind, since the new spot is somewhere else.
+export function moveToSlot(
+  pick: Pick,
+  from: string,
+  fromDefault: SlotEntry[],
+  i: number,
+  to: string,
+  toDefault: SlotEntry[],
+  target?: { index: number; where: "before" | "after" | "above" | "below" },
+): void {
+  if (from === to) return;
+  const src = slotRows(pick.slots?.[from] ?? fromDefault, pick.layout?.[from]);
+  const at = pieceAt(src, i);
+  if (!at) return;
+  const dst = slotRows(pick.slots?.[to] ?? toDefault, pick.layout?.[to]);
+  const there = target ? pieceAt(dst, target.index) : null;
+  if (target && !there) return;
+  const [item] = src[at[0]]!.items.splice(at[1], 1);
+  const moved = { entry: item!.entry };
+  if (!there) dst.push({ items: [moved] });
+  else if (target!.where === "above" || target!.where === "below") dst.splice(target!.where === "above" ? there[0] : there[0] + 1, 0, { items: [moved] });
+  else dst[there[0]]!.items.splice(target!.where === "before" ? there[1] : there[1] + 1, 0, moved);
+  setSlotRows(pick, from, src.filter((r) => r.items.length), fromDefault);
+  setSlotRows(pick, to, dst, toDefault);
+}
+
 // Where piece number i sits: its row and its place in the row.
 export function pieceAt(rows: LayoutRow[], i: number): [number, number] | null {
   let n = 0;
@@ -257,13 +285,14 @@ function pieceSettings(manifest: PartManifest, pick: Pick, arrangement: Record<s
 //   {{custom:href}}   the buyer's link address, checked and escaped
 //   {{custom:value}}  the custom field's value, wrapped so it hides when blank
 //   {{custom:style}}  " mwb-s-<style>" when the buyer picked a style, else nothing
+//   {{custom:text}}   the buyer's own words (a "text" piece), escaped, line breaks kept
 // A piece with a style uses the shared block (STYLED) instead of the part's own, so one set of
 // pill, box and button looks serves every layout.
 // Give a fact's outer element data-mw-empty-group so the whole fact hides when its field is blank.
 export const entryKind = (e: SlotEntry): string => (typeof e === "string" ? e : e.kind);
 const isCustom = (k: string) => (CUSTOM_KINDS as readonly string[]).includes(k);
 export const STYLED: Record<string, string> = { fact: "fact", link: "link" };
-const styleOf = (e: SlotEntry): string | undefined => (typeof e === "string" ? undefined : e.style);
+const styleOf = (e: SlotEntry): string | undefined => (typeof e === "string" || e.kind === "text" ? undefined : e.style);
 
 // The block a piece uses in a slot.
 export function blockFor(info: SlotInfo, e: SlotEntry): string {
@@ -275,6 +304,10 @@ const choiceKey = (e: SlotEntry): string => (styleOf(e) ? `${entryKind(e)}-style
 
 function checkCustom(e: SlotEntry): void {
   if (typeof e === "string") throw new Error(`"${e}" needs its settings`);
+  if (e.kind === "text") {
+    if (!isSafeText(e.text)) throw new Error("Bad words for a text piece");
+    return;
+  }
   if (!isSafeLabel(e.label)) throw new Error(`Bad label for a ${e.kind}`);
   if (e.kind === "fact" && !(Number.isInteger(e.field) && e.field >= 1 && e.field <= FIELD_NUMBER_MAX)) throw new Error(`Bad field number ${String(e.field)}`);
   if (e.kind === "link" && !isSafeHref(e.href)) throw new Error(`Bad link address`);
@@ -288,6 +321,10 @@ export function customHtml(template: string, e: SlotEntry, value: (field: number
   // template filler rejects placeholders it does not know.
   return template.replace(/\{\{custom:(\w+)\}\}|<mw-cv k="(\w+)"><\/mw-cv>/g, (_m, a: string | undefined, b: string | undefined) => {
     const key = (a ?? b)!;
+    if (e.kind === "text") {
+      if (key === "text") return escapeHtml(e.text).replace(/\r?\n/g, "<br>");
+      throw new Error(`{{custom:${key}}} does not fit a text piece`);
+    }
     if (key === "label") return escapeHtml(e.label);
     // Checked against FACT_STYLES or LINK_STYLES, so only word characters reach the class.
     if (key === "style") return e.style ? ` mwb-s-${e.style}` : "";
@@ -345,7 +382,7 @@ export function slotBlockIds(manifest: PartManifest): string[] {
   const ids = new Set<string>();
   for (const info of Object.values(manifest.slots ?? {})) {
     for (const id of Object.values(info.blocks)) ids.add(id!);
-    for (const kind of CUSTOM_KINDS) if (info.blocks[kind]) ids.add(STYLED[kind]!);
+    for (const kind of CUSTOM_KINDS) if (info.blocks[kind] && STYLED[kind]) ids.add(STYLED[kind]);
   }
   return [...ids];
 }
@@ -385,7 +422,7 @@ export function slotChoices(source: string, template: string, manifest: PartMani
     const info = slotFor(manifest, name, template);
     const mark = (key: string, id: string) => `<mw-b k="${key}">${markFacts(blockHtml(id)).replace(/\{\{custom:(\w+)\}\}/g, '<mw-cv k="$1"></mw-cv>')}</mw-b>`;
     const choices = Object.entries(info.blocks).map(([kind, id]) => mark(kind, id!));
-    for (const kind of CUSTOM_KINDS) if (info.blocks[kind]) choices.push(mark(`${kind}-styled`, STYLED[kind]!));
+    for (const kind of CUSTOM_KINDS) if (info.blocks[kind] && STYLED[kind]) choices.push(mark(`${kind}-styled`, STYLED[kind]));
     // A slot that takes facts carries the sample board's field values, filled in by the pack.
     const vals = info.blocks.fact ? FIELD_VALUES : "";
     return `<mw-slotset n="${name}">${choices.join("")}${vals}</mw-slotset>`;

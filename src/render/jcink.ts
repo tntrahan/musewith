@@ -15,7 +15,7 @@ import { checkContrast, checkFontFloor, checkMaturePrefix } from "../checks/toke
 import { checkTemplate, JCINK_TEMPLATES, type JcinkTemplate } from "../checks/macros";
 import { checkScripts } from "../checks/scripts";
 import { backdropKind } from "./tokens";
-import { modifierClasses, navigationSlots, skinFrame, type BaseFiles, type FieldInfo, type ModifierInfo, type PartManifest } from "./frame";
+import { modifierClasses, navigationSlots, splitZones, skinFrame, type BaseFiles, type FieldInfo, type ModifierInfo, type PartManifest } from "./frame";
 import { skinMacros } from "./buttons";
 
 export { modifierClasses };
@@ -96,7 +96,7 @@ function loadSlotBlocks(libraryDir: string, manifest: PartManifest): Record<stri
     }
     // A buyer's piece with a style uses the shared block, so it must fit this slot too.
     for (const kind of CUSTOM_KINDS) {
-      if (info.blocks[kind] && !blocks[STYLED[kind]!]!.manifest.templates.includes(info.template)) throw new Error(`Block ${STYLED[kind]} cannot go in ${info.template}`);
+      if (info.blocks[kind] && STYLED[kind] && !blocks[STYLED[kind]!]!.manifest.templates.includes(info.template)) throw new Error(`Block ${STYLED[kind]} cannot go in ${info.template}`);
     }
     for (const kind of info.default) if (!info.blocks[kind]) throw new Error(`${manifest.id} slot "${name}" starts with ${kind}, which it does not allow`);
   }
@@ -166,7 +166,7 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
   const raw = {
     ...frame.raw,
     ...navigationSlots(spec, parts.navigation.manifest, slot("navigation")),
-    header: slot("header"),
+    ...splitZones(slot("header")),
     crumbs,
     "license-comment": options.buyerId ? `\n          <!-- Musewith license ${options.buyerId.replace(/[^\w-]/g, "")} -->` : "",
   };

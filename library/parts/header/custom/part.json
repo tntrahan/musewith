@@ -1,0 +1,67 @@
+{
+  "id": "header.custom",
+  "section": "header",
+  "name": "Build your own",
+  "source": "MuseWith library",
+  "slot": "header",
+  "zones": true,
+  "images": {
+    "header": "Header image in its own frame. 600 \u00d7 400 px, landscape. The frame trims the edges to fit. Without an image, the frame shows a blend of the skin's accent colors."
+  },
+  "templates": [],
+  "fields": {},
+  "slots": {
+    "above": {
+      "label": "Above the header",
+      "template": "wrapper",
+      "blocks": {
+        "image": "hd-image",
+        "boardname": "hd-name",
+        "tagline": "hd-tagline",
+        "text": "hd-text",
+        "quicklinks": "hd-quicklinks",
+        "search": "hd-search",
+        "toggle": "hd-toggle",
+        "link": "header-link"
+      },
+      "default": []
+    },
+    "header": {
+      "label": "The header",
+      "template": "wrapper",
+      "blocks": {
+        "image": "hd-image",
+        "boardname": "hd-name",
+        "tagline": "hd-tagline",
+        "text": "hd-text",
+        "quicklinks": "hd-quicklinks",
+        "search": "hd-search",
+        "toggle": "hd-toggle",
+        "link": "header-link"
+      },
+      "default": [
+        "image",
+        "boardname",
+        "tagline",
+        "quicklinks",
+        "search",
+        "toggle"
+      ]
+    },
+    "under": {
+      "label": "Above the board",
+      "template": "wrapper",
+      "blocks": {
+        "image": "hd-image",
+        "boardname": "hd-name",
+        "tagline": "hd-tagline",
+        "text": "hd-text",
+        "quicklinks": "hd-quicklinks",
+        "search": "hd-search",
+        "toggle": "hd-toggle",
+        "link": "header-link"
+      },
+      "default": []
+    }
+  }
+}
