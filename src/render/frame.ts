@@ -3,6 +3,7 @@
 // so it runs in Node (src/render/jcink.ts) and in the buyer's browser (src/preview/).
 // One copy of this logic is what keeps "what you preview is what you get" true.
 
+import type { SlotInfo } from "./blocks";
 import type { LayoutSection, ThemeSpec } from "../spec/schema";
 import { LAYOUT_SECTIONS } from "../spec/sections";
 import type { CheckIssue } from "../checks/balance";
@@ -43,6 +44,8 @@ export interface PartManifest {
   forumImagePlace?: "top" | "left" | "right" | "center" | "bottom" | "alternate" | "behind";
   templates: JcinkTemplate[];
   fields: Record<string, FieldInfo>;
+  // Spots in the templates that hold buyer-arranged blocks (src/render/blocks.ts).
+  slots?: Record<string, SlotInfo>;
 }
 
 // The shared files in library/base/ that every skin uses.

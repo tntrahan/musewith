@@ -1,0 +1,21 @@
+{
+  "id": "foundation-fields",
+  "kind": "fields",
+  "templates": [
+    "mini_profile"
+  ],
+  "fields": {
+    "pronouns": {
+      "label": "Pronouns",
+      "kind": "text"
+    },
+    "age": {
+      "label": "Age",
+      "kind": "text"
+    },
+    "location": {
+      "label": "Location",
+      "kind": "text"
+    }
+  }
+}

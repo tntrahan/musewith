@@ -47,38 +47,26 @@
       "label": "Writer's alias: the OOC account name of the person writing this character. Shown faded behind the character's name, or as \"written by\". Unmapped, the faded name shows the character's name instead.",
       "kind": "text",
       "recommended": true
-    },
-    "pronouns": {
-      "label": "Pronouns",
-      "kind": "text"
-    },
-    "age": {
-      "label": "Age",
-      "kind": "text"
-    },
-    "species": {
-      "label": "Species",
-      "kind": "text"
-    },
-    "occupation": {
-      "label": "Occupation",
-      "kind": "text"
-    },
-    "location": {
-      "label": "Location",
-      "kind": "text"
-    },
-    "faceClaim": {
-      "label": "Face claim",
-      "kind": "text"
-    },
-    "tracker": {
-      "label": "Thread tracker link (full web address)",
-      "kind": "url"
-    },
-    "development": {
-      "label": "Character development link (full web address)",
-      "kind": "url"
+    }
+  },
+  "slots": {
+    "details": {
+      "label": "Mini profile details",
+      "template": "mini_profile",
+      "blocks": {
+        "name": "name",
+        "alias": "alias",
+        "group": "dossier-stamp",
+        "fields": "mwm-fields",
+        "stats": "mwm-stats",
+        "links": "mwm-links"
+      },
+      "default": [
+        "group",
+        "fields",
+        "stats",
+        "links"
+      ]
     }
   }
 }

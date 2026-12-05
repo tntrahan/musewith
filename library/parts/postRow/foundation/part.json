@@ -12,26 +12,27 @@
       "label": "Writer's alias: the OOC account name of the person writing this character. Shown faded behind the character's name in posts. Unmapped, it shows the character's name instead.",
       "kind": "text",
       "recommended": true
-    },
-    "pronouns": {
-      "label": "Pronouns",
-      "kind": "text"
-    },
-    "age": {
-      "label": "Age",
-      "kind": "text"
-    },
-    "location": {
-      "label": "Location",
-      "kind": "text"
-    },
-    "tracker": {
-      "label": "Thread tracker link (full web address)",
-      "kind": "url"
-    },
-    "development": {
-      "label": "Character development link (full web address)",
-      "kind": "url"
+    }
+  },
+  "slots": {
+    "mini": {
+      "label": "Mini profile",
+      "template": "mini_profile",
+      "blocks": {
+        "portrait": "foundation-portrait",
+        "name": "name",
+        "alias": "alias",
+        "group": "group",
+        "fields": "foundation-fields",
+        "stats": "foundation-stats",
+        "links": "foundation-links"
+      },
+      "default": [
+        "portrait",
+        "fields",
+        "links",
+        "stats"
+      ]
     }
   }
 }

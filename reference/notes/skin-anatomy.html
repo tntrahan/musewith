@@ -1,0 +1,185 @@
+<title>Custom Skin Anatomy</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a reference document to read and keep
+   IDEA a planning office survey sheet: what Jcink ships, what a custom skin adds, layer by layer
+   PICTURE ruled bar chart, Jcink default against Ebon Ash, lines of code per layer
+   COLOUR stone ground, black ink, brick for Ebon Ash, grey for Jcink default
+   TYPE Schibsted Grotesk throughout
+   LAYOUT laptop: title and ask over the full-width chart, then sections in one column with wide tables. phone: same order, stacked tables */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211e1b);--ink:light-dark(#141210,#ece8e2);--soft:light-dark(#57524c,#b3ada5);--rule:light-dark(#cfc9c1,#3a3530);--brick:light-dark(#b3311a,#e8664c);--grey:light-dark(#9c958c,#6f6962)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1080px;margin:0 auto}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.08;letter-spacing:-.02em;margin:0 0 16px;max-width:22ch}
+h2{font-size:24px;line-height:1.2;letter-spacing:-.01em;margin:48px 0 10px;padding-top:14px;border-top:2px solid var(--ink)}
+h3{font-size:18px;margin:24px 0 6px}
+p,li{max-width:70ch}
+.lead{font-size:19px;max-width:62ch}
+.soft{color:var(--soft)}
+.chart{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:20px;margin-top:24px}
+.chart h3{margin:0 0 4px}
+.key{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--soft);margin-bottom:14px}
+.key span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.row{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr);gap:4px 14px;align-items:center;padding:8px 0;border-top:1px solid var(--rule)}
+.row b{font-weight:500}
+.bars{display:grid;gap:4px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) 5.5em;gap:8px;align-items:center;font-size:14px}
+.bar i{display:block;height:14px;border-radius:2px;background:var(--c)}
+.bar em{font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--soft)}
+.scroll{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:15px;background:var(--panel)}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--rule)}
+th{font-weight:700;border-bottom:2px solid var(--ink)}
+td:first-child{font-weight:500}
+.tag{display:inline-block;font-size:13px;padding:1px 7px;border-radius:3px;border:1px solid var(--rule);white-space:nowrap}
+.have{color:light-dark(#2f6b2f,#8fd08f)}.part{color:light-dark(#8a5a00,#e3b35c)}.miss{color:var(--brick)}
+.note{border-left:4px solid var(--brick);padding:6px 0 6px 14px;margin:18px 0}
+ol li,ul li{margin-bottom:6px}
+code{font-size:14px;overflow-wrap:anywhere}
+@media(max-width:600px){table{font-size:13px}th,td{padding:7px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stack td{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px;border:0;padding:3px 4px}.stack td::before{content:attr(data-l);font-weight:700;color:var(--soft)}.row{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<div class="band"><div class="wrap">
+<h1>What a custom skin changes in Jcink's default</h1>
+<p class="lead">Ebon Ash replaces almost everything Jcink ships and adds work in eight layers. Our builder covers three of them well today. A drag and drop editor needs a block model for the other five. Three decisions at the end.</p>
+<p class="soft">Compared 2026-12-05: Jcink's default skin from its wiki (wrapper, stylesheet 1.0.2, 11 templates, saved in <code>reference/jcink-default/</code>) against Ebon Ash (<code>reference/ebon-ash/</code>). Ebon Ash is exclusive to its client. This map records its engineering, not its design.</p>
+
+<div class="chart">
+<h3>Lines of code, Jcink default against Ebon Ash</h3>
+<div class="key"><span style="--c:var(--grey)">Jcink default</span><span style="--c:var(--brick)">Ebon Ash</span></div>
+<div id="bars"></div>
+<p class="soft" style="margin:12px 0 0;font-size:14px">Jcink publishes no default profile template, so the profile counts as all new. Extra pages are Webpage Maker pages Jcink does not ship.</p>
+</div>
+
+<h2>The eight layers of a custom skin</h2>
+<p>Every change Ebon Ash makes falls into one of these. The right column is where MuseWith stands today.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Layer</th><th>Jcink default</th><th>Ebon Ash</th><th>MuseWith now</th></tr></thead>
+<tbody>
+<tr><td data-l="Layer">1. Look settings</td><td data-l="Default">Fixed hex colors in 128 rules. One theme.</td><td data-l="Ebon Ash">90 CSS variables. Two themes switched on the page root. Group color map. 4 Google fonts. Phosphor icons.</td><td data-l="MuseWith"><span class="tag have">Covered</span> tokens, themes, group colors, fonts, spot fonts, corners</td></tr>
+<tr><td data-l="Layer">2. Page shell (wrapper)</td><td data-l="Default">41 lines: name, search, board header, breadcrumb, board, skin picker, copyright.</td><td data-l="Ebon Ash">1,743 lines. Top bar, nav flyout, a framed header with cards and tabs, footer credits, scroll buttons. 53 script functions.</td><td data-l="MuseWith"><span class="tag part">Partial</span> picked headers and navs, a few spots, one movable box</td></tr>
+<tr><td data-l="Layer">3. Templates</td><td data-l="Default">Tables with row1 to row4 cells. Few macros used.</td><td data-l="Ebon Ash">All 12 rewritten as cards. Macros dropped and added in each. 23 custom fields.</td><td data-l="MuseWith"><span class="tag part">Partial</span> whole parts with options, not built from smaller blocks</td></tr>
+<tr><td data-l="Layer">4. Native elements by script</td><td data-l="Default">As Jcink prints them.</td><td data-l="Ebon Ash">About 20 behaviors move, relabel or rebuild what templates cannot reach.</td><td data-l="MuseWith"><span class="tag part">Partial</span> native.js tidies 6 of them</td></tr>
+<tr><td data-l="Layer">5. Stock pages</td><td data-l="Default">Jcink's table look.</td><td data-l="Ebon Ash">Account pages, messages, reply page, search, calendar, shop and error pages restyled to match.</td><td data-l="MuseWith"><span class="tag part">Partial</span> stock.css styles them with skin colors</td></tr>
+<tr><td data-l="Layer">6. Board data features</td><td data-l="Default">None.</td><td data-l="Ebon Ash">Jewel bars read from fields, topic prefix tags, trait lists, auto paragraphs, member tags in titles, group counts.</td><td data-l="MuseWith"><span class="tag miss">Missing</span> prefixes and stat systems are planned</td></tr>
+<tr><td data-l="Layer">7. Extra pages</td><td data-l="Default">None.</td><td data-l="Ebon Ash">Guidebook, lore pages, site codes, face claims, directory, character generator, occupations, rollers.</td><td data-l="MuseWith"><span class="tag miss">Missing</span> Complete tier, planned</td></tr>
+<tr><td data-l="Layer">8. Fixes and polish</td><td data-l="Default">None.</td><td data-l="Ebon Ash">Phone fixes, contrast passes, layout bug fixes, scrollbars, form controls.</td><td data-l="MuseWith"><span class="tag have">Covered</span> built into the library and its checks</td></tr>
+</tbody></table></div>
+
+<h2>Layer 2: the page shell</h2>
+<p>Jcink's default wrapper is one column. Ebon Ash keeps all the required Jcink tags and builds six new regions around them.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Region</th><th>Jcink default</th><th>Ebon Ash adds</th></tr></thead>
+<tbody>
+<tr><td data-l="Region">Top bar</td><td data-l="Default">None. Account links come inside the board header.</td><td data-l="Adds">Fixed bar: light and dark buttons at each end, welcome message, My Controls, staff panel menu, messages, alerts, log out, avatar. Guests see log in only.</td></tr>
+<tr><td data-l="Region">Navigation</td><td data-l="Default">Breadcrumb in <code>#navi</code>.</td><td data-l="Adds">A flyout menu opened from the scroll buttons. Breadcrumb moved into a strip with a search bubble.</td></tr>
+<tr><td data-l="Region">Header</td><td data-l="Default">Board name link and a search form in <code>#logo</code>.</td><td data-l="Adds">A framed banner with a blurb card, a navigation card, an events card, a button row, a footer tab, a season blurb and a staff register with hover swaps. On large screens the cards dock beside the register as tabs.</td></tr>
+<tr><td data-l="Region">Board</td><td data-l="Default"><code>#wrapper</code> and <code>#innerwrapper</code>.</td><td data-l="Adds">Same tags, new width and backing.</td></tr>
+<tr><td data-l="Region">Footer</td><td data-l="Default">Skin picker and copyright.</td><td data-l="Adds">A credits panel that opens, then the skin picker and copyright, both kept.</td></tr>
+<tr><td data-l="Region">Floating</td><td data-l="Default">None.</td><td data-l="Adds">A stack of round buttons: menu, back to top, to bottom.</td></tr>
+</tbody></table></div>
+<p class="note">Two Ebon Ash shell features fetch other board pages (the events card and the thread tracker). Our rules forbid code that scrapes Jcink pages, so the builder will not offer these.</p>
+
+<h2>Layer 3: template by template</h2>
+<p>Every template moves from tables to cards. Macro changes show what each needed that the default lacked.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Template</th><th>Size</th><th>Macros dropped</th><th>Macros added</th><th>New pieces</th></tr></thead>
+<tbody>
+<tr><td data-l="Template">Category header</td><td data-l="Size">21 → 17 lines</td><td data-l="Dropped">collapse image and state</td><td data-l="Added">none</td><td data-l="New">Tab label, header line, body box</td></tr>
+<tr><td data-l="Template">Subforum header</td><td data-l="Size">17 → 6</td><td data-l="Dropped">none</td><td data-l="Added">none</td><td data-l="New">One plain list box</td></tr>
+<tr><td data-l="Template">Forum row</td><td data-l="Size">25 → 41</td><td data-l="Dropped">moderators, plain name, last topic, replies, subforums</td><td data-l="Added">forum and last topic links, last poster avatar and group, subforum list, total posts, new post class</td><td data-l="New">Background image, title bar, meta line, last post card with avatar, subforum bar</td></tr>
+<tr><td data-l="Template">Redirect row</td><td data-l="Size">23 → 22</td><td data-l="Dropped">moderators, subforums</td><td data-l="Added">forum link, plain name</td><td data-l="New">Same card as forums, with an arrow</td></tr>
+<tr><td data-l="Template">Topic list header</td><td data-l="Size">23 → 55</td><td data-l="Dropped">sort options</td><td data-l="Added">forum id</td><td data-l="New">Card head, active users strip, a script carrying the forum image over</td></tr>
+<tr><td data-l="Template">Topic row</td><td data-l="Size">19 → 42</td><td data-l="Dropped">post icon, topic id, last post link</td><td data-l="Added">type, start date, starter and last poster groups, last poster avatar</td><td data-l="New">Pinned and announcement ribbons, started by line, last post block with avatar</td></tr>
+<tr><td data-l="Template">Post row</td><td data-l="Size">54 → 62</td><td data-l="Dropped">contact links, name styling, IP, post icon, attachment</td><td data-l="Added">character name, 8 custom fields</td><td data-l="New">Ledger header with record number, written by line, jewel bar, content box, icon actions</td></tr>
+<tr><td data-l="Template">Mini profile</td><td data-l="Size">26 → 92</td><td data-l="Dropped">title, location, age, joined, status</td><td data-l="Added">11 custom fields, group id, member id, points</td><td data-l="New">Portrait card with a veil panel: fields, stats, jewel bar, traits, buttons</td></tr>
+<tr><td data-l="Template">Main profile</td><td data-l="Size">none → 361</td><td data-l="Dropped">n/a</td><td data-l="Added">23 custom fields and more</td><td data-l="New">Header, tags, tabs, sections, jewels, character roster and switcher, pending banner, OOC area</td></tr>
+<tr><td data-l="Template">Member list header</td><td data-l="Size">47 → 39</td><td data-l="Dropped">none</td><td data-l="Added">none</td><td data-l="New">Search row and controls as a form strip, card grid</td></tr>
+<tr><td data-l="Template">Member list row</td><td data-l="Size">15 → 39</td><td data-l="Dropped">email, photo, pips, last post</td><td data-l="Added">avatar, 4 custom fields, parent account, last activity, PM link</td><td data-l="New">Portrait card, plus hidden data blocks that feed three extra pages</td></tr>
+<tr><td data-l="Template">Board stats</td><td data-l="Size">42 → 110</td><td data-l="Dropped">birthdays, record for one day, anonymous count</td><td data-l="Added">member groups, list links</td><td data-l="New">Metric tiles with icons, panels, quick links, an icon rail, latest member line</td></tr>
+</tbody></table></div>
+
+<h2>Layer 4: native elements changed by script</h2>
+<p>Templates can't reach these. Ebon Ash moves, relabels or rebuilds each one in the wrapper's script.</p>
+<ul>
+<li>Light and dark buttons, saved per browser, applied before the page draws.</li>
+<li>Forum images lifted out of the forum description into the card background. Empty last post cards and broken avatars hidden. Empty subforum links removed.</li>
+<li>Topic links (Track, Email, Print, Bump) turned into icons, with the separators removed.</li>
+<li>New Topic and New Poll buttons moved into the title bar. Top pagination hidden. The bottom pagination joined to the panel below it.</li>
+<li>The topic options menu turned into a toggle panel.</li>
+<li>Post buttons (Report, Edit, Quote, Delete) made icon only.</li>
+<li>Mark as read and Subscribe moved into the active users strip.</li>
+<li>Welcome message and account switcher built into the top bar. The staff panel dropdown.</li>
+<li>Board stats sort links given icons by their text. Member group counts filled in.</li>
+<li>Account menus: the current page highlighted, folded under a title on phones. Blank title strips hidden.</li>
+<li>Shop tables flagged so they can be styled.</li>
+</ul>
+
+<h2>Layer 5: stock pages</h2>
+<p>Ebon Ash restyles 46 of the default stylesheet's class and id names, including <code>.row1</code> to <code>.row4</code>, <code>.tableborder</code>, <code>.maintitle</code>, <code>.pformstrip</code>, <code>.pagination</code>, <code>#ucpmenu</code> and <code>#ucpcontent</code>. That covers the account pages, messages, the reply and new topic page with its last 10 posts, search results, the calendar, the shop, and board message and error pages. It leaves 41 default names alone, mostly ones its new templates no longer print.</p>
+
+<h2>Layer 6: board data features</h2>
+<ul>
+<li>Jewel bars read from custom fields, with fallbacks from member groups. Board specific.</li>
+<li>Topic prefix tags: staff type a bracketed tag in the title, a script turns it into a colored chip from one settings list.</li>
+<li>Trait lists pulled from a tagged personality field.</li>
+<li>Auto paragraphs, so members don't wrap posts in tags.</li>
+<li>Member tags turned into chips inside topic titles and descriptions.</li>
+</ul>
+
+<h2>Layer 7: extra pages</h2>
+<p>Eight Webpage Maker pages: a guidebook that includes 26 lore pages, site codes with post templates, face claims, a directory, a character generator, occupations, and two rollers with a roll history. The face claims, directory and occupations pages read hidden blocks inside the member list rows. Changing that template silently breaks them.</p>
+
+<h2>Layer 8: fixes and polish</h2>
+<p>235 <code>:has()</code> selectors, 44 media queries and 60 <code>!important</code> rules. Most of them are contrast passes, phone fixes and repairs for Jcink's uneven markup. This is the layer that makes a custom skin feel finished, and it is the one a buyer can't do alone.</p>
+
+<h2>What this means for the editor</h2>
+<p>You want buyers to drag, drop and adjust any component, with no code, and leave with a skin that feels worth $50 or more. The map says what that takes.</p>
+<div class="note">This reverses the current design, where a part is a whole template picked from a list. Parts become small blocks a buyer arranges. The AI rule still holds: every block is library code we wrote and tested. The buyer only arranges and adjusts it.</div>
+<h3>The block model</h3>
+<ol>
+<li><b>Blocks.</b> The smallest pieces from the table above: a portrait, a field row, a stat tile, a ribbon, a last post card, a button row. Each is library code with its own settings.</li>
+<li><b>Slots.</b> Each template and each shell region is a set of slots. Buyers drag blocks into slots, reorder them, remove them and duplicate them. A slot only takes blocks that are valid there, so a custom field block only fits the 4 templates where fields resolve.</li>
+<li><b>Settings per block.</b> Size, spacing, corners, colors from the skin's tokens, font spot, icon, visibility on phones. All look settings, free after purchase.</li>
+<li><b>The skin is written from the tree.</b> The renderer turns the arrangement into templates, wrapper, CSS and the script layer. The checks run on the result, as now.</li>
+<li><b>Script behaviors as switches.</b> Layer 4 becomes a list of on and off switches with settings ("buttons as icons", "move New Topic into the title bar"), each a tested library behavior.</li>
+<li><b>Data features as add-ons.</b> Prefix chips, group counts, field-driven bars, as configurable blocks.</li>
+</ol>
+<h3>What stays true</h3>
+<ul>
+<li>No scraping. Events cards and thread trackers that fetch pages are out.</li>
+<li>Required Jcink tags, ads and the copyright notice are locked blocks no one can remove or cover.</li>
+<li>Phones get their own arrangement, checked by the same gallery checks.</li>
+<li>Uniqueness scoring counts block arrangements instead of part picks.</li>
+</ul>
+
+<h2>Decisions for Tracey</h2>
+<ol>
+<li><b>Where to start the block editor.</b> Recommended: the post row and mini profile. It is the most visible template, has the most blocks, and carries 10% of the uniqueness weight.</li>
+<li><b>Free placement or slots.</b> Recommended: slots with reordering. Free x and y placement breaks on phones and in Jcink's uneven markup. Slots stay safe at every width.</li>
+<li><b>The current parts.</b> Recommended: split today's parts into blocks and keep them as starting layouts. Nothing built so far is thrown away.</li>
+</ol>
+</div></div>
+
+<script>
+{
+  const data = [
+    ["Wrapper", 41, 1743],
+    ["Stylesheet", 767, 5397],
+    ["Templates", 312, 874],
+    ["Extra pages", 0, 1531]
+  ];
+  const max = Math.max(...data.flatMap((d) => [d[1], d[2]]));
+  const fmt = (n) => n.toLocaleString("en-US") + " lines";
+  document.getElementById("bars").innerHTML = data.map(([name, a, b]) =>
+    `<div class="row"><b>${name}</b><div class="bars">` +
+    `<div class="bar" style="--c:var(--grey)"><i style="width:${Math.max(0.4, (a / max) * 100)}%"></i><em>${fmt(a)}</em></div>` +
+    `<div class="bar" style="--c:var(--brick)"><i style="width:${(b / max) * 100}%"></i><em>${fmt(b)}</em></div>` +
+    `</div></div>`).join("");
+}
+</script>

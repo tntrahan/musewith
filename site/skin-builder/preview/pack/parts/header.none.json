@@ -1,1 +1,1 @@
-{"manifest":{"id":"header.none","section":"header","name":"No header","source":"Musewith library","slot":"header","templates":[],"fields":{}},"css":"/* No header: the board starts right under the navigation. */\n#logo {\n  margin: 0;\n  padding: 0;\n}\n","pages":{}}
+{"manifest":{"id":"header.none","section":"header","name":"No header","source":"Musewith library","slot":"header","templates":[],"fields":{}},"css":"/* No header: the board starts right under the navigation. */\n#logo {\n  margin: 0;\n  padding: 0;\n}\n","blocks":{},"pages":{}}

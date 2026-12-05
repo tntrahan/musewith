@@ -1,0 +1,7 @@
+{
+  "id": "dossier-stamp",
+  "kind": "group",
+  "templates": [
+    "mini_profile"
+  ]
+}

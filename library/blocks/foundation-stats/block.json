@@ -1,0 +1,7 @@
+{
+  "id": "foundation-stats",
+  "kind": "stats",
+  "templates": [
+    "mini_profile"
+  ]
+}

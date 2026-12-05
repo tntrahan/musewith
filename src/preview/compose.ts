@@ -9,6 +9,7 @@ import { LAYOUT_SECTIONS, type LayoutSection } from "../spec/sections";
 import type { ThemeSpec } from "../spec/schema";
 import { navigationSlots, skinFrame } from "../render/frame";
 import { fillTemplate } from "../render/template";
+import { partCss, pickSlots } from "../render/blocks";
 import type { CheckIssue } from "../checks/balance";
 import type { Pack, PackPart, PreviewPage } from "./pack";
 
@@ -34,7 +35,13 @@ export function composePreview(spec: ThemeSpec, data: ComposeInput, pageId: Prev
     if (part.manifest.section !== section) throw new Error(`${id} is a ${part.manifest.section} part, not ${section}`);
     chosen[section] = part;
   }
-  const frame = skinFrame(spec, chosen, { ...data.base, wrapper: "" });
+  const styled = Object.fromEntries(
+    LAYOUT_SECTIONS.map((s) => {
+      const p = chosen[s];
+      return [s, { manifest: p.manifest, css: partCss(p.manifest, p.css, spec.parts[s], (id) => p.blocks[id]?.css ?? "") }];
+    }),
+  ) as Record<LayoutSection, PackPart>;
+  const frame = skinFrame(spec, styled, { ...data.base, wrapper: "" });
   const onPage = (s: LayoutSection) => chosen[s].pages[pageId];
 
   const cores: Record<string, string> = {
@@ -54,7 +61,8 @@ export function composePreview(spec: ThemeSpec, data: ComposeInput, pageId: Prev
     const piece = onPage(s as LayoutSection);
     const region = piece?.regions[Number(i)];
     if (region === undefined) throw new Error(`${chosen[s as LayoutSection].manifest.id} has no region ${i} on the ${pageId} page`);
-    return fillTemplate(region, spec, piece!.values);
+    const section = s as LayoutSection;
+    return fillTemplate(pickSlots(region, chosen[section].manifest, spec.parts[section]), spec, piece!.values);
   });
 
   let html = fillTemplate(data.page.shell, spec, {

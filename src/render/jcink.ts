@@ -7,6 +7,7 @@ import path from "node:path";
 import type { LayoutSection, ThemeSpec } from "../spec/schema";
 import { LAYOUT_SECTIONS, parseThemeSpec } from "../spec/schema";
 import { fillTemplate } from "./template";
+import { expandSlots, partCss, partFields, slotBlockIds, type BlockManifest, type LoadedBlock } from "./blocks";
 import { buildSkinXml, jcinkDate, type SkinXml } from "../jcink/xml";
 import { checkCssBraces, checkHtmlComments, type CheckIssue } from "../checks/balance";
 import { checkContrast, checkFontFloor, checkMaturePrefix } from "../checks/tokens";
@@ -27,6 +28,8 @@ export interface LoadedPart {
   // breadcrumb out of their main markup have one.
   crumbs?: string;
   templates: Partial<Record<JcinkTemplate, string>>;
+  // Every block the part's slots can hold, by block id.
+  blocks: Record<string, LoadedBlock>;
 }
 
 export interface RenderOptions {
@@ -48,6 +51,15 @@ function read(file: string): string {
   return fs.readFileSync(file, "utf8");
 }
 
+export function loadBlock(libraryDir: string, id: string): LoadedBlock {
+  if (!/^[\w-]+$/.test(id)) throw new Error(`Bad block id: ${id}`);
+  const dir = path.join(libraryDir, "blocks", id);
+  const manifest = JSON.parse(read(path.join(dir, "block.json"))) as BlockManifest;
+  if (manifest.id !== id) throw new Error(`Block ${dir} says its id is ${manifest.id}, not ${id}`);
+  const cssFile = path.join(dir, "style.css");
+  return { manifest, html: read(path.join(dir, "block.html")).trim(), css: fs.existsSync(cssFile) ? read(cssFile) : "" };
+}
+
 export function loadPart(libraryDir: string, id: string): LoadedPart {
   const [section, name] = id.split(".");
   if (!section || !name || !/^[\w-]+$/.test(name)) throw new Error(`Bad part id: ${id}`);
@@ -65,7 +77,23 @@ export function loadPart(libraryDir: string, id: string): LoadedPart {
     wrapper: fs.existsSync(wrapperFile) ? read(wrapperFile) : undefined,
     crumbs: fs.existsSync(crumbsFile) ? read(crumbsFile) : undefined,
     templates,
+    blocks: loadSlotBlocks(libraryDir, manifest),
   };
+}
+
+// Loads every block the part's slots name, and checks each fits the template its slot sits in.
+function loadSlotBlocks(libraryDir: string, manifest: PartManifest): Record<string, LoadedBlock> {
+  const blocks = Object.fromEntries(slotBlockIds(manifest).map((b) => [b, loadBlock(libraryDir, b)]));
+  for (const [name, info] of Object.entries(manifest.slots ?? {})) {
+    if (!manifest.templates.includes(info.template)) throw new Error(`${manifest.id} slot "${name}" sits in ${info.template}, a template the part does not fill`);
+    for (const [kind, id] of Object.entries(info.blocks)) {
+      const b = blocks[id!]!;
+      if (b.manifest.kind !== kind) throw new Error(`${manifest.id} slot "${name}" uses ${id} as ${kind}, but it is a ${b.manifest.kind} block`);
+      if (!b.manifest.templates.includes(info.template)) throw new Error(`Block ${id} cannot go in ${info.template}`);
+    }
+    for (const kind of info.default) if (!info.blocks[kind]) throw new Error(`${manifest.id} slot "${name}" starts with ${kind}, which it does not allow`);
+  }
+  return blocks;
 }
 
 function issueFor(where: string, list: CheckIssue[]): CheckIssue[] {
@@ -103,7 +131,9 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
   for (const part of Object.values(parts)) {
     for (const [name, html] of Object.entries(part.templates) as [JcinkTemplate, string][]) {
       if (templates[name]) throw new Error(`Two parts both provide ${name}`);
-      templates[name] = fillTemplate(html, spec);
+      const pick = spec.parts[part.manifest.section];
+      const expanded = expandSlots(html, name, part.manifest, pick, (id) => part.blocks[id]!.html);
+      templates[name] = fillTemplate(expanded, spec);
     }
   }
   for (const t of JCINK_TEMPLATES) if (!templates[t]) throw new Error(`No part provides the ${t} template`);
@@ -117,7 +147,13 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
     .map((p) => (p.crumbs ? fillTemplate(p.crumbs, spec) : ""))
     .join("");
   const base = loadBase(lib);
-  const frame = skinFrame(spec, parts, base);
+  const styled = Object.fromEntries(
+    LAYOUT_SECTIONS.map((s) => {
+      const p = parts[s];
+      return [s, { manifest: p.manifest, css: partCss(p.manifest, p.css, spec.parts[s], (id) => p.blocks[id]!.css) }];
+    }),
+  ) as Record<LayoutSection, { manifest: PartManifest; css: string }>;
+  const frame = skinFrame(spec, styled, base);
   issues.push(...frame.issues);
   const themes = spec.tokens.themes;
   const raw = {
@@ -151,7 +187,10 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
   }
 
   const fieldRoles: Record<string, FieldInfo> = {};
-  for (const p of Object.values(parts)) Object.assign(fieldRoles, p.manifest.fields);
+  for (const s of LAYOUT_SECTIONS) {
+    const p = parts[s];
+    Object.assign(fieldRoles, partFields(p.manifest, spec.parts[s], (id) => p.blocks[id]!.manifest.fields));
+  }
   for (const role of Object.keys(spec.fields)) {
     if (!(role in fieldRoles)) {
       issues.push({ check: "fields", severity: "soft", message: `Field "${role}" is mapped but no chosen part uses it` });

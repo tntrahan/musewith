@@ -1,0 +1,7 @@
+{
+  "id": "mwm-stats",
+  "kind": "stats",
+  "templates": [
+    "mini_profile"
+  ]
+}

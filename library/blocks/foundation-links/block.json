@@ -1,0 +1,17 @@
+{
+  "id": "foundation-links",
+  "kind": "links",
+  "templates": [
+    "mini_profile"
+  ],
+  "fields": {
+    "tracker": {
+      "label": "Thread tracker link (full web address)",
+      "kind": "url"
+    },
+    "development": {
+      "label": "Character development link (full web address)",
+      "kind": "url"
+    }
+  }
+}

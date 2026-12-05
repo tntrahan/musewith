@@ -16,6 +16,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { build } from "esbuild";
 import { buildPack } from "../src/preview/pack.ts";
+import type { PartManifest } from "../src/render/frame.ts";
 import { parseThemeSpec } from "../src/spec/schema.ts";
 
 const out = path.join("site", "skin-builder", "preview");
@@ -25,6 +26,9 @@ fs.mkdirSync(path.join(packDir, "pages"), { recursive: true });
 fs.mkdirSync(path.join(packDir, "parts"), { recursive: true });
 
 const pack = buildPack();
+// What the panel needs about each slot: its label, the pieces it allows, and where it starts.
+const slotEntries = (slots: NonNullable<PartManifest["slots"]>) =>
+  Object.fromEntries(Object.entries(slots).map(([n, i]) => [n, { label: i.label, kinds: Object.keys(i.blocks), default: i.default }]));
 const write = (file: string, data: unknown) => fs.writeFileSync(path.join(packDir, file), JSON.stringify(data));
 write("base.json", pack.base);
 for (const [id, page] of Object.entries(pack.pages)) write(`pages/${id}.json`, page);
@@ -32,7 +36,7 @@ for (const [id, part] of Object.entries(pack.parts)) write(`parts/${id}.json`, p
 write(
   "parts.json",
   Object.values(pack.parts)
-    .map(({ manifest: m }) => ({ id: m.id, section: m.section, name: m.name, ...(m.modifiers ? { modifiers: m.modifiers } : {}), ...(m.movable ? { movable: m.movable } : {}) }))
+    .map(({ manifest: m }) => ({ id: m.id, section: m.section, name: m.name, ...(m.modifiers ? { modifiers: m.modifiers } : {}), ...(m.movable ? { movable: m.movable } : {}), ...(m.slots ? { slots: slotEntries(m.slots) } : {}) }))
     .sort((a, b) => (a.id.endsWith(".foundation") ? -1 : b.id.endsWith(".foundation") ? 1 : a.name.localeCompare(b.name))),
 );
 const fonts = JSON.parse(fs.readFileSync("library/fonts.json", "utf8"));

@@ -7,7 +7,7 @@
 // change, free after purchase (CLAUDE.md section 8). The panel says which is which.
 
 import type { ColorRoles, LayoutSection, ThemeSpec } from "../spec/schema";
-import { AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isToggleFace, LAYOUT_SECTIONS, type AvatarSpot, type BoxKind, type FontSpot } from "../spec/sections";
+import { AVATAR_FOCUS, BLOCK_KINDS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isToggleFace, LAYOUT_SECTIONS, type AvatarSpot, type BlockKind, type BoxKind, type FontSpot } from "../spec/sections";
 import type { ModifierInfo } from "../render/frame";
 import { ORNAMENT_FAMILIES, CORNER_CARDS, ornamentPlaces } from "../render/ornaments";
 import { backdropKind } from "../render/tokens";
@@ -21,6 +21,8 @@ export interface PartEntry {
   name: string;
   modifiers?: Record<string, ModifierInfo>;
   movable?: Record<string, string>;
+  // Block editor slots: label, the pieces each allows (BLOCK_KINDS) and the part's own order.
+  slots?: Record<string, { label: string; kinds: string[]; default: string[] }>;
 }
 export interface FontGroup {
   label: string;
@@ -347,7 +349,12 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
             ctx.change((s) => {
               const next = ctx.parts.find((p) => p.id === v)?.modifiers ?? {};
               const kept = Object.fromEntries(Object.entries(s.parts[section].modifiers).filter(([k, val]) => next[k]?.values.includes(val as string | boolean)));
-              s.parts[section] = { part: v, modifiers: kept };
+              // A slot arrangement carries over only to a slot of the same name that allows every piece in it.
+              const nextSlots = ctx.parts.find((p) => p.id === v)?.slots ?? {};
+              const slots = Object.fromEntries(
+                Object.entries(s.parts[section].slots ?? {}).filter(([n, list]) => nextSlots[n] && list.every((k) => nextSlots[n]!.kinds.includes(k))),
+              );
+              s.parts[section] = { part: v, modifiers: kept, ...(Object.keys(slots).length ? { slots } : {}) };
             }, true),
         ),
       );
@@ -369,7 +376,79 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         ),
       ).classList.add("tune-sub");
     }
+    for (const [name, slot] of Object.entries(info?.slots ?? {})) slotEditor(box, section, name, slot);
     parent.append(box);
+  }
+
+  // Block editor (Tracey, 2026-12-05): the part is the starting point, and each slot's pieces
+  // can be reordered, added and removed. Buttons work everywhere. Dragging works with a mouse.
+  function slotEditor(parent: HTMLElement, section: LayoutSection, name: string, slot: NonNullable<PartEntry["slots"]>[string]): void {
+    const current = (): string[] => ctx.spec().parts[section].slots?.[name] ?? slot.default;
+    const set = (list: string[]) =>
+      ctx.change((s) => {
+        const pick = s.parts[section];
+        const same = list.length === slot.default.length && list.every((k, i) => k === slot.default[i]);
+        const slots = { ...(pick.slots ?? {}) };
+        if (same) delete slots[name];
+        else slots[name] = list;
+        if (Object.keys(slots).length) pick.slots = slots;
+        else delete pick.slots;
+      }, true);
+    const label = (k: string) => BLOCK_KINDS[k as BlockKind] ?? words(k);
+    const list = current();
+    const wrap = el("div", { class: "tune-slot" });
+    wrap.append(el("p", { class: "tune-slot-title" }, `${slot.label}: pieces, top to bottom`));
+    const ol = el("ol", { class: "tune-slot-list" });
+    let dragFrom = -1;
+    list.forEach((kind, i) => {
+      const li = el("li", { draggable: "true" });
+      li.append(el("span", { class: "tune-slot-grip", "aria-hidden": "true" }, "⠿"), el("span", { class: "tune-slot-name" }, label(kind)));
+      const move = (to: number) => {
+        const next = list.slice();
+        next.splice(to, 0, next.splice(i, 1)[0]!);
+        set(next);
+      };
+      const btn = (text: string, aria: string, disabled: boolean, act: () => void) => {
+        const b = el("button", { type: "button", "aria-label": `${aria} ${label(kind)}` }, text);
+        b.disabled = disabled;
+        b.addEventListener("click", act);
+        li.append(b);
+      };
+      btn("↑", "Move up", i === 0, () => move(i - 1));
+      btn("↓", "Move down", i === list.length - 1, () => move(i + 1));
+      btn("Remove", "Remove", false, () => set(list.filter((_k, j) => j !== i)));
+      li.addEventListener("dragstart", (e) => {
+        dragFrom = i;
+        e.dataTransfer?.setData("text/plain", kind);
+        li.classList.add("is-dragging");
+      });
+      li.addEventListener("dragend", () => li.classList.remove("is-dragging"));
+      li.addEventListener("dragover", (e) => e.preventDefault());
+      li.addEventListener("drop", (e) => {
+        e.preventDefault();
+        if (dragFrom >= 0 && dragFrom !== i) {
+          const next = list.slice();
+          next.splice(i, 0, next.splice(dragFrom, 1)[0]!);
+          set(next);
+        }
+      });
+      ol.append(li);
+    });
+    if (!list.length) wrap.append(el("p", { class: "tune-note" }, "This spot is empty. Add a piece below."));
+    wrap.append(ol);
+    const missing = slot.kinds.filter((k) => !list.includes(k));
+    if (missing.length) {
+      const add = select([{ value: "", label: "Add a piece…" }, ...missing.map((k) => ({ value: k, label: label(k) }))], "", (v) => {
+        if (v) set([...list, v]);
+      });
+      row(wrap, "Add", add);
+    }
+    if (ctx.spec().parts[section].slots?.[name]) {
+      const reset = el("button", { type: "button", class: "tune-slot-reset" }, "Back to the layout's own pieces");
+      reset.addEventListener("click", () => set(slot.default));
+      wrap.append(reset);
+    }
+    parent.append(wrap);
   }
 
   // The light and dark switch: where it sits and what it shows (Tracey, 2026-12-05).

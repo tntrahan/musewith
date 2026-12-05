@@ -107,3 +107,19 @@ export const TOGGLE_LOOKS = ["icon", "words", "both", "custom"] as const;
 export function isToggleFace(v: string): boolean {
   return /^https:\/\/[^\s"'<>()\\]+$/.test(v) || (v.length <= 12 && !/[<>"'&\\`]/.test(v));
 }
+
+// Pieces a buyer arranges inside a part's slots (block editor, Tracey 2026-12-05). The part is
+// the layout starting point. Each slot holds pieces the buyer can reorder, add and remove.
+// A kind can look different from part to part: the part's slot names the block that draws it.
+export const BLOCK_KINDS = {
+  portrait: "Portrait",
+  name: "Character name",
+  alias: "Writer's alias",
+  group: "Member group",
+  fields: "Character facts",
+  stats: "Post count",
+  links: "Links",
+} as const;
+export type BlockKind = keyof typeof BLOCK_KINDS;
+// Most pieces one slot may hold.
+export const SLOT_MAX = 12;
