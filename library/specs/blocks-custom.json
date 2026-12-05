@@ -210,6 +210,18 @@
           },
           "date"
         ]
+      },
+      "pieces": {
+        "details": {
+          "fields": {
+            "hide": [
+              "age"
+            ],
+            "labels": {
+              "pronouns": "Pronoun"
+            }
+          }
+        }
       }
     },
     "profile": {
@@ -242,6 +254,18 @@
           },
           "about"
         ]
+      },
+      "pieces": {
+        "body": {
+          "fields": {
+            "hide": [
+              "location"
+            ],
+            "labels": {
+              "species": "Kind"
+            }
+          }
+        }
       }
     },
     "topicList": {

@@ -13,7 +13,7 @@
 // (slotChoices), and the browser picks and orders them (pickSlots). Both end in the same HTML.
 // No zod and no Node imports here: the preview runs this code in the browser.
 
-import { BLOCK_KINDS, CUSTOM_KINDS, FACT_STYLES, FIELD_NUMBER_MAX, LINK_STYLES, isSafeHref, isSafeLabel, SLOT_MAX, type BlockKind, type SlotEntry } from "../spec/sections";
+import { BLOCK_KINDS, CUSTOM_KINDS, FACT_STYLES, FIELD_NUMBER_MAX, LINK_STYLES, isSafeHref, isSafeLabel, SLOT_MAX, type BlockKind, type PieceSettings, type SlotEntry } from "../spec/sections";
 import { escapeHtml } from "./template";
 import type { MacroScope } from "../checks/macros";
 import type { FieldInfo, PartManifest } from "./frame";
@@ -46,7 +46,57 @@ export interface LoadedBlock {
   css: string;
 }
 
-type Pick = { part: string; slots?: Record<string, SlotEntry[]> };
+type Pick = { part: string; slots?: Record<string, SlotEntry[]>; pieces?: Record<string, Record<string, PieceSettings>> };
+
+// Settings per piece (Tracey, 2026-12-05). A block marks each fact's words as
+// {{label:role|Default words}}, inside the fact's own {{#if field:role}} ... {{/if}}.
+// The buyer can hide a fact (its whole {{#if}} block goes) or give it new words.
+// The preview pack keeps every fact, marked <mw-f k="role">, with its words in <mw-l k="role">.
+const LABEL = /\{\{label:(\w+)\|([^}]*)\}\}/g;
+const FACT_IF = /\{\{#if field:(\w+)\}\}((?:(?!\{\{#if|\{\{\/if\}\})[\s\S])*?)\{\{\/if\}\}/g;
+export interface BlockFact {
+  role: string;
+  label: string;
+}
+// The facts a block offers settings for, with their default words.
+export function blockFacts(html: string): BlockFact[] {
+  return [...html.matchAll(LABEL)].map((m) => ({ role: m[1]!, label: m[2]! }));
+}
+function checkPiece(where: string, facts: BlockFact[], set: PieceSettings): void {
+  const roles = new Set(facts.map((f) => f.role));
+  for (const r of [...(set.hide ?? []), ...Object.keys(set.labels ?? {})]) if (!roles.has(r)) throw new Error(`${where} has no fact "${r}"`);
+  for (const l of Object.values(set.labels ?? {})) if (!isSafeLabel(l)) throw new Error(`${where}: bad words for a fact`);
+  if (facts.length && facts.every((f) => set.hide?.includes(f.role))) throw new Error(`${where} hides every fact. Take the piece out instead.`);
+}
+// Paid skin, before placeholders are filled.
+function applyPiece(html: string, set: PieceSettings | undefined): string {
+  const hide = new Set(set?.hide ?? []);
+  return html
+    .replace(FACT_IF, (m, role: string) => (hide.has(role) && m.includes(`{{label:${role}|`) ? "" : m))
+    .replace(LABEL, (_m, role: string, dflt: string) => (set?.labels?.[role] !== undefined ? escapeHtml(set.labels[role]!) : dflt));
+}
+// Preview pack: every fact stays, marked.
+function markFacts(html: string): string {
+  return html
+    .replace(FACT_IF, (m, role: string) => (m.includes(`{{label:${role}|`) ? `<mw-f k="${role}">${m}</mw-f>` : m))
+    .replace(LABEL, (_m, role: string, dflt: string) => `<mw-l k="${role}">${dflt}</mw-l>`);
+}
+// Browser: drops hidden facts and puts in the buyer's words.
+function pickFacts(html: string, set: PieceSettings | undefined): string {
+  const hide = new Set(set?.hide ?? []);
+  return html
+    .replace(/<mw-f k="(\w+)">([\s\S]*?)<\/mw-f>/g, (_m, role: string, body: string) => (hide.has(role) ? "" : body))
+    .replace(/<mw-l k="(\w+)">([\s\S]*?)<\/mw-l>/g, (_m, role: string, dflt: string) => (set?.labels?.[role] !== undefined ? escapeHtml(set.labels[role]!) : dflt));
+}
+// The settings for one piece in one slot, checked: the piece must be in the slot.
+function pieceSettings(manifest: PartManifest, pick: Pick, arrangement: Record<string, SlotEntry[]>): (slot: string, kind: string) => PieceSettings | undefined {
+  for (const [slot, kinds] of Object.entries(pick.pieces ?? {})) {
+    for (const kind of Object.keys(kinds)) {
+      if (!arrangement[slot]?.includes(kind)) throw new Error(`${manifest.id} slot "${slot}" has no "${kind}" piece to set`);
+    }
+  }
+  return (slot, kind) => pick.pieces?.[slot]?.[kind];
+}
 
 // A piece in a slot: a kind name, or a piece the buyer made (CUSTOM_KINDS) with its settings.
 // Custom pieces use a template from the part's block for that kind, with these placeholders:
@@ -157,11 +207,18 @@ function slotFor(manifest: PartManifest, name: string, template: string): SlotIn
 // Paid skin: swaps each {{slot:x}} in one template for the buyer's blocks, in order.
 export function expandSlots(source: string, template: string, manifest: PartManifest, pick: Pick, blockHtml: (id: string) => string): string {
   const arrangement = slotArrangement(manifest, pick);
+  const settings = pieceSettings(manifest, pick, arrangement);
   return source.replace(SLOT, (_m, name: string) => {
     const info = slotFor(manifest, name, template);
     return wrapped(
       info,
-      arrangement[name]!.map((e) => customHtml(blockHtml(blockFor(info, e)), e, (n) => `<!-- |field_${n}| -->`)),
+      arrangement[name]!.map((e) => {
+        const html = blockHtml(blockFor(info, e));
+        if (typeof e !== "string") return customHtml(html, e, (n) => `<!-- |field_${n}| -->`);
+        const set = settings(name, e);
+        if (set) checkPiece(`${manifest.id} slot "${name}" ${e}`, blockFacts(html), set);
+        return applyPiece(html, set);
+      }),
     );
   });
 }
@@ -170,7 +227,7 @@ export function expandSlots(source: string, template: string, manifest: PartMani
 export function slotChoices(source: string, template: string, manifest: PartManifest, blockHtml: (id: string) => string): string {
   return source.replace(SLOT, (_m, name: string) => {
     const info = slotFor(manifest, name, template);
-    const mark = (key: string, id: string) => `<mw-b k="${key}">${blockHtml(id).replace(/\{\{custom:(\w+)\}\}/g, '<mw-cv k="$1"></mw-cv>')}</mw-b>`;
+    const mark = (key: string, id: string) => `<mw-b k="${key}">${markFacts(blockHtml(id)).replace(/\{\{custom:(\w+)\}\}/g, '<mw-cv k="$1"></mw-cv>')}</mw-b>`;
     const choices = Object.entries(info.blocks).map(([kind, id]) => mark(kind, id!));
     for (const kind of CUSTOM_KINDS) if (info.blocks[kind]) choices.push(mark(`${kind}-styled`, STYLED[kind]!));
     // A slot that takes facts carries the sample board's field values, filled in by the pack.
@@ -184,6 +241,7 @@ export function slotChoices(source: string, template: string, manifest: PartMani
 export function pickSlots(html: string, manifest: PartManifest, pick: Pick): string {
   if (!html.includes("<mw-slotset")) return html;
   const arrangement = slotArrangement(manifest, pick);
+  const settings = pieceSettings(manifest, pick, arrangement);
   return html.replace(/<mw-slotset n="([\w-]+)">([\s\S]*?)<\/mw-slotset>/g, (_m, name: string, body: string) => {
     const found = new Map<string, string>();
     for (const b of body.matchAll(/<mw-b k="([\w-]+)">([\s\S]*?)<\/mw-b>/g)) found.set(b[1]!, b[2]!);
@@ -193,7 +251,13 @@ export function pickSlots(html: string, manifest: PartManifest, pick: Pick): str
     if (!list) throw new Error(`${manifest.id} has no slot "${name}"`);
     return wrapped(
       manifest.slots![name]!,
-      list.map((e) => customHtml(found.get(choiceKey(e)) ?? "", e, (n) => vals[n] ?? "")),
+      list.map((e) => {
+        const block = found.get(choiceKey(e)) ?? "";
+        if (typeof e !== "string") return customHtml(block, e, (n) => vals[n] ?? "");
+        const set = settings(name, e);
+        if (set) checkPiece(`${manifest.id} slot "${name}" ${e}`, [...block.matchAll(/<mw-f k="(\w+)">/g)].map((m) => ({ role: m[1]!, label: "" })), set);
+        return pickFacts(block, set);
+      }),
     );
   });
 }
@@ -216,7 +280,12 @@ export function partFields(manifest: PartManifest, pick: Pick, blockFields: (id:
   const arrangement = slotArrangement(manifest, pick);
   for (const [name, list] of Object.entries(arrangement)) {
     for (const e of list) {
-      Object.assign(out, blockFields(blockFor(manifest.slots[name]!, e)) ?? {});
+      // A fact the buyer hid in this piece needs no field, unless another piece shows it.
+      const set = typeof e === "string" ? pick.pieces?.[name]?.[e] : undefined;
+      for (const [role, info] of Object.entries(blockFields(blockFor(manifest.slots[name]!, e)) ?? {})) {
+        if (set?.hide?.includes(role)) continue;
+        out[role] = set?.labels?.[role] ? { ...info, label: set.labels[role]! } : info;
+      }
       // A buyer's own fact names its field by number, so the field sheet lists it that way.
       if (typeof e !== "string" && e.kind === "fact") out[`field_${e.field}`] = { label: `${e.label} (field ${e.field})`, kind: "text" };
     }

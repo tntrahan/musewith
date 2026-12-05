@@ -151,5 +151,11 @@ export function isSafeHref(v: string): boolean {
 export function isSafeLabel(v: string): boolean {
   return v.trim().length > 0 && v.length <= CUSTOM_LABEL_MAX && !/[<>]/.test(v);
 }
+// Settings for one piece of the layout's own (Tracey, 2026-12-05): which of its facts show,
+// and the words beside each. Facts are named by role, as the block marks them ({{label:role|...}}).
+export interface PieceSettings {
+  hide?: string[];
+  labels?: Record<string, string>;
+}
 // Most pieces one slot may hold.
 export const SLOT_MAX = 12;

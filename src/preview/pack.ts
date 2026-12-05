@@ -16,7 +16,7 @@ import { LAYOUT_SECTIONS, type LayoutSection } from "../spec/sections";
 import { loadBase, loadPart, type LoadedPart } from "../render/jcink";
 import { directChildren, fill, MACRO, readCapture } from "../mock/assemble";
 import type { BaseFiles, FieldInfo, PartManifest } from "../render/frame";
-import { FIELD_VALUES, fieldValuesJson, slotChoices } from "../render/blocks";
+import { blockFacts, FIELD_VALUES, fieldValuesJson, slotChoices, type BlockFact } from "../render/blocks";
 
 // The test board's field numbers for each role (same as library/specs/foundation.json).
 export const SAMPLE_FIELDS: Record<string, number> = {
@@ -66,7 +66,8 @@ export interface PackPart {
   css: string;
   // Blocks the part's slots can hold (src/render/blocks.ts), by block id.
   // Wrapper blocks (header and navigation links) also carry their HTML: they hold no macros.
-  blocks: Record<string, { css: string; fields?: Record<string, FieldInfo>; html?: string }>;
+  // facts: what the panel offers per piece (which facts show, their words), from blockFacts.
+  blocks: Record<string, { css: string; fields?: Record<string, FieldInfo>; html?: string; facts?: BlockFact[] }>;
   pages: Partial<Record<PreviewPage, PackPartPage>>;
 }
 
@@ -178,7 +179,8 @@ export function buildPack(libraryDir = "library", capturesDir = "reference/captu
       css: p.css,
       blocks: Object.fromEntries(
         Object.entries(p.blocks).map(([id, b]) => {
-          if (!b.manifest.templates.includes("wrapper")) return [id, { css: b.css, fields: b.manifest.fields }];
+          const facts = blockFacts(b.html);
+          if (!b.manifest.templates.includes("wrapper")) return [id, { css: b.css, fields: b.manifest.fields, ...(facts.length ? { facts } : {}) }];
           if (new RegExp(MACRO.source).test(b.html) || /<%/.test(b.html)) throw new Error(`Wrapper block ${id} holds a Jcink macro or tag, which the preview must not carry`);
           return [id, { css: b.css, fields: b.manifest.fields, html: b.html }];
         }),

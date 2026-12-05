@@ -240,6 +240,17 @@ export const partPickSchema = z.object({
   // against the part, since only the library knows what each slot allows.
   // A piece the buyer made (a fact from any custom field, or a link) carries its settings.
   slots: z.record(z.string(), z.array(slotEntrySchema).max(SLOT_MAX)).optional(),
+  // Settings per piece, by slot, then by kind: which facts show and their words.
+  // src/render/blocks.ts checks them against the piece's block.
+  pieces: z
+    .record(
+      z.string(),
+      z.record(
+        z.string(),
+        z.object({ hide: z.array(z.string().regex(/^\w+$/)).max(20).optional(), labels: z.record(z.string().regex(/^\w+$/), customLabel).optional() }).strict(),
+      ),
+    )
+    .optional(),
 });
 export type PartPick = z.infer<typeof partPickSchema>;
 

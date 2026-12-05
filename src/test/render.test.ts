@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import { renderJcinkSkin } from "../render/jcink";
+import { partFields } from "../render/blocks";
 import { parseSkinXml } from "../jcink/xml";
 import { parseThemeSpec, type ThemeSpec } from "../spec/schema";
 import { AVATAR_SPOTS, BOX_KINDS, FONT_SPOTS, FONT_SPOT_SELECTORS, type SlotEntry } from "../spec/sections";
@@ -799,6 +800,37 @@ describe("slots and blocks", () => {
     expect(r.skin.wrapper).toContain('<a class="mwb-link mwb-s-pill" href="/claims">Claims</a>');
   });
 
+  it("hides facts and changes their words per piece", () => {
+    const spec = foundation();
+    spec.fields = { ...spec.fields, pronouns: 3, age: 4, species: 5 };
+    spec.parts.postRow = { part: "postRow.side", modifiers: {}, pieces: { details: { fields: { hide: ["age"], labels: { pronouns: "Pronoun & more" } } } } };
+    const r = renderJcinkSkin(spec);
+    const html = r.skin.templates.find(([n]) => n === "mini_profile")![1];
+    expect(html).toContain("<dt>Pronoun &amp; more</dt>");
+    expect(html).not.toContain("<dt>Age</dt>");
+    expect(html).toContain("<dt>Species</dt>");
+    expect(html).not.toMatch(/\{\{label:|<mw-[fl]/);
+    // The piece's own field list leaves out what it hides and uses the buyer's words.
+    const manifest = JSON.parse(fs.readFileSync("library/parts/postRow/side/part.json", "utf8"));
+    const blockFields = (id: string) => JSON.parse(fs.readFileSync(`library/blocks/${id}/block.json`, "utf8")).fields;
+    const own = partFields(manifest, spec.parts.postRow, blockFields);
+    expect(own).not.toHaveProperty("age");
+    expect(own.pronouns?.label).toBe("Pronoun & more");
+  });
+
+  it("refuses piece settings that do not fit", () => {
+    const bad = (pieces: unknown) => () => {
+      const spec = foundation();
+      spec.parts.postRow = { part: "postRow.side", modifiers: {}, pieces: pieces as never };
+      return renderJcinkSkin(spec);
+    };
+    expect(bad({ details: { fields: { hide: ["nope"] } } })).toThrow();
+    expect(bad({ details: { portrait: { hide: ["age"] } } })).toThrow();
+    expect(bad({ nowhere: { fields: { hide: ["age"] } } })).toThrow();
+    expect(bad({ details: { fields: { hide: ["pronouns", "age", "species", "occupation", "location", "faceClaim"] } } })).toThrow();
+    expect(bad({ details: { fields: { labels: { age: "<b>" } } } })).toThrow();
+  });
+
   it("refuses unsafe or broken buyer pieces", () => {
     const bad = (e: unknown) => () => renderJcinkSkin(withSlots("postRow.side", { details: [e as string] }));
     expect(bad({ kind: "link", label: "x", href: "javascript:alert(1)" })).toThrow();
@@ -837,6 +869,11 @@ describe("slots and blocks", () => {
       // Every custom field a block uses is declared with it, for the buyer's field sheet.
       const used = new Set([...fs.readFileSync(`library/blocks/${id}/block.html`, "utf8").matchAll(/field(?:link)?:([\w-]+)/g)].map((x) => x[1]!));
       for (const f of used) expect(m.fields ?? {}, `${id} uses ${f}`).toHaveProperty(f);
+      // Each fact's words sit inside that fact's own {{#if field:role}}, so hiding it takes the whole fact.
+      const html = fs.readFileSync(`library/blocks/${id}/block.html`, "utf8");
+      for (const m of html.matchAll(/\{\{label:(\w+)\|/g)) {
+        expect(html, `${id} ${m[1]}`).toMatch(new RegExp(`\\{\\{#if field:${m[1]}\\}\\}(?:(?!\\{\\{#if|\\{\\{/if\\}\\})[\\s\\S])*\\{\\{label:${m[1]}\\|`));
+      }
       // A block never holds a slot, so slot markers cannot nest.
       expect(fs.readFileSync(`library/blocks/${id}/block.html`, "utf8")).not.toContain("{{slot:");
     }
