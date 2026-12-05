@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { briefNotes, briefProblems, cleanBrief, emptyBrief } from "../brief/brief";
+import { briefNotes, briefProblems, cleanBrief, emptyBrief, parseFieldList } from "../brief/brief";
 import { extractPalette } from "../brief/palette";
 import { deltaE } from "../color/color";
 
@@ -100,5 +100,26 @@ describe("board setup", () => {
     expect(briefProblems(free)).toEqual([]);
     expect(briefNotes(free)).toHaveLength(1);
     expect(briefNotes(cleanBrief({ board: { premium: true, prefixes: ["Mature"] } }))).toEqual([]);
+  });
+});
+
+describe("custom field list", () => {
+  it("reads pasted lists in the usual forms", () => {
+    const r = parseFieldList("3 Age\n4. Pronouns\nfield_5: Face claim\n#6 - Writer's alias\nfield 12 = Species\n\nNo number here\n0 Zero");
+    expect(r.fields).toEqual([
+      { id: 3, name: "Age" },
+      { id: 4, name: "Pronouns" },
+      { id: 5, name: "Face claim" },
+      { id: 6, name: "Writer's alias" },
+      { id: 12, name: "Species" },
+    ]);
+    expect(r.skipped).toBe(2);
+  });
+
+  it("keeps fields by number without repeats", () => {
+    expect(cleanBrief({ board: { fields: [{ id: 5, name: "B" }, { id: 2, name: "A" }, { id: 5, name: "C" }] } }).board.fields).toEqual([
+      { id: 2, name: "A" },
+      { id: 5, name: "B" },
+    ]);
   });
 });

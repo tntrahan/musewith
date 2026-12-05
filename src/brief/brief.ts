@@ -30,6 +30,8 @@ export type BoardSetup = {
   // Topic prefixes. Starts with the neutral defaults. The buyer renames or adds.
   prefixes: string[];
   stats: boolean; // the board shows character stats or ranks
+  // The board's custom profile fields, by their number in the Admin CP, with the buyer's names.
+  fields: { id: number; name: string }[];
 };
 
 export const DEFAULT_PREFIXES = ["Open", "Closed", "Private"];
@@ -55,10 +57,12 @@ export const LIMITS = {
   forumName: 60,
   prefixes: 12,
   prefix: 20,
+  fields: 60,
+  fieldName: 60,
 } as const;
 
 export function emptyBoard(): BoardSetup {
-  return { premium: null, groups: [], categories: [], prefixes: [...DEFAULT_PREFIXES], stats: false };
+  return { premium: null, groups: [], categories: [], prefixes: [...DEFAULT_PREFIXES], stats: false, fields: [] };
 }
 
 export function emptyBrief(): Brief {
@@ -128,14 +132,18 @@ const name = (v: unknown, max: number) => text(v, max).replace(/[<>]/g, "");
 export function cleanBoard(raw: unknown): BoardSetup {
   if (!raw || typeof raw !== "object") return emptyBoard();
   const r = raw as Record<string, unknown>;
-  const ids = new Set<number>();
-  const groups = list(r.groups, LIMITS.groups, (x) => {
-    const g = (x && typeof x === "object" ? x : {}) as Record<string, unknown>;
-    const id = Number(g.id);
-    if (!Number.isInteger(id) || id < 1 || id > LIMITS.groupId || ids.has(id)) return null;
-    ids.add(id);
-    return { id, name: name(g.name, LIMITS.groupName) };
-  }).sort((a, b) => a.id - b.id);
+  // Numbered names: groups and custom fields. Sorted by number, no repeats.
+  const numbered = (v: unknown, max: number, nameMax: number) => {
+    const ids = new Set<number>();
+    return list(v, max, (x) => {
+      const g = (x && typeof x === "object" ? x : {}) as Record<string, unknown>;
+      const id = Number(g.id);
+      if (!Number.isInteger(id) || id < 1 || id > LIMITS.groupId || ids.has(id)) return null;
+      ids.add(id);
+      return { id, name: name(g.name, nameMax) };
+    }).sort((a, b) => a.id - b.id);
+  };
+  const groups = numbered(r.groups, LIMITS.groups, LIMITS.groupName);
   const categories = list(r.categories, LIMITS.categories, (x) => {
     const c = (x && typeof x === "object" ? x : {}) as Record<string, unknown>;
     const forums = list(c.forums, LIMITS.forums, (f) => name(f, LIMITS.forumName) || null);
@@ -156,7 +164,26 @@ export function cleanBoard(raw: unknown): BoardSetup {
     categories,
     prefixes: Array.isArray(r.prefixes) ? prefixes : [...DEFAULT_PREFIXES],
     stats: r.stats === true,
+    fields: numbered(r.fields, LIMITS.fields, LIMITS.fieldName),
   };
+}
+
+// A pasted list of custom fields, one per line: "3 Age", "3. Age", "field_3: Age", "#3 - Age".
+// Lines with no number are skipped and counted, so the page can say so.
+export function parseFieldList(textIn: string): { fields: { id: number; name: string }[]; skipped: number } {
+  const fields: { id: number; name: string }[] = [];
+  let skipped = 0;
+  for (const line of textIn.split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    const m = line.match(/^\s*(?:field[\s_-]*|#)?(\d{1,3})\s*[.:)\-\u2013|=]?\s*(.*)$/i);
+    const id = m ? Number(m[1]) : 0;
+    if (!m || id < 1) {
+      skipped++;
+      continue;
+    }
+    fields.push({ id, name: name(m[2], LIMITS.fieldName) });
+  }
+  return { fields, skipped };
 }
 
 // What still stops the brief from going ahead. Empty when it is ready.

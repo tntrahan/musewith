@@ -651,6 +651,9 @@ main { margin-bottom: 56px; }
 .brief-cat label { display: grid; gap: 4px; font-weight: 600; }
 .brief-cat-x { justify-self: start; }
 #b-cat-add { align-self: flex-start; }
+.brief-paste { font-weight: 400; }
+.brief-paste summary { cursor: pointer; color: var(--link); font-weight: 600; padding: 4px 0; }
+.brief-paste[open] summary { margin-bottom: 8px; }
 .brief-check { display: flex; gap: 8px; align-items: center; font-weight: 400; }
 .brief-check input { width: 18px; height: 18px; accent-color: var(--link); }
 .brief-problems { margin: 0; color: var(--text); font-weight: 600; }
