@@ -15,9 +15,9 @@ import type { Pack, PackPage, PackPart, PreviewPage } from "./pack";
 import { composePreview } from "./compose";
 import { compactStyles, scrambleClasses } from "./scramble";
 import { buildTuner, type FontGroup, type PartEntry } from "./tune";
-import { partFields } from "../render/blocks";
+import { dropPiece, movePiece, partFields, pieceAt, setSlotRows, slotRows } from "../render/blocks";
 import type { FieldInfo } from "../render/frame";
-import { LAYOUT_SECTIONS } from "../spec/sections";
+import { LAYOUT_SECTIONS, NUDGE_MAX, type LayoutSection, type SlotEntry } from "../spec/sections";
 import { protect, type ScrollMark } from "./frame-script";
 import { clearDraft, deleteSkin, getSkin, hasDevicePicture, listSkins, loggedIn, readDraft, saveSkin, writeDraft, type SkinSummary } from "./saved";
 
@@ -74,6 +74,14 @@ addEventListener("message", (e) => {
     (spec.tokens.positions ??= {})[mv.id] = { x: Math.min(1, Math.max(0, mv.x)), y: Math.min(1, Math.max(0, mv.y)) };
     onMoved?.();
     void render();
+  }
+  // A piece the buyer dragged or moved with the keys in move mode (src/render/blocks.ts).
+  const pc = e.data?.mwPiece;
+  if (pc && typeof pc.id === "string") {
+    if (applyPieceMove(pc)) {
+      onMoved?.();
+      void render();
+    }
   }
   // A sample link inside the preview: show that sample page.
   const go = e.data?.mwGo;
@@ -159,6 +167,36 @@ async function save(asNew: boolean): Promise<void> {
 
 // Set by start(): lets the panel's position sliders follow a drag.
 let onMoved: (() => void) | undefined;
+let loadedParts: PartEntry[] = [];
+
+// "<section>.<slot>.<number>" from the frame. Returns true when the spec changed.
+function applyPieceMove(m: { id: string; to?: unknown; where?: unknown; move?: unknown; dx?: unknown; dy?: unknown }): boolean {
+  const [section, slot, num] = m.id.split(".");
+  const spec = current();
+  if (!section || !slot || !(LAYOUT_SECTIONS as readonly string[]).includes(section)) return false;
+  const pick = spec.parts[section as LayoutSection];
+  const dflt = loadedParts.find((p) => p.id === pick.part)?.slots?.[slot]?.default;
+  if (!dflt) return false;
+  const list = (pick.slots?.[slot] ?? dflt) as SlotEntry[];
+  let rows = slotRows(list, pick.layout?.[slot]);
+  const at = pieceAt(rows, Number(num));
+  if (!at) return false;
+  if (typeof m.to === "string" && ["before", "after", "above", "below"].includes(m.where as string)) {
+    const [s2, slot2, num2] = m.to.split(".");
+    const to = s2 === section && slot2 === slot ? pieceAt(rows, Number(num2)) : null;
+    if (!to) return false;
+    rows = dropPiece(rows, at[0], at[1], to[0], to[1], m.where as "before");
+  } else if (m.move === "up" || m.move === "down" || m.move === "left" || m.move === "right") {
+    rows = movePiece(rows, at[0], at[1], m.move);
+  } else if (typeof m.dx === "number" && typeof m.dy === "number") {
+    const it = rows[at[0]]!.items[at[1]]!;
+    const was = it.nudge ?? [0, 0];
+    it.nudge = [Math.max(-NUDGE_MAX, Math.min(NUDGE_MAX, Math.round(was[0] + m.dx))), Math.max(-NUDGE_MAX, Math.min(NUDGE_MAX, Math.round(was[1] + m.dy)))];
+  } else return false;
+  setSlotRows(pick, slot, rows, dflt as SlotEntry[]);
+  keepDraft();
+  return true;
+}
 
 let drawing = 0;
 let fieldRoles: Record<string, FieldInfo> = {};
@@ -197,14 +235,14 @@ async function render(): Promise<void> {
       b.hidden = t === "dark" ? !hasDark : !hasLight;
     }
 
-    const { html } = composePreview(spec, { base, page, parts }, state.page, { theme: state.theme });
-    const frame = $<HTMLIFrameElement>("pv-frame");
-    // Positions apply on wide screens only, so moving is for the Desktop view.
+    // Positions and nudges apply on wide screens only, so moving is for Desktop and Tablet.
     const moving = state.move && state.width !== "phone";
+    const { html } = composePreview(spec, { base, page, parts }, state.page, { theme: state.theme, markPieces: moving });
+    const frame = $<HTMLIFrameElement>("pv-frame");
     frame.srcdoc = protect(compactStyles(scrambleClasses(html).html), state.scroll, moving);
     const note = $("pv-move-note");
     note.hidden = !state.move;
-    note.textContent = state.width === "phone" ? "Switch to Desktop or Tablet to move things. On phones, boxes stack in their usual place." : html.includes("data-mw-move") ? "Drag a dashed box, or tab to it and use the arrow keys." : "Nothing on this page can move yet. Try the Hero image header on the Index.";
+    note.textContent = state.width === "phone" ? "Switch to Desktop or Tablet to move things. On phones, boxes stack in their usual place." : html.includes("data-mw-move") || html.includes("data-mw-piece") ? "Drag a dashed box to move it. Drop a piece on another piece to put it beside, above or below it. Drop it anywhere else to nudge it a little. Arrow keys work too." : "Nothing on this page can move yet. Try the Hero image header on the Index.";
     fit();
     status.textContent = "";
   } catch (e) {
@@ -255,6 +293,7 @@ const renderSoon = () => {
 
 async function start(): Promise<void> {
   const [specs, partList, fonts] = await Promise.all([load<SpecEntry[]>("specs.json"), load<PartEntry[]>("parts.json"), load<{ groups: FontGroup[] }>("fonts.json")]);
+  loadedParts = partList;
   original = specs;
   const select = $<HTMLSelectElement>("pv-spec");
   for (const s of specs) select.append(Object.assign(document.createElement("option"), { value: s.id, textContent: s.name }));

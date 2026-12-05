@@ -189,3 +189,14 @@ export interface PieceSettings {
 }
 // Most pieces one slot may hold.
 export const SLOT_MAX = 12;
+// Rows and nudges inside a slot (Tracey, 2026-12-05: every piece moves up, down and side to
+// side). Pieces sit in rows. A row lines its pieces up at the start, center, end, or spread out.
+// A nudge moves one piece a few pixels, on wide screens only. Phones keep the plain stack.
+export const ROW_ALIGNS = { start: "Left", center: "Center", end: "Right", between: "Spread out" } as const;
+export type RowAlign = keyof typeof ROW_ALIGNS;
+export const NUDGE_MAX = 80;
+export interface SlotLayout {
+  row?: number[]; // row number of each piece, in order: 0, then the same or one more each step
+  align?: Record<string, RowAlign>; // by row number
+  nudge?: Record<string, [number, number]>; // by piece number: x and y in px
+}

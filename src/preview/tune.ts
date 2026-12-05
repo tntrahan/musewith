@@ -7,11 +7,12 @@
 // change, free after purchase (CLAUDE.md section 8). The panel says which is which.
 
 import type { ButtonSetting, ColorRoles, LayoutSection, PartPick, ThemeSpec } from "../spec/schema";
-import { AVATAR_FOCUS, BLOCK_KINDS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isSafeHref, isSafeLabel, isToggleFace, isButtonEmoji, BUTTONS, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, type ButtonId, type ButtonShow, CUSTOM_KINDS, FIELD_NUMBER_MAX, FACT_STYLES, LINK_STYLES, type FactStyle, type LinkStyle, type PieceSettings, LAYOUT_SECTIONS, type SlotEntry, type AvatarSpot, type BlockKind, type BoxKind, type FontSpot } from "../spec/sections";
+import { AVATAR_FOCUS, BLOCK_KINDS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isSafeHref, isSafeLabel, isToggleFace, isButtonEmoji, ROW_ALIGNS, NUDGE_MAX, type RowAlign, BUTTONS, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, type ButtonId, type ButtonShow, CUSTOM_KINDS, FIELD_NUMBER_MAX, FACT_STYLES, LINK_STYLES, type FactStyle, type LinkStyle, type PieceSettings, LAYOUT_SECTIONS, type SlotEntry, type AvatarSpot, type BlockKind, type BoxKind, type FontSpot } from "../spec/sections";
 import type { FieldInfo, ModifierInfo } from "../render/frame";
 import { briefFields, matchFields, shortLabel } from "./fields";
 import { fieldSheetHtml, fieldSheetRows } from "../render/fieldsheet";
 import { ORNAMENT_FAMILIES, CORNER_CARDS, ornamentPlaces } from "../render/ornaments";
+import { movePiece, setSlotRows, slotRows, type LayoutRow } from "../render/blocks";
 import { backdropKind } from "../render/tokens";
 import { checkContrast, checkFontFloor, shownRoles, TEXT_PAIRS } from "../checks/tokens";
 import { contrastRatio, nudgeToward } from "../color/color";
@@ -385,7 +386,10 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
                   ((pieces[n] ??= {})[kind] = { ...(hide.length ? { hide } : {}), ...(Object.keys(labels).length ? { labels } : {}) });
                 }
               }
-              s.parts[section] = { part: v, modifiers: kept, ...(Object.keys(slots).length ? { slots } : {}), ...(Object.keys(pieces).length ? { pieces } : {}) };
+              // Rows and nudges go along with an arrangement that carries over.
+              const nextSlotNames = new Set(Object.keys(nextSlots));
+              const layout = Object.fromEntries(Object.entries(s.parts[section].layout ?? {}).filter(([n]) => nextSlotNames.has(n) && n in slots));
+              s.parts[section] = { part: v, modifiers: kept, ...(Object.keys(slots).length ? { slots } : {}), ...(Object.keys(pieces).length ? { pieces } : {}), ...(Object.keys(layout).length ? { layout } : {}) };
             }, true),
         ),
       );
@@ -411,98 +415,122 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     parent.append(box);
   }
 
-  // Block editor (Tracey, 2026-12-05): the part is the starting point, and each slot's pieces
-  // can be reordered, added and removed. Buttons work everywhere. Dragging works with a mouse.
+  // Block editor (Tracey, 2026-12-05): the part is the starting point. Each slot's pieces sit
+  // in rows. A piece moves a row up or down, or a place left or right, with the buttons here or
+  // by dragging it in the preview's move mode. Each row lines up its pieces. A nudge moves one
+  // piece a few pixels on wide screens. Phones keep the plain stack.
   function slotEditor(parent: HTMLElement, section: LayoutSection, name: string, slot: NonNullable<PartEntry["slots"]>[string]): void {
-    const current = (): SlotEntry[] => ctx.spec().parts[section].slots?.[name] ?? slot.default;
-    const set = (list: SlotEntry[]) =>
-      ctx.change((s) => {
-        const pick = s.parts[section];
-        const same = list.length === slot.default.length && list.every((k, i) => k === slot.default[i]);
-        const slots = { ...(pick.slots ?? {}) };
-        if (same) delete slots[name];
-        else slots[name] = list;
-        if (Object.keys(slots).length) pick.slots = slots;
-        else delete pick.slots;
-        // Settings for a piece taken out go with it.
-        const mine = pick.pieces?.[name];
-        if (mine) for (const kind of Object.keys(mine)) if (!list.includes(kind)) delete mine[kind];
-        tidyPieces(pick);
-      }, true);
+    const pick = ctx.spec().parts[section];
+    const list: SlotEntry[] = pick.slots?.[name] ?? slot.default;
+    const rows = slotRows(list, pick.layout?.[name]);
+    const commit = (next: LayoutRow[], redraw = true) => ctx.change((s) => setSlotRows(s.parts[section], name, next, slot.default), redraw);
     // Buyer-made pieces show their own words: "Fact: Hometown (field 7)", "Link: Discord".
     const label = (e: SlotEntry) =>
       typeof e === "string" ? (BLOCK_KINDS[e as BlockKind] ?? words(e)) : (e.kind === "fact" ? `Fact: ${e.label} (field ${e.field})` : `Link: ${e.label}`) + (e.style ? `, ${(e.kind === "fact" ? FACT_STYLES : LINK_STYLES)[e.style as never]}` : "");
-    const list = current();
     const wrap = el("div", { class: "tune-slot" });
-    wrap.append(el("p", { class: "tune-slot-title" }, `${slot.label}: pieces, top to bottom`));
-    const ol = el("ol", { class: "tune-slot-list" });
-    let dragFrom = -1;
-    list.forEach((entry, i) => {
-      const li = el("li", { draggable: "true" });
-      li.append(el("span", { class: "tune-slot-grip", "aria-hidden": "true" }, "⠿"), el("span", { class: "tune-slot-name" }, label(entry)));
-      const move = (to: number) => {
-        const next = list.slice();
-        next.splice(to, 0, next.splice(i, 1)[0]!);
-        set(next);
-      };
-      const btn = (text: string, aria: string, disabled: boolean, act: () => void) => {
-        const b = el("button", { type: "button", "aria-label": `${aria} ${label(entry)}` }, text);
-        b.disabled = disabled;
-        b.addEventListener("click", act);
-        li.append(b);
-      };
-      btn("↑", "Move up", i === 0, () => move(i - 1));
-      btn("↓", "Move down", i === list.length - 1, () => move(i + 1));
-      btn("Remove", "Remove", false, () => set(list.filter((_k, j) => j !== i)));
-      // Settings per piece: a buyer's own piece reopens its form, a piece of the layout's own
-      // lists its facts (which show, their words).
-      if (typeof entry !== "string") btn("Edit", "Edit", false, () => customForm(form, entry.kind, (e) => set(list.map((x, j) => (j === i ? e : x))), () => {}, entry));
-      const facts = typeof entry === "string" ? slot.facts?.[entry] : undefined;
-      if (facts && typeof entry === "string") {
-        li.append(factSettings(section, name, entry, facts));
-      }
-      li.addEventListener("dragstart", (e) => {
-        dragFrom = i;
-        e.dataTransfer?.setData("text/plain", String(i));
-        li.classList.add("is-dragging");
+    wrap.append(el("p", { class: "tune-slot-title" }, `${slot.label}: pieces in rows, top to bottom`));
+    if (list.length) wrap.append(el("p", { class: "tune-note" }, "↑ and ↓ move a piece to the row above or below. ← and → move it within its row. Pieces in one row sit side by side when they fit, and stack on phones."));
+    const form = el("div", { class: "tune-slot-form" });
+    form.hidden = true;
+    rows.forEach((rowData, r) => {
+      const box = el("div", { class: "tune-slot-row", role: "group", "aria-label": `Row ${r + 1}` });
+      const head = el("div", { class: "tune-slot-rowhead" });
+      head.append(el("span", {}, `Row ${r + 1}`));
+      const align = select(
+        (Object.keys(ROW_ALIGNS) as RowAlign[]).map((v) => ({ value: v, label: ROW_ALIGNS[v] })),
+        rowData.align ?? "start",
+        (v) => {
+          const next = rows.map((x, k) => (k === r ? { ...x, align: v === "start" ? undefined : (v as RowAlign) } : x));
+          commit(next);
+        },
+      );
+      align.setAttribute("aria-label", `Line up row ${r + 1}`);
+      head.append(align);
+      box.append(head);
+      const ol = el("ol", { class: "tune-slot-list" });
+      rowData.items.forEach((it, c) => {
+        const entry = it.entry;
+        const li = el("li");
+        li.append(el("span", { class: "tune-slot-name" }, label(entry)));
+        const btn = (text: string, aria: string, disabled: boolean, act: () => void) => {
+          const b = el("button", { type: "button", "aria-label": `${aria} ${label(entry)}` }, text);
+          b.disabled = disabled;
+          b.addEventListener("click", act);
+          li.append(b);
+        };
+        const alone = rowData.items.length === 1;
+        btn("↑", "Move up", r === 0 && alone, () => commit(movePiece(rows, r, c, "up")));
+        btn("↓", "Move down", r === rows.length - 1 && alone, () => commit(movePiece(rows, r, c, "down")));
+        btn("←", "Move left", c === 0, () => commit(movePiece(rows, r, c, "left")));
+        btn("→", "Move right", c === rowData.items.length - 1, () => commit(movePiece(rows, r, c, "right")));
+        btn("Remove", "Remove", false, () => commit(rows.map((x, k) => (k === r ? { ...x, items: x.items.filter((_y, j) => j !== c) } : x))));
+        // Settings per piece: a buyer's own piece reopens its form, a piece of the layout's own
+        // lists its facts (which show, their words).
+        if (typeof entry !== "string")
+          btn("Edit", "Edit", false, () =>
+            customForm(
+              form,
+              entry.kind,
+              (e) => commit(rows.map((x, k) => (k === r ? { ...x, items: x.items.map((y, j) => (j === c ? { ...y, entry: e } : y)) } : x))),
+              () => {},
+              entry,
+            ),
+          );
+        const facts = typeof entry === "string" ? slot.facts?.[entry] : undefined;
+        if (facts && typeof entry === "string") li.append(factSettings(section, name, entry, facts));
+        li.append(nudgeControls(it, rows, commit, label(entry)));
+        ol.append(li);
       });
-      li.addEventListener("dragend", () => li.classList.remove("is-dragging"));
-      li.addEventListener("dragover", (e) => e.preventDefault());
-      li.addEventListener("drop", (e) => {
-        e.preventDefault();
-        if (dragFrom >= 0 && dragFrom !== i) {
-          const next = list.slice();
-          next.splice(i, 0, next.splice(dragFrom, 1)[0]!);
-          set(next);
-        }
-      });
-      ol.append(li);
+      box.append(ol);
+      wrap.append(box);
     });
     if (!list.length) wrap.append(el("p", { class: "tune-note" }, "This spot is empty. Add a piece below."));
-    wrap.append(ol);
     const custom = (CUSTOM_KINDS as readonly string[]).filter((k) => slot.kinds.includes(k));
     const missing = slot.kinds.filter((k) => !custom.includes(k) && !list.includes(k));
     const full = list.length >= 12;
-    const form = el("div", { class: "tune-slot-form" });
-    form.hidden = true;
+    const addPiece = (e: SlotEntry) => commit([...rows, { items: [{ entry: e }] }]);
     if (!full && (missing.length || custom.length)) {
       const options = [{ value: "", label: "Add a piece…" }, ...missing.map((k) => ({ value: k, label: label(k) }))];
       if (custom.includes("fact")) options.push({ value: "fact", label: "Your own fact (any custom field)…" });
       if (custom.includes("link")) options.push({ value: "link", label: "Your own link…" });
       const add = select(options, "", (v) => {
-        if (v === "fact" || v === "link") customForm(form, v, (e) => set([...list, e]), () => (add.value = ""));
-        else if (v) set([...list, v]);
+        if (v === "fact" || v === "link") customForm(form, v, addPiece, () => (add.value = ""));
+        else if (v) addPiece(v);
       });
       row(wrap, "Add", add);
     }
     if (full) wrap.append(el("p", { class: "tune-note" }, "This spot holds 12 pieces, the most it can take."));
     wrap.append(form);
-    if (ctx.spec().parts[section].slots?.[name]) {
+    if (pick.slots?.[name] || pick.layout?.[name]) {
       const reset = el("button", { type: "button", class: "tune-slot-reset" }, "Back to the layout's own pieces");
-      reset.addEventListener("click", () => set(slot.default));
+      reset.addEventListener("click", () => commit(slotRows(slot.default, undefined)));
       wrap.append(reset);
     }
     parent.append(wrap);
+  }
+
+  // Nudge: two sliders that move one piece a few pixels, wide screens only. The sliders change
+  // the preview live without redrawing the panel, so a finger or the keys stay on them.
+  function nudgeControls(it: LayoutRow["items"][number], rows: LayoutRow[], commit: (next: LayoutRow[], redraw?: boolean) => void, name: string): HTMLElement {
+    const d = el("details", { class: "tune-nudge" });
+    d.append(el("summary", {}, it.nudge ? `Nudged ${it.nudge[0]}, ${it.nudge[1]}` : "Nudge"));
+    const set = (axis: 0 | 1, v: number) => {
+      const n: [number, number] = [...(it.nudge ?? [0, 0])] as [number, number];
+      n[axis] = v;
+      if (n[0] || n[1]) it.nudge = n;
+      else delete it.nudge;
+      commit(rows, false);
+    };
+    const px = (v: number) => (v ? `${v > 0 ? "+" : ""}${v}px` : "0");
+    row(d, `Left and right, ${name}`, slider(-NUDGE_MAX, NUDGE_MAX, 1, it.nudge?.[0] ?? 0, px, (v) => set(0, v))).classList.add("tune-sub");
+    row(d, `Up and down, ${name}`, slider(-NUDGE_MAX, NUDGE_MAX, 1, it.nudge?.[1] ?? 0, px, (v) => set(1, v))).classList.add("tune-sub");
+    const back = el("button", { type: "button", class: "pv-btn tune-small" }, "No nudge");
+    back.addEventListener("click", () => {
+      delete it.nudge;
+      commit(rows);
+    });
+    d.append(back, el("p", { class: "tune-note" }, "Nudges show on wide screens. Turn on Move things to drag pieces in the preview."));
+    return d;
   }
 
   // The skin's colors for the theme on screen, offered in every color picker for reuse.

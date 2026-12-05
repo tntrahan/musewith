@@ -8,7 +8,7 @@ import { z } from "zod";
 
 export const SPEC_VERSION = 1;
 
-import { AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_MAX_PX, FONT_SPOTS, isToggleFace, isButtonEmoji, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, TOGGLE_LOOKS, TOGGLE_SPOTS, LAYOUT_SECTIONS, SLOT_MAX, FIELD_NUMBER_MAX, isSafeHref, isSafeLabel, FACT_STYLES, LINK_STYLES, type FactStyle, type LinkStyle, type FontSpot, type LayoutSection, type ButtonId as ButtonIdT } from "./sections";
+import { AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_MAX_PX, FONT_SPOTS, isToggleFace, isButtonEmoji, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, TOGGLE_LOOKS, TOGGLE_SPOTS, LAYOUT_SECTIONS, SLOT_MAX, FIELD_NUMBER_MAX, isSafeHref, isSafeLabel, FACT_STYLES, LINK_STYLES, ROW_ALIGNS, NUDGE_MAX, type RowAlign, type FactStyle, type LinkStyle, type FontSpot, type LayoutSection, type ButtonId as ButtonIdT } from "./sections";
 export { FONT_SPOTS, LAYOUT_SECTIONS, type FontSpot, type LayoutSection } from "./sections";
 
 const hexColor = z
@@ -243,6 +243,16 @@ export const slotEntrySchema = z.union([
   z.object({ kind: z.literal("link"), label: customLabel, href: z.string().refine(isSafeHref, "A link must start with https://, / or index.php"), style: z.enum(Object.keys(LINK_STYLES) as [LinkStyle, ...LinkStyle[]]).optional() }).strict(),
 ]);
 
+// Rows and nudges per slot (see SlotLayout in sections.ts). A layout setting.
+const nudgePx = z.number().int().min(-NUDGE_MAX).max(NUDGE_MAX);
+export const slotLayoutSchema = z
+  .object({
+    row: z.array(z.number().int().min(0).max(SLOT_MAX)).max(SLOT_MAX).optional(),
+    align: z.record(z.string().regex(/^\d{1,2}$/), z.enum(Object.keys(ROW_ALIGNS) as [RowAlign, ...RowAlign[]])).optional(),
+    nudge: z.record(z.string().regex(/^\d{1,2}$/), z.tuple([nudgePx, nudgePx])).optional(),
+  })
+  .strict();
+
 export const partPickSchema = z.object({
   // Id of a part in the component library, for example "postRow.portrait-left".
   part: z.string().min(1),
@@ -263,6 +273,8 @@ export const partPickSchema = z.object({
       ),
     )
     .optional(),
+  // Rows, row alignment and nudges per slot. src/render/blocks.ts reads them.
+  layout: z.record(z.string(), slotLayoutSchema).optional(),
 });
 export type PartPick = z.infer<typeof partPickSchema>;
 

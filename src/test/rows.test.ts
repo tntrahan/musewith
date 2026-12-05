@@ -1,0 +1,95 @@
+// Rows and nudges inside a part's spots (src/render/blocks.ts).
+import { describe, expect, it } from "vitest";
+import fs from "node:fs";
+import { dropPiece, movePiece, pieceAt, rowsToSlot, setSlotRows, slotRows, type LayoutRow } from "../render/blocks";
+import type { SlotEntry } from "../spec/sections";
+import { parseThemeSpec } from "../spec/schema";
+import { renderJcinkSkin } from "../render/jcink";
+
+const names = (rows: LayoutRow[]) => rows.map((r) => r.items.map((i) => i.entry as string));
+
+describe("rows in a spot", () => {
+  it("stacks every piece on its own row when there is no layout", () => {
+    expect(names(slotRows(["a", "b", "c"], undefined))).toEqual([["a"], ["b"], ["c"]]);
+    expect(rowsToSlot(slotRows(["a", "b"], undefined))).toEqual({ list: ["a", "b"] });
+  });
+
+  it("reads rows, alignment and nudges, and ignores stale numbers", () => {
+    const rows = slotRows(["a", "b", "c", "d"], { row: [0, 1, 1, 9, 9], align: { "1": "center", "7": "end" }, nudge: { "2": [500, -3], "9": [1, 1] } });
+    expect(names(rows)).toEqual([["a"], ["b", "c"], ["d"]]);
+    expect(rows[1]!.align).toBe("center");
+    expect(rows[1]!.items[1]!.nudge).toEqual([80, -3]);
+    // A piece added after the layout was saved gets a row of its own.
+    expect(names(slotRows(["a", "b", "c"], { row: [0, 0] }))).toEqual([["a", "b"], ["c"]]);
+  });
+
+  it("moves pieces up, down, left and right", () => {
+    let rows = slotRows(["a", "b", "c"], undefined);
+    rows = movePiece(rows, 1, 0, "up"); // b joins the end of a's row
+    expect(names(rows)).toEqual([["a", "b"], ["c"]]);
+    rows = movePiece(rows, 0, 1, "left");
+    expect(names(rows)).toEqual([["b", "a"], ["c"]]);
+    rows = movePiece(rows, 0, 0, "down"); // b shares its row, so it gets its own row below
+    expect(names(rows)).toEqual([["a"], ["b"], ["c"]]);
+    rows = movePiece(rows, 1, 0, "down"); // b alone joins the start of c's row
+    expect(names(rows)).toEqual([["a"], ["b", "c"]]);
+    expect(names(movePiece(rows, 0, 0, "up"))).toEqual([["a"], ["b", "c"]]);
+    expect(rowsToSlot(rows)).toEqual({ list: ["a", "b", "c"], layout: { row: [0, 1, 1] } });
+  });
+
+  it("drops a piece beside, above or below another", () => {
+    const rows = slotRows(["a", "b", "c"], undefined);
+    expect(names(dropPiece(rows, 2, 0, 0, 0, "before"))).toEqual([["c", "a"], ["b"]]);
+    expect(names(dropPiece(rows, 0, 0, 2, 0, "after"))).toEqual([["b"], ["c", "a"]]);
+    expect(names(dropPiece(rows, 2, 0, 0, 0, "above"))).toEqual([["c"], ["a"], ["b"]]);
+    expect(pieceAt(slotRows(["a", "b", "c"], { row: [0, 0, 1] }), 2)).toEqual([1, 0]);
+  });
+
+  it("writes back only what changed", () => {
+    const pick: { part: string; slots?: Record<string, SlotEntry[]>; layout?: Record<string, object>; pieces?: Record<string, Record<string, object>> } = { part: "x", pieces: { s: { b: { hide: ["age"] } } } };
+    setSlotRows(pick, "s", slotRows(["a", "b"], undefined), ["a", "b"]);
+    expect(pick).toEqual({ part: "x", pieces: { s: { b: { hide: ["age"] } } } });
+    setSlotRows(pick, "s", movePiece(slotRows(["a", "b"], undefined), 1, 0, "up"), ["a", "b"]);
+    expect(pick.layout).toEqual({ s: { row: [0, 0] } });
+    expect(pick.slots).toBeUndefined();
+    setSlotRows(pick, "s", [{ items: [{ entry: "a" }] }], ["a", "b"]);
+    expect(pick).toEqual({ part: "x", slots: { s: ["a"] } });
+  });
+});
+
+describe("rows in the skin", () => {
+  const spec = parseThemeSpec(JSON.parse(fs.readFileSync("library/specs/blocks-custom.json", "utf8")));
+  const skin = renderJcinkSkin(spec).skin;
+  const tpl = new Map(skin.templates);
+
+  it("draws rows with their alignment and nudges on the piece's own root", () => {
+    const html = (tpl.get("post_row") ?? "") + (tpl.get("mini_profile") ?? "");
+    expect(html).toContain('<div class="mw-row mw-row-center">');
+    expect(html).toContain('<div class="mw-row mw-row-between">');
+    expect(html).toMatch(/<div data-mw-nudge style="--mw-nx:4px;--mw-ny:0px" class="mwb-name/);
+    expect(tpl.get("profile")).toContain('<div class="mw-row mw-row-end">');
+  });
+
+  it("never marks pieces for dragging in the paid skin", () => {
+    for (const [, t] of skin.templates) expect(t).not.toContain("data-mw-piece");
+    expect(skin.wrapper).not.toContain("data-mw-piece");
+  });
+
+  it("finds exactly one root element in every block, so nudges and marks have a home", () => {
+    for (const dir of fs.readdirSync("library/blocks")) {
+      const src = fs.readFileSync(`library/blocks/${dir}/block.html`, "utf8").replace(/<!--[\s\S]*?-->/g, "").replace(/\{\{[^}]*\}\}/g, "");
+      let depth = 0;
+      let roots = 0;
+      for (const m of src.matchAll(/<(\/?)([a-zA-Z][\w-]*)[^>]*?(\/?)>/g)) {
+        const voidTag = /^(img|br|hr|input|meta|link|source|wbr)$/i.test(m[2]!) || m[3] === "/";
+        if (m[1]) depth--;
+        else {
+          if (depth === 0) roots++;
+          if (!voidTag) depth++;
+        }
+      }
+      expect(roots, dir).toBe(1);
+      expect(src.match(/<[a-zA-Z][^>]*>/)?.[0] ?? "", `${dir} root has no inline style`).not.toMatch(/\sstyle=/);
+    }
+  });
+});

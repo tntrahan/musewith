@@ -23,6 +23,8 @@ export interface ComposeInput {
 
 export interface ComposeOptions {
   theme?: "light" | "dark";
+  // Move mode: mark each slot piece with data-mw-piece, so the buyer can drag it.
+  markPieces?: boolean;
 }
 
 // The spec must already be parsed with parseThemeSpec (defaults filled in). The browser gets
@@ -54,7 +56,7 @@ export function composePreview(spec: ThemeSpec, data: ComposeInput, pageId: Prev
     const w = s ? onPage(s)?.wrapper : undefined;
     if (!s || !w) return "";
     const part = chosen[s];
-    return fillTemplate(expandSlots(w, "wrapper", part.manifest, spec.parts[s], (id) => part.blocks[id]?.html ?? ""), spec, cores);
+    return fillTemplate(expandSlots(w, "wrapper", part.manifest, spec.parts[s], (id) => part.blocks[id]?.html ?? "", options.markPieces), spec, cores);
   };
   const crumbs = LAYOUT_SECTIONS.map((s) => {
     const c = onPage(s)?.crumbs;
@@ -65,7 +67,7 @@ export function composePreview(spec: ThemeSpec, data: ComposeInput, pageId: Prev
     const region = piece?.regions[Number(i)];
     if (region === undefined) throw new Error(`${chosen[s as LayoutSection].manifest.id} has no region ${i} on the ${pageId} page`);
     const section = s as LayoutSection;
-    return fillTemplate(pickSlots(region, chosen[section].manifest, spec.parts[section]), spec, piece!.values);
+    return fillTemplate(pickSlots(region, chosen[section].manifest, spec.parts[section], options.markPieces), spec, piece!.values);
   });
 
   let html = fillTemplate(data.page.shell, spec, {
