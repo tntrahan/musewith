@@ -700,7 +700,7 @@ describe("light and dark switch", () => {
 // buyer reorders, adds and removes. src/render/blocks.ts.
 describe("slots and blocks", () => {
   const mini = (spec: ThemeSpec) => renderJcinkSkin(spec).skin.templates.find(([n]) => n === "mini_profile")![1];
-  const withSlots = (part: string, slots: Record<string, string[]>) => {
+  const withSlots = (part: string, slots: NonNullable<ThemeSpec["parts"]["postRow"]["slots"]>) => {
     const spec = foundation();
     spec.parts.postRow = { part, modifiers: {}, slots };
     return spec;
@@ -752,12 +752,46 @@ describe("slots and blocks", () => {
     expect(() => renderJcinkSkin(withSlots("postRow.side", { details: ["nope"] }))).toThrow(/Unknown piece/);
   });
 
+  it("adds the buyer's own facts and links, as many as they like", () => {
+    const r = renderJcinkSkin(
+      withSlots("postRow.side", {
+        details: [
+          { kind: "fact", field: 7, label: "Home & <town>".replace(/[<>]/g, "") },
+          { kind: "fact", field: 12, label: "Eyes" },
+          { kind: "link", label: "Discord", href: "https://discord.com/x?a=1&b=2" },
+          { kind: "link", label: "Plots", href: "index.php?showforum=2" },
+        ],
+      }),
+    );
+    const html = r.skin.templates.find(([n]) => n === "mini_profile")![1];
+    expect(html).toContain("<dt>Home &amp; town</dt>");
+    expect(html).toContain('<span class="mw-fv" data-mw-empty><!-- |field_7| --></span>');
+    expect(html).toContain("<!-- |field_12| -->");
+    expect(html).toContain('href="https://discord.com/x?a=1&amp;b=2"');
+    expect(html).toContain('href="index.php?showforum=2"');
+    expect(r.fieldRoles).toHaveProperty("field_7");
+    expect(r.issues.filter((i) => i.severity === "hard")).toEqual([]);
+  });
+
+  it("refuses unsafe or broken buyer pieces", () => {
+    const bad = (e: unknown) => () => renderJcinkSkin(withSlots("postRow.side", { details: [e as string] }));
+    expect(bad({ kind: "link", label: "x", href: "javascript:alert(1)" })).toThrow();
+    expect(bad({ kind: "link", label: "x", href: 'https://a.com/" onclick="x' })).toThrow();
+    expect(bad({ kind: "link", label: "<b>", href: "https://a.com" })).toThrow();
+    expect(bad({ kind: "fact", field: 0, label: "x" })).toThrow();
+    expect(bad({ kind: "fact", field: 2.5, label: "x" })).toThrow();
+    expect(bad("fact")).toThrow();
+    expect(bad({ kind: "name", label: "x" })).toThrow();
+    expect(() => parseThemeSpec({ ...foundation(), parts: { ...foundation().parts, postRow: { part: "postRow.side", modifiers: {}, slots: { details: [{ kind: "link", label: "x", href: "data:text/html,hi" }] } } } })).toThrow();
+  });
+
   it("every part with slots passes the checks with every piece in", () => {
     for (const section of fs.readdirSync("library/parts")) {
       for (const name of fs.readdirSync(`library/parts/${section}`)) {
         const manifest = JSON.parse(fs.readFileSync(`library/parts/${section}/${name}/part.json`, "utf8"));
         if (!manifest.slots) continue;
-        const slots = Object.fromEntries(Object.entries(manifest.slots as Record<string, { blocks: object }>).map(([n, i]) => [n, Object.keys(i.blocks)]));
+        const own = (k: string) => (k === "fact" ? { kind: "fact" as const, field: 15, label: "Eyes" } : k === "link" ? { kind: "link" as const, label: "Claims", href: "https://example.com" } : k);
+        const slots = Object.fromEntries(Object.entries(manifest.slots as Record<string, { blocks: object }>).map(([n, i]) => [n, Object.keys(i.blocks).map(own)]));
         const spec = foundation();
         spec.parts[section as keyof ThemeSpec["parts"]] = { part: manifest.id, modifiers: {}, slots };
         const r = renderJcinkSkin(spec);

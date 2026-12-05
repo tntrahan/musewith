@@ -638,3 +638,6 @@ main { margin-bottom: 56px; }
 .tune-file-btn { position: relative; cursor: pointer; }
 .tune-file-btn input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .tune-file-btn:focus-within { outline: 2px solid var(--link); outline-offset: 2px; }
+.tune-slot-form { margin: 6px 0; padding: 8px; border: 1px dashed var(--border); border-radius: 4px; }
+.tune-slot-formbuttons { display: flex; gap: 8px; margin-top: 6px; }
+.tune-slot-error:empty { display: none; }

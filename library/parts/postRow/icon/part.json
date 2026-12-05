@@ -50,7 +50,9 @@
         "group": "group",
         "stats": "stats",
         "date": "mwp-date",
-        "portrait": "mwp-icon"
+        "portrait": "mwp-icon",
+        "fact": "fact",
+        "link": "link"
       },
       "default": [
         "portrait",
@@ -67,7 +69,9 @@
         "group": "mwm-group",
         "fields": "mwm-fields",
         "stats": "mwm-stats",
-        "links": "mwm-links"
+        "links": "mwm-links",
+        "fact": "mwm-fact",
+        "link": "mwm-link"
       },
       "default": [
         "group",

@@ -1,0 +1,5 @@
+{
+  "id": "mml-fact",
+  "kind": "fact",
+  "templates": ["memberlist_row"]
+}

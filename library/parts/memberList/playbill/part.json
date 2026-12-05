@@ -34,7 +34,9 @@
         "name": "mmp-line",
         "fields": "mml-details",
         "stats": "mmp-meta",
-        "group": "group"
+        "group": "group",
+        "fact": "mml-fact",
+        "link": "link"
       },
       "default": [
         "name",

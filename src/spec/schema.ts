@@ -8,7 +8,7 @@ import { z } from "zod";
 
 export const SPEC_VERSION = 1;
 
-import { AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_MAX_PX, FONT_SPOTS, isToggleFace, TOGGLE_LOOKS, TOGGLE_SPOTS, LAYOUT_SECTIONS, SLOT_MAX, type FontSpot, type LayoutSection } from "./sections";
+import { AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_MAX_PX, FONT_SPOTS, isToggleFace, TOGGLE_LOOKS, TOGGLE_SPOTS, LAYOUT_SECTIONS, SLOT_MAX, FIELD_NUMBER_MAX, isSafeHref, isSafeLabel, type FontSpot, type LayoutSection } from "./sections";
 export { FONT_SPOTS, LAYOUT_SECTIONS, type FontSpot, type LayoutSection } from "./sections";
 
 const hexColor = z
@@ -224,6 +224,13 @@ export type Tokens = z.infer<typeof tokensSchema>;
 
 const modifierValue = z.union([z.string(), z.number(), z.boolean()]);
 
+const customLabel = z.string().refine(isSafeLabel, "A label needs 1 to 40 characters, with no < or >");
+export const slotEntrySchema = z.union([
+  z.string().regex(/^\w+$/),
+  z.object({ kind: z.literal("fact"), field: z.number().int().min(1).max(FIELD_NUMBER_MAX), label: customLabel }).strict(),
+  z.object({ kind: z.literal("link"), label: customLabel, href: z.string().refine(isSafeHref, "A link must start with https://, / or index.php") }).strict(),
+]);
+
 export const partPickSchema = z.object({
   // Id of a part in the component library, for example "postRow.portrait-left".
   part: z.string().min(1),
@@ -231,7 +238,8 @@ export const partPickSchema = z.object({
   // Block editor: the pieces in each of the part's slots, in order, by kind (BLOCK_KINDS).
   // Left out, a slot keeps the part's own arrangement. src/render/blocks.ts checks it
   // against the part, since only the library knows what each slot allows.
-  slots: z.record(z.string(), z.array(z.string().regex(/^\w+$/)).max(SLOT_MAX)).optional(),
+  // A piece the buyer made (a fact from any custom field, or a link) carries its settings.
+  slots: z.record(z.string(), z.array(slotEntrySchema).max(SLOT_MAX)).optional(),
 });
 export type PartPick = z.infer<typeof partPickSchema>;
 

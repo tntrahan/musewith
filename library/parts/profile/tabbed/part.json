@@ -41,7 +41,9 @@
       "template": "profile",
       "blocks": {
         "fields": "mwpf-fields",
-        "about": "mwpf-about"
+        "about": "mwpf-about",
+        "fact": "mwpf-fact",
+        "link": "mwpf-link"
       },
       "default": [
         "fields",

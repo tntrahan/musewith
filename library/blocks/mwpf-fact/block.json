@@ -1,0 +1,5 @@
+{
+  "id": "mwpf-fact",
+  "kind": "fact",
+  "templates": ["profile"]
+}

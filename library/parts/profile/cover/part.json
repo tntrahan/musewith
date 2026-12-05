@@ -62,7 +62,9 @@
         "about": "mwpf-about",
         "history": "mwpf-history",
         "writer": "mwpf-writer",
-        "allposts": "mwpf-posts"
+        "allposts": "mwpf-posts",
+        "fact": "fact",
+        "link": "mwpf-link"
       },
       "default": [
         "about",
@@ -76,7 +78,9 @@
         "about": "mwpf-about",
         "history": "mwpf-history",
         "writer": "mwpf-writer",
-        "allposts": "mwpf-posts"
+        "allposts": "mwpf-posts",
+        "fact": "fact",
+        "link": "mwpf-link"
       },
       "default": [
         "writer",

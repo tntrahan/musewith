@@ -16,7 +16,9 @@
         "stats": "fmc-meta",
         "fields": "fmc-fields",
         "allposts": "fmc-posts",
-        "group": "group"
+        "group": "group",
+        "fact": "fact",
+        "link": "link"
       },
       "default": [
         "stats",

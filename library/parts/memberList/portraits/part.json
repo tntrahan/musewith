@@ -35,7 +35,9 @@
         "name": "mml-name",
         "group": "mml-group",
         "fields": "mml-details",
-        "stats": "mmw-stats"
+        "stats": "mmw-stats",
+        "fact": "mml-fact",
+        "link": "link"
       },
       "default": [
         "name",
