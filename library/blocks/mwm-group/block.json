@@ -1,0 +1,7 @@
+{
+  "id": "mwm-group",
+  "kind": "group",
+  "templates": [
+    "mini_profile"
+  ]
+}

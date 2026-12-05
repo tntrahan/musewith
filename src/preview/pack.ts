@@ -15,7 +15,8 @@ import path from "node:path";
 import { LAYOUT_SECTIONS, type LayoutSection } from "../spec/sections";
 import { loadBase, loadPart, type LoadedPart } from "../render/jcink";
 import { directChildren, fill, MACRO, readCapture } from "../mock/assemble";
-import type { BaseFiles, PartManifest } from "../render/frame";
+import type { BaseFiles, FieldInfo, PartManifest } from "../render/frame";
+import { slotChoices } from "../render/blocks";
 
 // The test board's field numbers for each role (same as library/specs/foundation.json).
 export const SAMPLE_FIELDS: Record<string, number> = {
@@ -63,6 +64,8 @@ export interface PackPartPage {
 export interface PackPart {
   manifest: PartManifest;
   css: string;
+  // Blocks the part's slots can hold (src/render/blocks.ts), by block id.
+  blocks: Record<string, { css: string; fields?: Record<string, FieldInfo> }>;
   pages: Partial<Record<PreviewPage, PackPartPage>>;
 }
 
@@ -123,8 +126,10 @@ function pagePieces(captureHtml: string, part: LoadedPart, sectionOf: Map<string
     if (outer && sectionOf.get(outer.getAttribute("n")!) !== section) {
       throw new Error(`${name} sits inside ${outer.getAttribute("n")}, a template from another section`);
     }
-    const source = part.templates[name as keyof LoadedPart["templates"]];
-    if (source === undefined) throw new Error(`${part.manifest.id} has no ${name} template`);
+    const template = part.templates[name as keyof LoadedPart["templates"]];
+    if (template === undefined) throw new Error(`${part.manifest.id} has no ${name} template`);
+    // Every block a slot allows stays in, marked, so the browser can pick the buyer's.
+    const source = slotChoices(template, name, part.manifest, (id) => part.blocks[id]!.html);
     const macroValues = new Map(directChildren(block, "mw-m").map((m) => [m.getAttribute("n")!, expand(m.innerHTML)]));
     const coreValues = new Map(directChildren(block, "mw-core").map((c) => [c.getAttribute("n")!, expand(c.innerHTML)]));
     const html = fill(sampleFields(source, macroValues, values), macroValues, coreValues);
@@ -163,7 +168,12 @@ export function buildPack(libraryDir = "library", capturesDir = "reference/captu
     pages: {} as Pack["pages"],
     parts: {},
   };
-  for (const p of parts) pack.parts[p.manifest.id] = { manifest: p.manifest, css: p.css, pages: {} };
+  for (const p of parts) pack.parts[p.manifest.id] = {
+      manifest: p.manifest,
+      css: p.css,
+      blocks: Object.fromEntries(Object.entries(p.blocks).map(([id, b]) => [id, { css: b.css, fields: b.manifest.fields }])),
+      pages: {},
+    };
 
   for (const [page, info] of Object.entries(PREVIEW_PAGES) as [PreviewPage, (typeof PREVIEW_PAGES)[PreviewPage]][]) {
     const html = fs.readFileSync(path.join(capturesDir, info.capture), "utf8");

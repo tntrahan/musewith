@@ -1,0 +1,14 @@
+{
+  "id": "alias",
+  "kind": "alias",
+  "templates": [
+    "mini_profile"
+  ],
+  "fields": {
+    "writerAlias": {
+      "label": "Writer's alias: the OOC account name of the person writing this character. Unmapped, the piece shows the character's name instead.",
+      "kind": "text",
+      "recommended": true
+    }
+  }
+}

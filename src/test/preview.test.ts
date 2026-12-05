@@ -110,6 +110,15 @@ describe("every part and option works in the preview", () => {
           expect(html, `${part.manifest.id} ${JSON.stringify(modifiers)} ${page}`).toContain("</html>");
         }
       }
+      // Block editor: every piece a slot allows, in reverse order, still composes.
+      if (part.manifest.slots) {
+        const spec = structuredClone(foundation);
+        const slots = Object.fromEntries(Object.entries(part.manifest.slots).map(([n, info]) => [n, Object.keys(info.blocks).reverse()]));
+        spec.parts[part.manifest.section] = { part: part.manifest.id, modifiers: {}, slots };
+        const { html } = composePreview(spec, { base: pack.base, page: pack.pages.topic, parts: pack.parts }, "topic", { theme: "light" });
+        expect(html).not.toContain("mw-slotset");
+        expect(html).not.toContain("<mw-b");
+      }
     });
   }
 });

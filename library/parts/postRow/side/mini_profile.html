@@ -1,20 +1,6 @@
 <div class="mwm mw-box-miniprofile">
   <div class="mwm-portrait mw-av-post"><span class="mwm-portrait-blur" aria-hidden="true"><!-- |avatar| --></span><!-- |avatar| --></div>
   <div class="mwm-details">
-    <div class="mwm-group group-<!-- |g_id| -->"><!-- |g_title| --></div>
-    {{#if field:pronouns|field:age|field:species|field:occupation|field:location|field:faceClaim}}<dl class="mwm-info">
-      {{#if field:pronouns}}<div class="mwm-item"><dt>Pronouns</dt><dd>{{field:pronouns}}</dd></div>{{/if}}
-      {{#if field:age}}<div class="mwm-item"><dt>Age</dt><dd>{{field:age}}</dd></div>{{/if}}
-      {{#if field:species}}<div class="mwm-item"><dt>Species</dt><dd>{{field:species}}</dd></div>{{/if}}
-      {{#if field:occupation}}<div class="mwm-item"><dt>Occupation</dt><dd>{{field:occupation}}</dd></div>{{/if}}
-      {{#if field:location}}<div class="mwm-item"><dt>Location</dt><dd>{{field:location}}</dd></div>{{/if}}
-      {{#if field:faceClaim}}<div class="mwm-item"><dt>Face claim</dt><dd>{{field:faceClaim}}</dd></div>{{/if}}
-    </dl>{{/if}}
-    <div class="mwm-stats"><strong><!-- |posts| --></strong> posts</div>
-    <div class="mwm-actions">
-      {{#if field:tracker}}<a href="#" data-mw-link class="mwm-btn">{{fieldlink:tracker}}Tracker</a>{{/if}}
-      {{#if field:development}}<a href="#" data-mw-link class="mwm-btn">{{fieldlink:development}}Development</a>{{/if}}
-      <a href="index.php?act=Msg&amp;CODE=04&amp;MID=<!-- |id| -->" class="mwm-btn">Message</a>
-    </div>
+    {{slot:details}}
   </div>
 </div>

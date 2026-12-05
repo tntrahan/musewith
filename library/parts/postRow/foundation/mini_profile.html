@@ -1,51 +1,5 @@
 <div class="mini-profile mw-box-miniprofile">
 
-  <div class="mp-avatar mw-av-post">
-    <!-- |avatar| -->
-  </div>
+  {{slot:mini}}
 
-  {{#if field:pronouns|field:age|field:location}}<div class="mp-card">
-    {{#if field:pronouns}}<div class="mp-field">
-      <span class="mp-label">Pronouns</span>
-      <span class="mp-value">{{field:pronouns}}</span>
-    </div>{{/if}}
-    
-    {{#if field:age}}<div class="mp-field">
-      <span class="mp-label">Age</span>
-      <span class="mp-value">{{field:age}}</span>
-    </div>{{/if}}
-    
-    {{#if field:location}}<div class="mp-field">
-      <span class="mp-label">Location</span>
-      <span class="mp-value">{{field:location}}</span>
-    </div>{{/if}}
-  </div>{{/if}}
-
-  <div class="mp-actions">
-    {{#if field:tracker}}<a href="#" data-mw-link class="mp-btn">{{fieldlink:tracker}}
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-        <polyline points="14 2 14 8 20 8"></polyline>
-      </svg>
-      Tracker
-    </a>{{/if}}
-    {{#if field:development}}<a href="#" data-mw-link class="mp-btn">{{fieldlink:development}}
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
-        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
-      </svg>
-      Dev
-    </a>{{/if}}
-    <a href="index.php?act=Msg&amp;CODE=04&amp;MID=<!-- |id| -->" class="mp-btn">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-      </svg>
-      PM
-    </a>
-  </div>
-  <div class="post-user-stats">
-    <span><strong><!-- |posts| --></strong> posts</span>
-    <span><strong><!-- |points| --></strong> points</span>
-  </div>
-  
 </div>

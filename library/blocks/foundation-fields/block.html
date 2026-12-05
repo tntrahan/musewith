@@ -1,0 +1,16 @@
+  {{#if field:pronouns|field:age|field:location}}<div class="mp-card">
+    {{#if field:pronouns}}<div class="mp-field">
+      <span class="mp-label">Pronouns</span>
+      <span class="mp-value">{{field:pronouns}}</span>
+    </div>{{/if}}
+    
+    {{#if field:age}}<div class="mp-field">
+      <span class="mp-label">Age</span>
+      <span class="mp-value">{{field:age}}</span>
+    </div>{{/if}}
+    
+    {{#if field:location}}<div class="mp-field">
+      <span class="mp-label">Location</span>
+      <span class="mp-value">{{field:location}}</span>
+    </div>{{/if}}
+  </div>{{/if}}

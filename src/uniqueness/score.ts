@@ -54,10 +54,14 @@ export interface DifferenceReport {
 export function partDifference(a: PartPick, b: PartPick): number {
   if (a.part !== b.part) return 1;
   const keys = new Set([...Object.keys(a.modifiers), ...Object.keys(b.modifiers)]);
-  if (keys.size === 0) return 0;
+  // Block editor slots count like options: a slot arranged differently is one change.
+  // A slot left out means the part's own arrangement, so it compares as such.
+  const slots = new Set([...Object.keys(a.slots ?? {}), ...Object.keys(b.slots ?? {})]);
+  if (keys.size + slots.size === 0) return 0;
   let changed = 0;
   for (const k of keys) if (a.modifiers[k] !== b.modifiers[k]) changed++;
-  return 0.5 * (changed / keys.size);
+  for (const k of slots) if (JSON.stringify(a.slots?.[k] ?? null) !== JSON.stringify(b.slots?.[k] ?? null)) changed++;
+  return 0.5 * (changed / (keys.size + slots.size));
 }
 
 // Colors this far apart (CIELAB delta E) or more count as fully different.

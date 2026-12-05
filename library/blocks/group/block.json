@@ -1,0 +1,7 @@
+{
+  "id": "group",
+  "kind": "group",
+  "templates": [
+    "mini_profile"
+  ]
+}

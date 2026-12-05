@@ -698,3 +698,62 @@ describe("light and dark switch", () => {
     }
   });
 });
+
+// Block editor (Tracey, 2026-12-05): parts are layout starting points, slots hold pieces the
+// buyer reorders, adds and removes. src/render/blocks.ts.
+describe("slots and blocks", () => {
+  const mini = (spec: ThemeSpec) => renderJcinkSkin(spec).skin.templates.find(([n]) => n === "mini_profile")![1];
+  const withSlots = (part: string, slots: Record<string, string[]>) => {
+    const spec = foundation();
+    spec.parts.postRow = { part, modifiers: {}, slots };
+    return spec;
+  };
+
+  it("puts the pieces in the buyer's order", () => {
+    const html = mini(withSlots("postRow.foundation", { mini: ["stats", "name", "portrait"] }));
+    const at = (s: string) => html.indexOf(s);
+    expect(at("post-user-stats")).toBeGreaterThan(-1);
+    expect(at("post-user-stats")).toBeLessThan(at("mwb-name"));
+    expect(at("mwb-name")).toBeLessThan(at("mp-avatar"));
+    expect(html).not.toContain("mp-actions");
+    expect(html).not.toContain("mp-card");
+  });
+
+  it("adds a piece's styles and fields only when it is used", () => {
+    const plain = renderJcinkSkin(foundation());
+    expect(plain.skin.stylesheet).not.toContain(".mwb-alias");
+    const r = renderJcinkSkin(withSlots("postRow.side", { details: ["alias", "fields"] }));
+    expect(r.skin.stylesheet).toContain(".mwb-alias");
+    expect(r.fieldRoles).toHaveProperty("writerAlias");
+    expect(r.fieldRoles).toHaveProperty("faceClaim");
+    expect(r.fieldRoles).not.toHaveProperty("tracker");
+  });
+
+  it("refuses pieces the slot does not allow", () => {
+    expect(() => renderJcinkSkin(withSlots("postRow.foundation", { details: ["name"] }))).toThrow(/no slot/);
+    expect(() => renderJcinkSkin(withSlots("postRow.side", { details: ["portrait"] }))).toThrow(/cannot hold/);
+    expect(() => renderJcinkSkin(withSlots("postRow.side", { details: ["name", "name"] }))).toThrow(/twice/);
+    expect(() => renderJcinkSkin(withSlots("postRow.side", { details: ["nope"] }))).toThrow(/Unknown piece/);
+  });
+
+  it("every part with slots passes the checks with every piece in", () => {
+    for (const name of fs.readdirSync("library/parts/postRow")) {
+      const manifest = JSON.parse(fs.readFileSync(`library/parts/postRow/${name}/part.json`, "utf8"));
+      if (!manifest.slots) continue;
+      const slots = Object.fromEntries(Object.entries(manifest.slots as Record<string, { blocks: object }>).map(([n, i]) => [n, Object.keys(i.blocks)]));
+      const r = renderJcinkSkin(withSlots(manifest.id, slots));
+      expect(r.issues.filter((i) => i.severity === "hard"), manifest.id).toEqual([]);
+      expect(mini(withSlots(manifest.id, slots))).not.toMatch(/\{\{|mw-slotset|<mw-b/);
+    }
+  });
+
+  it("every block file is valid and named for its folder", () => {
+    for (const id of fs.readdirSync("library/blocks")) {
+      const m = JSON.parse(fs.readFileSync(`library/blocks/${id}/block.json`, "utf8"));
+      expect(m.id).toBe(id);
+      expect(m.templates.length).toBeGreaterThan(0);
+      // A block never holds a slot, so slot markers cannot nest.
+      expect(fs.readFileSync(`library/blocks/${id}/block.html`, "utf8")).not.toContain("{{slot:");
+    }
+  });
+});

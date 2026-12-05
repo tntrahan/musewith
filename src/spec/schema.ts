@@ -8,7 +8,7 @@ import { z } from "zod";
 
 export const SPEC_VERSION = 1;
 
-import { AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_MAX_PX, FONT_SPOTS, isToggleFace, TOGGLE_LOOKS, TOGGLE_SPOTS, LAYOUT_SECTIONS, type FontSpot, type LayoutSection } from "./sections";
+import { AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_MAX_PX, FONT_SPOTS, isToggleFace, TOGGLE_LOOKS, TOGGLE_SPOTS, LAYOUT_SECTIONS, SLOT_MAX, type FontSpot, type LayoutSection } from "./sections";
 export { FONT_SPOTS, LAYOUT_SECTIONS, type FontSpot, type LayoutSection } from "./sections";
 
 const hexColor = z
@@ -228,6 +228,10 @@ export const partPickSchema = z.object({
   // Id of a part in the component library, for example "postRow.portrait-left".
   part: z.string().min(1),
   modifiers: z.record(z.string(), modifierValue),
+  // Block editor: the pieces in each of the part's slots, in order, by kind (BLOCK_KINDS).
+  // Left out, a slot keeps the part's own arrangement. src/render/blocks.ts checks it
+  // against the part, since only the library knows what each slot allows.
+  slots: z.record(z.string(), z.array(z.string().regex(/^\w+$/)).max(SLOT_MAX)).optional(),
 });
 export type PartPick = z.infer<typeof partPickSchema>;
 

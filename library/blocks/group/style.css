@@ -1,0 +1,6 @@
+/* Block: member group (library/blocks/group) */
+.mwb-group {
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
