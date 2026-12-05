@@ -156,13 +156,18 @@
   }
 }
 
-.mw-orn-corners-forums .mi-forum > :not(.mw-frame) {
+/* Index parts wrap the words in .mw-frame-body, which takes no room of its own until a forum
+   image spot is picked, so the inset goes on its children too. */
+.mw-orn-corners-forums .mi-forum > :not(.mw-frame, .mw-frame-body),
+.mw-orn-corners-forums .mi-forum > .mw-frame-body > * {
   margin-right: calc(var(--orn-corner-size) - 14px);
   margin-left: calc(var(--orn-corner-size) - 14px);
 }
 
-.mw-orn-corners-forums .mi-forum > :first-child:not(.mw-frame),
-.mw-orn-corners-forums .mi-forum > .mw-frame[hidden] + * {
+.mw-orn-corners-forums .mi-forum > :first-child:not(.mw-frame, .mw-frame-body),
+.mw-orn-corners-forums .mi-forum > .mw-frame[hidden] + :not(.mw-frame-body),
+.mw-orn-corners-forums .mi-forum > .mw-frame-body:first-child > :first-child,
+.mw-orn-corners-forums .mi-forum > .mw-frame[hidden] + .mw-frame-body > :first-child {
   margin-top: calc(var(--orn-corner-size) - 6px);
 }
 
