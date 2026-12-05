@@ -14,7 +14,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 >   - JS layer and stock pages (logged in): `samples/foundation-port.xml` (top bar), `samples/slim-sidebar-left.xml` (sidebar)
 >   - Already passed: shells, headers, index layouts
 > - Free templates: a separate session builds them in `templates/`. Its starting prompt is `reference/handoffs/free-templates-session.md`. Round 1 is done: 15 templates, listed in `templates/README.md`. Each folder has a `preview.png`.
-> - Waiting on you: turn on accounts (`reference/setup/accounts.md`) and send Claude the 3 IDs. Also still open: try the new layouts in the live builder.
+> - Waiting on you: nothing blocks Claude. When you have time, work through the test list.
 
 **How to use this file**
 - **▶ NOW** marks the current step. Finish it before starting the next one.
@@ -227,8 +227,8 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - [x] Light and dark toggle: a few spots to pick from, and words, emoji or the buyer's own image or emoji. Done 2026-12-05: under Themes, "Toggle sits" (corner, navigation, header, page bottom) and "Toggle shows" (moon and sun, words, both, or your own emoji, word or image per theme). If the picked spot hides on a screen, the toggle floats in the corner there.
   - [x] Background and panels: build a gradient, upload an image, or no image at all. Done 2026-12-05: "Behind the page" picks photo, gradient or plain. A gradient has start and end colors per theme, straight or round, and a direction. "Try a picture from this device" shows it in the preview only. Real uploads come with saving to accounts.
 - [x] Better color picker (Tracey, 2026-12-05). Done on `dev`: every color control opens a picker under it with a shade square, a hue strip, a hex box, lighter and darker steps, your skin's colors and your brief's mood colors to reuse with one tap, a contrast readout against the color it sits on, and "Pick from screen" where the browser offers it. Works with a finger, a mouse or the arrow keys.
-- [ ] ▶ NOW (Claude): fine-tune, saving a skin to your account (needs accounts in the builder).
-- [ ] Button labels (Tracey, 2026-11-30): for each button and link the macros print (New Topic, Add Reply, New Poll, Closed and the rest), the buyer picks words, emoji, or both. Mix and match per button. Free to change after purchase. Emoji-only buttons keep hidden words for screen readers. See CLAUDE.md, design space.
+- [x] Saving a skin to your account (2026-12-05, on `dev`): a "Your skin" row on the preview page. Name it, Save, Save as a new skin, open any saved skin from the list, Delete. Up to 25 skins. Your changes stay in your browser until you save, so logging in never loses them. Your account page lists your skins. Privacy policy updated.
+- [ ] ▶ NOW (Claude): button labels (Tracey, 2026-11-30): for each button and link the macros print (New Topic, Add Reply, New Poll, Closed and the rest), the buyer picks words, emoji, or both. Mix and match per button. Free to change after purchase. Emoji-only buttons keep hidden words for screen readers. See CLAUDE.md, design space.
 - [ ] Guided brief and board setup (groups, forums, prefixes)
 - [ ] Custom field mapping: screenshot of the ACP field list, typed or pasted list, guided form, or the skin's recommended field set. Buyer confirms every mapping.
 - [ ] Recommended field set and field sheet for every skin, built from the parts' field roles

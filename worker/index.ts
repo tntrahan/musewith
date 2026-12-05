@@ -4,15 +4,20 @@
 // is served straight from site/ with no Worker run, so page views cost nothing.
 //
 // Log in: Discord or Google (OAuth). We never see or store a password. We keep the verified
-// email, a display name, and which templates the person saved or copied. Nothing else.
+// email, a display name, which templates the person saved or copied, and the skins they
+// saved in the Skin Builder. Nothing else.
 // Joining puts the person on the Skin Builder waitlist.
 //
 // Settings (Cloudflare dashboard, Workers, musewith, Settings, Variables and Secrets):
 //   DISCORD_CLIENT_ID, GOOGLE_CLIENT_ID      plain text, from each provider's developer page
 //   DISCORD_CLIENT_SECRET, GOOGLE_CLIENT_SECRET   secret
 //   ADMIN_EMAILS     secret, the email(s) allowed to see /stats/ and /admin/, comma separated
+// Saved skins (2026-12-05): a member's theme specs from the Skin Builder preview, checked
+// against the theme spec schema before they are stored. At most MAX_SKINS each.
 // Database: the D1 binding DB (wrangler.jsonc). Tables are created on first use, so there is
 // no separate setup step. Schema: SCHEMA below.
+
+import { themeSpecSchema } from "../src/spec/schema";
 
 export interface Env {
   DB: D1Database;
@@ -56,6 +61,8 @@ const SCHEMA = [
   // (Phase 4).
   `CREATE TABLE IF NOT EXISTS user_flags (user_id TEXT PRIMARY KEY, banned_at TEXT, ban_reason TEXT, discount_percent INTEGER, discount_until TEXT, discount_note TEXT, updated_at TEXT NOT NULL)`,
   // Every admin change, so it can be traced later.
+  `CREATE TABLE IF NOT EXISTS skins (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, name TEXT NOT NULL, spec TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS skins_user ON skins (user_id, updated_at)`,
   `CREATE TABLE IF NOT EXISTS admin_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, admin_email TEXT NOT NULL, user_id TEXT NOT NULL, action TEXT NOT NULL, detail TEXT)`,
 ];
 
@@ -141,6 +148,10 @@ export default {
       if (p === "/api/admin/users" && req.method === "GET") return adminUsers(req, env);
       if (p === "/api/admin/user" && req.method === "POST") return adminChange(req, env);
       if (p === "/api/health" && req.method === "GET") return health(req, env);
+      if (p === "/api/skins" && req.method === "GET") return listSkins(req, env);
+      if (p === "/api/skins" && req.method === "POST") return saveSkin(req, env);
+      if ((m = p.match(/^\/api\/skins\/([\w-]{1,40})$/)) && req.method === "GET") return getSkin(req, env, m[1]!);
+      if ((m = p.match(/^\/api\/skins\/([\w-]{1,40})$/)) && req.method === "DELETE") return deleteSkin(req, env, m[1]!);
       return json({ error: "Not found" }, 404);
     } catch (e) {
       console.error(e);
@@ -419,6 +430,7 @@ async function deleteAccount(req: Request, env: Env): Promise<Response> {
   if (!user) return json({ error: "Not logged in" }, 401);
   await env.DB.batch([
     env.DB.prepare(`DELETE FROM favorites WHERE user_id = ?`).bind(user.id),
+    env.DB.prepare(`DELETE FROM skins WHERE user_id = ?`).bind(user.id),
     env.DB.prepare(`DELETE FROM copies_cleared WHERE user_id = ?`).bind(user.id),
     env.DB.prepare(`DELETE FROM user_flags WHERE user_id = ?`).bind(user.id),
     env.DB.prepare(`UPDATE copies SET user_id = NULL WHERE user_id = ?`).bind(user.id),
@@ -427,6 +439,74 @@ async function deleteAccount(req: Request, env: Env): Promise<Response> {
     env.DB.prepare(`DELETE FROM users WHERE id = ?`).bind(user.id),
   ]);
   return json({ ok: true }, 200, { "set-cookie": setCookie(SESSION_COOKIE, "", 0) });
+}
+
+// ---------- Saved skins ----------
+
+// A skin's spec is checked against the theme spec schema (src/spec/schema.ts), so only a
+// shape the builder could make is stored. Pictures from the member's device are never sent:
+// the builder drops them first, and the schema only takes https image addresses.
+const MAX_SKINS = 25;
+const MAX_SPEC_BYTES = 200_000;
+const SKIN_NAME = 60;
+
+function cleanName(v: unknown): string {
+  return typeof v === "string" ? v.replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, SKIN_NAME) : "";
+}
+
+async function listSkins(req: Request, env: Env): Promise<Response> {
+  const user = await currentUser(req, env);
+  if (!user) return json({ error: "Not logged in" }, 401);
+  const rows = await env.DB.prepare(`SELECT id, name, updated_at FROM skins WHERE user_id = ? ORDER BY updated_at DESC`).bind(user.id).all<{ id: string; name: string; updated_at: string }>();
+  return json({ skins: rows.results.map((r) => ({ id: r.id, name: r.name, updated: r.updated_at })), max: MAX_SKINS });
+}
+
+async function getSkin(req: Request, env: Env, id: string): Promise<Response> {
+  const user = await currentUser(req, env);
+  if (!user) return json({ error: "Not logged in" }, 401);
+  const row = await env.DB.prepare(`SELECT id, name, spec, updated_at FROM skins WHERE id = ? AND user_id = ?`).bind(id, user.id).first<{ id: string; name: string; spec: string; updated_at: string }>();
+  if (!row) return json({ error: "No such skin" }, 404);
+  return json({ id: row.id, name: row.name, updated: row.updated_at, spec: JSON.parse(row.spec) });
+}
+
+// Body: { name, spec, id? }. With an id, updates that skin (it must be the member's own).
+async function saveSkin(req: Request, env: Env): Promise<Response> {
+  if (!sameOrigin(req)) return json({ error: "Forbidden" }, 403);
+  const user = await currentUser(req, env);
+  if (!user) return json({ error: "Log in to save skins" }, 401);
+  const text = await req.text();
+  if (text.length > MAX_SPEC_BYTES) return json({ error: "That skin is too big to save" }, 413);
+  let body: { id?: unknown; name?: unknown; spec?: unknown } = {};
+  try {
+    body = JSON.parse(text) as typeof body;
+  } catch {
+    return json({ error: "Bad request" }, 400);
+  }
+  const name = cleanName(body.name);
+  if (!name) return json({ error: "Give your skin a name" }, 400);
+  const parsed = themeSpecSchema.safeParse(body.spec);
+  if (!parsed.success) return json({ error: "This skin has a setting the builder can't save", detail: parsed.error.issues[0]?.path.join(".") ?? "" }, 400);
+  const spec = JSON.stringify(parsed.data);
+  const at = now();
+  if (typeof body.id === "string" && body.id) {
+    const owned = await env.DB.prepare(`SELECT id FROM skins WHERE id = ? AND user_id = ?`).bind(body.id, user.id).first();
+    if (!owned) return json({ error: "No such skin" }, 404);
+    await env.DB.prepare(`UPDATE skins SET name = ?, spec = ?, updated_at = ? WHERE id = ? AND user_id = ?`).bind(name, spec, at, body.id, user.id).run();
+    return json({ id: body.id, name, updated: at });
+  }
+  const count = await env.DB.prepare(`SELECT COUNT(*) AS n FROM skins WHERE user_id = ?`).bind(user.id).first<{ n: number }>();
+  if ((count?.n ?? 0) >= MAX_SKINS) return json({ error: `You can keep ${MAX_SKINS} skins. Delete one to save another.` }, 409);
+  const id = randomToken(12);
+  await env.DB.prepare(`INSERT INTO skins (id, user_id, name, spec, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)`).bind(id, user.id, name, spec, at, at).run();
+  return json({ id, name, updated: at });
+}
+
+async function deleteSkin(req: Request, env: Env, id: string): Promise<Response> {
+  if (!sameOrigin(req)) return json({ error: "Forbidden" }, 403);
+  const user = await currentUser(req, env);
+  if (!user) return json({ error: "Not logged in" }, 401);
+  await env.DB.prepare(`DELETE FROM skins WHERE id = ? AND user_id = ?`).bind(id, user.id).run();
+  return json({ ok: true });
 }
 
 // ---------- Setup check ----------

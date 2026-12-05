@@ -675,3 +675,11 @@ main { margin-bottom: 56px; }
 .cp-contrast.cp-low { color: #b3261e; }
 .cp-done { margin-top: 8px; }
 @media (prefers-color-scheme: dark) { .cp-contrast.cp-low { color: #ffb4ab; } }
+/* Saving a skin (preview page) */
+.pv-save-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 1 1 280px; }
+.pv-save-tools input[type="text"] { flex: 1 1 160px; min-width: 0; min-height: 36px; }
+.pv-save-tools select { flex: 1 1 180px; min-width: 0; }
+#pv-save-status:empty { display: none; }
+.skin-list { margin: 8px 0 0; padding-left: 20px; }
+.skin-list li { margin: 4px 0; }
+.skin-list .meta { color: var(--muted); font-size: 0.9rem; }

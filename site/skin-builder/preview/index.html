@@ -62,6 +62,19 @@
         <button type="button" class="pv-btn" id="pv-move" aria-pressed="false">Move things</button>
         <span class="small" id="pv-move-note" hidden></span>
       </div>
+      <!-- Saving to the member's account (src/preview/saved.ts). Filled by client.ts. -->
+      <div class="pv-row pv-save" id="pv-save-row">
+        <span class="pv-label">Your skin</span>
+        <span class="small" id="pv-login" hidden><a href="/account/?next=/skin-builder/preview/">Log in</a> to save your skin. Your changes stay in this browser until then.</span>
+        <span class="pv-save-tools" id="pv-save-tools" hidden>
+          <input type="text" id="pv-name" maxlength="60" placeholder="Name your skin" aria-label="Skin name">
+          <button type="button" class="pv-btn" id="pv-save">Save</button>
+          <button type="button" class="pv-btn" id="pv-save-new" hidden>Save as a new skin</button>
+          <select id="pv-saved" aria-label="Your saved skins"></select>
+          <button type="button" class="pv-btn" id="pv-delete" hidden>Delete</button>
+        </span>
+      </div>
+      <p class="small" id="pv-save-status" role="status"></p>
       <p class="small" id="pv-status" role="status"></p>
     </section>
     <div class="pv-work">
