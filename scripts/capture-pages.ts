@@ -1,6 +1,8 @@
 // Downloads a handful of test board pages while the capture skin is the board default.
 // Saves them to reference/captures/ for the mock renderer. Guest view only.
-// Run: npx tsx scripts/capture-pages.ts
+// Run: npx tsx scripts/capture-pages.ts [--forum=ID] [--topic=ID] [--profiles=ID,ID]
+// Without choices it takes the first forum, topic and members the index links to. Pick a real
+// multi-post thread with --topic so the preview shows a natural thread (Tracey, 2026-12-05).
 // Keeps load light (Jcink Free ToS IV): one page at a time, a pause between, about 8 pages.
 import fs from "node:fs";
 
@@ -35,14 +37,23 @@ async function save(name: string, url: string) {
   return html;
 }
 
+// Choices from the command line, as numbers only.
+const arg = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split("=")[1];
+const pick = (name: string) => {
+  const v = arg(name);
+  if (v !== undefined && !/^\d+(,\d+)*$/.test(v)) throw new Error(`--${name} takes board ID numbers, like --${name}=23`);
+  return v;
+};
+const chosen = { forum: pick("forum"), topic: pick("topic"), profiles: pick("profiles") };
+
 const index = await save("index", `${BOARD}/index.php`);
-const forumId = firstId(index, "showforum");
+const forumId = chosen.forum ?? firstId(index, "showforum");
 if (forumId) {
   const forum = await save("forum", `${BOARD}/index.php?showforum=${forumId}`);
-  const topicId = firstId(forum, "showtopic") ?? firstId(index, "showtopic");
+  const topicId = chosen.topic ?? firstId(forum, "showtopic") ?? firstId(index, "showtopic");
   if (topicId) await save("topic", `${BOARD}/index.php?showtopic=${topicId}`);
 }
-const userIds = [...new Set([...index.matchAll(/showuser=(\d+)/g)].map((m) => m[1]!))].slice(0, 2);
+const userIds = chosen.profiles ? chosen.profiles.split(",").slice(0, 2) : [...new Set([...index.matchAll(/showuser=(\d+)/g)].map((m) => m[1]!))].slice(0, 2);
 for (const [i, id] of userIds.entries()) await save(`profile-${i + 1}`, `${BOARD}/index.php?showuser=${id}`);
 await save("members", `${BOARD}/index.php?act=Members`);
 

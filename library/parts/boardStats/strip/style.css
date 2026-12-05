@@ -44,7 +44,8 @@
 
 .mbs-num strong {
   font: bold 1.8rem var(--font-display);
-  line-height: 1.1;
+  /* Tall enough to hold the whole glyph, so a display font never reaches into the label. */
+  line-height: 1.35;
   color: var(--color-text);
 }
 

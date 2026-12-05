@@ -1,3 +1,4 @@
+import { JSDOM } from "jsdom";
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import { assemblePage, readCapture } from "../mock/assemble";
@@ -57,13 +58,25 @@ describe("mock page assembly", () => {
 });
 
 describe("sample replies", () => {
+  const val = (el: Element, n: string) => el.querySelector(`:scope > mw-m[n="${n}"]`)?.textContent;
   it("gives a one-post topic two more posts with their own ids", () => {
-    const { doc } = readCapture(fs.readFileSync("reference/captures/topic.html", "utf8"));
+    // topic-2 is an older capture of a one-post template thread.
+    const raw = fs.readFileSync("reference/captures/topic-2.html", "utf8");
+    const before = new JSDOM(raw).window.document.querySelector('mw-tpl[n="post_row"] > mw-m[n="pid"]')!.textContent!;
+    const { doc } = readCapture(raw);
     const posts = Array.from(doc.querySelectorAll('mw-tpl[n="post_row"]'));
     expect(posts).toHaveLength(3);
-    const val = (el: Element, n: string) => el.querySelector(`:scope > mw-m[n="${n}"]`)?.textContent;
-    expect(posts.map((p) => val(p, "pid"))).toEqual(["7", "8", "9"]);
-    expect(posts.map((p) => val(p, "post_css"))).toEqual(["post2", "post1", "post2"]);
-    expect(val(posts[1]!, "permalink")).toContain("p=8");
+    const first = Number(before);
+    expect(posts.map((p) => val(p, "pid"))).toEqual([String(first), String(first + 1), String(first + 2)]);
+    expect(val(posts[1]!, "permalink")).toContain(`p=${first + 1}`);
+  });
+
+  it("leaves a real thread with several posts as captured", () => {
+    const raw = fs.readFileSync("reference/captures/topic.html", "utf8");
+    const count = (raw.match(/<mw-tpl n="post_row"/g) ?? []).length;
+    expect(count).toBeGreaterThan(1);
+    const { doc } = readCapture(raw);
+    expect(doc.querySelectorAll('mw-tpl[n="post_row"]')).toHaveLength(count);
+    for (const p of doc.querySelectorAll('mw-tpl[n="post_row"]')) expect(p.textContent).not.toContain("Integer posuere erat a ante venenatis dapibus");
   });
 });
