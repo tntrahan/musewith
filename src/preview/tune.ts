@@ -10,6 +10,7 @@ import type { ButtonSetting, ColorRoles, LayoutSection, PartPick, ThemeSpec } fr
 import { AVATAR_FOCUS, BLOCK_KINDS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isSafeHref, isSafeLabel, isToggleFace, isButtonEmoji, BUTTONS, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, type ButtonId, type ButtonShow, CUSTOM_KINDS, FIELD_NUMBER_MAX, FACT_STYLES, LINK_STYLES, type FactStyle, type LinkStyle, type PieceSettings, LAYOUT_SECTIONS, type SlotEntry, type AvatarSpot, type BlockKind, type BoxKind, type FontSpot } from "../spec/sections";
 import type { FieldInfo, ModifierInfo } from "../render/frame";
 import { briefFields, matchFields, shortLabel } from "./fields";
+import { fieldSheetHtml, fieldSheetRows } from "../render/fieldsheet";
 import { ORNAMENT_FAMILIES, CORNER_CARDS, ornamentPlaces } from "../render/ornaments";
 import { backdropKind } from "../render/tokens";
 import { checkContrast, checkFontFloor, shownRoles, TEXT_PAIRS } from "../checks/tokens";
@@ -1218,6 +1219,20 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       const r = row(box, shortLabel(info.label), control);
       if (info.label !== shortLabel(info.label)) r.title = info.label;
     }
+    // The field sheet for this skin as it stands: what each field is for, and which to make.
+    const sheet = el("button", { type: "button", class: "pv-btn" }, "Download field sheet");
+    sheet.addEventListener("click", () => {
+      const now = ctx.spec();
+      const html = fieldSheetHtml(now.skinName, fieldSheetRows(ctx.fieldRoles?.() ?? {}, now.fields));
+      const a = el("a", { href: URL.createObjectURL(new Blob([html], { type: "text/html" })), download: `${now.skinName.replace(/[^\w -]+/g, "").trim() || "skin"} field sheet.html` });
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
+    const sr = el("div", { class: "tune-row" });
+    sr.append(sheet);
+    box.append(sr);
   }
 
   // Jcink's buttons: words, an emoji, or both, per button (Tracey, 2026-11-30). A look setting.
