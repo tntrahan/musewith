@@ -316,6 +316,7 @@ Fixed in the library. The originals in `reference/` stay untouched. Worth fixing
 
 Ideas that came up mid-task. Reviewed between phases.
 
+- Review gallery artifact is full (2026-12-05): the gallery now makes 582 pictures and an artifact holds 511 files. The Dec 5 publish leaves out the four ornament family skins (unchanged, still in each GitHub check download). Next time, teach `scripts/gallery.ts` to write a trimmed artifact page on its own, or split it into two artifacts.
 - Custom field labels (Age, Species, Face Claim and so on) are fixed English text in the parts. Buyers may want their own labels from their field setup. Consider in Phase 3 with field mapping.
 - Collapsible categories on the index. Needs Jcink's exact cat_head markup for its collapse script (`catcollapse.js`). Capture Jcink's default cat_head from a fresh board, or Tracey's own working example.
 - Index detail pass (Tracey: the index parts feel dry and basic). Once ornament families exist: ornament dividers on category heads, icons on stats, a full-width image top on cards, hover details. Small details make a skin feel unique.
