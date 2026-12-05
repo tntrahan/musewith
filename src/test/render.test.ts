@@ -406,6 +406,26 @@ describe("ornaments", async () => {
     expect(ornamentPlaces({ family: "none", amount: 0.9, seed: 1 }).corners).toEqual([]);
   });
 
+  it("places forum images where the buyer picks, or in the layout's own spot", () => {
+    const spec = foundation();
+    const body = (index: string, place: string) => {
+      spec.parts.index = { part: index, modifiers: {} };
+      spec.tokens.forumImages = { style: "auto", shape: "auto", focus: "center", place: place as never };
+      return renderJcinkSkin(spec).skin.wrapper.match(/<body class="([^"]*)"/)![1]!;
+    };
+    expect(body("index.cards", "auto")).toContain("mw-forumimg-place-left");
+    expect(body("index.cards", "auto")).toContain("mw-forumimg-shape-landscape");
+    expect(body("index.grid", "auto")).toContain("mw-forumimg-place-behind");
+    expect(body("index.rows", "auto")).toContain("mw-forumimg-place-auto");
+    expect(body("index.grid", "alternate")).toContain("mw-forumimg-place-alternate");
+    // Every index part wraps the words beside its image frame.
+    for (const p of ["foundation", "rows", "cards", "grid", "feature", "contents"]) {
+      for (const t of ["forum_row", "redirect_row"]) {
+        expect(fs.readFileSync(`library/parts/index/${p}/${t}.html`, "utf8"), `${p} ${t}`).toContain('class="mw-frame-body"');
+      }
+    }
+  });
+
   it("shows picked spots even when the skin started at amount 0", () => {
     // Foundation starts with no ornaments (amount 0). A buyer who picks a style and spots
     // must see them (Tracey, 2026-12-05: Celestial with marks showed nothing).
@@ -437,7 +457,7 @@ describe("forum image frames", () => {
     const pick = (part: string, style?: string) => {
       const spec = foundation();
       spec.parts.index = { part, modifiers: {} };
-      if (style) spec.tokens.forumImages = { style: style as "none", shape: "wide", focus: "top" };
+      if (style) spec.tokens.forumImages = { style: style as "none", shape: "wide", focus: "top", place: "auto" };
       return renderJcinkSkin(spec).skin.wrapper;
     };
     expect(pick("index.rows")).toContain("mw-forumimg-thumbnail mw-forumimg-shape-square mw-forumimg-focus-center");

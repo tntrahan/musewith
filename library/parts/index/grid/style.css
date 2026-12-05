@@ -1,4 +1,5 @@
-/* Grid tiles: small square-ish tiles, three or four across on desktop, two on phones.
+/* Grid tiles: picture tiles, three or four across on desktop, two on phones. The forum image
+   fills the tile and the words sit on a dark band (part.json forumImagePlace "behind").
    Tiles show the name, the description image or a short description, and counts. */
 
 /* ---- Category headings. Option "category": banner (a colored band) or line (a title over a rule). ---- */

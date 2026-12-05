@@ -39,6 +39,8 @@ export interface PartManifest {
   images?: Record<string, string>;
   // Index parts: the forum image style used when the buyer leaves it on "auto".
   forumImageDefault?: "none" | "thumbnail" | "banner" | "tile";
+  // Where the forum image sits when the buyer keeps "the layout's own spot".
+  forumImagePlace?: "top" | "left" | "right" | "center" | "bottom" | "alternate" | "behind";
   templates: JcinkTemplate[];
   fields: Record<string, FieldInfo>;
 }
@@ -93,8 +95,11 @@ export function skinFrame(
   const fi = spec.tokens.forumImages;
   const imageStyle = fi.style === "auto" ? (parts.index.manifest.forumImageDefault ?? "banner") : fi.style;
   const AUTO_SHAPE = { none: "wide", thumbnail: "square", banner: "wide", tile: "landscape" } as const;
-  const imageShape = fi.shape === "auto" ? AUTO_SHAPE[imageStyle] : fi.shape;
-  bodyClasses.push(`mw-forumimg-${imageStyle}`, `mw-forumimg-shape-${imageShape}`, `mw-forumimg-focus-${fi.focus}`);
+  const imagePlace = fi.place === "auto" || !fi.place ? (parts.index.manifest.forumImagePlace ?? "auto") : fi.place;
+  // A wide strip beside the words is too thin to see, so side spots default to landscape.
+  const side = imagePlace === "left" || imagePlace === "right" || imagePlace === "alternate";
+  const imageShape = fi.shape === "auto" ? (side && imageStyle !== "thumbnail" ? "landscape" : AUTO_SHAPE[imageStyle]) : fi.shape;
+  bodyClasses.push(`mw-forumimg-${imageStyle}`, `mw-forumimg-shape-${imageShape}`, `mw-forumimg-focus-${fi.focus}`, `mw-forumimg-place-${imagePlace}`);
 
   // Ornaments: three SVG motifs as CSS variables, a body class for the family, and one body
   // class for each spot where the buyer wants ornaments (see ornamentPlaces).
