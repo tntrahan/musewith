@@ -221,6 +221,7 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - [x] Merged to main 2026-12-05 (ee225bd): your own facts and links.
   - [x] Block editor, settings per piece (2026-12-05, on `dev`): under a Character facts piece, "Which facts show, and their words" lets you untick a fact or type new words for it, piece by piece. Your own facts and links have an Edit button that reopens their form. The field sheet leaves out facts you hid everywhere. Gallery skin: blocks-custom.
   - [x] Merged to main 2026-12-05 (f06f555): looks for your own pieces, settings per piece.
+- [x] Merged to main 2026-12-05: better color picker.
   - [ ] Tracey: new captures. An index with several forums that have images, and a forum page with subforums, several topics and a pinned topic.
   - [x] Navigation in 3 or 4 spots, not only the top bar, plus at least 2 more top bar layouts. Done 2026-12-05: top bars sit above or under the header, sidebars and the icon rail sit left or right, and any navigation can add a bottom bar of links on phones. New top bars: Centered and Two rows. Gallery skins: nav-centered, nav-tworows.
   - [x] Light and dark toggle: a few spots to pick from, and words, emoji or the buyer's own image or emoji. Done 2026-12-05: under Themes, "Toggle sits" (corner, navigation, header, page bottom) and "Toggle shows" (moon and sun, words, both, or your own emoji, word or image per theme). If the picked spot hides on a screen, the toggle floats in the corner there.
