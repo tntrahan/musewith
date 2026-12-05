@@ -41,7 +41,7 @@ describe("Jcink renderer with the Foundation parts", () => {
     const r = renderJcinkSkin(spec);
     const mini = r.skin.templates.find(([n]) => n === "mini_profile")![1];
     expect(mini).toContain("<!-- |field_7| -->");
-    expect(mini).toContain('<span class="mw-link-src" hidden><!-- |field_9| --></span>');
+    expect(mini).toContain('<span class="mw-link-src" data-mw-empty hidden><!-- |field_9| --></span>');
     expect(mini).not.toContain(">Age<");
   });
 
@@ -86,7 +86,7 @@ describe("post row name backdrop", () => {
     expect(postRow({})).toContain('<div class="post-user-group" aria-hidden="true"><!-- |author_name| --></div>');
   });
   it("uses the mapped field when there is one", () => {
-    expect(postRow({ writerAlias: 1 })).toContain('<div class="post-user-group" aria-hidden="true"><!-- |field_1| --></div>');
+    expect(postRow({ writerAlias: 1 })).toContain('<div class="post-user-group" aria-hidden="true"><span class="mw-fv" data-mw-empty><!-- |field_1| --></span></div>');
   });
 });
 
@@ -193,7 +193,7 @@ describe("post row parts", () => {
     const spec = foundation();
     spec.parts.postRow = { part: "postRow.side", modifiers: {} };
     const row = () => renderJcinkSkin(spec).skin.templates.find(([n]) => n === "post_row")![1];
-    expect(row()).toContain("written by <!-- |field_1| -->");
+    expect(row()).toContain('written by <span class="mw-fv" data-mw-empty><!-- |field_1| --></span>');
     delete spec.fields.writerAlias;
     expect(row()).not.toContain("written by");
     // The faded name still shows, using the character's name.

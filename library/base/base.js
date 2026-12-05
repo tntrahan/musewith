@@ -28,15 +28,27 @@
   paint();
 
   // Empty fields. Jcink prints "No Information" for a profile field the member left blank,
-  // so CSS alone cannot hide it. A value marked data-mw-empty hides when it is blank or
-  // exactly that text. If it sits inside a data-mw-empty-group (a label and value pair,
-  // or a whole section), the group hides with it.
+  // and nothing in a mini profile, so CSS alone cannot hide them. A value marked
+  // data-mw-empty hides when it is blank or exactly that text. A data-mw-empty-group (a label
+  // and value pair, a card of fields or a whole section) hides when every value in it is
+  // blank. The template engine marks every field block this way.
+  function blank(el) {
+    var text = el.textContent.replace(/\s+/g, " ").trim();
+    return (text === "" || text === "No Information") && !el.querySelector("img, iframe, video");
+  }
   var values = document.querySelectorAll("[data-mw-empty]");
   for (var v = 0; v < values.length; v++) {
-    var text = values[v].textContent.replace(/\s+/g, " ").trim();
-    if (text === "" || text === "No Information") {
-      (values[v].closest("[data-mw-empty-group]") || values[v]).hidden = true;
+    if (blank(values[v])) {
+      values[v].hidden = true;
+      values[v].setAttribute("data-mw-blank", "");
     }
+  }
+  var groups = document.querySelectorAll("[data-mw-empty-group]");
+  for (var g = 0; g < groups.length; g++) {
+    var inside = groups[g].querySelectorAll("[data-mw-empty]");
+    var all = inside.length > 0;
+    for (var i = 0; i < inside.length && all; i++) if (!inside[i].hasAttribute("data-mw-blank")) all = false;
+    if (all) groups[g].hidden = true;
   }
 
   // Character info that opens on tap. When a post row part hides the info behind the

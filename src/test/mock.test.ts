@@ -38,7 +38,7 @@ describe("mock page assembly", () => {
   it("fills the post row, mini profile and custom fields", () => {
     const page = assemblePage(capture, skin());
     expect(page).toMatch(/<a name=["']entry55["']><\/a>/);
-    expect(page).toContain('<div class="post-user-group" aria-hidden="true">Bright</div>');
+    expect(page).toContain('<div class="post-user-group" aria-hidden="true"><span class="mw-fv" data-mw-empty="">Bright</span></div>');
     expect(page).toContain('class="mini-profile mw-box-miniprofile"');
     expect(page).toContain("she/her");
   });

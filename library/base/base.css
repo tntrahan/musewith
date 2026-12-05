@@ -790,3 +790,12 @@ td.darkrow2 {
     font-size: 4rem;
   }
 }
+
+/* A field value's wrapper takes no room of its own, so it never changes a part's layout.
+   The base script hides it when the member left the field blank. */
+.mw-fv {
+  display: contents;
+}
+.mw-fv[hidden] {
+  display: none;
+}
