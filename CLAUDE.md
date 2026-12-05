@@ -612,7 +612,7 @@ Exact copies of Tracey's own files, uploaded 2026-11-29. Read these, never Drive
 
 ## 18. Open items
 
-- Block editor (Tracey, 2026-12-05): buyers with no coding experience arrange any component, worth $50 or more. Decided 2026-12-05: start with the post row and mini profile, use slots (not free placement), and keep today's parts as layout starting points. Buyers pick a starting point per component, then arrange pieces in its slots. This reverses "a part is a whole template picked from a list." Mini profile, post header, profile and member list slots done (section 13, "Slots and blocks"). Settings per piece done 2026-12-05 (section 13). Rows and nudges done 2026-12-05 (section 13). Page zones first step done 2026-12-05 (section 13). Next: the Web Awesome panel, then more zones.
+- Block editor (Tracey, 2026-12-05): buyers with no coding experience arrange any component, worth $50 or more. Decided 2026-12-05: start with the post row and mini profile, use slots (not free placement), and keep today's parts as layout starting points. Buyers pick a starting point per component, then arrange pieces in its slots. This reverses "a part is a whole template picked from a list." Mini profile, post header, profile and member list slots done (section 13, "Slots and blocks"). Settings per piece done 2026-12-05 (section 13). Rows and nudges done 2026-12-05 (section 13). Page zones first step done 2026-12-05 (section 13). Web Awesome panel done 2026-12-05. Next: phones get free changes with a small preview, then more zones.
 
 - Whether Tracey wants a separate tool for her own commissions beyond the order form
 - Final prices for tiers, layout-change fee and add-ons. Revisit as buyer choices grow: custom skins sell for $200 to $300.
