@@ -1,0 +1,12 @@
+{
+  "fonts": [
+    {"label": "Title and headings", "family": "Syne"},
+    {"label": "Text", "family": "Manrope"}
+  ],
+  "images": [],
+  "pieces": [
+    {"label": "Small line above the title", "class": "pr-nightbloom__kicker"},
+    {"label": "Title", "class": "pr-nightbloom__title"},
+    {"label": "Intro note", "class": "pr-nightbloom__intro"}
+  ]
+}

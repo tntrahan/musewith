@@ -1,0 +1,15 @@
+{
+  "fonts": [
+    {"label": "Title and headings", "family": "Marcellus"},
+    {"label": "Text", "family": "Crimson Pro"}
+  ],
+  "images": [],
+  "pieces": [
+    {"label": "Compass", "class": "pr-atlas__compass"},
+    {"label": "Tagline", "class": "pr-atlas__sub"},
+    {"label": "Opening paragraph", "class": "pr-atlas__lead"},
+    {"label": "Quick facts", "class": "pr-atlas__facts"},
+    {"label": "Map", "class": "pr-atlas__map"},
+    {"label": "Note under the map", "class": "pr-atlas__note"}
+  ]
+}

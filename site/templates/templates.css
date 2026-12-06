@@ -231,6 +231,8 @@
 
 
 /* Free Lite Edits page. Reuses the template page's layout and tabs. */
+.lite-sub { font-size: 15px; margin: 18px 0 4px; }
+.lite-sub:first-of-type { margin-top: 8px; }
 .lite-row { display: flex; align-items: center; gap: 10px; margin: 8px 0; cursor: pointer; }
 .lite-row input[type="color"] { flex: none; width: 44px; height: 32px; padding: 2px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); cursor: pointer; }
 .lite-row input[type="checkbox"] { flex: none; width: 18px; height: 18px; accent-color: var(--link); }

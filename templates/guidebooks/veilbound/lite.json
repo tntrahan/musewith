@@ -1,0 +1,15 @@
+{
+  "fonts": [
+    {"label": "Title and headings", "family": "Cormorant Garamond"},
+    {"label": "Text", "family": "Source Sans 3"}
+  ],
+  "images": [
+    {"label": "Banner image", "selector": ".pr-veilbound__hero", "fullWidth": 1600, "height": [150, 500], "labelScale": 1.6667}
+  ],
+  "pieces": [
+    {"label": "Banner image", "class": "pr-veilbound__hero"},
+    {"label": "Moon", "class": "pr-veilbound__moon"},
+    {"label": "Tagline", "class": "pr-veilbound__sub"},
+    {"label": "Quick facts", "class": "pr-veilbound__facts"}
+  ]
+}

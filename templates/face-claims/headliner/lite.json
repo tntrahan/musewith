@@ -1,0 +1,12 @@
+{
+  "fonts": [
+    {"label": "Title and headings", "family": "Bodoni Moda"},
+    {"label": "Text", "family": "Work Sans"}
+  ],
+  "images": [],
+  "pieces": [
+    {"label": "Small line above the title", "class": "pr-headliner__issue"},
+    {"label": "Title", "class": "pr-headliner__title"},
+    {"label": "Intro note", "class": "pr-headliner__intro"}
+  ]
+}

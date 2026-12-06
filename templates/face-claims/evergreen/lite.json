@@ -1,0 +1,13 @@
+{
+  "fonts": [
+    {"label": "Title and headings", "family": "Young Serif"},
+    {"label": "Text", "family": "Outfit"}
+  ],
+  "images": [],
+  "pieces": [
+    {"label": "Holiday garland", "class": "pr-evergreen__garland"},
+    {"label": "Small line above the title", "class": "pr-evergreen__kicker"},
+    {"label": "Title", "class": "pr-evergreen__title"},
+    {"label": "Intro note", "class": "pr-evergreen__intro"}
+  ]
+}

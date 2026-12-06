@@ -51,6 +51,7 @@
         <button type="button" class="button" id="copy">Copy code</button>
         <a class="button button-quiet" href="template.txt" download="manifest.html">Download</a>
         <button type="button" class="button button-quiet" id="save" aria-pressed="false">Save for later</button>
+        <a class="button button-quiet" href="edit/">Free Lite Edits</a>
       </div>
     </div>
     <p class="small" id="copied" role="status"></p>
@@ -106,7 +107,7 @@
 
 /* ID badges */
 .pr-manifest__cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
-.pr-manifest__card { --mf-group: var(--mf-g1); position: relative; display: grid; grid-template-columns: 104px 1fr; gap: 6px 16px; background: var(--mf-panel); border: 1px solid var(--mf-line); border-left: 4px solid var(--mf-group); border-radius: 4px; padding: 16px; }
+.pr-manifest__card { --mf-group: var(--mf-g1); position: relative; display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; background: var(--mf-panel); border: 1px solid var(--mf-line); border-left: 4px solid var(--mf-group); border-radius: 4px; padding: 16px; }
 .pr-manifest__card.is-g2 { --mf-group: var(--mf-g2); }
 .pr-manifest__card.is-g3 { --mf-group: var(--mf-g3); }
 .pr-manifest__card.is-g4 { --mf-group: var(--mf-g4); }
@@ -134,7 +135,7 @@
 
 @media (max-width: 420px) {
   .pr-manifest__cards { grid-template-columns: 1fr; }
-  .pr-manifest__card { grid-template-columns: 76px 1fr; }
+  .pr-manifest__card { grid-template-columns: auto 1fr; }
   .pr-manifest__img { width: 76px; height: 76px; }
   .pr-manifest__tools { grid-template-columns: 1fr; }
 }

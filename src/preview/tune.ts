@@ -947,7 +947,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
           : (e.kind === "fact" ? `Fact: ${e.label} (field ${e.field})` : `Link: ${e.label}`) + (e.style ? `, ${(e.kind === "fact" ? FACT_STYLES : LINK_STYLES)[e.style as never]}` : "");
     const wrap = el("div", { class: "tune-slot" });
     wrap.append(el("p", { class: "tune-slot-title" }, `${slot.label}: pieces in rows, top to bottom`));
-    if (list.length) wrap.append(el("p", { class: "tune-note" }, "The arrows move a piece between rows or along its row. Pieces in one row sit side by side when they fit, and stack on phones."));
+    if (list.length) wrap.append(el("p", { class: "tune-note" }, "The arrows move a piece between rows or along its row. Pieces in one row sit side by side when they fit, and stack on phones. In the preview you can also drag a piece by its grip: drop it on another piece to sit beside it, or on empty room in its box to line it up left, center or right."));
     const form = el("div", { class: "tune-slot-form" });
     form.hidden = true;
     rows.forEach((rowData, r) => {
@@ -955,10 +955,12 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       const head = el("div", { class: "tune-slot-rowhead" });
       head.append(el("span", {}, `Row ${r + 1}`));
       const align = select(
-        (Object.keys(ROW_ALIGNS) as RowAlign[]).map((v) => ({ value: v, label: ROW_ALIGNS[v] })),
-        rowData.align ?? "start",
+        // "The layout's own" keeps the part's look. Every other pick is drawn as asked, so
+        // Left means left even in a header that centers its pieces (Tracey, 2026-12-06).
+        [{ value: "", label: "The layout's own" }, ...(Object.keys(ROW_ALIGNS) as RowAlign[]).map((v) => ({ value: v, label: ROW_ALIGNS[v] }))],
+        rowData.align ?? "",
         (v) => {
-          const next = rows.map((x, k) => (k === r ? { ...x, align: v === "start" ? undefined : (v as RowAlign) } : x));
+          const next = rows.map((x, k) => (k === r ? { ...x, align: v === "" ? undefined : (v as RowAlign) } : x));
           commit(next);
         },
       );

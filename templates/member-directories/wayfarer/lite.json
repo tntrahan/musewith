@@ -1,0 +1,11 @@
+{
+  "fonts": [
+    {"label": "Title and headings", "family": "Cinzel"},
+    {"label": "Text", "family": "Alegreya"}
+  ],
+  "images": [],
+  "pieces": [
+    {"label": "Line under the title", "class": "pr-wayfarer__rule"},
+    {"label": "Intro note", "class": "pr-wayfarer__intro"}
+  ]
+}

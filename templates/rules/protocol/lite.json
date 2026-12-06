@@ -1,0 +1,15 @@
+{
+  "fonts": [
+    {"label": "Title and headings", "family": "Share Tech Mono"},
+    {"label": "Text", "family": "IBM Plex Sans"}
+  ],
+  "images": [],
+  "pieces": [
+    {"label": "Window bar", "class": "pr-protocol__bar"},
+    {"label": "Prompt line above the title", "class": "pr-protocol__prompt"},
+    {"label": "Intro", "class": "pr-protocol__intro"},
+    {"label": "Index", "class": "pr-protocol__index"},
+    {"label": "Warning box", "class": "pr-protocol__alert"},
+    {"label": "Last updated line", "inside": "pr-protocol__foot", "tag": "span"}
+  ]
+}

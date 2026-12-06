@@ -37,6 +37,8 @@ export interface LiteImage {
   // Extra properties that follow the width, like an arch: "{half}px {half}px 6px 6px".
   // {half} is half the width.
   follow?: Record<string, string>;
+  // Square frames: one Size slider sets the width and the height together.
+  square?: boolean;
 }
 
 export interface LitePiece {
@@ -100,7 +102,13 @@ export function readColors(src: string): ColorVar[] {
   const css = src.slice(r[0], r[1]);
   const out: ColorVar[] = [];
   const re = /(--[\w-]+)\s*:\s*(#[0-9a-fA-F]{3,8})\s*;[ \t]*\/\*\s*([^*]*?)\s*\*\//g;
-  for (let m = re.exec(css); m; m = re.exec(css)) out.push({ name: m[1]!, value: m[2]!.toLowerCase(), label: m[3]! });
+  // A name set twice (Evergreen's holiday colors) gets "@2" on its second line, so each
+  // line is its own choice.
+  const seen: Record<string, number> = {};
+  for (let m = re.exec(css); m; m = re.exec(css)) {
+    const n = (seen[m[1]!] = (seen[m[1]!] ?? 0) + 1);
+    out.push({ name: n === 1 ? m[1]! : `${m[1]}@${n}`, value: m[2]!.toLowerCase(), label: m[3]! });
+  }
   return out;
 }
 
@@ -318,9 +326,14 @@ function rewriteImport(css: string, fonts: Record<string, string>): string {
 
 function applyCss(css: string, src: string, map: LiteMap, state: LiteState): string {
   // Colors: only the value in the variable line changes.
-  for (const [name, value] of Object.entries(state.colors)) {
+  // "--x@2" is the second line that sets --x.
+  for (const [key, value] of Object.entries(state.colors)) {
     if (!/^#[0-9a-fA-F]{6}$/.test(value)) continue;
-    css = css.replace(new RegExp(`(${name}\\s*:\\s*)#[0-9a-fA-F]{3,8}`), `$1${value}`);
+    const [name, nth] = key.split("@");
+    if (!/^--[\w-]+$/.test(name!)) continue;
+    let n = 0;
+    const want = Number(nth ?? 1);
+    css = css.replace(new RegExp(`(${name}\\s*:\\s*)#[0-9a-fA-F]{3,8}`, "g"), (all, head: string) => (++n === want ? `${head}${value}` : all));
   }
   // Fonts: every quoted use of the family, plus the import.
   const fontChanges: Record<string, string> = {};
@@ -422,7 +435,8 @@ export function applyEdits(src: string, map: LiteMap, state: LiteState): string 
 // Takes out every HTML comment, and every CSS comment inside the style, then tidies the
 // blank lines they leave. Jcink shows HTML comments in posts, so this saves a step.
 export function stripNotes(src: string): string {
-  let out = src.replace(/[ \t]*<!--[\s\S]*?-->[ \t]*\n?/g, "");
+  // The START and END lines stay: they show which part goes in a post.
+  let out = src.replace(/[ \t]*<!--[\s\S]*?-->[ \t]*\n?/g, (m) => (/^\s*<!-- =====\s*(START|END):/.test(m) ? m : ""));
   const r = styleRange(out);
   if (r) {
     const css = out

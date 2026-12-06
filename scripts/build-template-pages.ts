@@ -475,7 +475,7 @@ ${brand}
         <button type="button" class="button button-quiet" id="lite-reset">Reset</button>
       </div>
     </div>
-    <label class="lite-row lite-notes"><input type="checkbox" id="lite-notes" checked> <span>Remove the notes for me. Jcink shows HTML comments in posts, so this takes them out.</span></label>
+    <label class="lite-row lite-notes"><input type="checkbox" id="lite-notes" checked> <span>${/<html/i.test(t.code) ? "Remove the notes for me. The START and END lines stay, so you can still find the part that goes in a post." : "Remove the notes for me. Jcink shows HTML comments in posts, so this takes them out."}</span></label>
     <p class="small" id="lite-status" role="status"></p>
     <p class="lite-note" id="lite-jcink" hidden></p>
     <details class="lite-code">
