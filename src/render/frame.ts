@@ -89,13 +89,14 @@ export function navigationSlots(spec: ThemeSpec, manifest: PartManifest, html: s
 // <!--mw-zone:NAME--> ... <!--/mw-zone-->. NAME is above (above the header), under (just
 // above the board, after the ad), left and right (beside the board, below the ad) or footer
 // (under the board). This pulls them out of the header and returns them for the base
-// wrapper's {{raw:zone-NAME}}. The Jcink ad and copyright never move.
+// wrapper's {{raw:zone-NAME}}. An empty zone is dropped. The Jcink ad and copyright never move.
 export const ZONES = ["above", "under", "left", "right", "footer"] as const;
 export type ZoneSpots = Record<`zone-${(typeof ZONES)[number]}`, string>;
 export function splitZones(html: string): { header: string } & ZoneSpots {
   const zones = Object.fromEntries(ZONES.map((z) => [`zone-${z}`, ""])) as ZoneSpots;
   const header = html.replace(/<!--mw-zone:(above|under|left|right|footer)-->([\s\S]*?)<!--\/mw-zone-->/g, (_m, z: (typeof ZONES)[number], inner: string) => {
-    zones[`zone-${z}`] += inner;
+    // An empty zone prints nothing, so a skin that uses no zones keeps its wrapper as it was.
+    if (!/^\s*<(\w+)[^>]*>\s*<\/\1>\s*$/.test(inner)) zones[`zone-${z}`] += inner;
     return "";
   });
   return { header, ...zones };

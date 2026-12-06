@@ -235,8 +235,8 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Builder panel rebuilt with Web Awesome (2026-12-05): tabs on one scrolling line, cleaner menus, sliders, switches and folding groups, icon buttons for moving pieces, Phosphor icons, and a compact toolbar above the preview. All bundled into the site, nothing loaded from outside.
 - [x] Phone mode (2026-12-06): phones get the free changes only, with a small preview that stays at the top. Layouts, pieces and Move things wait for a tablet or computer.
 - [x] More zones (2026-12-06): Build your own now has a left side, a right side and a footer. The sides sit beside the board, below the ad.
-- [ ] ▶ NOW (Claude): today's headers and menus as starting layouts for the zones.
-- [ ] Next (Claude): download package pieces that need nothing from you: full XML, templates-only XML, field sheet, image size guide and install guide, built from the skin's own parts. Checkout wires them up later.
+- [x] Zones on every header (2026-12-06): each header keeps its look and gets the same five zones for your own pieces.
+- [ ] ▶ NOW (Claude): download package pieces that need nothing from you: full XML, templates-only XML, field sheet, image size guide and install guide, built from the skin's own parts. Checkout wires them up later.
 - [ ] AI brief reader (Sonnet builds, Haiku tweaks), image palette extraction with local fallback
 - [ ] ACP screenshot field reader
 - [ ] Uniqueness check in the flow. Waits for checkout: it compares against sold skins, and the archive of sold skins comes with checkout.
