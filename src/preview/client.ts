@@ -15,13 +15,13 @@ import type { ThemeSpec } from "../spec/schema";
 import type { Pack, PackPage, PackPart, PreviewPage } from "./pack";
 import { composePreview } from "./compose";
 import { compactStyles, scrambleClasses } from "./scramble";
-import { buildTuner, PHONE_QUERY, type FontGroup, type PartEntry } from "./tune";
+import { buildTuner, PHONE_QUERY, type FontGroup, type PartEntry, type PickedElement } from "./tune";
 
 // Phones get the free changes and a small preview that stays in view (Tracey, 2026-12-05).
 const onPhone = matchMedia(PHONE_QUERY);
 import { dropPiece, movePiece, moveToSlot, partFields, pieceAt, setSlotRows, slotRows, usesCoverField } from "../render/blocks";
 import type { FieldInfo } from "../render/frame";
-import { LAYOUT_SECTIONS, NUDGE_MAX, type LayoutSection, type SlotEntry } from "../spec/sections";
+import { BLOCK_KINDS, LAYOUT_SECTIONS, NUDGE_MAX, type BlockKind, type LayoutSection, type SlotEntry } from "../spec/sections";
 import { type EmptySlot, protect, type ScrollMark } from "./frame-script";
 import { clearDraft, deleteSkin, getSkin, hasDevicePicture, listSkins, loggedIn, readDraft, saveSkin, writeDraft, type SkinSummary } from "./saved";
 
@@ -56,6 +56,9 @@ const state = {
   scroll: null as ScrollMark | null,
   // Move mode: boxes a part marks as movable can be dragged in the preview.
   move: false,
+  // Style things: any element can be picked in the preview and styled in the panel.
+  style: false,
+  picked: null as PickedElement | null,
 };
 // The buyer's edited copy of each example skin, kept while they switch between skins.
 const edited = new Map<string, ThemeSpec>();
@@ -86,6 +89,12 @@ addEventListener("message", (e) => {
     // the piece goes back where it was.
     if (applyPieceMove(pc)) onMoved?.();
     void render();
+  }
+  // An element the buyer picked in Style things mode.
+  const pk = e.data?.mwPick;
+  if (state.style && Array.isArray(pk?.chain) && pk.chain.length && typeof pk.chain[0].a === "string") {
+    state.picked = pickedFrom(pk.chain);
+    onPicked?.();
   }
   // Where a color is used: none on this page, so try the next sample page.
   if (typeof e.data?.mwFound === "number" && finding) {
@@ -202,6 +211,95 @@ function sendFind(): void {
 
 // Set by start(): lets the panel's position sliders follow a drag.
 let onMoved: (() => void) | undefined;
+let onPicked: (() => void) | undefined;
+// The kind of each block the loaded parts use, by block id, to name a picked element.
+const blockKinds = new Map<string, string>();
+
+// ---------- Style things: naming what the buyer picked ----------
+const TEMPLATE_WORDS: Record<string, string> = {
+  mini_profile: "Mini profile",
+  post_row: "Post",
+  profile: "Profile",
+  forum_row: "Forum row",
+  cat_head: "Category",
+  topic_row: "Topic row",
+  topic_list_head: "Topic list",
+  board_stats: "Board stats",
+  memberlist_row: "Member list entry",
+  memberlist_head: "Member list",
+  subf_head: "Subforums",
+  redirect_row: "Link forum",
+  crumbs: "Breadcrumb",
+};
+const TAG_WORDS: Record<string, string> = {
+  a: "link",
+  img: "picture",
+  p: "paragraph",
+  ul: "list",
+  ol: "list",
+  li: "list item",
+  button: "button",
+  input: "box to type in",
+  form: "form",
+  nav: "menu",
+  span: "words",
+  strong: "bold words",
+  b: "bold words",
+  em: "words",
+  i: "words",
+  time: "date",
+  table: "table",
+  tr: "table row",
+  td: "table cell",
+  th: "table cell",
+  label: "label",
+  svg: "drawing",
+  details: "drop-down",
+  summary: "drop-down label",
+  select: "menu",
+  h1: "heading",
+  h2: "heading",
+  h3: "heading",
+  h4: "heading",
+  h5: "heading",
+  h6: "heading",
+};
+function sourceWords(address: string): string {
+  const source = address.split("@")[0]!;
+  if (source === "zones/wrapper") return "Page zone";
+  if (source.includes("/")) {
+    const [part, tpl] = source.split("/") as [string, string];
+    if (tpl === "wrapper") return SECTION_WORDS[part.split(".")[0]!] ?? "Page";
+    return TEMPLATE_WORDS[tpl] ?? "Page";
+  }
+  const kind = blockKinds.get(source);
+  return kind ? (BLOCK_KINDS[kind as BlockKind] ?? "Piece") : "Piece";
+}
+const SECTION_WORDS: Record<string, string> = { header: "Header", navigation: "Menu" };
+function nameOf(x: { a: string; tag: string; text?: string }): string {
+  const words = (x.text ?? "").replace(/\s+/g, " ").trim();
+  const short = words.length > 28 ? `${words.slice(0, 26)}…` : words;
+  return `${sourceWords(x.a)}: ${TAG_WORDS[x.tag] ?? "box"}${short ? ` "${short}"` : ""}`;
+}
+const toHex = (rgb: string) => {
+  const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/.exec(rgb ?? "");
+  if (!m || m[4] === "0") return "";
+  return "#" + [m[1], m[2], m[3]].map((v) => Number(v).toString(16).padStart(2, "0")).join("");
+};
+type ChainItem = { a: string; tag: string; text?: string; now?: Record<string, unknown>; kids?: number[]; me?: number };
+function pickedFrom(chain: ChainItem[]): PickedElement {
+  const first = chain[0]!;
+  const now = (first.now ?? {}) as Record<string, number | string>;
+  const num = (k: string) => (typeof now[k] === "number" && Number.isFinite(now[k]) ? (now[k] as number) : 0);
+  return {
+    address: first.a,
+    name: nameOf(first),
+    parents: chain.slice(1).map((c) => ({ address: c.a, name: nameOf(c) })),
+    now: { size: num("size"), weight: num("weight"), spacing: num("spacing"), lineHeight: Math.round(num("lineHeight") * 20) / 20, padX: num("padX"), padY: num("padY"), radius: num("radius"), opacity: num("opacity"), color: toHex(String(now.color ?? "")), background: toHex(String(now.background ?? "")) },
+    ...(Array.isArray(first.kids) && typeof first.me === "number" ? { kids: first.kids.filter((n) => Number.isInteger(n)), me: first.me } : {}),
+    phone: state.width === "phone",
+  };
+}
 let loadedParts: PartEntry[] = [];
 
 // "<section>.<slot>.<number>" from the frame. Returns true when the spec changed.
@@ -272,6 +370,7 @@ async function render(): Promise<void> {
     const ids = Object.values(spec.parts).map((p) => p.part);
     const parts: Record<string, PackPart> = {};
     await Promise.all(ids.map(async (id) => (parts[id] = await load<PackPart>(`parts/${id}.json`))));
+    for (const part of Object.values(parts)) for (const info of Object.values(part.manifest.slots ?? {})) for (const [kind, id] of Object.entries(info.blocks)) if (id) blockKinds.set(id, kind);
     // A newer change started while this one loaded. Let it draw instead.
     if (mine !== drawing) return;
     // The custom field spots the picked parts use, for the panel's field matching.
@@ -299,9 +398,10 @@ async function render(): Promise<void> {
 
     // Positions and nudges apply on wide screens only, so moving is for Desktop and Tablet.
     // Drag handles show on wide views whenever Move things is off.
-    const moving = state.move && state.width !== "phone";
-    const handles = !moving && state.width !== "phone" && !onPhone.matches;
-    const { html } = composePreview(spec, { base, page, parts }, state.page, { theme: state.theme, markPieces: moving || handles });
+    const styling = state.style;
+    const moving = !styling && state.move && state.width !== "phone";
+    const handles = !styling && !moving && state.width !== "phone" && !onPhone.matches;
+    const { html } = composePreview(spec, { base, page, parts }, state.page, { theme: state.theme, markPieces: moving || handles, inspect: styling });
     const frame = $<HTMLIFrameElement>("pv-frame");
     // Empty spots of every component, for the tray that shows while a piece drags.
     const empty: EmptySlot[] = [];
@@ -313,7 +413,7 @@ async function render(): Promise<void> {
         }
       }
     }
-    frame.srcdoc = protect(compactStyles(scrambleClasses(html).html), state.scroll, moving ? "move" : handles ? "handles" : "", empty);
+    frame.srcdoc = protect(compactStyles(scrambleClasses(html).html), state.scroll, styling ? "pick" : moving ? "move" : handles ? "handles" : "", empty, state.picked?.address ?? null);
     const note = $("pv-move-note");
     note.hidden = !state.move;
     note.textContent = state.width === "phone" ? "Switch to Desktop or Tablet to move things. On phones, boxes stack in their usual place." : html.includes("data-mw-move") || html.includes("data-mw-piece") ? "Drag a dashed box to move it. Drop a piece on another piece to put it beside, above or below it. Drop it anywhere else to nudge it a little. Arrow keys work too." : "Nothing on this page can move yet. Try the Hero image header on the Index.";
@@ -327,6 +427,7 @@ async function render(): Promise<void> {
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-theme-pick]")) b.setAttribute("aria-pressed", String(b.dataset.themePick === state.theme));
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-width]")) b.setAttribute("aria-pressed", String(b.dataset.width === state.width));
   $("pv-move").setAttribute("aria-pressed", String(state.move));
+  $("pv-style").setAttribute("aria-pressed", String(state.style));
 }
 
 // The real page width of each view. Desktop is at least 1280px, wider when the stage is.
@@ -401,6 +502,22 @@ async function start(): Promise<void> {
       keepDraft();
     },
     fieldRoles: () => fieldRoles,
+    picked: () => state.picked,
+    pick(address) {
+      if (!address) {
+        state.picked = null;
+        $<HTMLIFrameElement>("pv-frame").contentWindow?.postMessage({ mwSelect: null }, "*");
+        tuner.redraw();
+        return;
+      }
+      // Stepping out to a box around the picked element. Sliders start from the layout's
+      // usual values, since the frame measured only the element first picked.
+      const p = state.picked;
+      const at = p ? p.parents.findIndex((x) => x.address === address) : -1;
+      if (p && at >= 0) state.picked = { address, name: p.parents[at]!.name, parents: p.parents.slice(at + 1), now: { ...p.now, padX: 0, padY: 0, radius: 0, color: "", background: "" }, phone: p.phone };
+      $<HTMLIFrameElement>("pv-frame").contentWindow?.postMessage({ mwSelect: address }, "*");
+      tuner.redraw();
+    },
     showColor(hex, kind) {
       // Try the page on screen first, then the other sample pages.
       finding = { hex, kind, pages: (["index", "topic", "profile", "forum", "members"] as const).filter((p) => p !== state.page) };
@@ -499,8 +616,29 @@ async function start(): Promise<void> {
   phoneMode();
   $("pv-move").addEventListener("click", () => {
     state.move = !state.move;
+    if (state.move) stopStyling();
     void render();
   });
+  // Style things: pick any element in the preview and style it in the panel.
+  const stopStyling = () => {
+    state.style = false;
+    state.picked = null;
+    tuner.redraw();
+  };
+  $("pv-style").addEventListener("click", () => {
+    if (state.style) stopStyling();
+    else {
+      state.style = true;
+      state.move = false;
+    }
+    $("pv-style-note").hidden = !state.style;
+    void render();
+  });
+  onPicked = () => {
+    tuner.redraw();
+    // The settings open at the top of the panel. On a phone the panel sits under the preview.
+    $("pv-tune").scrollTo({ top: 0 });
+  };
   select.addEventListener("change", () => {
     state.spec = select.value;
     state.scroll = null;

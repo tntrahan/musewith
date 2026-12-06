@@ -8,6 +8,8 @@ import type { LayoutSection, ThemeSpec } from "../spec/schema";
 import { LAYOUT_SECTIONS, parseThemeSpec } from "../spec/schema";
 import { CUSTOM_KINDS } from "../spec/sections";
 import { fillTemplate } from "./template";
+import { applyOrders, keepMarks, markElements } from "./elements";
+import { elementOrders, usedElements } from "./element-style";
 import { expandSlots, partCss, partFields, slotBlockIds, STYLED, usesCoverField, type BlockManifest, type LoadedBlock } from "./blocks";
 import { buildSkinXml, jcinkDate, type SkinXml } from "../jcink/xml";
 import { checkCssBraces, checkHtmlComments, type CheckIssue } from "../checks/balance";
@@ -59,7 +61,7 @@ export function loadBlock(libraryDir: string, id: string): LoadedBlock {
   const manifest = JSON.parse(read(path.join(dir, "block.json"))) as BlockManifest;
   if (manifest.id !== id) throw new Error(`Block ${dir} says its id is ${manifest.id}, not ${id}`);
   const cssFile = path.join(dir, "style.css");
-  return { manifest, html: read(path.join(dir, "block.html")).trim(), css: fs.existsSync(cssFile) ? read(cssFile) : "" };
+  return { manifest, html: markElements(read(path.join(dir, "block.html")).trim(), id), css: fs.existsSync(cssFile) ? read(cssFile) : "" };
 }
 
 export function loadPart(libraryDir: string, id: string): LoadedPart {
@@ -69,11 +71,11 @@ export function loadPart(libraryDir: string, id: string): LoadedPart {
   const manifest = JSON.parse(read(path.join(dir, "part.json"))) as PartManifest;
   if (manifest.id !== id) throw new Error(`Part ${dir} says its id is ${manifest.id}, not ${id}`);
   const templates: Partial<Record<JcinkTemplate, string>> = {};
-  for (const t of manifest.templates) templates[t] = read(path.join(dir, `${t}.html`));
+  for (const t of manifest.templates) templates[t] = markElements(read(path.join(dir, `${t}.html`)), `${id}/${t}`);
   const wrapperFile = path.join(dir, "wrapper.html");
   const crumbsFile = path.join(dir, "crumbs.html");
   let css = read(path.join(dir, "style.css"));
-  let wrapper = fs.existsSync(wrapperFile) ? read(wrapperFile) : undefined;
+  let wrapper = fs.existsSync(wrapperFile) ? markElements(read(wrapperFile), `${id}/wrapper`) : undefined;
   // Page zones (Tracey, 2026-12-06: every component treated the same): every header part
   // brings the shared zones above the header, above the board, at both sides and in the
   // footer, empty until the buyer adds pieces. They live with the header pick, so every skin
@@ -84,7 +86,7 @@ export function loadPart(libraryDir: string, id: string): LoadedPart {
     const { above, ...rest } = zones;
     manifest.slots = { above: above!, ...manifest.slots, ...rest };
     manifest.zones = true;
-    wrapper = (wrapper ?? "") + read(path.join(zoneDir, "wrapper.html"));
+    wrapper = (wrapper ?? "") + markElements(read(path.join(zoneDir, "wrapper.html")), "zones/wrapper");
     css += "\n" + read(path.join(zoneDir, "zones.css"));
   }
   return {
@@ -92,7 +94,7 @@ export function loadPart(libraryDir: string, id: string): LoadedPart {
     dir,
     css,
     wrapper,
-    crumbs: fs.existsSync(crumbsFile) ? read(crumbsFile) : undefined,
+    crumbs: fs.existsSync(crumbsFile) ? markElements(read(crumbsFile), `${id}/crumbs`) : undefined,
     templates,
     blocks: loadSlotBlocks(libraryDir, manifest),
   };
@@ -148,6 +150,10 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
     parts[section] = part;
   }
 
+  // Elements the buyer styled or moved keep their address (src/render/elements.ts).
+  const used = usedElements(spec);
+  const orders = elementOrders(spec);
+
   // Templates: each of Jcink's 12 must come from exactly one part.
   const templates = {} as Record<JcinkTemplate, string>;
   for (const part of Object.values(parts)) {
@@ -155,7 +161,7 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
       if (templates[name]) throw new Error(`Two parts both provide ${name}`);
       const pick = spec.parts[part.manifest.section];
       const expanded = expandSlots(html, name, part.manifest, pick, (id) => part.blocks[id]!.html);
-      templates[name] = fillTemplate(expanded, spec);
+      templates[name] = keepMarks(applyOrders(fillTemplate(expanded, spec), orders), used);
     }
   }
   for (const t of JCINK_TEMPLATES) if (!templates[t]) throw new Error(`No part provides the ${t} template`);
@@ -185,7 +191,7 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
     crumbs,
     "license-comment": options.buyerId ? `\n          <!-- Musewith license ${options.buyerId.replace(/[^\w-]/g, "")} -->` : "",
   };
-  const wrapper = fillTemplate(base.wrapper, spec, raw);
+  const wrapper = keepMarks(applyOrders(fillTemplate(base.wrapper, spec, raw), orders), used);
   const css = frame.css;
 
   // Checks. Hard issues block release, soft ones go to the QA queue.

@@ -293,3 +293,34 @@ export interface SlotLayout {
   align?: Record<string, RowAlign>; // by row number
   nudge?: Record<string, [number, number]>; // by piece number: x and y in px
 }
+
+// ---------- Every element, styled and moved (Tracey, 2026-12-06) ----------
+// Elements are addressed by src/render/elements.ts. tokens.elements holds each element's look
+// (free to change after purchase). spec.moves holds where it sits (a layout setting).
+export const ELEMENT_ADDRESS = /^[\w.-]+(\/[\w-]+)?@\d+(\.\d+)*$/;
+export const ELEMENTS_MAX = 600;
+// Skin colors an element can use, so it follows the theme. Or a color of its own per theme.
+export const ELEMENT_COLORS = {
+  text: { label: "Text", css: "var(--color-text)" },
+  textMuted: { label: "Quiet text", css: "var(--color-text-light)" },
+  accent: { label: "Accent", css: "var(--color-primary)" },
+  onAccent: { label: "Text on accent", css: "var(--color-on-primary)" },
+  link: { label: "Links", css: "var(--color-link)" },
+  background: { label: "Page background", css: "var(--color-bg)" },
+  surface: { label: "Panels", css: "var(--color-white)" },
+  surfaceAlt: { label: "Boxes", css: "var(--color-accent)" },
+  card: { label: "Cards", css: "var(--color-card-bg)" },
+  border: { label: "Borders", css: "var(--color-border)" },
+  borderStrong: { label: "Strong lines", css: "var(--color-border-dark)" },
+  transparent: { label: "See-through", css: "transparent" },
+} as const;
+export type ElementColorRole = keyof typeof ELEMENT_COLORS;
+export const ELEMENT_CASES = { none: "As written", upper: "CAPITALS", lower: "lower case", title: "Each Word Capped", small: "Small capitals" } as const;
+export const ELEMENT_ALIGNS = { left: "Left", center: "Center", right: "Right", justify: "Both edges" } as const;
+export const ELEMENT_BORDERS = { solid: "Solid", dashed: "Dashed", dotted: "Dotted", double: "Double" } as const;
+export const ELEMENT_SHADOWS = { none: "None", soft: "Soft", strong: "Strong", glow: "Glow", inset: "Pressed in" } as const;
+export const ELEMENT_SIDES = ["all", "top", "right", "bottom", "left"] as const;
+export const ELEMENT_SIZE = [12, 120] as const;
+export const ELEMENT_PAD_MAX = 80;
+export const ELEMENT_BORDER_MAX = 12;
+export const ELEMENT_RADIUS_MAX = 200;

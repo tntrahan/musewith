@@ -11,6 +11,8 @@ import { navigationSlots, splitZones, skinFrame } from "../render/frame";
 import { fillTemplate } from "../render/template";
 import { expandSlots, partCss, pickSlots } from "../render/blocks";
 import { swapButtons } from "../render/buttons";
+import { applyOrders, keepMarks } from "../render/elements";
+import { elementOrders, usedElements } from "../render/element-style";
 import type { CheckIssue } from "../checks/balance";
 import type { Pack, PackPart, PreviewPage } from "./pack";
 
@@ -25,6 +27,9 @@ export interface ComposeOptions {
   theme?: "light" | "dark";
   // Move mode: mark each slot piece with data-mw-piece, so the buyer can drag it.
   markPieces?: boolean;
+  // Style mode: keep every element's address (data-mw-el), so the buyer can pick any element.
+  // Otherwise only the ones the buyer used stay, exactly as in the paid skin.
+  inspect?: boolean;
 }
 
 // The spec must already be parsed with parseThemeSpec (defaults filled in). The browser gets
@@ -80,6 +85,7 @@ export function composePreview(spec: ThemeSpec, data: ComposeInput, pageId: Prev
     crumbs,
     "license-comment": "",
   });
+  html = keepMarks(applyOrders(html, elementOrders(spec)), options.inspect ? "all" : usedElements(spec));
   html = swapButtons(html, spec.tokens.buttons);
   if (options.theme) html = html.replace("<html", `<html data-theme="${options.theme}"`);
   return { html, issues: frame.issues };

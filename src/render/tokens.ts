@@ -5,6 +5,7 @@
 
 import type { ColorRoles, ThemeSpec } from "../spec/schema";
 import { CORNERS, FONT_SPOT_SELECTORS, type FontSpot } from "../spec/sections";
+import { elementCss } from "./element-style";
 import type { AvatarStyle, Cover, Gradient, Overlay } from "../spec/schema";
 
 function quoteFont(name: string): string {
@@ -164,6 +165,7 @@ export function tokensToCss(spec: ThemeSpec): string {
   const themes = t.themes;
   const def = themes[themes.defaultTheme]!;
   const lines: string[] = [];
+  const elementLines: string[] = [];
   const dim = t.backgroundDim;
   const grad = (name: "light" | "dark") => (backdropKind(spec) === "gradient" ? t.backdrop!.gradient![name] : undefined);
   const over = (name: "light" | "dark") => {
@@ -198,6 +200,9 @@ export function tokensToCss(spec: ThemeSpec): string {
   }
   // Cover backs: what fills the large picture behind a portrait or the header (tokens.covers).
   lines.push(...coverCss(t.covers ?? {}));
+  // Elements the buyer styled or nudged, one by one (src/render/element-style.ts). Last, so
+  // they win over the broader settings above.
+  elementLines.push(...elementCss(spec));
   // Corners the buyer shaped, per kind of box. Only the corners they set. On cards, overflow:
   // clip keeps inner strips (a post's header bar, a forum image) inside the new shape. !important for the
   // same reason as spot fonts below.
@@ -236,13 +241,14 @@ export function tokensToCss(spec: ThemeSpec): string {
     const sel = FONT_SPOT_SELECTORS[spot as FontSpot];
     if (sel) lines.push(`${sel} {\n  font-family: ${quoteFont(font)}, var(--font-body) !important;\n}`);
   }
+  lines.push(...elementLines);
   return lines.join("\n\n") + "\n";
 }
 
 // One Google Fonts stylesheet link for every font the skin uses.
 export function googleFontsHref(spec: ThemeSpec): string {
   const ty = spec.tokens.typography;
-  const families = [...new Set([ty.headingFont, ty.bodyFont, ty.labelFont, ...Object.values(ty.spotFonts ?? {})].filter((f): f is string => !!f))];
+  const families = [...new Set([ty.headingFont, ty.bodyFont, ty.labelFont, ...Object.values(ty.spotFonts ?? {}), ...Object.values(spec.tokens.elements ?? {}).map((e) => e.font)].filter((f): f is string => !!f))];
   // No weight list: Google Fonts rejects the whole request if any family lacks a listed weight.
   const params = families.map((f) => `family=${encodeURIComponent(f).replace(/%20/g, "+")}`);
   return `https://fonts.googleapis.com/css2?${params.join("&")}&display=swap`;
