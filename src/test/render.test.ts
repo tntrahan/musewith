@@ -630,9 +630,34 @@ describe("backdrop", () => {
 
   it("a gradient replaces the photo, undimmed, per theme", () => {
     const css = tokensToCss(withBackdrop({ kind: "gradient", gradient: { light: grad, dark: { ...grad, from: "#101418", to: "#2a1a20", shape: "radial" } } }));
-    expect(css).toContain("--bg-image: linear-gradient(180deg, #f1f2f4, #f5dbcb);");
-    expect(css).toContain("--bg-image: radial-gradient(circle at center, #101418, #2a1a20);");
+    expect(css).toContain("--bg-image: linear-gradient(180deg, #f1f2f4 0%, #f5dbcb 100%);");
+    expect(css).toContain("--bg-image: radial-gradient(circle at 50% 50%, #101418 0%, #2a1a20 100%);");
     expect(css).toContain("--bg-filter: none;");
+  });
+
+  it("draws up to five colors in a line, a circle or a sweep", () => {
+    const stops = [
+      { color: "#111111", at: 0 },
+      { color: "#ff0000", at: 30 },
+      { color: "#00ff00", at: 60 },
+      { color: "#0000ff", at: 100 },
+    ];
+    const conic = { ...grad, shape: "conic", angle: 90, x: 20, y: 80, stops };
+    const css = tokensToCss(withBackdrop({ kind: "gradient", gradient: { light: conic, dark: { ...conic, shape: "radial" } } }));
+    expect(css).toContain("conic-gradient(from 90deg at 20% 80%, #111111 0%, #ff0000 30%, #00ff00 60%, #0000ff 100%)");
+    expect(css).toContain("radial-gradient(circle at 20% 80%, #111111 0%");
+    expect(() => withBackdrop({ kind: "gradient", gradient: { light: { ...grad, stops: [...stops, ...stops] }, dark: grad } })).toThrow();
+  });
+
+  it("lays a color or a gradient over the photo, per theme", () => {
+    const css = tokensToCss(
+      withBackdrop({
+        kind: "photo",
+        overlay: { light: { color: "#000000", strength: 0.4 }, dark: { color: "#000000", strength: 0.5, gradient: { ...grad, from: "#000000", to: "#334455" } } },
+      }),
+    );
+    expect(css).toMatch(/--bg-image: linear-gradient\(color-mix\(in srgb, #000000 40%, transparent\), color-mix\(in srgb, #000000 40%, transparent\)\), url\("/);
+    expect(css).toContain("linear-gradient(180deg, color-mix(in srgb, #000000 50%, transparent) 0%, color-mix(in srgb, #334455 50%, transparent) 100%), url(");
   });
 
   it("plain drops the photo", () => {
@@ -641,7 +666,7 @@ describe("backdrop", () => {
   });
 
   it("refuses a gradient shape it does not know", () => {
-    expect(() => withBackdrop({ kind: "gradient", gradient: { light: { ...grad, shape: "conic" } } })).toThrow();
+    expect(() => withBackdrop({ kind: "gradient", gradient: { light: { ...grad, shape: "spiral" } } })).toThrow();
   });
 });
 

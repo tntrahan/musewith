@@ -6,14 +6,14 @@
 // Layout picks (parts and their options) are layout changes. Everything else is a look
 // change, free after purchase (CLAUDE.md section 8). The panel says which is which.
 
-import type { ButtonSetting, ColorRoles, LayoutSection, PartPick, ThemeSpec } from "../spec/schema";
-import { AVATAR_FOCUS, BLOCK_KINDS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, type CustomKind, isToggleFace, isButtonEmoji, ROW_ALIGNS, NUDGE_MAX, type RowAlign, BUTTONS, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, type ButtonId, type ButtonShow, CUSTOM_KINDS, FIELD_NUMBER_MAX, FACT_STYLES, LINK_STYLES, type FactStyle, type LinkStyle, type PieceSettings, LAYOUT_SECTIONS, type SlotEntry, type AvatarSpot, type BlockKind, type BoxKind, type FontSpot } from "../spec/sections";
+import type { ButtonSetting, ColorRoles, Gradient, LayoutSection, PartPick, ThemeSpec } from "../spec/schema";
+import { GRADIENT_STOPS_MAX, AVATAR_FOCUS, BLOCK_KINDS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, type CustomKind, isToggleFace, isButtonEmoji, ROW_ALIGNS, NUDGE_MAX, type RowAlign, BUTTONS, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, type ButtonId, type ButtonShow, CUSTOM_KINDS, FIELD_NUMBER_MAX, FACT_STYLES, LINK_STYLES, type FactStyle, type LinkStyle, type PieceSettings, LAYOUT_SECTIONS, type SlotEntry, type AvatarSpot, type BlockKind, type BoxKind, type FontSpot } from "../spec/sections";
 import type { FieldInfo, ModifierInfo } from "../render/frame";
 import { briefFields, matchFields, shortLabel } from "./fields";
 import { fieldSheetHtml, fieldSheetRows } from "../render/fieldsheet";
 import { ORNAMENT_FAMILIES, CORNER_CARDS, ornamentPlaces } from "../render/ornaments";
 import { movePiece, moveToSlot as moveBetween, setSlotRows, slotRows, type LayoutRow } from "../render/blocks";
-import { backdropKind } from "../render/tokens";
+import { backdropKind, gradientCss, gradientStops } from "../render/tokens";
 import { checkContrast, checkFontFloor, shownRoles, TEXT_PAIRS } from "../checks/tokens";
 import { contrastRatio, nudgeToward } from "../color/color";
 import { colorPicker } from "./picker";
@@ -270,6 +270,101 @@ function fold(cls: string, title: string, isOpen: boolean, onToggle?: (open: boo
     d.addEventListener("wa-hide", (e) => e.target === d && onToggle(false));
   }
   return d;
+}
+
+// Our own gradient editor (Tracey, 2026-12-06): a strip that shows the gradient, 2 to 5
+// colors each with its place along it, the shape (a line, a circle from a point, or a sweep
+// around a point), the angle and the center. Every color uses our own picker. edit applies a
+// change to the gradient being edited. rebuild: the editor's controls change too.
+function gradientEditor(parent: HTMLElement, g: Gradient, edit: (fn: (x: Gradient) => void, rebuild?: boolean) => void, palette: () => { label: string; hex: string }[]): void {
+  const box = el("div", { class: "tune-grad" });
+  const strip = el("div", { class: "tune-grad-strip", role: "img", "aria-label": "How the gradient looks" });
+  strip.style.background = gradientCss({ ...g, shape: "linear", angle: 90 });
+  box.append(strip);
+  // Writes the color list back, keeping from and to as the first and last colors.
+  const setStops = (x: Gradient, list: { color: string; at: number }[]) => {
+    x.stops = list.map((c) => ({ color: c.color, at: Math.round(c.at) }));
+    const sorted = gradientStops(x);
+    x.from = sorted[0]!.color;
+    x.to = sorted[sorted.length - 1]!.color;
+  };
+  const stops = gradientStops(g);
+  stops.forEach((stop, i) => {
+    const r = el("div", { class: "tune-grad-stop" });
+    const name = `Color ${i + 1}`;
+    r.append(
+      el("span", { class: "tune-grad-name" }, name),
+      colorPicker({
+        label: name,
+        value: stop.color,
+        palette,
+        onInput: (v) =>
+          edit((x) => {
+            const list = gradientStops(x);
+            list[i]!.color = v;
+            setStops(x, list);
+          }),
+      }),
+    );
+    const at = slider(0, 100, 1, stop.at, (v) => `${Math.round(v)}%`, (v) =>
+      edit((x) => {
+        const list = gradientStops(x);
+        list[i]!.at = v;
+        setStops(x, list);
+      }),
+    );
+    at.classList.add("tune-grad-at");
+    r.append(at);
+    if (stops.length > 2) {
+      const rm = el("button", { type: "button", class: "pv-btn tune-small" }, "Remove");
+      rm.setAttribute("aria-label", `Remove ${name.toLowerCase()}`);
+      rm.addEventListener("click", () =>
+        edit((x) => {
+          const list = gradientStops(x);
+          list.splice(i, 1);
+          setStops(x, list);
+        }, true),
+      );
+      r.append(rm);
+    }
+    box.append(r);
+  });
+  if (stops.length < GRADIENT_STOPS_MAX) {
+    const add = el("button", { type: "button", class: "pv-btn tune-small" }, "Add a color");
+    add.addEventListener("click", () =>
+      edit((x) => {
+        // The new color goes in the widest gap, as the color the gradient already shows there.
+        const list = gradientStops(x);
+        let gap = 0;
+        for (let k = 1; k < list.length; k++) if (list[k]!.at - list[k - 1]!.at > list[gap + 1]!.at - list[gap]!.at) gap = k - 1;
+        const a = list[gap]!;
+        const b = list[gap + 1]!;
+        const mix = [1, 3, 5].map((o) => Math.round((parseInt(a.color.slice(o, o + 2), 16) + parseInt(b.color.slice(o, o + 2), 16)) / 2).toString(16).padStart(2, "0"));
+        list.splice(gap + 1, 0, { color: `#${mix.join("")}`, at: (a.at + b.at) / 2 });
+        setStops(x, list);
+      }, true),
+    );
+    box.append(add);
+  }
+  row(
+    box,
+    "Shape",
+    select(
+      [
+        { value: "linear", label: "In a line" },
+        { value: "radial", label: "In circles from a point" },
+        { value: "conic", label: "Sweeping around a point" },
+      ],
+      g.shape,
+      (v) => edit((x) => (x.shape = v as Gradient["shape"]), true),
+    ),
+  );
+  if (g.shape !== "radial") row(box, g.shape === "conic" ? "Starting angle" : "Direction", slider(0, 360, 1, g.angle, (v) => `${Math.round(v)}°`, (v) => edit((x) => (x.angle = Math.round(v)))));
+  if (g.shape !== "linear") {
+    row(box, "Center, left to right", slider(0, 100, 1, g.x ?? 50, (v) => `${Math.round(v)}%`, (v) => edit((x) => (x.x = Math.round(v)))));
+    row(box, "Center, top to bottom", slider(0, 100, 1, g.y ?? 50, (v) => `${Math.round(v)}%`, (v) => edit((x) => (x.y = Math.round(v)))));
+  }
+  parent.append(box);
 }
 
 export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): void; redraw(): void } {
@@ -1252,29 +1347,44 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         const dim = spec.tokens.backgroundDim[theme];
         row(bg, "Photo brightness", slider(0.1, 1.5, 0.05, dim.brightness, (v) => `${Math.round(v * 100)}%`, (v) => ctx.change((s) => (s.tokens.backgroundDim[theme].brightness = v))));
         row(bg, "Photo color", slider(0, 2, 0.05, dim.saturation, (v) => (v === 0 ? "Gray" : `${Math.round(v * 100)}%`), (v) => ctx.change((s) => (s.tokens.backgroundDim[theme].saturation = v))));
+        // A color or gradient over the photo, so text reads on a busy picture.
+        const ov = spec.tokens.backdrop?.overlay?.[theme];
+        const roles = spec.tokens.themes[theme]!;
+        row(
+          bg,
+          `Over the photo (${theme} theme)`,
+          select(
+            [
+              { value: "none", label: "Nothing" },
+              { value: "color", label: "A color" },
+              { value: "gradient", label: "A gradient" },
+            ],
+            ov ? (ov.gradient ? "gradient" : "color") : "none",
+            (v) =>
+              ctx.change((s) => {
+                const b = (s.tokens.backdrop ??= { kind: "photo" });
+                const all = (b.overlay ??= {});
+                if (v === "none") delete all[theme];
+                else {
+                  const now = all[theme] ?? { color: roles.background, strength: 0.4 };
+                  if (v === "gradient") now.gradient ??= { from: roles.background, to: roles.text, angle: 180, shape: "linear", stops: [{ color: roles.background, at: 0 }, { color: roles.text, at: 100 }] };
+                  else delete now.gradient;
+                  all[theme] = now;
+                }
+                if (!Object.keys(all).length) delete b.overlay;
+              }, true),
+          ),
+        );
+        if (ov) {
+          const editOv = (fn: (x: NonNullable<typeof ov>) => void, rebuild = false) => ctx.change((s) => fn(s.tokens.backdrop!.overlay![theme]!), rebuild);
+          if (ov.gradient) gradientEditor(bg, ov.gradient, (fn, rebuild) => editOv((x) => fn(x.gradient!), rebuild), skinColors);
+          else row(bg, "Overlay color", colorPicker({ label: "Overlay color", value: ov.color, palette: skinColors, onInput: (v) => editOv((x) => (x.color = v)) }));
+          row(bg, "How strongly it covers the photo", slider(0, 1, 0.05, ov.strength, (v) => `${Math.round(v * 100)}%`, (v) => editOv((x) => (x.strength = v))));
+        }
       }
     }
     if (kind === "gradient") {
-      const g = spec.tokens.backdrop!.gradient![theme];
-      const edit = (fn: (x: typeof g) => void, rebuild = false) => ctx.change((s) => fn(s.tokens.backdrop!.gradient![theme]), rebuild);
-      for (const [key, label] of [["from", "Start color"], ["to", "End color"]] as const) {
-        row(bg, label, colorPicker({ label, value: g[key], onInput: (v) => edit((x) => (x[key] = v)), palette: skinColors }));
-      }
-      row(
-        bg,
-        "Gradient shape",
-        select(
-          [
-            { value: "linear", label: "In a line" },
-            { value: "radial", label: "From the center out" },
-          ],
-          g.shape,
-          (v) => edit((x) => (x.shape = v as "linear" | "radial"), true),
-        ),
-      );
-      if (g.shape === "linear") {
-        row(bg, "Direction", slider(0, 360, 15, g.angle, (v) => `${v}°`, (v) => edit((x) => (x.angle = Math.round(v)))));
-      }
+      gradientEditor(bg, spec.tokens.backdrop!.gradient![theme], (fn, rebuild) => ctx.change((s) => fn(s.tokens.backdrop!.gradient![theme]), rebuild), skinColors);
     }
     const po = spec.tokens.panelOpacity[theme];
     row(bg, "Cards", slider(0, 1, 0.05, po.card, (v) => `${Math.round(v * 100)}% solid`, (v) => ctx.change((s) => (s.tokens.panelOpacity[theme].card = v))));

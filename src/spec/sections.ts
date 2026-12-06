@@ -257,6 +257,8 @@ export interface PieceSettings {
 }
 // Most pieces one slot may hold.
 export const SLOT_MAX = 24;
+// Colors in one gradient (the backdrop editor).
+export const GRADIENT_STOPS_MAX = 5;
 // Rows and nudges inside a slot (Tracey, 2026-12-05: every piece moves up, down and side to
 // side). Pieces sit in rows. A row lines its pieces up at the start, center, end, or spread out.
 // A nudge moves one piece a few pixels, on wide screens only. Phones keep the plain stack.

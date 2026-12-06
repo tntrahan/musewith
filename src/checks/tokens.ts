@@ -2,6 +2,7 @@
 // 12px font floor (hard)
 // (CLAUDE.md sections 13 and 14).
 
+import { gradientStops } from "../render/tokens";
 import type { ColorRoles, ThemeSpec } from "../spec/schema";
 import { contrastRatio, mix } from "../color/color";
 import type { CheckIssue } from "./balance";
@@ -53,16 +54,18 @@ export function checkContrast(spec: ThemeSpec): CheckIssue[] {
     // A gradient sits right behind text printed on the page itself (breadcrumbs, credits).
     const g = spec.tokens.backdrop?.kind === "gradient" ? spec.tokens.backdrop.gradient?.[name] : undefined;
     if (g) {
-      for (const [stop, color] of [["start", g.from], ["end", g.to]] as const) {
-        const ratio = contrastRatio(roles.text, color);
+      const stops = gradientStops(g);
+      stops.forEach((s, i) => {
+        const stop = i === 0 ? "start" : i === stops.length - 1 ? "end" : `color ${i + 1}`;
+        const ratio = contrastRatio(roles.text, s.color);
         if (ratio < MIN_BODY_CONTRAST) {
           issues.push({
             check: "contrast",
             severity: "advice",
-            message: `${name} theme: text on the gradient's ${stop} color is ${ratio.toFixed(2)}:1, needs ${MIN_BODY_CONTRAST}:1`,
+            message: `${name} theme: text on the gradient's ${stop} ${stop.startsWith("color") ? "" : "color "}is ${ratio.toFixed(2)}:1, needs ${MIN_BODY_CONTRAST}:1`.replace("  ", " "),
           });
         }
-      }
+      });
     }
     // Group colors and prefix tags are text too. Check them on the main surfaces.
     for (const [group, value] of Object.entries(spec.tokens.groupColors)) {

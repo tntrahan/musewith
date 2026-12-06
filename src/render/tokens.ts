@@ -5,7 +5,7 @@
 
 import type { ColorRoles, ThemeSpec } from "../spec/schema";
 import { CORNERS, FONT_SPOT_SELECTORS, type FontSpot } from "../spec/sections";
-import type { AvatarStyle, Gradient } from "../spec/schema";
+import type { AvatarStyle, Gradient, Overlay } from "../spec/schema";
 
 function quoteFont(name: string): string {
   return /^[\w-]+$/.test(name) ? name : `'${name.replace(/'/g, "")}'`;
@@ -23,8 +23,29 @@ export function backdropKind(spec: ThemeSpec): "photo" | "gradient" | "plain" {
   return spec.images.background ? "photo" : "plain";
 }
 
-export function gradientCss(g: Gradient): string {
-  return g.shape === "radial" ? `radial-gradient(circle at center, ${g.from}, ${g.to})` : `linear-gradient(${g.angle}deg, ${g.from}, ${g.to})`;
+// Every color of a gradient with its place, first to last.
+export function gradientStops(g: Gradient): { color: string; at: number }[] {
+  const list = g.stops?.length ? [...g.stops] : [{ color: g.from, at: 0 }, { color: g.to, at: 100 }];
+  return list.sort((a, b) => a.at - b.at);
+}
+
+// alpha (0 to 1) fades every color toward see-through, for an overlay on the photo.
+export function gradientCss(g: Gradient, alpha = 1): string {
+  const fade = (c: string) => (alpha >= 1 ? c : `color-mix(in srgb, ${c} ${pct(alpha)}, transparent)`);
+  const stops = gradientStops(g)
+    .map((s) => `${fade(s.color)} ${Math.round(s.at * 10) / 10}%`)
+    .join(", ");
+  const at = `at ${g.x ?? 50}% ${g.y ?? 50}%`;
+  if (g.shape === "radial") return `radial-gradient(circle ${at}, ${stops})`;
+  if (g.shape === "conic") return `conic-gradient(from ${g.angle}deg ${at}, ${stops})`;
+  return `linear-gradient(${g.angle}deg, ${stops})`;
+}
+
+// The overlay laid over the photo, as a background layer.
+function overlayCss(o: Overlay): string {
+  if (o.gradient) return gradientCss(o.gradient, o.strength);
+  const c = `color-mix(in srgb, ${o.color} ${pct(o.strength)}, transparent)`;
+  return `linear-gradient(${c}, ${c})`;
 }
 
 function colorVars(
@@ -32,10 +53,12 @@ function colorVars(
   dim: { brightness: number; saturation: number },
   panels: { card: number; panel: number },
   gradient?: Gradient,
+  overlay?: { photo: string; layer: Overlay },
 ): string[] {
   return [
-    // A gradient replaces the photo for this theme, undimmed.
+    // A gradient replaces the photo for this theme, undimmed. An overlay sits over the photo.
     ...(gradient ? [`--bg-image: ${gradientCss(gradient)};`, `--bg-filter: none;`] : [`--bg-filter: brightness(${dim.brightness}) saturate(${dim.saturation});`]),
+    ...(overlay && !gradient ? [`--bg-image: ${overlayCss(overlay.layer)}, url("${overlay.photo}");`] : []),
     `--color-bg: ${c.background};`,
     `--color-white: ${c.surface};`,
     `--color-accent: ${c.surfaceAlt};`,
@@ -102,17 +125,21 @@ export function tokensToCss(spec: ThemeSpec): string {
   const lines: string[] = [];
   const dim = t.backgroundDim;
   const grad = (name: "light" | "dark") => (backdropKind(spec) === "gradient" ? t.backdrop!.gradient![name] : undefined);
-  lines.push(`:root {\n  ${[...base, ...colorVars(def, dim[themes.defaultTheme], t.panelOpacity[themes.defaultTheme], grad(themes.defaultTheme))].join("\n  ")}\n}`);
+  const over = (name: "light" | "dark") => {
+    const layer = t.backdrop?.overlay?.[name];
+    return layer && spec.images.background && backdropKind(spec) === "photo" && layer.strength > 0 ? { photo: spec.images.background, layer } : undefined;
+  };
+  lines.push(`:root {\n  ${[...base, ...colorVars(def, dim[themes.defaultTheme], t.panelOpacity[themes.defaultTheme], grad(themes.defaultTheme), over(themes.defaultTheme))].join("\n  ")}\n}`);
   for (const name of ["light", "dark"] as const) {
     const roles = themes[name];
-    if (roles) lines.push(`:root[data-theme="${name}"] {\n  ${colorVars(roles, dim[name], t.panelOpacity[name], grad(name)).join("\n  ")}\n}`);
+    if (roles) lines.push(`:root[data-theme="${name}"] {\n  ${colorVars(roles, dim[name], t.panelOpacity[name], grad(name), over(name)).join("\n  ")}\n}`);
   }
   // Jcink's "please wait" page (body#redirect-screen) has no wrapper, so the theme script never
   // runs there. When the skin has both themes, follow the device's light or dark setting.
   if (themes.light && themes.dark) {
     for (const name of ["light", "dark"] as const) {
       const roles = themes[name]!;
-      lines.push(`@media (prefers-color-scheme: ${name}) {\n  :root:has(#redirect-screen) {\n    ${colorVars(roles, dim[name], t.panelOpacity[name], grad(name)).join("\n    ")}\n  }\n}`);
+      lines.push(`@media (prefers-color-scheme: ${name}) {\n  :root:has(#redirect-screen) {\n    ${colorVars(roles, dim[name], t.panelOpacity[name], grad(name), over(name)).join("\n    ")}\n  }\n}`);
     }
   }
   // Group colors go through a variable per group, so per-theme colors switch with the theme.
