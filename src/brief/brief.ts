@@ -21,8 +21,10 @@ export type Brief = {
 
 // Board setup (buyer flow step 3). All optional, all the buyer's own words.
 export type BoardSetup = {
-  // Jcink Premium: no ads, and a Mature prefix is allowed (CLAUDE.md section 10). Null: not said.
-  premium: boolean | null;
+  // Whether the board will have mature content. Null: not said. Jcink allows mature content only
+  // on Premium boards (CLAUDE.md section 10). We ask about the content, not the plan, since a
+  // plan can lapse after the sale. Every skin keeps room for Jcink's ads whatever the answer.
+  mature: boolean | null;
   // Member groups by their number in the Jcink Admin CP, with the buyer's name for each.
   groups: { id: number; name: string }[];
   // Categories and the forums in each, as the buyer names them.
@@ -62,7 +64,7 @@ export const LIMITS = {
 } as const;
 
 export function emptyBoard(): BoardSetup {
-  return { premium: null, groups: [], categories: [], prefixes: [...DEFAULT_PREFIXES], stats: false, fields: [] };
+  return { mature: null, groups: [], categories: [], prefixes: [...DEFAULT_PREFIXES], stats: false, fields: [] };
 }
 
 export function emptyBrief(): Brief {
@@ -159,7 +161,7 @@ export function cleanBoard(raw: unknown): BoardSetup {
     return p;
   });
   return {
-    premium: r.premium === true ? true : r.premium === false ? false : null,
+    mature: r.mature === true ? true : r.mature === false ? false : null,
     groups,
     categories,
     prefixes: Array.isArray(r.prefixes) ? prefixes : [...DEFAULT_PREFIXES],
@@ -194,12 +196,11 @@ export function briefProblems(b: Brief): string[] {
   return out;
 }
 
-// Things worth a second look, but never blocking. A Mature section on a free Jcink board breaks
-// Jcink's rules (CLAUDE.md section 10).
+// Things worth a second look, but never blocking. Mature content on a free Jcink board breaks
+// Jcink's rules (CLAUDE.md section 10), and a Premium plan can lapse.
+export const MATURE_NOTE = "Jcink allows mature content only on Premium boards. If your Premium plan lapses, the mature content and the Mature section have to come down.";
 export function briefNotes(b: Brief): string[] {
   const out: string[] = [];
-  if (b.board.premium !== true && b.board.prefixes.some(isMature)) {
-    out.push("Jcink allows mature content only on Premium boards. Keep the Mature prefix only if your board is Premium.");
-  }
+  if (b.board.mature === true || b.board.prefixes.some(isMature)) out.push(MATURE_NOTE);
   return out;
 }

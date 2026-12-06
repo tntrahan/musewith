@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { briefNotes, briefProblems, cleanBrief, emptyBrief, parseFieldList } from "../brief/brief";
+import { briefNotes, briefProblems, cleanBrief, emptyBrief, parseFieldList, MATURE_NOTE } from "../brief/brief";
 import { extractPalette } from "../brief/palette";
 import { deltaE } from "../color/color";
 
@@ -72,7 +72,7 @@ describe("board setup", () => {
   it("starts with the neutral prefixes and nothing else", () => {
     const b = emptyBrief().board;
     expect(b.prefixes).toEqual(["Open", "Closed", "Private"]);
-    expect(b.premium).toBeNull();
+    expect(b.mature).toBeNull();
     expect(cleanBrief({}).board).toEqual(b);
   });
 
@@ -95,11 +95,12 @@ describe("board setup", () => {
     expect(cleanBrief({ board: { prefixes: ["Open", "open", "Seeking", "x".repeat(40)] } }).board.prefixes).toEqual(["Open", "Seeking", "x".repeat(20)]);
   });
 
-  it("notes a Mature prefix on a board that isn't Premium, without blocking", () => {
-    const free = cleanBrief({ genre: "Fantasy", vibe: ["moody"], board: { premium: false, prefixes: ["Open", "Mature"] } });
-    expect(briefProblems(free)).toEqual([]);
-    expect(briefNotes(free)).toHaveLength(1);
-    expect(briefNotes(cleanBrief({ board: { premium: true, prefixes: ["Mature"] } }))).toEqual([]);
+  it("notes Jcink's mature content rule when the board will have mature content, without blocking", () => {
+    const mature = cleanBrief({ genre: "Fantasy", vibe: ["moody"], board: { mature: true, prefixes: ["Open", "Mature"] } });
+    expect(briefProblems(mature)).toEqual([]);
+    expect(briefNotes(mature)).toEqual([MATURE_NOTE]);
+    expect(briefNotes(cleanBrief({ board: { mature: false, prefixes: ["Mature"] } }))).toEqual([MATURE_NOTE]);
+    expect(briefNotes(cleanBrief({ board: { mature: false } }))).toEqual([]);
   });
 });
 

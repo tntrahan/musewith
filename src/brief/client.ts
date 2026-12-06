@@ -135,9 +135,9 @@ function drawBoard(): void {
   });
   const full = bd.prefixes.length >= LIMITS.prefixes;
   ($("b-prefix-add") as HTMLButtonElement).disabled = full;
-  // Mature is offered only for Premium boards (CLAUDE.md section 5).
+  // Mature is offered only when the buyer says the board will have mature content (CLAUDE.md section 5).
   const mature = $("b-mature") as HTMLButtonElement;
-  mature.hidden = bd.premium !== true || bd.prefixes.some(isMature);
+  mature.hidden = bd.mature !== true || bd.prefixes.some(isMature);
   mature.disabled = full;
   drawAdvice();
 }
@@ -293,8 +293,8 @@ function fillInputs(): void {
   ($("b-genre") as HTMLInputElement).value = brief.genre;
   ($("b-notes") as HTMLTextAreaElement).value = brief.notes;
   for (const r of document.querySelectorAll<HTMLInputElement>('input[name="b-themes"]')) r.checked = r.value === brief.themes;
-  const plan = brief.board.premium === true ? "premium" : brief.board.premium === false ? "free" : "";
-  for (const r of document.querySelectorAll<HTMLInputElement>('input[name="b-plan"]')) r.checked = r.value === plan;
+  const mature = brief.board.mature === true ? "yes" : brief.board.mature === false ? "no" : "";
+  for (const r of document.querySelectorAll<HTMLInputElement>('input[name="b-mature-q"]')) r.checked = r.value === mature;
   ($("b-stats") as HTMLInputElement).checked = brief.board.stats;
 }
 
@@ -410,8 +410,8 @@ function wire(): void {
   });
   $("b-ref-add").addEventListener("click", addRef);
 
-  for (const r of document.querySelectorAll<HTMLInputElement>('input[name="b-plan"]')) {
-    r.addEventListener("change", () => change((b) => (b.board.premium = r.value === "premium" ? true : r.value === "free" ? false : null)));
+  for (const r of document.querySelectorAll<HTMLInputElement>('input[name="b-mature-q"]')) {
+    r.addEventListener("change", () => change((b) => (b.board.mature = r.value === "yes" ? true : r.value === "no" ? false : null)));
   }
   $("b-stats").addEventListener("change", (e) => change((b) => (b.board.stats = (e.target as HTMLInputElement).checked)));
   $("b-group-add").addEventListener("click", addGroup);
