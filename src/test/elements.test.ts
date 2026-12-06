@@ -10,6 +10,7 @@ import { assemblePage } from "../mock/assemble";
 import { buildPack, PREVIEW_PAGES, SAMPLE_FIELDS, type PreviewPage } from "../preview/pack";
 import { composePreview } from "../preview/compose";
 import { parseThemeSpec, type ThemeSpec } from "../spec/schema";
+import { checkContrast, elementReading } from "../checks/tokens";
 
 const foundation = () => JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8")) as ThemeSpec;
 
@@ -124,4 +125,25 @@ describe("element styles and moves", () => {
       expect(preview, page).toBe(paid);
     }
   }, 60000);
+
+  it("warns when an element's own text and fill are hard to read, as advice", () => {
+    const s = foundation();
+    s.tokens.elements = {
+      // Dark fill under the skin's usual (dark) text in light, a clear pair in dark.
+      "a@0": { background: { light: "#222222", dark: "#000000" } },
+      // A gradient: every color in it counts.
+      "b@0": { color: { light: "#ffffff", dark: "#ffffff" }, gradient: { from: "#000000", to: "#ffffff", angle: 90, shape: "linear" } },
+      // Text color alone: what sits behind it is unknown without the preview.
+      "c@0": { color: { light: "#eeeeee", dark: "#eeeeee" } },
+      "d@0": { hide: true, background: "text" },
+    };
+    const spec = parseThemeSpec(s);
+    const issues = checkContrast(spec).filter((i) => i.message.includes("element"));
+    expect(issues.map((i) => i.message.split(" text")[0])).toEqual(["light theme: element a@0", "light theme: element b@0", "dark theme: element b@0"]);
+    expect(issues.every((i) => i.severity === "advice")).toBe(true);
+    expect(elementReading(spec, "c@0", "light")).toBeNull();
+    // With what the preview measured behind it, the text color alone gets a reading.
+    expect(elementReading(spec, "c@0", "light", { behind: "#ffffff" })!.ratio).toBeLessThan(1.2);
+    expect(elementReading(spec, "a@0", "dark")!.ratio).toBeGreaterThan(4.5);
+  });
 });
