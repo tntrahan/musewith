@@ -3,7 +3,8 @@
   padding: 0;
 }
 
-/* Build your own: three zones (above the header, the header, above the board). Each holds
+/* Build your own: six zones (above the header, the header, above the board, left side,
+   right side, footer). Each holds
    the buyer's pieces in rows (src/render/blocks.ts). An empty zone takes no room. Pieces are
    the header image, board name, tagline, the buyer's own words, board links, the buyer's
    links, search and the light and dark switch. */
@@ -129,7 +130,58 @@
 .mwz .mw-row-start { text-align: left; }
 .mwz .mw-row-end { text-align: right; }
 
+/* Left and right sides sit beside the board, below the ad and breadcrumb. The wrapper turns
+   into a grid only when a side holds a piece, so other skins and empty sides change nothing.
+   Everything else in the wrapper keeps the full width. */
+@media (min-width: 601px) {
+  #wrapper:has(> .mwz-side:not(:empty)) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  #wrapper:has(> .mwz-side:not(:empty)) > * {
+    grid-column: 1 / -1;
+  }
+  #wrapper:has(> .mwz-side:not(:empty)) > .mwz-left { grid-column: 1; }
+  #wrapper:has(> .mwz-side:not(:empty)) > #innerwrapper { grid-column: 2; }
+  #wrapper:has(> .mwz-side:not(:empty)) > .mwz-right { grid-column: 3; }
+}
+.mwz-side {
+  align-self: start;
+  width: 220px;
+  margin: 10px 0 var(--spacing-md);
+  padding: var(--spacing-md);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-card-bg);
+  box-shadow: var(--shadow-small);
+  box-sizing: border-box;
+}
+.mwz-left { margin-right: var(--spacing-md); }
+.mwz-right { margin-left: var(--spacing-md); }
+/* A side is narrow, so pieces in one row stack. */
+.mwz-side .mw-row { flex-direction: column; }
+/* Stacked pieces: the words keep their own height instead of taking the free room. */
+.mwz-side .mw-row > .mwz-text { flex: none; }
+.mwz-side .mwz-image { width: 100%; }
+.mwz-side .mwz-name a,
+.mwz-side .mwz-name a:link,
+.mwz-side .mwz-name a:visited { font-size: 1.8rem; }
+
+.mwz-footer {
+  margin-bottom: var(--spacing-md);
+  padding: var(--spacing-md) var(--spacing-lg);
+  border-top: var(--border-width) solid var(--color-border);
+}
+
 @media (max-width: 600px), (max-device-width: 600px) {
+  /* Phones: the sides stack, the left one above the board and the right one under it. */
+  .mwz-side {
+    width: auto;
+    margin: 0 0 var(--spacing-md);
+  }
+  .mwz .mw-row > .mwz-text {
+    flex: none;
+  }
   .mwz-header {
     padding: var(--spacing-md);
   }

@@ -6,7 +6,7 @@
   "slot": "header",
   "zones": true,
   "images": {
-    "header": "Header image in its own frame. 600 \u00d7 400 px, landscape. The frame trims the edges to fit. Without an image, the frame shows a blend of the skin's accent colors."
+    "header": "Header image in its own frame. 600 × 400 px, landscape. The frame trims the edges to fit. Without an image, the frame shows a blend of the skin's accent colors."
   },
   "templates": [],
   "fields": {},
@@ -50,6 +50,51 @@
     },
     "under": {
       "label": "Above the board",
+      "template": "wrapper",
+      "blocks": {
+        "image": "hd-image",
+        "boardname": "hd-name",
+        "tagline": "hd-tagline",
+        "text": "hd-text",
+        "quicklinks": "hd-quicklinks",
+        "search": "hd-search",
+        "toggle": "hd-toggle",
+        "link": "header-link"
+      },
+      "default": []
+    },
+    "left": {
+      "label": "Left side",
+      "template": "wrapper",
+      "blocks": {
+        "image": "hd-image",
+        "boardname": "hd-name",
+        "tagline": "hd-tagline",
+        "text": "hd-text",
+        "quicklinks": "hd-quicklinks",
+        "search": "hd-search",
+        "toggle": "hd-toggle",
+        "link": "header-link"
+      },
+      "default": []
+    },
+    "right": {
+      "label": "Right side",
+      "template": "wrapper",
+      "blocks": {
+        "image": "hd-image",
+        "boardname": "hd-name",
+        "tagline": "hd-tagline",
+        "text": "hd-text",
+        "quicklinks": "hd-quicklinks",
+        "search": "hd-search",
+        "toggle": "hd-toggle",
+        "link": "header-link"
+      },
+      "default": []
+    },
+    "footer": {
+      "label": "Footer",
       "template": "wrapper",
       "blocks": {
         "image": "hd-image",

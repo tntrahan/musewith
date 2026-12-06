@@ -85,13 +85,16 @@ export function navigationSlots(spec: ThemeSpec, manifest: PartManifest, html: s
   return place === "below" ? { navigation: "", "navigation-below": html } : { navigation: html, "navigation-below": "" };
 }
 
-// Page zones: a header part may hand pieces to the spot above the header and the spot just
-// above the board, by wrapping them in <!--mw-zone:above--> ... <!--/mw-zone--> (or "under").
-// This pulls those pieces out of the header and returns them for the base wrapper's
-// {{raw:zone-above}} and {{raw:zone-under}}. The Jcink ad and copyright never move.
-export function splitZones(html: string): { header: string; "zone-above": string; "zone-under": string } {
-  const zones = { "zone-above": "", "zone-under": "" };
-  const header = html.replace(/<!--mw-zone:(above|under)-->([\s\S]*?)<!--\/mw-zone-->/g, (_m, z: "above" | "under", inner: string) => {
+// Page zones: a header part may hand pieces to other spots of the page by wrapping them in
+// <!--mw-zone:NAME--> ... <!--/mw-zone-->. NAME is above (above the header), under (just
+// above the board, after the ad), left and right (beside the board, below the ad) or footer
+// (under the board). This pulls them out of the header and returns them for the base
+// wrapper's {{raw:zone-NAME}}. The Jcink ad and copyright never move.
+export const ZONES = ["above", "under", "left", "right", "footer"] as const;
+export type ZoneSpots = Record<`zone-${(typeof ZONES)[number]}`, string>;
+export function splitZones(html: string): { header: string } & ZoneSpots {
+  const zones = Object.fromEntries(ZONES.map((z) => [`zone-${z}`, ""])) as ZoneSpots;
+  const header = html.replace(/<!--mw-zone:(above|under|left|right|footer)-->([\s\S]*?)<!--\/mw-zone-->/g, (_m, z: (typeof ZONES)[number], inner: string) => {
     zones[`zone-${z}`] += inner;
     return "";
   });

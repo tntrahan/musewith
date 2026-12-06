@@ -234,7 +234,8 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Page zones, first step (2026-12-05): the "Build your own" header with three zones (above the header, the header, above the board). Pieces: header image, board name, tagline, your own words, board links, your links, search and the light and dark switch. Each moves between zones with "Move to", or by dragging it onto a piece in another zone in Move things. Your example is the test skin `library/specs/header-custom.json`.
 - [x] Builder panel rebuilt with Web Awesome (2026-12-05): tabs on one scrolling line, cleaner menus, sliders, switches and folding groups, icon buttons for moving pieces, Phosphor icons, and a compact toolbar above the preview. All bundled into the site, nothing loaded from outside.
 - [x] Phone mode (2026-12-06): phones get the free changes only, with a small preview that stays at the top. Layouts, pieces and Move things wait for a tablet or computer.
-- [ ] ▶ NOW (Claude): more zones (left side, right side, footer), then today's headers and menus as starting layouts for the zones.
+- [x] More zones (2026-12-06): Build your own now has a left side, a right side and a footer. The sides sit beside the board, below the ad.
+- [ ] ▶ NOW (Claude): today's headers and menus as starting layouts for the zones.
 - [ ] Next (Claude): download package pieces that need nothing from you: full XML, templates-only XML, field sheet, image size guide and install guide, built from the skin's own parts. Checkout wires them up later.
 - [ ] AI brief reader (Sonnet builds, Haiku tweaks), image palette extraction with local fallback
 - [ ] ACP screenshot field reader

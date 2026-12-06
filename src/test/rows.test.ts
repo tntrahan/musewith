@@ -132,7 +132,33 @@ describe("page zones", () => {
   });
 
   it("splitZones pulls zone pieces out of the header", () => {
-    expect(splitZones("<!--mw-zone:above-->A<!--/mw-zone-->H<!--mw-zone:under-->U<!--/mw-zone-->")).toEqual({ header: "H", "zone-above": "A", "zone-under": "U" });
+    expect(splitZones("<!--mw-zone:above-->A<!--/mw-zone-->H<!--mw-zone:under-->U<!--/mw-zone--><!--mw-zone:footer-->F<!--/mw-zone-->")).toEqual({
+      header: "H",
+      "zone-above": "A",
+      "zone-under": "U",
+      "zone-left": "",
+      "zone-right": "",
+      "zone-footer": "F",
+    });
+  });
+
+  it("puts the sides beside the board below the ad, and the footer under the board", () => {
+    const w = renderJcinkSkin(spec()).skin.wrapper;
+    const ad = w.indexOf("<% BOARD HEADER %>");
+    const left = w.indexOf('class="mwz mwz-side mwz-left"');
+    const inner = w.indexOf('id="innerwrapper"');
+    const right = w.indexOf('class="mwz mwz-side mwz-right"');
+    const footer = w.indexOf('class="mwz mwz-footer"');
+    const copyright = w.indexOf("<% COPYRIGHT %>");
+    expect(left).toBeGreaterThan(ad);
+    expect(inner).toBeGreaterThan(left);
+    expect(right).toBeGreaterThan(copyright);
+    expect(footer).toBeGreaterThan(right);
+    expect(w.slice(right, footer)).toContain("mwz-text");
+    expect(w.slice(right, footer)).toContain("Wanted");
+    expect(w.slice(footer)).toContain("mwz-quicklinks");
+    // The empty left side stays an empty element, so it takes no room.
+    expect(w).toContain('aria-label="Left side"></aside>');
   });
 
   it("the words piece escapes its text", () => {
