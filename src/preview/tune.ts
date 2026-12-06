@@ -490,7 +490,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
           : (e.kind === "fact" ? `Fact: ${e.label} (field ${e.field})` : `Link: ${e.label}`) + (e.style ? `, ${(e.kind === "fact" ? FACT_STYLES : LINK_STYLES)[e.style as never]}` : "");
     const wrap = el("div", { class: "tune-slot" });
     wrap.append(el("p", { class: "tune-slot-title" }, `${slot.label}: pieces in rows, top to bottom`));
-    if (list.length) wrap.append(el("p", { class: "tune-note" }, "↑ and ↓ move a piece to the row above or below. ← and → move it within its row. Pieces in one row sit side by side when they fit, and stack on phones."));
+    if (list.length) wrap.append(el("p", { class: "tune-note" }, "The arrows move a piece between rows or along its row. Pieces in one row sit side by side when they fit, and stack on phones."));
     const form = el("div", { class: "tune-slot-form" });
     form.hidden = true;
     rows.forEach((rowData, r) => {
