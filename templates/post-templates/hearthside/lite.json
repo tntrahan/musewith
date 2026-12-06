@@ -1,0 +1,16 @@
+{
+  "fonts": [
+    { "label": "Name", "family": "Fraunces" },
+    { "label": "Post text", "family": "Karla" }
+  ],
+  "images": [
+    { "label": "Header image", "selector": ".pr-hearthside__img", "fullWidth": 600, "height": [120, 400] }
+  ],
+  "pieces": [
+    { "label": "Header image and snowfall", "class": "pr-hearthside__top" },
+    { "label": "String of lights", "class": "pr-hearthside__lights" },
+    { "label": "Gift tag", "class": "pr-hearthside__tag" },
+    { "label": "Thread details", "class": "pr-hearthside__meta" },
+    { "label": "Notes in the footer", "inside": "pr-hearthside__foot", "tag": "span" }
+  ]
+}

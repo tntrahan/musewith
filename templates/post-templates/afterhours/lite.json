@@ -1,0 +1,16 @@
+{
+  "fonts": [
+    { "label": "Name and details", "family": "Bebas Neue" },
+    { "label": "Post text", "family": "Lora" }
+  ],
+  "images": [
+    { "label": "Header image", "selector": ".pr-afterhours__img", "fullWidth": 620, "height": [120, 400] }
+  ],
+  "pieces": [
+    { "label": "Header image", "class": "pr-afterhours__img" },
+    { "label": "Neon line", "class": "pr-afterhours__neon" },
+    { "label": "Mood line", "class": "pr-afterhours__song" },
+    { "label": "Thread details", "class": "pr-afterhours__meta" },
+    { "label": "Notes in the footer", "inside": "pr-afterhours__foot", "tag": "span" }
+  ]
+}

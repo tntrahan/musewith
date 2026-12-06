@@ -229,3 +229,37 @@
 }
 
 
+
+/* Free Lite Edits page. Reuses the template page's layout and tabs. */
+.lite-row { display: flex; align-items: center; gap: 10px; margin: 8px 0; cursor: pointer; }
+.lite-row input[type="color"] { flex: none; width: 44px; height: 32px; padding: 2px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); cursor: pointer; }
+.lite-row input[type="checkbox"] { flex: none; width: 18px; height: 18px; accent-color: var(--link); }
+.lite-notes { align-items: flex-start; margin-top: 12px; }
+.lite-notes input { margin-top: 3px; }
+.lite-field { display: block; margin: 10px 0; }
+.lite-field > span,
+.lite-field-head { display: flex; justify-content: space-between; margin-bottom: 4px; font-weight: 600; }
+.lite-field select,
+.lite-field input[type="range"] { width: 100%; }
+.lite-field select {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: 0.95rem "Open Sans", system-ui, sans-serif;
+}
+.lite-field input[type="range"] { accent-color: var(--link); }
+.lite-image { margin: 0 0 14px; padding: 4px 14px 2px; border: 1px solid var(--border); border-radius: 8px; }
+.lite-image legend { padding: 0 6px; font-weight: 600; }
+.lite-note { margin: 12px 0; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); font-size: 0.95rem; }
+.lite-note p { margin: 6px 0; }
+.lite-note ul { margin: 6px 0; padding-left: 1.2em; }
+.lite-code { margin: 12px 0; }
+.lite-code summary { cursor: pointer; font-weight: 600; color: var(--link); }
+@media (min-width: 1000px) {
+  .lite-layout { grid-template-areas: "preview side" "out side"; }
+  .lite-preview { grid-area: preview; }
+  .lite-out { grid-area: out; }
+  .lite-layout .tpl-side { grid-area: side; }
+}

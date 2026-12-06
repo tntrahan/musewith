@@ -7,6 +7,7 @@
 // Which templates go live: scripts/site-templates.json, in the order listed.
 import fs from "node:fs";
 import path from "node:path";
+import { buildSync } from "esbuild";
 import { esc, pageHead, siteFooter, topBar } from "./site-layout.ts";
 
 const root = process.cwd();
@@ -115,6 +116,8 @@ interface Template {
   sections: { title: string; html: string }[];
   code: string;
   hasScript: boolean;
+  // The Free Lite Edits map (templates/<type>/<name>/lite.json), when the template has one.
+  lite: unknown | null;
 }
 
 function readTemplate(id: string): Template {
@@ -142,6 +145,7 @@ function readTemplate(id: string): Template {
     sections,
     code,
     hasScript: /<script/i.test(code),
+    lite: fs.existsSync(path.join(dir, "lite.json")) ? JSON.parse(fs.readFileSync(path.join(dir, "lite.json"), "utf8")) : null,
   };
 }
 
@@ -240,7 +244,7 @@ ${brand}
       <div class="tpl-actions">
         <button type="button" class="button" id="copy">Copy code</button>
         <a class="button button-quiet" href="template.txt" download="${esc(t.slug)}.html">Download</a>
-        <button type="button" class="button button-quiet" id="save" aria-pressed="false">Save for later</button>
+        <button type="button" class="button button-quiet" id="save" aria-pressed="false">Save for later</button>${t.lite ? `\n        <a class="button button-quiet" href="edit/">Free Lite Edits</a>` : ""}
       </div>
     </div>
     <p class="small" id="copied" role="status"></p>
@@ -420,6 +424,73 @@ ${foot.replace("</body>", `  <script>
 </body>`)}`;
 }
 
+// The Free Lite Edits page (Tracey, 2026-12-06). Colors, fonts, image frames and pieces,
+// changed in the browser with no code. The work happens in src/lite/ (bundled to lite.js).
+// The page carries its own data, so it needs no other requests.
+const liteFonts = JSON.parse(fs.readFileSync(path.join(root, "library", "fonts.json"), "utf8"));
+const contrastCheck = fs.readFileSync(path.join(root, "scripts", "rendered-contrast.js"), "utf8").trim().replace(/;\s*$/, "");
+function litePage(t: Template): string {
+  const data = { slug: `${t.type}/${t.slug}`, name: t.name, code: t.code, map: t.lite, fonts: { groups: liteFonts.groups }, contrast: contrastCheck };
+  // JSON inside a script tag: escape "<" so no "</script>" can end it early.
+  const json = JSON.stringify(data).replace(/</g, "\\u003c");
+  // Kept out of search results while it is in beta. The template page is the one to find.
+  const page = `${pageHead({ title: `Edit ${t.name}: Free Lite Edits | MuseWith`, description: `Change ${t.name}'s colors, fonts and image sizes, or take out pieces, with no code.`, tab: "templates", styles: ["/templates/templates.css"], robots: "noindex" })}
+<body class="mw-wide mw-template-page">`;
+  return `${page}
+${brand}
+  <main id="main">
+    <p class="crumbs"><a href="/templates/">Free templates</a> › <a href="../">${esc(t.name)}</a> › Free Lite Edits</p>
+    <h1 class="tpl-title">Edit ${esc(t.name)}</h1>
+    <p>Change the colors, fonts and image sizes, or take out pieces you don't need. You can't break it. Reset puts everything back.</p>
+
+    <!-- Desktop: preview and code on the left, controls on the right. Phones: preview, controls, code. -->
+    <div class="tpl-layout lite-layout">
+      <div class="tpl-main lite-preview">
+    <div class="tpl-demo-bar">
+      <h2>Your version</h2>
+      <div class="tpl-widths" role="group" aria-label="Preview width">
+        <button type="button" class="tpl-width" data-width="100%" aria-pressed="true">Desktop</button>
+        <button type="button" class="tpl-width" data-width="375px" aria-pressed="false">Phone</button>
+      </div>
+    </div>
+    <div class="tpl-demo-wrap">
+      <iframe class="tpl-demo" id="lite-frame" title="Preview of your edited ${esc(t.name)}" sandbox="allow-scripts"></iframe>
+    </div>
+      </div>
+
+      <aside class="tpl-side has-tabs" aria-label="Edit ${esc(t.name)}">
+        <h2>Change it</h2>
+        <div class="tpl-tabs" id="lite-tabs" role="tablist" aria-label="Change it"></div>
+        <div id="lite-panels"></div>
+        <div class="lite-note" id="lite-contrast" role="status" hidden></div>
+        <noscript><p>The editor needs JavaScript. You can still <a href="../">copy the original</a>.</p></noscript>
+      </aside>
+
+      <div class="tpl-main lite-out">
+    <div class="tpl-code-bar">
+      <h2>Your code</h2>
+      <div class="tpl-actions">
+        <button type="button" class="button" id="lite-copy">Copy my code</button>
+        <button type="button" class="button button-quiet" id="lite-download">Download</button>
+        <button type="button" class="button button-quiet" id="lite-reset">Reset</button>
+      </div>
+    </div>
+    <label class="lite-row lite-notes"><input type="checkbox" id="lite-notes" checked> <span>Remove the notes for me. Jcink shows HTML comments in posts, so this takes them out.</span></label>
+    <p class="small" id="lite-status" role="status"></p>
+    <p class="lite-note" id="lite-jcink" hidden></p>
+    <details class="lite-code">
+      <summary>See the code</summary>
+      <pre class="tpl-code"><code id="lite-code"></code></pre>
+    </details>
+    <p>Want a whole skin to match? <a href="/skin-builder/">See the Skin Builder</a>.</p>
+      </div>
+    </div>
+  </main>
+  <script type="application/json" id="lite-data">${json}</script>
+  <script src="/templates/lite.js" defer></script>
+${foot}`;
+}
+
 // Other words RPers search with. When a template's text has the key, the words are added.
 const ALSO: Record<string, string> = {
   "science fiction": "sci-fi scifi space",
@@ -477,7 +548,13 @@ for (const t of all) {
   fs.writeFileSync(path.join(dir, "demo.html"), demoPage(t));
   fs.writeFileSync(path.join(dir, "template.txt"), t.code);
   fs.copyFileSync(path.join(root, "templates", t.type, t.slug, "preview.png"), path.join(dir, "preview.png"));
+  if (t.lite) {
+    fs.mkdirSync(path.join(dir, "edit"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "edit", "index.html"), litePage(t));
+  }
 }
+// The Free Lite Edits script, shared by every edit page.
+buildSync({ entryPoints: [path.join(root, "src", "lite", "client.ts")], bundle: true, minify: true, format: "iife", target: "es2019", outfile: path.join(outDir, "lite.js"), legalComments: "none" });
 fs.writeFileSync(path.join(outDir, "index.html"), indexPage(all));
 // Names and addresses for the account page and the numbers page.
 fs.writeFileSync(

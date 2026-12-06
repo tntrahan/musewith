@@ -1,0 +1,19 @@
+{
+  "fonts": [
+    { "label": "Name, stickers and labels", "family": "Fredoka" },
+    { "label": "Post text", "family": "Nunito" }
+  ],
+  "images": [
+    { "label": "Photo", "selector": ".pr-jinglehoof__img", "width": [90, 220], "height": [90, 220], "labelScale": 2 }
+  ],
+  "pieces": [
+    { "label": "Top stripe", "class": "pr-jinglehoof__stripe" },
+    { "label": "Antlers", "class": "pr-jinglehoof__antlers" },
+    { "label": "Bell", "class": "pr-jinglehoof__bell" },
+    { "label": "Photo, antlers and bell", "class": "pr-jinglehoof__deer" },
+    { "label": "Stickers", "class": "pr-jinglehoof__stickers" },
+    { "label": "Naughty or nice meter", "class": "pr-jinglehoof__meter" },
+    { "label": "Hoofprint trail", "class": "pr-jinglehoof__trail" },
+    { "label": "Notes in the footer", "inside": "pr-jinglehoof__foot", "tag": "span" }
+  ]
+}

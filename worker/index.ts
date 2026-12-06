@@ -52,6 +52,10 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS copies (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL, user_id TEXT, at TEXT NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS copies_slug ON copies (slug)`,
   `CREATE INDEX IF NOT EXISTS copies_user ON copies (user_id)`,
+  // Copies made from the Free Lite Edits page (Tracey, 2026-12-06). Each also counts in copies,
+  // so this table only says how many of them were edited versions.
+  `CREATE TABLE IF NOT EXISTS lite_copies (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL, at TEXT NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS lite_copies_slug ON lite_copies (slug)`,
   `CREATE TABLE IF NOT EXISTS favorites (user_id TEXT NOT NULL, slug TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (user_id, slug))`,
   // Templates a member took off their "copied" list. Copies up to cleared_at stay hidden from
   // that list. The copies themselves stay, so the copy counts never drop. A new copy shows again.
@@ -237,15 +241,6 @@ async function templateExists(req: Request, env: Env, slug: string): Promise<boo
   return r.ok;
 }
 
-async function readSlug(req: Request): Promise<string> {
-  try {
-    const body = (await req.json()) as { slug?: unknown };
-    return typeof body.slug === "string" ? body.slug : "";
-  } catch {
-    return "";
-  }
-}
-
 // ---------- Log in and out ----------
 
 function login(req: Request, env: Env, name: string): Response {
@@ -370,10 +365,16 @@ async function me(req: Request, env: Env): Promise<Response> {
 
 async function copy(req: Request, env: Env): Promise<Response> {
   if (!sameOrigin(req)) return json({ error: "Forbidden" }, 403);
-  const slug = await readSlug(req);
+  // Body: { slug, lite? }. lite is true for a copy from the Free Lite Edits page.
+  let body: { slug?: unknown; lite?: unknown } = {};
+  try {
+    body = (await req.json()) as typeof body;
+  } catch {}
+  const slug = typeof body.slug === "string" ? body.slug : "";
   if (!(await templateExists(req, env, slug))) return json({ error: "Unknown template" }, 400);
   const user = await currentUser(req, env);
   await env.DB.prepare(`INSERT INTO copies (slug, user_id, at) VALUES (?, ?, ?)`).bind(slug, user?.id ?? null, now()).run();
+  if (body.lite === true) await env.DB.prepare(`INSERT INTO lite_copies (slug, at) VALUES (?, ?)`).bind(slug, now()).run();
   return json({ ok: true });
 }
 
@@ -573,10 +574,11 @@ async function stats(req: Request, env: Env): Promise<Response> {
             COUNT(*) AS copies,
             SUM(CASE WHEN at >= ?1 THEN 1 ELSE 0 END) AS copies_30d,
             COUNT(DISTINCT user_id) AS members,
-            (SELECT COUNT(*) FROM favorites f WHERE f.slug = c.slug) AS saves
+            (SELECT COUNT(*) FROM favorites f WHERE f.slug = c.slug) AS saves,
+            (SELECT COUNT(*) FROM lite_copies l WHERE l.slug = c.slug) AS lite
        FROM copies c GROUP BY slug
      UNION ALL
-     SELECT slug, 0, 0, 0, COUNT(*) FROM favorites WHERE slug NOT IN (SELECT slug FROM copies) GROUP BY slug
+     SELECT slug, 0, 0, 0, COUNT(*), 0 FROM favorites WHERE slug NOT IN (SELECT slug FROM copies) GROUP BY slug
      ORDER BY copies DESC`,
   )
     .bind(since)

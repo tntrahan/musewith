@@ -1,0 +1,17 @@
+{
+  "fonts": [
+    { "label": "Name and labels", "family": "Special Elite" },
+    { "label": "Post text", "family": "Courier Prime" }
+  ],
+  "images": [
+    { "label": "Photo", "selector": ".pr-fieldlog__img", "width": [80, 200], "height": [80, 260], "labelScale": 2 }
+  ],
+  "pieces": [
+    { "label": "Top stripe", "class": "pr-fieldlog__stripe" },
+    { "label": "Photo", "class": "pr-fieldlog__img" },
+    { "label": "Entry number", "class": "pr-fieldlog__entry" },
+    { "label": "Thread facts", "class": "pr-fieldlog__facts" },
+    { "label": "Bars", "class": "pr-fieldlog__bars" },
+    { "label": "Stamp", "class": "pr-fieldlog__stamp" }
+  ]
+}

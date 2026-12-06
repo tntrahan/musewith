@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Edit Mistletoe: Free Lite Edits | MuseWith</title>
+  <meta name="description" content="Change Mistletoe's colors, fonts and image sizes, or take out pieces, with no code.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" href="/musewith-kit-profile-800.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@400..700&family=Open+Sans:wght@400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/templates/templates.css">
+  <script src="/account.js"></script>
+</head>
+<body class="mw-wide mw-template-page">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="topbar-brand" href="/"><img src="/musewith-mark-teal-light.png" alt="" width="28" height="56"><span class="brand-name"><span class="muse">Muse</span><span class="with">With</span></span></a>
+      <nav class="tabs" aria-label="Site">
+        <a class="tab" href="/">Home</a>
+        <a class="tab" href="/templates/" aria-current="page">Free templates</a>
+        <a class="tab" href="/skin-builder/">Skin Builder <span class="tab-note">Soon</span></a>
+      </nav>
+      <a class="account-link" href="/account/" data-mw-account>Log in</a>
+    </div>
+  </header>
+  <main id="main">
+    <p class="crumbs"><a href="/templates/">Free templates</a> › <a href="../">Mistletoe</a> › Free Lite Edits</p>
+    <h1 class="tpl-title">Edit Mistletoe</h1>
+    <p>Change the colors, fonts and image sizes, or take out pieces you don't need. You can't break it. Reset puts everything back.</p>
+
+    <!-- Desktop: preview and code on the left, controls on the right. Phones: preview, controls, code. -->
+    <div class="tpl-layout lite-layout">
+      <div class="tpl-main lite-preview">
+    <div class="tpl-demo-bar">
+      <h2>Your version</h2>
+      <div class="tpl-widths" role="group" aria-label="Preview width">
+        <button type="button" class="tpl-width" data-width="100%" aria-pressed="true">Desktop</button>
+        <button type="button" class="tpl-width" data-width="375px" aria-pressed="false">Phone</button>
+      </div>
+    </div>
+    <div class="tpl-demo-wrap">
+      <iframe class="tpl-demo" id="lite-frame" title="Preview of your edited Mistletoe" sandbox="allow-scripts"></iframe>
+    </div>
+      </div>
+
+      <aside class="tpl-side has-tabs" aria-label="Edit Mistletoe">
+        <h2>Change it</h2>
+        <div class="tpl-tabs" id="lite-tabs" role="tablist" aria-label="Change it"></div>
+        <div id="lite-panels"></div>
+        <div class="lite-note" id="lite-contrast" role="status" hidden></div>
+        <noscript><p>The editor needs JavaScript. You can still <a href="../">copy the original</a>.</p></noscript>
+      </aside>
+
+      <div class="tpl-main lite-out">
+    <div class="tpl-code-bar">
+      <h2>Your code</h2>
+      <div class="tpl-actions">
+        <button type="button" class="button" id="lite-copy">Copy my code</button>
+        <button type="button" class="button button-quiet" id="lite-download">Download</button>
+        <button type="button" class="button button-quiet" id="lite-reset">Reset</button>
+      </div>
+    </div>
+    <label class="lite-row lite-notes"><input type="checkbox" id="lite-notes" checked> <span>Remove the notes for me. Jcink shows HTML comments in posts, so this takes them out.</span></label>
+    <p class="small" id="lite-status" role="status"></p>
+    <p class="lite-note" id="lite-jcink" hidden></p>
+    <details class="lite-code">
+      <summary>See the code</summary>
+      <pre class="tpl-code"><code id="lite-code"></code></pre>
+    </details>
+    <p>Want a whole skin to match? <a href="/skin-builder/">See the Skin Builder</a>.</p>
+      </div>
+    </div>
+  </main>
+  <script type="application/json" id="lite-data">{"slug":"post-templates/mistletoe","name":"Mistletoe","code":"[dohtml]\n\u003cstyle>\n@import url('https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Cinzel:wght@500&display=swap');\n\n/* EDIT COLORS HERE. Every color in the template comes from these variables. */\n.pr-mistletoe {\n  --mt-champagne: #f8f0e6; /* post background */\n  --mt-ink: #3a2a2c;       /* post text */\n  --mt-muted: #6b5456;     /* small text */\n  --mt-wine: #6e1f33;      /* names and accents */\n  --mt-gold: #b8955a;      /* gold lines and sprig berries */\n  --mt-gold-text: #87672f; /* gold for text, darker so it reads */\n  --mt-leaf: #4f6b4a;      /* mistletoe leaves */\n  --mt-blush: #ecd9d2;     /* soft panels */\n  --mt-frame: #e6d6c8;     /* empty image frames */\n}\n\n.pr-mistletoe { max-width: 600px; margin: 24px auto; padding: 8px; background: var(--mt-champagne); color: var(--mt-ink); font: 15px/1.85 'Libre Baskerville', serif; text-align: left; box-sizing: border-box; border: 1px solid var(--mt-gold); }\n.pr-mistletoe * { box-sizing: border-box; }\n.pr-mistletoe__inner { border: 1px solid var(--mt-gold); padding: 30px 36px 22px; }\n\n/* Mistletoe sprig that hangs over the two portraits */\n.pr-mistletoe__sprig { display: block; width: 156px; height: 91px; margin: -6px auto 4px; }\n.pr-mistletoe__stem { fill: none; stroke: var(--mt-leaf); stroke-width: 2; }\n.pr-mistletoe__leaf { fill: var(--mt-leaf); }\n.pr-mistletoe__berry { fill: var(--mt-champagne); stroke: var(--mt-gold); stroke-width: 1.5; }\n.pr-mistletoe__ribbon { fill: var(--mt-wine); }\n\n/* Two arched portraits. Any size fits. */\n.pr-mistletoe__pair { display: flex; justify-content: center; gap: 18px; }\n.pr-mistletoe__img { position: relative; width: 150px; height: 200px; border-radius: 75px 75px 6px 6px; background: var(--mt-frame); border: 1px solid var(--mt-gold); box-shadow: 0 0 0 5px var(--mt-champagne), 0 0 0 6px var(--mt-gold); overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--mt-muted); }\n.pr-mistletoe__img img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; margin: 0; border: 0; max-width: none; }\n.pr-mistletoe__img img[src=\"\"] { display: none; }\n\n.pr-mistletoe__names { text-align: center; margin-top: 22px; font: 46px/1.1 'Pinyon Script', cursive; color: var(--mt-wine); }\n.pr-mistletoe__names span { font-size: 32px; color: var(--mt-gold-text); padding: 0 6px; }\n.pr-mistletoe__line { text-align: center; font-style: italic; color: var(--mt-muted); margin-top: 6px; }\n\n.pr-mistletoe__meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 0; margin: 16px 0 0; padding: 8px 0; border-top: 1px solid var(--mt-gold); border-bottom: 1px solid var(--mt-gold); font: 500 13px 'Cinzel', serif; letter-spacing: .14em; text-transform: uppercase; color: var(--mt-ink); }\n.pr-mistletoe__meta span { padding: 0 14px; }\n.pr-mistletoe__meta span + span { border-left: 1px solid var(--mt-gold); }\n\n/* Post text. Line breaks show exactly as you type them. */\n.pr-mistletoe__text { margin-top: 22px; white-space: pre-line; }\n\n/* Soft quote box. Delete it if you don't want it. */\n.pr-mistletoe__quote { margin: 18px 0 0; padding: 14px 20px; background: var(--mt-blush); border-left: 3px solid var(--mt-wine); font-style: italic; }\n\n.pr-mistletoe__foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 16px; margin-top: 22px; font-size: 12px; color: var(--mt-muted); }\n.pr-mistletoe__foot a { color: var(--mt-muted); }\n.pr-mistletoe__heart { width: 16px; height: 16px; vertical-align: -3px; margin-right: 6px; fill: var(--mt-wine); }\n\n@media (max-width: 480px) {\n  .pr-mistletoe { padding: 5px; }\n  .pr-mistletoe__inner { padding: 22px 16px 18px; }\n  .pr-mistletoe__pair { gap: 12px; }\n  .pr-mistletoe__img { width: 120px; height: 160px; border-radius: 60px 60px 6px 6px; }\n  .pr-mistletoe__names { font-size: 36px; }\n  .pr-mistletoe__names span { font-size: 26px; }\n  .pr-mistletoe__meta { gap: 2px 16px; }\n  .pr-mistletoe__meta span { padding: 0; }\n  .pr-mistletoe__meta span + span { border-left: 0; }\n}\n\u003c/style>\n\n\u003cdiv class=\"pr-mistletoe\">\n  \u003cdiv class=\"pr-mistletoe__inner\">\n    \u003csvg class=\"pr-mistletoe__sprig\" viewBox=\"0 0 120 70\" aria-hidden=\"true\">\n      \u003cpath class=\"pr-mistletoe__ribbon\" d=\"M54 0h12v8l-6 5-6-5z\"/>\n      \u003cpath class=\"pr-mistletoe__stem\" d=\"M60 10v14M60 24c-8 6-16 10-26 12M60 24c8 6 16 10 26 12M60 24v20\"/>\n      \u003cpath class=\"pr-mistletoe__leaf\" d=\"M34 36c-12-2-22 4-26 12 10 2 20-2 26-12z\"/>\n      \u003cpath class=\"pr-mistletoe__leaf\" d=\"M86 36c12-2 22 4 26 12-10 2-20-2-26-12z\"/>\n      \u003cpath class=\"pr-mistletoe__leaf\" d=\"M46 30c-6-8-16-10-24-6 6 7 16 9 24 6z\"/>\n      \u003cpath class=\"pr-mistletoe__leaf\" d=\"M74 30c6-8 16-10 24-6-6 7-16 9-24 6z\"/>\n      \u003ccircle class=\"pr-mistletoe__berry\" cx=\"56\" cy=\"48\" r=\"4.5\"/>\u003ccircle class=\"pr-mistletoe__berry\" cx=\"64\" cy=\"48\" r=\"4.5\"/>\u003ccircle class=\"pr-mistletoe__berry\" cx=\"60\" cy=\"56\" r=\"4.5\"/>\n    \u003c/svg>\n\n    \u003cdiv class=\"pr-mistletoe__pair\">\n      \u003c!-- IMAGES: paste each image link between the quotes. Best size 300 x 400.\n           For a solo thread, delete the second portrait. -->\n      \u003cdiv class=\"pr-mistletoe__img\">\u003cspan>300 x 400\u003c/span>\u003cimg src=\"\" alt=\"\">\u003c/div>\n      \u003cdiv class=\"pr-mistletoe__img\">\u003cspan>300 x 400\u003c/span>\u003cimg src=\"\" alt=\"\">\u003c/div>\n    \u003c/div>\n\n    \u003c!-- TEXT: the two names. For a solo thread, keep one name and delete the & span. -->\n    \u003cdiv class=\"pr-mistletoe__names\">Amet \u003cspan>&amp;\u003c/span> Vivamus\u003c/div>\n    \u003c!-- TEXT: a short line under the names. Delete it if you don't want it. -->\n    \u003cdiv class=\"pr-mistletoe__line\">Lorem ipsum dolor sit amet\u003c/div>\n\n    \u003c!-- TEXT: thread details -->\n    \u003cdiv class=\"pr-mistletoe__meta\">\u003cspan>Lorem Hall\u003c/span>\u003cspan>Dolor Eve\u003c/span>\u003cspan>Sit Amet\u003c/span>\u003c/div>\n\n    \u003c!-- TEXT: type your post between these two tags. Keep it touching the tags so no blank line shows at the top. -->\n    \u003cdiv class=\"pr-mistletoe__text\">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.\n\nDuis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.\u003c/div>\n\n    \u003c!-- TEXT: a quote or spoken line. Delete this box if you don't want it. -->\n    \u003cdiv class=\"pr-mistletoe__quote\">Curabitur pretium tincidunt lacus. Nulla gravida orci a odio.\u003c/div>\n\n    \u003cdiv class=\"pr-mistletoe__foot\">\n      \u003c!-- TEXT: notes or tags -->\n      \u003cspan>\u003csvg class=\"pr-mistletoe__heart\" viewBox=\"0 0 256 256\" aria-hidden=\"true\">\u003cpath d=\"M240,102c0,70-103.79,126.66-108.21,129a8,8,0,0,1-7.58,0C119.79,228.66,16,172,16,102A62.07,62.07,0,0,1,78,40c20.65,0,38.73,8.88,50,23.89C139.27,48.88,157.35,40,178,40A62.07,62.07,0,0,1,240,102Z\"/>\u003c/svg>Notes: lorem ipsum\u003c/span>\n      \u003ca href=\"https://musewith.app\">designed by Parrish\u003c/a>\n    \u003c/div>\n  \u003c/div>\n\u003c/div>\n[/dohtml]\n","map":{"fonts":[{"label":"Names","family":"Pinyon Script"},{"label":"Post text","family":"Libre Baskerville"},{"label":"Details","family":"Cinzel"}],"images":[{"label":"Portraits","selector":".pr-mistletoe__img","width":[90,200],"height":[110,280],"labelScale":2,"follow":{"border-radius":"{half}px {half}px 6px 6px"}}],"pieces":[{"label":"Mistletoe sprig","class":"pr-mistletoe__sprig"},{"label":"Second portrait","class":"pr-mistletoe__img","nth":1},{"label":"Both portraits","class":"pr-mistletoe__pair"},{"label":"Line under the names","class":"pr-mistletoe__line"},{"label":"Thread details","class":"pr-mistletoe__meta"},{"label":"Quote box","class":"pr-mistletoe__quote"},{"label":"Notes in the footer","inside":"pr-mistletoe__foot","tag":"span"}]},"fonts":{"groups":[{"label":"Script","fonts":["Ephesis","Great Vibes","Pinyon Script","Italianno","Monsieur La Doulaise"]},{"label":"Classic serif","fonts":["Playfair Display","Cormorant Garamond","Libre Caslon Display","Bodoni Moda","DM Serif Display","Fraunces","Marcellus"]},{"label":"Carved and old world","fonts":["Cinzel","Cinzel Decorative","IM Fell English SC","Uncial Antiqua","UnifrakturMaguntia","Pirata One","Metamorphous"]},{"label":"Display sans","fonts":["Afacad Flux","Bebas Neue","Josefin Sans","Syne","Unbounded","Poiret One","Oswald","Barlow Condensed"]},{"label":"Sci-fi and tech","fonts":["Orbitron","Audiowide","Exo 2","Oxanium","Michroma","Space Mono","IBM Plex Mono"]},{"label":"Hand and grit","fonts":["Caveat","Homemade Apple","Special Elite","Courier Prime","Rubik Glitch","Creepster"]},{"label":"Reading serif","fonts":["Lora","Source Serif 4","Crimson Pro","EB Garamond","Libre Baskerville","Literata","Spectral","Alegreya","IBM Plex Serif"]},{"label":"Reading sans","fonts":["Raleway","Open Sans","Nunito","Karla","Work Sans","Lato","Mulish","Manrope","IBM Plex Sans","Alegreya Sans","Atkinson Hyperlegible","Figtree","Outfit","Jost","Cabin","Quicksand","Poppins","Montserrat","Zain"]}]},"contrast":"// Runs inside the rendered page (Playwright). Finds visible text whose real, computed\n// color fails WCAG contrast against the real background behind it.\n// Text over a background image is reported separately: it needs a person to look.\n() => {\n  function rgba(str) {\n    const m = str.match(/rgba?\\(([^)]+)\\)/);\n    if (!m) return null;\n    const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number);\n    return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };\n  }\n  function lin(c) {\n    c /= 255;\n    return c \u003c= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);\n  }\n  function lum(c) {\n    return 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);\n  }\n  function over(top, under) {\n    const a = top.a;\n    return { r: top.r * a + under.r * (1 - a), g: top.g * a + under.g * (1 - a), b: top.b * a + under.b * (1 - a), a: 1 };\n  }\n  // Composite every background layer from the page root down to the element.\n  function backgroundOf(el) {\n    const chain = [];\n    for (let n = el; n && n.nodeType === 1; n = n.parentElement) chain.unshift(n);\n    let color = { r: 255, g: 255, b: 255, a: 1 };\n    let image = false;\n    for (const n of chain) {\n      const cs = getComputedStyle(n);\n      if (cs.backgroundImage && cs.backgroundImage !== \"none\" && !cs.backgroundImage.startsWith(\"linear-gradient(rgba(0, 0, 0, 0)\")) image = true;\n      const bg = rgba(cs.backgroundColor);\n      if (bg && bg.a > 0) {\n        color = over(bg, color);\n        if (bg.a >= 0.95) image = false;\n      }\n    }\n    // Fixed full-page photo layers sit behind everything (Foundation uses body::before).\n    const before = getComputedStyle(document.body, \"::before\");\n    if (before.backgroundImage && before.backgroundImage !== \"none\") {\n      let solid = false;\n      for (const n of chain) {\n        const bg = rgba(getComputedStyle(n).backgroundColor);\n        if (bg && bg.a >= 0.95) solid = true;\n      }\n      if (!solid) image = true;\n    }\n    return { color, image };\n  }\n  const out = [];\n  const seen = new Set();\n  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);\n  for (let t = walker.nextNode(); t; t = walker.nextNode()) {\n    if (!t.textContent.trim()) continue;\n    const el = t.parentElement;\n    if (!el || seen.has(el)) continue;\n    seen.add(el);\n    const cs = getComputedStyle(el);\n    if (cs.visibility === \"hidden\" || cs.display === \"none\" || Number(cs.opacity) === 0) continue;\n    const rect = el.getBoundingClientRect();\n    if (rect.width === 0 || rect.height === 0) continue;\n    // Skip decoration, the mock ad, and post bodies: posts hold member-written HTML, not the skin.\n    // Post bodies are .postcolor on topics, and the second td.post1 of each search result.\n    if (el.closest(\"[aria-hidden='true'], .mw-mock-ad, .postcolor, .tablebasic td.post1 + td.post1\")) continue;\n    const fg = rgba(cs.color);\n    if (!fg) continue;\n    const { color: bg, image } = backgroundOf(el);\n    const fgOnBg = over(fg, bg);\n    const l1 = lum(fgOnBg), l2 = lum(bg);\n    const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);\n    const size = parseFloat(cs.fontSize);\n    const bold = Number(cs.fontWeight) >= 700;\n    const large = size >= 24 || (bold && size >= 18.66);\n    const need = large ? 3 : 4.5;\n    // Effective opacity through ancestors.\n    let opacity = 1;\n    for (let n = el; n && n.nodeType === 1; n = n.parentElement) opacity *= Number(getComputedStyle(n).opacity);\n    if (ratio \u003c need || opacity \u003c 0.6) {\n      const id = el.id ? \"#\" + el.id : \"\";\n      const cls = typeof el.className === \"string\" && el.className.trim() ? \".\" + el.className.trim().split(/\\s+/).join(\".\") : \"\";\n      out.push({\n        selector: el.tagName.toLowerCase() + id + cls,\n        text: t.textContent.trim().slice(0, 40),\n        ratio: Math.round(ratio * 100) / 100,\n        need,\n        overImage: image,\n        faded: opacity \u003c 0.6,\n      });\n    }\n  }\n  return out;\n}"}</script>
+  <script src="/templates/lite.js" defer></script>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <p class="footer-name"><span class="muse">Muse</span><span class="with">With</span></p>
+        <p>Design tools for online roleplay forums.</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="/templates/">Free templates</a>
+        <a href="/skin-builder/">Skin Builder</a>
+        <a href="/account/">Your account</a>
+        <a href="/privacy/">Privacy</a>
+      </nav>
+      <div>
+        <p class="footer-label">Contact</p>
+        <p><a href="mailto:hello@musewith.app">hello@musewith.app</a></p>
+      </div>
+    </div>
+    <p class="footer-copy">© 2026 MuseWith</p>
+  </footer>
+</body>
+</html>
