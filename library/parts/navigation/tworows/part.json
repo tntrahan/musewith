@@ -41,13 +41,50 @@
   "templates": [],
   "fields": {},
   "slots": {
-    "links": {
-      "label": "Your links",
+    "top": {
+      "label": "Top row",
       "template": "wrapper",
       "blocks": {
-        "link": "mnt-link"
+        "boardname": "mnt-boardname",
+        "toggle": "mnt-toggle",
+        "account": "mnt-account",
+        "home": "mnt-home",
+        "active": "mnt-active",
+        "newposts": "mnt-newposts",
+        "members": "mnt-members",
+        "help": "mnt-help",
+        "link": "mnt-link",
+        "statslink": "mnt-stats"
       },
-      "default": []
+      "default": [
+        "boardname",
+        "toggle",
+        "account"
+      ]
+    },
+    "strip": {
+      "label": "Link strip",
+      "template": "wrapper",
+      "blocks": {
+        "boardname": "mnt-boardname",
+        "toggle": "mnt-toggle",
+        "account": "mnt-account",
+        "home": "mnt-home",
+        "active": "mnt-active",
+        "newposts": "mnt-newposts",
+        "members": "mnt-members",
+        "help": "mnt-help",
+        "link": "mnt-link",
+        "statslink": "mnt-stats"
+      },
+      "default": [
+        "home",
+        "active",
+        "newposts",
+        "members",
+        "statslink",
+        "help"
+      ]
     }
   }
 }

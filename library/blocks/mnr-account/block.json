@@ -1,0 +1,7 @@
+{
+  "id": "mnr-account",
+  "kind": "account",
+  "templates": [
+    "wrapper"
+  ]
+}

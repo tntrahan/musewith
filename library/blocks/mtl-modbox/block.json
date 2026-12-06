@@ -1,0 +1,7 @@
+{
+  "id": "mtl-modbox",
+  "kind": "modbox",
+  "templates": [
+    "topic_row"
+  ]
+}

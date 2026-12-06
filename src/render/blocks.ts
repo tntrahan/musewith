@@ -399,7 +399,20 @@ function slotFor(manifest: PartManifest, name: string, template: string): SlotIn
 export function expandSlots(source: string, template: string, manifest: PartManifest, pick: Pick, blockHtml: (id: string) => string, mark = false): string {
   const arrangement = slotArrangement(manifest, pick);
   const settings = pieceSettings(manifest, pick, arrangement);
-  return source.replace(SLOT, (_m, name: string) => {
+  // A wrapper piece may hold a slot of its own (Foundation's Quick Links box holds the buyer's
+  // links), so slots expand until none are left. Each slot expands once.
+  let out = source;
+  const done = new Set<string>();
+  while (/\{\{slot:/.test(out)) {
+    out = out.replace(SLOT, (_m, name: string) => {
+      if (done.has(name) && template !== "wrapper") throw new Error(`${manifest.id} slot "${name}" shows twice`);
+      done.add(name);
+      return expandOne(name);
+    });
+    if (done.size > Object.keys(manifest.slots ?? {}).length + 1) throw new Error(`${manifest.id}: slots inside slots go too deep`);
+  }
+  return out;
+  function expandOne(name: string): string {
     const info = slotFor(manifest, name, template);
     return arrange(
       info,
@@ -413,7 +426,7 @@ export function expandSlots(source: string, template: string, manifest: PartMani
       },
       mark ? `${manifest.section}.${name}` : undefined,
     );
-  });
+  }
 }
 
 // Preview pack: keeps every block a slot allows, each marked with its kind.
@@ -486,4 +499,9 @@ export function partFields(manifest: PartManifest, pick: Pick, blockFields: (id:
     }
   }
   return out;
+}
+
+// True when a cover reads its picture from each character's profile field ("cover" role).
+export function usesCoverField(tokens: { covers?: Partial<Record<string, { fill: string }>> }): boolean {
+  return Object.values(tokens.covers ?? {}).some((c) => c?.fill === "field");
 }

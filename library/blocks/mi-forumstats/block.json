@@ -1,0 +1,7 @@
+{
+  "id": "mi-forumstats",
+  "kind": "forumstats",
+  "templates": [
+    "forum_row"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "id": "fs-activity",
+  "kind": "activity",
+  "templates": [
+    "board_stats"
+  ]
+}

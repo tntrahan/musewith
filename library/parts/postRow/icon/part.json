@@ -38,6 +38,10 @@
       "label": "Writer's alias: the OOC account name of the person writing this character. Shown faded behind the character's name, or as \"written by\". Unmapped, the faded name shows the character's name instead.",
       "kind": "text",
       "recommended": true
+    },
+    "cover": {
+      "label": "Cover picture: the address of a picture shown large behind the portrait. Used only when the skin's cover setting is \"A picture from each character's profile\".",
+      "kind": "url"
     }
   },
   "slots": {

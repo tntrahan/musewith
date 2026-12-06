@@ -428,6 +428,13 @@ main { margin-bottom: 56px; }
   .pv-work > .pv-stage { position: sticky; top: 0; z-index: 5; padding: 6px; box-shadow: 0 4px 12px rgb(0 0 0 / 0.18); }
 }
 .tune-phone { padding: 8px 10px; border-radius: 6px; background: var(--bg); }
+/* Gradient editor: a strip that shows the gradient, then one row per color. */
+.tune-grad { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 10px; padding: 10px; border: 1px solid var(--line, #d8dde0); border-radius: 8px; }
+.tune-grad-strip { height: 28px; border-radius: 6px; border: 1px solid var(--line, #d8dde0); }
+.tune-grad-stop { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; }
+.tune-grad-name { font-weight: 600; font-size: 0.9rem; }
+.tune-grad-stop .tune-grad-at { grid-column: 1 / -1; }
+.tune-grad-stop > .pv-btn { justify-self: start; }
 @media (min-width: 1100px) {
   .pv-work { grid-template-columns: 380px minmax(0, 1fr); align-items: start; }
   .pv-tune { position: sticky; top: 76px; max-height: calc(100vh - 92px); overflow-y: auto; }

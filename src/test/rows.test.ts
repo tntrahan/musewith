@@ -135,6 +135,24 @@ describe("page zones", () => {
     }
   });
 
+  it("splits every header into pieces the buyer can rearrange", () => {
+    const raw = JSON.parse(fs.readFileSync(`library/specs/foundation.json`, "utf8"));
+    // Hero: the tagline above the name, the search moved out to the right side.
+    raw.parts.header = { part: "header.hero", modifiers: {}, slots: { plate: ["tagline", "boardname", "divider", "toggle"], right: ["search"] } };
+    let w = renderJcinkSkin(parseThemeSpec(raw)).skin.wrapper;
+    expect(w.indexOf('class="mhh-name')).toBeGreaterThan(w.indexOf('class="mhh-tagline'));
+    expect(w.indexOf("mhh-tagline")).toBeGreaterThan(w.indexOf("mhh-plate"));
+    expect(w.indexOf("mh-search")).toBeGreaterThan(w.indexOf("mwz-right"));
+    // Foundation: Quick Links moved to the left column still holds the buyer's links.
+    raw.parts.header = { part: "header.foundation", modifiers: {}, slots: { branding: ["boardname", "quicklinks"], info: ["staff", "search"], links: [{ kind: "link", label: "Lorem", href: "index.php" }] } };
+    w = renderJcinkSkin(parseThemeSpec(raw)).skin.wrapper;
+    const grid = w.indexOf("fh-links-grid");
+    expect(grid).toBeGreaterThan(w.indexOf("fh-branding"));
+    expect(grid).toBeLessThan(w.indexOf("fh-info"));
+    expect(w.indexOf(">Lorem<") > grid || w.indexOf(" Lorem</a>") > grid).toBe(true);
+    expect(w).not.toContain("{{slot:");
+  });
+
   it("moves a piece to another zone and back", () => {
     const pick = spec().parts.header;
     const words = (z: string) => (pick.slots?.[z] ?? []).map((e) => (typeof e === "string" ? e : e.kind));

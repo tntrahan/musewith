@@ -1,0 +1,7 @@
+{
+  "id": "mic-cattitle",
+  "kind": "cattitle",
+  "templates": [
+    "cat_head"
+  ]
+}

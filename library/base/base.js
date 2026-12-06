@@ -106,6 +106,19 @@
     if (all) groups[g].hidden = true;
   }
 
+  // Cover pictures from a profile field. When the buyer sets a cover to "the character's own
+  // picture", the part prints the field's value in a hidden .mw-cover-src. Only an https
+  // address (or the src of an image inside it) is used, never markup.
+  var sources = document.querySelectorAll(".mw-cover-src");
+  for (var s = 0; s < sources.length; s++) {
+    var img = sources[s].querySelector("img");
+    var url = (img ? img.getAttribute("src") : sources[s].textContent || "").trim();
+    var cover = sources[s].closest(".mw-cover");
+    if (!cover || !/^https:\/\/[^\s"'()<>\\]+$/.test(url)) continue;
+    cover.style.setProperty("--mw-cover-img", 'url("' + url + '")');
+    cover.classList.add("mw-cover-has");
+  }
+
   // Character info that opens on tap. When a post row part hides the info behind the
   // portrait (option "reveal": hover), tapping or pressing Enter on the portrait opens and
   // closes it. Phones have no hover, and this also lets desktop readers pin it open.

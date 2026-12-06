@@ -164,6 +164,60 @@ export const BLOCK_KINDS = {
   quicklinks: "Board links",
   search: "Search bar",
   toggle: "Light and dark switch",
+  divider: "Ornament divider",
+  cattitle: "Category name",
+  staff: "Staff team",
+  // Menu pieces (Tracey, 2026-12-06): every link and box of a navigation bar.
+  heading: "Heading",
+  home: "Home link",
+  active: "Active topics link",
+  newposts: "New posts link",
+  members: "Member list link",
+  statslink: "Stats link",
+  help: "Help link",
+  searchlink: "Search page link",
+  account: "Account menu",
+  settings: "Settings link",
+  messages: "Messages link",
+  admincp: "Admin CP link",
+  modcp: "Mod CP link",
+  switcher: "Account switcher",
+  logout: "Log out link",
+  login: "Log in link",
+  register: "Register link",
+  // Forum row pieces (2026-12-06).
+  forumtitle: "Forum name",
+  description: "Forum description",
+  subforums: "Subforums",
+  forumstats: "Topic and reply counts",
+  lastpost: "Last post",
+  leader: "Dotted leader line",
+  // Topic row pieces (2026-12-06).
+  topictitle: "Topic title",
+  prefix: "Prefix",
+  newmark: "New posts mark",
+  modbox: "Moderator checkbox",
+  pages: "Page links",
+  topicdesc: "Topic description",
+  starter: "Started by",
+  topicstats: "Reply and view counts",
+  replies: "Reply count",
+  views: "View count",
+  // Board stats pieces (2026-12-06).
+  statstitle: "Stats title",
+  activity: "Activity box",
+  statlinks: "Stats links",
+  totalposts: "Total posts",
+  totaltopics: "Total topics",
+  totalmembers: "Total members",
+  onlinecount: "Online now count",
+  recordonline: "Most online record",
+  onlinelist: "Who is online",
+  onlinetoday: "Online today",
+  birthdays: "Birthdays",
+  newest: "Newest member",
+  listlinks: "Online list links",
+  stafflink: "Staff list link",
 } as const;
 export type BlockKind = keyof typeof BLOCK_KINDS;
 // Pieces the buyer makes: a fact shows any custom field under the buyer's own label, a link
@@ -203,7 +257,31 @@ export interface PieceSettings {
   labels?: Record<string, string>;
 }
 // Most pieces one slot may hold.
-export const SLOT_MAX = 12;
+export const SLOT_MAX = 24;
+// Colors in one gradient (the backdrop editor).
+export const GRADIENT_STOPS_MAX = 5;
+// Cover backs: where they are and what can fill them (tokens.covers, src/spec/schema.ts).
+export const COVER_SPOTS = ["post", "profile", "header"] as const;
+export type CoverSpot = (typeof COVER_SPOTS)[number];
+export const COVER_FILLS = ["blur", "field", "image", "color", "gradient", "group"] as const;
+export type CoverFill = (typeof COVER_FILLS)[number];
+export const COVER_LABELS: Record<CoverSpot, string> = { post: "Behind the portrait on posts", profile: "Behind the portrait on profiles", header: "Behind the header" };
+export const COVER_FILL_LABELS: Record<CoverFill, string> = {
+  blur: "The portrait again, blurred",
+  field: "A picture from each character's profile",
+  image: "One picture for everyone",
+  color: "A color",
+  gradient: "A gradient",
+  group: "The member's group color",
+};
+// The parts that draw each cover back (a test checks the templates match).
+export const COVER_PARTS: Record<CoverSpot, { section: "postRow" | "profile" | "header"; parts: string[] }> = {
+  post: { section: "postRow", parts: ["postRow.icon", "postRow.side", "postRow.top"] },
+  profile: { section: "profile", parts: ["profile.cover", "profile.single", "profile.split", "profile.tabbed"] },
+  header: { section: "header", parts: ["header.arch", "header.custom", "header.foundation", "header.hero", "header.slim", "header.split"] },
+};
+// The header has no portrait or member, so it takes these only.
+export const HEADER_COVER_FILLS: CoverFill[] = ["image", "color", "gradient"];
 // Rows and nudges inside a slot (Tracey, 2026-12-05: every piece moves up, down and side to
 // side). Pieces sit in rows. A row lines its pieces up at the start, center, end, or spread out.
 // A nudge moves one piece a few pixels, on wide screens only. Phones keep the plain stack.

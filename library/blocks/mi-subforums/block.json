@@ -1,0 +1,7 @@
+{
+  "id": "mi-subforums",
+  "kind": "subforums",
+  "templates": [
+    "forum_row"
+  ]
+}

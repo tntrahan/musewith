@@ -1,0 +1,7 @@
+{
+  "id": "mnb-account",
+  "kind": "account",
+  "templates": [
+    "wrapper"
+  ]
+}

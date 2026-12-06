@@ -1,0 +1,7 @@
+{
+  "id": "fs-statlinks",
+  "kind": "statlinks",
+  "templates": [
+    "board_stats"
+  ]
+}

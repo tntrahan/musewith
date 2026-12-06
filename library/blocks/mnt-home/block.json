@@ -1,0 +1,7 @@
+{
+  "id": "mnt-home",
+  "kind": "home",
+  "templates": [
+    "wrapper"
+  ]
+}

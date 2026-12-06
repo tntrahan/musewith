@@ -1,0 +1,7 @@
+{
+  "id": "mtt-pages",
+  "kind": "pages",
+  "templates": [
+    "topic_row"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "id": "ff-forumtitle",
+  "kind": "forumtitle",
+  "templates": [
+    "forum_row"
+  ]
+}

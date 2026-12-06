@@ -1,0 +1,7 @@
+{
+  "id": "fc-cattitle",
+  "kind": "cattitle",
+  "templates": [
+    "cat_head"
+  ]
+}

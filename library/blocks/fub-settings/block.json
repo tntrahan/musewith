@@ -1,0 +1,7 @@
+{
+  "id": "fub-settings",
+  "kind": "settings",
+  "templates": [
+    "wrapper"
+  ]
+}

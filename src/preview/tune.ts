@@ -6,14 +6,14 @@
 // Layout picks (parts and their options) are layout changes. Everything else is a look
 // change, free after purchase (CLAUDE.md section 8). The panel says which is which.
 
-import type { ButtonSetting, ColorRoles, LayoutSection, PartPick, ThemeSpec } from "../spec/schema";
-import { AVATAR_FOCUS, BLOCK_KINDS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, type CustomKind, isToggleFace, isButtonEmoji, ROW_ALIGNS, NUDGE_MAX, type RowAlign, BUTTONS, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, type ButtonId, type ButtonShow, CUSTOM_KINDS, FIELD_NUMBER_MAX, FACT_STYLES, LINK_STYLES, type FactStyle, type LinkStyle, type PieceSettings, LAYOUT_SECTIONS, type SlotEntry, type AvatarSpot, type BlockKind, type BoxKind, type FontSpot } from "../spec/sections";
+import type { ButtonSetting, ColorRoles, Gradient, LayoutSection, PartPick, ThemeSpec } from "../spec/schema";
+import { GRADIENT_STOPS_MAX, COVER_FILL_LABELS, COVER_LABELS, COVER_PARTS, HEADER_COVER_FILLS, COVER_FILLS, type CoverSpot, type CoverFill, AVATAR_FOCUS, BLOCK_KINDS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, type CustomKind, isToggleFace, isButtonEmoji, ROW_ALIGNS, NUDGE_MAX, type RowAlign, BUTTONS, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, type ButtonId, type ButtonShow, CUSTOM_KINDS, FIELD_NUMBER_MAX, FACT_STYLES, LINK_STYLES, type FactStyle, type LinkStyle, type PieceSettings, LAYOUT_SECTIONS, type SlotEntry, type AvatarSpot, type BlockKind, type BoxKind, type FontSpot } from "../spec/sections";
 import type { FieldInfo, ModifierInfo } from "../render/frame";
 import { briefFields, matchFields, shortLabel } from "./fields";
 import { fieldSheetHtml, fieldSheetRows } from "../render/fieldsheet";
 import { ORNAMENT_FAMILIES, CORNER_CARDS, ornamentPlaces } from "../render/ornaments";
 import { movePiece, moveToSlot as moveBetween, setSlotRows, slotRows, type LayoutRow } from "../render/blocks";
-import { backdropKind } from "../render/tokens";
+import { backdropKind, gradientCss, gradientStops } from "../render/tokens";
 import { checkContrast, checkFontFloor, shownRoles, TEXT_PAIRS } from "../checks/tokens";
 import { contrastRatio, nudgeToward } from "../color/color";
 import { colorPicker } from "./picker";
@@ -47,6 +47,9 @@ export interface TunerContext {
   // Show a sample page, so a control's change is in view (Tracey, 2026-12-05: forum image
   // settings looked broken while the preview sat on a topic).
   showPage?(page: "index" | "forum" | "topic" | "profile" | "members"): void;
+  // Show where a color is used: scroll the preview to it and flash it briefly (Tracey,
+  // 2026-12-06). kind says how the color is used: as text, as a fill or as a line.
+  showColor?(hex: string, kind: "text" | "fill" | "line"): void;
   // The custom field spots the picked parts use, by role.
   fieldRoles?(): Record<string, FieldInfo>;
 }
@@ -112,6 +115,16 @@ const PARTNER: Partial<Record<keyof ColorRoles, keyof ColorRoles>> = {
   link: "surface",
   accent: "onAccent",
   onAccent: "accent",
+};
+
+// How each color shows on the page, so the preview can find it.
+const ROLE_USE: Partial<Record<keyof ColorRoles, "text" | "fill" | "line">> = {
+  text: "text",
+  textMuted: "text",
+  link: "text",
+  onAccent: "text",
+  border: "line",
+  borderStrong: "line",
 };
 
 const CARD_LABELS: Record<(typeof CORNER_CARDS)[number], string> = {
@@ -257,6 +270,101 @@ function fold(cls: string, title: string, isOpen: boolean, onToggle?: (open: boo
     d.addEventListener("wa-hide", (e) => e.target === d && onToggle(false));
   }
   return d;
+}
+
+// Our own gradient editor (Tracey, 2026-12-06): a strip that shows the gradient, 2 to 5
+// colors each with its place along it, the shape (a line, a circle from a point, or a sweep
+// around a point), the angle and the center. Every color uses our own picker. edit applies a
+// change to the gradient being edited. rebuild: the editor's controls change too.
+function gradientEditor(parent: HTMLElement, g: Gradient, edit: (fn: (x: Gradient) => void, rebuild?: boolean) => void, palette: () => { label: string; hex: string }[]): void {
+  const box = el("div", { class: "tune-grad" });
+  const strip = el("div", { class: "tune-grad-strip", role: "img", "aria-label": "How the gradient looks" });
+  strip.style.background = gradientCss({ ...g, shape: "linear", angle: 90 });
+  box.append(strip);
+  // Writes the color list back, keeping from and to as the first and last colors.
+  const setStops = (x: Gradient, list: { color: string; at: number }[]) => {
+    x.stops = list.map((c) => ({ color: c.color, at: Math.round(c.at) }));
+    const sorted = gradientStops(x);
+    x.from = sorted[0]!.color;
+    x.to = sorted[sorted.length - 1]!.color;
+  };
+  const stops = gradientStops(g);
+  stops.forEach((stop, i) => {
+    const r = el("div", { class: "tune-grad-stop" });
+    const name = `Color ${i + 1}`;
+    r.append(
+      el("span", { class: "tune-grad-name" }, name),
+      colorPicker({
+        label: name,
+        value: stop.color,
+        palette,
+        onInput: (v) =>
+          edit((x) => {
+            const list = gradientStops(x);
+            list[i]!.color = v;
+            setStops(x, list);
+          }),
+      }),
+    );
+    const at = slider(0, 100, 1, stop.at, (v) => `${Math.round(v)}%`, (v) =>
+      edit((x) => {
+        const list = gradientStops(x);
+        list[i]!.at = v;
+        setStops(x, list);
+      }),
+    );
+    at.classList.add("tune-grad-at");
+    r.append(at);
+    if (stops.length > 2) {
+      const rm = el("button", { type: "button", class: "pv-btn tune-small" }, "Remove");
+      rm.setAttribute("aria-label", `Remove ${name.toLowerCase()}`);
+      rm.addEventListener("click", () =>
+        edit((x) => {
+          const list = gradientStops(x);
+          list.splice(i, 1);
+          setStops(x, list);
+        }, true),
+      );
+      r.append(rm);
+    }
+    box.append(r);
+  });
+  if (stops.length < GRADIENT_STOPS_MAX) {
+    const add = el("button", { type: "button", class: "pv-btn tune-small" }, "Add a color");
+    add.addEventListener("click", () =>
+      edit((x) => {
+        // The new color goes in the widest gap, as the color the gradient already shows there.
+        const list = gradientStops(x);
+        let gap = 0;
+        for (let k = 1; k < list.length; k++) if (list[k]!.at - list[k - 1]!.at > list[gap + 1]!.at - list[gap]!.at) gap = k - 1;
+        const a = list[gap]!;
+        const b = list[gap + 1]!;
+        const mix = [1, 3, 5].map((o) => Math.round((parseInt(a.color.slice(o, o + 2), 16) + parseInt(b.color.slice(o, o + 2), 16)) / 2).toString(16).padStart(2, "0"));
+        list.splice(gap + 1, 0, { color: `#${mix.join("")}`, at: (a.at + b.at) / 2 });
+        setStops(x, list);
+      }, true),
+    );
+    box.append(add);
+  }
+  row(
+    box,
+    "Shape",
+    select(
+      [
+        { value: "linear", label: "In a line" },
+        { value: "radial", label: "In circles from a point" },
+        { value: "conic", label: "Sweeping around a point" },
+      ],
+      g.shape,
+      (v) => edit((x) => (x.shape = v as Gradient["shape"]), true),
+    ),
+  );
+  if (g.shape !== "radial") row(box, g.shape === "conic" ? "Starting angle" : "Direction", slider(0, 360, 1, g.angle, (v) => `${Math.round(v)}°`, (v) => edit((x) => (x.angle = Math.round(v)))));
+  if (g.shape !== "linear") {
+    row(box, "Center, left to right", slider(0, 100, 1, g.x ?? 50, (v) => `${Math.round(v)}%`, (v) => edit((x) => (x.x = Math.round(v)))));
+    row(box, "Center, top to bottom", slider(0, 100, 1, g.y ?? 50, (v) => `${Math.round(v)}%`, (v) => edit((x) => (x.y = Math.round(v)))));
+  }
+  parent.append(box);
 }
 
 export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): void; redraw(): void } {
@@ -989,6 +1097,70 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     g.append(back);
   }
 
+  // The large back behind a framed portrait or the header (tokens.covers), apart from the
+  // framed picture itself. Starts at the layout's own look.
+  function coverGroup(parent: HTMLElement, spot: CoverSpot): void {
+    const spec = ctx.spec();
+    const where = COVER_PARTS[spot];
+    if (!where.parts.includes(spec.parts[where.section].part)) return;
+    const g = group(parent, COVER_LABELS[spot], spot === "header" ? "What fills the header's box. A header photo still sits on top." : "The big picture behind the framed portrait. The framed portrait stays as it is.");
+    const c = spec.tokens.covers?.[spot];
+    const roles = spec.tokens.themes[spec.tokens.themes.light ? "light" : "dark"]!;
+    const fills = spot === "header" ? HEADER_COVER_FILLS : [...COVER_FILLS];
+    const edit = (fn: (x: NonNullable<typeof c>) => void, rebuild = false) => ctx.change((s) => fn(s.tokens.covers![spot]!), rebuild);
+    row(
+      g,
+      "Fill",
+      select(
+        [{ value: "", label: "The layout's own" }, ...fills.map((f) => ({ value: f, label: COVER_FILL_LABELS[f] }))],
+        c?.fill ?? "",
+        (v) =>
+          ctx.change((s) => {
+            const all = (s.tokens.covers ??= {});
+            if (!v) delete all[spot];
+            else {
+              const now = all[spot] ?? { fill: v as CoverFill };
+              now.fill = v as CoverFill;
+              if (v === "color") now.color ??= roles.accent;
+              if (v === "gradient") now.gradient ??= { from: roles.accent, to: roles.background, angle: 180, shape: "linear", stops: [{ color: roles.accent, at: 0 }, { color: roles.background, at: 100 }] };
+              all[spot] = now;
+            }
+            if (!Object.keys(all).length) delete s.tokens.covers;
+          }, true),
+      ),
+    );
+    if (!c) return;
+    if (c.fill === "image") {
+      const box = el("input", { type: "text", inputmode: "url", placeholder: "https://", spellcheck: "false" });
+      box.value = c.image ?? "";
+      const tip = "Upload it to your board's File Manager, then paste its address.";
+      const note = el("p", { class: "tune-note" }, tip);
+      box.addEventListener("change", () => {
+        const v = box.value.trim();
+        if (v && !/^https:\/\/[^\s"'<>()]+$/.test(v)) return void (note.textContent = "That address won't work. It must start with https:// and have no spaces, quotes or brackets.");
+        note.textContent = tip;
+        edit((x) => {
+          if (v) x.image = v;
+          else delete x.image;
+        }, true);
+      });
+      row(g, "Picture address", box);
+      g.append(note);
+    }
+    if (c.fill === "field") {
+      g.append(el("p", { class: "tune-note" }, "Each character pastes a picture address into a profile field. Pick that field under Whole skin, Custom profile fields. A blank field shows the blurred portrait."));
+    }
+    if (c.fill === "group") {
+      g.append(el("p", { class: "tune-note" }, "Uses the colors under Whole skin, Member group colors. A group with no color there uses the text color."));
+    }
+    if (c.fill === "color") row(g, "Color", colorPicker({ label: "Cover color", value: c.color ?? roles.accent, palette: skinColors, onInput: (v) => edit((x) => (x.color = v)) }));
+    if (c.fill === "gradient" && c.gradient) gradientEditor(g, c.gradient, (fn, rebuild) => edit((x) => fn(x.gradient!), rebuild), skinColors);
+    if (c.fill === "blur" || c.fill === "field" || c.fill === "image") {
+      const now = c.blur ?? (c.fill === "image" ? 0 : 24);
+      row(g, "Blur", slider(0, 40, 1, now, (v) => (v ? `${v}px` : "Sharp"), (v) => edit((x) => (x.blur = v))));
+    }
+  }
+
   // Ornament spots that belong to one area: dividers and card corners. The ornament style
   // itself is under Whole skin.
   type PlaceSpot = "header" | "headings" | "posts" | "marks";
@@ -1092,6 +1264,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         label: ROLE_LABELS[role],
         value: set[role]!,
         onInput: (v) => ctx.change((s) => (s.tokens.themes[theme]![role] = v)),
+        onOpen: () => ctx.showColor?.(ctx.spec().tokens.themes[theme]![role]!, ROLE_USE[role] ?? "fill"),
         palette: skinColors,
         against: () => {
           const hex = partner && ctx.spec().tokens.themes[theme]?.[partner];
@@ -1127,6 +1300,10 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
             both[theme] = v;
             s.tokens.groupColors[id] = both;
           }),
+        onOpen: () => {
+          const now = ctx.spec().tokens.groupColors[id];
+          if (now) ctx.showColor?.(typeof now === "string" ? now : now[theme], "text");
+        },
         palette: skinColors,
         // Names in the group sit on panels.
         against: () => ({ label: "panels", hex: ctx.spec().tokens.themes[theme]!.surface }),
@@ -1234,29 +1411,44 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         const dim = spec.tokens.backgroundDim[theme];
         row(bg, "Photo brightness", slider(0.1, 1.5, 0.05, dim.brightness, (v) => `${Math.round(v * 100)}%`, (v) => ctx.change((s) => (s.tokens.backgroundDim[theme].brightness = v))));
         row(bg, "Photo color", slider(0, 2, 0.05, dim.saturation, (v) => (v === 0 ? "Gray" : `${Math.round(v * 100)}%`), (v) => ctx.change((s) => (s.tokens.backgroundDim[theme].saturation = v))));
+        // A color or gradient over the photo, so text reads on a busy picture.
+        const ov = spec.tokens.backdrop?.overlay?.[theme];
+        const roles = spec.tokens.themes[theme]!;
+        row(
+          bg,
+          `Over the photo (${theme} theme)`,
+          select(
+            [
+              { value: "none", label: "Nothing" },
+              { value: "color", label: "A color" },
+              { value: "gradient", label: "A gradient" },
+            ],
+            ov ? (ov.gradient ? "gradient" : "color") : "none",
+            (v) =>
+              ctx.change((s) => {
+                const b = (s.tokens.backdrop ??= { kind: "photo" });
+                const all = (b.overlay ??= {});
+                if (v === "none") delete all[theme];
+                else {
+                  const now = all[theme] ?? { color: roles.background, strength: 0.4 };
+                  if (v === "gradient") now.gradient ??= { from: roles.background, to: roles.text, angle: 180, shape: "linear", stops: [{ color: roles.background, at: 0 }, { color: roles.text, at: 100 }] };
+                  else delete now.gradient;
+                  all[theme] = now;
+                }
+                if (!Object.keys(all).length) delete b.overlay;
+              }, true),
+          ),
+        );
+        if (ov) {
+          const editOv = (fn: (x: NonNullable<typeof ov>) => void, rebuild = false) => ctx.change((s) => fn(s.tokens.backdrop!.overlay![theme]!), rebuild);
+          if (ov.gradient) gradientEditor(bg, ov.gradient, (fn, rebuild) => editOv((x) => fn(x.gradient!), rebuild), skinColors);
+          else row(bg, "Overlay color", colorPicker({ label: "Overlay color", value: ov.color, palette: skinColors, onInput: (v) => editOv((x) => (x.color = v)) }));
+          row(bg, "How strongly it covers the photo", slider(0, 1, 0.05, ov.strength, (v) => `${Math.round(v * 100)}%`, (v) => editOv((x) => (x.strength = v))));
+        }
       }
     }
     if (kind === "gradient") {
-      const g = spec.tokens.backdrop!.gradient![theme];
-      const edit = (fn: (x: typeof g) => void, rebuild = false) => ctx.change((s) => fn(s.tokens.backdrop!.gradient![theme]), rebuild);
-      for (const [key, label] of [["from", "Start color"], ["to", "End color"]] as const) {
-        row(bg, label, colorPicker({ label, value: g[key], onInput: (v) => edit((x) => (x[key] = v)), palette: skinColors }));
-      }
-      row(
-        bg,
-        "Gradient shape",
-        select(
-          [
-            { value: "linear", label: "In a line" },
-            { value: "radial", label: "From the center out" },
-          ],
-          g.shape,
-          (v) => edit((x) => (x.shape = v as "linear" | "radial"), true),
-        ),
-      );
-      if (g.shape === "linear") {
-        row(bg, "Direction", slider(0, 360, 15, g.angle, (v) => `${v}°`, (v) => edit((x) => (x.angle = Math.round(v)))));
-      }
+      gradientEditor(bg, spec.tokens.backdrop!.gradient![theme], (fn, rebuild) => ctx.change((s) => fn(s.tokens.backdrop!.gradient![theme]), rebuild), skinColors);
     }
     const po = spec.tokens.panelOpacity[theme];
     row(bg, "Cards", slider(0, 1, 0.05, po.card, (v) => `${Math.round(v * 100)}% solid`, (v) => ctx.change((s) => (s.tokens.panelOpacity[theme].card = v))));
@@ -1487,6 +1679,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     positionsGroup(parent, ["header", "navigation"]);
     spotFontsGroup(parent, ["board", "nav"]);
     cornersGroup(parent, ["header", "navigation"]);
+    coverGroup(parent, "header");
     ornamentGroup(parent, ["header"], []);
   }
 
@@ -1564,6 +1757,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     spotFontsGroup(parent, ["postname", "posttext"]);
     cornersGroup(parent, ["post", "miniprofile"]);
     picturesGroup(parent, "post");
+    coverGroup(parent, "post");
     ornamentGroup(parent, ["posts"], ["posts"]);
   }
 
@@ -1572,6 +1766,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     spotFontsGroup(parent, ["profilename"]);
     cornersGroup(parent, ["profile"]);
     picturesGroup(parent, "profile");
+    coverGroup(parent, "profile");
     ornamentGroup(parent, [], ["profile"]);
   }
 

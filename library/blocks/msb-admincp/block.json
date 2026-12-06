@@ -1,0 +1,7 @@
+{
+  "id": "msb-admincp",
+  "kind": "admincp",
+  "templates": [
+    "wrapper"
+  ]
+}

@@ -19,10 +19,10 @@ import { buildTuner, PHONE_QUERY, type FontGroup, type PartEntry } from "./tune"
 
 // Phones get the free changes and a small preview that stays in view (Tracey, 2026-12-05).
 const onPhone = matchMedia(PHONE_QUERY);
-import { dropPiece, movePiece, moveToSlot, partFields, pieceAt, setSlotRows, slotRows } from "../render/blocks";
+import { dropPiece, movePiece, moveToSlot, partFields, pieceAt, setSlotRows, slotRows, usesCoverField } from "../render/blocks";
 import type { FieldInfo } from "../render/frame";
 import { LAYOUT_SECTIONS, NUDGE_MAX, type LayoutSection, type SlotEntry } from "../spec/sections";
-import { protect, type ScrollMark } from "./frame-script";
+import { type EmptySlot, protect, type ScrollMark } from "./frame-script";
 import { clearDraft, deleteSkin, getSkin, hasDevicePicture, listSkins, loggedIn, readDraft, saveSkin, writeDraft, type SkinSummary } from "./saved";
 
 interface SpecEntry {
@@ -87,6 +87,15 @@ addEventListener("message", (e) => {
     if (applyPieceMove(pc)) onMoved?.();
     void render();
   }
+  // Where a color is used: none on this page, so try the next sample page.
+  if (typeof e.data?.mwFound === "number" && finding) {
+    const next = e.data.mwFound === 0 ? finding.pages.shift() : undefined;
+    if (next) {
+      state.page = next;
+      state.scroll = null;
+      void render();
+    } else finding = null;
+  }
   // A sample link inside the preview: show that sample page.
   const go = e.data?.mwGo;
   if (go === "index" || go === "forum" || go === "topic" || go === "profile" || go === "members") {
@@ -130,13 +139,29 @@ async function refreshList(): Promise<void> {
   saved.max = r.max;
 }
 
+// A skin saved before a part's spots changed may name a spot the part no longer has. Drop
+// those arrangements, so the skin opens with the part's own order there.
+function tidySlots(spec: ThemeSpec): ThemeSpec {
+  for (const section of LAYOUT_SECTIONS) {
+    const pick = spec.parts[section];
+    const have = loadedParts.find((p) => p.id === pick.part)?.slots ?? {};
+    for (const key of ["slots", "layout", "pieces"] as const) {
+      const map = pick[key] as Record<string, unknown> | undefined;
+      if (!map) continue;
+      for (const name of Object.keys(map)) if (!(name in have)) delete map[name];
+      if (!Object.keys(map).length) delete pick[key];
+    }
+  }
+  return spec;
+}
+
 async function openSaved(id: string, redraw: () => void): Promise<void> {
   saveStatus("Opening…");
   try {
     const s = await getSkin(id);
     saved.id = s.id;
     saved.spec = structuredClone(s.spec);
-    edited.set(state.spec, s.spec);
+    edited.set(state.spec, tidySlots(s.spec));
     $<HTMLInputElement>("pv-name").value = s.name;
     history.replaceState(null, "", `?skin=${encodeURIComponent(s.id)}`);
     clearDraft();
@@ -169,12 +194,18 @@ async function save(asNew: boolean): Promise<void> {
   drawSaveRow();
 }
 
+// A color the buyer opened in the panel, while the preview looks for where it shows.
+let finding: { hex: string; kind: "text" | "fill" | "line"; pages: PreviewPage[] } | null = null;
+function sendFind(): void {
+  if (finding) $<HTMLIFrameElement>("pv-frame").contentWindow?.postMessage({ mwFind: { hex: finding.hex, kind: finding.kind } }, "*");
+}
+
 // Set by start(): lets the panel's position sliders follow a drag.
 let onMoved: (() => void) | undefined;
 let loadedParts: PartEntry[] = [];
 
 // "<section>.<slot>.<number>" from the frame. Returns true when the spec changed.
-function applyPieceMove(m: { id: string; to?: unknown; where?: unknown; move?: unknown; dx?: unknown; dy?: unknown }): boolean {
+function applyPieceMove(m: { id: string; to?: unknown; where?: unknown; move?: unknown; dx?: unknown; dy?: unknown; toSlot?: unknown }): boolean {
   const [section, slot, num] = m.id.split(".");
   const spec = current();
   if (!section || !slot || !(LAYOUT_SECTIONS as readonly string[]).includes(section)) return false;
@@ -185,15 +216,30 @@ function applyPieceMove(m: { id: string; to?: unknown; where?: unknown; move?: u
   let rows = slotRows(list, pick.layout?.[slot]);
   const at = pieceAt(rows, Number(num));
   if (!at) return false;
+  // Another spot of the same component (a page zone, a column, the other side of a post): the
+  // piece moves there when that spot takes it and doesn't hold one already.
+  const takes = (slot2: string) => {
+    const there = loadedParts.find((p) => p.id === pick.part)?.slots?.[slot2];
+    const entry = rows[at[0]]!.items[at[1]]!.entry;
+    const kind = typeof entry === "string" ? entry : entry.kind;
+    if (!there || !there.kinds.includes(kind)) return null;
+    const holds = (pick.slots?.[slot2] ?? there.default) as SlotEntry[];
+    if (typeof entry === "string" && holds.some((e) => e === kind)) return null;
+    return there;
+  };
+  if (typeof m.toSlot === "string") {
+    const [s2, slot2] = m.toSlot.split(".");
+    const there = s2 === section && slot2 && slot2 !== slot ? takes(slot2) : null;
+    if (!there) return false;
+    moveToSlot(pick, slot, dflt as SlotEntry[], Number(num), slot2!, there.default as SlotEntry[]);
+    keepDraft();
+    return true;
+  }
   if (typeof m.to === "string" && ["before", "after", "above", "below"].includes(m.where as string)) {
     const [s2, slot2, num2] = m.to.split(".");
-    // Page zones: a piece dropped beside a piece of another zone moves there, when that zone
-    // takes it.
     if (s2 === section && slot2 && slot2 !== slot) {
-      const info = loadedParts.find((p) => p.id === pick.part);
-      const there = info?.zones ? info.slots?.[slot2] : undefined;
-      const entry = rows[at[0]]!.items[at[1]]!.entry;
-      if (!there || !there.kinds.includes(typeof entry === "string" ? entry : entry.kind)) return false;
+      const there = takes(slot2);
+      if (!there) return false;
       moveToSlot(pick, slot, dflt as SlotEntry[], Number(num), slot2, there.default as SlotEntry[], { index: Number(num2), where: m.where as "before" });
       keepDraft();
       return true;
@@ -234,6 +280,7 @@ async function render(): Promise<void> {
       const part = parts[spec.parts[section].part]!;
       Object.assign(roles, partFields(part.manifest, spec.parts[section], (id) => part.blocks[id]?.fields));
     }
+    if (!usesCoverField(spec.tokens)) delete roles.cover;
     if (JSON.stringify(roles) !== JSON.stringify(fieldRoles)) {
       fieldRoles = roles;
       tunerRedraw?.();
@@ -251,10 +298,22 @@ async function render(): Promise<void> {
     }
 
     // Positions and nudges apply on wide screens only, so moving is for Desktop and Tablet.
+    // Drag handles show on wide views whenever Move things is off.
     const moving = state.move && state.width !== "phone";
-    const { html } = composePreview(spec, { base, page, parts }, state.page, { theme: state.theme, markPieces: moving });
+    const handles = !moving && state.width !== "phone" && !onPhone.matches;
+    const { html } = composePreview(spec, { base, page, parts }, state.page, { theme: state.theme, markPieces: moving || handles });
     const frame = $<HTMLIFrameElement>("pv-frame");
-    frame.srcdoc = protect(compactStyles(scrambleClasses(html).html), state.scroll, moving);
+    // Empty spots of every component, for the tray that shows while a piece drags.
+    const empty: EmptySlot[] = [];
+    if (moving || handles) {
+      for (const section of LAYOUT_SECTIONS) {
+        const pick = spec.parts[section];
+        for (const [name, info] of Object.entries(loadedParts.find((p) => p.id === pick.part)?.slots ?? {})) {
+          if (!(pick.slots?.[name] ?? info.default).length) empty.push({ id: `${section}.${name}`, label: info.label });
+        }
+      }
+    }
+    frame.srcdoc = protect(compactStyles(scrambleClasses(html).html), state.scroll, moving ? "move" : handles ? "handles" : "", empty);
     const note = $("pv-move-note");
     note.hidden = !state.move;
     note.textContent = state.width === "phone" ? "Switch to Desktop or Tablet to move things. On phones, boxes stack in their usual place." : html.includes("data-mw-move") || html.includes("data-mw-piece") ? "Drag a dashed box to move it. Drop a piece on another piece to put it beside, above or below it. Drop it anywhere else to nudge it a little. Arrow keys work too." : "Nothing on this page can move yet. Try the Hero image header on the Index.";
@@ -310,6 +369,8 @@ async function start(): Promise<void> {
   const [specs, partList, fonts] = await Promise.all([load<SpecEntry[]>("specs.json"), load<PartEntry[]>("parts.json"), load<{ groups: FontGroup[] }>("fonts.json")]);
   loadedParts = partList;
   original = specs;
+  // A color search that moved to another sample page carries on once that page loads.
+  $<HTMLIFrameElement>("pv-frame").addEventListener("load", sendFind);
   const select = $<HTMLSelectElement>("pv-spec");
   for (const s of specs) select.append(Object.assign(document.createElement("option"), { value: s.id, textContent: s.name }));
   // One base skin: show its name, not a menu with one choice.
@@ -332,6 +393,7 @@ async function start(): Promise<void> {
       return state.theme;
     },
     change(edit, rebuild) {
+      finding = null;
       edit(current());
       if (rebuild) tuner.redraw();
       else tuner.refresh();
@@ -339,6 +401,11 @@ async function start(): Promise<void> {
       keepDraft();
     },
     fieldRoles: () => fieldRoles,
+    showColor(hex, kind) {
+      // Try the page on screen first, then the other sample pages.
+      finding = { hex, kind, pages: (["index", "topic", "profile", "forum", "members"] as const).filter((p) => p !== state.page) };
+      sendFind();
+    },
     showPage(page) {
       if (state.page === page) return;
       state.page = page;
@@ -374,7 +441,7 @@ async function start(): Promise<void> {
       await openSaved(id, redraw);
       // Unsaved changes to that skin come back on top of the saved version.
       if (draft && draft.savedId === id) {
-        edited.set(state.spec, draft.spec);
+        edited.set(state.spec, tidySlots(draft.spec));
         $<HTMLInputElement>("pv-name").value = draft.name;
         writeDraft(draft);
         saveStatus("Your unsaved changes are back. Press Save changes to keep them.");
@@ -384,7 +451,7 @@ async function start(): Promise<void> {
   if (!saved.id && draft && !draft.savedId && original.some((x) => x.id === draft.base)) {
     state.spec = draft.base;
     select.value = draft.base;
-    edited.set(state.spec, draft.spec);
+    edited.set(state.spec, tidySlots(draft.spec));
     $<HTMLInputElement>("pv-name").value = draft.name;
     writeDraft(draft);
     saveStatus(saved.member ? "Your unsaved changes are back. Press Save to keep them." : "Your changes from last time are back.");

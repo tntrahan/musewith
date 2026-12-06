@@ -1,0 +1,7 @@
+{
+  "id": "hd-divider",
+  "kind": "divider",
+  "templates": [
+    "wrapper"
+  ]
+}

@@ -236,6 +236,11 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Phone mode (2026-12-06): phones get the free changes only, with a small preview that stays at the top. Layouts, pieces and Move things wait for a tablet or computer.
 - [x] More zones (2026-12-06): Build your own now has a left side, a right side and a footer. The sides sit beside the board, below the ad.
 - [x] Zones on every header (2026-12-06): each header keeps its look and gets the same five zones for your own pieces.
+- [x] Every part of a component as a piece (2026-12-06): headers, menus, forum rows, category headings, topic rows and board stats split into pieces you can move between their spots.
+- [x] Drag handles (2026-12-06): on Desktop and Tablet, hover a piece to see a grip. Drag the grip to move the piece. While dragging, a tray lists the empty spots you can drop into. Move things stays for nudging.
+- [x] Color find (2026-12-06): opening a theme or group color outlines where that color is used, scrolls to it and flashes for 3 seconds.
+- [x] Gradient editor (2026-12-06): 2 to 5 colors, in a line, in circles or sweeping around a point, with an angle and a center. A color or gradient can also sit over the background photo, with a strength.
+- [x] Cover backs (2026-12-06): the big picture behind a framed portrait (posts, profiles) and the header box can be the blurred portrait, a picture from each character's profile, one picture for everyone, a color, a gradient or the member's group color. The framed portrait stays as it is.
 - [ ] ▶ NOW (Claude): download package pieces that need nothing from you: full XML, templates-only XML, field sheet, image size guide and install guide, built from the skin's own parts. Checkout wires them up later.
 - [ ] AI brief reader (Sonnet builds, Haiku tweaks), image palette extraction with local fallback
 - [ ] ACP screenshot field reader

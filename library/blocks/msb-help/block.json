@@ -1,0 +1,7 @@
+{
+  "id": "msb-help",
+  "kind": "help",
+  "templates": [
+    "wrapper"
+  ]
+}

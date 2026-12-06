@@ -1,0 +1,7 @@
+{
+  "id": "mnn-toggle",
+  "kind": "toggle",
+  "templates": [
+    "wrapper"
+  ]
+}

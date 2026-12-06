@@ -1,0 +1,7 @@
+{
+  "id": "mtc-prefix",
+  "kind": "prefix",
+  "templates": [
+    "topic_row"
+  ]
+}

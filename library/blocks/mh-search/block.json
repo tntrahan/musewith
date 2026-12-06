@@ -1,0 +1,7 @@
+{
+  "id": "mh-search",
+  "kind": "search",
+  "templates": [
+    "wrapper"
+  ]
+}

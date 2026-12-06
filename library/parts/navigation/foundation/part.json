@@ -33,6 +33,81 @@
   "templates": [],
   "fields": {},
   "slots": {
+    "brand": {
+      "label": "Board name",
+      "template": "wrapper",
+      "blocks": {
+        "boardname": "fub-boardname",
+        "home": "fub-home",
+        "members": "fub-members",
+        "searchlink": "fub-searchlink",
+        "active": "fub-active",
+        "newposts": "fub-newposts",
+        "help": "fub-help",
+        "settings": "fub-settings",
+        "messages": "fub-messages",
+        "admincp": "fub-admincp",
+        "modcp": "fub-modcp",
+        "logout": "fub-logout",
+        "link": "nav-link"
+      },
+      "default": [
+        "boardname"
+      ]
+    },
+    "menu": {
+      "label": "Board links",
+      "template": "wrapper",
+      "blocks": {
+        "boardname": "fub-boardname",
+        "home": "fub-home",
+        "members": "fub-members",
+        "searchlink": "fub-searchlink",
+        "active": "fub-active",
+        "newposts": "fub-newposts",
+        "help": "fub-help",
+        "settings": "fub-settings",
+        "messages": "fub-messages",
+        "admincp": "fub-admincp",
+        "modcp": "fub-modcp",
+        "logout": "fub-logout",
+        "link": "nav-link"
+      },
+      "default": [
+        "home",
+        "members",
+        "searchlink",
+        "active",
+        "newposts",
+        "help"
+      ]
+    },
+    "user": {
+      "label": "Account links",
+      "template": "wrapper",
+      "blocks": {
+        "boardname": "fub-boardname",
+        "home": "fub-home",
+        "members": "fub-members",
+        "searchlink": "fub-searchlink",
+        "active": "fub-active",
+        "newposts": "fub-newposts",
+        "help": "fub-help",
+        "settings": "fub-settings",
+        "messages": "fub-messages",
+        "admincp": "fub-admincp",
+        "modcp": "fub-modcp",
+        "logout": "fub-logout",
+        "link": "nav-link"
+      },
+      "default": [
+        "settings",
+        "messages",
+        "admincp",
+        "modcp",
+        "logout"
+      ]
+    },
     "links": {
       "label": "Your links",
       "template": "wrapper",

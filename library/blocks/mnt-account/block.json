@@ -1,0 +1,7 @@
+{
+  "id": "mnt-account",
+  "kind": "account",
+  "templates": [
+    "wrapper"
+  ]
+}

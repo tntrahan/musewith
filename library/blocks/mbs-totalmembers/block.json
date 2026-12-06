@@ -1,0 +1,7 @@
+{
+  "id": "mbs-totalmembers",
+  "kind": "totalmembers",
+  "templates": [
+    "board_stats"
+  ]
+}

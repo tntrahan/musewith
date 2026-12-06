@@ -1,0 +1,7 @@
+{
+  "id": "mbs-newest",
+  "kind": "newest",
+  "templates": [
+    "board_stats"
+  ]
+}

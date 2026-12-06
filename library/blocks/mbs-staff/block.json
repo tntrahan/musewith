@@ -1,0 +1,7 @@
+{
+  "id": "mbs-staff",
+  "kind": "stafflink",
+  "templates": [
+    "board_stats"
+  ]
+}

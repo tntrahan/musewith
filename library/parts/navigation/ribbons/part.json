@@ -42,13 +42,53 @@
   "templates": [],
   "fields": {},
   "slots": {
-    "links": {
-      "label": "Your links",
+    "start": {
+      "label": "Before the ribbons",
       "template": "wrapper",
       "blocks": {
-        "link": "mnb-link"
+        "boardname": "mnb-boardname",
+        "home": "mnb-home",
+        "active": "mnb-active",
+        "newposts": "mnb-newposts",
+        "members": "mnb-members",
+        "help": "mnb-help",
+        "searchlink": "mnb-searchlink",
+        "account": "mnb-account",
+        "toggle": "mnb-toggle",
+        "link": "mnb-link",
+        "statslink": "mnb-stats"
       },
-      "default": []
+      "default": [
+        "boardname"
+      ]
+    },
+    "ribbons": {
+      "label": "Ribbons",
+      "template": "wrapper",
+      "blocks": {
+        "boardname": "mnb-boardname",
+        "home": "mnb-home",
+        "active": "mnb-active",
+        "newposts": "mnb-newposts",
+        "members": "mnb-members",
+        "help": "mnb-help",
+        "searchlink": "mnb-searchlink",
+        "account": "mnb-account",
+        "toggle": "mnb-toggle",
+        "link": "mnb-link",
+        "statslink": "mnb-stats"
+      },
+      "default": [
+        "home",
+        "active",
+        "newposts",
+        "members",
+        "statslink",
+        "help",
+        "searchlink",
+        "account",
+        "toggle"
+      ]
     }
   }
 }

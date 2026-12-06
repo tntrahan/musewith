@@ -1,0 +1,7 @@
+{
+  "id": "fub-logout",
+  "kind": "logout",
+  "templates": [
+    "wrapper"
+  ]
+}

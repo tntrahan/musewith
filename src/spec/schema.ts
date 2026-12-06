@@ -8,7 +8,7 @@ import { z } from "zod";
 
 export const SPEC_VERSION = 1;
 
-import { AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_MAX_PX, FONT_SPOTS, isToggleFace, isButtonEmoji, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, TOGGLE_LOOKS, TOGGLE_SPOTS, LAYOUT_SECTIONS, SLOT_MAX, FIELD_NUMBER_MAX, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, FACT_STYLES, LINK_STYLES, ROW_ALIGNS, NUDGE_MAX, type RowAlign, type FactStyle, type LinkStyle, type FontSpot, type LayoutSection, type ButtonId as ButtonIdT } from "./sections";
+import { AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_MAX_PX, FONT_SPOTS, isToggleFace, isButtonEmoji, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, TOGGLE_LOOKS, TOGGLE_SPOTS, LAYOUT_SECTIONS, SLOT_MAX, FIELD_NUMBER_MAX, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, GRADIENT_STOPS_MAX, COVER_SPOTS, COVER_FILLS, FACT_STYLES, LINK_STYLES, ROW_ALIGNS, NUDGE_MAX, type RowAlign, type FactStyle, type LinkStyle, type FontSpot, type LayoutSection, type ButtonId as ButtonIdT } from "./sections";
 export { FONT_SPOTS, LAYOUT_SECTIONS, type FontSpot, type LayoutSection } from "./sections";
 
 const hexColor = z
@@ -115,12 +115,46 @@ export type Ornament = z.infer<typeof ornamentSchema>;
 // style "auto" uses the index part's own default (rows: thumbnail, cards: banner, grid: tile).
 // A two-color gradient behind the page. angle: 0 runs bottom to top, 90 left to right.
 // radial spreads from the center out.
+// A gradient (Tracey, 2026-12-06: our own editor). from and to are the first and last colors.
+// stops, when set, holds every color with its place from 0 to 100 (2 to 5 colors) and wins over
+// from and to. linear runs at angle. radial spreads from the center (x and y, 0 to 100).
+// conic sweeps around the center, starting at angle.
 export const gradientSchema = z.object({
   from: hexColor,
   to: hexColor,
   angle: z.number().int().min(0).max(360),
-  shape: z.enum(["linear", "radial"]),
+  shape: z.enum(["linear", "radial", "conic"]),
+  stops: z
+    .array(z.object({ color: hexColor, at: z.number().min(0).max(100) }))
+    .min(2)
+    .max(GRADIENT_STOPS_MAX)
+    .optional(),
+  x: z.number().min(0).max(100).optional(),
+  y: z.number().min(0).max(100).optional(),
 });
+// A color or gradient laid over the background photo, per theme, so text reads on a busy
+// photo. strength 0 to 1: how strongly it covers the photo.
+export const overlaySchema = z.object({
+  color: hexColor,
+  strength: z.number().min(0).max(1),
+  gradient: z.lazy(() => gradientSchema).optional(),
+});
+export type Overlay = z.infer<typeof overlaySchema>;
+
+// Cover backs (Tracey, 2026-12-06): the large picture behind a framed portrait (post and
+// profile covers) or behind the header, apart from the framed picture itself. blur: the
+// portrait again, blurred (the parts' own look). field: a picture from each character's
+// profile (custom field role "cover"), with the blurred portrait when it is blank. image: one
+// picture for everyone. color, gradient, or group: the member's group color. blur is in px.
+// The header takes image, color or gradient. A look setting, free to change after purchase.
+export const coverSchema = z.object({
+  fill: z.enum(COVER_FILLS),
+  image: z.string().regex(/^https:\/\/[^\s"'<>()]+$/).optional(),
+  color: hexColor.optional(),
+  gradient: z.lazy(() => gradientSchema).optional(),
+  blur: z.number().min(0).max(40).optional(),
+});
+export type Cover = z.infer<typeof coverSchema>;
 export type Gradient = z.infer<typeof gradientSchema>;
 
 // The light and dark switch (Tracey, 2026-12-05): where it sits and what it shows. A look
@@ -219,8 +253,10 @@ export const tokensSchema = z.object({
           dark: gradientSchema,
         })
         .optional(),
+      overlay: z.object({ light: overlaySchema.optional(), dark: overlaySchema.optional() }).optional(),
     })
     .optional(),
+  covers: z.partialRecord(z.enum(COVER_SPOTS), coverSchema).optional(),
   toggle: toggleSchema.optional(),
   buttons: z.partialRecord(z.enum(BUTTON_IDS as [ButtonIdT, ...ButtonIdT[]]), buttonSchema).optional(),
   // How solid cards and panels are, per theme. Below 1 the background image shows through.

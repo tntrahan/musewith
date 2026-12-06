@@ -1,48 +1,18 @@
 <div class="foundation-forum-row mw-box-forum" data-mw-frame-scope>
   
-  <h3 class="ff-title mw-f-forum">
-    <a href="<!-- |forum_url| -->"><!-- |name_text| --></a>
-  </h3>
+  
+{{slot:top}}
+
 
   <div class="mw-frame" data-mw-frame hidden></div>
 
   <div class="mw-frame-body">
     <div class="ff-main">
-      <div class="ff-desc" data-mw-frame-source>
-        <!-- |description| -->
-      </div>
-    </div>
+{{slot:main}}
+</div>
 
     <div class="ff-meta">
-
-      <div class="ff-subs mw-subs">
-        <!-- |subforums_list| -->
-      </div>
-
-      <div class="ff-stats">
-        <span><!-- |topics| --> Topics</span>
-        <span><!-- |total_posts| --> Posts</span>
-        <span><!-- |viewing| --> Viewing</span>
-      </div>
-
-      <div class="ff-lastpost">
-        <div class="ff-last-wrapper ff-last-<!-- |total_posts| -->">
-          <span class="ff-last-label">Last Post:</span>
-        
-          <div class="ff-last-info">
-            <a href="<!-- |last_topic_url| -->"><!-- |last_topic_text| --></a>
-            <br>
-            by <a href="index.php?showuser=<!-- |last_poster_id| -->"><!-- |last_poster_text| --></a>
-          </div>
-        
-          <div class="ff-last-avatar mw-av-small">
-            <a href="index.php?showuser=<!-- |last_poster_id| -->">
-              <img src="<!-- |last_poster_avatar_url| -->" alt="">
-            </a>
-          </div>
-        </div>
-      </div>
-    
-    </div>
+{{slot:meta}}
+</div>
   </div>
 </div>

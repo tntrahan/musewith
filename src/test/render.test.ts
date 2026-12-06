@@ -4,7 +4,7 @@ import { renderJcinkSkin } from "../render/jcink";
 import { partFields } from "../render/blocks";
 import { parseSkinXml } from "../jcink/xml";
 import { parseThemeSpec, type ThemeSpec } from "../spec/schema";
-import { AVATAR_SPOTS, BOX_KINDS, FONT_SPOTS, FONT_SPOT_SELECTORS, type SlotEntry } from "../spec/sections";
+import { AVATAR_SPOTS, COVER_PARTS, BOX_KINDS, FONT_SPOTS, FONT_SPOT_SELECTORS, type SlotEntry } from "../spec/sections";
 import { googleFontsHref, tokensToCss } from "../render/tokens";
 import { toggleConfig } from "../render/frame";
 
@@ -582,7 +582,12 @@ describe("subforum styles", () => {
       const manifest = JSON.parse(fs.readFileSync(`${dir}/${p}/part.json`, "utf8"));
       const values: string[] = manifest.modifiers?.subforums?.values ?? [];
       expect(values, p).toEqual(expect.arrayContaining(["tags", "tiles"]));
-      expect(fs.readFileSync(`${dir}/${p}/forum_row.html`, "utf8"), p).toMatch(/class=["'][^"']*\bmw-subs\b/);
+      // The subforum box may be a piece of a slot: read the template with its starting pieces.
+      let html = fs.readFileSync(`${dir}/${p}/forum_row.html`, "utf8");
+      for (const info of Object.values(manifest.slots ?? {}) as { template: string; blocks: Record<string, string>; default: string[] }[]) {
+        if (info.template === "forum_row") for (const k of info.default) html += fs.readFileSync(`library/blocks/${info.blocks[k]}/block.html`, "utf8");
+      }
+      expect(html, p).toMatch(/class=["'][^"']*\bmw-subs\b/);
     }
   });
 
@@ -625,9 +630,34 @@ describe("backdrop", () => {
 
   it("a gradient replaces the photo, undimmed, per theme", () => {
     const css = tokensToCss(withBackdrop({ kind: "gradient", gradient: { light: grad, dark: { ...grad, from: "#101418", to: "#2a1a20", shape: "radial" } } }));
-    expect(css).toContain("--bg-image: linear-gradient(180deg, #f1f2f4, #f5dbcb);");
-    expect(css).toContain("--bg-image: radial-gradient(circle at center, #101418, #2a1a20);");
+    expect(css).toContain("--bg-image: linear-gradient(180deg, #f1f2f4 0%, #f5dbcb 100%);");
+    expect(css).toContain("--bg-image: radial-gradient(circle at 50% 50%, #101418 0%, #2a1a20 100%);");
     expect(css).toContain("--bg-filter: none;");
+  });
+
+  it("draws up to five colors in a line, a circle or a sweep", () => {
+    const stops = [
+      { color: "#111111", at: 0 },
+      { color: "#ff0000", at: 30 },
+      { color: "#00ff00", at: 60 },
+      { color: "#0000ff", at: 100 },
+    ];
+    const conic = { ...grad, shape: "conic", angle: 90, x: 20, y: 80, stops };
+    const css = tokensToCss(withBackdrop({ kind: "gradient", gradient: { light: conic, dark: { ...conic, shape: "radial" } } }));
+    expect(css).toContain("conic-gradient(from 90deg at 20% 80%, #111111 0%, #ff0000 30%, #00ff00 60%, #0000ff 100%)");
+    expect(css).toContain("radial-gradient(circle at 20% 80%, #111111 0%");
+    expect(() => withBackdrop({ kind: "gradient", gradient: { light: { ...grad, stops: [...stops, ...stops] }, dark: grad } })).toThrow();
+  });
+
+  it("lays a color or a gradient over the photo, per theme", () => {
+    const css = tokensToCss(
+      withBackdrop({
+        kind: "photo",
+        overlay: { light: { color: "#000000", strength: 0.4 }, dark: { color: "#000000", strength: 0.5, gradient: { ...grad, from: "#000000", to: "#334455" } } },
+      }),
+    );
+    expect(css).toMatch(/--bg-image: linear-gradient\(color-mix\(in srgb, #000000 40%, transparent\), color-mix\(in srgb, #000000 40%, transparent\)\), url\("/);
+    expect(css).toContain("linear-gradient(180deg, color-mix(in srgb, #000000 50%, transparent) 0%, color-mix(in srgb, #334455 50%, transparent) 100%), url(");
   });
 
   it("plain drops the photo", () => {
@@ -636,7 +666,50 @@ describe("backdrop", () => {
   });
 
   it("refuses a gradient shape it does not know", () => {
-    expect(() => withBackdrop({ kind: "gradient", gradient: { light: { ...grad, shape: "conic" } } })).toThrow();
+    expect(() => withBackdrop({ kind: "gradient", gradient: { light: { ...grad, shape: "spiral" } } })).toThrow();
+  });
+});
+
+describe("cover backs", () => {
+  const base = JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8"));
+  const withCovers = (covers: unknown, parts: Record<string, unknown> = {}) =>
+    parseThemeSpec({ ...base, parts: { ...base.parts, ...parts }, tokens: { ...base.tokens, covers } });
+
+  it("lists exactly the parts that draw each cover", () => {
+    for (const [spot, { section, parts }] of Object.entries(COVER_PARTS)) {
+      const dir = `library/parts/${section}`;
+      const marker = spot === "header" ? "mw-box-header" : `mw-cover-${spot}`;
+      const found = fs
+        .readdirSync(dir)
+        .filter((p) => fs.readdirSync(`${dir}/${p}`).some((f) => f.endsWith(".html") && fs.readFileSync(`${dir}/${p}/${f}`, "utf8").includes(marker)))
+        .map((p) => `${section}.${p}`)
+        .sort();
+      expect(found).toEqual([...parts].sort());
+    }
+  });
+
+  it("paints a picture, color, gradient or group color behind the portrait, apart from the framed one", () => {
+    const css = tokensToCss(
+      withCovers({
+        post: { fill: "image", image: "https://example.com/a.png", blur: 4 },
+        profile: { fill: "group" },
+        header: { fill: "gradient", gradient: { from: "#112233", to: "#445566", angle: 90, shape: "linear" } },
+      }),
+    );
+    expect(css).toContain(".mw-cover-post .mw-cover-back img {\n  display: none !important;");
+    expect(css).toContain('background: url("https://example.com/a.png") center / cover no-repeat;');
+    expect(css).toContain("filter: blur(4px)");
+    expect(css).toMatch(/\.mw-cover-profile \.mw-cover-back \{\n  background: currentColor;/);
+    expect(css).toContain("#logo .mw-box-header {\n  background: linear-gradient(90deg");
+    expect(() => withCovers({ post: { fill: "image", image: "javascript:alert(1)" } })).toThrow();
+  });
+
+  it("asks for the cover field only when a cover reads it", () => {
+    const parts = { postRow: { part: "postRow.top", modifiers: {} } };
+    expect(renderJcinkSkin(withCovers(undefined, parts)).fieldRoles.cover).toBeUndefined();
+    const r = renderJcinkSkin(withCovers({ post: { fill: "field" } }, parts));
+    expect(r.fieldRoles.cover).toBeDefined();
+    expect(r.skin.stylesheet).toContain(".mw-cover-post.mw-cover-has .mw-cover-back {\n  background: var(--mw-cover-img)");
   });
 });
 
@@ -690,9 +763,14 @@ describe("light and dark switch", () => {
     for (const dir of ["header", "navigation"]) {
       for (const part of fs.readdirSync(`library/parts/${dir}`)) {
         if (dir === "header" && part === "none") continue;
-        // Build your own puts the switch in a piece of its own (library/blocks/hd-toggle).
-        const file = dir === "header" && part === "custom" ? "library/blocks/hd-toggle/block.html" : `library/parts/${dir}/${part}/wrapper.html`;
-        const html = fs.readFileSync(file, "utf8");
+        // Headers made of pieces carry the switch in a piece of their own: read the wrapper with
+        // the pieces each slot starts with.
+        const root = `library/parts/${dir}/${part}`;
+        const manifest = JSON.parse(fs.readFileSync(`${root}/part.json`, "utf8"));
+        let html = fs.readFileSync(`${root}/wrapper.html`, "utf8");
+        for (const info of Object.values(manifest.slots ?? {}) as { blocks: Record<string, string>; default: string[] }[]) {
+          for (const kind of info.default) html += fs.readFileSync(`library/blocks/${info.blocks[kind]}/block.html`, "utf8");
+        }
         expect(html, `${dir}.${part}`).toContain(`data-mw-toggle-spot="${dir === "header" ? "header" : "nav"}"`);
       }
     }
@@ -876,8 +954,9 @@ describe("slots and blocks", () => {
       for (const m of html.matchAll(/\{\{label:(\w+)\|/g)) {
         expect(html, `${id} ${m[1]}`).toMatch(new RegExp(`\\{\\{#if field:${m[1]}\\}\\}(?:(?!\\{\\{#if|\\{\\{/if\\}\\})[\\s\\S])*\\{\\{label:${m[1]}\\|`));
       }
-      // A block never holds a slot, so slot markers cannot nest.
-      expect(fs.readFileSync(`library/blocks/${id}/block.html`, "utf8")).not.toContain("{{slot:");
+      // Only a wrapper piece may hold a slot (Foundation's Quick Links box holds the buyer's
+      // links). Template slots come from the preview pack's markers, which cannot nest.
+      if (!m.templates.every((t: string) => t === "wrapper")) expect(fs.readFileSync(`library/blocks/${id}/block.html`, "utf8")).not.toContain("{{slot:");
     }
   });
 });

@@ -4,8 +4,80 @@
   "name": "Compact list",
   "source": "MuseWith library",
   "modifiers": {
-    "prefix": { "label": "Topic prefix style", "values": ["pill", "bracket"], "default": "pill" }
+    "prefix": {
+      "label": "Topic prefix style",
+      "values": [
+        "pill",
+        "bracket"
+      ],
+      "default": "pill"
+    }
   },
-  "templates": ["topic_list_head", "topic_row"],
-  "fields": {}
+  "templates": [
+    "topic_list_head",
+    "topic_row"
+  ],
+  "fields": {},
+  "slots": {
+    "title": {
+      "label": "Title line",
+      "template": "topic_row",
+      "blocks": {
+        "prefix": "mtl-prefix",
+        "topictitle": "mtl-topictitle",
+        "newmark": "mtl-newmark",
+        "pages": "mtl-pages",
+        "topicdesc": "mtl-topicdesc",
+        "starter": "mtl-starter",
+        "replies": "mtl-replies",
+        "lastpost": "mtl-lastpost",
+        "modbox": "mtl-modbox"
+      },
+      "default": [
+        "prefix",
+        "topictitle",
+        "newmark",
+        "pages"
+      ]
+    },
+    "sub": {
+      "label": "Under the title",
+      "template": "topic_row",
+      "blocks": {
+        "prefix": "mtl-prefix",
+        "topictitle": "mtl-topictitle",
+        "newmark": "mtl-newmark",
+        "pages": "mtl-pages",
+        "topicdesc": "mtl-topicdesc",
+        "starter": "mtl-starter",
+        "replies": "mtl-replies",
+        "lastpost": "mtl-lastpost",
+        "modbox": "mtl-modbox"
+      },
+      "default": [
+        "topicdesc",
+        "starter"
+      ]
+    },
+    "side": {
+      "label": "Beside the details",
+      "template": "topic_row",
+      "blocks": {
+        "prefix": "mtl-prefix",
+        "topictitle": "mtl-topictitle",
+        "newmark": "mtl-newmark",
+        "pages": "mtl-pages",
+        "topicdesc": "mtl-topicdesc",
+        "starter": "mtl-starter",
+        "replies": "mtl-replies",
+        "lastpost": "mtl-lastpost",
+        "modbox": "mtl-modbox"
+      },
+      "default": [
+        "replies",
+        "lastpost",
+        "modbox"
+      ]
+    }
+  }
 }

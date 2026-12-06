@@ -1,0 +1,7 @@
+{
+  "id": "mbs-divider",
+  "kind": "divider",
+  "templates": [
+    "board_stats"
+  ]
+}

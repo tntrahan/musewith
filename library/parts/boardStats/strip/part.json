@@ -3,6 +3,117 @@
   "section": "boardStats",
   "name": "Compact strip",
   "source": "MuseWith library",
-  "templates": ["board_stats"],
-  "fields": {}
+  "templates": [
+    "board_stats"
+  ],
+  "fields": {},
+  "slots": {
+    "head": {
+      "label": "Title",
+      "template": "board_stats",
+      "blocks": {
+        "statstitle": "mbs-statstitle",
+        "divider": "mbs-divider",
+        "totalposts": "mbs-totalposts",
+        "totaltopics": "mbs-totaltopics",
+        "totalmembers": "mbs-totalmembers",
+        "onlinecount": "mbs-onlinecount",
+        "recordonline": "mbs-recordonline",
+        "onlinelist": "mbs-onlinelist",
+        "onlinetoday": "mbs-onlinetoday",
+        "birthdays": "mbs-birthdays",
+        "newest": "mbs-newest",
+        "members": "mbs-members",
+        "active": "mbs-active",
+        "listlinks": "mbs-listlinks",
+        "stafflink": "mbs-staff"
+      },
+      "default": [
+        "statstitle",
+        "divider"
+      ]
+    },
+    "numbers": {
+      "label": "Numbers",
+      "template": "board_stats",
+      "blocks": {
+        "statstitle": "mbs-statstitle",
+        "divider": "mbs-divider",
+        "totalposts": "mbs-totalposts",
+        "totaltopics": "mbs-totaltopics",
+        "totalmembers": "mbs-totalmembers",
+        "onlinecount": "mbs-onlinecount",
+        "recordonline": "mbs-recordonline",
+        "onlinelist": "mbs-onlinelist",
+        "onlinetoday": "mbs-onlinetoday",
+        "birthdays": "mbs-birthdays",
+        "newest": "mbs-newest",
+        "members": "mbs-members",
+        "active": "mbs-active",
+        "listlinks": "mbs-listlinks",
+        "stafflink": "mbs-staff"
+      },
+      "default": [
+        "totalposts",
+        "totaltopics",
+        "totalmembers",
+        "onlinecount",
+        "recordonline"
+      ]
+    },
+    "rows": {
+      "label": "Lists",
+      "template": "board_stats",
+      "blocks": {
+        "statstitle": "mbs-statstitle",
+        "divider": "mbs-divider",
+        "totalposts": "mbs-totalposts",
+        "totaltopics": "mbs-totaltopics",
+        "totalmembers": "mbs-totalmembers",
+        "onlinecount": "mbs-onlinecount",
+        "recordonline": "mbs-recordonline",
+        "onlinelist": "mbs-onlinelist",
+        "onlinetoday": "mbs-onlinetoday",
+        "birthdays": "mbs-birthdays",
+        "newest": "mbs-newest",
+        "members": "mbs-members",
+        "active": "mbs-active",
+        "listlinks": "mbs-listlinks",
+        "stafflink": "mbs-staff"
+      },
+      "default": [
+        "onlinelist",
+        "onlinetoday",
+        "birthdays",
+        "newest"
+      ]
+    },
+    "foot": {
+      "label": "Links",
+      "template": "board_stats",
+      "blocks": {
+        "statstitle": "mbs-statstitle",
+        "divider": "mbs-divider",
+        "totalposts": "mbs-totalposts",
+        "totaltopics": "mbs-totaltopics",
+        "totalmembers": "mbs-totalmembers",
+        "onlinecount": "mbs-onlinecount",
+        "recordonline": "mbs-recordonline",
+        "onlinelist": "mbs-onlinelist",
+        "onlinetoday": "mbs-onlinetoday",
+        "birthdays": "mbs-birthdays",
+        "newest": "mbs-newest",
+        "members": "mbs-members",
+        "active": "mbs-active",
+        "listlinks": "mbs-listlinks",
+        "stafflink": "mbs-staff"
+      },
+      "default": [
+        "members",
+        "active",
+        "stafflink",
+        "listlinks"
+      ]
+    }
+  }
 }

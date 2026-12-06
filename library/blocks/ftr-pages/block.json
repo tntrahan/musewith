@@ -1,0 +1,7 @@
+{
+  "id": "ftr-pages",
+  "kind": "pages",
+  "templates": [
+    "topic_row"
+  ]
+}
