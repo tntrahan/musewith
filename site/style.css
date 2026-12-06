@@ -468,7 +468,8 @@ main { margin-bottom: 56px; }
 .tune-colors .tune-row { flex-wrap: nowrap; }
 .tune-slider { display: inline-flex; align-items: center; gap: 8px; flex: 1 1 150px; }
 .tune-slider input { flex: 1; min-width: 0; accent-color: var(--link); }
-.tune-slider output { min-width: 52px; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.tune-slider output { min-width: 0; text-align: left; font-variant-numeric: tabular-nums; color: var(--muted); }
+.tune-num { width: 5.5em; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font: inherit; font-variant-numeric: tabular-nums; }
 .tune-spots { margin: 10px 0 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; }
 .tune-spots legend { padding: 0 4px; font-weight: 600; font-size: 0.9rem; }
 .tune-slot { margin: 8px 0 4px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; }
@@ -505,7 +506,7 @@ main { margin-bottom: 56px; }
 /* A corner still at the skin's own roundness. */
 /* Corner sliders line up: fixed label column, room for "(skin)". */
 .tune-corner { display: grid; grid-template-columns: 96px minmax(0, 1fr); }
-.tune-corner .tune-slider output { min-width: 88px; }
+.tune-corner .tune-slider output { min-width: 0; }
 .tune-unset output { color: var(--muted); }
 .tune-unset output::after { content: " (skin)"; }
 .pv-stage {

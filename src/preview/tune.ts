@@ -191,15 +191,42 @@ function select(options: { value: string; label: string }[], current: string, on
 }
 
 // A slider with its value written beside it ("12 px").
+// A slider with a number box beside it, so a buyer can type the exact number too (Tracey,
+// 2026-12-06). A typed number is kept inside min and max and snapped to the step. The words
+// beside it show the unit ("px") or a word for the value ("Plain", "Left").
 function slider(min: number, max: number, step: number, value: number, show: (v: number) => string, onInput: (v: number) => void): HTMLElement {
   const wrap = el("span", { class: "tune-slider" });
   const input = wa<HTMLElement & { value: number }>("wa-slider", { min: String(min), max: String(max), step: String(step), value: String(value), size: "small" });
-  const out = el("output", {}, show(value));
+  const box = el("input", { type: "number", min: String(min), max: String(max), step: String(step), class: "tune-num", "aria-label": "Type a number" });
+  const out = el("output", {});
+  const decimals = (String(step).split(".")[1] ?? "").length;
+  const words = (v: number) => {
+    const text = show(v);
+    // A plain number with a unit shows only the unit, since the box already shows the number.
+    const unit = text.match(/^-?[\d.]+\s*([a-z%°]*)$/i);
+    out.textContent = unit ? unit[1]! : text;
+  };
+  box.value = String(value);
+  words(value);
   input.addEventListener("input", () => {
-    out.textContent = show(Number(input.value));
-    onInput(Number(input.value));
+    const v = Number(input.value);
+    box.value = String(v);
+    words(v);
+    onInput(v);
   });
-  wrap.append(input, out);
+  box.addEventListener("change", () => {
+    const typed = Number(box.value);
+    if (!Number.isFinite(typed) || box.value.trim() === "") {
+      box.value = String(input.value);
+      return;
+    }
+    const snapped = Number((Math.round((Math.min(max, Math.max(min, typed)) - min) / step) * step + min).toFixed(decimals));
+    box.value = String(snapped);
+    input.value = snapped;
+    words(snapped);
+    onInput(snapped);
+  });
+  wrap.append(input, box, out);
   return wrap;
 }
 
@@ -859,7 +886,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       rows.push(row(pos, "Down", slider(0, 100, 1, Math.round((at?.y ?? 0.5) * 100), (v) => (v === 0 ? "Top" : v === 100 ? "Bottom" : `${v}%`), set("y"))));
       const back = el("button", { type: "button", class: "pv-btn tune-fix" }, "Put it back");
       back.disabled = !at;
-      for (const r of rows) r.querySelector("wa-slider")!.addEventListener("input", () => (back.disabled = false));
+      for (const r of rows) r.querySelector(".tune-slider")!.addEventListener("input", () => (back.disabled = false));
       back.addEventListener("click", () =>
         ctx.change((s) => {
           delete s.tokens.positions?.[m.id];
@@ -913,7 +940,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         );
         r.classList.add("tune-corner");
         if (own[corner] === undefined) r.classList.add("tune-unset");
-        r.querySelector("wa-slider")!.addEventListener("input", () => {
+        r.querySelector(".tune-slider")!.addEventListener("input", () => {
           r.classList.remove("tune-unset");
           back.disabled = false;
         });
@@ -1567,6 +1594,24 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
   };
 
   function redraw(): void {
+    // Keep the panel and the page where they were (Tracey, 2026-12-06: picking a gradient, a
+    // color or an ornament style jumped the panel back to the top). The panel holds its height
+    // while it rebuilds, so the page never shrinks, then both scroll spots come back once the
+    // controls have drawn.
+    const panelTop = root.scrollTop;
+    const pageTop = window.scrollY;
+    root.style.minHeight = `${root.offsetHeight}px`;
+    const restore = () => {
+      root.scrollTop = panelTop;
+      if (Math.abs(window.scrollY - pageTop) > 1) window.scrollTo(window.scrollX, pageTop);
+    };
+    requestAnimationFrame(() => {
+      restore();
+      requestAnimationFrame(() => {
+        restore();
+        root.style.minHeight = "";
+      });
+    });
     root.textContent = "";
     warnBox = null;
     floorBox = null;
