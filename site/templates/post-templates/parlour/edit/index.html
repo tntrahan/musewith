@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Edit Parlour: Free Lite Edits | MuseWith</title>
+  <meta name="description" content="Change Parlour's colors, fonts and image sizes, or take out pieces, with no code.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" href="/musewith-kit-profile-800.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@400..700&family=Open+Sans:wght@400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/templates/templates.css">
+  <script src="/account.js"></script>
+</head>
+<body class="mw-wide mw-template-page">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="topbar-brand" href="/"><img src="/musewith-mark-teal-light.png" alt="" width="28" height="56"><span class="brand-name"><span class="muse">Muse</span><span class="with">With</span></span></a>
+      <nav class="tabs" aria-label="Site">
+        <a class="tab" href="/">Home</a>
+        <a class="tab" href="/templates/" aria-current="page">Free templates</a>
+        <a class="tab" href="/skin-builder/">Skin Builder <span class="tab-note">Soon</span></a>
+      </nav>
+      <a class="account-link" href="/account/" data-mw-account>Log in</a>
+    </div>
+  </header>
+  <main id="main">
+    <p class="crumbs"><a href="/templates/">Free templates</a> › <a href="../">Parlour</a> › Free Lite Edits</p>
+    <h1 class="tpl-title">Edit Parlour</h1>
+    <p>Change the colors, fonts and image sizes, or take out pieces you don't need. You can't break it. Reset puts everything back.</p>
+
+    <!-- Desktop: preview and code on the left, controls on the right. Phones: preview, controls, code. -->
+    <div class="tpl-layout lite-layout">
+      <div class="tpl-main lite-preview">
+    <div class="tpl-demo-bar">
+      <h2>Your version</h2>
+      <div class="tpl-widths" role="group" aria-label="Preview width">
+        <button type="button" class="tpl-width" data-width="100%" aria-pressed="true">Desktop</button>
+        <button type="button" class="tpl-width" data-width="375px" aria-pressed="false">Phone</button>
+      </div>
+    </div>
+    <div class="tpl-demo-wrap">
+      <iframe class="tpl-demo" id="lite-frame" title="Preview of your edited Parlour" sandbox="allow-scripts"></iframe>
+    </div>
+      </div>
+
+      <aside class="tpl-side has-tabs" aria-label="Edit Parlour">
+        <h2>Change it</h2>
+        <div class="tpl-tabs" id="lite-tabs" role="tablist" aria-label="Change it"></div>
+        <div id="lite-panels"></div>
+        <div class="lite-note" id="lite-contrast" role="status" hidden></div>
+        <noscript><p>The editor needs JavaScript. You can still <a href="../">copy the original</a>.</p></noscript>
+      </aside>
+
+      <div class="tpl-main lite-out">
+    <div class="tpl-code-bar">
+      <h2>Your code</h2>
+      <div class="tpl-actions">
+        <button type="button" class="button" id="lite-copy">Copy my code</button>
+        <button type="button" class="button button-quiet" id="lite-download">Download</button>
+        <button type="button" class="button button-quiet" id="lite-reset">Reset</button>
+      </div>
+    </div>
+    <label class="lite-row lite-notes"><input type="checkbox" id="lite-notes" checked> <span>Remove the notes for me. Jcink shows HTML comments in posts, so this takes them out.</span></label>
+    <p class="small" id="lite-status" role="status"></p>
+    <p class="lite-note" id="lite-jcink" hidden></p>
+    <details class="lite-code">
+      <summary>See the code</summary>
+      <pre class="tpl-code"><code id="lite-code"></code></pre>
+    </details>
+    <p>Want a whole skin to match? <a href="/skin-builder/">See the Skin Builder</a>.</p>
+      </div>
+    </div>
+  </main>
+  <script type="application/json" id="lite-data">{"slug":"post-templates/parlour","name":"Parlour","code":"[dohtml]\n\u003cstyle>\n@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;1,500&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap');\n\n/* EDIT COLORS HERE. Every color in the template comes from these variables. */\n.pr-parlour {\n  --pl-ivory: #f8f2e4;  /* page */\n  --pl-ink: #2e2520;    /* post text */\n  --pl-muted: #6a5a4c;  /* small text */\n  --pl-wine: #7b2335;   /* accent */\n  --pl-gold: #a8874f;   /* frame lines */\n  --pl-frame: #e8dcc4;  /* empty portrait */\n  --pl-seal-text: #f8f2e4; /* letter on the seal */\n}\n\n.pr-parlour { max-width: 580px; margin: 24px auto; padding: 10px; background: var(--pl-ivory); border: 1px solid var(--pl-gold); text-align: left; box-sizing: border-box; }\n.pr-parlour * { box-sizing: border-box; }\n.pr-parlour__frame { border: 3px double var(--pl-gold); padding: 34px 38px 26px; color: var(--pl-ink); font: 17px/1.7 'EB Garamond', serif; }\n\n.pr-parlour__top { text-align: center; }\n/* Oval portrait. Any size fits. */\n.pr-parlour__img { position: relative; width: 130px; height: 165px; margin: 0 auto 16px; border-radius: 50%; background: var(--pl-frame); border: 2px solid var(--pl-gold); box-shadow: 0 0 0 5px var(--pl-ivory), 0 0 0 6px var(--pl-gold); overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--pl-muted); }\n.pr-parlour__img img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; margin: 0; border: 0; max-width: none; }\n.pr-parlour__img img[src=\"\"] { display: none; }\n.pr-parlour__name { font: italic 500 38px/1.1 'Playfair Display', serif; color: var(--pl-wine); }\n.pr-parlour__orn { display: block; width: 180px; height: 16px; margin: 12px auto; color: var(--pl-gold); }\n.pr-parlour__meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 10px; font-size: 14px; letter-spacing: .14em; text-transform: uppercase; color: var(--pl-muted); }\n.pr-parlour__meta span + span::before { content: \"\"; display: inline-block; width: 3px; height: 3px; border-radius: 50%; background: var(--pl-gold); vertical-align: middle; margin: 0 10px 3px 0; }\n\n/* Post text. Line breaks show exactly as you type them. The first letter becomes a drop cap. */\n.pr-parlour__text { margin-top: 22px; white-space: pre-line; text-align: justify; }\n.pr-parlour__text::first-letter { float: left; font: 600 58px/.8 'Playfair Display', serif; color: var(--pl-wine); padding: 6px 8px 0 0; }\n\n.pr-parlour__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--pl-gold); font-size: 14px; color: var(--pl-muted); }\n.pr-parlour__seal { flex: none; width: 46px; height: 46px; border-radius: 50%; background: var(--pl-wine); color: var(--pl-seal-text); display: flex; align-items: center; justify-content: center; font: italic 600 22px 'Playfair Display', serif; box-shadow: inset 0 0 0 3px rgba(0, 0, 0, .15), 0 0 0 3px var(--pl-ivory), 0 0 0 4px var(--pl-wine); }\n.pr-parlour__foot a { color: var(--pl-muted); }\n\n@media (max-width: 480px) {\n  .pr-parlour { padding: 6px; }\n  .pr-parlour__frame { padding: 24px 18px 20px; }\n  .pr-parlour__name { font-size: 30px; }\n  .pr-parlour__text { text-align: left; }\n}\n\u003c/style>\n\n\u003cdiv class=\"pr-parlour\">\n  \u003cdiv class=\"pr-parlour__frame\">\n    \u003cdiv class=\"pr-parlour__top\">\n      \u003c!-- IMAGE: paste your image link between the quotes. Best size 260 x 330. -->\n      \u003cdiv class=\"pr-parlour__img\">\u003cspan>260 x 330\u003c/span>\u003cimg src=\"\" alt=\"\">\u003c/div>\n      \u003c!-- TEXT: character name -->\n      \u003cdiv class=\"pr-parlour__name\">Amet Consectetur\u003c/div>\n      \u003csvg class=\"pr-parlour__orn\" viewBox=\"0 0 180 16\" aria-hidden=\"true\">\u003cpath d=\"M0 8h70M110 8h70\" stroke=\"currentColor\" fill=\"none\"/>\u003cpath d=\"M90 2c-5 0-8 3-8 6s3 6 8 6 8-3 8-6-3-6-8-6zm0 3c2 0 4 1 4 3s-2 3-4 3-4-1-4-3 2-3 4-3z\" fill=\"currentColor\"/>\u003ccircle cx=\"76\" cy=\"8\" r=\"2\" fill=\"currentColor\"/>\u003ccircle cx=\"104\" cy=\"8\" r=\"2\" fill=\"currentColor\"/>\u003c/svg>\n      \u003c!-- TEXT: date, place, company -->\n      \u003cdiv class=\"pr-parlour__meta\">\u003cspan>Lorem 1887\u003c/span>\u003cspan>Dolor Hall\u003c/span>\u003cspan>Vivamus Orci\u003c/span>\u003c/div>\n    \u003c/div>\n\n    \u003c!-- TEXT: type your post between these two tags. Keep it touching the tags so no blank line shows at the top. -->\n    \u003cdiv class=\"pr-parlour__text\">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.\n\nDuis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.\n\nCurabitur pretium tincidunt lacus. Nulla gravida orci a odio. Nullam varius, turpis et commodo pharetra, est eros bibendum elit.\u003c/div>\n\n    \u003cdiv class=\"pr-parlour__foot\">\n      \u003c!-- TEXT: the seal letter, usually the character's initial -->\n      \u003cspan class=\"pr-parlour__seal\">A\u003c/span>\n      \u003cspan>\u003ca href=\"https://musewith.app\">designed by Parrish\u003c/a>\u003c/span>\n    \u003c/div>\n  \u003c/div>\n\u003c/div>\n[/dohtml]\n","map":{"fonts":[{"label":"Name and drop cap","family":"Playfair Display"},{"label":"Post text","family":"EB Garamond"}],"images":[{"label":"Portrait","selector":".pr-parlour__img","width":[90,200],"height":[110,260],"labelScale":2}],"pieces":[{"label":"Portrait","class":"pr-parlour__img"},{"label":"Ornament under the name","class":"pr-parlour__orn"},{"label":"Thread details","class":"pr-parlour__meta"},{"label":"Seal","class":"pr-parlour__seal"}]},"fonts":{"groups":[{"label":"Script","fonts":["Ephesis","Great Vibes","Pinyon Script","Italianno","Monsieur La Doulaise"]},{"label":"Classic serif","fonts":["Playfair Display","Cormorant Garamond","Libre Caslon Display","Bodoni Moda","DM Serif Display","Fraunces","Marcellus"]},{"label":"Carved and old world","fonts":["Cinzel","Cinzel Decorative","IM Fell English SC","Uncial Antiqua","UnifrakturMaguntia","Pirata One","Metamorphous"]},{"label":"Display sans","fonts":["Afacad Flux","Bebas Neue","Josefin Sans","Syne","Unbounded","Poiret One","Oswald","Barlow Condensed"]},{"label":"Sci-fi and tech","fonts":["Orbitron","Audiowide","Exo 2","Oxanium","Michroma","Space Mono","IBM Plex Mono"]},{"label":"Hand and grit","fonts":["Caveat","Homemade Apple","Special Elite","Courier Prime","Rubik Glitch","Creepster"]},{"label":"Reading serif","fonts":["Lora","Source Serif 4","Crimson Pro","EB Garamond","Libre Baskerville","Literata","Spectral","Alegreya","IBM Plex Serif"]},{"label":"Reading sans","fonts":["Raleway","Open Sans","Nunito","Karla","Work Sans","Lato","Mulish","Manrope","IBM Plex Sans","Alegreya Sans","Atkinson Hyperlegible","Figtree","Outfit","Jost","Cabin","Quicksand","Poppins","Montserrat","Zain"]}]},"contrast":"// Runs inside the rendered page (Playwright). Finds visible text whose real, computed\n// color fails WCAG contrast against the real background behind it.\n// Text over a background image is reported separately: it needs a person to look.\n() => {\n  function rgba(str) {\n    const m = str.match(/rgba?\\(([^)]+)\\)/);\n    if (!m) return null;\n    const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number);\n    return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };\n  }\n  function lin(c) {\n    c /= 255;\n    return c \u003c= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);\n  }\n  function lum(c) {\n    return 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);\n  }\n  function over(top, under) {\n    const a = top.a;\n    return { r: top.r * a + under.r * (1 - a), g: top.g * a + under.g * (1 - a), b: top.b * a + under.b * (1 - a), a: 1 };\n  }\n  // Composite every background layer from the page root down to the element.\n  function backgroundOf(el) {\n    const chain = [];\n    for (let n = el; n && n.nodeType === 1; n = n.parentElement) chain.unshift(n);\n    let color = { r: 255, g: 255, b: 255, a: 1 };\n    let image = false;\n    for (const n of chain) {\n      const cs = getComputedStyle(n);\n      if (cs.backgroundImage && cs.backgroundImage !== \"none\" && !cs.backgroundImage.startsWith(\"linear-gradient(rgba(0, 0, 0, 0)\")) image = true;\n      const bg = rgba(cs.backgroundColor);\n      if (bg && bg.a > 0) {\n        color = over(bg, color);\n        if (bg.a >= 0.95) image = false;\n      }\n    }\n    // Fixed full-page photo layers sit behind everything (Foundation uses body::before).\n    const before = getComputedStyle(document.body, \"::before\");\n    if (before.backgroundImage && before.backgroundImage !== \"none\") {\n      let solid = false;\n      for (const n of chain) {\n        const bg = rgba(getComputedStyle(n).backgroundColor);\n        if (bg && bg.a >= 0.95) solid = true;\n      }\n      if (!solid) image = true;\n    }\n    return { color, image };\n  }\n  const out = [];\n  const seen = new Set();\n  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);\n  for (let t = walker.nextNode(); t; t = walker.nextNode()) {\n    if (!t.textContent.trim()) continue;\n    const el = t.parentElement;\n    if (!el || seen.has(el)) continue;\n    seen.add(el);\n    const cs = getComputedStyle(el);\n    if (cs.visibility === \"hidden\" || cs.display === \"none\" || Number(cs.opacity) === 0) continue;\n    const rect = el.getBoundingClientRect();\n    if (rect.width === 0 || rect.height === 0) continue;\n    // Skip decoration, the mock ad, and post bodies: posts hold member-written HTML, not the skin.\n    // Post bodies are .postcolor on topics, and the second td.post1 of each search result.\n    if (el.closest(\"[aria-hidden='true'], .mw-mock-ad, .postcolor, .tablebasic td.post1 + td.post1\")) continue;\n    const fg = rgba(cs.color);\n    if (!fg) continue;\n    const { color: bg, image } = backgroundOf(el);\n    const fgOnBg = over(fg, bg);\n    const l1 = lum(fgOnBg), l2 = lum(bg);\n    const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);\n    const size = parseFloat(cs.fontSize);\n    const bold = Number(cs.fontWeight) >= 700;\n    const large = size >= 24 || (bold && size >= 18.66);\n    const need = large ? 3 : 4.5;\n    // Effective opacity through ancestors.\n    let opacity = 1;\n    for (let n = el; n && n.nodeType === 1; n = n.parentElement) opacity *= Number(getComputedStyle(n).opacity);\n    if (ratio \u003c need || opacity \u003c 0.6) {\n      const id = el.id ? \"#\" + el.id : \"\";\n      const cls = typeof el.className === \"string\" && el.className.trim() ? \".\" + el.className.trim().split(/\\s+/).join(\".\") : \"\";\n      out.push({\n        selector: el.tagName.toLowerCase() + id + cls,\n        text: t.textContent.trim().slice(0, 40),\n        ratio: Math.round(ratio * 100) / 100,\n        need,\n        overImage: image,\n        faded: opacity \u003c 0.6,\n      });\n    }\n  }\n  return out;\n}"}</script>
+  <script src="/templates/lite.js" defer></script>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <p class="footer-name"><span class="muse">Muse</span><span class="with">With</span></p>
+        <p>Design tools for online roleplay forums.</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="/templates/">Free templates</a>
+        <a href="/skin-builder/">Skin Builder</a>
+        <a href="/account/">Your account</a>
+        <a href="/privacy/">Privacy</a>
+      </nav>
+      <div>
+        <p class="footer-label">Contact</p>
+        <p><a href="mailto:hello@musewith.app">hello@musewith.app</a></p>
+      </div>
+    </div>
+    <p class="footer-copy">© 2026 MuseWith</p>
+  </footer>
+</body>
+</html>

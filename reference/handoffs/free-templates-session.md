@@ -26,6 +26,7 @@ You are the free templates session for Tracey ("Parrish" on her Jcink board, par
      - `## Fonts and credit`: the fonts and licenses, then the credit line.
      - `## Template rules it follows`: for maintainers. It stays off the site.
    - `preview.png`: a screenshot at desktop and phone width (Playwright is preinstalled)
+   - `lite.json`: the Free Lite Edits map (fonts, image frames, deletable pieces). See `src/lite/edit.ts` for the format and copy a post template's map. Every color needs a `/* label */` comment in the variable block, since the editor shows that label. Never list the credit link as a piece. Run `npx vitest run src/test/lite.test.ts` after adding one. Note: this file sits in `templates/`, but the editor code lives in `src/lite/` and belongs to the site session.
 5. Hand Tracey complete files, never diffs.
 
 **Template code rules**
