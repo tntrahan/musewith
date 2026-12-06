@@ -165,6 +165,7 @@ export const BLOCK_KINDS = {
   search: "Search bar",
   toggle: "Light and dark switch",
   divider: "Ornament divider",
+  cattitle: "Category name",
   staff: "Staff team",
   // Menu pieces (Tracey, 2026-12-06): every link and box of a navigation bar.
   heading: "Heading",

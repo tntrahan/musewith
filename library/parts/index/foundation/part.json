@@ -69,6 +69,18 @@
         "forumstats",
         "lastpost"
       ]
+    },
+    "head": {
+      "label": "Category heading",
+      "template": "cat_head",
+      "blocks": {
+        "cattitle": "fc-cattitle",
+        "divider": "fc-divider"
+      },
+      "default": [
+        "cattitle",
+        "divider"
+      ]
     }
   }
 }

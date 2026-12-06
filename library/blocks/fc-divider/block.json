@@ -1,0 +1,7 @@
+{
+  "id": "fc-divider",
+  "kind": "divider",
+  "templates": [
+    "cat_head"
+  ]
+}
