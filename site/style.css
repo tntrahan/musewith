@@ -421,6 +421,13 @@ main { margin-bottom: 56px; }
 /* Narrow screens: the preview first, the controls under it. */
 .pv-work > .pv-stage { order: -1; }
 @media (min-width: 1100px) { .pv-work > .pv-stage { order: 0; } }
+/* Phones: a small preview stays at the top while the controls scroll under it. The site's
+   top bar scrolls away on this page so the preview has the room. */
+@media (max-width: 699px) {
+  body:has(#pv-frame) .topbar { position: static; }
+  .pv-work > .pv-stage { position: sticky; top: 0; z-index: 5; padding: 6px; box-shadow: 0 4px 12px rgb(0 0 0 / 0.18); }
+}
+.tune-phone { padding: 8px 10px; border-radius: 6px; background: var(--bg); }
 @media (min-width: 1100px) {
   .pv-work { grid-template-columns: 380px minmax(0, 1fr); align-items: start; }
   .pv-tune { position: sticky; top: 76px; max-height: calc(100vh - 92px); overflow-y: auto; }

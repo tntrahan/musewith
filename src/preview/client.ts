@@ -15,7 +15,10 @@ import type { ThemeSpec } from "../spec/schema";
 import type { Pack, PackPage, PackPart, PreviewPage } from "./pack";
 import { composePreview } from "./compose";
 import { compactStyles, scrambleClasses } from "./scramble";
-import { buildTuner, type FontGroup, type PartEntry } from "./tune";
+import { buildTuner, PHONE_QUERY, type FontGroup, type PartEntry } from "./tune";
+
+// Phones get the free changes and a small preview that stays in view (Tracey, 2026-12-05).
+const onPhone = matchMedia(PHONE_QUERY);
 import { dropPiece, movePiece, moveToSlot, partFields, pieceAt, setSlotRows, slotRows } from "../render/blocks";
 import type { FieldInfo } from "../render/frame";
 import { LAYOUT_SECTIONS, NUDGE_MAX, type LayoutSection, type SlotEntry } from "../spec/sections";
@@ -284,7 +287,7 @@ function fit(): void {
   const width = state.width === "desktop" ? Math.max(avail, VIEW_WIDTH.desktop) : VIEW_WIDTH[state.width];
   const shrunk = avail < width;
   const scale = shrunk && !state.zoom ? avail / width : 1;
-  const tall = Math.round(innerHeight * 0.8);
+  const tall = Math.round(innerHeight * (onPhone.matches ? 0.42 : 0.8));
   frame.style.width = `${width}px`;
   frame.style.height = `${Math.round(tall / scale)}px`;
   frame.style.transform = scale < 1 ? `scale(${scale})` : "";
@@ -416,6 +419,17 @@ async function start(): Promise<void> {
   });
   // Turning the phone or resizing the window changes how much the page shrinks.
   new ResizeObserver(() => fit()).observe($("pv-fit").parentElement!);
+  // Moving things is for tablets and computers. On a phone the button hides and moving stops.
+  const phoneMode = () => {
+    $("pv-move").closest<HTMLElement>(".pv-row")!.hidden = onPhone.matches;
+    if (onPhone.matches && state.move) {
+      state.move = false;
+      void render();
+    }
+    fit();
+  };
+  onPhone.addEventListener("change", phoneMode);
+  phoneMode();
   $("pv-move").addEventListener("click", () => {
     state.move = !state.move;
     void render();
