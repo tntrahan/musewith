@@ -1,0 +1,7 @@
+{
+  "id": "mnn-register",
+  "kind": "register",
+  "templates": [
+    "wrapper"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "id": "mnt-stats",
+  "kind": "statslink",
+  "templates": [
+    "wrapper"
+  ]
+}

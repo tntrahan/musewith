@@ -34,13 +34,72 @@
   "templates": [],
   "fields": {},
   "slots": {
-    "links": {
-      "label": "Your links",
+    "top": {
+      "label": "Top of the rail",
       "template": "wrapper",
       "blocks": {
-        "link": "mnr-link"
+        "boardname": "mnr-boardname",
+        "home": "mnr-home",
+        "active": "mnr-active",
+        "newposts": "mnr-newposts",
+        "members": "mnr-members",
+        "help": "mnr-help",
+        "searchlink": "mnr-searchlink",
+        "account": "mnr-account",
+        "toggle": "mnr-toggle",
+        "link": "mnr-link",
+        "statslink": "mnr-stats"
       },
-      "default": []
+      "default": [
+        "boardname"
+      ]
+    },
+    "menu": {
+      "label": "Links",
+      "template": "wrapper",
+      "blocks": {
+        "boardname": "mnr-boardname",
+        "home": "mnr-home",
+        "active": "mnr-active",
+        "newposts": "mnr-newposts",
+        "members": "mnr-members",
+        "help": "mnr-help",
+        "searchlink": "mnr-searchlink",
+        "account": "mnr-account",
+        "toggle": "mnr-toggle",
+        "link": "mnr-link",
+        "statslink": "mnr-stats"
+      },
+      "default": [
+        "home",
+        "active",
+        "newposts",
+        "members",
+        "statslink",
+        "help",
+        "searchlink"
+      ]
+    },
+    "bottom": {
+      "label": "Bottom of the rail",
+      "template": "wrapper",
+      "blocks": {
+        "boardname": "mnr-boardname",
+        "home": "mnr-home",
+        "active": "mnr-active",
+        "newposts": "mnr-newposts",
+        "members": "mnr-members",
+        "help": "mnr-help",
+        "searchlink": "mnr-searchlink",
+        "account": "mnr-account",
+        "toggle": "mnr-toggle",
+        "link": "mnr-link",
+        "statslink": "mnr-stats"
+      },
+      "default": [
+        "account",
+        "toggle"
+      ]
     }
   }
 }

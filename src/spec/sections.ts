@@ -166,6 +166,24 @@ export const BLOCK_KINDS = {
   toggle: "Light and dark switch",
   divider: "Ornament divider",
   staff: "Staff team",
+  // Menu pieces (Tracey, 2026-12-06): every link and box of a navigation bar.
+  heading: "Heading",
+  home: "Home link",
+  active: "Active topics link",
+  newposts: "New posts link",
+  members: "Member list link",
+  statslink: "Stats link",
+  help: "Help link",
+  searchlink: "Search page link",
+  account: "Account menu",
+  settings: "Settings link",
+  messages: "Messages link",
+  admincp: "Admin CP link",
+  modcp: "Mod CP link",
+  switcher: "Account switcher",
+  logout: "Log out link",
+  login: "Log in link",
+  register: "Register link",
 } as const;
 export type BlockKind = keyof typeof BLOCK_KINDS;
 // Pieces the buyer makes: a fact shows any custom field under the buyer's own label, a link
@@ -205,7 +223,7 @@ export interface PieceSettings {
   labels?: Record<string, string>;
 }
 // Most pieces one slot may hold.
-export const SLOT_MAX = 12;
+export const SLOT_MAX = 24;
 // Rows and nudges inside a slot (Tracey, 2026-12-05: every piece moves up, down and side to
 // side). Pieces sit in rows. A row lines its pieces up at the start, center, end, or spread out.
 // A nudge moves one piece a few pixels, on wide screens only. Phones keep the plain stack.

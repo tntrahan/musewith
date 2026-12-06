@@ -1,0 +1,7 @@
+{
+  "id": "mnc-home",
+  "kind": "home",
+  "templates": [
+    "wrapper"
+  ]
+}

@@ -59,6 +59,9 @@ export interface PackPartPage {
   // Header and navigation parts: their wrapper block and breadcrumb block for this page.
   wrapper?: string;
   crumbs?: string;
+  // Wrapper blocks that hold Jcink macros (a menu's account box), filled with this page's
+  // viewer values, by block id.
+  blocks?: Record<string, string>;
 }
 
 export interface PackPart {
@@ -181,7 +184,9 @@ export function buildPack(libraryDir = "library", capturesDir = "reference/captu
         Object.entries(p.blocks).map(([id, b]) => {
           const facts = blockFacts(b.html);
           if (!b.manifest.templates.includes("wrapper")) return [id, { css: b.css, fields: b.manifest.fields, ...(facts.length ? { facts } : {}) }];
-          if (new RegExp(MACRO.source).test(b.html) || /<%/.test(b.html)) throw new Error(`Wrapper block ${id} holds a Jcink macro or tag, which the preview must not carry`);
+          if (/<%/.test(b.html)) throw new Error(`Wrapper block ${id} holds a Jcink tag, which the preview must not carry`);
+          // A block with macros is filled per page below, so its raw HTML never ships.
+          if (new RegExp(MACRO.source).test(b.html)) return [id, { css: b.css, fields: b.manifest.fields }];
           return [id, { css: b.css, fields: b.manifest.fields, html: b.html }];
         }),
       ),
@@ -234,6 +239,12 @@ export function buildPack(libraryDir = "library", capturesDir = "reference/captu
       const entry = (pack.parts[p.manifest.id]!.pages[page] ??= { regions: [], values: {} });
       if (p.wrapper) entry.wrapper = coresToRaw(fillMacros(p.wrapper, boardCap.wrapperValues));
       if (p.crumbs) entry.crumbs = coresToRaw(fillMacros(p.crumbs, boardCap.wrapperValues));
+      for (const [id, b] of Object.entries(p.blocks)) {
+        if (!b.manifest.templates.includes("wrapper") || !new RegExp(MACRO.source).test(b.html)) continue;
+        const filled = fillMacros(b.html, boardCap.wrapperValues);
+        if (new RegExp(MACRO.source).test(filled)) throw new Error(`Wrapper block ${id} keeps a Jcink macro after filling`);
+        (entry.blocks ??= {})[id] = filled;
+      }
     }
   }
   return pack;

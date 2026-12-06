@@ -1,0 +1,7 @@
+{
+  "id": "mnr-home",
+  "kind": "home",
+  "templates": [
+    "wrapper"
+  ]
+}

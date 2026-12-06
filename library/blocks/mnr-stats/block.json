@@ -1,0 +1,7 @@
+{
+  "id": "mnr-stats",
+  "kind": "statslink",
+  "templates": [
+    "wrapper"
+  ]
+}

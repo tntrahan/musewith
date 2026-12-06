@@ -1,0 +1,7 @@
+{
+  "id": "fub-messages",
+  "kind": "messages",
+  "templates": [
+    "wrapper"
+  ]
+}

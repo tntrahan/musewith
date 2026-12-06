@@ -1,0 +1,7 @@
+{
+  "id": "msb-home",
+  "kind": "home",
+  "templates": [
+    "wrapper"
+  ]
+}

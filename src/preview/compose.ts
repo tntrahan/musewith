@@ -53,10 +53,11 @@ export function composePreview(spec: ThemeSpec, data: ComposeInput, pageId: Prev
   };
   const slot = (name: "header" | "navigation") => {
     const s = LAYOUT_SECTIONS.find((x) => chosen[x].manifest.slot === name);
-    const w = s ? onPage(s)?.wrapper : undefined;
+    const here = s ? onPage(s) : undefined;
+    const w = here?.wrapper;
     if (!s || !w) return "";
     const part = chosen[s];
-    return fillTemplate(expandSlots(w, "wrapper", part.manifest, spec.parts[s], (id) => part.blocks[id]?.html ?? "", options.markPieces), spec, cores);
+    return fillTemplate(expandSlots(w, "wrapper", part.manifest, spec.parts[s], (id) => here.blocks?.[id] ?? part.blocks[id]?.html ?? "", options.markPieces), spec, cores);
   };
   const crumbs = LAYOUT_SECTIONS.map((s) => {
     const c = onPage(s)?.crumbs;

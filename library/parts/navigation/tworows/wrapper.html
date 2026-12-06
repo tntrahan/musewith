@@ -1,38 +1,9 @@
     <!-- Two-row top bar: the board name and account on top, a strip of board links under it. -->
     <nav id="mw-tworows" class="mnt mw-box-navigation" aria-label="Board menu">
       <div class="mnt-top">
-        <a href="/index.php" class="mnt-name mw-f-board">{{board.name}}</a>
-          <span class="mw-toggle-spot mnt-toggle" data-mw-toggle-spot="nav"></span>
-          <details class="mnt-account mw-f-nav">
-            <summary class="mnt-account-btn"><span class="m-<!-- |g_id| -->"><span class="mnt-avatar mw-av-small" data-mw-photo><!-- |avatar| --></span></span><span>Account</span></summary>
-            <div class="mnt-panel">
-              <div class="m-<!-- |g_id| -->">
-                <div class="mnt-user"><span class="mnt-username group-<!-- |g_id| -->"><!-- |name| --></span></div>
-                <a href="/index.php?act=UserCP">Settings</a>
-                <a href="/index.php?act=Msg&amp;CODE=01">Messages <span class="mw-nav-badge nm-<!-- |new_msg| -->"><!-- |new_msg| --></span></a>
-                <a href="/admin.php" class="acp-<!-- |g_access_cp| -->">Admin CP</a>
-                <a href="/index.php?act=modcp" class="mcp-<!-- |g_is_supmod| -->">Mod CP</a>
-                <div class="mw-switcher" data-mw-switcher></div>
-                <a href="/index.php?act=Login&amp;CODE=03">Log out</a>
-              </div>
-              <div class="g-<!-- |g_id| -->" style="display: none;">
-                <a href="index.php?act=Login&amp;CODE=00">Log in</a>
-                <a href="index.php?act=Reg&amp;CODE=00">Register</a>
-              </div>
-              <form class="mw-menu-search" role="search" action="index.php?act=Search&amp;CODE=01" method="post">
-                <input type="hidden" name="forums" value="all">
-                <input type="text" name="keywords" placeholder="Search..." aria-label="Search the board">
-                <button type="submit">Search</button>
-              </form>
-            </div>
-          </details>
-      </div>
+{{slot:top}}
+</div>
       <div class="mnt-strip">
-        <a href="/index.php" class="mnt-link mw-f-nav"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg><span>Home</span></a>
-        <a href="/index.php?act=Search&amp;CODE=getactive" class="mnt-link mw-f-nav"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg><span>Active</span></a>
-        <a href="/index.php?act=Search&amp;CODE=getnew" class="mnt-link mw-f-nav"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg><span>New posts</span></a>
-        <a href="/index.php?act=Members" class="mnt-link mw-f-nav"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg><span>Members</span></a>
-        <a href="/index.php?act=Stats" class="mnt-link mw-f-nav"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg><span>Stats</span></a>
-        <a href="/index.php?act=Help" class="mnt-link mw-f-nav"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path></svg><span>Help</span></a>{{slot:links}}
-      </div>
+{{slot:strip}}
+</div>
     </nav>

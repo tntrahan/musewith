@@ -1,0 +1,7 @@
+{
+  "id": "msb-boardname",
+  "kind": "boardname",
+  "templates": [
+    "wrapper"
+  ]
+}

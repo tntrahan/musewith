@@ -1,0 +1,7 @@
+{
+  "id": "mnr-help",
+  "kind": "help",
+  "templates": [
+    "wrapper"
+  ]
+}

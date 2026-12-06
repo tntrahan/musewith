@@ -1,0 +1,7 @@
+{
+  "id": "msb-logout",
+  "kind": "logout",
+  "templates": [
+    "wrapper"
+  ]
+}

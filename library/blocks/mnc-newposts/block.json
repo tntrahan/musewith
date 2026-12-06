@@ -1,0 +1,7 @@
+{
+  "id": "mnc-newposts",
+  "kind": "newposts",
+  "templates": [
+    "wrapper"
+  ]
+}

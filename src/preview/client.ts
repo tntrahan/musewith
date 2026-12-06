@@ -139,13 +139,29 @@ async function refreshList(): Promise<void> {
   saved.max = r.max;
 }
 
+// A skin saved before a part's spots changed may name a spot the part no longer has. Drop
+// those arrangements, so the skin opens with the part's own order there.
+function tidySlots(spec: ThemeSpec): ThemeSpec {
+  for (const section of LAYOUT_SECTIONS) {
+    const pick = spec.parts[section];
+    const have = loadedParts.find((p) => p.id === pick.part)?.slots ?? {};
+    for (const key of ["slots", "layout", "pieces"] as const) {
+      const map = pick[key] as Record<string, unknown> | undefined;
+      if (!map) continue;
+      for (const name of Object.keys(map)) if (!(name in have)) delete map[name];
+      if (!Object.keys(map).length) delete pick[key];
+    }
+  }
+  return spec;
+}
+
 async function openSaved(id: string, redraw: () => void): Promise<void> {
   saveStatus("Opening…");
   try {
     const s = await getSkin(id);
     saved.id = s.id;
     saved.spec = structuredClone(s.spec);
-    edited.set(state.spec, s.spec);
+    edited.set(state.spec, tidySlots(s.spec));
     $<HTMLInputElement>("pv-name").value = s.name;
     history.replaceState(null, "", `?skin=${encodeURIComponent(s.id)}`);
     clearDraft();
@@ -424,7 +440,7 @@ async function start(): Promise<void> {
       await openSaved(id, redraw);
       // Unsaved changes to that skin come back on top of the saved version.
       if (draft && draft.savedId === id) {
-        edited.set(state.spec, draft.spec);
+        edited.set(state.spec, tidySlots(draft.spec));
         $<HTMLInputElement>("pv-name").value = draft.name;
         writeDraft(draft);
         saveStatus("Your unsaved changes are back. Press Save changes to keep them.");
@@ -434,7 +450,7 @@ async function start(): Promise<void> {
   if (!saved.id && draft && !draft.savedId && original.some((x) => x.id === draft.base)) {
     state.spec = draft.base;
     select.value = draft.base;
-    edited.set(state.spec, draft.spec);
+    edited.set(state.spec, tidySlots(draft.spec));
     $<HTMLInputElement>("pv-name").value = draft.name;
     writeDraft(draft);
     saveStatus(saved.member ? "Your unsaved changes are back. Press Save to keep them." : "Your changes from last time are back.");

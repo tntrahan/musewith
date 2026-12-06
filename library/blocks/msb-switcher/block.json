@@ -1,0 +1,7 @@
+{
+  "id": "msb-switcher",
+  "kind": "switcher",
+  "templates": [
+    "wrapper"
+  ]
+}

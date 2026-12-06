@@ -1,0 +1,7 @@
+{
+  "id": "fub-newposts",
+  "kind": "newposts",
+  "templates": [
+    "wrapper"
+  ]
+}

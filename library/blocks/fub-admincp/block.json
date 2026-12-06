@@ -1,0 +1,7 @@
+{
+  "id": "fub-admincp",
+  "kind": "admincp",
+  "templates": [
+    "wrapper"
+  ]
+}

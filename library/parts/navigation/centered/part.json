@@ -42,13 +42,64 @@
   "templates": [],
   "fields": {},
   "slots": {
-    "links": {
-      "label": "Your links",
+    "left": {
+      "label": "Left side",
       "template": "wrapper",
       "blocks": {
+        "home": "mnc-home",
+        "active": "mnc-active",
+        "newposts": "mnc-newposts",
+        "boardname": "mnc-boardname",
+        "members": "mnc-members",
+        "help": "mnc-help",
+        "toggle": "mnc-toggle",
+        "account": "mnc-account",
         "link": "mnc-link"
       },
-      "default": []
+      "default": [
+        "home",
+        "active",
+        "newposts"
+      ]
+    },
+    "middle": {
+      "label": "Middle",
+      "template": "wrapper",
+      "blocks": {
+        "home": "mnc-home",
+        "active": "mnc-active",
+        "newposts": "mnc-newposts",
+        "boardname": "mnc-boardname",
+        "members": "mnc-members",
+        "help": "mnc-help",
+        "toggle": "mnc-toggle",
+        "account": "mnc-account",
+        "link": "mnc-link"
+      },
+      "default": [
+        "boardname"
+      ]
+    },
+    "right": {
+      "label": "Right side",
+      "template": "wrapper",
+      "blocks": {
+        "home": "mnc-home",
+        "active": "mnc-active",
+        "newposts": "mnc-newposts",
+        "boardname": "mnc-boardname",
+        "members": "mnc-members",
+        "help": "mnc-help",
+        "toggle": "mnc-toggle",
+        "account": "mnc-account",
+        "link": "mnc-link"
+      },
+      "default": [
+        "members",
+        "help",
+        "toggle",
+        "account"
+      ]
     }
   }
 }
