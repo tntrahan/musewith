@@ -19,7 +19,7 @@ import { buildTuner, PHONE_QUERY, type FontGroup, type PartEntry } from "./tune"
 
 // Phones get the free changes and a small preview that stays in view (Tracey, 2026-12-05).
 const onPhone = matchMedia(PHONE_QUERY);
-import { dropPiece, movePiece, moveToSlot, partFields, pieceAt, setSlotRows, slotRows } from "../render/blocks";
+import { dropPiece, movePiece, moveToSlot, partFields, pieceAt, setSlotRows, slotRows, usesCoverField } from "../render/blocks";
 import type { FieldInfo } from "../render/frame";
 import { LAYOUT_SECTIONS, NUDGE_MAX, type LayoutSection, type SlotEntry } from "../spec/sections";
 import { type EmptySlot, protect, type ScrollMark } from "./frame-script";
@@ -280,6 +280,7 @@ async function render(): Promise<void> {
       const part = parts[spec.parts[section].part]!;
       Object.assign(roles, partFields(part.manifest, spec.parts[section], (id) => part.blocks[id]?.fields));
     }
+    if (!usesCoverField(spec.tokens)) delete roles.cover;
     if (JSON.stringify(roles) !== JSON.stringify(fieldRoles)) {
       fieldRoles = roles;
       tunerRedraw?.();

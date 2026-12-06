@@ -4,7 +4,7 @@ import { renderJcinkSkin } from "../render/jcink";
 import { partFields } from "../render/blocks";
 import { parseSkinXml } from "../jcink/xml";
 import { parseThemeSpec, type ThemeSpec } from "../spec/schema";
-import { AVATAR_SPOTS, BOX_KINDS, FONT_SPOTS, FONT_SPOT_SELECTORS, type SlotEntry } from "../spec/sections";
+import { AVATAR_SPOTS, COVER_PARTS, BOX_KINDS, FONT_SPOTS, FONT_SPOT_SELECTORS, type SlotEntry } from "../spec/sections";
 import { googleFontsHref, tokensToCss } from "../render/tokens";
 import { toggleConfig } from "../render/frame";
 
@@ -667,6 +667,49 @@ describe("backdrop", () => {
 
   it("refuses a gradient shape it does not know", () => {
     expect(() => withBackdrop({ kind: "gradient", gradient: { light: { ...grad, shape: "spiral" } } })).toThrow();
+  });
+});
+
+describe("cover backs", () => {
+  const base = JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8"));
+  const withCovers = (covers: unknown, parts: Record<string, unknown> = {}) =>
+    parseThemeSpec({ ...base, parts: { ...base.parts, ...parts }, tokens: { ...base.tokens, covers } });
+
+  it("lists exactly the parts that draw each cover", () => {
+    for (const [spot, { section, parts }] of Object.entries(COVER_PARTS)) {
+      const dir = `library/parts/${section}`;
+      const marker = spot === "header" ? "mw-box-header" : `mw-cover-${spot}`;
+      const found = fs
+        .readdirSync(dir)
+        .filter((p) => fs.readdirSync(`${dir}/${p}`).some((f) => f.endsWith(".html") && fs.readFileSync(`${dir}/${p}/${f}`, "utf8").includes(marker)))
+        .map((p) => `${section}.${p}`)
+        .sort();
+      expect(found).toEqual([...parts].sort());
+    }
+  });
+
+  it("paints a picture, color, gradient or group color behind the portrait, apart from the framed one", () => {
+    const css = tokensToCss(
+      withCovers({
+        post: { fill: "image", image: "https://example.com/a.png", blur: 4 },
+        profile: { fill: "group" },
+        header: { fill: "gradient", gradient: { from: "#112233", to: "#445566", angle: 90, shape: "linear" } },
+      }),
+    );
+    expect(css).toContain(".mw-cover-post .mw-cover-back img {\n  display: none !important;");
+    expect(css).toContain('background: url("https://example.com/a.png") center / cover no-repeat;');
+    expect(css).toContain("filter: blur(4px)");
+    expect(css).toMatch(/\.mw-cover-profile \.mw-cover-back \{\n  background: currentColor;/);
+    expect(css).toContain("#logo .mw-box-header {\n  background: linear-gradient(90deg");
+    expect(() => withCovers({ post: { fill: "image", image: "javascript:alert(1)" } })).toThrow();
+  });
+
+  it("asks for the cover field only when a cover reads it", () => {
+    const parts = { postRow: { part: "postRow.top", modifiers: {} } };
+    expect(renderJcinkSkin(withCovers(undefined, parts)).fieldRoles.cover).toBeUndefined();
+    const r = renderJcinkSkin(withCovers({ post: { fill: "field" } }, parts));
+    expect(r.fieldRoles.cover).toBeDefined();
+    expect(r.skin.stylesheet).toContain(".mw-cover-post.mw-cover-has .mw-cover-back {\n  background: var(--mw-cover-img)");
   });
 });
 

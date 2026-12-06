@@ -5,7 +5,7 @@
 
 import type { ColorRoles, ThemeSpec } from "../spec/schema";
 import { CORNERS, FONT_SPOT_SELECTORS, type FontSpot } from "../spec/sections";
-import type { AvatarStyle, Gradient, Overlay } from "../spec/schema";
+import type { AvatarStyle, Cover, Gradient, Overlay } from "../spec/schema";
 
 function quoteFont(name: string): string {
   return /^[\w-]+$/.test(name) ? name : `'${name.replace(/'/g, "")}'`;
@@ -39,6 +39,47 @@ export function gradientCss(g: Gradient, alpha = 1): string {
   if (g.shape === "radial") return `radial-gradient(circle ${at}, ${stops})`;
   if (g.shape === "conic") return `conic-gradient(from ${g.angle}deg ${at}, ${stops})`;
   return `linear-gradient(${g.angle}deg, ${stops})`;
+}
+
+// Cover backs. Parts mark the box with mw-cover mw-cover-<spot> and the back layer with
+// mw-cover-back (it holds the blurred portrait). The header's back is its whole box.
+export function coverCss(covers: Partial<Record<"post" | "profile" | "header", Cover>>): string[] {
+  const out: string[] = [];
+  for (const [spot, c] of Object.entries(covers) as ["post" | "profile" | "header", Cover][]) {
+    const blur = c.blur ?? (c.fill === "blur" || c.fill === "field" ? 24 : 0);
+    const filter = blur ? `blur(${px(blur)}) saturate(1.1) var(--bg-filter)` : "none";
+    const paint =
+      c.fill === "image" && c.image
+        ? `background: url("${c.image}") center / cover no-repeat;`
+        : c.fill === "color" && c.color
+          ? `background: ${c.color};`
+          : c.fill === "gradient" && c.gradient
+            ? `background: ${gradientCss(c.gradient)};`
+            : c.fill === "group"
+              ? `background: currentColor;`
+              : "";
+    if (spot === "header") {
+      // The header's own box, under its image layers. Hero's photo still covers it.
+      if (paint) out.push(`#logo .mw-box-header {\n  ${paint.replace(";", " !important;")}\n}`);
+      continue;
+    }
+    const box = `.mw-cover-${spot}`;
+    if (c.fill === "blur") {
+      if (c.blur !== undefined) out.push(`${box} .mw-cover-back img {\n  filter: ${filter} !important;\n}`);
+      continue;
+    }
+    if (c.fill === "field") {
+      // base.js sets --mw-cover-img and mw-cover-has when the character's field holds a picture.
+      out.push(`${box}.mw-cover-has .mw-cover-back img {\n  display: none !important;\n}`);
+      out.push(`${box}.mw-cover-has .mw-cover-back {\n  background: var(--mw-cover-img) center / cover no-repeat;\n  filter: ${filter};\n}`);
+      if (c.blur !== undefined) out.push(`${box}:not(.mw-cover-has) .mw-cover-back img {\n  filter: ${filter} !important;\n}`);
+      continue;
+    }
+    if (!paint) continue;
+    out.push(`${box} .mw-cover-back img {\n  display: none !important;\n}`);
+    out.push(`${box} .mw-cover-back {\n  ${paint}\n  filter: ${c.fill === "image" ? filter : "none"};\n}`);
+  }
+  return out;
 }
 
 // The overlay laid over the photo, as a background layer.
@@ -155,6 +196,8 @@ export function tokensToCss(spec: ThemeSpec): string {
     const g = `.group-${group}`;
     lines.push(`${g},\n${g} a:link,\n${g} a:visited,\n${g} a:hover,\n${g} a:focus,\n${g} a:active {\n  color: var(--group-${group});\n}`);
   }
+  // Cover backs: what fills the large picture behind a portrait or the header (tokens.covers).
+  lines.push(...coverCss(t.covers ?? {}));
   // Corners the buyer shaped, per kind of box. Only the corners they set. On cards, overflow:
   // clip keeps inner strips (a post's header bar, a forum image) inside the new shape. !important for the
   // same reason as spot fonts below.

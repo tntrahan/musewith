@@ -259,6 +259,28 @@ export interface PieceSettings {
 export const SLOT_MAX = 24;
 // Colors in one gradient (the backdrop editor).
 export const GRADIENT_STOPS_MAX = 5;
+// Cover backs: where they are and what can fill them (tokens.covers, src/spec/schema.ts).
+export const COVER_SPOTS = ["post", "profile", "header"] as const;
+export type CoverSpot = (typeof COVER_SPOTS)[number];
+export const COVER_FILLS = ["blur", "field", "image", "color", "gradient", "group"] as const;
+export type CoverFill = (typeof COVER_FILLS)[number];
+export const COVER_LABELS: Record<CoverSpot, string> = { post: "Behind the portrait on posts", profile: "Behind the portrait on profiles", header: "Behind the header" };
+export const COVER_FILL_LABELS: Record<CoverFill, string> = {
+  blur: "The portrait again, blurred",
+  field: "A picture from each character's profile",
+  image: "One picture for everyone",
+  color: "A color",
+  gradient: "A gradient",
+  group: "The member's group color",
+};
+// The parts that draw each cover back (a test checks the templates match).
+export const COVER_PARTS: Record<CoverSpot, { section: "postRow" | "profile" | "header"; parts: string[] }> = {
+  post: { section: "postRow", parts: ["postRow.icon", "postRow.side", "postRow.top"] },
+  profile: { section: "profile", parts: ["profile.cover", "profile.single", "profile.split", "profile.tabbed"] },
+  header: { section: "header", parts: ["header.arch", "header.custom", "header.foundation", "header.hero", "header.slim", "header.split"] },
+};
+// The header has no portrait or member, so it takes these only.
+export const HEADER_COVER_FILLS: CoverFill[] = ["image", "color", "gradient"];
 // Rows and nudges inside a slot (Tracey, 2026-12-05: every piece moves up, down and side to
 // side). Pieces sit in rows. A row lines its pieces up at the start, center, end, or spread out.
 // A nudge moves one piece a few pixels, on wide screens only. Phones keep the plain stack.

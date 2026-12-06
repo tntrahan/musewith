@@ -7,7 +7,7 @@
 // change, free after purchase (CLAUDE.md section 8). The panel says which is which.
 
 import type { ButtonSetting, ColorRoles, Gradient, LayoutSection, PartPick, ThemeSpec } from "../spec/schema";
-import { GRADIENT_STOPS_MAX, AVATAR_FOCUS, BLOCK_KINDS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, type CustomKind, isToggleFace, isButtonEmoji, ROW_ALIGNS, NUDGE_MAX, type RowAlign, BUTTONS, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, type ButtonId, type ButtonShow, CUSTOM_KINDS, FIELD_NUMBER_MAX, FACT_STYLES, LINK_STYLES, type FactStyle, type LinkStyle, type PieceSettings, LAYOUT_SECTIONS, type SlotEntry, type AvatarSpot, type BlockKind, type BoxKind, type FontSpot } from "../spec/sections";
+import { GRADIENT_STOPS_MAX, COVER_FILL_LABELS, COVER_LABELS, COVER_PARTS, HEADER_COVER_FILLS, COVER_FILLS, type CoverSpot, type CoverFill, AVATAR_FOCUS, BLOCK_KINDS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, type CustomKind, isToggleFace, isButtonEmoji, ROW_ALIGNS, NUDGE_MAX, type RowAlign, BUTTONS, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, type ButtonId, type ButtonShow, CUSTOM_KINDS, FIELD_NUMBER_MAX, FACT_STYLES, LINK_STYLES, type FactStyle, type LinkStyle, type PieceSettings, LAYOUT_SECTIONS, type SlotEntry, type AvatarSpot, type BlockKind, type BoxKind, type FontSpot } from "../spec/sections";
 import type { FieldInfo, ModifierInfo } from "../render/frame";
 import { briefFields, matchFields, shortLabel } from "./fields";
 import { fieldSheetHtml, fieldSheetRows } from "../render/fieldsheet";
@@ -1097,6 +1097,70 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     g.append(back);
   }
 
+  // The large back behind a framed portrait or the header (tokens.covers), apart from the
+  // framed picture itself. Starts at the layout's own look.
+  function coverGroup(parent: HTMLElement, spot: CoverSpot): void {
+    const spec = ctx.spec();
+    const where = COVER_PARTS[spot];
+    if (!where.parts.includes(spec.parts[where.section].part)) return;
+    const g = group(parent, COVER_LABELS[spot], spot === "header" ? "What fills the header's box. A header photo still sits on top." : "The big picture behind the framed portrait. The framed portrait stays as it is.");
+    const c = spec.tokens.covers?.[spot];
+    const roles = spec.tokens.themes[spec.tokens.themes.light ? "light" : "dark"]!;
+    const fills = spot === "header" ? HEADER_COVER_FILLS : [...COVER_FILLS];
+    const edit = (fn: (x: NonNullable<typeof c>) => void, rebuild = false) => ctx.change((s) => fn(s.tokens.covers![spot]!), rebuild);
+    row(
+      g,
+      "Fill",
+      select(
+        [{ value: "", label: "The layout's own" }, ...fills.map((f) => ({ value: f, label: COVER_FILL_LABELS[f] }))],
+        c?.fill ?? "",
+        (v) =>
+          ctx.change((s) => {
+            const all = (s.tokens.covers ??= {});
+            if (!v) delete all[spot];
+            else {
+              const now = all[spot] ?? { fill: v as CoverFill };
+              now.fill = v as CoverFill;
+              if (v === "color") now.color ??= roles.accent;
+              if (v === "gradient") now.gradient ??= { from: roles.accent, to: roles.background, angle: 180, shape: "linear", stops: [{ color: roles.accent, at: 0 }, { color: roles.background, at: 100 }] };
+              all[spot] = now;
+            }
+            if (!Object.keys(all).length) delete s.tokens.covers;
+          }, true),
+      ),
+    );
+    if (!c) return;
+    if (c.fill === "image") {
+      const box = el("input", { type: "text", inputmode: "url", placeholder: "https://", spellcheck: "false" });
+      box.value = c.image ?? "";
+      const tip = "Upload it to your board's File Manager, then paste its address.";
+      const note = el("p", { class: "tune-note" }, tip);
+      box.addEventListener("change", () => {
+        const v = box.value.trim();
+        if (v && !/^https:\/\/[^\s"'<>()]+$/.test(v)) return void (note.textContent = "That address won't work. It must start with https:// and have no spaces, quotes or brackets.");
+        note.textContent = tip;
+        edit((x) => {
+          if (v) x.image = v;
+          else delete x.image;
+        }, true);
+      });
+      row(g, "Picture address", box);
+      g.append(note);
+    }
+    if (c.fill === "field") {
+      g.append(el("p", { class: "tune-note" }, "Each character pastes a picture address into a profile field. Pick that field under Whole skin, Custom profile fields. A blank field shows the blurred portrait."));
+    }
+    if (c.fill === "group") {
+      g.append(el("p", { class: "tune-note" }, "Uses the colors under Whole skin, Member group colors. A group with no color there uses the text color."));
+    }
+    if (c.fill === "color") row(g, "Color", colorPicker({ label: "Cover color", value: c.color ?? roles.accent, palette: skinColors, onInput: (v) => edit((x) => (x.color = v)) }));
+    if (c.fill === "gradient" && c.gradient) gradientEditor(g, c.gradient, (fn, rebuild) => edit((x) => fn(x.gradient!), rebuild), skinColors);
+    if (c.fill === "blur" || c.fill === "field" || c.fill === "image") {
+      const now = c.blur ?? (c.fill === "image" ? 0 : 24);
+      row(g, "Blur", slider(0, 40, 1, now, (v) => (v ? `${v}px` : "Sharp"), (v) => edit((x) => (x.blur = v))));
+    }
+  }
+
   // Ornament spots that belong to one area: dividers and card corners. The ornament style
   // itself is under Whole skin.
   type PlaceSpot = "header" | "headings" | "posts" | "marks";
@@ -1615,6 +1679,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     positionsGroup(parent, ["header", "navigation"]);
     spotFontsGroup(parent, ["board", "nav"]);
     cornersGroup(parent, ["header", "navigation"]);
+    coverGroup(parent, "header");
     ornamentGroup(parent, ["header"], []);
   }
 
@@ -1692,6 +1757,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     spotFontsGroup(parent, ["postname", "posttext"]);
     cornersGroup(parent, ["post", "miniprofile"]);
     picturesGroup(parent, "post");
+    coverGroup(parent, "post");
     ornamentGroup(parent, ["posts"], ["posts"]);
   }
 
@@ -1700,6 +1766,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     spotFontsGroup(parent, ["profilename"]);
     cornersGroup(parent, ["profile"]);
     picturesGroup(parent, "profile");
+    coverGroup(parent, "profile");
     ornamentGroup(parent, [], ["profile"]);
   }
 

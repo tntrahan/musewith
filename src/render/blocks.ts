@@ -500,3 +500,8 @@ export function partFields(manifest: PartManifest, pick: Pick, blockFields: (id:
   }
   return out;
 }
+
+// True when a cover reads its picture from each character's profile field ("cover" role).
+export function usesCoverField(tokens: { covers?: Partial<Record<string, { fill: string }>> }): boolean {
+  return Object.values(tokens.covers ?? {}).some((c) => c?.fill === "field");
+}

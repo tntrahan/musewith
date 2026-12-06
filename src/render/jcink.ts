@@ -8,7 +8,7 @@ import type { LayoutSection, ThemeSpec } from "../spec/schema";
 import { LAYOUT_SECTIONS, parseThemeSpec } from "../spec/schema";
 import { CUSTOM_KINDS } from "../spec/sections";
 import { fillTemplate } from "./template";
-import { expandSlots, partCss, partFields, slotBlockIds, STYLED, type BlockManifest, type LoadedBlock } from "./blocks";
+import { expandSlots, partCss, partFields, slotBlockIds, STYLED, usesCoverField, type BlockManifest, type LoadedBlock } from "./blocks";
 import { buildSkinXml, jcinkDate, type SkinXml } from "../jcink/xml";
 import { checkCssBraces, checkHtmlComments, type CheckIssue } from "../checks/balance";
 import { checkContrast, checkFontFloor, checkMaturePrefix } from "../checks/tokens";
@@ -213,6 +213,8 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
     const p = parts[s];
     Object.assign(fieldRoles, partFields(p.manifest, spec.parts[s], (id) => p.blocks[id]!.manifest.fields));
   }
+  // The cover picture field is asked for only when a cover reads it.
+  if (!usesCoverField(spec.tokens)) delete fieldRoles.cover;
   for (const role of Object.keys(spec.fields)) {
     if (!(role in fieldRoles)) {
       issues.push({ check: "fields", severity: "soft", message: `Field "${role}" is mapped but no chosen part uses it` });
