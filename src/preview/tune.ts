@@ -171,6 +171,9 @@ function row(parent: HTMLElement, label: string, control: HTMLElement): HTMLElem
 // Web Awesome reads an empty value as "nothing picked", so a real empty choice ("The layout's
 // own style") travels as NONE inside the control. A first empty choice whose words end in "…"
 // ("Add a piece…") is a prompt, shown as the control's placeholder.
+// Screens this narrow get the phone builder: free changes only and a small preview.
+export const PHONE_QUERY = "(max-width: 699px)";
+
 const NONE = "__none";
 function select(options: { value: string; label: string }[], current: string, onChange: (v: string) => void): WaControl {
   const prompt = options[0]?.value === "" && options[0].label.endsWith("…") ? options[0].label : "";
@@ -242,6 +245,11 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
   // Desktop shows tabs, phones show folding areas (Tracey, 2026-12-05).
   const wide = matchMedia("(min-width: 1100px)");
   wide.addEventListener("change", () => redraw());
+  // Phones get the free changes only: colors, fonts, sizes, images, words and other look
+  // settings. Layout picks, pieces and moving boxes need a tablet or computer (Tracey,
+  // 2026-12-05). The buyer's layout stays as it is.
+  const phone = matchMedia(PHONE_QUERY);
+  phone.addEventListener("change", () => redraw());
   let warnBox: HTMLElement | null = null;
   let floorBox: HTMLElement | null = null;
   // The text color whose Fix choices are open, kept while the panel redraws.
@@ -821,6 +829,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
   }
 
   function layoutGroup(parent: HTMLElement, sections: LayoutSection[]): void {
+    if (phone.matches) return;
     const g = group(parent, "Layout", "A layout change after purchase carries a small fee. Everything else here is free to change.");
     for (const sec of sections) layoutBlock(g, sec);
   }
@@ -828,6 +837,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
   // Boxes the buyer can move (part.json "movable"), for the parts this skin uses in these
   // sections. The same places the drag in "Move things" sets.
   function positionsGroup(parent: HTMLElement, sections: LayoutSection[]): void {
+    if (phone.matches) return;
     const spec = ctx.spec();
     const movers = sections.flatMap((sec) => {
       const p = ctx.parts.find((x) => x.id === spec.parts[sec].part);
@@ -1567,6 +1577,8 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     reset.addEventListener("click", () => ctx.reset());
     head.append(reset);
     root.append(head);
+    if (phone.matches)
+      root.append(el("p", { class: "tune-note tune-phone" }, "On a phone you can change colors, fonts, sizes, pictures, words and other looks. Layouts, pieces and moving things need a tablet or computer. Your layout stays as it is."));
 
     if (wide.matches) {
       // Desktop: one area at a time, picked from tabs on one line. The tabs scroll with arrows
