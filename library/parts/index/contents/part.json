@@ -43,5 +43,41 @@
     "forum_row",
     "redirect_row"
   ],
-  "fields": {}
+  "fields": {},
+  "slots": {
+    "line": {
+      "label": "Name line",
+      "template": "forum_row",
+      "blocks": {
+        "forumtitle": "mi-forumtitle2",
+        "leader": "mi-leader",
+        "forumstats": "mi-forumstats3",
+        "description": "mi-description",
+        "subforums": "mi-subforums",
+        "lastpost": "mi-lastpost2"
+      },
+      "default": [
+        "forumtitle",
+        "leader",
+        "forumstats"
+      ]
+    },
+    "main": {
+      "label": "Under the name line",
+      "template": "forum_row",
+      "blocks": {
+        "forumtitle": "mi-forumtitle2",
+        "leader": "mi-leader",
+        "forumstats": "mi-forumstats3",
+        "description": "mi-description",
+        "subforums": "mi-subforums",
+        "lastpost": "mi-lastpost2"
+      },
+      "default": [
+        "description",
+        "subforums",
+        "lastpost"
+      ]
+    }
+  }
 }

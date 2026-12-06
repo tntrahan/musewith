@@ -582,7 +582,12 @@ describe("subforum styles", () => {
       const manifest = JSON.parse(fs.readFileSync(`${dir}/${p}/part.json`, "utf8"));
       const values: string[] = manifest.modifiers?.subforums?.values ?? [];
       expect(values, p).toEqual(expect.arrayContaining(["tags", "tiles"]));
-      expect(fs.readFileSync(`${dir}/${p}/forum_row.html`, "utf8"), p).toMatch(/class=["'][^"']*\bmw-subs\b/);
+      // The subforum box may be a piece of a slot: read the template with its starting pieces.
+      let html = fs.readFileSync(`${dir}/${p}/forum_row.html`, "utf8");
+      for (const info of Object.values(manifest.slots ?? {}) as { template: string; blocks: Record<string, string>; default: string[] }[]) {
+        if (info.template === "forum_row") for (const k of info.default) html += fs.readFileSync(`library/blocks/${info.blocks[k]}/block.html`, "utf8");
+      }
+      expect(html, p).toMatch(/class=["'][^"']*\bmw-subs\b/);
     }
   });
 

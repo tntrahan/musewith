@@ -1,0 +1,7 @@
+{
+  "id": "ff-forumstats",
+  "kind": "forumstats",
+  "templates": [
+    "forum_row"
+  ]
+}

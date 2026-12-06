@@ -1,0 +1,7 @@
+{
+  "id": "mi-leader",
+  "kind": "leader",
+  "templates": [
+    "forum_row"
+  ]
+}

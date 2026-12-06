@@ -1,0 +1,7 @@
+{
+  "id": "mi-forumtitle",
+  "kind": "forumtitle",
+  "templates": [
+    "forum_row"
+  ]
+}

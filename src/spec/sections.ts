@@ -184,6 +184,13 @@ export const BLOCK_KINDS = {
   logout: "Log out link",
   login: "Log in link",
   register: "Register link",
+  // Forum row pieces (2026-12-06).
+  forumtitle: "Forum name",
+  description: "Forum description",
+  subforums: "Subforums",
+  forumstats: "Topic and reply counts",
+  lastpost: "Last post",
+  leader: "Dotted leader line",
 } as const;
 export type BlockKind = keyof typeof BLOCK_KINDS;
 // Pieces the buyer makes: a fact shows any custom field under the buyer's own label, a link

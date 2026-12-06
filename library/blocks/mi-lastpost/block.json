@@ -1,0 +1,7 @@
+{
+  "id": "mi-lastpost",
+  "kind": "lastpost",
+  "templates": [
+    "forum_row"
+  ]
+}
