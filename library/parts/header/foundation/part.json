@@ -7,8 +7,47 @@
   "templates": [],
   "fields": {},
   "slots": {
+    "branding": {
+      "label": "Left column",
+      "template": "wrapper",
+      "blocks": {
+        "boardname": "fh-name",
+        "tagline": "fh-tagline",
+        "search": "fh-search",
+        "quicklinks": "fh-quicklinks",
+        "staff": "fh-staff",
+        "divider": "hd-divider",
+        "link": "header-link",
+        "text": "hd-text",
+        "image": "hd-image"
+      },
+      "default": [
+        "boardname",
+        "tagline",
+        "search"
+      ]
+    },
+    "info": {
+      "label": "Right column",
+      "template": "wrapper",
+      "blocks": {
+        "boardname": "fh-name",
+        "tagline": "fh-tagline",
+        "search": "fh-search",
+        "quicklinks": "fh-quicklinks",
+        "staff": "fh-staff",
+        "divider": "hd-divider",
+        "link": "header-link",
+        "text": "hd-text",
+        "image": "hd-image"
+      },
+      "default": [
+        "quicklinks",
+        "staff"
+      ]
+    },
     "links": {
-      "label": "Your quick links",
+      "label": "Your quick links (inside Quick Links)",
       "template": "wrapper",
       "blocks": {
         "link": "nav-link"

@@ -690,9 +690,14 @@ describe("light and dark switch", () => {
     for (const dir of ["header", "navigation"]) {
       for (const part of fs.readdirSync(`library/parts/${dir}`)) {
         if (dir === "header" && part === "none") continue;
-        // Build your own puts the switch in a piece of its own (library/blocks/hd-toggle).
-        const file = dir === "header" && part === "custom" ? "library/blocks/hd-toggle/block.html" : `library/parts/${dir}/${part}/wrapper.html`;
-        const html = fs.readFileSync(file, "utf8");
+        // Headers made of pieces carry the switch in a piece of their own: read the wrapper with
+        // the pieces each slot starts with.
+        const root = `library/parts/${dir}/${part}`;
+        const manifest = JSON.parse(fs.readFileSync(`${root}/part.json`, "utf8"));
+        let html = fs.readFileSync(`${root}/wrapper.html`, "utf8");
+        for (const info of Object.values(manifest.slots ?? {}) as { blocks: Record<string, string>; default: string[] }[]) {
+          for (const kind of info.default) html += fs.readFileSync(`library/blocks/${info.blocks[kind]}/block.html`, "utf8");
+        }
         expect(html, `${dir}.${part}`).toContain(`data-mw-toggle-spot="${dir === "header" ? "header" : "nav"}"`);
       }
     }
@@ -876,8 +881,9 @@ describe("slots and blocks", () => {
       for (const m of html.matchAll(/\{\{label:(\w+)\|/g)) {
         expect(html, `${id} ${m[1]}`).toMatch(new RegExp(`\\{\\{#if field:${m[1]}\\}\\}(?:(?!\\{\\{#if|\\{\\{/if\\}\\})[\\s\\S])*\\{\\{label:${m[1]}\\|`));
       }
-      // A block never holds a slot, so slot markers cannot nest.
-      expect(fs.readFileSync(`library/blocks/${id}/block.html`, "utf8")).not.toContain("{{slot:");
+      // Only a wrapper piece may hold a slot (Foundation's Quick Links box holds the buyer's
+      // links). Template slots come from the preview pack's markers, which cannot nest.
+      if (!m.templates.every((t: string) => t === "wrapper")) expect(fs.readFileSync(`library/blocks/${id}/block.html`, "utf8")).not.toContain("{{slot:");
     }
   });
 });

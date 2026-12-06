@@ -1,0 +1,7 @@
+{
+  "id": "mh-toggle",
+  "kind": "toggle",
+  "templates": [
+    "wrapper"
+  ]
+}

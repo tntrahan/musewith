@@ -22,7 +22,7 @@ const onPhone = matchMedia(PHONE_QUERY);
 import { dropPiece, movePiece, moveToSlot, partFields, pieceAt, setSlotRows, slotRows } from "../render/blocks";
 import type { FieldInfo } from "../render/frame";
 import { LAYOUT_SECTIONS, NUDGE_MAX, type LayoutSection, type SlotEntry } from "../spec/sections";
-import { protect, type ScrollMark } from "./frame-script";
+import { type EmptySlot, protect, type ScrollMark } from "./frame-script";
 import { clearDraft, deleteSkin, getSkin, hasDevicePicture, listSkins, loggedIn, readDraft, saveSkin, writeDraft, type SkinSummary } from "./saved";
 
 interface SpecEntry {
@@ -189,7 +189,7 @@ let onMoved: (() => void) | undefined;
 let loadedParts: PartEntry[] = [];
 
 // "<section>.<slot>.<number>" from the frame. Returns true when the spec changed.
-function applyPieceMove(m: { id: string; to?: unknown; where?: unknown; move?: unknown; dx?: unknown; dy?: unknown }): boolean {
+function applyPieceMove(m: { id: string; to?: unknown; where?: unknown; move?: unknown; dx?: unknown; dy?: unknown; toSlot?: unknown }): boolean {
   const [section, slot, num] = m.id.split(".");
   const spec = current();
   if (!section || !slot || !(LAYOUT_SECTIONS as readonly string[]).includes(section)) return false;
@@ -200,15 +200,30 @@ function applyPieceMove(m: { id: string; to?: unknown; where?: unknown; move?: u
   let rows = slotRows(list, pick.layout?.[slot]);
   const at = pieceAt(rows, Number(num));
   if (!at) return false;
+  // Another spot of the same component (a page zone, a column, the other side of a post): the
+  // piece moves there when that spot takes it and doesn't hold one already.
+  const takes = (slot2: string) => {
+    const there = loadedParts.find((p) => p.id === pick.part)?.slots?.[slot2];
+    const entry = rows[at[0]]!.items[at[1]]!.entry;
+    const kind = typeof entry === "string" ? entry : entry.kind;
+    if (!there || !there.kinds.includes(kind)) return null;
+    const holds = (pick.slots?.[slot2] ?? there.default) as SlotEntry[];
+    if (typeof entry === "string" && holds.some((e) => e === kind)) return null;
+    return there;
+  };
+  if (typeof m.toSlot === "string") {
+    const [s2, slot2] = m.toSlot.split(".");
+    const there = s2 === section && slot2 && slot2 !== slot ? takes(slot2) : null;
+    if (!there) return false;
+    moveToSlot(pick, slot, dflt as SlotEntry[], Number(num), slot2!, there.default as SlotEntry[]);
+    keepDraft();
+    return true;
+  }
   if (typeof m.to === "string" && ["before", "after", "above", "below"].includes(m.where as string)) {
     const [s2, slot2, num2] = m.to.split(".");
-    // Page zones: a piece dropped beside a piece of another zone moves there, when that zone
-    // takes it.
     if (s2 === section && slot2 && slot2 !== slot) {
-      const info = loadedParts.find((p) => p.id === pick.part);
-      const there = info?.zones ? info.slots?.[slot2] : undefined;
-      const entry = rows[at[0]]!.items[at[1]]!.entry;
-      if (!there || !there.kinds.includes(typeof entry === "string" ? entry : entry.kind)) return false;
+      const there = takes(slot2);
+      if (!there) return false;
       moveToSlot(pick, slot, dflt as SlotEntry[], Number(num), slot2, there.default as SlotEntry[], { index: Number(num2), where: m.where as "before" });
       keepDraft();
       return true;
@@ -271,7 +286,17 @@ async function render(): Promise<void> {
     const handles = !moving && state.width !== "phone" && !onPhone.matches;
     const { html } = composePreview(spec, { base, page, parts }, state.page, { theme: state.theme, markPieces: moving || handles });
     const frame = $<HTMLIFrameElement>("pv-frame");
-    frame.srcdoc = protect(compactStyles(scrambleClasses(html).html), state.scroll, moving ? "move" : handles ? "handles" : "");
+    // Empty spots of every component, for the tray that shows while a piece drags.
+    const empty: EmptySlot[] = [];
+    if (moving || handles) {
+      for (const section of LAYOUT_SECTIONS) {
+        const pick = spec.parts[section];
+        for (const [name, info] of Object.entries(loadedParts.find((p) => p.id === pick.part)?.slots ?? {})) {
+          if (!(pick.slots?.[name] ?? info.default).length) empty.push({ id: `${section}.${name}`, label: info.label });
+        }
+      }
+    }
+    frame.srcdoc = protect(compactStyles(scrambleClasses(html).html), state.scroll, moving ? "move" : handles ? "handles" : "", empty);
     const note = $("pv-move-note");
     note.hidden = !state.move;
     note.textContent = state.width === "phone" ? "Switch to Desktop or Tablet to move things. On phones, boxes stack in their usual place." : html.includes("data-mw-move") || html.includes("data-mw-piece") ? "Drag a dashed box to move it. Drop a piece on another piece to put it beside, above or below it. Drop it anywhere else to nudge it a little. Arrow keys work too." : "Nothing on this page can move yet. Try the Hero image header on the Index.";

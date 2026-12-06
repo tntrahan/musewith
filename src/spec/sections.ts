@@ -164,6 +164,8 @@ export const BLOCK_KINDS = {
   quicklinks: "Board links",
   search: "Search bar",
   toggle: "Light and dark switch",
+  divider: "Ornament divider",
+  staff: "Staff team",
 } as const;
 export type BlockKind = keyof typeof BLOCK_KINDS;
 // Pieces the buyer makes: a fact shows any custom field under the buyer's own label, a link

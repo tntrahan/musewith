@@ -24,21 +24,31 @@
     }
   },
   "images": {
-    "header": "Header image shown through a window-shaped frame above the board name. 800 × 1000 px, portrait. Keep the subject in the middle: the frame trims the edges. Without an image, the frame shows a blend of the skin's accent colors."
+    "header": "Header image shown through a window-shaped frame above the board name. 800 \u00d7 1000 px, portrait. Keep the subject in the middle: the frame trims the edges. Without an image, the frame shows a blend of the skin's accent colors."
   },
   "templates": [],
   "fields": {},
   "slots": {
-    "links": {
-      "label": "Your links",
+    "plate": {
+      "label": "The name panel",
       "template": "wrapper",
       "blocks": {
-        "link": "header-link"
+        "boardname": "mhh-name",
+        "divider": "hd-divider",
+        "tagline": "mhh-tagline",
+        "search": "mh-search",
+        "toggle": "mh-toggle",
+        "link": "header-link",
+        "text": "hd-text",
+        "quicklinks": "hd-quicklinks",
+        "image": "hd-image"
       },
-      "default": [],
-      "wrap": [
-        "<nav class=\"mh-links\" aria-label=\"Board links\">",
-        "</nav>"
+      "default": [
+        "boardname",
+        "divider",
+        "tagline",
+        "search",
+        "toggle"
       ]
     }
   }
