@@ -1,0 +1,15 @@
+{
+  "fonts": [
+    {"label": "Title and headings", "family": "Black Ops One"},
+    {"label": "Text", "family": "Archivo"}
+  ],
+  "images": [],
+  "pieces": [
+    {"label": "Small label above the name", "class": "pr-almanac__label"},
+    {"label": "Tagline", "class": "pr-almanac__sub"},
+    {"label": "Stamp in the corner", "class": "pr-almanac__stamp"},
+    {"label": "Fact strip", "class": "pr-almanac__facts"},
+    {"label": "Map or photo", "class": "pr-almanac__img"},
+    {"label": "Map key", "class": "pr-almanac__key"}
+  ]
+}

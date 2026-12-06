@@ -1,0 +1,12 @@
+{
+  "fonts": [
+    {"label": "Title and headings", "family": "Space Grotesk"},
+    {"label": "Text", "family": "Inter"}
+  ],
+  "images": [],
+  "pieces": [
+    {"label": "Last updated date", "class": "pr-fineprint__updated"},
+    {"label": "Contents", "class": "pr-fineprint__toc"},
+    {"label": "Summary box", "class": "pr-fineprint__glance"}
+  ]
+}

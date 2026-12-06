@@ -1,0 +1,18 @@
+{
+  "fonts": [
+    {"label": "Title", "family": "Cinzel Decorative"},
+    {"label": "Headings", "family": "Cinzel"},
+    {"label": "Text", "family": "Cardo"}
+  ],
+  "images": [],
+  "pieces": [
+    {"label": "Top left corner", "class": "pr-codex__corner", "nth": 0},
+    {"label": "Top right corner", "class": "pr-codex__corner", "nth": 1},
+    {"label": "Bottom left corner", "class": "pr-codex__corner", "nth": 2},
+    {"label": "Bottom right corner", "class": "pr-codex__corner", "nth": 3},
+    {"label": "Small line above the title", "class": "pr-codex__kicker"},
+    {"label": "Ornament under the title", "class": "pr-codex__orn"},
+    {"label": "Index of rules", "class": "pr-codex__index"},
+    {"label": "Closing line", "class": "pr-codex__end"}
+  ]
+}

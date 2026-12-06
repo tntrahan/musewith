@@ -22,6 +22,8 @@ declare const mwAccount: { post(url: string, body: unknown): Promise<unknown> } 
 const data = JSON.parse(document.getElementById("lite-data")!.textContent!) as Data;
 const storeKey = `mw-lite:${data.slug}`;
 const colors = readColors(data.code);
+// Face claims, directories, guidebooks and rules are whole pages for the Webpage Maker.
+const isPage = /<html/i.test(data.code);
 
 function load(): LiteState {
   try {
@@ -59,6 +61,7 @@ function previewDoc(code: string): string {
     `<script>(function(){var check=${data.contrast};` +
     `function send(){var c=[];try{c=check()}catch(e){}parent.postMessage({mwLite:true,height:document.documentElement.scrollHeight,contrast:c},"*")}` +
     `addEventListener("load",function(){send();setTimeout(send,600)});})();</script>`;
+  if (isPage) return html.replace(/<\/body>/i, `${report}</body>`);
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;padding:24px 10px;background:#d9d9d9">${html}${report}</body></html>`;
 }
 
@@ -103,7 +106,15 @@ addEventListener("message", (e) => {
 
 function colorsPanel(p: HTMLElement): void {
   p.append(el("p", { class: "small" }, "Tap a swatch to pick a new color."));
-  for (const c of colors) {
+  // Holiday templates: the holiday look is on, so its colors come first.
+  const holiday = colors.filter((c) => /^holiday /i.test(c.label));
+  const list = holiday.length ? [...holiday, ...colors.filter((c) => !holiday.includes(c))] : colors;
+  for (const c of list) {
+    if (holiday.length && c === holiday[0]) p.append(el("h3", { class: "lite-sub" }, "Holiday look"));
+    if (holiday.length && c === list[holiday.length]) {
+      p.append(el("h3", { class: "lite-sub" }, "Basic look"));
+      p.append(el("p", { class: "small" }, "These show once you take out the holiday look. The template's notes say how."));
+    }
     const row = el("label", { class: "lite-row" });
     const input = el("input", { type: "color", value: state.colors[c.name] ?? c.value });
     input.addEventListener("input", () => {
@@ -111,7 +122,8 @@ function colorsPanel(p: HTMLElement): void {
       else state.colors[c.name] = input.value.toLowerCase();
       render();
     });
-    const name = el("span", {}, c.label.charAt(0).toUpperCase() + c.label.slice(1));
+    const label = holiday.length ? c.label.replace(/^holiday /i, "") : c.label;
+    const name = el("span", {}, label.charAt(0).toUpperCase() + label.slice(1));
     row.append(input, name);
     p.append(row);
   }
@@ -153,7 +165,7 @@ function imagesPanel(p: HTMLElement): void {
       const h = (state.images[i]?.height ?? now.height ?? 0) * s;
       size.textContent = `Best upload size: ${Math.round(w)} x ${Math.round(h)}`;
     };
-    const slider = (label: string, prop: "width" | "height", range: [number, number], orig: number) => {
+    const slider = (label: string, prop: "width" | "height", range: [number, number], orig: number, both = false) => {
       const row = el("label", { class: "lite-field" });
       const out = el("output");
       const input = el("input", { type: "range", min: String(range[0]), max: String(range[1]), step: "5", value: String(state.images[i]?.[prop] ?? orig) });
@@ -161,8 +173,10 @@ function imagesPanel(p: HTMLElement): void {
       input.addEventListener("input", () => {
         out.textContent = `${input.value}px`;
         const v = Number(input.value);
-        if (v === orig) delete want()[prop];
-        else want()[prop] = v;
+        for (const k of both ? (["width", "height"] as const) : [prop]) {
+          if (v === orig) delete want()[k];
+          else want()[k] = v;
+        }
         showSize();
         render();
       });
@@ -171,8 +185,11 @@ function imagesPanel(p: HTMLElement): void {
       row.append(head, input);
       box.append(row);
     };
-    if (img.width && now.width != null) slider("Width", "width", img.width, now.width);
-    if (now.height != null) slider("Height", "height", img.height, now.height);
+    if (img.square && img.width && now.width != null) slider("Size", "width", img.width, now.width, true);
+    else {
+      if (img.width && now.width != null) slider("Width", "width", img.width, now.width);
+      if (now.height != null) slider("Height", "height", img.height, now.height);
+    }
     const focus = el("label", { class: "lite-field" });
     focus.append(el("span", {}, "What stays in view"));
     const sel = el("select");
@@ -208,12 +225,14 @@ function piecesPanel(p: HTMLElement): void {
 }
 
 function build(): void {
-  const panels: [string, string, (p: HTMLElement) => void][] = [
-    ["colors", "Colors", colorsPanel],
-    ["fonts", "Fonts", fontsPanel],
-    ["images", "Images", imagesPanel],
-    ["pieces", "Pieces", piecesPanel],
-  ];
+  // A tab shows only when the template has something for it.
+  const panels = ([
+    ["colors", "Colors", colorsPanel, colors.length],
+    ["fonts", "Fonts", fontsPanel, data.map.fonts.length],
+    ["images", "Images", imagesPanel, data.map.images.length],
+    ["pieces", "Pieces", piecesPanel, data.map.pieces.length],
+  ] as [string, string, (p: HTMLElement) => void, number][]).filter((x) => x[3] > 0);
+  const tint = ["features", "paste", "edit", "fonts"];
   const tabs = $("lite-tabs");
   const side = $("lite-panels");
   tabs.replaceChildren();
@@ -228,7 +247,7 @@ function build(): void {
     if (focus) buttons[i]!.focus();
   };
   panels.forEach(([key, label, fill], i) => {
-    const b = el("button", { type: "button", role: "tab", class: `tpl-tab tpl-c-${["features", "paste", "edit", "fonts"][i]}`, id: `lite-tab-${key}`, "aria-controls": `lite-panel-${key}` }, label);
+    const b = el("button", { type: "button", role: "tab", class: `tpl-tab tpl-c-${tint[i]}`, id: `lite-tab-${key}`, "aria-controls": `lite-panel-${key}` }, label);
     b.addEventListener("click", () => pick(i));
     b.addEventListener("keydown", (e) => {
       const n = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : null;
@@ -238,7 +257,7 @@ function build(): void {
     });
     buttons.push(b);
     tabs.append(b);
-    const panel = el("div", { class: `tpl-panel tpl-c-${["features", "paste", "edit", "fonts"][i]}`, role: "tabpanel", id: `lite-panel-${key}`, "aria-labelledby": `lite-tab-${key}` });
+    const panel = el("div", { class: `tpl-panel tpl-c-${tint[i]}`, role: "tabpanel", id: `lite-panel-${key}`, "aria-labelledby": `lite-tab-${key}` });
     fill(panel);
     side.append(panel);
   });
@@ -258,7 +277,10 @@ function wire(): void {
   const status = $("lite-status");
   $("lite-copy").addEventListener("click", () => {
     if (typeof mwAccount !== "undefined") mwAccount.post("/api/copy", { slug: data.slug, lite: true }).catch(() => {});
-    const done = () => (status.textContent = "Copied. Paste it into a post with the full editor.");
+    const done = () =>
+      (status.textContent = isPage
+        ? "Copied. Paste it into a Webpage Maker page. For a post, use only the part between START and END, inside [dohtml]."
+        : "Copied. Paste it into a post with the full editor.");
     if (navigator.clipboard) navigator.clipboard.writeText(output).then(done, select);
     else select();
     function select() {

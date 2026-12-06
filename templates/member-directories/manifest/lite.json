@@ -1,0 +1,13 @@
+{
+  "fonts": [
+    {"label": "Title and headings", "family": "Chakra Petch"},
+    {"label": "Text", "family": "IBM Plex Sans"}
+  ],
+  "images": [
+    {"label": "Pictures", "selector": ".pr-manifest__img", "square": true, "width": [70, 180], "height": [70, 180], "labelScale": 1.923}
+  ],
+  "pieces": [
+    {"label": "Code line above the title", "class": "pr-manifest__code"},
+    {"label": "Intro note", "class": "pr-manifest__intro"}
+  ]
+}

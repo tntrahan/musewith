@@ -1,0 +1,13 @@
+{
+  "fonts": [
+    {"label": "Title and headings", "family": "Cormorant SC"},
+    {"label": "Text", "family": "Libre Caslon Text"}
+  ],
+  "images": [],
+  "pieces": [
+    {"label": "Flourish above the title", "class": "pr-gaslight__flourish"},
+    {"label": "Title", "class": "pr-gaslight__title"},
+    {"label": "Intro note", "class": "pr-gaslight__intro"},
+    {"label": "Flourish under the intro", "class": "pr-gaslight__flourish", "nth": 1}
+  ]
+}

@@ -27,8 +27,8 @@ function balanced(html: string): boolean {
   return stack.length === 0;
 }
 
-it("has edit maps for the post templates", () => {
-  expect(dirs.length).toBeGreaterThanOrEqual(6);
+it("has an edit map for every template", () => {
+  expect(dirs.length).toBeGreaterThanOrEqual(19);
 });
 
 for (const dir of dirs) {
@@ -40,9 +40,11 @@ for (const dir of dirs) {
     it("changes nothing with no choices, except notes when asked", () => {
       expect(applyEdits(src, map, { ...emptyState(), stripNotes: false })).toBe(src);
       const stripped = applyEdits(src, map, emptyState());
-      expect(stripped).not.toMatch(/<!--|\/\*/);
+      // Only the START and END lines stay, so the post part is still easy to find.
+      expect(stripped.replace(/<!-- =====\s*(START|END):[\s\S]*?-->/g, "").replace(/<script>[\s\S]*?<\/script>/g, "")).not.toMatch(/<!--|\/\*/);
       expect(stripped).toBe(stripNotes(src));
-      expect(stripped).toContain("[dohtml]");
+      if (src.includes("[dohtml]")) expect(stripped).toContain("[dohtml]");
+      for (const mark of src.match(/<!-- =====\s*(START|END):[\s\S]*?-->/g) ?? []) expect(stripped).toContain(mark);
       expect(stripped).toContain('href="https://musewith.app"');
     });
 
@@ -67,6 +69,15 @@ for (const dir of dirs) {
       const all = applyEdits(src, map, { ...emptyState(), deleted: map.pieces.map((_, i) => i) });
       expect(balanced(all)).toBe(true);
       expect(all).toContain('href="https://musewith.app"');
+      // Search, sort and tabs still find everything they look for.
+      const script = src.match(/<script>[\s\S]*?<\/script>/)?.[0] ?? "";
+      const prefix = script.match(/var P = '\.([\w-]+)';/)?.[1];
+      if (prefix) {
+        const markup = all.slice(all.indexOf("</style>"));
+        for (const m of script.matchAll(/querySelector(?:All)?\(P \+ '([\w-]+)'\)/g)) {
+          expect(markup, m[1]).toMatch(new RegExp(`class="[^"]*\\b${prefix}${m[1]}\\b`));
+        }
+      }
     });
 
     it("applies colors, fonts and sizes, and stays safe for Jcink posts", () => {
@@ -77,13 +88,24 @@ for (const dir of dirs) {
       map.images.forEach((img, i) => {
         state.images[i] = { height: img.height[1], width: img.width?.[0], focus: "top" };
       });
+      // A color set twice: the second line changes on its own.
+      const twice = colors.find((c) => c.name.includes("@"));
+      if (twice) state.colors[twice.name] = "#654321";
       const out = applyEdits(src, map, state);
       expect(out).toContain(`${colors[0]!.name}: #123456`);
       expect(out).toContain("'Josefin Sans'");
       expect(out).not.toContain(`'${map.fonts[0]!.family}'`);
       expect(out).toMatch(/family=Josefin\+Sans[&']/);
-      expect(out).toContain("object-position: center top");
-      expect(out).toContain(`height: ${map.images[0]!.height[1]}px`);
+      if (map.images.length) {
+        expect(out).toContain("object-position: center top");
+        expect(out).toContain(`height: ${map.images[0]!.height[1]}px`);
+      }
+      if (twice) {
+        const [name, nth] = twice.name.split("@");
+        const values = [...out.matchAll(new RegExp(`${name}\\s*:\\s*(#[0-9a-f]{6})`, "g"))].map((m) => m[1]);
+        expect(values[Number(nth) - 1]).toBe("#654321");
+        expect(values[0]).not.toBe("#654321");
+      }
       expect(jcinkProblems(out)).toEqual([]);
       expect(balanced(out)).toBe(true);
     });

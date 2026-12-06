@@ -1,0 +1,11 @@
+{
+  "fonts": [
+    {"label": "Title and headings", "family": "DM Serif Display"},
+    {"label": "Text", "family": "DM Sans"}
+  ],
+  "images": [],
+  "pieces": [
+    {"label": "Intro note", "class": "pr-neighborhood__intro"},
+    {"label": "Column labels", "class": "pr-neighborhood__labels"}
+  ]
+}
