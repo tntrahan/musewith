@@ -87,6 +87,15 @@ addEventListener("message", (e) => {
     if (applyPieceMove(pc)) onMoved?.();
     void render();
   }
+  // Where a color is used: none on this page, so try the next sample page.
+  if (typeof e.data?.mwFound === "number" && finding) {
+    const next = e.data.mwFound === 0 ? finding.pages.shift() : undefined;
+    if (next) {
+      state.page = next;
+      state.scroll = null;
+      void render();
+    } else finding = null;
+  }
   // A sample link inside the preview: show that sample page.
   const go = e.data?.mwGo;
   if (go === "index" || go === "forum" || go === "topic" || go === "profile" || go === "members") {
@@ -167,6 +176,12 @@ async function save(asNew: boolean): Promise<void> {
     saveStatus((e as Error).message);
   }
   drawSaveRow();
+}
+
+// A color the buyer opened in the panel, while the preview looks for where it shows.
+let finding: { hex: string; kind: "text" | "fill" | "line"; pages: PreviewPage[] } | null = null;
+function sendFind(): void {
+  if (finding) $<HTMLIFrameElement>("pv-frame").contentWindow?.postMessage({ mwFind: { hex: finding.hex, kind: finding.kind } }, "*");
 }
 
 // Set by start(): lets the panel's position sliders follow a drag.
@@ -251,10 +266,12 @@ async function render(): Promise<void> {
     }
 
     // Positions and nudges apply on wide screens only, so moving is for Desktop and Tablet.
+    // Drag handles show on wide views whenever Move things is off.
     const moving = state.move && state.width !== "phone";
-    const { html } = composePreview(spec, { base, page, parts }, state.page, { theme: state.theme, markPieces: moving });
+    const handles = !moving && state.width !== "phone" && !onPhone.matches;
+    const { html } = composePreview(spec, { base, page, parts }, state.page, { theme: state.theme, markPieces: moving || handles });
     const frame = $<HTMLIFrameElement>("pv-frame");
-    frame.srcdoc = protect(compactStyles(scrambleClasses(html).html), state.scroll, moving);
+    frame.srcdoc = protect(compactStyles(scrambleClasses(html).html), state.scroll, moving ? "move" : handles ? "handles" : "");
     const note = $("pv-move-note");
     note.hidden = !state.move;
     note.textContent = state.width === "phone" ? "Switch to Desktop or Tablet to move things. On phones, boxes stack in their usual place." : html.includes("data-mw-move") || html.includes("data-mw-piece") ? "Drag a dashed box to move it. Drop a piece on another piece to put it beside, above or below it. Drop it anywhere else to nudge it a little. Arrow keys work too." : "Nothing on this page can move yet. Try the Hero image header on the Index.";
@@ -310,6 +327,8 @@ async function start(): Promise<void> {
   const [specs, partList, fonts] = await Promise.all([load<SpecEntry[]>("specs.json"), load<PartEntry[]>("parts.json"), load<{ groups: FontGroup[] }>("fonts.json")]);
   loadedParts = partList;
   original = specs;
+  // A color search that moved to another sample page carries on once that page loads.
+  $<HTMLIFrameElement>("pv-frame").addEventListener("load", sendFind);
   const select = $<HTMLSelectElement>("pv-spec");
   for (const s of specs) select.append(Object.assign(document.createElement("option"), { value: s.id, textContent: s.name }));
   // One base skin: show its name, not a menu with one choice.
@@ -332,6 +351,7 @@ async function start(): Promise<void> {
       return state.theme;
     },
     change(edit, rebuild) {
+      finding = null;
       edit(current());
       if (rebuild) tuner.redraw();
       else tuner.refresh();
@@ -339,6 +359,11 @@ async function start(): Promise<void> {
       keepDraft();
     },
     fieldRoles: () => fieldRoles,
+    showColor(hex, kind) {
+      // Try the page on screen first, then the other sample pages.
+      finding = { hex, kind, pages: (["index", "topic", "profile", "forum", "members"] as const).filter((p) => p !== state.page) };
+      sendFind();
+    },
     showPage(page) {
       if (state.page === page) return;
       state.page = page;

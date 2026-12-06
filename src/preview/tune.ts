@@ -47,6 +47,9 @@ export interface TunerContext {
   // Show a sample page, so a control's change is in view (Tracey, 2026-12-05: forum image
   // settings looked broken while the preview sat on a topic).
   showPage?(page: "index" | "forum" | "topic" | "profile" | "members"): void;
+  // Show where a color is used: scroll the preview to it and flash it briefly (Tracey,
+  // 2026-12-06). kind says how the color is used: as text, as a fill or as a line.
+  showColor?(hex: string, kind: "text" | "fill" | "line"): void;
   // The custom field spots the picked parts use, by role.
   fieldRoles?(): Record<string, FieldInfo>;
 }
@@ -112,6 +115,16 @@ const PARTNER: Partial<Record<keyof ColorRoles, keyof ColorRoles>> = {
   link: "surface",
   accent: "onAccent",
   onAccent: "accent",
+};
+
+// How each color shows on the page, so the preview can find it.
+const ROLE_USE: Partial<Record<keyof ColorRoles, "text" | "fill" | "line">> = {
+  text: "text",
+  textMuted: "text",
+  link: "text",
+  onAccent: "text",
+  border: "line",
+  borderStrong: "line",
 };
 
 const CARD_LABELS: Record<(typeof CORNER_CARDS)[number], string> = {
@@ -1092,6 +1105,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         label: ROLE_LABELS[role],
         value: set[role]!,
         onInput: (v) => ctx.change((s) => (s.tokens.themes[theme]![role] = v)),
+        onOpen: () => ctx.showColor?.(ctx.spec().tokens.themes[theme]![role]!, ROLE_USE[role] ?? "fill"),
         palette: skinColors,
         against: () => {
           const hex = partner && ctx.spec().tokens.themes[theme]?.[partner];
@@ -1127,6 +1141,10 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
             both[theme] = v;
             s.tokens.groupColors[id] = both;
           }),
+        onOpen: () => {
+          const now = ctx.spec().tokens.groupColors[id];
+          if (now) ctx.showColor?.(typeof now === "string" ? now : now[theme], "text");
+        },
         palette: skinColors,
         // Names in the group sit on panels.
         against: () => ({ label: "panels", hex: ctx.spec().tokens.themes[theme]!.surface }),

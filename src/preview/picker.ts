@@ -22,6 +22,8 @@ export interface PickerOptions {
   palette?: () => { label: string; hex: string }[];
   // A color this one is read against (text on its background), for the contrast readout.
   against?: () => { label: string; hex: string } | undefined;
+  // Called when the panel opens (the builder shows where the color is used).
+  onOpen?: () => void;
 }
 
 const HEX = /^#[0-9a-f]{6}$/;
@@ -235,6 +237,7 @@ export function colorPicker(o: PickerOptions): HTMLElement {
     draw();
     panel.hidden = false;
     button.setAttribute("aria-expanded", "true");
+    o.onOpen?.();
   });
   done.addEventListener("click", () => {
     close();
