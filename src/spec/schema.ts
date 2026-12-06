@@ -8,7 +8,7 @@ import { z } from "zod";
 
 export const SPEC_VERSION = 1;
 
-import { AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_MAX_PX, FONT_SPOTS, isToggleFace, isButtonEmoji, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, TOGGLE_LOOKS, TOGGLE_SPOTS, LAYOUT_SECTIONS, SLOT_MAX, FIELD_NUMBER_MAX, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, GRADIENT_STOPS_MAX, COVER_SPOTS, COVER_FILLS, FACT_STYLES, LINK_STYLES, ROW_ALIGNS, NUDGE_MAX, type RowAlign, type FactStyle, type LinkStyle, type FontSpot, type LayoutSection, type ButtonId as ButtonIdT } from "./sections";
+import { AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_MAX_PX, FONT_SPOTS, isToggleFace, isButtonEmoji, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, TOGGLE_LOOKS, TOGGLE_SPOTS, LAYOUT_SECTIONS, SLOT_MAX, FIELD_NUMBER_MAX, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, GRADIENT_STOPS_MAX, ELEMENT_ADDRESS, ELEMENTS_MAX, ELEMENT_COLORS, ELEMENT_CASES, ELEMENT_ALIGNS, ELEMENT_BORDERS, ELEMENT_SHADOWS, ELEMENT_SIDES, ELEMENT_SIZE, ELEMENT_PAD_MAX, ELEMENT_BORDER_MAX, ELEMENT_RADIUS_MAX, COVER_SPOTS, COVER_FILLS, FACT_STYLES, LINK_STYLES, ROW_ALIGNS, NUDGE_MAX, type RowAlign, type FactStyle, type LinkStyle, type FontSpot, type LayoutSection, type ButtonId as ButtonIdT } from "./sections";
 export { FONT_SPOTS, LAYOUT_SECTIONS, type FontSpot, type LayoutSection } from "./sections";
 
 const hexColor = z
@@ -147,6 +147,52 @@ export type Overlay = z.infer<typeof overlaySchema>;
 // profile (custom field role "cover"), with the blurred portrait when it is blank. image: one
 // picture for everyone. color, gradient, or group: the member's group color. blur is in px.
 // The header takes image, color or gradient. A look setting, free to change after purchase.
+// One element's look (Tracey, 2026-12-06: every element customizable). Everything is
+// optional: what is left out keeps the layout's own look. A color is one of the skin's colors
+// (so it follows the theme) or a color of its own per theme.
+const keyList = <T extends Record<string, unknown>>(o: T) => Object.keys(o) as [keyof T & string, ...(keyof T & string)[]];
+export const elementColorSchema = z.union([z.enum(keyList(ELEMENT_COLORS)), z.object({ light: hexColor, dark: hexColor })]);
+export const elementStyleSchema = z.object({
+  hide: z.boolean().optional(),
+  color: elementColorSchema.optional(),
+  background: elementColorSchema.optional(),
+  gradient: z.lazy(() => gradientSchema).optional(),
+  font: z.string().regex(/^[\w -]{1,60}$/).optional(),
+  size: z.number().min(ELEMENT_SIZE[0]).max(ELEMENT_SIZE[1]).optional(),
+  weight: z.number().int().min(100).max(900).multipleOf(100).optional(),
+  italic: z.boolean().optional(),
+  case: z.enum(keyList(ELEMENT_CASES)).optional(),
+  spacing: z.number().min(-2).max(20).optional(),
+  lineHeight: z.number().min(0.8).max(3).optional(),
+  align: z.enum(keyList(ELEMENT_ALIGNS)).optional(),
+  padX: z.number().min(0).max(ELEMENT_PAD_MAX).optional(),
+  padY: z.number().min(0).max(ELEMENT_PAD_MAX).optional(),
+  border: z
+    .object({
+      width: z.number().min(0).max(ELEMENT_BORDER_MAX),
+      style: z.enum(keyList(ELEMENT_BORDERS)),
+      color: elementColorSchema,
+      sides: z.enum(ELEMENT_SIDES),
+    })
+    .optional(),
+  radius: z.number().min(0).max(ELEMENT_RADIUS_MAX).optional(),
+  shadow: z.enum(keyList(ELEMENT_SHADOWS)).optional(),
+  opacity: z.number().min(0.1).max(1).optional(),
+});
+export type ElementStyle = z.infer<typeof elementStyleSchema>;
+export const elementsSchema = z
+  .record(z.string().regex(ELEMENT_ADDRESS), elementStyleSchema)
+  .refine((r) => Object.keys(r).length <= ELEMENTS_MAX, { message: `At most ${ELEMENTS_MAX} styled elements` });
+
+// Where an element sits inside its parent (a layout setting, the paid kind of change).
+// nudge: px, wide screens only. order: the parent's element children in the buyer's order,
+// by their place in the library's own order.
+export const moveSchema = z.object({
+  nudge: z.tuple([z.number().int().min(-NUDGE_MAX).max(NUDGE_MAX), z.number().int().min(-NUDGE_MAX).max(NUDGE_MAX)]).optional(),
+  order: z.array(z.number().int().min(0).max(99)).max(100).optional(),
+});
+export type ElementMove = z.infer<typeof moveSchema>;
+
 export const coverSchema = z.object({
   fill: z.enum(COVER_FILLS),
   image: z.string().regex(/^https:\/\/[^\s"'<>()]+$/).optional(),
@@ -257,6 +303,7 @@ export const tokensSchema = z.object({
     })
     .optional(),
   covers: z.partialRecord(z.enum(COVER_SPOTS), coverSchema).optional(),
+  elements: elementsSchema.optional(),
   toggle: toggleSchema.optional(),
   buttons: z.partialRecord(z.enum(BUTTON_IDS as [ButtonIdT, ...ButtonIdT[]]), buttonSchema).optional(),
   // How solid cards and panels are, per theme. Below 1 the background image shows through.
@@ -354,6 +401,11 @@ export const themeSpecSchema = z.object({
   boardPremium: z.boolean(),
   tokens: tokensSchema,
   parts: partsSchema,
+  // Elements moved inside their parent, by address (src/render/elements.ts). A layout setting.
+  moves: z
+    .record(z.string().regex(ELEMENT_ADDRESS), moveSchema)
+    .refine((r) => Object.keys(r).length <= ELEMENTS_MAX, { message: `At most ${ELEMENTS_MAX} moved elements` })
+    .optional(),
 });
 export type ThemeSpec = z.infer<typeof themeSpecSchema>;
 

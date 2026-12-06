@@ -786,3 +786,11 @@ main { margin-bottom: 56px; }
   .pv-tools > p.small:empty { display: none; }
   .pv-btn { padding: 5px 12px; font-size: 0.85rem; }
 }
+
+/* Style things: the picked element's settings, at the top of the panel. */
+.tune-inspect { margin: 0 0 14px; padding: 10px 12px 12px; border: 2px solid var(--with); border-radius: 10px; background: color-mix(in oklab, var(--with) 6%, var(--surface)); }
+.tune-inspect-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tune-inspect h3 { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
+.tune-inspect h4 { margin: 14px 0 0; font-size: 0.95rem; }
+.tune-link { border: 0; background: none; padding: 2px 0; color: var(--link); text-decoration: underline; font: inherit; font-size: 0.85rem; cursor: pointer; }
+.tune-order { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }

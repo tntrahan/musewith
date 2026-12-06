@@ -6,8 +6,10 @@
 // Layout picks (parts and their options) are layout changes. Everything else is a look
 // change, free after purchase (CLAUDE.md section 8). The panel says which is which.
 
-import type { ButtonSetting, ColorRoles, Gradient, LayoutSection, PartPick, ThemeSpec } from "../spec/schema";
-import { GRADIENT_STOPS_MAX, COVER_FILL_LABELS, COVER_LABELS, COVER_PARTS, HEADER_COVER_FILLS, COVER_FILLS, type CoverSpot, type CoverFill, AVATAR_FOCUS, BLOCK_KINDS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, type CustomKind, isToggleFace, isButtonEmoji, ROW_ALIGNS, NUDGE_MAX, type RowAlign, BUTTONS, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, type ButtonId, type ButtonShow, CUSTOM_KINDS, FIELD_NUMBER_MAX, FACT_STYLES, LINK_STYLES, type FactStyle, type LinkStyle, type PieceSettings, LAYOUT_SECTIONS, type SlotEntry, type AvatarSpot, type BlockKind, type BoxKind, type FontSpot } from "../spec/sections";
+import type { ButtonSetting, ColorRoles, ElementMove, ElementStyle, Gradient, LayoutSection, PartPick, ThemeSpec } from "../spec/schema";
+
+const WEIGHT_WORDS: Record<number, string> = { 300: "Light", 400: "Regular", 500: "Medium", 600: "Semibold", 700: "Bold", 800: "Extra bold", 900: "Black" };
+import { GRADIENT_STOPS_MAX, ELEMENT_COLORS, ELEMENT_CASES, ELEMENT_ALIGNS, ELEMENT_BORDERS, ELEMENT_SHADOWS, ELEMENT_SIDES, ELEMENT_SIZE, ELEMENT_PAD_MAX, ELEMENT_BORDER_MAX, ELEMENT_RADIUS_MAX, COVER_FILL_LABELS, COVER_LABELS, COVER_PARTS, HEADER_COVER_FILLS, COVER_FILLS, type CoverSpot, type CoverFill, AVATAR_FOCUS, BLOCK_KINDS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, type CustomKind, isToggleFace, isButtonEmoji, ROW_ALIGNS, NUDGE_MAX, type RowAlign, BUTTONS, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, type ButtonId, type ButtonShow, CUSTOM_KINDS, FIELD_NUMBER_MAX, FACT_STYLES, LINK_STYLES, type FactStyle, type LinkStyle, type PieceSettings, LAYOUT_SECTIONS, type SlotEntry, type AvatarSpot, type BlockKind, type BoxKind, type FontSpot } from "../spec/sections";
 import type { FieldInfo, ModifierInfo } from "../render/frame";
 import { briefFields, matchFields, shortLabel } from "./fields";
 import { fieldSheetHtml, fieldSheetRows } from "../render/fieldsheet";
@@ -52,6 +54,23 @@ export interface TunerContext {
   showColor?(hex: string, kind: "text" | "fill" | "line"): void;
   // The custom field spots the picked parts use, by role.
   fieldRoles?(): Record<string, FieldInfo>;
+  // Style things (Tracey, 2026-12-06): the element picked in the preview, and picking another.
+  picked?(): PickedElement | null;
+  pick?(address: string | null): void;
+}
+
+// An element picked in the preview: its address, a name for it, the elements around it
+// (innermost first) and how it looks now, so the controls start from the real values.
+export interface PickedElement {
+  address: string;
+  name: string;
+  parents: { address: string; name: string }[];
+  now: { size: number; weight: number; spacing: number; lineHeight: number; padX: number; padY: number; radius: number; opacity: number; color: string; background: string };
+  // Its neighbors inside the box around it, as child numbers in the order they show now, and
+  // its own number (for moving it earlier or later).
+  kids?: number[];
+  me?: number;
+  phone?: boolean;
 }
 
 const SECTION_LABELS: Record<LayoutSection, string> = {
@@ -415,6 +434,219 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     s.value = current || NONE;
     s.addEventListener("change", () => onChange(s.value === NONE ? "" : s.value));
     return s;
+  }
+
+  // ---------- Style things: one element's look (tokens.elements) and place (spec.moves) ----------
+  function inspector(parent: HTMLElement, p: PickedElement): void {
+    const box = el("section", { class: "tune-inspect", "aria-label": "The element you picked" });
+    const top = el("div", { class: "tune-inspect-head" });
+    top.append(el("h3", {}, p.name));
+    const done = el("button", { type: "button", class: "pv-btn" }, "Done");
+    done.addEventListener("click", () => ctx.pick?.(null));
+    top.append(done);
+    box.append(top);
+    box.append(el("p", { class: "tune-note" }, "Changes here apply to this element everywhere it shows, like every post's date. Leave a setting on \"The layout's own\" to keep the layout's look."));
+    if (p.parents.length) {
+      row(
+        box,
+        "Pick the box around it",
+        select(
+          [{ value: "", label: "Choose a bigger box…" }, ...p.parents.map((x) => ({ value: x.address, label: x.name }))],
+          "",
+          (v) => v && ctx.pick?.(v),
+        ),
+      );
+    }
+    const addr = p.address;
+    const now = ctx.spec().tokens.elements?.[addr] ?? {};
+    const theme = ctx.theme();
+    const roles = ctx.spec().tokens.themes[theme]!;
+    const set = (fn: (x: ElementStyle) => void, rebuild = false) =>
+      ctx.change((spec) => {
+        const all = (spec.tokens.elements ??= {});
+        const mine = (all[addr] ??= {});
+        fn(mine);
+        for (const k of Object.keys(mine) as (keyof ElementStyle)[]) if (mine[k] === undefined) delete mine[k];
+        if (!Object.keys(mine).length) delete all[addr];
+        if (!Object.keys(all).length) delete spec.tokens.elements;
+      }, rebuild);
+    const own = (v: string) => (v === "" ? undefined : v);
+
+    row(box, "Hide it", checkbox(!!now.hide, (v) => set((x) => (x.hide = v || undefined))));
+
+    // A color: the layout's own, one of the skin's colors, or one of the buyer's own per theme.
+    const colorControl = (label: string, value: ElementStyle["color"], start: string, put: (x: ElementStyle, c: ElementStyle["color"]) => void) => {
+      const kind = value === undefined ? "" : typeof value === "string" ? value : "own";
+      row(
+        box,
+        label,
+        select(
+          [{ value: "", label: "The layout's own" }, ...Object.entries(ELEMENT_COLORS).map(([k, v]) => ({ value: k, label: v.label })), { value: "own", label: "A color of my own" }],
+          kind,
+          (v) =>
+            set((x) => {
+              if (v === "own") {
+                const hex = /^#[0-9a-f]{6}$/i.test(start) ? start.toLowerCase() : roles.accent;
+                put(x, { light: hex, dark: hex });
+              } else put(x, own(v) as ElementStyle["color"]);
+            }, true),
+        ),
+      );
+      if (value && typeof value !== "string")
+        row(box, `${label}, ${theme} theme`, colorPicker({ label, value: value[theme], palette: skinColors, onInput: (hex) => set((x) => put(x, { ...value, [theme]: hex })) }));
+    };
+    colorControl("Text color", now.color, p.now.color, (x, c) => (x.color = c));
+    colorControl("Fill", now.gradient ? undefined : now.background, p.now.background, (x, c) => {
+      x.background = c;
+      delete x.gradient;
+    });
+    row(
+      box,
+      "Gradient fill",
+      checkbox(!!now.gradient, (v) =>
+        set((x) => {
+          if (v) x.gradient = { from: roles.accent, to: roles.surface, angle: 135, shape: "linear", stops: [{ color: roles.accent, at: 0 }, { color: roles.surface, at: 100 }] };
+          else delete x.gradient;
+        }, true),
+      ),
+    );
+    if (now.gradient) gradientEditor(box, now.gradient, (fn, rebuild) => set((x) => fn(x.gradient!), rebuild), skinColors);
+
+    row(box, "Font", fontSelect(now.font, "The layout's own", (v) => set((x) => (x.font = own(v)), true)));
+    const num = (label: string, key: "size" | "spacing" | "lineHeight" | "padX" | "padY" | "radius" | "opacity", min: number, max: number, step: number, start: number, unit: (v: number) => string) => {
+      const value = now[key] ?? Math.min(max, Math.max(min, Math.round(start / step) * step));
+      const r = row(box, label, slider(min, max, step, value, unit, (v) => {
+        r.classList.remove("tune-unset");
+        set((x) => (x[key] = v));
+      }));
+      if (now[key] === undefined) r.classList.add("tune-unset");
+      else {
+        const back = el("button", { type: "button", class: "tune-link" }, "Use the layout's own");
+        back.addEventListener("click", () => set((x) => delete x[key], true));
+        r.append(back);
+      }
+    };
+    num("Text size", "size", ELEMENT_SIZE[0], ELEMENT_SIZE[1], 1, p.now.size || 16, (v) => `${v} px`);
+    row(
+      box,
+      "Weight",
+      select(
+        [{ value: "", label: "The layout's own" }, ...[300, 400, 500, 600, 700, 800, 900].map((w) => ({ value: String(w), label: WEIGHT_WORDS[w] ?? String(w) }))],
+        now.weight ? String(now.weight) : "",
+        (v) => set((x) => (x.weight = v ? Number(v) : undefined)),
+      ),
+    );
+    row(
+      box,
+      "Slant",
+      select(
+        [
+          { value: "", label: "The layout's own" },
+          { value: "italic", label: "Italic" },
+          { value: "normal", label: "Upright" },
+        ],
+        now.italic === undefined ? "" : now.italic ? "italic" : "normal",
+        (v) => set((x) => (x.italic = v ? v === "italic" : undefined)),
+      ),
+    );
+    row(box, "Letters", select([{ value: "", label: "The layout's own" }, ...Object.entries(ELEMENT_CASES).map(([value, label]) => ({ value, label }))], now.case ?? "", (v) => set((x) => (x.case = own(v) as ElementStyle["case"]))));
+    num("Letter spacing", "spacing", -2, 20, 0.5, p.now.spacing, (v) => `${v} px`);
+    num("Line height", "lineHeight", 0.8, 3, 0.05, p.now.lineHeight || 1.4, (v) => `${v}×`);
+    row(box, "Line up words", select([{ value: "", label: "The layout's own" }, ...Object.entries(ELEMENT_ALIGNS).map(([value, label]) => ({ value, label }))], now.align ?? "", (v) => set((x) => (x.align = own(v) as ElementStyle["align"]))));
+    num("Room at the sides", "padX", 0, ELEMENT_PAD_MAX, 1, p.now.padX, (v) => `${v} px`);
+    num("Room above and below", "padY", 0, ELEMENT_PAD_MAX, 1, p.now.padY, (v) => `${v} px`);
+    // Border: a width of 0 means the layout's own.
+    const b = now.border;
+    row(
+      box,
+      "Border",
+      select(
+        [{ value: "", label: "The layout's own" }, ...Object.entries(ELEMENT_BORDERS).map(([value, label]) => ({ value, label })), { value: "none", label: "No border" }],
+        b ? (b.width === 0 ? "none" : b.style) : "",
+        (v) =>
+          set((x) => {
+            if (!v) delete x.border;
+            else if (v === "none") x.border = { width: 0, style: "solid", color: "border", sides: "all" };
+            else x.border = { width: x.border?.width || 2, style: v as NonNullable<ElementStyle["border"]>["style"], color: x.border?.color ?? "border", sides: x.border?.sides ?? "all" };
+          }, true),
+      ),
+    );
+    if (b && b.width > 0) {
+      row(box, "Border width", slider(1, ELEMENT_BORDER_MAX, 1, b.width, (v) => `${v} px`, (v) => set((x) => (x.border!.width = v))));
+      row(
+        box,
+        "Border on",
+        select(
+          ELEMENT_SIDES.map((v) => ({ value: v, label: v === "all" ? "Every side" : `The ${v} only` })),
+          b.sides,
+          (v) => set((x) => (x.border!.sides = v as (typeof ELEMENT_SIDES)[number])),
+        ),
+      );
+      colorControl("Border color", b.color, roles.border, (x, c) => (x.border!.color = c ?? "border"));
+    }
+    num("Corners", "radius", 0, ELEMENT_RADIUS_MAX, 1, p.now.radius, (v) => `${v} px`);
+    row(box, "Shadow", select([{ value: "", label: "The layout's own" }, ...Object.entries(ELEMENT_SHADOWS).map(([value, label]) => ({ value, label }))], now.shadow ?? "", (v) => set((x) => (x.shadow = own(v) as ElementStyle["shadow"]))));
+    {
+      // Shown as a percent, kept as 0.1 to 1.
+      const r = row(box, "How solid", slider(10, 100, 5, Math.round((now.opacity ?? (p.now.opacity || 1)) * 100), (v) => `${v} %`, (v) => {
+        r.classList.remove("tune-unset");
+        set((x) => (x.opacity = v / 100));
+      }));
+      if (now.opacity === undefined) r.classList.add("tune-unset");
+    }
+
+    // Where it sits. Moving is a layout change, for tablets and computers.
+    if (!p.phone) {
+      const move = ctx.spec().moves?.[addr];
+      const nudge = move?.nudge ?? [0, 0];
+      const setMove = (fn: (m: ElementMove) => void, rebuild = false) =>
+        ctx.change((spec) => {
+          const all = (spec.moves ??= {});
+          const m = (all[addr] ??= {});
+          fn(m);
+          if (m.nudge && !m.nudge[0] && !m.nudge[1]) delete m.nudge;
+          if (!Object.keys(m).length) delete all[addr];
+          if (!Object.keys(all).length) delete spec.moves;
+        }, rebuild);
+      box.append(el("h4", {}, "Where it sits"));
+      box.append(el("p", { class: "tune-note" }, "A layout change. Nudges show on screens wider than a phone."));
+      row(box, "Nudge left or right", slider(-NUDGE_MAX, NUDGE_MAX, 1, nudge[0], (v) => `${v} px`, (v) => setMove((m) => (m.nudge = [v, m.nudge?.[1] ?? 0]))));
+      row(box, "Nudge up or down", slider(-NUDGE_MAX, NUDGE_MAX, 1, nudge[1], (v) => `${v} px`, (v) => setMove((m) => (m.nudge = [m.nudge?.[0] ?? 0, v]))));
+      const kids = p.kids ?? [];
+      const at = p.me === undefined ? -1 : kids.indexOf(p.me);
+      if (kids.length > 1 && at >= 0 && p.parents[0]) {
+        const parentAddr = p.parents[0].address;
+        const r = el("div", { class: "tune-row tune-order" });
+        r.append(el("span", {}, `Place ${at + 1} of ${kids.length} in the box around it`));
+        const shift = (by: number) =>
+          ctx.change((spec) => {
+            const to = at + by;
+            if (to < 0 || to >= kids.length) return;
+            const order = [...kids];
+            [order[at], order[to]] = [order[to]!, order[at]!];
+            const all = (spec.moves ??= {});
+            const m = (all[parentAddr] ??= {});
+            if (order.every((v, i) => i === 0 || v > order[i - 1]!)) delete m.order;
+            else m.order = order;
+            if (!Object.keys(m).length) delete all[parentAddr];
+            if (!Object.keys(all).length) delete spec.moves;
+          }, true);
+        r.append(iconButton("arrow-up", "Move earlier", at === 0, () => shift(-1)), iconButton("arrow-down", "Move later", at === kids.length - 1, () => shift(1)));
+        box.append(r);
+      }
+    }
+    const reset = el("button", { type: "button", class: "pv-btn tune-fix" }, "Use the layout's own look for this element");
+    reset.disabled = !ctx.spec().tokens.elements?.[addr] && !ctx.spec().moves?.[addr];
+    reset.addEventListener("click", () =>
+      ctx.change((spec) => {
+        delete spec.tokens.elements?.[addr];
+        delete spec.moves?.[addr];
+        if (spec.tokens.elements && !Object.keys(spec.tokens.elements).length) delete spec.tokens.elements;
+        if (spec.moves && !Object.keys(spec.moves).length) delete spec.moves;
+      }, true),
+    );
+    box.append(reset);
+    parent.append(box);
   }
 
   // Ways to make one text color readable, for the buyer to pick from (Tracey, 2026-12-04:
@@ -1817,6 +2049,8 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     reset.addEventListener("click", () => ctx.reset());
     head.append(reset);
     root.append(head);
+    const picked = ctx.picked?.();
+    if (picked) inspector(root, picked);
     if (phone.matches)
       root.append(el("p", { class: "tune-note tune-phone" }, "On a phone you can change colors, fonts, sizes, pictures, words and other looks. Layouts, pieces and moving things need a tablet or computer. Your layout stays as it is."));
 

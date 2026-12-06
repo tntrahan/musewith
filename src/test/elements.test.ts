@@ -1,0 +1,127 @@
+// Every element, styled and moved (CLAUDE.md section 13, "Every element").
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { JSDOM, VirtualConsole } from "jsdom";
+import { applyOrders, keepMarks, markElements, walkElements } from "../render/elements";
+import { renderJcinkSkin } from "../render/jcink";
+import { tokensToCss } from "../render/tokens";
+import { assemblePage } from "../mock/assemble";
+import { buildPack, PREVIEW_PAGES, SAMPLE_FIELDS, type PreviewPage } from "../preview/pack";
+import { composePreview } from "../preview/compose";
+import { parseThemeSpec, type ThemeSpec } from "../spec/schema";
+
+const foundation = () => JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8")) as ThemeSpec;
+
+describe("element addresses", () => {
+  it("numbers every element by its place, through macros and conditions", () => {
+    const html = `<div class="a group-<!-- |g_id| -->"><span>{{field:x}}</span>{{#if field:y}}<b>y</b>{{/if}}<img src="<!-- |avatar_url| -->"><em>z</em></div>`;
+    const marked = markElements(html, "blk");
+    expect(marked).toBe(
+      `<div class="a group-<!-- |g_id| -->" data-mw-el="blk@0"><span data-mw-el="blk@0.0">{{field:x}}</span>{{#if field:y}}<b data-mw-el="blk@0.1">y</b>{{/if}}<img src="<!-- |avatar_url| -->" data-mw-el="blk@0.2"><em data-mw-el="blk@0.3">z</em></div>`,
+    );
+    expect(keepMarks(marked, new Set())).toBe(html);
+    expect(keepMarks(marked, new Set(["blk@0.3"]))).toContain(`<em data-mw-el="blk@0.3">`);
+  });
+
+  it("never marks Jcink's required pieces, scripts, SVG insides or our markers", () => {
+    const html = `<a name='entry<!-- |pid| -->'></a><div id="pid_<!-- |pid| -->"><div class='postcolor'>x</div></div><script>var a="<b>";</script><svg><path d="M0"/></svg><mw-f k="a"></mw-f><br>`;
+    const seen: string[] = [];
+    walkElements(html, "p", (e) => seen.push(`${e.tag} ${e.address}`));
+    expect(seen).toEqual(["svg p@3"]);
+  });
+
+  it("leaves a stylesheet's selectors alone when dropping marks", () => {
+    const html = `<style>[data-mw-el="a@0"] { color: red }</style><p data-mw-el="a@0">x</p>`;
+    expect(keepMarks(html, new Set())).toBe(`<style>[data-mw-el="a@0"] { color: red }</style><p>x</p>`);
+  });
+
+  it("marks every library file and gives it back exactly when the marks are dropped", () => {
+    const files: string[] = [];
+    const walk = (dir: string) => {
+      for (const f of fs.readdirSync(dir)) {
+        const p = path.join(dir, f);
+        if (fs.statSync(p).isDirectory()) walk(p);
+        else if (f.endsWith(".html")) files.push(p);
+      }
+    };
+    walk("library/parts");
+    walk("library/blocks");
+    for (const f of files) {
+      const html = fs.readFileSync(f, "utf8");
+      const marked = markElements(html, "x");
+      expect(keepMarks(marked, new Set()), f).toBe(html);
+      // Every address is unique within its file.
+      const all = [...marked.matchAll(/data-mw-el="([^"]+)"/g)].map((m) => m[1]);
+      expect(new Set(all).size, f).toBe(all.length);
+    }
+  });
+
+  it("puts children in the buyer's order, with text between them kept in place", () => {
+    const html = `<ul data-mw-el="l@0"> <li data-mw-el="l@0.0">a</li>, <li data-mw-el="l@0.1">b<i data-mw-el="l@0.1.0">!</i></li>, <li data-mw-el="l@0.2">c</li> </ul>`;
+    expect(applyOrders(html, { "l@0": [2, 0] })).toBe(`<ul data-mw-el="l@0"> <li data-mw-el="l@0.2">c</li>, <li data-mw-el="l@0.0">a</li>, <li data-mw-el="l@0.1">b<i data-mw-el="l@0.1.0">!</i></li> </ul>`);
+    // Two copies of the parent (every post) both change.
+    expect(applyOrders(html + html, { "l@0": [1] }).match(/l@0\.1">b/g)!.length).toBe(2);
+  });
+});
+
+describe("element styles and moves", () => {
+  const styled = (): ThemeSpec => {
+    const s = foundation();
+    s.tokens.elements = {
+      "ff-forumtitle@0.0": { size: 30, color: "accent", case: "upper", border: { width: 2, style: "dashed", color: { light: "#112233", dark: "#ddeeff" }, sides: "bottom" } },
+      "index.foundation/cat_head@0.0": { background: { light: "#ffeedd", dark: "#221100" }, padY: 6 },
+    };
+    s.moves = { "ff-forumtitle@0.0": { nudge: [10, -4] } };
+    return s;
+  };
+
+  it("writes CSS only for what the buyer set, per theme", () => {
+    const css = tokensToCss(parseThemeSpec(styled()));
+    expect(css).toContain('[data-mw-el="ff-forumtitle@0.0"] {\n  font-size: 30px !important;');
+    expect(css).toContain("color: var(--color-primary) !important;");
+    expect(css).toContain("border-bottom: 2px dashed #112233 !important;");
+    expect(css).toContain(':root[data-theme="dark"] [data-mw-el="ff-forumtitle@0.0"] {\n  color: var(--color-primary) !important;\n  border-bottom: 2px dashed #ddeeff !important;');
+    expect(css).toMatch(/@media \(min-width: 601px\)[^}]*\[data-mw-el="ff-forumtitle@0\.0"\] \{\n    translate: 10px -4px !important;/);
+    expect(tokensToCss(parseThemeSpec(foundation()))).not.toContain("data-mw-el");
+  });
+
+  it("keeps the marks it needs in the paid skin and passes every check", () => {
+    const r = renderJcinkSkin(styled());
+    const all = [...Object.values(Object.fromEntries(r.skin.templates)), r.skin.wrapper].join("\n");
+    expect(all).toContain('data-mw-el="ff-forumtitle@0.0"');
+    expect(all).toContain('data-mw-el="index.foundation/cat_head@0.0"');
+    expect([...all.matchAll(/data-mw-el="([^"]+)"/g)].map((m) => m[1]).every((a) => a === "ff-forumtitle@0.0" || a === "index.foundation/cat_head@0.0")).toBe(true);
+    expect(r.issues.filter((i) => i.severity !== "soft" && i.severity !== "advice")).toEqual([]);
+  });
+
+  it("refuses bad values", () => {
+    const bad = (e: unknown) => () => parseThemeSpec({ ...foundation(), tokens: { ...foundation().tokens, elements: e } });
+    expect(bad({ "x@0": { size: 8 } })).toThrow();
+    expect(bad({ "x@0": { font: "Lora'; }" } })).toThrow();
+    expect(bad({ "not an address": { size: 14 } })).toThrow();
+    expect(bad({ "x@0": { color: "red" } })).toThrow();
+  });
+
+  it("looks the same in the preview as in the paid skin", () => {
+    const quiet = new VirtualConsole();
+    const normal = (html: string) => {
+      const w = new JSDOM(html, { virtualConsole: quiet }).window;
+      const out = w.document.documentElement.outerHTML;
+      w.close();
+      return out;
+    };
+    const pack = buildPack();
+    const spec = styled();
+    // Move the forum row's details (Foundation's forum row: top, main, meta) around too.
+    spec.moves!["index.foundation/forum_row@0"] = { order: [1, 0] };
+    const mapped = { ...spec, fields: Object.fromEntries(Object.keys(spec.fields ?? {}).map((r) => [r, SAMPLE_FIELDS[r] ?? 99])) } as ThemeSpec;
+    const skin = renderJcinkSkin(mapped).skin;
+    for (const page of ["index", "topic"] as PreviewPage[]) {
+      const capture = fs.readFileSync(`reference/captures/${PREVIEW_PAGES[page].capture}`, "utf8");
+      const paid = normal(assemblePage(capture, skin, { theme: "light" }));
+      const preview = normal(composePreview(parseThemeSpec(mapped), { base: pack.base, page: pack.pages[page], parts: pack.parts }, page, { theme: "light" }).html);
+      expect(preview, page).toBe(paid);
+    }
+  }, 60000);
+});
