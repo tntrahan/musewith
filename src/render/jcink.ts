@@ -72,11 +72,26 @@ export function loadPart(libraryDir: string, id: string): LoadedPart {
   for (const t of manifest.templates) templates[t] = read(path.join(dir, `${t}.html`));
   const wrapperFile = path.join(dir, "wrapper.html");
   const crumbsFile = path.join(dir, "crumbs.html");
+  let css = read(path.join(dir, "style.css"));
+  let wrapper = fs.existsSync(wrapperFile) ? read(wrapperFile) : undefined;
+  // Page zones (Tracey, 2026-12-06: every component treated the same): every header part
+  // brings the shared zones above the header, above the board, at both sides and in the
+  // footer, empty until the buyer adds pieces. They live with the header pick, so every skin
+  // has them. The header's own look stays as it is.
+  if (section === "header") {
+    const zoneDir = path.join(libraryDir, "base", "zones");
+    const zones = JSON.parse(read(path.join(zoneDir, "zones.json"))) as NonNullable<PartManifest["slots"]>;
+    const { above, ...rest } = zones;
+    manifest.slots = { above: above!, ...manifest.slots, ...rest };
+    manifest.zones = true;
+    wrapper = (wrapper ?? "") + read(path.join(zoneDir, "wrapper.html"));
+    css += "\n" + read(path.join(zoneDir, "zones.css"));
+  }
   return {
     manifest,
     dir,
-    css: read(path.join(dir, "style.css")),
-    wrapper: fs.existsSync(wrapperFile) ? read(wrapperFile) : undefined,
+    css,
+    wrapper,
     crumbs: fs.existsSync(crumbsFile) ? read(crumbsFile) : undefined,
     templates,
     blocks: loadSlotBlocks(libraryDir, manifest),

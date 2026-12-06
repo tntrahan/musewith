@@ -115,9 +115,24 @@ describe("page zones", () => {
     expect(w).not.toContain("mw-zone");
   });
 
-  it("other headers leave the zone spots empty", () => {
+  it("other headers leave the zone spots empty until the buyer adds a piece", () => {
     const w = renderJcinkSkin(parseThemeSpec(JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8")))).skin.wrapper;
-    expect(w).not.toContain("mwz");
+    expect(w).not.toContain('class="mwz');
+  });
+
+  // Tracey, 2026-12-06: every header gets the same zones and keeps its own look.
+  it("gives every header the same zones", () => {
+    for (const name of fs.readdirSync("library/parts/header")) {
+      const raw = JSON.parse(fs.readFileSync(`library/specs/foundation.json`, "utf8"));
+      raw.parts.header = { part: `header.${name}`, modifiers: {}, slots: { left: [{ kind: "text", text: "Lorem ipsum" }], footer: ["quicklinks"] } };
+      const w = renderJcinkSkin(parseThemeSpec(raw)).skin.wrapper;
+      const ad = w.indexOf("<% BOARD HEADER %>");
+      const left = w.indexOf('class="mwz mwz-side mwz-left"');
+      expect(left, name).toBeGreaterThan(ad);
+      expect(w.indexOf('id="innerwrapper"'), name).toBeGreaterThan(left);
+      expect(w.indexOf('class="mwz mwz-footer"'), name).toBeGreaterThan(w.indexOf("<% COPYRIGHT %>"));
+      expect(w, name).not.toContain("mw-zone");
+    }
   });
 
   it("moves a piece to another zone and back", () => {
@@ -145,20 +160,18 @@ describe("page zones", () => {
   it("puts the sides beside the board below the ad, and the footer under the board", () => {
     const w = renderJcinkSkin(spec()).skin.wrapper;
     const ad = w.indexOf("<% BOARD HEADER %>");
-    const left = w.indexOf('class="mwz mwz-side mwz-left"');
     const inner = w.indexOf('id="innerwrapper"');
     const right = w.indexOf('class="mwz mwz-side mwz-right"');
     const footer = w.indexOf('class="mwz mwz-footer"');
     const copyright = w.indexOf("<% COPYRIGHT %>");
-    expect(left).toBeGreaterThan(ad);
-    expect(inner).toBeGreaterThan(left);
+    expect(inner).toBeGreaterThan(ad);
     expect(right).toBeGreaterThan(copyright);
     expect(footer).toBeGreaterThan(right);
     expect(w.slice(right, footer)).toContain("mwz-text");
     expect(w.slice(right, footer)).toContain("Wanted");
     expect(w.slice(footer)).toContain("mwz-quicklinks");
-    // The empty left side stays an empty element, so it takes no room.
-    expect(w).toContain('aria-label="Left side"></aside>');
+    // The empty left side prints nothing.
+    expect(w).not.toContain("mwz-left");
   });
 
   it("the words piece escapes its text", () => {
