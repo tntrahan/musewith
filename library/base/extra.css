@@ -306,6 +306,19 @@
 .mw-row-end { justify-content: flex-end; }
 .mw-row-between { justify-content: space-between; }
 
+/* A row the buyer lined up wins over a part that centers its pieces with auto margins or
+   text-align (the hero's plate, say). The :not(#mw-x) only raises the rule's weight. */
+.mw-row-start > :not(#mw-x),
+.mw-row-center > :not(#mw-x),
+.mw-row-end > :not(#mw-x) {
+  margin-left: 0;
+  margin-right: 0;
+  align-self: auto;
+}
+.mw-row-start { text-align: left; }
+.mw-row-center { text-align: center; }
+.mw-row-end { text-align: right; }
+
 /* A single piece in an aligned row keeps its own width, so the alignment shows. */
 .mw-row > :only-child {
   flex: 0 1 auto;

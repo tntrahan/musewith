@@ -328,7 +328,7 @@ function pickedFrom(chain: ChainItem[]): PickedElement {
 let loadedParts: PartEntry[] = [];
 
 // "<section>.<slot>.<number>" from the frame. Returns true when the spec changed.
-function applyPieceMove(m: { id: string; to?: unknown; where?: unknown; move?: unknown; dx?: unknown; dy?: unknown; toSlot?: unknown }): boolean {
+function applyPieceMove(m: { id: string; to?: unknown; where?: unknown; move?: unknown; dx?: unknown; dy?: unknown; toSlot?: unknown; side?: unknown }): boolean {
   const [section, slot, num] = m.id.split(".");
   const spec = current();
   if (!section || !slot || !(LAYOUT_SECTIONS as readonly string[]).includes(section)) return false;
@@ -370,6 +370,15 @@ function applyPieceMove(m: { id: string; to?: unknown; where?: unknown; move?: u
     const to = s2 === section && slot2 === slot ? pieceAt(rows, Number(num2)) : null;
     if (!to) return false;
     rows = dropPiece(rows, at[0], at[1], to[0], to[1], m.where as "before");
+  } else if (m.side === "start" || m.side === "center" || m.side === "end") {
+    // Dropped on empty room in its own box: the piece lines up there, on a row of its own so
+    // its neighbors stay put, and loses any nudge so it lands where it was dropped.
+    rows = rows.map((x) => ({ ...x, items: x.items.slice() }));
+    const row = rows[at[0]]!;
+    const [item] = row.items.splice(at[1], 1);
+    delete item!.nudge;
+    if (row.items.length) rows.splice(at[0] + (at[1] === 0 ? 0 : 1), 0, { align: m.side, items: [item!] });
+    else rows[at[0]] = { align: m.side, items: [item!] };
   } else if (m.move === "up" || m.move === "down" || m.move === "left" || m.move === "right") {
     rows = movePiece(rows, at[0], at[1], m.move);
   } else if (typeof m.dx === "number" && typeof m.dy === "number") {
