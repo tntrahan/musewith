@@ -7,5 +7,44 @@
     "topic_list_head",
     "topic_row"
   ],
-  "fields": {}
+  "fields": {},
+  "slots": {
+    "main": {
+      "label": "Topic name and details",
+      "template": "topic_row",
+      "blocks": {
+        "topictitle": "ftr-topictitle",
+        "topicdesc": "ftr-topicdesc",
+        "pages": "ftr-pages",
+        "starter": "ftr-starter",
+        "topicstats": "ftr-topicstats",
+        "lastpost": "ftr-lastpost",
+        "modbox": "ftr-modbox"
+      },
+      "default": [
+        "topictitle",
+        "topicdesc",
+        "pages"
+      ]
+    },
+    "side": {
+      "label": "Beside the details",
+      "template": "topic_row",
+      "blocks": {
+        "topictitle": "ftr-topictitle",
+        "topicdesc": "ftr-topicdesc",
+        "pages": "ftr-pages",
+        "starter": "ftr-starter",
+        "topicstats": "ftr-topicstats",
+        "lastpost": "ftr-lastpost",
+        "modbox": "ftr-modbox"
+      },
+      "default": [
+        "starter",
+        "topicstats",
+        "lastpost",
+        "modbox"
+      ]
+    }
+  }
 }

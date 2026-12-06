@@ -1,0 +1,7 @@
+{
+  "id": "ftr-lastpost",
+  "kind": "lastpost",
+  "templates": [
+    "topic_row"
+  ]
+}

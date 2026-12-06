@@ -1,0 +1,7 @@
+{
+  "id": "mbs-onlinecount",
+  "kind": "onlinecount",
+  "templates": [
+    "board_stats"
+  ]
+}

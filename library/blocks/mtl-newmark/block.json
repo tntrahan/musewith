@@ -1,0 +1,7 @@
+{
+  "id": "mtl-newmark",
+  "kind": "newmark",
+  "templates": [
+    "topic_row"
+  ]
+}

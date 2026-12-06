@@ -1,0 +1,7 @@
+{
+  "id": "mtc-lastpost",
+  "kind": "lastpost",
+  "templates": [
+    "topic_row"
+  ]
+}

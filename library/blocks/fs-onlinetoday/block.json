@@ -1,0 +1,7 @@
+{
+  "id": "fs-onlinetoday",
+  "kind": "onlinetoday",
+  "templates": [
+    "board_stats"
+  ]
+}

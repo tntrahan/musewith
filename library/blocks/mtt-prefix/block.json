@@ -1,0 +1,7 @@
+{
+  "id": "mtt-prefix",
+  "kind": "prefix",
+  "templates": [
+    "topic_row"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "id": "fs-onlinelist",
+  "kind": "onlinelist",
+  "templates": [
+    "board_stats"
+  ]
+}

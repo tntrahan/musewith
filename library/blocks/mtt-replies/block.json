@@ -1,0 +1,7 @@
+{
+  "id": "mtt-replies",
+  "kind": "replies",
+  "templates": [
+    "topic_row"
+  ]
+}

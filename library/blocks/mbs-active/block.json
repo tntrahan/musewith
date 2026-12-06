@@ -1,0 +1,7 @@
+{
+  "id": "mbs-active",
+  "kind": "active",
+  "templates": [
+    "board_stats"
+  ]
+}

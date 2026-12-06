@@ -1,0 +1,7 @@
+{
+  "id": "mbs-onlinetoday",
+  "kind": "onlinetoday",
+  "templates": [
+    "board_stats"
+  ]
+}

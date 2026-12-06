@@ -1,0 +1,7 @@
+{
+  "id": "mbs-recordonline",
+  "kind": "recordonline",
+  "templates": [
+    "board_stats"
+  ]
+}

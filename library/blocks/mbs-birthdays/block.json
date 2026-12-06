@@ -1,0 +1,7 @@
+{
+  "id": "mbs-birthdays",
+  "kind": "birthdays",
+  "templates": [
+    "board_stats"
+  ]
+}

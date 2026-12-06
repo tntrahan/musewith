@@ -1,0 +1,7 @@
+{
+  "id": "mtc-views",
+  "kind": "views",
+  "templates": [
+    "topic_row"
+  ]
+}

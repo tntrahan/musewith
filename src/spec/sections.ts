@@ -191,6 +191,32 @@ export const BLOCK_KINDS = {
   forumstats: "Topic and reply counts",
   lastpost: "Last post",
   leader: "Dotted leader line",
+  // Topic row pieces (2026-12-06).
+  topictitle: "Topic title",
+  prefix: "Prefix",
+  newmark: "New posts mark",
+  modbox: "Moderator checkbox",
+  pages: "Page links",
+  topicdesc: "Topic description",
+  starter: "Started by",
+  topicstats: "Reply and view counts",
+  replies: "Reply count",
+  views: "View count",
+  // Board stats pieces (2026-12-06).
+  statstitle: "Stats title",
+  activity: "Activity box",
+  statlinks: "Stats links",
+  totalposts: "Total posts",
+  totaltopics: "Total topics",
+  totalmembers: "Total members",
+  onlinecount: "Online now count",
+  recordonline: "Most online record",
+  onlinelist: "Who is online",
+  onlinetoday: "Online today",
+  birthdays: "Birthdays",
+  newest: "Newest member",
+  listlinks: "Online list links",
+  stafflink: "Staff list link",
 } as const;
 export type BlockKind = keyof typeof BLOCK_KINDS;
 // Pieces the buyer makes: a fact shows any custom field under the buyer's own label, a link

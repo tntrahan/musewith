@@ -1,0 +1,7 @@
+{
+  "id": "mtc-modbox",
+  "kind": "modbox",
+  "templates": [
+    "topic_row"
+  ]
+}

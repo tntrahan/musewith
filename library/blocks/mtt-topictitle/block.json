@@ -1,0 +1,7 @@
+{
+  "id": "mtt-topictitle",
+  "kind": "topictitle",
+  "templates": [
+    "topic_row"
+  ]
+}

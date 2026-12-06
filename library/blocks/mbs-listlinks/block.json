@@ -1,0 +1,7 @@
+{
+  "id": "mbs-listlinks",
+  "kind": "listlinks",
+  "templates": [
+    "board_stats"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "id": "mbs-totalposts",
+  "kind": "totalposts",
+  "templates": [
+    "board_stats"
+  ]
+}

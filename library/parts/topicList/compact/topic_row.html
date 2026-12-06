@@ -1,20 +1,13 @@
 <div class="mtl-row <!-- |type| --> <!-- |class_new_post| --> mw-box-topic">
   <div class="mtl-main">
     <div class="mtl-title mw-f-topic">
-      <span class="mtl-prefix"><!-- |prefix| --></span>
-      <a class="mtl-link" href="<!-- |topic_url| -->"><!-- |topic_text| --></a>
-      <span class="mtl-new">New</span>
-      <span class="mtl-pages"><!-- |pages| --></span>
-    </div>
+{{slot:title}}
+</div>
     <div class="mtl-sub">
-      <span class="mtl-desc"><!-- |topic_desc| --></span>
-      <span class="mtl-by">by <!-- |starter| --></span>
-    </div>
+{{slot:sub}}
+</div>
   </div>
-  <div class="mtl-replies"><strong><!-- |replies_int| --></strong> <span>replies</span></div>
-  <div class="mtl-last">
-    <a href="<!-- |last_post_url| -->"><!-- |last_post| --></a>
-    <span>by <!-- |last_poster| --></span>
-  </div>
-  <div class="mtl-mod"><!-- |mod_checkbox| --></div>
+  
+{{slot:side}}
+
 </div>

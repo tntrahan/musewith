@@ -34,5 +34,63 @@
     "topic_list_head",
     "topic_row"
   ],
-  "fields": {}
+  "fields": {},
+  "slots": {
+    "top": {
+      "label": "Above the title",
+      "template": "topic_row",
+      "blocks": {
+        "lastpost": "mtt-lastpost",
+        "prefix": "mtt-prefix",
+        "topictitle": "mtt-topictitle",
+        "newmark": "mtt-newmark",
+        "pages": "mtt-pages",
+        "topicdesc": "mtt-topicdesc",
+        "starter": "mtt-starter",
+        "replies": "mtt-replies"
+      },
+      "default": [
+        "lastpost"
+      ]
+    },
+    "title": {
+      "label": "Title line",
+      "template": "topic_row",
+      "blocks": {
+        "lastpost": "mtt-lastpost",
+        "prefix": "mtt-prefix",
+        "topictitle": "mtt-topictitle",
+        "newmark": "mtt-newmark",
+        "pages": "mtt-pages",
+        "topicdesc": "mtt-topicdesc",
+        "starter": "mtt-starter",
+        "replies": "mtt-replies"
+      },
+      "default": [
+        "prefix",
+        "topictitle",
+        "newmark",
+        "pages"
+      ]
+    },
+    "sub": {
+      "label": "Under the title",
+      "template": "topic_row",
+      "blocks": {
+        "lastpost": "mtt-lastpost",
+        "prefix": "mtt-prefix",
+        "topictitle": "mtt-topictitle",
+        "newmark": "mtt-newmark",
+        "pages": "mtt-pages",
+        "topicdesc": "mtt-topicdesc",
+        "starter": "mtt-starter",
+        "replies": "mtt-replies"
+      },
+      "default": [
+        "topicdesc",
+        "starter",
+        "replies"
+      ]
+    }
+  }
 }

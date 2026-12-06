@@ -6,5 +6,23 @@
   "templates": [
     "board_stats"
   ],
-  "fields": {}
+  "fields": {},
+  "slots": {
+    "blocks": {
+      "label": "Stat boxes",
+      "template": "board_stats",
+      "blocks": {
+        "activity": "fs-activity",
+        "onlinelist": "fs-onlinelist",
+        "onlinetoday": "fs-onlinetoday",
+        "statlinks": "fs-statlinks"
+      },
+      "default": [
+        "activity",
+        "onlinelist",
+        "onlinetoday",
+        "statlinks"
+      ]
+    }
+  }
 }

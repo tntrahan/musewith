@@ -1,22 +1,14 @@
 <article class="mtl-row mtc-card <!-- |type| --> <!-- |class_new_post| --> mw-box-topic">
   <div class="mtc-top">
-    <span class="mtl-prefix"><!-- |prefix| --></span>
-    <span class="mtl-new">New</span>
-    <span class="mtl-mod"><!-- |mod_checkbox| --></span>
-  </div>
-  <h3 class="mtc-title mw-f-topic"><a class="mtl-link" href="<!-- |topic_url| -->"><!-- |topic_text| --></a></h3>
-  <div class="mtl-desc"><!-- |topic_desc| --></div>
-  <div class="mtc-starter">
-    <div class="mtc-avatar"><!-- |starter_avatar| --></div>
-    <div class="mtc-starter-text">
-      <span>by <!-- |starter| --></span>
-      <span class="mtc-date"><!-- |start_date| --></span>
-    </div>
-  </div>
+{{slot:top}}
+</div>
+  
+{{slot:body}}
+
   <div class="mtc-foot">
-    <span class="mtc-count"><strong><!-- |replies_int| --></strong> replies</span>
-    <span class="mtc-count"><strong><!-- |views| --></strong> views</span>
-    <span class="mtc-last"><a href="<!-- |last_post_url| -->"><!-- |last_post| --></a> by <!-- |last_poster| --></span>
-  </div>
-  <span class="mtl-pages"><!-- |pages| --></span>
+{{slot:foot}}
+</div>
+  
+{{slot:end}}
+
 </article>

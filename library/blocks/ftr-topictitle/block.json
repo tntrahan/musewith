@@ -1,0 +1,7 @@
+{
+  "id": "ftr-topictitle",
+  "kind": "topictitle",
+  "templates": [
+    "topic_row"
+  ]
+}
