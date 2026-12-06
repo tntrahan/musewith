@@ -10,12 +10,13 @@
 // as a speed bump. It never blocks dev tools. The frame runs without the site's origin, so
 // skin scripts can't read the visitor's MuseWith login.
 
+import { mix } from "../color/color";
 import "./wa";
 import type { ThemeSpec } from "../spec/schema";
 import type { Pack, PackPage, PackPart, PreviewPage } from "./pack";
 import { composePreview } from "./compose";
 import { compactStyles, scrambleClasses } from "./scramble";
-import { buildTuner, PHONE_QUERY, type FontGroup, type PartEntry, type PickedElement } from "./tune";
+import { buildTuner, PHONE_QUERY, type FontGroup, type PartEntry, type PickedElement, type Seen } from "./tune";
 
 // Phones get the free changes and a small preview that stays in view (Tracey, 2026-12-05).
 const onPhone = matchMedia(PHONE_QUERY);
@@ -281,12 +282,35 @@ function nameOf(x: { a: string; tag: string; text?: string }): string {
   const short = words.length > 28 ? `${words.slice(0, 26)}…` : words;
   return `${sourceWords(x.a)}: ${TAG_WORDS[x.tag] ?? "box"}${short ? ` "${short}"` : ""}`;
 }
-const toHex = (rgb: string) => {
+// A computed color as hex: "rgb(...)", "rgba(...)" or "color(srgb r g b / a)" (color-mix
+// results). See-through colors give "".
+function parseColor(rgb: string): { hex: string; alpha: number } | null {
+  const hex = (v: number[]) => "#" + v.map((x) => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, "0")).join("");
+  const srgb = /^color\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)(?: \/ ([\d.]+))?\)/.exec(rgb ?? "");
+  if (srgb) return { hex: hex([srgb[1], srgb[2], srgb[3]].map((v) => Number(v) * 255)), alpha: srgb[4] === undefined ? 1 : Number(srgb[4]) };
   const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/.exec(rgb ?? "");
-  if (!m || m[4] === "0") return "";
-  return "#" + [m[1], m[2], m[3]].map((v) => Number(v).toString(16).padStart(2, "0")).join("");
+  return m ? { hex: hex([m[1], m[2], m[3]].map(Number)), alpha: m[4] === undefined ? 1 : Number(m[4]) } : null;
+}
+const toHex = (rgb: string) => {
+  const c = parseColor(rgb);
+  return c && c.alpha > 0 ? c.hex : "";
 };
-type ChainItem = { a: string; tag: string; text?: string; now?: Record<string, unknown>; kids?: number[]; me?: number };
+// The color the eye sees behind an element: its fills from the outermost solid one in,
+// each see-through tint blended over what is under it.
+function composite(layers: unknown): string {
+  if (!Array.isArray(layers)) return "";
+  const list = layers.map((l) => parseColor(String(l))).filter((c): c is { hex: string; alpha: number } => !!c && c.alpha > 0);
+  if (!list.length) return "";
+  let out = list[list.length - 1]!.hex;
+  for (let i = list.length - 2; i >= 0; i--) out = mix(out, list[i]!.hex, Math.min(1, list[i]!.alpha));
+  return out;
+}
+type ChainItem = { a: string; tag: string; text?: string; fg?: string; bg?: string[]; theme?: string; now?: Record<string, unknown>; kids?: number[]; me?: number };
+function seenOf(x: ChainItem, theme: string | undefined): Seen | undefined {
+  const color = toHex(String(x.fg ?? ""));
+  const behind = composite(x.bg);
+  return color && behind && (theme === "light" || theme === "dark") ? { theme, color, behind } : undefined;
+}
 function pickedFrom(chain: ChainItem[]): PickedElement {
   const first = chain[0]!;
   const now = (first.now ?? {}) as Record<string, number | string>;
@@ -294,7 +318,8 @@ function pickedFrom(chain: ChainItem[]): PickedElement {
   return {
     address: first.a,
     name: nameOf(first),
-    parents: chain.slice(1).map((c) => ({ address: c.a, name: nameOf(c) })),
+    parents: chain.slice(1).map((c) => ({ address: c.a, name: nameOf(c), seen: seenOf(c, first.theme) })),
+    seen: seenOf(first, first.theme),
     now: { size: num("size"), weight: num("weight"), spacing: num("spacing"), lineHeight: Math.round(num("lineHeight") * 20) / 20, padX: num("padX"), padY: num("padY"), radius: num("radius"), opacity: num("opacity"), color: toHex(String(now.color ?? "")), background: toHex(String(now.background ?? "")) },
     ...(Array.isArray(first.kids) && typeof first.me === "number" ? { kids: first.kids.filter((n) => Number.isInteger(n)), me: first.me } : {}),
     phone: state.width === "phone",
@@ -513,8 +538,24 @@ async function start(): Promise<void> {
       // Stepping out to a box around the picked element. Sliders start from the layout's
       // usual values, since the frame measured only the element first picked.
       const p = state.picked;
+      if (p?.address === address) {
+        tuner.redraw();
+        return;
+      }
       const at = p ? p.parents.findIndex((x) => x.address === address) : -1;
-      if (p && at >= 0) state.picked = { address, name: p.parents[at]!.name, parents: p.parents.slice(at + 1), now: { ...p.now, padX: 0, padY: 0, radius: 0, color: "", background: "" }, phone: p.phone };
+      if (p && at >= 0) state.picked = { address, name: p.parents[at]!.name, parents: p.parents.slice(at + 1), now: { ...p.now, padX: 0, padY: 0, radius: 0, color: "", background: "" }, seen: p.parents[at]!.seen, phone: p.phone };
+      else {
+        // An element named by a readability warning: pick it fresh and turn Style things on.
+        state.picked = { address, name: sourceWords(address), parents: [], now: { size: 0, weight: 0, spacing: 0, lineHeight: 0, padX: 0, padY: 0, radius: 0, opacity: 0, color: "", background: "" }, phone: state.width === "phone" };
+        if (!state.style) {
+          state.style = true;
+          state.move = false;
+          $("pv-style-note").hidden = false;
+          tuner.redraw();
+          void render();
+          return;
+        }
+      }
       $<HTMLIFrameElement>("pv-frame").contentWindow?.postMessage({ mwSelect: address }, "*");
       tuner.redraw();
     },

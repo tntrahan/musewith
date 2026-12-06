@@ -3,7 +3,7 @@
 // (CLAUDE.md sections 13 and 14).
 
 import { gradientStops } from "../render/tokens";
-import type { ColorRoles, ThemeSpec } from "../spec/schema";
+import type { ColorRoles, ElementStyle, ThemeSpec } from "../spec/schema";
 import { contrastRatio, mix } from "../color/color";
 import type { CheckIssue } from "./balance";
 
@@ -89,6 +89,51 @@ export function checkContrast(spec: ThemeSpec): CheckIssue[] {
           severity: "advice",
           message: `${name} theme: prefix "${prefix.label}" on surface is ${ratio.toFixed(2)}:1, needs ${MIN_BODY_CONTRAST}:1`,
         });
+      }
+    }
+  }
+  issues.push(...checkElementContrast(spec));
+  return issues;
+}
+
+// Readability of one element the buyer styled (Style things, CLAUDE.md section 13): its text
+// color against what sits right behind it, in one theme. A side the buyer left on "the
+// layout's own" comes from `seen` when the preview measured it. Without a measurement, text
+// counts as the skin's text color and an unset fill is unknown, so there is no reading.
+// A gradient fill gives one background per color in it. Null when there is nothing to read.
+export interface ElementReading {
+  ratio: number;
+  fg: string;
+  bgs: string[];
+}
+export function elementColor(spec: ThemeSpec, c: ElementStyle["color"], theme: "light" | "dark"): string | null {
+  if (!c) return null;
+  if (typeof c !== "string") return c[theme];
+  const roles = shownRoles(spec, theme);
+  if (!roles || c === "transparent") return null;
+  if (c === "borderStrong") return roles.borderStrong ?? mix(roles.border, roles.text, 0.5);
+  return (roles as unknown as Record<string, string>)[c] ?? null;
+}
+export function elementReading(spec: ThemeSpec, address: string, theme: "light" | "dark", seen?: { color?: string; behind?: string }): ElementReading | null {
+  const s = spec.tokens.elements?.[address];
+  if (!s || s.hide || !spec.tokens.themes[theme]) return null;
+  if (!s.color && !s.background && !s.gradient) return null;
+  const fg = s.color ? elementColor(spec, s.color, theme) : seen?.color || shownRoles(spec, theme)!.text;
+  const fill = s.gradient ? gradientStops(s.gradient).map((x) => x.color) : s.background ? [elementColor(spec, s.background, theme)] : [];
+  const bgs = (fill.length && fill.every(Boolean) ? fill : seen?.behind ? [seen.behind] : []) as string[];
+  if (!fg || !bgs.length) return null;
+  return { ratio: Math.min(...bgs.map((b) => contrastRatio(fg, b))), fg, bgs };
+}
+
+// Every styled element whose own text and fill are hard to read together. The message names
+// the element's address, which the builder turns into a "Show it" button.
+export function checkElementContrast(spec: ThemeSpec): CheckIssue[] {
+  const issues: CheckIssue[] = [];
+  for (const name of ["light", "dark"] as const) {
+    for (const address of Object.keys(spec.tokens.elements ?? {})) {
+      const r = elementReading(spec, address, name);
+      if (r && r.ratio < MIN_BODY_CONTRAST) {
+        issues.push({ check: "contrast", severity: "advice", message: `${name} theme: element ${address} text on its fill is ${r.ratio.toFixed(2)}:1, needs ${MIN_BODY_CONTRAST}:1` });
       }
     }
   }

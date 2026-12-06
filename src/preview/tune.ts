@@ -16,7 +16,7 @@ import { fieldSheetHtml, fieldSheetRows } from "../render/fieldsheet";
 import { ORNAMENT_FAMILIES, CORNER_CARDS, ornamentPlaces } from "../render/ornaments";
 import { movePiece, moveToSlot as moveBetween, setSlotRows, slotRows, type LayoutRow } from "../render/blocks";
 import { backdropKind, gradientCss, gradientStops } from "../render/tokens";
-import { checkContrast, checkFontFloor, shownRoles, TEXT_PAIRS } from "../checks/tokens";
+import { checkContrast, checkFontFloor, elementColor, elementReading, MIN_BODY_CONTRAST, shownRoles, TEXT_PAIRS } from "../checks/tokens";
 import { contrastRatio, nudgeToward } from "../color/color";
 import { colorPicker } from "./picker";
 import { deriveTheme } from "../color/derive";
@@ -59,13 +59,22 @@ export interface TunerContext {
   pick?(address: string | null): void;
 }
 
+export interface Seen {
+  theme: "light" | "dark";
+  color: string;
+  behind: string;
+}
+
 // An element picked in the preview: its address, a name for it, the elements around it
 // (innermost first) and how it looks now, so the controls start from the real values.
 export interface PickedElement {
   address: string;
   name: string;
-  parents: { address: string; name: string }[];
+  parents: { address: string; name: string; seen?: Seen }[];
   now: { size: number; weight: number; spacing: number; lineHeight: number; padX: number; padY: number; radius: number; opacity: number; color: string; background: string };
+  // Its text color and the solid color behind it as the preview drew them, and the theme on
+  // screen then, for the readability readout. Left out when the frame could not measure them.
+  seen?: Seen;
   // Its neighbors inside the box around it, as child numbers in the order they show now, and
   // its own number (for moving it earlier or later).
   kids?: number[];
@@ -405,6 +414,8 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
   const phone = matchMedia(PHONE_QUERY);
   phone.addEventListener("change", () => redraw());
   let warnBox: HTMLElement | null = null;
+  // The picked element's readability readout, kept fresh by refresh().
+  let inspectRead: (() => void) | null = null;
   let floorBox: HTMLElement | null = null;
   // The text color whose Fix choices are open, kept while the panel redraws.
   let fixOpen: keyof ColorRoles | null = null;
@@ -511,6 +522,66 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       ),
     );
     if (now.gradient) gradientEditor(box, now.gradient, (fn, rebuild) => set((x) => fn(x.gradient!), rebuild), skinColors);
+
+    // Readability of this element's own text and fill, in the theme on screen. Advice, like
+    // the skin's other colors: the buyer picks a fix or keeps their colors (CLAUDE.md section 14).
+    // Each fix keeps the hue and moves lightness only. The other theme keeps its own color.
+    const readBox = el("div", { class: "tune-warnings", "aria-live": "polite" });
+    box.append(readBox);
+    inspectRead = () => {
+      readBox.textContent = "";
+      const spec = ctx.spec();
+      const th = ctx.theme();
+      const r = elementReading(spec, addr, th, p.seen?.theme === th ? p.seen : undefined);
+      if (!r) return;
+      const ratio = r.ratio.toFixed(2);
+      if (r.ratio >= MIN_BODY_CONTRAST) {
+        readBox.append(el("p", { class: "tune-ok" }, `Easy to read: ${ratio} to 1.`));
+        return;
+      }
+      readBox.append(el("p", { class: "tune-warn-head" }, `This text may be hard to read: ${ratio} to 1. Easy reading starts at 4.5 to 1. A fix is recommended, not required.`));
+      const mine = spec.tokens.elements?.[addr] ?? {};
+      const other = th === "light" ? "dark" : "light";
+      const perTheme = (c: ElementStyle["color"], fixed: string) => {
+        const kept = spec.tokens.themes[other] ? elementColor(spec, c, other) : null;
+        return (th === "light" ? { light: fixed, dark: kept ?? fixed } : { light: kept ?? fixed, dark: fixed }) as { light: string; dark: string };
+      };
+      const choices = el("div", { class: "tune-choices", role: "group", "aria-label": "Ways to make it easier to read" });
+      const seen = new Set<string>();
+      const add = (label: string, fg: string | null, bg: string, put: (x: ElementStyle) => void) => {
+        if (!fg || seen.has(label + fg + bg)) return;
+        seen.add(label + fg + bg);
+        const pick = el("button", { type: "button", class: "tune-choice" });
+        const sample = el("span", { class: "tune-sample", "aria-hidden": "true" }, "Aa");
+        sample.style.color = fg;
+        sample.style.background = bg;
+        pick.append(sample, el("span", {}, label));
+        pick.addEventListener("click", () => set(put, true));
+        choices.append(pick);
+      };
+      const first = r.bgs[0]!;
+      const darkBack = r.bgs.every((b) => contrastRatio(b, "#000000") < contrastRatio(b, "#ffffff"));
+      for (const [label, toward, target] of [
+        ["Darker text", "#000000", 4.5],
+        ["Lighter text", "#ffffff", 4.5],
+        ["Extra clear text", darkBack ? "#ffffff" : "#000000", 7],
+      ] as const) {
+        const c = nudgeToward(r.fg, r.bgs, toward, target);
+        if (c) add(label, c, first, (x) => (x.color = perTheme(mine.color, c)));
+      }
+      // A plain fill the buyer set can move instead.
+      const fill = !mine.gradient && mine.background ? elementColor(spec, mine.background, th) : null;
+      if (fill) {
+        const textIsDark = contrastRatio(r.fg, "#000000") < contrastRatio(r.fg, "#ffffff");
+        const moved = nudgeToward(fill, [r.fg], textIsDark ? "#ffffff" : "#000000");
+        if (moved) add(textIsDark ? "Lighter fill" : "Darker fill", r.fg, moved, (x) => (x.background = perTheme(mine.background, moved)));
+      }
+      if (choices.childElementCount) {
+        readBox.append(el("p", { class: "tune-note" }, "Pick one, or keep your colors as they are."));
+        readBox.append(choices);
+      }
+    };
+    inspectRead();
 
     row(box, "Font", fontSelect(now.font, "The layout's own", (v) => set((x) => (x.font = own(v)), true)));
     const num = (label: string, key: "size" | "spacing" | "lineHeight" | "padX" | "padY" | "radius" | "opacity", min: number, max: number, step: number, start: number, unit: (v: number) => string) => {
@@ -685,6 +756,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
   function refresh(): void {
     const spec = ctx.spec();
     const theme = ctx.theme();
+    inspectRead?.();
     if (warnBox) {
       warnBox.textContent = "";
       const issues = checkContrast(spec).filter((i) => i.message.startsWith(`${theme} theme`));
@@ -698,11 +770,21 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         const set = spec.tokens.themes[theme]!;
         const failing = new Map<keyof ColorRoles, (keyof ColorRoles)[]>();
         for (const i of issues) {
-          const m = i.message.match(/: (\w+) on (\w+) is ([\d.]+):1/);
+          let m = i.message.match(/: (\w+) on (\w+) is ([\d.]+):1/);
           if (m && m[1]! in ROLE_LABELS) {
             const fg = m[1] as keyof ColorRoles;
             failing.set(fg, [...(failing.get(fg) ?? []), m[2] as keyof ColorRoles]);
             ul.append(el("li", {}, `${ROLE_LABELS[fg]} on ${ROLE_LABELS[m[2] as keyof ColorRoles].toLowerCase()}: ${m[3]} to 1. Easy reading starts at 4.5 to 1.`));
+          } else if ((m = i.message.match(/element (\S+) text on its fill is ([\d.]+):1/))) {
+            // An element the buyer styled in Style things. Show it opens it in the panel.
+            const address = m[1]!;
+            const li = el("li", {}, `Text you styled yourself, on its fill: ${m[2]} to 1. `);
+            if (ctx.pick) {
+              const show = el("button", { type: "button", class: "tune-link" }, "Show it");
+              show.addEventListener("click", () => ctx.pick?.(address));
+              li.append(show);
+            }
+            ul.append(li);
           } else {
             ul.append(el("li", {}, i.message.replace(/^\w+ theme: /, "")));
           }
@@ -2042,6 +2124,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     root.textContent = "";
     warnBox = null;
     floorBox = null;
+    inspectRead = null;
 
     const head = el("div", { class: "tune-head" });
     head.append(el("h2", {}, "Fine-tune"));
