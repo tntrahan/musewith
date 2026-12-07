@@ -254,6 +254,7 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Pieces drawer (2026-12-07): "Add pieces" above the preview. Drag a piece onto the page, or tap it and then tap where it goes. Your own link, fact or words ask for their words first.
 - [x] Picking an element in Style things also shows the piece it sits in, with its arrows, line-up, Remove and Move to (2026-12-07).
 - [x] Click anything in the preview to open its settings. The Style things button is gone (2026-12-07).
+- [x] Usability: Undo and Redo (buttons and Ctrl+Z), a name tag on hover, Escape puts a pick down (2026-12-07).
 - [ ] ▶ NOW (Claude): download package pieces that need nothing from you: full XML, templates-only XML, field sheet, image size guide and install guide, built from the skin's own parts. Checkout wires them up later.
 - [ ] AI brief reader (Sonnet builds, Haiku tweaks), image palette extraction with local fallback
 - [ ] ACP screenshot field reader

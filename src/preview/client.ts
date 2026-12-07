@@ -98,6 +98,11 @@ addEventListener("message", (e) => {
     if (m && applyAdd(entry, m)) onMoved?.();
     void render();
   }
+  // Escape in the preview: put the picked element down.
+  if (e.data?.mwUnpick && state.picked) {
+    state.picked = null;
+    tunerRedraw?.();
+  }
   // An element the buyer picked in Style things mode.
   const pk = e.data?.mwPick;
   if (!state.move && Array.isArray(pk?.chain) && pk.chain.length && typeof pk.chain[0].a === "string") {
@@ -128,8 +133,60 @@ addEventListener("message", (e) => {
 const saved = { id: "", spec: null as ThemeSpec | null, list: [] as SkinSummary[], max: 25, member: false };
 const saveStatus = (text: string) => ($("pv-save-status").textContent = text);
 
+// ---------- Undo and Redo (usability pass, 2026-12-07) ----------
+// Every change ends in keepDraft, so that is where the history notes it: the spec as it was
+// before goes on the Undo list. Changes less than 700ms apart (a slider, typing) count as one.
+// Each base skin keeps its own lists. Opening a saved skin starts them fresh.
+const HISTORY_MAX = 60;
+const hist = new Map<string, { undo: string[]; redo: string[]; last: string; at: number }>();
+function histFor(): { undo: string[]; redo: string[]; last: string; at: number } {
+  let h = hist.get(state.spec);
+  if (!h) hist.set(state.spec, (h = { undo: [], redo: [], last: JSON.stringify(current()), at: 0 }));
+  return h;
+}
+function noteChange(): void {
+  const h = histFor();
+  const now = JSON.stringify(current());
+  if (now === h.last) return;
+  const t = Date.now();
+  if (t - h.at > 700 || !h.undo.length) {
+    h.undo.push(h.last);
+    if (h.undo.length > HISTORY_MAX) h.undo.shift();
+  }
+  h.at = t;
+  h.last = now;
+  h.redo = [];
+  drawHistory();
+}
+function freshHistory(): void {
+  hist.delete(state.spec);
+  drawHistory();
+}
+function stepHistory(back: boolean): void {
+  const h = histFor();
+  const from = back ? h.undo : h.redo;
+  const to = back ? h.redo : h.undo;
+  const spec = from.pop();
+  if (spec === undefined) return;
+  to.push(JSON.stringify(current()));
+  edited.set(state.spec, JSON.parse(spec) as ThemeSpec);
+  h.last = spec;
+  h.at = 0;
+  state.picked = null;
+  writeDraft({ base: state.spec, ...(saved.id ? { savedId: saved.id } : {}), name: $<HTMLInputElement>("pv-name").value, spec: current() });
+  tunerRedraw?.();
+  drawHistory();
+  void render();
+}
+function drawHistory(): void {
+  const h = hist.get(state.spec);
+  $<HTMLButtonElement>("pv-undo").disabled = !h?.undo.length;
+  $<HTMLButtonElement>("pv-redo").disabled = !h?.redo.length;
+}
+
 let draftTimer: ReturnType<typeof setTimeout> | undefined;
 function keepDraft(): void {
+  noteChange();
   clearTimeout(draftTimer);
   draftTimer = setTimeout(() => writeDraft({ base: state.spec, ...(saved.id ? { savedId: saved.id } : {}), name: $<HTMLInputElement>("pv-name").value, spec: current() }), 400);
 }
@@ -179,6 +236,7 @@ async function openSaved(id: string, redraw: () => void): Promise<void> {
     saved.id = s.id;
     saved.spec = structuredClone(s.spec);
     edited.set(state.spec, tidySlots(s.spec));
+    freshHistory();
     $<HTMLInputElement>("pv-name").value = s.name;
     history.replaceState(null, "", `?skin=${encodeURIComponent(s.id)}`);
     clearDraft();
@@ -643,6 +701,9 @@ async function render(): Promise<void> {
   status.textContent = "Loading…";
   try {
     const spec = current();
+    // The history's starting point for this skin, before any change to it.
+    histFor();
+    drawHistory();
     const [base, page] = await Promise.all([load<Pack["base"]>("base.json"), load<PackPage>(`pages/${state.page}.json`)]);
     const ids = Object.values(spec.parts).map((p) => p.part);
     const parts: Record<string, PackPart> = {};
@@ -829,6 +890,8 @@ async function start(): Promise<void> {
       // Back to the saved version when a saved skin is open, else to the base skin.
       if (saved.spec) edited.set(state.spec, structuredClone(saved.spec));
       else edited.delete(state.spec);
+      // Undo brings the changes back.
+      noteChange();
       clearDraft();
       tuner.redraw();
       void render();
@@ -851,7 +914,13 @@ async function start(): Promise<void> {
     buildDrawer();
   });
   addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && placing) stopPlacing(true);
+    if (e.key !== "Escape") return;
+    if (placing) stopPlacing(true);
+    else if (state.picked && !(e.target as HTMLElement | null)?.closest?.("input, textarea, wa-select, wa-dialog, .cp-panel")) {
+      state.picked = null;
+      frameWin()?.postMessage({ mwSelect: null }, "*");
+      tuner.redraw();
+    }
   });
 
   // Saving: members see the save tools, visitors a login link. A draft in this browser
@@ -914,7 +983,8 @@ async function start(): Promise<void> {
   new ResizeObserver(() => fit()).observe($("pv-fit").parentElement!);
   // Moving things is for tablets and computers. On a phone the button hides and moving stops.
   const phoneMode = () => {
-    $("pv-move").closest<HTMLElement>(".pv-row")!.hidden = onPhone.matches;
+    $("pv-move").hidden = onPhone.matches;
+    $("pv-add").hidden = onPhone.matches;
     if (onPhone.matches && state.move) {
       state.move = false;
       void render();
@@ -923,6 +993,26 @@ async function start(): Promise<void> {
   };
   onPhone.addEventListener("change", phoneMode);
   phoneMode();
+  $("pv-undo").addEventListener("click", () => stepHistory(true));
+  $("pv-redo").addEventListener("click", () => stepHistory(false));
+  // Ctrl or Cmd with Z, Shift for Redo, or Ctrl+Y. Text boxes keep their own undo.
+  const historyKey = (e: { key: string; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }): boolean => {
+    if (!(e.ctrlKey || e.metaKey)) return false;
+    const k = e.key.toLowerCase();
+    if (k === "z") stepHistory(!e.shiftKey);
+    else if (k === "y") stepHistory(false);
+    else return false;
+    return true;
+  };
+  addEventListener("keydown", (e) => {
+    const t = e.target as HTMLElement | null;
+    if (t && (t.closest("input, textarea, [contenteditable]") || t.tagName === "WA-INPUT")) return;
+    if (historyKey(e)) e.preventDefault();
+  });
+  addEventListener("message", (e) => {
+    if (e.source === $<HTMLIFrameElement>("pv-frame").contentWindow && e.data?.mwKey) historyKey(e.data.mwKey);
+  });
+  drawHistory();
   $("pv-move").addEventListener("click", () => {
     state.move = !state.move;
     if (state.move) {
