@@ -906,3 +906,14 @@ main { margin-bottom: 56px; }
 .tune-words-size output { min-width: 3.4em; text-align: center; font-variant-numeric: tabular-nums; }
 .tune-unset-out { color: var(--muted); }
 .tune-words wa-button[aria-pressed="true"]::part(base) { background: var(--link); color: var(--on-link); border-color: var(--link); }
+/* Find a setting (Tracey, 2026-12-07). */
+.tune-search { position: relative; margin: 6px 0 10px; }
+.tune-search input { width: 100%; min-height: 36px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; box-sizing: border-box; }
+.tune-search-results:empty { display: none; }
+.tune-search-results { display: flex; flex-direction: column; margin-top: 6px; padding: 4px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.tune-search-hit { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-height: 40px; padding: 6px 10px; border: 0; border-radius: 6px; background: none; color: var(--text); text-align: left; font: inherit; cursor: pointer; }
+.tune-search-hit:hover, .tune-search-hit:focus-visible { background: var(--bg); }
+.tune-search-name { font-weight: 600; }
+.tune-search-where { font-size: 0.8rem; color: var(--muted); }
+.tune-found { outline: 3px solid var(--link); outline-offset: 3px; border-radius: 6px; }
+@media (max-width: 699px) { .tune-search input, .tune-search-hit { min-height: 44px; } }

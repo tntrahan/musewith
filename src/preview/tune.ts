@@ -209,6 +209,8 @@ let uid = 0;
 // shows its own label (switches beside the switch, the rest above), so it reads as one piece.
 function row(parent: HTMLElement, label: string, control: HTMLElement): HTMLElement {
   const r = el("div", { class: "tune-row" });
+  // The sidebar search finds rows by these words.
+  r.dataset.find = label;
   const own = control.matches("wa-select, wa-slider, wa-switch") ? control : control.querySelector<HTMLElement>(":scope > wa-select, :scope > wa-slider, :scope > wa-switch");
   if (own?.tagName === "WA-SWITCH") own.textContent = label;
   else if (own) own.setAttribute("label", label);
@@ -2437,6 +2439,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     const head = el("div", { class: "tune-head" });
     head.append(el("h2", {}, "Fine-tune"));
     root.append(head);
+    root.append(searchBox());
     const picked = ctx.picked?.();
     // A new pick opens the area of the part it belongs to, so that part's layout choices sit
     // right under its settings (usability pass, 2026-12-07). Only on a new pick, so the buyer
@@ -2464,7 +2467,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         tabs.append(wa("wa-tab", { slot: "nav", panel: id }, label));
         const p = wa("wa-tab-panel", { name: id });
         if (id === area) {
-          panel = el("div", { class: "tune-area", id: "tune-area" });
+          panel = el("div", { class: "tune-area", id: "tune-area", "data-area": id });
           p.append(panel);
         }
         tabs.append(p);
@@ -2493,7 +2496,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
           } else openAreas.delete(id);
         });
         d.setAttribute("appearance", "outlined");
-        const inner = el("div", { class: "tune-area" });
+        const inner = el("div", { class: "tune-area", "data-area": id });
         d.append(inner);
         root.append(d);
         const prev = area;
@@ -2505,6 +2508,163 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     }
 
     refresh();
+  }
+
+  // ---------- Find a setting (Tracey, 2026-12-07: too much scrolling to find one) ----------
+  // Every area is built once off screen to list its groups and rows, so a result can open the
+  // right tab and group and scroll to the row. The list is made again when the box gets focus,
+  // since some rows show only with some picks.
+  type Found = { area: Area; group: string; label: string };
+  let index: Found[] = [];
+  let query = "";
+  // Other words people use for the same setting.
+  const ALSO: Record<string, string> = {
+    colour: "color",
+    radius: "corner",
+    rounded: "corner",
+    round: "corner",
+    typeface: "font",
+    bold: "weight",
+    padding: "room",
+    margin: "room",
+    avatar: "picture",
+    portrait: "picture",
+    photo: "picture",
+    nav: "menu",
+    navigation: "menu",
+    divider: "ornament",
+    toggle: "switch",
+  };
+  // A row under a small heading ("Posts" above "Top left") is named with it.
+  function rowName(r: HTMLElement): string {
+    for (let x = r.previousElementSibling; x; x = x.previousElementSibling)
+      if (x.classList.contains("tune-sub-head")) return `${x.textContent}: ${r.dataset.find}`.trim();
+    return (r.dataset.find ?? "").trim();
+  }
+  function buildIndex(): void {
+    const keep = { open: new Set(open), area, warnBox, floorBox };
+    const out: Found[] = [];
+    for (const id of Object.keys(AREAS) as Area[]) {
+      const tmp = el("div");
+      area = id;
+      try {
+        BUILD[id](tmp);
+      } catch {
+        continue;
+      }
+      for (const g of tmp.querySelectorAll<HTMLElement>("wa-details.tune-group")) {
+        const title = g.getAttribute("summary") ?? "";
+        out.push({ area: id, group: title, label: "" });
+        for (const r of g.querySelectorAll<HTMLElement>(".tune-row[data-find]")) {
+          const label = rowName(r);
+          if (label && !out.some((x) => x.area === id && x.group === title && x.label === label)) out.push({ area: id, group: title, label });
+        }
+      }
+    }
+    open.clear();
+    for (const k of keep.open) open.add(k);
+    area = keep.area;
+    warnBox = keep.warnBox;
+    floorBox = keep.floorBox;
+    index = out;
+  }
+  function matches(q: string): Found[] {
+    const words = q
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((w) => ALSO[w] ?? w);
+    if (!words.length) return [];
+    const scored = index
+      .map((f) => {
+        const hay = `${f.label} ${f.group} ${AREAS[f.area]}`.toLowerCase();
+        if (!words.every((w) => hay.includes(w))) return null;
+        // Rows whose own words match come first, then whole groups, then the rest.
+        const own = (f.label || f.group).toLowerCase();
+        return { f, score: words.every((w) => own.includes(w)) ? (f.label ? 1 : 0) : 2 };
+      })
+      .filter((x): x is { f: Found; score: number } => !!x);
+    scored.sort((a, b) => a.score - b.score);
+    return scored.slice(0, 12).map((x) => x.f);
+  }
+  function goTo(f: Found): void {
+    area = f.area;
+    openAreas.add(f.area);
+    open.add(`${f.area}:${f.group}`);
+    query = "";
+    showAreaPage(f.area);
+    redraw();
+    // After redraw puts the panel's old scroll spot back (two frames).
+    setTimeout(() => {
+      const g = [...root.querySelectorAll<HTMLElement>(`.tune-area[data-area="${f.area}"] wa-details.tune-group`)].find((d) => d.getAttribute("summary") === f.group);
+      if (!g) return;
+      (g as HTMLElement & { open: boolean }).open = true;
+      const target = (f.label && [...g.querySelectorAll<HTMLElement>(".tune-row[data-find]")].find((r) => rowName(r) === f.label)) || g;
+      target.scrollIntoView({ block: "center", behavior: document.body.classList.contains("pv-calm") ? "auto" : "smooth" });
+      target.classList.add("tune-found");
+      setTimeout(() => target.classList.remove("tune-found"), 2400);
+      target.querySelector<HTMLElement>("input, select, wa-select, wa-slider, wa-switch, button")?.focus({ preventScroll: true });
+    }, 80);
+  }
+  function searchBox(): HTMLElement {
+    const wrap = el("div", { class: "tune-search", role: "search" });
+    const input = el("input", { type: "search", placeholder: "Find a setting: font, corners, buttons…", "aria-label": "Find a setting", autocomplete: "off", "aria-controls": "tune-search-results" });
+    input.value = query;
+    const list = el("div", { class: "tune-search-results", id: "tune-search-results", role: "group", "aria-label": "Settings found" });
+    const show = () => {
+      list.textContent = "";
+      if (!query.trim()) return;
+      const found = matches(query);
+      if (!found.length) {
+        list.append(el("p", { class: "tune-note" }, "No setting by that name. Try another word, like color, font or corners."));
+        return;
+      }
+      for (const f of found) {
+        const b = el("button", { type: "button", class: "tune-search-hit" });
+        b.append(el("span", { class: "tune-search-name" }, f.label || f.group), el("span", { class: "tune-search-where" }, f.label ? `${AREAS[f.area]} › ${f.group}` : AREAS[f.area]));
+        b.addEventListener("click", () => goTo(f));
+        b.addEventListener("keydown", (e) => {
+          const all = [...list.querySelectorAll<HTMLElement>(".tune-search-hit")];
+          const i = all.indexOf(b);
+          if (e.key === "ArrowDown") (all[i + 1] ?? all[0])?.focus();
+          else if (e.key === "ArrowUp") (i === 0 ? input : all[i - 1])?.focus();
+          else if (e.key === "Escape") input.focus();
+          else return;
+          e.preventDefault();
+        });
+        list.append(b);
+      }
+    };
+    // The list is made fresh after the box gets focus, without holding up the focus itself.
+    input.addEventListener("focus", () => {
+      index = [];
+      setTimeout(() => {
+        if (!index.length) buildIndex();
+        show();
+      });
+    });
+    input.addEventListener("input", () => {
+      query = input.value;
+      if (!index.length) buildIndex();
+      show();
+    });
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        const first = matches(query)[0];
+        if (first) goTo(first);
+        e.preventDefault();
+      } else if (e.key === "ArrowDown") {
+        list.querySelector<HTMLElement>(".tune-search-hit")?.focus();
+        e.preventDefault();
+      } else if (e.key === "Escape" && query) {
+        query = "";
+        input.value = "";
+        show();
+        e.preventDefault();
+      }
+    });
+    wrap.append(input, list);
+    return wrap;
   }
 
   // Each area's controls change one sample page. Opening the area shows that page. Whole skin
