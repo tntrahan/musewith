@@ -389,7 +389,27 @@
     grid-column: var(--mw-c, 1) / span var(--mw-w, 1);
     grid-row: var(--mw-r, 1) / span var(--mw-h, 1);
     min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
     margin: 0;
+  }
+
+  /* A piece fills its cells, whatever size its layout gave it, so making the cells bigger
+     makes the piece bigger. A line-up pick (data-mw-x, data-mw-y) keeps the piece at its own
+     size inside its cells instead, never wider than them. */
+  .mw-grid > [data-mw-cell]:not([data-mw-x]) {
+    justify-self: stretch;
+    width: auto;
+    max-width: none;
+  }
+  .mw-grid > [data-mw-cell]:not([data-mw-y]) {
+    align-self: stretch;
+    height: auto;
+  }
+  /* A picture that fills its cells takes their shape, so the cells set its shape. */
+  .mw-grid > .mwz-image[data-mw-cell]:not([data-mw-x], [data-mw-y]) {
+    aspect-ratio: auto;
+    min-height: 96px;
   }
 
   .mw-grid > [data-mw-x="start"] { justify-self: start; }

@@ -201,8 +201,10 @@ export function resizeInGrid(state: GridState, index: number, w: number, h: numb
   while (nw > 1 && !fits(nw, Math.min(nh, cell.h))) nw--;
   while (nh > 1 && !fits(nw, nh)) nh--;
   if (!fits(nw, nh)) return state;
+  // A resized piece fills its new cells (Tracey, 2026-12-07: a centered panel only moved when
+  // she made it bigger). Line-up picks keep a piece at its own size, so resizing drops them.
   const cells = state.cells.slice();
-  cells[index] = { ...cell, w: nw, h: nh };
+  cells[index] = { c: cell.c, w: nw, r: cell.r, h: nh };
   return { ...state, cells };
 }
 
