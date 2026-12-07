@@ -1,0 +1,7 @@
+{
+  "id": "fub-register",
+  "kind": "register",
+  "templates": [
+    "wrapper"
+  ]
+}

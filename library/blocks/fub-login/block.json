@@ -1,0 +1,7 @@
+{
+  "id": "fub-login",
+  "kind": "login",
+  "templates": [
+    "wrapper"
+  ]
+}

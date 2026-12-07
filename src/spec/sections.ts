@@ -193,6 +193,12 @@ export const BLOCK_KINDS = {
   subforums: "Subforums",
   forumstats: "Topic and reply counts",
   lastpost: "Last post",
+  // The last post's bits as pieces of their own (Tracey, 2026-12-07: they couldn't break free
+  // from the Last post box). Shared blocks lp-*, in forum rows and topic rows.
+  lastavatar: "Last poster's picture",
+  lasttopic: "Last post's topic",
+  lastby: "Last poster's name",
+  lastdate: "Last post's date",
   leader: "Dotted leader line",
   // Topic row pieces (2026-12-06).
   topictitle: "Topic title",

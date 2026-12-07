@@ -53,6 +53,9 @@ const state = {
   spec: "",
   page: "index" as PreviewPage,
   theme: "light" as "light" | "dark",
+  // Who looks at the board (Tracey, 2026-12-07: account links were hidden, so they couldn't
+  // move). The sample pages are a guest's. Member turns on what members see.
+  viewer: "member" as "member" | "guest",
   // Phones open in the Phone view (approved 2026-12-07).
   width: (matchMedia("(max-width: 699px)").matches ? "phone" : "desktop") as View,
   // Zoom in: show a shrunk view at full size, with scrolling.
@@ -66,6 +69,16 @@ const state = {
 // The buyer's edited copy of each example skin, kept while they switch between skins.
 const edited = new Map<string, ThemeSpec>();
 let original: SpecEntry[] = [];
+
+// The page as a logged-in admin sees it. Jcink prints the viewer's group in class names
+// (m-<group> shows member parts, g-<group> guest parts, acp- and mcp- the staff links), and
+// the sample pages are a guest's (group 2). Only whole class names change.
+function asMember(html: string): string {
+  const swap: Record<string, string> = { "m-2": "m-4", "g-2": "g-4", "acp-0": "acp-1", "mcp-0": "mcp-1", "group-2": "group-4" };
+  // The guest's welcome has no name. Members see a sample one, like the sample staff names.
+  html = html.replace(/(<span\b[^>]*\bclass="[\w-]*username\b[^"]*"[^>]*>)\s*(<\/span>)/g, "$1Member Name$2");
+  return html.replace(/\bclass=(["'])([^"']*)\1/g, (_m, q: string, v: string) => `class=${q}${v.split(/(\s+)/).map((t) => swap[t] ?? t).join("")}${q}`);
+}
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const current = (): ThemeSpec => {
@@ -982,7 +995,8 @@ async function render(): Promise<void> {
     const moving = state.move && state.width !== "phone";
     const styling = !moving;
     const handles = !moving && state.width !== "phone" && !onPhone.matches;
-    const { html } = composePreview(spec, { base, page, parts }, state.page, { theme: state.theme, markPieces: moving || handles || styling, inspect: styling });
+    const composed = composePreview(spec, { base, page, parts }, state.page, { theme: state.theme, markPieces: moving || handles || styling, inspect: styling }).html;
+    const html = state.viewer === "member" ? asMember(composed) : composed;
     const frame = $<HTMLIFrameElement>("pv-frame");
     // Every spot of every component: the empty ones show while a piece drags, and the frame
     // checks what a spot takes before it offers a drop across the header and menu.
@@ -1017,6 +1031,7 @@ async function render(): Promise<void> {
   }
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-page]")) b.setAttribute("aria-pressed", String(b.dataset.page === state.page));
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-theme-pick]")) b.setAttribute("aria-pressed", String(b.dataset.themePick === state.theme));
+  for (const b of document.querySelectorAll<HTMLButtonElement>("[data-viewer]")) b.setAttribute("aria-pressed", String(b.dataset.viewer === state.viewer));
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-width]")) b.setAttribute("aria-pressed", String(b.dataset.width === state.width));
   $("pv-move").setAttribute("aria-pressed", String(state.move));
 }
@@ -1356,6 +1371,7 @@ async function start(): Promise<void> {
       state.page = b.dataset.page as PreviewPage;
       state.scroll = null;
     } else if (b.dataset.themePick) state.theme = b.dataset.themePick as "light" | "dark";
+    else if (b.dataset.viewer) state.viewer = b.dataset.viewer as "member" | "guest";
     else if (b.dataset.width) {
       state.width = b.dataset.width as View;
       state.zoom = false;

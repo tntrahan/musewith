@@ -169,6 +169,19 @@
       "default": [
         "switcher"
       ]
+    },
+    "guest": {
+      "label": "Guest links",
+      "template": "wrapper",
+      "blocks": {
+        "login": "fub-login",
+        "register": "fub-register",
+        "link": "nav-link"
+      },
+      "default": [
+        "login",
+        "register"
+      ]
     }
   }
 }

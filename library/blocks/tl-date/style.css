@@ -1,0 +1,5 @@
+/* Block: last post's date in a topic row (library/blocks/tl-date) */
+.mwb-lp-date {
+  font-size: var(--font-size-small);
+  color: var(--color-text-light);
+}

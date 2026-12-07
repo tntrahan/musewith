@@ -70,7 +70,10 @@ function fixed(s: ElementStyle): string[] {
   if (s.width !== undefined) out.push(`width: ${px(s.width)}`, "max-width: 100%");
   if (s.ratio && s.ratio !== "free") out.push(`aspect-ratio: ${RATIO[s.ratio]}`, "height: auto", "overflow: hidden", "object-fit: cover");
   if (s.ratio === "free") out.push("aspect-ratio: auto", "height: auto");
+  // A shape sets the corners too: round for a circle, square otherwise, unless the buyer set
+  // Corners themselves (Tracey, 2026-12-07: Square left a round picture round).
   if (s.ratio === "circle") out.push("border-radius: 50%");
+  else if (s.ratio && s.radius === undefined) out.push("border-radius: 0");
   if (s.focus) out.push(`object-position: ${s.focus}`, `background-position: ${s.focus}`);
   return out;
 }
@@ -82,7 +85,8 @@ function pictureInside(s: ElementStyle): string[] {
   const out: string[] = [];
   if (s.ratio && s.ratio !== "free") out.push("width: 100%", "height: 100%", "max-width: none", "object-fit: cover");
   else if (s.ratio === "free" || s.width !== undefined) out.push("width: 100%", "height: auto", "max-width: none");
-  if (s.ratio === "circle") out.push("border-radius: 50%");
+  // The picture follows the box's corners, whatever round corners its layout gave it.
+  if (s.ratio) out.push("border-radius: inherit");
   if (s.focus) out.push(`object-position: ${s.focus}`);
   return out;
 }

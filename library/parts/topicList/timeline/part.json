@@ -47,7 +47,10 @@
         "pages": "mtt-pages",
         "topicdesc": "mtt-topicdesc",
         "starter": "mtt-starter",
-        "replies": "mtt-replies"
+        "replies": "mtt-replies",
+        "lastavatar": "lp-avatar",
+        "lastby": "lp-by",
+        "lastdate": "tl-date"
       },
       "default": [
         "lastpost"
@@ -64,7 +67,10 @@
         "pages": "mtt-pages",
         "topicdesc": "mtt-topicdesc",
         "starter": "mtt-starter",
-        "replies": "mtt-replies"
+        "replies": "mtt-replies",
+        "lastavatar": "lp-avatar",
+        "lastby": "lp-by",
+        "lastdate": "tl-date"
       },
       "default": [
         "prefix",
@@ -84,7 +90,10 @@
         "pages": "mtt-pages",
         "topicdesc": "mtt-topicdesc",
         "starter": "mtt-starter",
-        "replies": "mtt-replies"
+        "replies": "mtt-replies",
+        "lastavatar": "lp-avatar",
+        "lastby": "lp-by",
+        "lastdate": "tl-date"
       },
       "default": [
         "topicdesc",
