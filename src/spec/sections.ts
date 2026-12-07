@@ -218,6 +218,16 @@ export const BLOCK_KINDS = {
   newest: "Newest member",
   listlinks: "Online list links",
   stafflink: "Staff list link",
+  // Post buttons (2026-12-07): each of Jcink's post buttons is its own piece.
+  report: "Report link",
+  delete: "Delete button",
+  edit: "Edit button",
+  quote: "Quote button",
+  // Profile header pieces (2026-12-07).
+  quoteline: "Quote under the name",
+  status: "Online status",
+  pm: "Message link",
+  filetab: "File tab (group and number)",
 } as const;
 export type BlockKind = keyof typeof BLOCK_KINDS;
 // Pieces the buyer makes: a fact shows any custom field under the buyer's own label, a link

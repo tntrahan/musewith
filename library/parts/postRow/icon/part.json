@@ -83,6 +83,22 @@
         "stats",
         "links"
       ]
+    },
+    "foot": {
+      "label": "Post buttons",
+      "template": "post_row",
+      "blocks": {
+        "report": "pb-report",
+        "delete": "pb-delete",
+        "edit": "pb-edit",
+        "quote": "pb-quote"
+      },
+      "default": [
+        "report",
+        "delete",
+        "edit",
+        "quote"
+      ]
     }
   }
 }

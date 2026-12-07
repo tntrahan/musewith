@@ -25,41 +25,108 @@
   "templates": [
     "profile"
   ],
-  "fields": {
-    "quote": {
-      "label": "Quote under the name",
-      "kind": "text"
-    },
-    "pronouns": {
-      "label": "Pronouns",
-      "kind": "text"
-    },
-    "age": {
-      "label": "Age",
-      "kind": "text"
-    },
-    "species": {
-      "label": "Species",
-      "kind": "text"
-    },
-    "occupation": {
-      "label": "Occupation",
-      "kind": "text"
-    },
-    "location": {
-      "label": "Location",
-      "kind": "text"
-    },
-    "faceClaim": {
-      "label": "Face claim",
-      "kind": "text"
-    }
-  },
+  "fields": {},
   "slots": {
+    "card": {
+      "label": "File card",
+      "template": "profile",
+      "blocks": {
+        "portrait": "pfd-photo",
+        "group": "pfd-stamp",
+        "filetab": "pfd-tab",
+        "name": "pfh-name",
+        "divider": "pfh-divider",
+        "quoteline": "pfh-quote",
+        "status": "pfh-status",
+        "stats": "pfh-posts",
+        "pm": "pfh-pm",
+        "fields": "mwpf-fields",
+        "about": "mwpf-about",
+        "history": "mwpf-history",
+        "writer": "mwpf-writer",
+        "allposts": "mwpf-posts",
+        "fact": "fact",
+        "link": "mwpf-link"
+      },
+      "default": [
+        "portrait",
+        "group",
+        "fields"
+      ]
+    },
+    "tags": {
+      "label": "Tags",
+      "template": "profile",
+      "wrap": [
+        "<div class=\"mwpf-tags\">",
+        "</div>"
+      ],
+      "blocks": {
+        "portrait": "pfd-photo",
+        "group": "pfh-group",
+        "filetab": "pfd-tab",
+        "name": "pfh-name",
+        "divider": "pfh-divider",
+        "quoteline": "pfh-quote",
+        "status": "pfh-status",
+        "stats": "pfh-posts",
+        "pm": "pfh-pm",
+        "fields": "mwpf-fields",
+        "about": "mwpf-about",
+        "history": "mwpf-history",
+        "writer": "mwpf-writer",
+        "allposts": "mwpf-posts",
+        "fact": "fact",
+        "link": "mwpf-link"
+      },
+      "default": [
+        "status",
+        "stats",
+        "pm"
+      ]
+    },
+    "id": {
+      "label": "File heading",
+      "template": "profile",
+      "blocks": {
+        "portrait": "pfd-photo",
+        "group": "pfd-stamp",
+        "filetab": "pfd-tab",
+        "name": "pfh-name",
+        "divider": "pfh-divider",
+        "quoteline": "pfh-quote",
+        "status": "pfh-status",
+        "stats": "pfh-posts",
+        "pm": "pfh-pm",
+        "fields": "mwpf-fields",
+        "about": "mwpf-about",
+        "history": "mwpf-history",
+        "writer": "mwpf-writer",
+        "allposts": "mwpf-posts",
+        "fact": "fact",
+        "link": "mwpf-link"
+      },
+      "default": [
+        "filetab",
+        "name",
+        "divider",
+        "quoteline"
+      ]
+    },
     "body": {
       "label": "File sections",
       "template": "profile",
       "blocks": {
+        "portrait": "pfd-photo",
+        "group": "pfd-stamp",
+        "filetab": "pfd-tab",
+        "name": "pfh-name",
+        "divider": "pfh-divider",
+        "quoteline": "pfh-quote",
+        "status": "pfh-status",
+        "stats": "pfh-posts",
+        "pm": "pfh-pm",
+        "fields": "mwpf-fields",
         "about": "mwpf-about",
         "history": "mwpf-history",
         "writer": "mwpf-writer",

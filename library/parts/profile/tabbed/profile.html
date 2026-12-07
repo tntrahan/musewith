@@ -1,16 +1,9 @@
 <div class="mwpf mw-box-profile">
   <header class="mwpf-head">
-    <div class="mwpf-portrait mw-av-profile mw-cover mw-cover-profile"><span class="mwpf-blur mw-cover-back group-<!-- |g_id| -->" aria-hidden="true"><!-- |avatar| --></span>{{#if field:cover}}<span class="mw-cover-src" hidden>{{field:cover}}</span>{{/if}}<!-- |avatar| --></div>
+    {{slot:picture}}
     <div class="mwpf-id">
-      <h1 class="mwpf-name group-<!-- |g_id| --> mw-f-profilename"><!-- |name| --></h1>
-      <span class="mw-orn" aria-hidden="true"></span>
-      {{#if field:quote}}<p class="mwpf-quote" data-mw-empty>{{field:quote}}</p>{{/if}}
-      <div class="mwpf-tags">
-        <span class="mwpf-tag"><!-- |group| --></span>
-        <span class="mwpf-tag"><!-- |status| --></span>
-        <span class="mwpf-tag"><strong><!-- |posts| --></strong> posts</span>
-        <a class="mwpf-tag mwpf-tag-link" href="<!-- |pm| -->">Message</a>
-      </div>
+      {{slot:id}}
+      {{slot:tags}}
     </div>
   </header>
   <div class="mwpf-tablist" role="tablist" aria-label="Profile sections">

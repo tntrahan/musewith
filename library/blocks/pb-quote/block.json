@@ -1,0 +1,7 @@
+{
+  "id": "pb-quote",
+  "kind": "quote",
+  "templates": [
+    "post_row"
+  ]
+}
