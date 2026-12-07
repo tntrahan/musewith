@@ -160,8 +160,15 @@ describe("header parts", () => {
   });
 
   it("puts the hero's options on <body>", () => {
+    const w = renderJcinkSkin(withHeader("header.hero", { align: "left" })).skin.wrapper;
+    expect(w).toContain("mw-header-align-left");
+  });
+
+  it("turns a saved search: false (a retired option) into taking the search piece out", () => {
     const w = renderJcinkSkin(withHeader("header.hero", { align: "left", search: false })).skin.wrapper;
-    expect(w).toContain("mw-header-align-left mw-header-search-false");
+    expect(w).not.toContain("mh-search");
+    expect(w).not.toContain("search-false");
+    expect(renderJcinkSkin(withHeader("header.hero", { search: true })).skin.wrapper).toContain("mh-search");
   });
 });
 
@@ -252,10 +259,10 @@ describe("stylistic profile parts", () => {
 
 describe("stylistic header parts", () => {
   const picks: [string, Record<string, string | boolean>][] = [
-    ["header.split", { side: "right", name: "capitals", search: false }],
-    ["header.split", { side: "left", name: "script", search: true }],
-    ["header.arch", { frame: "circle", search: true }],
-    ["header.arch", { frame: "oval", search: false }],
+    ["header.split", { side: "right", name: "capitals" }],
+    ["header.split", { side: "left", name: "script" }],
+    ["header.arch", { frame: "circle" }],
+    ["header.arch", { frame: "oval" }],
   ];
   for (const [part, modifiers] of picks) {
     it(`${part} ${Object.values(modifiers).join(" ")} passes every hard check`, () => {
@@ -432,8 +439,10 @@ describe("ornaments", async () => {
     expect(body("index.grid", "auto")).toContain("mw-forumimg-place-behind");
     expect(body("index.rows", "auto")).toContain("mw-forumimg-place-auto");
     expect(body("index.grid", "alternate")).toContain("mw-forumimg-place-alternate");
-    // Every index part wraps the words beside its image frame.
-    for (const p of ["foundation", "rows", "cards", "grid", "feature", "contents"]) {
+    // Every index part wraps the words beside its image frame. Foundation's forum row is a
+    // placement grid instead (src/render/grid.ts): the image is a piece the buyer places.
+    expect(fs.readFileSync("library/parts/index/foundation/redirect_row.html", "utf8")).toContain('class="mw-frame-body"');
+    for (const p of ["rows", "cards", "grid", "feature", "contents"]) {
       for (const t of ["forum_row", "redirect_row"]) {
         expect(fs.readFileSync(`library/parts/index/${p}/${t}.html`, "utf8"), `${p} ${t}`).toContain('class="mw-frame-body"');
       }
@@ -681,7 +690,13 @@ describe("cover backs", () => {
       const marker = spot === "header" ? "mw-box-header" : `mw-cover-${spot}`;
       const found = fs
         .readdirSync(dir)
-        .filter((p) => fs.readdirSync(`${dir}/${p}`).some((f) => f.endsWith(".html") && fs.readFileSync(`${dir}/${p}/${f}`, "utf8").includes(marker)))
+        .filter((p) => {
+          // A part draws a cover in its own templates or in a piece its slots start with.
+          const own = fs.readdirSync(`${dir}/${p}`).some((f) => f.endsWith(".html") && fs.readFileSync(`${dir}/${p}/${f}`, "utf8").includes(marker));
+          const slots = JSON.parse(fs.readFileSync(`${dir}/${p}/part.json`, "utf8")).slots ?? {};
+          const pieces = Object.values(slots as Record<string, { blocks: Record<string, string>; default: string[] }>).flatMap((s) => s.default.map((k) => s.blocks[k]));
+          return own || pieces.some((b) => b && fs.readFileSync(`library/blocks/${b}/block.html`, "utf8").includes(marker));
+        })
         .map((p) => `${section}.${p}`)
         .sort();
       expect(found).toEqual([...parts].sort());
@@ -828,7 +843,7 @@ describe("slots and blocks", () => {
 
   it("refuses pieces the slot does not allow", () => {
     expect(() => renderJcinkSkin(withSlots("postRow.foundation", { details: ["name"] }))).toThrow(/no slot/);
-    expect(() => renderJcinkSkin(withSlots("postRow.side", { details: ["portrait"] }))).toThrow(/cannot hold/);
+    expect(() => renderJcinkSkin(withSlots("postRow.side", { details: ["boardname"] }))).toThrow(/cannot hold/);
     expect(() => renderJcinkSkin(withSlots("postRow.side", { details: ["name", "name"] }))).toThrow(/twice/);
     expect(() => renderJcinkSkin(withSlots("postRow.side", { details: ["nope"] }))).toThrow(/Unknown piece/);
   });

@@ -18,12 +18,47 @@
         "allposts": "fmc-posts",
         "group": "group",
         "fact": "fact",
-        "link": "link"
+        "link": "link",
+        "portrait": "fmc-avatar",
+        "name": "fmc-name"
       },
       "default": [
         "stats",
         "fields",
         "allposts"
+      ]
+    },
+    "listhead": {
+      "label": "Above the members",
+      "template": "memberlist_head",
+      "blocks": {
+        "mltitle": "fmlh-title",
+        "divider": "fmlh-divider",
+        "mlsearch": "fmlh-search"
+      },
+      "default": [
+        "mltitle",
+        "divider",
+        "mlsearch"
+      ]
+    },
+    "head": {
+      "label": "Card top",
+      "template": "memberlist_row",
+      "blocks": {
+        "stats": "fmc-meta",
+        "fields": "fmc-fields",
+        "allposts": "fmc-posts",
+        "group": "fmc-group",
+        "fact": "fact",
+        "link": "link",
+        "portrait": "fmc-avatar",
+        "name": "fmc-name"
+      },
+      "default": [
+        "portrait",
+        "name",
+        "group"
       ]
     }
   }

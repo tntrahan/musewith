@@ -35,9 +35,6 @@
   filter: var(--bg-filter);
 }
 
-.mw-header-align-left .mhh {
-  justify-content: flex-start;
-}
 
 .mhh-plate {
   max-width: 560px;
@@ -84,10 +81,6 @@
   margin: var(--spacing-md) 0 0;
 }
 
-.mw-header-search-false .mh-search {
-  display: none;
-}
-
 .mhh .mh-search input[type="text"] {
   flex: 1;
   min-width: 0;
@@ -125,5 +118,42 @@
   .mhh-name a:link,
   .mhh-name a:visited {
     font-size: 2.2rem;
+  }
+}
+
+/* The header is a placement grid (library/base/extra.css). Out of the box the name panel sits
+   in the middle across all three rows. A piece the buyer places straight on the photo gets a
+   solid card of its own, like the panel, so its words stay readable on any image. */
+.mhh > .mw-grid > [data-mw-cell]:not(.mhh-plate, .mwz-image) {
+  box-sizing: border-box;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+  box-shadow: var(--shadow-large);
+}
+
+.mhh > .mw-grid > .mhh-plate {
+  box-sizing: border-box;
+}
+
+@media (max-width: 600px),
+       (max-device-width: 600px) {
+  .mhh > .mw-grid {
+    width: 100%;
+    align-items: center;
+  }
+
+  .mhh > .mw-grid > [data-mw-cell]:not(.mhh-plate) {
+    width: 100%;
+    max-width: 100%;
+  }
+}
+
+/* A name panel made taller than its words keeps them in its middle. */
+@media (min-width: 601px) and (min-device-width: 601px) {
+  .mhh > .mw-grid > .mhh-plate:not([data-mw-y]) {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
   }
 }

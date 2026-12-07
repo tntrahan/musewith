@@ -1,0 +1,7 @@
+{
+  "id": "fub-switcher",
+  "kind": "switcher",
+  "templates": [
+    "wrapper"
+  ]
+}

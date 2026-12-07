@@ -342,3 +342,86 @@
     translate: var(--mw-nx) var(--mw-ny);
   }
 }
+
+/* Post buttons as pieces: each of Jcink's post buttons sits in its own small box, so it can
+   move, line up and nudge like any piece. The button inside keeps the part's own look. */
+.mw-pb {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* A piece around a bare Jcink output (who is reading, sort options) takes no box of its own,
+   so the default layout stays as it was. It can still move and reorder. */
+.mw-pc {
+  display: contents;
+}
+
+/* ---- Placement grids (Tracey, 2026-12-07, src/render/grid.ts) ----
+   A grid box is cut into columns and rows. Each piece fills a rectangle of cells, given as
+   CSS variables on the piece: --mw-c (first column), --mw-w (columns), --mw-r (first row),
+   --mw-h (rows). data-mw-x and data-mw-y place a piece inside its cells. Rows grow with their
+   content, so longer words push things down instead of overlapping. In a box with a set
+   height (.mw-grid-fill) the rows share that height. Phones stack the pieces in reading order. */
+.mw-grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mw-gy, 8px);
+  min-width: 0;
+}
+
+@media (min-width: 601px) and (min-device-width: 601px) {
+  .mw-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--mw-cols, 12), minmax(0, 1fr));
+    grid-auto-rows: minmax(var(--mw-rmin, 0px), auto);
+    column-gap: var(--mw-gx, 12px);
+    row-gap: var(--mw-gy, 8px);
+    width: 100%;
+  }
+
+  /* A spot that became a grid takes the room its spot gives it, also in a row of other things. */
+  .mw-grid-plain {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .mw-grid-fill {
+    flex: 1 1 auto;
+    align-self: stretch;
+    grid-template-rows: repeat(var(--mw-rows, 1), minmax(var(--mw-rmin, 0px), 1fr));
+  }
+
+  .mw-grid > [data-mw-cell] {
+    grid-column: var(--mw-c, 1) / span var(--mw-w, 1);
+    grid-row: var(--mw-r, 1) / span var(--mw-h, 1);
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    margin: 0;
+  }
+
+  /* A piece fills its cells, whatever size its layout gave it, so making the cells bigger
+     makes the piece bigger. A line-up pick (data-mw-x, data-mw-y) keeps the piece at its own
+     size inside its cells instead, never wider than them. */
+  .mw-grid > [data-mw-cell]:not([data-mw-x]) {
+    justify-self: stretch;
+    width: auto;
+    max-width: none;
+  }
+  .mw-grid > [data-mw-cell]:not([data-mw-y]) {
+    align-self: stretch;
+    height: auto;
+  }
+  /* A picture that fills its cells takes their shape, so the cells set its shape. */
+  .mw-grid > .mwz-image[data-mw-cell]:not([data-mw-x], [data-mw-y]) {
+    aspect-ratio: auto;
+    min-height: 96px;
+  }
+
+  .mw-grid > [data-mw-x="start"] { justify-self: start; }
+  .mw-grid > [data-mw-x="center"] { justify-self: center; }
+  .mw-grid > [data-mw-x="end"] { justify-self: end; }
+  .mw-grid > [data-mw-y="start"] { align-self: start; }
+  .mw-grid > [data-mw-y="center"] { align-self: center; }
+  .mw-grid > [data-mw-y="end"] { align-self: end; }
+}

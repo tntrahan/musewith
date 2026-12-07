@@ -3,16 +3,12 @@
   <div class="mw-frame-body">
     <div class="mi-main">
       <div class="mic-line">
-        <h3 class="mi-name mw-f-forum">
-          <a href="<!-- |forum_url| -->"><!-- |name_text| --></a>
-          <span class="mi-redirect-icon" aria-hidden="true">↗</span>
-        </h3>
-        <span class="mic-leader" aria-hidden="true"></span>
+        {{slot:rline}}
         <div class="mi-stats">
-          <span><strong><!-- |redirect_hits| --></strong> visits</span>
+          {{slot:rside}}
         </div>
       </div>
-      <div class="mi-desc" data-mw-frame-source><!-- |description| --></div>
+      {{slot:rmain}}
     </div>
   </div>
 </div>

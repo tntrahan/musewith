@@ -68,14 +68,15 @@
    spot turns the forum into a simple stack or a side-by-side pair. It applies only to forums
    that really show an image (the JS layer marks them mw-has-image), so forums without one
    keep the layout's look. !important because each index part sets its own layout on the
-   same boxes with longer selectors. */
+   same boxes with longer selectors. Parts with a placement grid (Foundation's forum row)
+   are left out: the buyer places the image piece on the grid instead. */
 .mw-frame-body {
   display: contents;
 }
 
 :is(.mw-forumimg-place-top, .mw-forumimg-place-bottom, .mw-forumimg-place-center,
     .mw-forumimg-place-left, .mw-forumimg-place-right, .mw-forumimg-place-alternate)
-  [data-mw-frame-scope].mw-has-image {
+  [data-mw-frame-scope].mw-has-image:not(:has(> .mw-grid)) {
   display: flex !important;
   flex-direction: column !important;
   flex-wrap: nowrap !important;
@@ -85,7 +86,7 @@
 
 :is(.mw-forumimg-place-top, .mw-forumimg-place-bottom, .mw-forumimg-place-center,
     .mw-forumimg-place-left, .mw-forumimg-place-right, .mw-forumimg-place-alternate)
-  [data-mw-frame-scope].mw-has-image > .mw-frame {
+  [data-mw-frame-scope].mw-has-image:not(:has(> .mw-grid)) > .mw-frame {
   order: 0 !important;
   width: 100% !important;
   margin: 0 !important;
@@ -95,14 +96,14 @@
 /* Thumbnails keep their small size wherever they sit. */
 .mw-forumimg-thumbnail:is(.mw-forumimg-place-top, .mw-forumimg-place-bottom, .mw-forumimg-place-center,
     .mw-forumimg-place-left, .mw-forumimg-place-right, .mw-forumimg-place-alternate)
-  [data-mw-frame-scope].mw-has-image > .mw-frame {
+  [data-mw-frame-scope].mw-has-image:not(:has(> .mw-grid)) > .mw-frame {
   width: auto !important;
   align-self: flex-start !important;
 }
 
 :is(.mw-forumimg-place-top, .mw-forumimg-place-bottom,
     .mw-forumimg-place-left, .mw-forumimg-place-right, .mw-forumimg-place-alternate)
-  [data-mw-frame-scope].mw-has-image > .mw-frame-body {
+  [data-mw-frame-scope].mw-has-image:not(:has(> .mw-grid)) > .mw-frame-body {
   display: flex !important;
   flex-direction: column;
   gap: var(--spacing-sm);
@@ -114,47 +115,47 @@
 /* A title the part keeps outside the body (Foundation's) stays first, full width. */
 :is(.mw-forumimg-place-top, .mw-forumimg-place-bottom, .mw-forumimg-place-center,
     .mw-forumimg-place-left, .mw-forumimg-place-right, .mw-forumimg-place-alternate)
-  [data-mw-frame-scope].mw-has-image > :not(.mw-frame, .mw-frame-body) {
+  [data-mw-frame-scope].mw-has-image:not(:has(> .mw-grid)) > :not(.mw-frame, .mw-frame-body) {
   order: -1 !important;
   flex: 0 0 100%;
 }
 
-.mw-forumimg-place-bottom [data-mw-frame-scope].mw-has-image > .mw-frame {
+.mw-forumimg-place-bottom [data-mw-frame-scope].mw-has-image:not(:has(> .mw-grid)) > .mw-frame {
   order: 2 !important;
 }
 
 /* Center: under the name and description, above the counts and last post. */
-.mw-forumimg-place-center [data-mw-frame-scope].mw-has-image > .mw-frame {
+.mw-forumimg-place-center [data-mw-frame-scope].mw-has-image:not(:has(> .mw-grid)) > .mw-frame {
   order: 2 !important;
 }
-.mw-forumimg-place-center [data-mw-frame-scope].mw-has-image > .mw-frame-body > * {
+.mw-forumimg-place-center [data-mw-frame-scope].mw-has-image:not(:has(> .mw-grid)) > .mw-frame-body > * {
   order: 3;
 }
-.mw-forumimg-place-center [data-mw-frame-scope].mw-has-image > .mw-frame-body > :first-child {
+.mw-forumimg-place-center [data-mw-frame-scope].mw-has-image:not(:has(> .mw-grid)) > .mw-frame-body > :first-child {
   order: 1;
 }
 
 /* Left, right and taking turns: side by side on wider screens. */
 @media (min-width: 601px) and (min-device-width: 601px) {
   :is(.mw-forumimg-place-left, .mw-forumimg-place-right, .mw-forumimg-place-alternate)
-    [data-mw-frame-scope].mw-has-image {
+    [data-mw-frame-scope].mw-has-image:not(:has(> .mw-grid)) {
     flex-direction: row !important;
     flex-wrap: wrap !important;
     align-items: flex-start !important;
     gap: var(--spacing-md) !important;
   }
   :is(.mw-forumimg-place-left, .mw-forumimg-place-right, .mw-forumimg-place-alternate)
-    [data-mw-frame-scope].mw-has-image > .mw-frame {
+    [data-mw-frame-scope].mw-has-image:not(:has(> .mw-grid)) > .mw-frame {
     width: 38% !important;
     flex: 0 0 auto;
     align-self: flex-start !important;
   }
   :is(.mw-forumimg-place-left, .mw-forumimg-place-right, .mw-forumimg-place-alternate)
-    [data-mw-frame-scope].mw-has-image > .mw-frame-body {
+    [data-mw-frame-scope].mw-has-image:not(:has(> .mw-grid)) > .mw-frame-body {
     flex: 1 1 0;
   }
-  .mw-forumimg-place-right [data-mw-frame-scope].mw-has-image > .mw-frame,
-  .mw-forumimg-place-alternate [data-mw-frame-scope].mw-has-image:nth-child(even of [data-mw-frame-scope]) > .mw-frame {
+  .mw-forumimg-place-right [data-mw-frame-scope].mw-has-image:not(:has(> .mw-grid)) > .mw-frame,
+  .mw-forumimg-place-alternate [data-mw-frame-scope].mw-has-image:not(:has(> .mw-grid)):nth-child(even of [data-mw-frame-scope]) > .mw-frame {
     order: 2 !important;
   }
 }
@@ -162,7 +163,7 @@
 /* Behind: the image fills the whole forum box and the words sit over a dark band at the
    bottom. White words on a band that is never lighter than 55% black keep them readable on
    any photo. Grid tiles use this as their own spot. */
-.mw-forumimg-place-behind [data-mw-frame-scope].mw-has-image {
+.mw-forumimg-place-behind [data-mw-frame-scope].mw-has-image:not(:has(> .mw-grid)) {
   position: relative !important;
   display: flex !important;
   flex-direction: column !important;
@@ -172,7 +173,7 @@
   overflow: clip;
   isolation: isolate;
 }
-.mw-forumimg-place-behind [data-mw-frame-scope].mw-has-image > .mw-frame {
+.mw-forumimg-place-behind [data-mw-frame-scope].mw-has-image:not(:has(> .mw-grid)) > .mw-frame {
   position: absolute !important;
   inset: 0;
   z-index: -1;
@@ -182,25 +183,25 @@
   aspect-ratio: auto !important;
   border-radius: 0 !important;
 }
-.mw-forumimg-place-behind [data-mw-frame-scope].mw-has-image > .mw-frame-body {
+.mw-forumimg-place-behind [data-mw-frame-scope].mw-has-image:not(:has(> .mw-grid)) > .mw-frame-body {
   display: flex !important;
   flex-direction: column;
   gap: var(--spacing-xs);
   padding: var(--spacing-xl) var(--spacing-md) var(--spacing-md);
   background: linear-gradient(to bottom, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.85) 40%);
 }
-.mw-forumimg-place-behind [data-mw-frame-scope].mw-has-image > :not(.mw-frame, .mw-frame-body) {
+.mw-forumimg-place-behind [data-mw-frame-scope].mw-has-image:not(:has(> .mw-grid)) > :not(.mw-frame, .mw-frame-body) {
   position: relative;
   margin: 0;
   padding: var(--spacing-sm) var(--spacing-md) 0;
   background: rgb(0 0 0 / 0.55);
 }
-.mw-forumimg-place-behind [data-mw-frame-scope].mw-has-image,
-.mw-forumimg-place-behind [data-mw-frame-scope].mw-has-image *:not(.mw-frame, .mw-frame *) {
+.mw-forumimg-place-behind [data-mw-frame-scope].mw-has-image:not(:has(> .mw-grid)),
+.mw-forumimg-place-behind [data-mw-frame-scope].mw-has-image:not(:has(> .mw-grid)) *:not(.mw-frame, .mw-frame *) {
   color: #ffffff !important;
   border-color: rgb(255 255 255 / 0.35) !important;
   text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
 }
-.mw-forumimg-place-behind [data-mw-frame-scope].mw-has-image .mw-frame-body :is(div, span, li, a) {
+.mw-forumimg-place-behind [data-mw-frame-scope].mw-has-image:not(:has(> .mw-grid)) .mw-frame-body :is(div, span, li, a) {
   background-color: transparent !important;
 }

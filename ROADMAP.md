@@ -7,7 +7,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 > - Test on the live builder: https://musewith.app/skin-builder/preview/. Test list: https://claude.ai/artifact/7mnoU8MRDV4xWfxqTqVSia. (The old review gallery is retired, 2026-12-05.)
 > - Test skins: you test in the live builder now. The old test skin files were removed 2026-12-05 (still in git history). `samples/foundation-port.xml` stays for the capture workflow. To get a fresh file for the test board, ask for one: `npm run build:skin -- <spec> samples/<name>.xml --test`.
 > - Free templates: a separate session builds them in `templates/`. Its starting prompt is `reference/handoffs/free-templates-session.md`. Round 1 is done: 15 templates, listed in `templates/README.md`. Each folder has a `preview.png`.
-> - Waiting on you: nothing blocks Claude. When you have time, work through the test list.
+> - Waiting on you: test grids on every part and the new Picture settings. Nothing else blocks Claude.
 
 **How to use this file**
 - **▶ NOW** marks the current step. Finish it before starting the next one.
@@ -253,7 +253,28 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Every element has its own settings (2026-12-06): press Style things, then click anything in the preview. The panel opens that element's settings: hide, colors, gradient fill, font, size, weight, slant, letter case, spacing, line height, alignment, padding, border, corners, shadow and how solid. On a computer or tablet you can also nudge it and move it earlier or later inside the box around it. "Pick the box around it" steps out to bigger boxes. A change applies everywhere that element shows, like every post's date.
 - [x] Readability for styled elements (2026-12-06): the picked element's panel says how easy its text is to read on what sits behind it, and offers fixes that keep your hue. Fills you set also show in the skin's readability list, with a Show it button.
 - [x] Easier placement (2026-12-06, from your header video): Left in a row now always means left. Drag a piece by its grip onto empty room in its box and a guide shows Left, Center and Right. Drop it outside the hero's name panel and the whole panel moves there.
-- [ ] ▶ NOW (Claude): download package pieces that need nothing from you: full XML, templates-only XML, field sheet, image size guide and install guide, built from the skin's own parts. Checkout wires them up later.
+- [x] Drop anywhere on the page (2026-12-07): while a piece drags, every empty spot it fits shows in place on the page, with its name (beside the hero's panel, above or under the header, the left and right sides). Spots off screen go in a small tray. The hero header has two new spots, left and right of the name panel. Header and menu pieces can trade places when the other side takes that kind of piece (your own links fit everywhere). A post or profile piece stays in its own component, since Jcink only fills its codes inside its own template.
+- [x] Arched window as pieces (2026-12-07, from your note): the window is a piece now. Drag it into the spot right of the panel and the board name sits left, the arch right. Or drag the name beside the window in the panel.
+- [x] Every fixed element is a piece (2026-12-07): header images, post buttons, portraits, profile headers and tags, the writer side, list headings and page links, board stats' title, redirect rows, subforum headings, and the menus' welcome, switcher and search. Still fixed: the post text (Jcink locks it), table columns, and phone drawers.
+- [x] Pieces drawer (2026-12-07): "Add pieces" above the preview. Drag a piece onto the page, or tap it and then tap where it goes. Your own link, fact or words ask for their words first.
+- [x] Picking an element in Style things also shows the piece it sits in, with its arrows, line-up, Remove and Move to (2026-12-07).
+- [x] Click anything in the preview to open its settings. The Style things button is gone (2026-12-07).
+- [x] Usability: Undo and Redo (buttons and Ctrl+Z), a name tag on hover, Escape puts a pick down (2026-12-07).
+- [x] Usability: the picked element's settings fold into Colors, Words, Box around it, Where it sits and Its piece (2026-12-07).
+- [x] Usability: a pick opens its part's tab in the panel. First-visit tips explain click, grip, Add pieces and Undo (2026-12-07).
+- [x] No more one-sided stripes on rounded boxes. A test now fails on them (2026-12-07).
+- [x] Placement grid pilot built (2026-12-07): the Foundation forum row and the Hero header are snap grids. Drag a piece by its grip to any cells, drag its corner grip to resize, and pieces it covers wait in "Waiting to be placed" in Add pieces.
+- [x] Page buttons on top of the preview work again (2026-12-07).
+- [x] Trash can on the piece under the pointer. Add pieces says Close pieces while open, and the drawer has a Close button (2026-12-07).
+- [x] Search bar "coming back": it was the drawer listing it as a spare. The drawer now calls those Template pieces. The "Search box in the header" switch is gone (2026-12-07).
+- [x] Sidebar pass: one settings card per piece, Jcink names, natural order, and the usability fixes you approved (2026-12-07).
+- [ ] Priority before release: words over a picture on purpose, with a readability check. Also two pieces stacked in one cell.
+- [x] Words toolbar, Layout and Style tabs in the settings card, page and edit buttons on the preview (2026-12-07).
+- [x] Find a setting: search box at the top of the sidebar (2026-12-07).
+- [x] Grid for every part (2026-12-07): drag any piece by its grip and its spot turns into a grid, pieces staying where they were. The panel has Place pieces freely and Back to rows.
+- [x] Picture shape and size (2026-12-07): pick any picture, then Style, Picture: shape (square, tall, wide, banner, circle and more), width and what stays in view.
+- [ ] ▶ NOW: you test grids everywhere and the Picture settings on the live builder (test list). Then rows and nudges retire.
+- [ ] Download package pieces that need nothing from you: full XML, templates-only XML, field sheet, image size guide and install guide, built from the skin's own parts. Checkout wires them up later.
 - [ ] AI brief reader (Sonnet builds, Haiku tweaks), image palette extraction with local fallback
 - [ ] ACP screenshot field reader
 - [ ] Uniqueness check in the flow. Waits for checkout: it compares against sold skins, and the archive of sold skins comes with checkout.
@@ -350,4 +371,5 @@ Ideas that came up mid-task. Reviewed between phases.
 - Index detail pass (Tracey: the index parts feel dry and basic). Once ornament families exist: ornament dividers on category heads, icons on stats, a full-width image top on cards, hover details. Small details make a skin feel unique.
 - Banner height choice for forum images (Tracey, 2026-12-01): let buyers pick short, medium or tall banners (for example 4:1, 3:1, 2:1) on top of the shape options. Free look setting.
 - Open private messages look plain on desktop (Tracey, 2026-12-03). Low priority, most boards use Discord. A styled message view could come with the index detail pass.
+- Phone layouts the buyer sets (2026-12-07): phones stack every grid in reading order for now. After the first few sales, let buyers set their own phone order.
 - Scroll button variants for more varied skins (Tracey, 2026-11-29): square buttons, a switch-style control, and buttons that sit in the sidebar instead of floating.

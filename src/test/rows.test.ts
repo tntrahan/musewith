@@ -1,7 +1,7 @@
 // Rows and nudges inside a part's spots (src/render/blocks.ts).
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
-import { dropPiece, movePiece, moveToSlot, pieceAt, rowsToSlot, setSlotRows, slotRows, type LayoutRow } from "../render/blocks";
+import { dropPiece, moveAcross, movePiece, moveToSlot, pieceAt, rowsToSlot, setSlotRows, slotRows, type LayoutRow } from "../render/blocks";
 import type { SlotEntry } from "../spec/sections";
 import { parseThemeSpec } from "../spec/schema";
 import { renderJcinkSkin } from "../render/jcink";
@@ -162,6 +162,27 @@ describe("page zones", () => {
     moveToSlot(pick, "header", [], 1, "under", []);
     expect(words("under")).toEqual(["search"]);
     expect(words("header")[1]).toBe("text");
+  });
+
+  it("moves a buyer link from the header into the menu", () => {
+    const header = { part: "header.hero", modifiers: {}, slots: { plate: ["boardname", { kind: "link", label: "Lorem", href: "/x" }] } } as Parameters<typeof moveAcross>[0];
+    const nav = { part: "navigation.foundation", modifiers: {} } as Parameters<typeof moveAcross>[0];
+    moveAcross(header, "plate", ["boardname", "tagline"], 1, nav, "menu", ["home", "help"], { index: 0, where: "after" });
+    expect(header.slots?.plate).toEqual(["boardname"]);
+    expect(nav.slots?.menu).toEqual(["home", { kind: "link", label: "Lorem", href: "/x" }, "help"]);
+  });
+
+  it("old hero side spots move into the hero's grid", () => {
+    const s = spec();
+    s.parts.header = { part: "header.hero", modifiers: {} };
+    const plain = renderJcinkSkin(s).skin.wrapper;
+    expect(plain).toContain('class="mw-grid mw-grid-fill"');
+    expect(plain).toMatch(/class="mhh-plate"[^>]*data-mw-cell|data-mw-cell[^>]*class="mhh-plate"/);
+    // A saved skin from before the grid put the tagline left of the panel.
+    s.parts.header.slots = { sidestart: ["tagline"], plate: ["boardname", "divider", "search", "toggle"] };
+    const w = renderJcinkSkin(s).skin.wrapper;
+    expect(w.indexOf("mhh-tagline")).toBeGreaterThan(w.indexOf("mhh-plate"));
+    expect(w).not.toContain("mw-drop");
   });
 
   it("splitZones pulls zone pieces out of the header", () => {

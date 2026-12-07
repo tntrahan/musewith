@@ -1,0 +1,7 @@
+{
+  "id": "fth-title",
+  "kind": "listtitle",
+  "templates": [
+    "topic_list_head"
+  ]
+}

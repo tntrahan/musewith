@@ -15,13 +15,31 @@
         "activity": "fs-activity",
         "onlinelist": "fs-onlinelist",
         "onlinetoday": "fs-onlinetoday",
-        "statlinks": "fs-statlinks"
+        "statlinks": "fs-statlinks",
+        "statstitle": "fs-title",
+        "divider": "fs-divider"
       },
       "default": [
         "activity",
         "onlinelist",
         "onlinetoday",
         "statlinks"
+      ]
+    },
+    "head": {
+      "label": "Above the stats",
+      "template": "board_stats",
+      "blocks": {
+        "activity": "fs-activity",
+        "onlinelist": "fs-onlinelist",
+        "onlinetoday": "fs-onlinetoday",
+        "statlinks": "fs-statlinks",
+        "statstitle": "fs-title",
+        "divider": "fs-divider"
+      },
+      "default": [
+        "statstitle",
+        "divider"
       ]
     }
   }

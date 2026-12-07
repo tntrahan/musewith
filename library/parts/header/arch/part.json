@@ -13,18 +13,10 @@
         "oval"
       ],
       "default": "arch"
-    },
-    "search": {
-      "label": "Search box in the header",
-      "values": [
-        true,
-        false
-      ],
-      "default": true
     }
   },
   "images": {
-    "header": "Header image shown through a window-shaped frame above the board name. 800 \u00d7 1000 px, portrait. Keep the subject in the middle: the frame trims the edges. Without an image, the frame shows a blend of the skin's accent colors."
+    "header": "Header image shown through a window-shaped frame beside or above the board name. 800 × 1000 px, portrait. Keep the subject in the middle: the frame trims the edges. Without an image, the frame shows a blend of the skin's accent colors."
   },
   "templates": [],
   "fields": {},
@@ -41,15 +33,59 @@
         "link": "header-link",
         "text": "hd-text",
         "quicklinks": "hd-quicklinks",
-        "image": "hd-image"
+        "image": "mha-window"
       },
       "default": [
+        "image",
         "boardname",
         "divider",
         "tagline",
         "search",
         "toggle"
       ]
+    },
+    "sidestart": {
+      "label": "Header, left of the panel",
+      "template": "wrapper",
+      "wrap": [
+        "<div class=\"mha-side mha-side-start\">",
+        "</div>"
+      ],
+      "blocks": {
+        "boardname": "mhh-name",
+        "divider": "hd-divider",
+        "tagline": "mhh-tagline",
+        "search": "mh-search",
+        "toggle": "mh-toggle",
+        "link": "header-link",
+        "text": "hd-text",
+        "quicklinks": "hd-quicklinks",
+        "image": "mha-window"
+      },
+      "default": []
+    },
+    "sideend": {
+      "label": "Header, right of the panel",
+      "template": "wrapper",
+      "wrap": [
+        "<div class=\"mha-side mha-side-end\">",
+        "</div>"
+      ],
+      "blocks": {
+        "boardname": "mhh-name",
+        "divider": "hd-divider",
+        "tagline": "mhh-tagline",
+        "search": "mh-search",
+        "toggle": "mh-toggle",
+        "link": "header-link",
+        "text": "hd-text",
+        "quicklinks": "hd-quicklinks",
+        "image": "mha-window"
+      },
+      "default": []
     }
+  },
+  "retired": {
+    "search": "search"
   }
 }

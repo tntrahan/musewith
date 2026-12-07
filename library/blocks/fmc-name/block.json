@@ -1,0 +1,7 @@
+{
+  "id": "fmc-name",
+  "kind": "name",
+  "templates": [
+    "memberlist_row"
+  ]
+}

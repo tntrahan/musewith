@@ -6,41 +6,120 @@
   "templates": [
     "profile"
   ],
-  "fields": {
-    "quote": {
-      "label": "Quote under the name",
-      "kind": "text"
-    },
-    "age": {
-      "label": "Age",
-      "kind": "text"
-    },
-    "pronouns": {
-      "label": "Pronouns",
-      "kind": "text"
-    },
-    "species": {
-      "label": "Species",
-      "kind": "text"
-    },
-    "occupation": {
-      "label": "Occupation",
-      "kind": "text"
-    },
-    "location": {
-      "label": "Location",
-      "kind": "text"
-    },
-    "faceClaim": {
-      "label": "Face claim",
-      "kind": "text"
-    }
-  },
+  "fields": {},
   "slots": {
+    "picture": {
+      "label": "Profile picture",
+      "template": "profile",
+      "blocks": {
+        "portrait": "fph-avatar",
+        "name": "fph-name",
+        "quoteline": "fph-quote",
+        "group": "fph-group",
+        "status": "fph-status",
+        "stats": "fph-posts",
+        "pm": "fph-pm",
+        "fields": "fph-stats",
+        "about": "fp-about",
+        "history": "fp-history",
+        "writer": "fp-ooc",
+        "allposts": "fp-posts",
+        "fact": "fact",
+        "link": "link"
+      },
+      "default": [
+        "portrait"
+      ]
+    },
+    "id": {
+      "label": "Name and quote",
+      "template": "profile",
+      "blocks": {
+        "portrait": "fph-avatar",
+        "name": "fph-name",
+        "quoteline": "fph-quote",
+        "group": "fph-group",
+        "status": "fph-status",
+        "stats": "fph-posts",
+        "pm": "fph-pm",
+        "fields": "fph-stats",
+        "about": "fp-about",
+        "history": "fp-history",
+        "writer": "fp-ooc",
+        "allposts": "fp-posts",
+        "fact": "fact",
+        "link": "link"
+      },
+      "default": [
+        "name",
+        "quoteline"
+      ]
+    },
+    "tags": {
+      "label": "Tags",
+      "template": "profile",
+      "wrap": [
+        "<div class=\"fp-tags\">",
+        "</div>"
+      ],
+      "blocks": {
+        "portrait": "fph-avatar",
+        "name": "fph-name",
+        "quoteline": "fph-quote",
+        "group": "fph-group",
+        "status": "fph-status",
+        "stats": "fph-posts",
+        "pm": "fph-pm",
+        "fields": "fph-stats",
+        "about": "fp-about",
+        "history": "fp-history",
+        "writer": "fp-ooc",
+        "allposts": "fp-posts",
+        "fact": "fact",
+        "link": "link"
+      },
+      "default": [
+        "group",
+        "status",
+        "stats",
+        "pm"
+      ]
+    },
+    "facts": {
+      "label": "Character facts",
+      "template": "profile",
+      "blocks": {
+        "portrait": "fph-avatar",
+        "name": "fph-name",
+        "quoteline": "fph-quote",
+        "group": "fph-group",
+        "status": "fph-status",
+        "stats": "fph-posts",
+        "pm": "fph-pm",
+        "fields": "fph-stats",
+        "about": "fp-about",
+        "history": "fp-history",
+        "writer": "fp-ooc",
+        "allposts": "fp-posts",
+        "fact": "fact",
+        "link": "link"
+      },
+      "default": [
+        "fields"
+      ]
+    },
     "sections": {
       "label": "Profile sections",
       "template": "profile",
       "blocks": {
+        "portrait": "fph-avatar",
+        "name": "fph-name",
+        "quoteline": "fph-quote",
+        "group": "fph-group",
+        "status": "fph-status",
+        "stats": "fph-posts",
+        "pm": "fph-pm",
+        "fields": "fph-stats",
         "about": "fp-about",
         "history": "fp-history",
         "writer": "fp-ooc",

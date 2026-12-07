@@ -8,7 +8,7 @@ import { z } from "zod";
 
 export const SPEC_VERSION = 1;
 
-import { AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_MAX_PX, FONT_SPOTS, isToggleFace, isButtonEmoji, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, TOGGLE_LOOKS, TOGGLE_SPOTS, LAYOUT_SECTIONS, SLOT_MAX, FIELD_NUMBER_MAX, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, GRADIENT_STOPS_MAX, ELEMENT_ADDRESS, ELEMENTS_MAX, ELEMENT_COLORS, ELEMENT_CASES, ELEMENT_ALIGNS, ELEMENT_BORDERS, ELEMENT_SHADOWS, ELEMENT_SIDES, ELEMENT_SIZE, ELEMENT_PAD_MAX, ELEMENT_BORDER_MAX, ELEMENT_RADIUS_MAX, COVER_SPOTS, COVER_FILLS, FACT_STYLES, LINK_STYLES, ROW_ALIGNS, NUDGE_MAX, type RowAlign, type FactStyle, type LinkStyle, type FontSpot, type LayoutSection, type ButtonId as ButtonIdT } from "./sections";
+import { AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_MAX_PX, FONT_SPOTS, isToggleFace, isButtonEmoji, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, TOGGLE_LOOKS, TOGGLE_SPOTS, LAYOUT_SECTIONS, SLOT_MAX, FIELD_NUMBER_MAX, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, GRADIENT_STOPS_MAX, ELEMENT_ADDRESS, ELEMENTS_MAX, ELEMENT_COLORS, ELEMENT_CASES, ELEMENT_ALIGNS, ELEMENT_BORDERS, ELEMENT_SHADOWS, ELEMENT_SIDES, ELEMENT_SIZE, ELEMENT_RATIOS, ELEMENT_WIDTH, ELEMENT_FOCUS, ELEMENT_PAD_MAX, ELEMENT_BORDER_MAX, ELEMENT_RADIUS_MAX, COVER_SPOTS, COVER_FILLS, FACT_STYLES, LINK_STYLES, ROW_ALIGNS, NUDGE_MAX, GRID_COLS_MAX, GRID_ROWS_MAX, GRID_GAP_MAX, GRID_ROW_MIN_MAX, CELL_ALIGNS, type RowAlign, type FactStyle, type LinkStyle, type FontSpot, type LayoutSection, type ButtonId as ButtonIdT } from "./sections";
 export { FONT_SPOTS, LAYOUT_SECTIONS, type FontSpot, type LayoutSection } from "./sections";
 
 const hexColor = z
@@ -161,6 +161,8 @@ export const elementStyleSchema = z.object({
   size: z.number().min(ELEMENT_SIZE[0]).max(ELEMENT_SIZE[1]).optional(),
   weight: z.number().int().min(100).max(900).multipleOf(100).optional(),
   italic: z.boolean().optional(),
+  // Words toolbar U (Tracey, 2026-12-07). false takes away an underline the layout has.
+  underline: z.boolean().optional(),
   case: z.enum(keyList(ELEMENT_CASES)).optional(),
   spacing: z.number().min(-2).max(20).optional(),
   lineHeight: z.number().min(0.8).max(3).optional(),
@@ -178,6 +180,9 @@ export const elementStyleSchema = z.object({
   radius: z.number().min(0).max(ELEMENT_RADIUS_MAX).optional(),
   shadow: z.enum(keyList(ELEMENT_SHADOWS)).optional(),
   opacity: z.number().min(0.1).max(1).optional(),
+  ratio: z.enum(keyList(ELEMENT_RATIOS)).optional(),
+  width: z.number().int().min(ELEMENT_WIDTH[0]).max(ELEMENT_WIDTH[1]).optional(),
+  focus: z.enum(keyList(ELEMENT_FOCUS)).optional(),
 });
 export type ElementStyle = z.infer<typeof elementStyleSchema>;
 export const elementsSchema = z
@@ -337,6 +342,30 @@ export const slotLayoutSchema = z
   })
   .strict();
 
+// Placement grids per slot (see GridLayout in sections.ts). A layout setting.
+const cellAlign = z.enum(CELL_ALIGNS);
+export const gridCellSchema = z
+  .object({
+    c: z.number().int().min(1).max(GRID_COLS_MAX),
+    w: z.number().int().min(1).max(GRID_COLS_MAX),
+    r: z.number().int().min(1).max(GRID_ROWS_MAX),
+    h: z.number().int().min(1).max(GRID_ROWS_MAX),
+    x: cellAlign.optional(),
+    y: cellAlign.optional(),
+  })
+  .strict();
+export const gridLayoutSchema = z
+  .object({
+    cols: z.number().int().min(1).max(GRID_COLS_MAX).optional(),
+    rows: z.number().int().min(1).max(GRID_ROWS_MAX).optional(),
+    gapX: z.number().int().min(0).max(GRID_GAP_MAX).optional(),
+    gapY: z.number().int().min(0).max(GRID_GAP_MAX).optional(),
+    rowMin: z.number().int().min(0).max(GRID_ROW_MIN_MAX).optional(),
+    cells: z.array(gridCellSchema.nullable()).max(SLOT_MAX).optional(),
+    held: z.array(z.object({ entry: slotEntrySchema, spot: gridCellSchema.optional(), by: z.string().regex(/^\w+$/).optional() }).strict()).max(SLOT_MAX).optional(),
+  })
+  .strict();
+
 export const partPickSchema = z.object({
   // Id of a part in the component library, for example "postRow.portrait-left".
   part: z.string().min(1),
@@ -359,6 +388,9 @@ export const partPickSchema = z.object({
     .optional(),
   // Rows, row alignment and nudges per slot. src/render/blocks.ts reads them.
   layout: z.record(z.string(), slotLayoutSchema).optional(),
+  // Placement grids per slot: where each piece sits, the box's settings and pieces waiting to
+  // be placed. src/render/grid.ts reads them.
+  grid: z.record(z.string(), gridLayoutSchema).optional(),
 });
 export type PartPick = z.infer<typeof partPickSchema>;
 

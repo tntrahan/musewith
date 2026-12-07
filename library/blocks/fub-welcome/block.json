@@ -1,0 +1,7 @@
+{
+  "id": "fub-welcome",
+  "kind": "welcome",
+  "templates": [
+    "wrapper"
+  ]
+}

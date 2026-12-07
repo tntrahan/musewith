@@ -187,6 +187,8 @@ export const BLOCK_KINDS = {
   register: "Register link",
   // Forum row pieces (2026-12-06).
   forumtitle: "Forum name",
+  forumimage: "Forum image",
+  namepanel: "Name panel",
   description: "Forum description",
   subforums: "Subforums",
   forumstats: "Topic and reply counts",
@@ -218,6 +220,33 @@ export const BLOCK_KINDS = {
   newest: "Newest member",
   listlinks: "Online list links",
   stafflink: "Staff list link",
+  // Post buttons (2026-12-07): each of Jcink's post buttons is its own piece.
+  report: "Report link",
+  delete: "Delete button",
+  edit: "Edit button",
+  quote: "Quote button",
+  // Profile header pieces (2026-12-07).
+  quoteline: "Quote under the name",
+  status: "Online status",
+  pm: "Message link",
+  filetab: "File tab (group and number)",
+  // Topic list and member list headings (2026-12-07).
+  listtitle: "Forum title",
+  activeusers: "Who is reading",
+  sort: "Sort options",
+  mltitle: "Directory title",
+  mlsearch: "Search form",
+  pagestop: "Page links (top)",
+  pagesbottom: "Page links (bottom)",
+  welcome: "Welcome and picture",
+  hits: "Visit count",
+  subtitle: "Subforums heading",
+  entrytab: "Entry number tab",
+  iclabel: "In character label",
+  ooclabel: "Out of character label",
+  accountfacts: "Played by, joined and last active",
+  oocnotes: "Out of character notes",
+  linked: "Linked accounts",
 } as const;
 export type BlockKind = keyof typeof BLOCK_KINDS;
 // Pieces the buyer makes: a fact shows any custom field under the buyer's own label, a link
@@ -294,6 +323,43 @@ export interface SlotLayout {
   nudge?: Record<string, [number, number]>; // by piece number: x and y in px
 }
 
+// ---------- Placement grids (Tracey, 2026-12-07) ----------
+// A slot can be a grid: the box is cut into columns and rows, and each piece fills a rectangle
+// of cells (src/render/grid.ts). Rows grow with their content, so longer words push things
+// down instead of overlapping. Phones stack the pieces in reading order. A piece dropped on
+// another sends that one to the holding list, to be placed again. A layout setting.
+export const GRID_COLS_MAX = 12;
+export const GRID_ROWS_MAX = 24;
+export const GRID_GAP_MAX = 64;
+export const GRID_ROW_MIN_MAX = 400;
+export const CELL_ALIGNS = ["start", "center", "end"] as const;
+export type CellAlign = (typeof CELL_ALIGNS)[number];
+export const CELL_X: Record<CellAlign, string> = { start: "Left", center: "Center", end: "Right" };
+export const CELL_Y: Record<CellAlign, string> = { start: "Top", center: "Middle", end: "Bottom" };
+export interface GridCell {
+  c: number; // first column, from 1
+  w: number; // columns it spans
+  r: number; // first row, from 1
+  h: number; // rows it spans
+  x?: CellAlign; // where it sits across its cells; left out, it fills them
+  y?: CellAlign; // where it sits up and down; left out, it fills them
+}
+export interface HeldPiece {
+  entry: SlotEntry;
+  // The cells the piece that pushed it out came from, when it fits there ("Put it where ... was").
+  spot?: GridCell;
+  by?: string; // the kind of that piece, to name the button
+}
+export interface GridLayout {
+  cols?: number;
+  rows?: number; // at least this many rows
+  gapX?: number;
+  gapY?: number;
+  rowMin?: number; // px
+  cells?: (GridCell | null)[]; // one per piece in the slot's list, in order
+  held?: HeldPiece[];
+}
+
 // ---------- Every element, styled and moved (Tracey, 2026-12-06) ----------
 // Elements are addressed by src/render/elements.ts. tokens.elements holds each element's look
 // (free to change after purchase). spec.moves holds where it sits (a layout setting).
@@ -321,6 +387,12 @@ export const ELEMENT_BORDERS = { solid: "Solid", dashed: "Dashed", dotted: "Dott
 export const ELEMENT_SHADOWS = { none: "None", soft: "Soft", strong: "Strong", glow: "Glow", inset: "Pressed in" } as const;
 export const ELEMENT_SIDES = ["all", "top", "right", "bottom", "left"] as const;
 export const ELEMENT_SIZE = [12, 120] as const;
+// Pictures (Tracey, 2026-12-07: "edit the shape and size of images"). Any element that shows a
+// picture (an img, a box holding one, or a background image) can take a shape, a width and
+// what stays in view. A look setting, free after purchase.
+export const ELEMENT_RATIOS = { square: "Square", portrait: "Tall (3 by 4)", tall: "Taller (2 by 3)", landscape: "Wide (4 by 3)", wide: "Wider (16 by 9)", banner: "Banner (3 by 1)", circle: "Circle", free: "Its own shape" } as const;
+export const ELEMENT_WIDTH = [24, 1200] as const;
+export const ELEMENT_FOCUS = { top: "Top", center: "Middle", bottom: "Bottom", left: "Left", right: "Right" } as const;
 export const ELEMENT_PAD_MAX = 80;
 export const ELEMENT_BORDER_MAX = 12;
 export const ELEMENT_RADIUS_MAX = 200;

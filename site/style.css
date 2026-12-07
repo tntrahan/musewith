@@ -296,10 +296,9 @@ h2 + p { margin-top: 0; }
 .notice {
   margin: 0 0 20px;
   padding: 12px 16px;
-  border: 1px solid var(--border);
-  border-left: 4px solid var(--with);
+  border: 1px solid color-mix(in oklab, var(--with) 45%, var(--border));
   border-radius: 8px;
-  background: var(--bg);
+  background: color-mix(in oklab, var(--with) 6%, var(--bg));
 }
 .joined {
   margin: 8px 0 0;
@@ -484,6 +483,17 @@ main { margin-bottom: 56px; }
 .tune-slot-list { list-style: none; margin: 0; padding: 0; }
 .tune-slot-list li { display: flex; align-items: center; gap: 6px; padding: 4px 6px; margin-bottom: 4px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); flex-wrap: wrap; }
 .tune-slot-row { margin: 0 0 8px; padding: 6px; border: 1px dashed var(--border); border-radius: 6px; }
+/* Placement grids (grid pilot, 2026-12-07): where each piece sits, steppers, waiting pieces. */
+.tune-grid-where { flex: 1 0 100%; font-size: 0.85rem; opacity: 0.85; }
+.tune-grid-steps { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 6px 12px; }
+.tune-step { display: inline-flex; align-items: center; gap: 4px; }
+.tune-step-label { font-size: 0.85rem; min-width: 3.6em; }
+.tune-step output { min-width: 1.6em; text-align: center; font-variant-numeric: tabular-nums; }
+.tune-grid-align { flex: 1 0 100%; }
+.tune-held { margin: 8px 0; padding: 8px 10px; border: 1px dashed color-mix(in oklab, var(--with) 55%, var(--border)); border-radius: 6px; background: color-mix(in oklab, var(--with) 8%, transparent); }
+.tune-held-item { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 0; }
+.pv-drawer-held { padding: 6px 8px; border: 1px dashed color-mix(in oklab, var(--with) 55%, var(--border)); border-radius: 8px; background: color-mix(in oklab, var(--with) 8%, transparent); }
+.pv-chip-back { cursor: pointer; border-style: solid; }
 .tune-slot-rowhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 6px; font-size: 0.85rem; color: var(--muted); }
 .tune-slot-rowhead select { width: auto; min-width: 0; }
 .tune-nudge { flex-basis: 100%; margin: 2px 0 2px 22px; font-size: 0.85rem; }
@@ -719,7 +729,7 @@ main { margin-bottom: 56px; }
 
 /* Builder controls: Web Awesome (src/preview/wa.ts, Tracey 2026-12-05), in MuseWith's teal and
    coral and the site's fonts. Its theme file is site/skin-builder/preview/wa.css. */
-.pv-tune {
+.pv-tune, .pv-drawer {
   --wa-color-brand-fill-loud: var(--link);
   --wa-color-brand-on-loud: var(--on-link);
   --wa-color-brand-fill-normal: color-mix(in oklab, var(--link) 22%, var(--surface));
@@ -794,3 +804,116 @@ main { margin-bottom: 56px; }
 .tune-inspect h4 { margin: 14px 0 0; font-size: 0.95rem; }
 .tune-link { border: 0; background: none; padding: 2px 0; color: var(--link); text-decoration: underline; font: inherit; font-size: 0.85rem; cursor: pointer; }
 .tune-order { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+/* Pieces drawer: pieces to drag onto the preview (src/preview/client.ts). */
+.pv-drawer { margin: 0 auto 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); max-height: 220px; overflow: auto; }
+.pv-drawer-note { margin: 0 0 8px; }
+.pv-drawer-close { float: right; margin: 0 0 6px 10px; }
+.pv-drawer-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
+.pv-drawer-group > h3 { flex: 0 0 100%; margin: 4px 0 0; font-size: 0.85rem; letter-spacing: 0.04em; text-transform: uppercase; }
+.pv-chip { padding: 6px 12px; border: 1px dashed var(--link); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: 0.9rem; cursor: grab; touch-action: none; }
+.pv-chip:hover, .pv-chip:focus-visible { background: var(--link); color: var(--on-link); }
+.pv-chip[aria-pressed="true"] { background: var(--link); color: var(--on-link); border-style: solid; }
+.pv-chip-own { border-style: dotted; }
+.pv-ghost { position: fixed; z-index: 1000; pointer-events: none; padding: 6px 12px; border-radius: 999px; background: var(--link); color: var(--on-link); font-size: 0.9rem; box-shadow: 0 4px 14px rgb(0 0 0 / 0.3); transform: translate(-50%, -120%); }
+.pv-drawer-form { max-width: 520px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+.pv-drawer:has(.pv-drawer-form:not([hidden])) { max-height: none; }
+.pv-drawer-form .tune-row > input { flex: 1 1 220px; min-width: 0; min-height: 36px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font: inherit; }
+/* The piece the buyer picked in the preview, marked in its spot's list. */
+.tune-slot-focus { outline: 2px solid var(--with); outline-offset: 2px; border-radius: 6px; }
+.tune-inspect-piece::part(header) { padding: 8px 0; font: 600 1rem "Afacad Flux", system-ui, sans-serif; }
+.tune-inspect-group { border-top: 1px solid var(--border); }
+.tune-inspect-group::part(header) { padding: 10px 0; font: 600 1.05rem "Afacad Flux", system-ui, sans-serif; }
+.tune-inspect-group::part(content) { padding: 0 0 10px; }
+.tune-inspect-what { margin: 2px 0 0; }
+/* First-visit tips on the preview page. */
+.pv-tips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 4px 0; padding: 10px 14px; border: 1px solid color-mix(in oklab, var(--with) 45%, var(--border)); border-radius: 6px; background: color-mix(in oklab, var(--with) 10%, var(--surface)); }
+.pv-tips[hidden] { display: none; }
+.pv-tips p { flex: 1 1 320px; margin: 0; }
+
+/* Usability pass two (approved 2026-12-07). */
+/* Page buttons: Jcink's page name, with its templates in small words under it. */
+.pv-page { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; }
+.pv-page small { font-size: 0.7rem; font-weight: 400; opacity: 0.85; }
+/* Area tabs wrap onto a second line instead of scrolling sideways. */
+.tune-tabs::part(tabs) { flex-wrap: wrap; }
+.tune-tabs::part(scroll-button) { display: none; }
+.tune-tabs::part(nav) { overflow: visible; }
+.tune-tabs wa-tab::part(base), .tune-tabs wa-tab::part(tab) { padding: 8px 10px; font-size: 0.95rem; white-space: normal; }
+/* Tap targets: at least 32px on desktop, 44px on phones. */
+.pv-btn, .pv-chip, .tune-link, .pv-tools select, .pv-tools input { min-height: 32px; }
+.tune-icon-btn { min-width: 32px; min-height: 32px; }
+@media (max-width: 699px) {
+  .pv-btn, .pv-chip, .pv-tools select, .pv-tools input, .tune-link { min-height: 44px; }
+  .tune-icon-btn { min-width: 44px; min-height: 44px; }
+  .pv-tune { --wa-form-control-height-s: 44px; }
+  /* A short toolbar on phones: only what works there. */
+  .pv-tools [aria-label="Width"], #pv-zoom, #pv-move, #pv-add, #pv-move-note, #pv-style-note { display: none !important; }
+  .pv-page small { display: none; }
+}
+/* The pieces drawer lies over the top of the preview instead of pushing it down. */
+.pv-canvas { position: relative; }
+.pv-canvas > .pv-drawer { position: absolute; top: 8px; left: 8px; right: 8px; z-index: 4; max-height: min(60%, 360px); box-shadow: 0 8px 24px rgb(0 0 0 / 0.25); }
+.pv-drawer-spares { flex-basis: 100%; margin: 8px 0 2px; }
+/* The picked element's card: its place, then its look. */
+.tune-inspect-place { margin: 6px 0 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
+.tune-inspect-sub { margin: 0 0 4px; font-weight: 600; }
+.tune-inspect-place .tune-slot { margin: 0; padding: 0; border: 0; }
+.tune-inspect-place .tune-slot-list { margin: 0; padding: 0; list-style: none; }
+.tune-inspect-foot { margin-top: 8px; }
+/* Skip link: shows when it has keyboard focus. */
+.pv-skip { position: absolute; left: 12px; top: -60px; z-index: 50; padding: 8px 14px; border-radius: 6px; background: var(--link); color: var(--on-link); font-weight: 600; }
+.pv-skip:focus { top: 12px; }
+/* Accessibility menu. */
+.pv-a11y { position: relative; }
+.pv-a11y-menu { position: absolute; z-index: 30; top: calc(100% + 6px); right: 0; min-width: 240px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); box-shadow: 0 8px 24px rgb(0 0 0 / 0.2); }
+.pv-a11y-menu[hidden] { display: none; }
+.pv-a11y-menu label { display: flex; align-items: flex-start; gap: 8px; margin: 6px 0; cursor: pointer; }
+.pv-a11y-menu small { display: block; color: var(--muted); }
+/* Keyboard mode: a strong ring on whatever has focus. */
+.pv-keys :focus { outline: 3px solid var(--with) !important; outline-offset: 2px !important; }
+/* Larger controls. */
+.pv-big .pv-tools, .pv-big .pv-tune, .pv-big .pv-drawer { font-size: 1.12rem; }
+.pv-big .pv-btn, .pv-big .pv-chip, .pv-big .tune-icon-btn, .pv-big .pv-tools select { min-height: 44px; min-width: 44px; font-size: 1rem; }
+.pv-big .pv-tune { --wa-form-control-height-s: 44px; --wa-font-size-s: 1rem; }
+/* Less motion. */
+.pv-calm *, .pv-calm *::before, .pv-calm *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+.pv-tips-phone { display: none; }
+@media (max-width: 699px) { .pv-tips-wide { display: none; } .pv-tips-phone { display: block; } }
+.tune-inspect-head h3 { font-size: 1.2rem; }
+.tune-inspect-sub { font-size: 0.95rem; }
+/* Title, sample pages and edit buttons on top of the preview (Tracey, 2026-12-07). */
+.pv-framebar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin: 0 0 10px; padding: 0 0 10px; border-bottom: 1px solid var(--border); }
+.pv-framebar .pv-title { margin: 0; font-size: 1.25rem; }
+.pv-framebar .pv-row { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pv-framebar .pv-btn { padding: 4px 11px; font-size: 0.85rem; }
+@media (max-width: 699px) {
+  .pv-framebar { gap: 6px; margin-bottom: 6px; padding-bottom: 6px; }
+  .pv-framebar .pv-title, .pv-framebar .pv-label { display: none; }
+  .pv-framebar [aria-label="Page"] { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; }
+}
+/* Settings card tabs: Layout and Style. */
+.tune-inspect-tabs { display: flex; gap: 4px; margin: 8px 0 6px; border-bottom: 1px solid var(--border); }
+.tune-inspect-tabs [role="tab"] { flex: 1; min-height: 36px; padding: 6px 10px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--muted); font: 600 0.95rem "Open Sans", system-ui, sans-serif; cursor: pointer; }
+.tune-inspect-tabs [role="tab"][aria-selected="true"] { color: var(--text); border-bottom-color: var(--with); }
+@media (max-width: 699px) { .tune-inspect-tabs [role="tab"] { min-height: 44px; } }
+.tune-inspect-pane[hidden] { display: none; }
+/* Words toolbar. */
+.tune-words { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 10px; }
+.tune-words-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.tune-words-case { width: 150px; }
+.tune-words-size { display: inline-flex; align-items: center; gap: 4px; }
+.tune-words-size output { min-width: 3.4em; text-align: center; font-variant-numeric: tabular-nums; }
+.tune-unset-out { color: var(--muted); }
+.tune-words wa-button[aria-pressed="true"]::part(base) { background: var(--link); color: var(--on-link); border-color: var(--link); }
+/* Find a setting (Tracey, 2026-12-07). */
+.tune-search { position: relative; margin: 6px 0 10px; }
+.tune-search input { width: 100%; min-height: 36px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; box-sizing: border-box; }
+.tune-search-results:empty { display: none; }
+.tune-search-results { display: flex; flex-direction: column; margin-top: 6px; padding: 4px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.tune-search-hit { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-height: 40px; padding: 6px 10px; border: 0; border-radius: 6px; background: none; color: var(--text); text-align: left; font: inherit; cursor: pointer; }
+.tune-search-hit:hover, .tune-search-hit:focus-visible { background: var(--bg); }
+.tune-search-name { font-weight: 600; }
+.tune-search-where { font-size: 0.8rem; color: var(--muted); }
+.tune-found { outline: 3px solid var(--link); outline-offset: 3px; border-radius: 6px; }
+@media (max-width: 699px) { .tune-search input, .tune-search-hit { min-height: 44px; } }

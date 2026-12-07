@@ -1,33 +1,7 @@
 <section class="mml">
-  <h2 class="mml-title">Member directory</h2>
-  <span class="mw-orn" aria-hidden="true"></span>
-  <form class="mml-search" action="index.php" method="post">
-    <input type="hidden" name="act" value="Members">
-    <label class="mml-field">
-      <span>Name</span>
-      <!-- |search_input| -->
-    </label>
-    <label class="mml-field">
-      <span>Group</span>
-      <!-- |group_dropdown| -->
-    </label>
-    <label class="mml-field">
-      <span>Sort by</span>
-      <!-- |sortby_dropdown| -->
-    </label>
-    <label class="mml-field">
-      <span>Order</span>
-      <!-- |order_dropdown| -->
-    </label>
-    <label class="mml-field">
-      <span>Per page</span>
-      <!-- |max_dropdown| -->
-    </label>
-    <button type="submit" class="mml-go">Search</button>
-  </form>
-  <div class="mml-pages"><!-- |pages| --></div>
+  {{slot:listhead}}
   <div class="mml-list mmp-bill">
     <% MEMBERLIST_ROWS %>
   </div>
-  <div class="mml-pages"><!-- |pages| --></div>
+  {{slot:listfoot}}
 </section>

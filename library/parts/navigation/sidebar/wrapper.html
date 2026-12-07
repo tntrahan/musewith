@@ -26,13 +26,7 @@
       <span class="mw-toggle-spot msb-toggle" data-mw-toggle-spot="nav"></span>
 
       <div class="m-<!-- |g_id| -->">
-        <div class="msb-user">
-          <div class="msb-avatar mw-av-small"><!-- |avatar| --></div>
-          <div class="msb-welcome">
-            <span class="msb-greeting">Welcome back</span>
-            <span class="msb-username group-<!-- |g_id| -->"><!-- |name| --></span>
-          </div>
-        </div>
+        {{slot:who}}
       </div>
 
       <div class="g-<!-- |g_id| -->" style="display: none;">
@@ -42,13 +36,7 @@
         </div>
       </div>
 
-      <div class="msb-section mw-f-nav">
-        <form class="mw-menu-search" role="search" action="index.php?act=Search&amp;CODE=01" method="post">
-          <input type="hidden" name="forums" value="all">
-          <input type="text" name="keywords" placeholder="Search..." aria-label="Search the board">
-          <button type="submit">Search</button>
-        </form>
-      </div>
+      {{slot:find}}
 
       <nav class="msb-section mw-f-nav" aria-label="Board">
 {{slot:menu}}

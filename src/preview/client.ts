@@ -16,14 +16,16 @@ import type { ThemeSpec } from "../spec/schema";
 import type { Pack, PackPage, PackPart, PreviewPage } from "./pack";
 import { composePreview } from "./compose";
 import { compactStyles, scrambleClasses } from "./scramble";
-import { buildTuner, PHONE_QUERY, type FontGroup, type PartEntry, type PickedElement, type Seen } from "./tune";
+import { buildTuner, PHONE_QUERY, SECTION_LABELS, type FontGroup, type PartEntry, type PickedElement, type Seen } from "./tune";
 
 // Phones get the free changes and a small preview that stays in view (Tracey, 2026-12-05).
 const onPhone = matchMedia(PHONE_QUERY);
-import { dropPiece, movePiece, moveToSlot, partFields, pieceAt, setSlotRows, slotRows, usesCoverField } from "../render/blocks";
+import { dropPiece, entryKind, upgradePick, moveAcross, movePiece, moveToSlot, partFields, pieceAt, setSlotRows, slotRows, usesCoverField } from "../render/blocks";
 import type { FieldInfo } from "../render/frame";
-import { BLOCK_KINDS, LAYOUT_SECTIONS, NUDGE_MAX, type BlockKind, type LayoutSection, type SlotEntry } from "../spec/sections";
+import { BLOCK_KINDS, CUSTOM_KINDS, LAYOUT_SECTIONS, type CustomKind, NUDGE_MAX, type BlockKind, type LayoutSection, type SlotEntry } from "../spec/sections";
 import { type EmptySlot, protect, type ScrollMark } from "./frame-script";
+import { addToGrid, dropHeld, gridInfoOf, gridState, gridView, moveInGrid, placeHeld, removeFromGrid, resizeInGrid, writeGrid, type GridState } from "../render/grid";
+import type { GridCell } from "../spec/sections";
 import { clearDraft, deleteSkin, getSkin, hasDevicePicture, listSkins, loggedIn, readDraft, saveSkin, writeDraft, type SkinSummary } from "./saved";
 
 interface SpecEntry {
@@ -51,14 +53,14 @@ const state = {
   spec: "",
   page: "index" as PreviewPage,
   theme: "light" as "light" | "dark",
-  width: "desktop" as View,
+  // Phones open in the Phone view (approved 2026-12-07).
+  width: (matchMedia("(max-width: 699px)").matches ? "phone" : "desktop") as View,
   // Zoom in: show a shrunk view at full size, with scrolling.
   zoom: false,
   scroll: null as ScrollMark | null,
   // Move mode: boxes a part marks as movable can be dragged in the preview.
   move: false,
-  // Style things: any element can be picked in the preview and styled in the panel.
-  style: false,
+  // Clicking any element in the preview opens its settings (picked), except in Move things.
   picked: null as PickedElement | null,
 };
 // The buyer's edited copy of each example skin, kept while they switch between skins.
@@ -91,10 +93,45 @@ addEventListener("message", (e) => {
     if (applyPieceMove(pc)) onMoved?.();
     void render();
   }
+  // A piece dropped on a placement grid's cells, or resized by its corner grip.
+  const gd = e.data?.mwGrid;
+  if (gd && typeof gd.id === "string" && typeof gd.grid === "string") {
+    if (applyGridMove(gd.id, gd.grid, gd.cell, gd.init)) onMoved?.();
+    void render();
+  }
+  // A drag that turned a spot into a grid but landed nowhere: draw the page as it was.
+  if (e.data?.mwRedraw) void render();
+  // The trash can on a piece in the preview: take it out (it waits in Add pieces).
+  const rm = e.data?.mwRemove;
+  if (rm && typeof rm.id === "string") {
+    if (applyRemove(rm.id)) {
+      state.picked = null;
+      onMoved?.();
+    }
+    void render();
+  }
+  const gs = e.data?.mwGridSize;
+  if (gs && typeof gs.id === "string") {
+    if (applyGridSize(gs.id, Number(gs.w), Number(gs.h))) onMoved?.();
+    void render();
+  }
+  // Where a piece from the drawer landed (null: nowhere, or Escape).
+  if (placing && "mwAdd" in (e.data ?? {})) {
+    const m = e.data.mwAdd;
+    const { entry, held } = placing;
+    stopPlacing(false);
+    if (m && applyAdd(entry, m, held)) onMoved?.();
+    void render();
+  }
+  // Escape in the preview: put the picked element down.
+  if (e.data?.mwUnpick && state.picked) {
+    state.picked = null;
+    tunerRedraw?.();
+  }
   // An element the buyer picked in Style things mode.
   const pk = e.data?.mwPick;
-  if (state.style && Array.isArray(pk?.chain) && pk.chain.length && typeof pk.chain[0].a === "string") {
-    state.picked = pickedFrom(pk.chain);
+  if (!state.move && Array.isArray(pk?.chain) && pk.chain.length && typeof pk.chain[0].a === "string") {
+    state.picked = pickedFrom(pk.chain, typeof pk.piece === "string" && /^\w+\.\w+\.\d+$/.test(pk.piece) ? pk.piece : undefined);
     onPicked?.();
   }
   // Where a color is used: none on this page, so try the next sample page.
@@ -121,13 +158,71 @@ addEventListener("message", (e) => {
 const saved = { id: "", spec: null as ThemeSpec | null, list: [] as SkinSummary[], max: 25, member: false };
 const saveStatus = (text: string) => ($("pv-save-status").textContent = text);
 
+// ---------- Undo and Redo (usability pass, 2026-12-07) ----------
+// Every change ends in keepDraft, so that is where the history notes it: the spec as it was
+// before goes on the Undo list. Changes less than 700ms apart (a slider, typing) count as one.
+// Each base skin keeps its own lists. Opening a saved skin starts them fresh.
+const HISTORY_MAX = 60;
+const hist = new Map<string, { undo: string[]; redo: string[]; last: string; at: number }>();
+function histFor(): { undo: string[]; redo: string[]; last: string; at: number } {
+  let h = hist.get(state.spec);
+  if (!h) hist.set(state.spec, (h = { undo: [], redo: [], last: JSON.stringify(current()), at: 0 }));
+  return h;
+}
+function noteChange(): void {
+  const h = histFor();
+  const now = JSON.stringify(current());
+  if (now === h.last) return;
+  const t = Date.now();
+  if (t - h.at > 700 || !h.undo.length) {
+    h.undo.push(h.last);
+    if (h.undo.length > HISTORY_MAX) h.undo.shift();
+  }
+  h.at = t;
+  h.last = now;
+  h.redo = [];
+  drawHistory();
+}
+function freshHistory(): void {
+  hist.delete(state.spec);
+  drawHistory();
+}
+function stepHistory(back: boolean): void {
+  const h = histFor();
+  const from = back ? h.undo : h.redo;
+  const to = back ? h.redo : h.undo;
+  const spec = from.pop();
+  if (spec === undefined) return;
+  to.push(JSON.stringify(current()));
+  edited.set(state.spec, JSON.parse(spec) as ThemeSpec);
+  h.last = spec;
+  h.at = 0;
+  state.picked = null;
+  writeDraft({ base: state.spec, ...(saved.id ? { savedId: saved.id } : {}), name: $<HTMLInputElement>("pv-name").value, spec: current() });
+  tunerRedraw?.();
+  drawHistory();
+  void render();
+}
+function drawHistory(): void {
+  const h = hist.get(state.spec);
+  $<HTMLButtonElement>("pv-undo").disabled = !h?.undo.length;
+  $<HTMLButtonElement>("pv-redo").disabled = !h?.redo.length;
+}
+
 let draftTimer: ReturnType<typeof setTimeout> | undefined;
 function keepDraft(): void {
+  noteChange();
   clearTimeout(draftTimer);
   draftTimer = setTimeout(() => writeDraft({ base: state.spec, ...(saved.id ? { savedId: saved.id } : {}), name: $<HTMLInputElement>("pv-name").value, spec: current() }), 400);
 }
 
+// Back to the saved version when a saved skin is open, else to the base skin. Undo brings the
+// changes back.
+let tunerCtxReset: () => void = () => {};
+
 function drawSaveRow(): void {
+  // "Back to saved" sits with the saving (approved 2026-12-07). With nothing saved it starts over.
+  $("pv-back").textContent = saved.id ? "Back to saved" : "Start over";
   $("pv-login").hidden = saved.member;
   $("pv-save-tools").hidden = !saved.member;
   if (!saved.member) return;
@@ -154,8 +249,11 @@ async function refreshList(): Promise<void> {
 function tidySlots(spec: ThemeSpec): ThemeSpec {
   for (const section of LAYOUT_SECTIONS) {
     const pick = spec.parts[section];
-    const have = loadedParts.find((p) => p.id === pick.part)?.slots ?? {};
-    for (const key of ["slots", "layout", "pieces"] as const) {
+    const part = loadedParts.find((p) => p.id === pick.part);
+    const have = part?.slots ?? {};
+    // Spots that were merged into one (a placement grid) hand their pieces over first.
+    if (part) upgradePick(part, pick);
+    for (const key of ["slots", "layout", "pieces", "grid"] as const) {
       const map = pick[key] as Record<string, unknown> | undefined;
       if (!map) continue;
       for (const name of Object.keys(map)) if (!(name in have)) delete map[name];
@@ -172,6 +270,7 @@ async function openSaved(id: string, redraw: () => void): Promise<void> {
     saved.id = s.id;
     saved.spec = structuredClone(s.spec);
     edited.set(state.spec, tidySlots(s.spec));
+    freshHistory();
     $<HTMLInputElement>("pv-name").value = s.name;
     history.replaceState(null, "", `?skin=${encodeURIComponent(s.id)}`);
     clearDraft();
@@ -216,6 +315,433 @@ let onPicked: (() => void) | undefined;
 // The kind of each block the loaded parts use, by block id, to name a picked element.
 const blockKinds = new Map<string, string>();
 
+// ---------- Pieces drawer (Tracey, 2026-12-07: "drag new elements onto the page") ----------
+// The drawer above the preview lists, for each component on the page, the pieces the buyer can
+// add: the layout's own pieces not placed yet (each shows once per component) and the buyer's
+// own link, fact or words. Drag one onto the page, or tap it and then tap where it goes. The
+// frame lights up every spot that takes it (PLACE_JS in frame-script.ts) and answers where it
+// landed. Desktop and Tablet only, like every layout change.
+const SLOT_FULL = 12;
+const OWN_WORDS: Record<CustomKind, string> = { link: "Your own link", fact: "Your own fact", text: "Your own words" };
+// held: a piece from a grid's "Waiting to be placed" list, which leaves that list once placed.
+let placing: { entry: SlotEntry; chip: HTMLElement | null; held?: HeldRef } | null = null;
+interface HeldRef {
+  section: LayoutSection;
+  slot: string;
+  h: number;
+}
+let drawerOpen = false;
+// How many pieces wait to be placed on this page, to open the drawer when a drop adds one.
+let heldSeen = 0;
+let pageSections: LayoutSection[] = [];
+let customPiece: ((form: HTMLElement, kind: CustomKind, done: (e: SlotEntry) => void, cancel: () => void) => void) | undefined;
+
+const frameWin = () => $<HTMLIFrameElement>("pv-frame").contentWindow;
+
+// What a component can still take: the layout's own kinds it doesn't hold, and the buyer's own.
+function addable(section: LayoutSection): { own: string[]; custom: CustomKind[] } {
+  const pick = current().parts[section];
+  const slots = Object.entries(loadedParts.find((p) => p.id === pick.part)?.slots ?? {});
+  const room = slots.filter(([n, i]) => ((pick.slots?.[n] ?? i.default) as SlotEntry[]).length < SLOT_FULL);
+  const held = new Set(slots.flatMap(([n, i]) => [...((pick.slots?.[n] ?? i.default) as SlotEntry[]), ...(pick.grid?.[n]?.held ?? []).map((h) => h.entry)].filter((e): e is string => typeof e === "string")));
+  const kinds = [...new Set(room.flatMap(([, i]) => i.kinds))];
+  const custom = (CUSTOM_KINDS as readonly string[]) as CustomKind[];
+  return { own: kinds.filter((k) => !custom.includes(k as CustomKind) && !held.has(k)), custom: custom.filter((k) => kinds.includes(k)) };
+}
+
+// A piece's name for the buyer: its kind, or the buyer's own words for their own pieces.
+function pieceName(e: SlotEntry): string {
+  if (typeof e === "string") return BLOCK_KINDS[e as BlockKind] ?? e;
+  const own = e as { kind: CustomKind; label?: string; text?: string };
+  return own.label ? `${OWN_WORDS[own.kind]}: ${own.label}` : own.text ? `${OWN_WORDS[own.kind]}: ${own.text.slice(0, 24)}` : OWN_WORDS[own.kind];
+}
+const slotInfo = (section: LayoutSection, slot: string) => loadedParts.find((p) => p.id === current().parts[section].part)?.slots?.[slot];
+// True when a component already has this piece of the layout's own, placed or waiting.
+function sectionHolds(section: LayoutSection, kind: string): boolean {
+  const pick = current().parts[section];
+  return Object.entries(loadedParts.find((p) => p.id === pick.part)?.slots ?? {}).some(
+    ([n, i]) => ((pick.slots?.[n] ?? i.default) as SlotEntry[]).includes(kind) || (pick.grid?.[n]?.held ?? []).some((h) => h.entry === kind),
+  );
+}
+const isCell = (c: unknown): c is GridCell =>
+  !!c && typeof c === "object" && ["c", "w", "r", "h"].every((k) => Number.isInteger((c as Record<string, unknown>)[k]));
+// The grid state of a slot, with its column count, or null when the slot has no grid.
+function gridOf(section: LayoutSection, slot: string): { st: GridState; cols: number } | null {
+  const pick = current().parts[section];
+  const info = slotInfo(section, slot);
+  const g = info && gridInfoOf(info, pick.grid?.[slot]);
+  if (!info || !g) return null;
+  const list = (pick.slots?.[slot] ?? info.default) as SlotEntry[];
+  return { st: gridState(g, list, pick.grid?.[slot]), cols: gridView(g, list, pick.grid?.[slot]).cols };
+}
+
+// A piece dropped on grid cells. Within its own grid it moves there. From another spot of the
+// component (or across header and menu) it moves into the grid first, then to the cells.
+// Pieces it covers wait in the grid's held list.
+function applyGridMove(id: string, grid: string, cell: unknown, init?: unknown): boolean {
+  if (!isCell(cell)) return false;
+  const [section, slot, num] = id.split(".");
+  const [gsec, gslot] = grid.split(".");
+  if (!section || !slot || !gsec || !gslot) return false;
+  if (!(LAYOUT_SECTIONS as readonly string[]).includes(gsec)) return false;
+  // A spot without a grid became one in the frame on the first drag: init holds the cells the
+  // frame measured for its pieces, in list order. Store them first, then move.
+  if (Array.isArray(init) && section === gsec && slot === gslot) {
+    const ip = current().parts[gsec as LayoutSection];
+    const iinfo = slotInfo(gsec as LayoutSection, gslot);
+    const list = iinfo ? ((ip.slots?.[gslot] ?? iinfo.default) as SlotEntry[]) : [];
+    if (iinfo && !iinfo.grid && !ip.grid?.[gslot] && init.length === list.length && init.every((c) => c === null || isCell(c))) {
+      writeGrid(ip, gslot, { list: list.slice(), cells: [], held: [] });
+      ip.grid![gslot]!.cells = init as (GridCell | null)[];
+    }
+  }
+  const g = gridOf(gsec as LayoutSection, gslot);
+  if (!g) return false;
+  const gp = current().parts[gsec as LayoutSection];
+  if (section === gsec && slot === gslot) {
+    const i = Number(num);
+    if (!g.st.list[i]) return false;
+    writeGrid(gp, gslot, moveInGrid(g.st, i, cell, g.cols));
+    keepDraft();
+    return true;
+  }
+  // The piece, before it leaves its spot.
+  const src = current().parts[section as LayoutSection];
+  const sinfo = slotInfo(section as LayoutSection, slot);
+  const entry = sinfo ? ((src.slots?.[slot] ?? sinfo.default) as SlotEntry[])[Number(num)] : undefined;
+  if (entry === undefined) return false;
+  const before = structuredClone(current().parts);
+  if (!applyPieceMove({ id, toSlot: grid })) return false;
+  const after = gridOf(gsec as LayoutSection, gslot);
+  const key = JSON.stringify(entry);
+  const at = after ? after.st.list.map((e) => JSON.stringify(e)).lastIndexOf(key) : -1;
+  if (!after || at < 0) {
+    current().parts = before;
+    return false;
+  }
+  writeGrid(gp, gslot, moveInGrid(after.st, at, cell, after.cols));
+  keepDraft();
+  return true;
+}
+
+function applyGridSize(id: string, w: number, h: number): boolean {
+  const [section, slot, num] = id.split(".");
+  if (!section || !slot || !(LAYOUT_SECTIONS as readonly string[]).includes(section)) return false;
+  const g = gridOf(section as LayoutSection, slot);
+  const i = Number(num);
+  if (!g || !g.st.list[i]) return false;
+  const next = resizeInGrid(g.st, i, w, h, g.cols);
+  if (next === g.st) return false;
+  writeGrid(current().parts[section as LayoutSection], slot, next);
+  keepDraft();
+  return true;
+}
+
+// Takes piece number i out of its spot, from the trash can on the piece (Tracey, 2026-12-07).
+// The same change as the panel's Remove: the piece then shows in Add pieces.
+function applyRemove(id: string): boolean {
+  const [section, slot, num] = id.split(".");
+  if (!section || !slot || !(LAYOUT_SECTIONS as readonly string[]).includes(section)) return false;
+  const i = Number(num);
+  const g = gridOf(section as LayoutSection, slot);
+  const pick = current().parts[section as LayoutSection];
+  if (g) {
+    if (!g.st.list[i]) return false;
+    writeGrid(pick, slot, removeFromGrid(g.st, i));
+  } else {
+    const info = slotInfo(section as LayoutSection, slot);
+    if (!info) return false;
+    const rows = slotRows((pick.slots?.[slot] ?? info.default) as SlotEntry[], pick.layout?.[slot]);
+    const at = pieceAt(rows, i);
+    if (!at) return false;
+    setSlotRows(pick, slot, rows.map((x, k) => (k === at[0] ? { ...x, items: x.items.filter((_y, j) => j !== at[1]) } : x)), info.default as SlotEntry[]);
+  }
+  keepDraft();
+  return true;
+}
+
+// Adds a piece where the frame said: beside, above or below a piece, or into an empty spot.
+function applyAdd(entry: SlotEntry, m: { to?: unknown; where?: unknown; toSlot?: unknown; grid?: unknown; cell?: unknown }, held?: HeldRef): boolean {
+  // A waiting piece leaves its list first, so the checks below see it as not placed.
+  if (held) {
+    const hp = current().parts[held.section];
+    const hinfo = slotInfo(held.section, held.slot);
+    const hg = hinfo && gridInfoOf(hinfo, hp.grid?.[held.slot]);
+    if (!hinfo || !hg) return false;
+    const st = gridState(hg, (hp.slots?.[held.slot] ?? hinfo.default) as SlotEntry[], hp.grid?.[held.slot]);
+    if (!st.held[held.h] || JSON.stringify(st.held[held.h]!.entry) !== JSON.stringify(entry)) return false;
+    if (typeof m.grid === "string" && m.grid === `${held.section}.${held.slot}` && isCell(m.cell)) {
+      writeGrid(hp, held.slot, placeHeld(st, held.h, m.cell, gridView(hg, st.list, hp.grid?.[held.slot]).cols));
+      keepDraft();
+      return true;
+    }
+    const before = structuredClone(hp);
+    writeGrid(hp, held.slot, dropHeld(st, held.h));
+    if (applyAdd(entry, m)) return true;
+    current().parts[held.section] = before;
+    return false;
+  }
+  if (typeof m.grid === "string" && isCell(m.cell)) {
+    const [gsec, gslot] = m.grid.split(".");
+    if (!gsec || !gslot || !(LAYOUT_SECTIONS as readonly string[]).includes(gsec)) return false;
+    const gp = current().parts[gsec as LayoutSection];
+    const ginfo = slotInfo(gsec as LayoutSection, gslot);
+    const gg = ginfo && gridInfoOf(ginfo, gp.grid?.[gslot]);
+    if (!ginfo || !gg || !ginfo.kinds.includes(entryKind(entry))) return false;
+    if (typeof entry === "string" && sectionHolds(gsec as LayoutSection, entry)) return false;
+    const st = gridState(gg, (gp.slots?.[gslot] ?? ginfo.default) as SlotEntry[], gp.grid?.[gslot]);
+    if (st.list.length >= SLOT_FULL) return false;
+    writeGrid(gp, gslot, addToGrid(st, entry, m.cell, gridView(gg, st.list, gp.grid?.[gslot]).cols));
+    keepDraft();
+    return true;
+  }
+  const target = typeof m.to === "string" ? m.to : typeof m.toSlot === "string" ? m.toSlot : "";
+  const [section, slot, num] = target.split(".");
+  if (!section || !slot || !(LAYOUT_SECTIONS as readonly string[]).includes(section)) return false;
+  const pick = current().parts[section as LayoutSection];
+  const slots = loadedParts.find((p) => p.id === pick.part)?.slots ?? {};
+  const info = slots[slot];
+  const kind = entryKind(entry);
+  if (!info || !info.kinds.includes(kind)) return false;
+  if (typeof entry === "string" && sectionHolds(section as LayoutSection, entry)) return false;
+  const list = (pick.slots?.[slot] ?? info.default) as SlotEntry[];
+  if (list.length >= SLOT_FULL) return false;
+  let rows = [...slotRows(list, pick.layout?.[slot]), { items: [{ entry }] }];
+  const where = m.where;
+  if (typeof m.to === "string" && (where === "before" || where === "after" || where === "above" || where === "below")) {
+    const at = pieceAt(rows, Number(num));
+    if (at) rows = dropPiece(rows, rows.length - 1, 0, at[0], at[1], where);
+  }
+  setSlotRows(pick, slot, rows, info.default as SlotEntry[]);
+  keepDraft();
+  return true;
+}
+
+function startPlacing(entry: SlotEntry, chip: HTMLElement | null, held?: HeldRef): void {
+  stopPlacing(true);
+  placing = { entry, chip, ...(held ? { held } : {}) };
+  chip?.setAttribute("aria-pressed", "true");
+  // A waiting piece is not on the page, so its own component may take it again.
+  frameWin()?.postMessage({ mwPlace: { kind: entryKind(entry), own: typeof entry === "string" && !held } }, "*");
+  drawerNote("Now click or tap where it goes in the preview. Spots that take it are outlined. Press Escape or tap the piece again to stop.");
+}
+
+function stopPlacing(tellFrame: boolean): void {
+  if (!placing) return;
+  placing.chip?.setAttribute("aria-pressed", "false");
+  placing = null;
+  if (tellFrame) frameWin()?.postMessage({ mwPlaceEnd: true }, "*");
+  drawerNote();
+}
+
+function drawerNote(text?: string): void {
+  const n = document.querySelector<HTMLElement>("#pv-drawer .pv-drawer-note");
+  if (n) n.textContent = text ?? "Drag a piece onto the page, or tap it and then tap where it goes. Spots that take it light up.";
+}
+
+// The pointer over the preview, in the frame's own pixels (the frame may be shrunk to fit).
+function inFrame(x: number, y: number): { x: number; y: number } | null {
+  const frame = $<HTMLIFrameElement>("pv-frame");
+  const box = $("pv-fit").getBoundingClientRect();
+  if (x < box.left || x > box.right || y < box.top || y > box.bottom) return null;
+  const r = frame.getBoundingClientRect();
+  const scale = r.width / (frame.offsetWidth || 1);
+  return { x: (x - r.left) / scale, y: (y - r.top) / scale };
+}
+
+// A chip drags when the pointer moves a little, and is a tap otherwise.
+function chipDrag(chip: HTMLElement, entry: () => SlotEntry | null, tap: () => void, held?: HeldRef): void {
+  chip.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    const sx = e.clientX;
+    const sy = e.clientY;
+    let ghost: HTMLElement | null = null;
+    let dragged: SlotEntry | null = null;
+    chip.setPointerCapture(e.pointerId);
+    const move = (ev: PointerEvent) => {
+      if (!ghost) {
+        if (Math.abs(ev.clientX - sx) < 6 && Math.abs(ev.clientY - sy) < 6) return;
+        dragged = entry();
+        if (!dragged) return;
+        stopPlacing(true);
+        ghost = document.createElement("div");
+        ghost.className = "pv-ghost";
+        ghost.textContent = chip.textContent;
+        document.body.append(ghost);
+        frameWin()?.postMessage({ mwPlace: { kind: entryKind(dragged), own: typeof dragged === "string" && !held } }, "*");
+        placing = { entry: dragged, chip: null, ...(held ? { held } : {}) };
+      }
+      ghost.style.left = `${ev.clientX}px`;
+      ghost.style.top = `${ev.clientY}px`;
+      const at = inFrame(ev.clientX, ev.clientY);
+      if (at) frameWin()?.postMessage({ mwPlaceAt: at }, "*");
+    };
+    const up = (ev: PointerEvent) => {
+      chip.removeEventListener("pointermove", move);
+      chip.removeEventListener("pointerup", up);
+      chip.removeEventListener("pointercancel", up);
+      if (!ghost) {
+        if (ev.type === "pointerup") tap();
+        return;
+      }
+      ghost.remove();
+      const at = ev.type === "pointerup" ? inFrame(ev.clientX, ev.clientY) : null;
+      if (at) frameWin()?.postMessage({ mwPlaceDrop: at }, "*");
+      else stopPlacing(true);
+    };
+    chip.addEventListener("pointermove", move);
+    chip.addEventListener("pointerup", up);
+    chip.addEventListener("pointercancel", up);
+  });
+  // Keyboard: Enter or Space picks the piece, then a click in the preview places it.
+  chip.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      tap();
+    }
+  });
+}
+
+function buildDrawer(): void {
+  const box = $("pv-drawer");
+  box.hidden = !drawerOpen;
+  const add = $("pv-add");
+  add.setAttribute("aria-pressed", String(drawerOpen));
+  // The button says what a press does (Tracey, 2026-12-07: it wasn't clear it also closes).
+  add.textContent = drawerOpen ? "Close pieces" : "Add pieces";
+  if (!drawerOpen) return;
+  box.replaceChildren();
+  const close = document.createElement("button");
+  close.type = "button";
+  close.className = "pv-btn tune-small pv-drawer-close";
+  close.textContent = "Close";
+  close.setAttribute("aria-label", "Close the pieces drawer");
+  close.addEventListener("click", () => {
+    drawerOpen = false;
+    stopPlacing(true);
+    buildDrawer();
+    add.focus();
+  });
+  box.append(close);
+  const note = document.createElement("p");
+  note.className = "small pv-drawer-note";
+  box.append(note);
+  if (state.width === "phone" || onPhone.matches) {
+    note.textContent = "Switch to Desktop or Tablet to add pieces. Phones get the look settings.";
+    return;
+  }
+  drawerNote();
+  const form = document.createElement("div");
+  form.className = "pv-drawer-form";
+  form.hidden = true;
+  let any = false;
+  const group = (title: string) => {
+    const g = document.createElement("div");
+    g.className = "pv-drawer-group";
+    g.setAttribute("role", "group");
+    g.setAttribute("aria-label", title);
+    const h = document.createElement("h3");
+    h.textContent = title;
+    g.append(h);
+    box.append(g);
+    return g;
+  };
+  const chip = (g: HTMLElement, text: string, cls: string) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = `pv-chip ${cls}`;
+    b.textContent = text;
+    b.setAttribute("aria-pressed", "false");
+    g.append(b);
+    return b;
+  };
+  // Pieces a grid drop pushed out (src/render/grid.ts), first, so none gets lost. Each can go
+  // back where the piece that pushed it came from, or anywhere its component takes it.
+  for (const section of pageSections) {
+    const pick = current().parts[section];
+    for (const [slot, info] of Object.entries(loadedParts.find((p) => p.id === pick.part)?.slots ?? {})) {
+      const g = gridOf(section, slot);
+      if (!g?.st.held.length) continue;
+      any = true;
+      const grp = group(`Waiting to be placed: ${SECTION_LABELS[section]}`);
+      grp.classList.add("pv-drawer-held");
+      g.st.held.forEach((hp, h) => {
+        const name = pieceName(hp.entry);
+        const ref: HeldRef = { section, slot, h };
+        const b = chip(grp, name, "pv-chip-own");
+        chipDrag(b, () => hp.entry, () => (placing?.chip === b ? stopPlacing(true) : startPlacing(hp.entry, b, ref)), ref);
+        if (hp.spot) {
+          const back = document.createElement("button");
+          back.type = "button";
+          back.className = "pv-chip pv-chip-back";
+          back.textContent = `Put it where ${hp.by ? (BLOCK_KINDS[hp.by as BlockKind] ?? hp.by) : "the other piece"} was`;
+          back.setAttribute("aria-label", `Put ${name} where ${back.textContent.slice(14)}`);
+          back.addEventListener("click", () => {
+            const now = gridOf(section, slot);
+            if (!now?.st.held[h]) return;
+            writeGrid(current().parts[section], slot, placeHeld(now.st, h, hp.spot!, now.cols));
+            keepDraft();
+            onMoved?.();
+            void render();
+          });
+          grp.append(back);
+        }
+      });
+    }
+  }
+  // The layout's own pieces, by component. Each goes only into its own component.
+  const mine = new Set<CustomKind>();
+  for (const section of pageSections) {
+    const { own, custom } = addable(section);
+    for (const k of custom) mine.add(k);
+    if (!own.length) continue;
+    any = true;
+    // Named so buyers know these are spares, not pieces held for placing (Tracey, 2026-12-07).
+    if (!box.querySelector(".pv-drawer-spares")) {
+      const p = document.createElement("p");
+      p.className = "small pv-drawer-spares";
+      p.innerHTML = "<strong>Template pieces.</strong> Pieces this layout comes with that aren't on the page now. Take one out and it shows here, ready to add back.";
+      box.append(p);
+    }
+    const g = group(`Template pieces: ${SECTION_LABELS[section]}`);
+    for (const k of own) {
+      const b = chip(g, BLOCK_KINDS[k as BlockKind] ?? k, "pv-chip-own");
+      chipDrag(b, () => k, () => (placing?.chip === b ? stopPlacing(true) : startPlacing(k, b)));
+    }
+  }
+  // The buyer's own pieces fit any component that takes them. They need their words first, so
+  // a tap opens the form and the finished piece is then placed. They don't drag from here.
+  if (mine.size) {
+    any = true;
+    const g = group("Your own pieces");
+    for (const k of CUSTOM_KINDS as readonly CustomKind[]) {
+      if (!mine.has(k)) continue;
+      const b = chip(g, `${OWN_WORDS[k]}…`, "pv-chip-mine");
+      b.addEventListener("click", () => {
+        stopPlacing(true);
+        drawerNote(`${OWN_WORDS[k]}: fill this in, then click or tap where it goes in the preview.`);
+        queueMicrotask(() => form.querySelector<HTMLElement>("input, textarea")?.focus());
+        customPiece?.(
+          form,
+          k,
+          (entry) => {
+            form.hidden = true;
+            form.replaceChildren();
+            startPlacing(entry, b);
+          },
+          () => {
+            form.hidden = true;
+            form.replaceChildren();
+            drawerNote();
+          },
+        );
+      });
+    }
+  }
+  box.append(form);
+  if (!any) note.textContent = "Every piece the components on this page can take is already in place. Try another page, or take a piece out in the panel.";
+}
+
 // ---------- Style things: naming what the buyer picked ----------
 const TEMPLATE_WORDS: Record<string, string> = {
   mini_profile: "Mini profile",
@@ -235,10 +761,10 @@ const TEMPLATE_WORDS: Record<string, string> = {
 const TAG_WORDS: Record<string, string> = {
   a: "link",
   img: "picture",
-  p: "paragraph",
+  p: "words",
   ul: "list",
   ol: "list",
-  li: "list item",
+  li: "line in a list",
   button: "button",
   input: "box to type in",
   form: "form",
@@ -256,7 +782,7 @@ const TAG_WORDS: Record<string, string> = {
   label: "label",
   svg: "drawing",
   details: "drop-down",
-  summary: "drop-down label",
+  summary: "drop-down title",
   select: "menu",
   h1: "heading",
   h2: "heading",
@@ -311,7 +837,7 @@ function seenOf(x: ChainItem, theme: string | undefined): Seen | undefined {
   const behind = composite(x.bg);
   return color && behind && (theme === "light" || theme === "dark") ? { theme, color, behind } : undefined;
 }
-function pickedFrom(chain: ChainItem[]): PickedElement {
+function pickedFrom(chain: ChainItem[], piece?: string): PickedElement {
   const first = chain[0]!;
   const now = (first.now ?? {}) as Record<string, number | string>;
   const num = (k: string) => (typeof now[k] === "number" && Number.isFinite(now[k]) ? (now[k] as number) : 0);
@@ -320,9 +846,10 @@ function pickedFrom(chain: ChainItem[]): PickedElement {
     name: nameOf(first),
     parents: chain.slice(1).map((c) => ({ address: c.a, name: nameOf(c), seen: seenOf(c, first.theme) })),
     seen: seenOf(first, first.theme),
-    now: { size: num("size"), weight: num("weight"), spacing: num("spacing"), lineHeight: Math.round(num("lineHeight") * 20) / 20, padX: num("padX"), padY: num("padY"), radius: num("radius"), opacity: num("opacity"), color: toHex(String(now.color ?? "")), background: toHex(String(now.background ?? "")) },
+    now: { size: num("size"), weight: num("weight"), spacing: num("spacing"), lineHeight: Math.round(num("lineHeight") * 20) / 20, padX: num("padX"), padY: num("padY"), radius: num("radius"), opacity: num("opacity"), color: toHex(String(now.color ?? "")), background: toHex(String(now.background ?? "")), width: num("width"), pic: now.pic === 1 },
     ...(Array.isArray(first.kids) && typeof first.me === "number" ? { kids: first.kids.filter((n) => Number.isInteger(n)), me: first.me } : {}),
     phone: state.width === "phone",
+    ...(piece ? { piece } : {}),
   };
 }
 let loadedParts: PartEntry[] = [];
@@ -350,8 +877,24 @@ function applyPieceMove(m: { id: string; to?: unknown; where?: unknown; move?: u
     if (typeof entry === "string" && holds.some((e) => e === kind)) return null;
     return there;
   };
+  // Into the other wrapper part: header (with its page zones) to menu, or menu to header.
+  const across = (toSection: string, slot2: string, target?: { index: number; where: "before" | "after" | "above" | "below" }): boolean => {
+    const wrap = ["header", "navigation"];
+    if (!wrap.includes(section) || !wrap.includes(toSection) || toSection === section) return false;
+    const toPick = spec.parts[toSection as LayoutSection];
+    const there = loadedParts.find((p) => p.id === toPick.part)?.slots?.[slot2];
+    const entry = rows[at[0]]!.items[at[1]]!.entry;
+    const kind = typeof entry === "string" ? entry : entry.kind;
+    if (!there || !there.kinds.includes(kind)) return false;
+    const holds = (toPick.slots?.[slot2] ?? there.default) as SlotEntry[];
+    if (typeof entry === "string" && holds.some((e) => e === kind)) return false;
+    moveAcross(pick, slot, dflt as SlotEntry[], Number(num), toPick, slot2, there.default as SlotEntry[], target);
+    keepDraft();
+    return true;
+  };
   if (typeof m.toSlot === "string") {
     const [s2, slot2] = m.toSlot.split(".");
+    if (s2 && slot2 && s2 !== section) return across(s2, slot2);
     const there = s2 === section && slot2 && slot2 !== slot ? takes(slot2) : null;
     if (!there) return false;
     moveToSlot(pick, slot, dflt as SlotEntry[], Number(num), slot2!, there.default as SlotEntry[]);
@@ -360,6 +903,7 @@ function applyPieceMove(m: { id: string; to?: unknown; where?: unknown; move?: u
   }
   if (typeof m.to === "string" && ["before", "after", "above", "below"].includes(m.where as string)) {
     const [s2, slot2, num2] = m.to.split(".");
+    if (s2 && slot2 && s2 !== section) return across(s2, slot2, { index: Number(num2), where: m.where as "before" });
     if (s2 === section && slot2 && slot2 !== slot) {
       const there = takes(slot2);
       if (!there) return false;
@@ -400,6 +944,9 @@ async function render(): Promise<void> {
   status.textContent = "Loading…";
   try {
     const spec = current();
+    // The history's starting point for this skin, before any change to it.
+    histFor();
+    drawHistory();
     const [base, page] = await Promise.all([load<Pack["base"]>("base.json"), load<PackPage>(`pages/${state.page}.json`)]);
     const ids = Object.values(spec.parts).map((p) => p.part);
     const parts: Record<string, PackPart> = {};
@@ -432,22 +979,33 @@ async function render(): Promise<void> {
 
     // Positions and nudges apply on wide screens only, so moving is for Desktop and Tablet.
     // Drag handles show on wide views whenever Move things is off.
-    const styling = state.style;
-    const moving = !styling && state.move && state.width !== "phone";
-    const handles = !styling && !moving && state.width !== "phone" && !onPhone.matches;
-    const { html } = composePreview(spec, { base, page, parts }, state.page, { theme: state.theme, markPieces: moving || handles, inspect: styling });
+    const moving = state.move && state.width !== "phone";
+    const styling = !moving;
+    const handles = !moving && state.width !== "phone" && !onPhone.matches;
+    const { html } = composePreview(spec, { base, page, parts }, state.page, { theme: state.theme, markPieces: moving || handles || styling, inspect: styling });
     const frame = $<HTMLIFrameElement>("pv-frame");
-    // Empty spots of every component, for the tray that shows while a piece drags.
+    // Every spot of every component: the empty ones show while a piece drags, and the frame
+    // checks what a spot takes before it offers a drop across the header and menu.
     const empty: EmptySlot[] = [];
     if (moving || handles) {
       for (const section of LAYOUT_SECTIONS) {
         const pick = spec.parts[section];
         for (const [name, info] of Object.entries(loadedParts.find((p) => p.id === pick.part)?.slots ?? {})) {
-          if (!(pick.slots?.[name] ?? info.default).length) empty.push({ id: `${section}.${name}`, label: info.label });
+          const holds = (pick.slots?.[name] ?? info.default) as SlotEntry[];
+          const waiting = (pick.grid?.[name]?.held ?? []).map((h) => h.entry);
+          empty.push({ id: `${section}.${name}`, label: info.label, kinds: info.kinds, empty: !holds.length, held: [...holds, ...waiting].filter((e): e is string => typeof e === "string") });
         }
       }
     }
-    frame.srcdoc = protect(compactStyles(scrambleClasses(html).html), state.scroll, styling ? "pick" : moving ? "move" : handles ? "handles" : "", empty, state.picked?.address ?? null);
+    pageSections = LAYOUT_SECTIONS.filter((sec) => html.includes(`data-mw-piece="${sec}.`) || html.includes(`data-mw-slot="${sec}.`));
+    stopPlacing(false);
+    // A drop that sent pieces to "Waiting to be placed" opens the drawer, so none gets lost.
+    const waiting = pageSections.reduce((n, sec) => n + Object.values(spec.parts[sec].grid ?? {}).reduce((m, g) => m + (g.held?.length ?? 0), 0), 0);
+    if (waiting > heldSeen && (moving || handles)) drawerOpen = true;
+    heldSeen = waiting;
+    buildDrawer();
+    frame.srcdoc = protect(compactStyles(scrambleClasses(html).html), state.scroll, moving ? "move" : handles ? "edit" : "pick", empty, state.picked?.address ?? null);
+    $("pv-style-note").hidden = moving;
     const note = $("pv-move-note");
     note.hidden = !state.move;
     note.textContent = state.width === "phone" ? "Switch to Desktop or Tablet to move things. On phones, boxes stack in their usual place." : html.includes("data-mw-move") || html.includes("data-mw-piece") ? "Drag a dashed box to move it. Drop a piece on another piece to put it beside, above or below it. Drop it anywhere else to nudge it a little. Arrow keys work too." : "Nothing on this page can move yet. Try the Hero image header on the Index.";
@@ -461,7 +1019,6 @@ async function render(): Promise<void> {
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-theme-pick]")) b.setAttribute("aria-pressed", String(b.dataset.themePick === state.theme));
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-width]")) b.setAttribute("aria-pressed", String(b.dataset.width === state.width));
   $("pv-move").setAttribute("aria-pressed", String(state.move));
-  $("pv-style").setAttribute("aria-pressed", String(state.style));
 }
 
 // The real page width of each view. Desktop is at least 1280px, wider when the stage is.
@@ -554,12 +1111,10 @@ async function start(): Promise<void> {
       const at = p ? p.parents.findIndex((x) => x.address === address) : -1;
       if (p && at >= 0) state.picked = { address, name: p.parents[at]!.name, parents: p.parents.slice(at + 1), now: { ...p.now, padX: 0, padY: 0, radius: 0, color: "", background: "" }, seen: p.parents[at]!.seen, phone: p.phone };
       else {
-        // An element named by a readability warning: pick it fresh and turn Style things on.
-        state.picked = { address, name: sourceWords(address), parents: [], now: { size: 0, weight: 0, spacing: 0, lineHeight: 0, padX: 0, padY: 0, radius: 0, opacity: 0, color: "", background: "" }, phone: state.width === "phone" };
-        if (!state.style) {
-          state.style = true;
+        // An element named by a readability warning: pick it fresh, leaving Move things.
+        state.picked = { address, name: sourceWords(address), parents: [], now: { size: 0, weight: 0, spacing: 0, lineHeight: 0, padX: 0, padY: 0, radius: 0, opacity: 0, color: "", background: "", width: 0 }, phone: state.width === "phone" };
+        if (state.move) {
           state.move = false;
-          $("pv-style-note").hidden = false;
           tuner.redraw();
           void render();
           return;
@@ -580,20 +1135,43 @@ async function start(): Promise<void> {
       void render();
     },
     reset() {
-      // Back to the saved version when a saved skin is open, else to the base skin.
-      if (saved.spec) edited.set(state.spec, structuredClone(saved.spec));
-      else edited.delete(state.spec);
-      clearDraft();
-      tuner.redraw();
-      void render();
+      tunerCtxReset();
     },
   });
   tunerRedraw = () => tuner.redraw();
+  tunerCtxReset = () => {
+    if (saved.spec) edited.set(state.spec, structuredClone(saved.spec));
+    else edited.delete(state.spec);
+    noteChange();
+    clearDraft();
+    tuner.redraw();
+    void render();
+  };
+  $("pv-back").addEventListener("click", () => tunerCtxReset());
 
   onMoved = () => {
     tuner.redraw();
     keepDraft();
   };
+  customPiece = tuner.customPiece;
+  $("pv-add").addEventListener("click", () => {
+    drawerOpen = !drawerOpen;
+    if (drawerOpen && state.move) {
+      state.move = false;
+      void render();
+    }
+    stopPlacing(true);
+    buildDrawer();
+  });
+  addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (placing) stopPlacing(true);
+    else if (state.picked && !(e.target as HTMLElement | null)?.closest?.("input, textarea, wa-select, wa-dialog, .cp-panel")) {
+      state.picked = null;
+      frameWin()?.postMessage({ mwSelect: null }, "*");
+      tuner.redraw();
+    }
+  });
 
   // Saving: members see the save tools, visitors a login link. A draft in this browser
   // brings back unsaved changes after a login or a refresh.
@@ -655,7 +1233,8 @@ async function start(): Promise<void> {
   new ResizeObserver(() => fit()).observe($("pv-fit").parentElement!);
   // Moving things is for tablets and computers. On a phone the button hides and moving stops.
   const phoneMode = () => {
-    $("pv-move").closest<HTMLElement>(".pv-row")!.hidden = onPhone.matches;
+    $("pv-move").hidden = onPhone.matches;
+    $("pv-add").hidden = onPhone.matches;
     if (onPhone.matches && state.move) {
       state.move = false;
       void render();
@@ -664,30 +1243,105 @@ async function start(): Promise<void> {
   };
   onPhone.addEventListener("change", phoneMode);
   phoneMode();
+  // First-visit tips: shown until the buyer presses Got it. Storage may be blocked, so a
+  // failure just shows them again next time.
+  // Accessibility menu (approved 2026-12-07): keyboard mode, larger controls, less motion.
+  // Each is a class on <body>, kept in this browser. Less motion starts on when the system asks.
+  const A11Y_KEY = "musewith-preview-a11y";
+  let a11y: Record<string, boolean> = {};
+  try {
+    a11y = JSON.parse(localStorage.getItem(A11Y_KEY) ?? "{}") ?? {};
+  } catch {
+    a11y = {};
+  }
+  if (a11y.calm === undefined && matchMedia("(prefers-reduced-motion: reduce)").matches) a11y.calm = true;
+  const a11yBtn = $("pv-a11y-btn");
+  const a11yMenu = $("pv-a11y-menu");
+  for (const box of a11yMenu.querySelectorAll<HTMLInputElement>("input[data-a11y]")) {
+    const key = box.dataset.a11y!;
+    box.checked = !!a11y[key];
+    document.body.classList.toggle(`pv-${key}`, box.checked);
+    box.addEventListener("change", () => {
+      a11y[key] = box.checked;
+      document.body.classList.toggle(`pv-${key}`, box.checked);
+      try {
+        localStorage.setItem(A11Y_KEY, JSON.stringify(a11y));
+      } catch {
+        /* kept for this visit only */
+      }
+    });
+  }
+  const a11yShow = (on: boolean) => {
+    a11yMenu.hidden = !on;
+    a11yBtn.setAttribute("aria-expanded", String(on));
+  };
+  a11yBtn.addEventListener("click", () => {
+    a11yShow(a11yMenu.hasAttribute("hidden"));
+    if (!a11yMenu.hidden) a11yMenu.querySelector<HTMLElement>("input")?.focus();
+  });
+  a11yMenu.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    a11yShow(false);
+    a11yBtn.focus();
+  });
+  addEventListener("pointerdown", (e) => {
+    if (!a11yMenu.hidden && !(e.target as HTMLElement).closest?.(".pv-a11y")) a11yShow(false);
+  });
+
+  const TIPS_KEY = "musewith-preview-tips";
+  try {
+    $("pv-tips").hidden = localStorage.getItem(TIPS_KEY) === "seen";
+  } catch {
+    $("pv-tips").hidden = false;
+  }
+  $("pv-tips-ok").addEventListener("click", () => {
+    $("pv-tips").hidden = true;
+    try {
+      localStorage.setItem(TIPS_KEY, "seen");
+    } catch {
+      /* the tips come back next visit */
+    }
+  });
+  $("pv-undo").addEventListener("click", () => stepHistory(true));
+  $("pv-redo").addEventListener("click", () => stepHistory(false));
+  // Ctrl or Cmd with Z, Shift for Redo, or Ctrl+Y. Text boxes keep their own undo.
+  const historyKey = (e: { key: string; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }): boolean => {
+    if (!(e.ctrlKey || e.metaKey)) return false;
+    const k = e.key.toLowerCase();
+    if (k === "z") stepHistory(!e.shiftKey);
+    else if (k === "y") stepHistory(false);
+    else return false;
+    return true;
+  };
+  addEventListener("keydown", (e) => {
+    const t = e.target as HTMLElement | null;
+    if (t && (t.closest("input, textarea, [contenteditable]") || t.tagName === "WA-INPUT")) return;
+    if (historyKey(e)) e.preventDefault();
+  });
+  addEventListener("message", (e) => {
+    if (e.source === $<HTMLIFrameElement>("pv-frame").contentWindow && e.data?.mwKey) historyKey(e.data.mwKey);
+  });
+  drawHistory();
   $("pv-move").addEventListener("click", () => {
     state.move = !state.move;
-    if (state.move) stopStyling();
-    void render();
-  });
-  // Style things: pick any element in the preview and style it in the panel.
-  const stopStyling = () => {
-    state.style = false;
-    state.picked = null;
-    tuner.redraw();
-  };
-  $("pv-style").addEventListener("click", () => {
-    if (state.style) stopStyling();
-    else {
-      state.style = true;
-      state.move = false;
+    if (state.move) {
+      state.picked = null;
+      tuner.redraw();
     }
-    $("pv-style-note").hidden = !state.style;
     void render();
   });
   onPicked = () => {
     tuner.redraw();
     // The settings open at the top of the panel. On a phone the panel sits under the preview.
     $("pv-tune").scrollTo({ top: 0 });
+    // Keyboard mode: the keys move to the picked element's settings.
+    if (document.body.classList.contains("pv-keys")) {
+      const h = document.querySelector<HTMLElement>(".tune-inspect h3");
+      if (h) {
+        h.tabIndex = -1;
+        h.focus();
+      }
+    }
   };
   select.addEventListener("change", () => {
     state.spec = select.value;
@@ -696,7 +1350,7 @@ async function start(): Promise<void> {
     void render();
   });
   document.addEventListener("click", (e) => {
-    const b = (e.target as HTMLElement).closest<HTMLButtonElement>(".pv-tools button");
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>(".pv-tools button, .pv-framebar button");
     if (!b) return;
     if (b.dataset.page) {
       state.page = b.dataset.page as PreviewPage;

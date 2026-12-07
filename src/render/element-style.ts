@@ -52,6 +52,7 @@ function fixed(s: ElementStyle): string[] {
   if (s.size !== undefined) out.push(`font-size: ${px(s.size)}`);
   if (s.weight !== undefined) out.push(`font-weight: ${s.weight}`);
   if (s.italic !== undefined) out.push(`font-style: ${s.italic ? "italic" : "normal"}`);
+  if (s.underline !== undefined) out.push(`text-decoration-line: ${s.underline ? "underline" : "none"}`);
   if (s.case) {
     const [prop, value] = CASE[s.case]!;
     out.push(`${prop}: ${value}`);
@@ -65,6 +66,24 @@ function fixed(s: ElementStyle): string[] {
   if (s.radius !== undefined) out.push(`border-radius: ${px(s.radius)}`);
   if (s.shadow) out.push(`box-shadow: ${SHADOW[s.shadow]}`);
   if (s.opacity !== undefined) out.push(`opacity: ${s.opacity}`);
+  // Pictures: the box takes the shape and width, and a background picture keeps the focus.
+  if (s.width !== undefined) out.push(`width: ${px(s.width)}`, "max-width: 100%");
+  if (s.ratio && s.ratio !== "free") out.push(`aspect-ratio: ${RATIO[s.ratio]}`, "height: auto", "overflow: hidden", "object-fit: cover");
+  if (s.ratio === "free") out.push("aspect-ratio: auto", "height: auto");
+  if (s.ratio === "circle") out.push("border-radius: 50%");
+  if (s.focus) out.push(`object-position: ${s.focus}`, `background-position: ${s.focus}`);
+  return out;
+}
+
+const RATIO: Record<string, string> = { square: "1 / 1", portrait: "3 / 4", tall: "2 / 3", landscape: "4 / 3", wide: "16 / 9", banner: "3 / 1", circle: "1 / 1" };
+
+// A picture inside the box fills the box's new shape, trimmed to fit, never stretched.
+function pictureInside(s: ElementStyle): string[] {
+  const out: string[] = [];
+  if (s.ratio && s.ratio !== "free") out.push("width: 100%", "height: 100%", "max-width: none", "object-fit: cover");
+  else if (s.ratio === "free" || s.width !== undefined) out.push("width: 100%", "height: auto", "max-width: none");
+  if (s.ratio === "circle") out.push("border-radius: 50%");
+  if (s.focus) out.push(`object-position: ${s.focus}`);
   return out;
 }
 
@@ -91,6 +110,7 @@ export function elementCss(spec: ThemeSpec): string[] {
   const other = def === "light" ? "dark" : "light";
   for (const [address, s] of Object.entries(spec.tokens.elements ?? {})) {
     out.push(rule(sel(address), [...fixed(s), ...themed(s, def)]));
+    out.push(rule(`${sel(address)} img`, pictureInside(s)));
     // A color of its own differs per theme. Skin colors follow the theme by themselves.
     if (themes[other]) {
       const a = themed(s, def).join();

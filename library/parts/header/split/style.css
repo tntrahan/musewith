@@ -30,7 +30,38 @@
   filter: var(--bg-filter);
 }
 
-.mw-header-side-right .mhp-image {
+/* The image half is a piece. Its box holds whatever the buyer puts there: the image fills it,
+   other pieces stack inside it. Empty, it takes no room and the text half spans the header. */
+.mhp-cover {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--spacing-xs);
+  min-width: 0;
+}
+
+.mhp-cover > .mhp-image {
+  flex: 1 1 auto;
+  min-height: 100%;
+}
+
+.mhp-cover:has(> :not(.mhp-image, mw-drop)) {
+  padding: var(--spacing-lg);
+}
+
+.mhp-cover:has(> :not(.mhp-image, mw-drop)) > .mhp-image {
+  min-height: 200px;
+}
+
+.mhp:not(:has(> .mhp-cover > :not(mw-drop))) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.mhp-cover:not(:has(> :not(mw-drop))) {
+  display: none;
+}
+
+.mw-header-side-right .mhp-cover {
   order: 2;
 }
 
@@ -93,10 +124,6 @@
   margin: var(--spacing-md) 0 0;
 }
 
-.mw-header-search-false .mh-search {
-  display: none;
-}
-
 .mhp .mh-search input[type="text"] {
   flex: 1;
   min-width: 0;
@@ -131,9 +158,13 @@
     min-height: 0;
   }
 
-  .mhp-image,
-  .mw-header-side-right .mhp-image {
+  .mhp-cover,
+  .mw-header-side-right .mhp-cover {
     order: 0;
+  }
+
+  .mhp-cover > .mhp-image {
+    min-height: 0;
     aspect-ratio: 3 / 1;
   }
 

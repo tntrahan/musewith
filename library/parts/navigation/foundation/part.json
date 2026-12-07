@@ -49,7 +49,9 @@
         "admincp": "fub-admincp",
         "modcp": "fub-modcp",
         "logout": "fub-logout",
-        "link": "nav-link"
+        "link": "nav-link",
+        "welcome": "fub-welcome",
+        "switcher": "fub-switcher"
       },
       "default": [
         "boardname"
@@ -71,7 +73,9 @@
         "admincp": "fub-admincp",
         "modcp": "fub-modcp",
         "logout": "fub-logout",
-        "link": "nav-link"
+        "link": "nav-link",
+        "welcome": "fub-welcome",
+        "switcher": "fub-switcher"
       },
       "default": [
         "home",
@@ -98,7 +102,9 @@
         "admincp": "fub-admincp",
         "modcp": "fub-modcp",
         "logout": "fub-logout",
-        "link": "nav-link"
+        "link": "nav-link",
+        "welcome": "fub-welcome",
+        "switcher": "fub-switcher"
       },
       "default": [
         "settings",
@@ -115,6 +121,54 @@
         "link": "nav-link"
       },
       "default": []
+    },
+    "who": {
+      "label": "Welcome",
+      "template": "wrapper",
+      "blocks": {
+        "boardname": "fub-boardname",
+        "home": "fub-home",
+        "members": "fub-members",
+        "searchlink": "fub-searchlink",
+        "active": "fub-active",
+        "newposts": "fub-newposts",
+        "help": "fub-help",
+        "settings": "fub-settings",
+        "messages": "fub-messages",
+        "admincp": "fub-admincp",
+        "modcp": "fub-modcp",
+        "logout": "fub-logout",
+        "link": "nav-link",
+        "welcome": "fub-welcome",
+        "switcher": "fub-switcher"
+      },
+      "default": [
+        "welcome"
+      ]
+    },
+    "tail": {
+      "label": "After the account links",
+      "template": "wrapper",
+      "blocks": {
+        "boardname": "fub-boardname",
+        "home": "fub-home",
+        "members": "fub-members",
+        "searchlink": "fub-searchlink",
+        "active": "fub-active",
+        "newposts": "fub-newposts",
+        "help": "fub-help",
+        "settings": "fub-settings",
+        "messages": "fub-messages",
+        "admincp": "fub-admincp",
+        "modcp": "fub-modcp",
+        "logout": "fub-logout",
+        "link": "nav-link",
+        "welcome": "fub-welcome",
+        "switcher": "fub-switcher"
+      },
+      "default": [
+        "switcher"
+      ]
     }
   }
 }

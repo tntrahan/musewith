@@ -26,49 +26,81 @@
   ],
   "fields": {},
   "slots": {
-    "top": {
-      "label": "Top",
+    "row": {
+      "label": "Forum row",
       "template": "forum_row",
       "blocks": {
         "forumtitle": "ff-forumtitle",
+        "forumimage": "ff-image",
         "description": "ff-description",
         "subforums": "ff-subforums",
         "forumstats": "ff-forumstats",
         "lastpost": "ff-lastpost"
       },
       "default": [
-        "forumtitle"
-      ]
-    },
-    "main": {
-      "label": "Description",
-      "template": "forum_row",
-      "blocks": {
-        "forumtitle": "ff-forumtitle",
-        "description": "ff-description",
-        "subforums": "ff-subforums",
-        "forumstats": "ff-forumstats",
-        "lastpost": "ff-lastpost"
-      },
-      "default": [
-        "description"
-      ]
-    },
-    "meta": {
-      "label": "Details",
-      "template": "forum_row",
-      "blocks": {
-        "forumtitle": "ff-forumtitle",
-        "description": "ff-description",
-        "subforums": "ff-subforums",
-        "forumstats": "ff-forumstats",
-        "lastpost": "ff-lastpost"
-      },
-      "default": [
+        "forumtitle",
+        "forumimage",
+        "description",
         "subforums",
         "forumstats",
         "lastpost"
-      ]
+      ],
+      "grid": {
+        "cols": 12,
+        "gapX": 12,
+        "gapY": 8,
+        "place": {
+          "forumtitle": {
+            "c": 1,
+            "w": 12,
+            "r": 1,
+            "h": 1
+          },
+          "forumimage": {
+            "c": 1,
+            "w": 12,
+            "r": 2,
+            "h": 1
+          },
+          "description": {
+            "c": 1,
+            "w": 12,
+            "r": 3,
+            "h": 1
+          },
+          "subforums": {
+            "c": 1,
+            "w": 12,
+            "r": 4,
+            "h": 1
+          },
+          "forumstats": {
+            "c": 1,
+            "w": 12,
+            "r": 5,
+            "h": 1
+          },
+          "lastpost": {
+            "c": 1,
+            "w": 12,
+            "r": 6,
+            "h": 1
+          }
+        }
+      },
+      "from": {
+        "top": [
+          "forumtitle"
+        ],
+        "main": [
+          "description"
+        ],
+        "meta": [
+          "subforums",
+          "forumstats",
+          "lastpost"
+        ]
+      }
     },
     "head": {
       "label": "Category heading",
@@ -80,6 +112,42 @@
       "default": [
         "cattitle",
         "divider"
+      ]
+    },
+    "rtop": {
+      "label": "Redirect forum, top",
+      "template": "redirect_row",
+      "blocks": {
+        "forumtitle": "fir-name",
+        "description": "fir-desc",
+        "hits": "fir-hits"
+      },
+      "default": [
+        "forumtitle"
+      ]
+    },
+    "rmain": {
+      "label": "Redirect forum",
+      "template": "redirect_row",
+      "blocks": {
+        "forumtitle": "fir-name",
+        "description": "fir-desc",
+        "hits": "fir-hits"
+      },
+      "default": [
+        "description"
+      ]
+    },
+    "rside": {
+      "label": "Redirect forum, side",
+      "template": "redirect_row",
+      "blocks": {
+        "forumtitle": "fir-name",
+        "description": "fir-desc",
+        "hits": "fir-hits"
+      },
+      "default": [
+        "hits"
       ]
     }
   }

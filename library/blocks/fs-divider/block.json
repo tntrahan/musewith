@@ -1,0 +1,7 @@
+{
+  "id": "fs-divider",
+  "kind": "divider",
+  "templates": [
+    "board_stats"
+  ]
+}

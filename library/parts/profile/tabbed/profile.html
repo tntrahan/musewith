@@ -1,16 +1,9 @@
 <div class="mwpf mw-box-profile">
   <header class="mwpf-head">
-    <div class="mwpf-portrait mw-av-profile mw-cover mw-cover-profile"><span class="mwpf-blur mw-cover-back group-<!-- |g_id| -->" aria-hidden="true"><!-- |avatar| --></span>{{#if field:cover}}<span class="mw-cover-src" hidden>{{field:cover}}</span>{{/if}}<!-- |avatar| --></div>
+    {{slot:picture}}
     <div class="mwpf-id">
-      <h1 class="mwpf-name group-<!-- |g_id| --> mw-f-profilename"><!-- |name| --></h1>
-      <span class="mw-orn" aria-hidden="true"></span>
-      {{#if field:quote}}<p class="mwpf-quote" data-mw-empty>{{field:quote}}</p>{{/if}}
-      <div class="mwpf-tags">
-        <span class="mwpf-tag"><!-- |group| --></span>
-        <span class="mwpf-tag"><!-- |status| --></span>
-        <span class="mwpf-tag"><strong><!-- |posts| --></strong> posts</span>
-        <a class="mwpf-tag mwpf-tag-link" href="<!-- |pm| -->">Message</a>
-      </div>
+      {{slot:id}}
+      {{slot:tags}}
     </div>
   </header>
   <div class="mwpf-tablist" role="tablist" aria-label="Profile sections">
@@ -26,22 +19,7 @@
       <div class="mwpf-text" data-mw-empty>{{field:history}}</div>
     </div>{{/if}}
     <div class="mwpf-panel" role="tabpanel" id="mwpf-panel-3" aria-labelledby="mwpf-tab-3" hidden>
-      <dl class="mwpf-facts mwpf-account">
-        <div class="mwpf-item mwpf-parent-<!-- |parent_id| -->"><dt>Played by</dt><dd><a href="index.php?showuser=<!-- |parent_id| -->"><!-- |parent_name| --></a></dd></div>
-        {{#if field:writerAlias}}<div class="mwpf-item" data-mw-empty-group><dt>Writer</dt><dd data-mw-empty>{{field:writerAlias}}</dd></div>{{/if}}
-        <div class="mwpf-item"><dt>Joined</dt><dd><!-- |joined| --></dd></div>
-        <div class="mwpf-item"><dt>Last active</dt><dd><!-- |last_activity| --></dd></div>
-      </dl>
-      {{#if field:ooc}}<section class="mwpf-section" data-mw-empty-group>
-        <h2>Out of character</h2>
-        <span class="mw-orn" aria-hidden="true"></span>
-        <div class="mwpf-text" data-mw-empty>{{field:ooc}}</div>
-      </section>{{/if}}
-      <div class="mwpf-accounts">
-        <h2>Linked accounts</h2>
-        <!-- |subaccounts| -->
-      </div>
-      <p class="mwpf-posts"><a class="mwpf-btn" href="index.php?act=Search&amp;CODE=getalluser&amp;mid=<!-- |id| -->">All posts by <!-- |name| --></a></p>
+      {{slot:writerpanel}}
     </div>
   </div>
 </div>

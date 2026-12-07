@@ -2,29 +2,14 @@
 <div class="fp-profile-border">
 
 <section class="fp-header">
-  <div class="fp-avatar mw-av-profile">
-      <!-- |avatar| -->
-  </div>
+  {{slot:picture}}
 
   <div class="fp-basic">
-    <h1 class="fp-name group-<!-- |g_id| --> mw-f-profilename"><!-- |name| --></h1>
-    {{#if field:quote}}<div class="fp-quote">{{field:quote}}</div>{{/if}}
+    {{slot:id}}
 
-    <div class="fp-tags">
-      <span class="fp-tag"><!-- |group| --></span>
-      <span class="fp-tag"><!-- |status| --></span>
-      <span class="fp-tag">Post Count: <!-- |posts| --></span>
-      <span class="fp-tag"><a href="<!-- |pm| -->"><span class="group-<!-- |g_id| -->">PM</span></a></span>
-    </div>
+    {{slot:tags}}
 
-    <div class="fp-stats">
-      {{#if field:age}}<div><strong>Age</strong><span>{{field:age}}</span></div>{{/if}}
-      {{#if field:pronouns}}<div><strong>Pronouns</strong><span>{{field:pronouns}}</span></div>{{/if}}
-      {{#if field:species}}<div><strong>Species</strong><span>{{field:species}}</span></div>{{/if}}
-      {{#if field:occupation}}<div><strong>Occupation</strong><span>{{field:occupation}}</span></div>{{/if}}
-      {{#if field:location}}<div><strong>Location</strong><span>{{field:location}}</span></div>{{/if}}
-      {{#if field:faceClaim}}<div><strong>Face Claim</strong><span>{{field:faceClaim}}</span></div>{{/if}}
-    </div>
+    {{slot:facts}}
 
   </div>
 </section>

@@ -13,21 +13,11 @@
         <div class="fub-right">
           
           <div class="m-<!-- |g_id| -->">
-            <div class="fub-user-info">
-              <div class="fub-avatar mw-av-small">
-                <!-- |avatar| -->
-              </div>
-              <div class="fub-welcome">
-                <span class="fub-greeting">Welcome back,</span>
-                <span class="fub-username group-<!-- |g_id| -->">
-                  <!-- |name| -->
-                </span>
-              </div>
-            </div>
+            {{slot:who}}
             <div class="fub-links">
 {{slot:user}}
 </div>
-            <div class="mw-switcher fub-switcher" data-mw-switcher></div>
+            {{slot:tail}}
           </div>
           
           <div class="fub-guest-links g-<!-- |g_id| -->" style="display: none;">

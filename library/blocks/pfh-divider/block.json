@@ -1,0 +1,7 @@
+{
+  "id": "pfh-divider",
+  "kind": "divider",
+  "templates": [
+    "profile"
+  ]
+}

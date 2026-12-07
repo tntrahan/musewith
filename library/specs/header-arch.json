@@ -109,8 +109,7 @@
     "header": {
       "part": "header.arch",
       "modifiers": {
-        "frame": "arch",
-        "search": true
+        "frame": "arch"
       }
     },
     "navigation": {

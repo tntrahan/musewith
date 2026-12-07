@@ -44,7 +44,9 @@
         "modcp": "msb-modcp",
         "logout": "msb-logout",
         "link": "nav-link",
-        "statslink": "msb-stats"
+        "statslink": "msb-stats",
+        "welcome": "msb-welcome",
+        "search": "msb-search"
       },
       "default": [
         "boardname"
@@ -68,7 +70,9 @@
         "modcp": "msb-modcp",
         "logout": "msb-logout",
         "link": "nav-link",
-        "statslink": "msb-stats"
+        "statslink": "msb-stats",
+        "welcome": "msb-welcome",
+        "search": "msb-search"
       },
       "default": [
         "heading",
@@ -98,7 +102,9 @@
         "modcp": "msb-modcp",
         "logout": "msb-logout",
         "link": "nav-link",
-        "statslink": "msb-stats"
+        "statslink": "msb-stats",
+        "welcome": "msb-welcome",
+        "search": "msb-search"
       },
       "default": [
         "heading",
@@ -108,6 +114,58 @@
         "admincp",
         "modcp",
         "logout"
+      ]
+    },
+    "who": {
+      "label": "Welcome",
+      "template": "wrapper",
+      "blocks": {
+        "boardname": "msb-boardname",
+        "heading": "msb-heading2",
+        "home": "msb-home",
+        "active": "msb-active",
+        "newposts": "msb-newposts",
+        "members": "msb-members",
+        "help": "msb-help",
+        "switcher": "msb-switcher",
+        "settings": "msb-settings",
+        "messages": "msb-messages",
+        "admincp": "msb-admincp",
+        "modcp": "msb-modcp",
+        "logout": "msb-logout",
+        "link": "nav-link",
+        "statslink": "msb-stats",
+        "welcome": "msb-welcome",
+        "search": "msb-search"
+      },
+      "default": [
+        "welcome"
+      ]
+    },
+    "find": {
+      "label": "Search",
+      "template": "wrapper",
+      "blocks": {
+        "boardname": "msb-boardname",
+        "heading": "msb-heading2",
+        "home": "msb-home",
+        "active": "msb-active",
+        "newposts": "msb-newposts",
+        "members": "msb-members",
+        "help": "msb-help",
+        "switcher": "msb-switcher",
+        "settings": "msb-settings",
+        "messages": "msb-messages",
+        "admincp": "msb-admincp",
+        "modcp": "msb-modcp",
+        "logout": "msb-logout",
+        "link": "nav-link",
+        "statslink": "msb-stats",
+        "welcome": "msb-welcome",
+        "search": "msb-search"
+      },
+      "default": [
+        "search"
       ]
     }
   }

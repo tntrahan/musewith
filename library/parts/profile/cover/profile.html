@@ -1,18 +1,8 @@
 <div class="mwpf mwpc mw-box-profile">
   <header class="mwpf-head">
-    <div class="mwpf-portrait mw-av-profile mw-cover mw-cover-profile"><span class="mwpf-blur mw-cover-back group-<!-- |g_id| -->" aria-hidden="true"><!-- |avatar| --></span>{{#if field:cover}}<span class="mw-cover-src" hidden>{{field:cover}}</span>{{/if}}<!-- |avatar| --></div>
+    {{slot:picture}}
     <div class="mwpf-id">
-      <div class="mwpc-kicker"><!-- |group| --></div>
-      <h1 class="mwpf-name group-<!-- |g_id| --> mw-f-profilename"><!-- |name| --></h1>
-      {{#if field:quote}}<p class="mwpf-quote" data-mw-empty>{{field:quote}}</p>{{/if}}
-      {{#if field:pronouns|field:age|field:species|field:occupation|field:location|field:faceClaim}}<dl class="mwpf-facts">
-        {{#if field:pronouns}}<div class="mwpf-item" data-mw-empty-group><dt>Pronouns</dt><dd data-mw-empty>{{field:pronouns}}</dd></div>{{/if}}
-        {{#if field:age}}<div class="mwpf-item" data-mw-empty-group><dt>Age</dt><dd data-mw-empty>{{field:age}}</dd></div>{{/if}}
-        {{#if field:species}}<div class="mwpf-item" data-mw-empty-group><dt>Species</dt><dd data-mw-empty>{{field:species}}</dd></div>{{/if}}
-        {{#if field:occupation}}<div class="mwpf-item" data-mw-empty-group><dt>Occupation</dt><dd data-mw-empty>{{field:occupation}}</dd></div>{{/if}}
-        {{#if field:location}}<div class="mwpf-item" data-mw-empty-group><dt>Location</dt><dd data-mw-empty>{{field:location}}</dd></div>{{/if}}
-        {{#if field:faceClaim}}<div class="mwpf-item" data-mw-empty-group><dt>Face claim</dt><dd data-mw-empty>{{field:faceClaim}}</dd></div>{{/if}}
-      </dl>{{/if}}
+      {{slot:id}}
     </div>
   </header>
   <div class="mwpf-body">
@@ -20,11 +10,7 @@
       {{slot:main}}
     </div>
     <aside class="mwpc-aside">
-      <div class="mwpf-tags">
-        <span class="mwpf-tag"><!-- |status| --></span>
-        <span class="mwpf-tag"><strong><!-- |posts| --></strong> posts</span>
-        <a class="mwpf-tag mwpf-tag-link" href="<!-- |pm| -->">Message</a>
-      </div>
+      {{slot:tags}}
       {{slot:aside}}
     </aside>
   </div>

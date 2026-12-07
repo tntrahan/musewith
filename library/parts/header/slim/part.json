@@ -4,22 +4,34 @@
   "name": "Slim banner",
   "source": "Musewith library",
   "slot": "header",
-  "modifiers": {
-    "search": {
-      "label": "Search box in the banner",
-      "values": [
-        true,
-        false
-      ],
-      "default": true
-    }
-  },
   "images": {
-    "header": "Optional thin strip above the banner. 1600 \u00d7 200 px, landscape. Text never sits on it."
+    "header": "Optional thin strip above the banner. 1600 × 200 px, landscape. Text never sits on it."
   },
   "templates": [],
   "fields": {},
   "slots": {
+    "top": {
+      "label": "Above the bar",
+      "template": "wrapper",
+      "wrap": [
+        "<div class=\"mhs-top\">",
+        "</div>"
+      ],
+      "blocks": {
+        "boardname": "mhs-name",
+        "tagline": "mhs-tagline",
+        "divider": "hd-divider",
+        "search": "mh-search",
+        "toggle": "mh-toggle",
+        "link": "header-link",
+        "text": "hd-text",
+        "quicklinks": "hd-quicklinks",
+        "image": "mhs-strip"
+      },
+      "default": [
+        "image"
+      ]
+    },
     "brand": {
       "label": "Name and tagline",
       "template": "wrapper",
@@ -32,7 +44,7 @@
         "link": "header-link",
         "text": "hd-text",
         "quicklinks": "hd-quicklinks",
-        "image": "hd-image"
+        "image": "mhs-strip"
       },
       "default": [
         "boardname",
@@ -51,7 +63,7 @@
         "link": "header-link",
         "text": "hd-text",
         "quicklinks": "hd-quicklinks",
-        "image": "hd-image"
+        "image": "mhs-strip"
       },
       "default": [
         "divider",
@@ -59,5 +71,8 @@
         "toggle"
       ]
     }
+  },
+  "retired": {
+    "search": "search"
   }
 }

@@ -1,0 +1,7 @@
+{
+  "id": "mis-divider",
+  "kind": "divider",
+  "templates": [
+    "subf_head"
+  ]
+}

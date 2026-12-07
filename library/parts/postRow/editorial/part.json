@@ -60,7 +60,11 @@
         "date": "editorial-byline",
         "portrait": "avatar-small",
         "fact": "fact",
-        "link": "link"
+        "link": "link",
+        "report": "pb-report",
+        "delete": "pb-delete",
+        "edit": "pb-edit",
+        "quote": "pb-quote"
       },
       "default": [
         "group",
@@ -79,12 +83,55 @@
         "stats": "mwm-stats",
         "links": "mwm-links",
         "fact": "mwm-fact",
-        "link": "mwm-link"
+        "link": "mwm-link",
+        "portrait": "mwe-portrait"
       },
       "default": [
         "fields",
         "stats",
         "links"
+      ]
+    },
+    "foot": {
+      "label": "Post buttons",
+      "template": "post_row",
+      "blocks": {
+        "name": "editorial-name",
+        "alias": "alias",
+        "group": "editorial-kicker",
+        "stats": "stats",
+        "date": "editorial-byline",
+        "portrait": "avatar-small",
+        "fact": "fact",
+        "link": "link",
+        "report": "pb-report",
+        "delete": "pb-delete",
+        "edit": "pb-edit",
+        "quote": "pb-quote"
+      },
+      "default": [
+        "report",
+        "delete",
+        "edit",
+        "quote"
+      ]
+    },
+    "picture": {
+      "label": "Portrait",
+      "template": "mini_profile",
+      "blocks": {
+        "name": "name",
+        "alias": "alias",
+        "group": "group",
+        "fields": "mwm-fields",
+        "stats": "mwm-stats",
+        "links": "mwm-links",
+        "fact": "mwm-fact",
+        "link": "mwm-link",
+        "portrait": "mwe-portrait"
+      },
+      "default": [
+        "portrait"
       ]
     }
   }
