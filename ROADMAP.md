@@ -7,7 +7,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 > - Test on the live builder: https://musewith.app/skin-builder/preview/. Test list: https://claude.ai/artifact/7mnoU8MRDV4xWfxqTqVSia. (The old review gallery is retired, 2026-12-05.)
 > - Test skins: you test in the live builder now. The old test skin files were removed 2026-12-05 (still in git history). `samples/foundation-port.xml` stays for the capture workflow. To get a fresh file for the test board, ask for one: `npm run build:skin -- <spec> samples/<name>.xml --test`.
 > - Free templates: a separate session builds them in `templates/`. Its starting prompt is `reference/handoffs/free-templates-session.md`. Round 1 is done: 15 templates, listed in `templates/README.md`. Each folder has a `preview.png`.
-> - Waiting on you: nothing blocks Claude. When you have time, work through the test list.
+> - Waiting on you: test the grid pilot (Foundation forum row and Hero header) before the other parts convert. Nothing else blocks Claude.
 
 **How to use this file**
 - **▶ NOW** marks the current step. Finish it before starting the next one.
@@ -258,7 +258,9 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Usability: the picked element's settings fold into Colors, Words, Box around it, Where it sits and Its piece (2026-12-07).
 - [x] Usability: a pick opens its part's tab in the panel. First-visit tips explain click, grip, Add pieces and Undo (2026-12-07).
 - [x] No more one-sided stripes on rounded boxes. A test now fails on them (2026-12-07).
-- [ ] ▶ NOW: placement grid pilot (2026-12-07). Plan agreed in chat, details to confirm: every box becomes a snap grid, pieces sit in cells, a holding tray for displaced pieces. Pilot on the Foundation forum row and the Hero header only. You test both, then the rest convert.
+- [x] Placement grid pilot built (2026-12-07): the Foundation forum row and the Hero header are snap grids. Drag a piece by its grip to any cells, drag its corner grip to resize, and pieces it covers wait in "Waiting to be placed" in Add pieces.
+- [ ] ▶ NOW: you test the grid pilot on the live builder (test list, "Placement grid"). Then the rest convert.
+- [ ] Priority before release: words over a picture on purpose, with a readability check. Also two pieces stacked in one cell.
 - [ ] Grid for every other part. Then rows and nudges retire, and the Words settings become one formatting toolbar (B, I, U, case, line up, font menu, steppers).
 - [ ] Usability fixes you approved (2026-12-07): phones open in the Phone view with a short toolbar, phone tips, keyboard access (skip link, focus moves to the settings), darker pink tag, "Back to saved" replaces Undo all changes, plain names in the settings, Jcink's own names for areas, tabs on two lines, bigger tap targets, the pieces drawer over the preview.
 - [ ] Download package pieces that need nothing from you: full XML, templates-only XML, field sheet, image size guide and install guide, built from the skin's own parts. Checkout wires them up later.

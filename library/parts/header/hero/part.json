@@ -6,7 +6,7 @@
   "slot": "header",
   "modifiers": {
     "align": {
-      "label": "Board name position",
+      "label": "Words in the name panel",
       "values": [
         "center",
         "left"
@@ -22,15 +22,52 @@
       "default": true
     }
   },
-  "movable": {
-    "plate": "Board name box"
-  },
   "images": {
     "header": "Large header image. 1600 × 600 px, landscape. Keep the middle calm: the board name sits on a solid panel there. Without an image, the header uses a blend of the skin's accent colors."
   },
   "templates": [],
   "fields": {},
   "slots": {
+    "hero": {
+      "label": "Header",
+      "template": "wrapper",
+      "blocks": {
+        "namepanel": "mhh-panel",
+        "boardname": "mhh-name",
+        "divider": "hd-divider",
+        "tagline": "mhh-tagline",
+        "search": "mh-search",
+        "toggle": "mh-toggle",
+        "link": "header-link",
+        "text": "hd-text",
+        "quicklinks": "hd-quicklinks",
+        "image": "hd-image"
+      },
+      "default": [
+        "namepanel"
+      ],
+      "grid": {
+        "cols": 12,
+        "rows": 3,
+        "fill": true,
+        "gapX": 16,
+        "gapY": 12,
+        "place": {
+          "namepanel": {
+            "c": 4,
+            "w": 6,
+            "r": 1,
+            "h": 3,
+            "x": "center",
+            "y": "center"
+          }
+        }
+      },
+      "from": {
+        "sidestart": [],
+        "sideend": []
+      }
+    },
     "plate": {
       "label": "The name panel",
       "template": "wrapper",
@@ -52,46 +89,6 @@
         "search",
         "toggle"
       ]
-    },
-    "sidestart": {
-      "label": "Header, left of the panel",
-      "template": "wrapper",
-      "wrap": [
-        "<div class=\"mhh-side mhh-side-start\">",
-        "</div>"
-      ],
-      "blocks": {
-        "boardname": "mhh-name",
-        "divider": "hd-divider",
-        "tagline": "mhh-tagline",
-        "search": "mh-search",
-        "toggle": "mh-toggle",
-        "link": "header-link",
-        "text": "hd-text",
-        "quicklinks": "hd-quicklinks",
-        "image": "hd-image"
-      },
-      "default": []
-    },
-    "sideend": {
-      "label": "Header, right of the panel",
-      "template": "wrapper",
-      "wrap": [
-        "<div class=\"mhh-side mhh-side-end\">",
-        "</div>"
-      ],
-      "blocks": {
-        "boardname": "mhh-name",
-        "divider": "hd-divider",
-        "tagline": "mhh-tagline",
-        "search": "mh-search",
-        "toggle": "mh-toggle",
-        "link": "header-link",
-        "text": "hd-text",
-        "quicklinks": "hd-quicklinks",
-        "image": "hd-image"
-      },
-      "default": []
     }
   }
 }

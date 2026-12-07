@@ -20,10 +20,12 @@ import { buildTuner, PHONE_QUERY, SECTION_LABELS, type FontGroup, type PartEntry
 
 // Phones get the free changes and a small preview that stays in view (Tracey, 2026-12-05).
 const onPhone = matchMedia(PHONE_QUERY);
-import { dropPiece, entryKind, moveAcross, movePiece, moveToSlot, partFields, pieceAt, setSlotRows, slotRows, usesCoverField } from "../render/blocks";
+import { dropPiece, entryKind, upgradePick, moveAcross, movePiece, moveToSlot, partFields, pieceAt, setSlotRows, slotRows, usesCoverField } from "../render/blocks";
 import type { FieldInfo } from "../render/frame";
 import { BLOCK_KINDS, CUSTOM_KINDS, LAYOUT_SECTIONS, type CustomKind, NUDGE_MAX, type BlockKind, type LayoutSection, type SlotEntry } from "../spec/sections";
 import { type EmptySlot, protect, type ScrollMark } from "./frame-script";
+import { addToGrid, dropHeld, gridState, gridView, moveInGrid, placeHeld, resizeInGrid, writeGrid, type GridState } from "../render/grid";
+import type { GridCell } from "../spec/sections";
 import { clearDraft, deleteSkin, getSkin, hasDevicePicture, listSkins, loggedIn, readDraft, saveSkin, writeDraft, type SkinSummary } from "./saved";
 
 interface SpecEntry {
@@ -90,12 +92,23 @@ addEventListener("message", (e) => {
     if (applyPieceMove(pc)) onMoved?.();
     void render();
   }
+  // A piece dropped on a placement grid's cells, or resized by its corner grip.
+  const gd = e.data?.mwGrid;
+  if (gd && typeof gd.id === "string" && typeof gd.grid === "string") {
+    if (applyGridMove(gd.id, gd.grid, gd.cell)) onMoved?.();
+    void render();
+  }
+  const gs = e.data?.mwGridSize;
+  if (gs && typeof gs.id === "string") {
+    if (applyGridSize(gs.id, Number(gs.w), Number(gs.h))) onMoved?.();
+    void render();
+  }
   // Where a piece from the drawer landed (null: nowhere, or Escape).
   if (placing && "mwAdd" in (e.data ?? {})) {
     const m = e.data.mwAdd;
-    const entry = placing.entry;
+    const { entry, held } = placing;
     stopPlacing(false);
-    if (m && applyAdd(entry, m)) onMoved?.();
+    if (m && applyAdd(entry, m, held)) onMoved?.();
     void render();
   }
   // Escape in the preview: put the picked element down.
@@ -218,8 +231,11 @@ async function refreshList(): Promise<void> {
 function tidySlots(spec: ThemeSpec): ThemeSpec {
   for (const section of LAYOUT_SECTIONS) {
     const pick = spec.parts[section];
-    const have = loadedParts.find((p) => p.id === pick.part)?.slots ?? {};
-    for (const key of ["slots", "layout", "pieces"] as const) {
+    const part = loadedParts.find((p) => p.id === pick.part);
+    const have = part?.slots ?? {};
+    // Spots that were merged into one (a placement grid) hand their pieces over first.
+    if (part) upgradePick(part, pick);
+    for (const key of ["slots", "layout", "pieces", "grid"] as const) {
       const map = pick[key] as Record<string, unknown> | undefined;
       if (!map) continue;
       for (const name of Object.keys(map)) if (!(name in have)) delete map[name];
@@ -289,8 +305,16 @@ const blockKinds = new Map<string, string>();
 // landed. Desktop and Tablet only, like every layout change.
 const SLOT_FULL = 12;
 const OWN_WORDS: Record<CustomKind, string> = { link: "Your own link", fact: "Your own fact", text: "Your own words" };
-let placing: { entry: SlotEntry; chip: HTMLElement | null } | null = null;
+// held: a piece from a grid's "Waiting to be placed" list, which leaves that list once placed.
+let placing: { entry: SlotEntry; chip: HTMLElement | null; held?: HeldRef } | null = null;
+interface HeldRef {
+  section: LayoutSection;
+  slot: string;
+  h: number;
+}
 let drawerOpen = false;
+// How many pieces wait to be placed on this page, to open the drawer when a drop adds one.
+let heldSeen = 0;
 let pageSections: LayoutSection[] = [];
 let customPiece: ((form: HTMLElement, kind: CustomKind, done: (e: SlotEntry) => void, cancel: () => void) => void) | undefined;
 
@@ -301,14 +325,121 @@ function addable(section: LayoutSection): { own: string[]; custom: CustomKind[] 
   const pick = current().parts[section];
   const slots = Object.entries(loadedParts.find((p) => p.id === pick.part)?.slots ?? {});
   const room = slots.filter(([n, i]) => ((pick.slots?.[n] ?? i.default) as SlotEntry[]).length < SLOT_FULL);
-  const held = new Set(slots.flatMap(([n, i]) => ((pick.slots?.[n] ?? i.default) as SlotEntry[]).filter((e): e is string => typeof e === "string")));
+  const held = new Set(slots.flatMap(([n, i]) => [...((pick.slots?.[n] ?? i.default) as SlotEntry[]), ...(pick.grid?.[n]?.held ?? []).map((h) => h.entry)].filter((e): e is string => typeof e === "string")));
   const kinds = [...new Set(room.flatMap(([, i]) => i.kinds))];
   const custom = (CUSTOM_KINDS as readonly string[]) as CustomKind[];
   return { own: kinds.filter((k) => !custom.includes(k as CustomKind) && !held.has(k)), custom: custom.filter((k) => kinds.includes(k)) };
 }
 
+// A piece's name for the buyer: its kind, or the buyer's own words for their own pieces.
+function pieceName(e: SlotEntry): string {
+  if (typeof e === "string") return BLOCK_KINDS[e as BlockKind] ?? e;
+  const own = e as { kind: CustomKind; label?: string; text?: string };
+  return own.label ? `${OWN_WORDS[own.kind]}: ${own.label}` : own.text ? `${OWN_WORDS[own.kind]}: ${own.text.slice(0, 24)}` : OWN_WORDS[own.kind];
+}
+const slotInfo = (section: LayoutSection, slot: string) => loadedParts.find((p) => p.id === current().parts[section].part)?.slots?.[slot];
+// True when a component already has this piece of the layout's own, placed or waiting.
+function sectionHolds(section: LayoutSection, kind: string): boolean {
+  const pick = current().parts[section];
+  return Object.entries(loadedParts.find((p) => p.id === pick.part)?.slots ?? {}).some(
+    ([n, i]) => ((pick.slots?.[n] ?? i.default) as SlotEntry[]).includes(kind) || (pick.grid?.[n]?.held ?? []).some((h) => h.entry === kind),
+  );
+}
+const isCell = (c: unknown): c is GridCell =>
+  !!c && typeof c === "object" && ["c", "w", "r", "h"].every((k) => Number.isInteger((c as Record<string, unknown>)[k]));
+// The grid state of a slot, with its column count, or null when the slot has no grid.
+function gridOf(section: LayoutSection, slot: string): { st: GridState; cols: number } | null {
+  const pick = current().parts[section];
+  const info = slotInfo(section, slot);
+  if (!info?.grid) return null;
+  const list = (pick.slots?.[slot] ?? info.default) as SlotEntry[];
+  return { st: gridState(info.grid, list, pick.grid?.[slot]), cols: gridView(info.grid, list, pick.grid?.[slot]).cols };
+}
+
+// A piece dropped on grid cells. Within its own grid it moves there. From another spot of the
+// component (or across header and menu) it moves into the grid first, then to the cells.
+// Pieces it covers wait in the grid's held list.
+function applyGridMove(id: string, grid: string, cell: unknown): boolean {
+  if (!isCell(cell)) return false;
+  const [section, slot, num] = id.split(".");
+  const [gsec, gslot] = grid.split(".");
+  if (!section || !slot || !gsec || !gslot) return false;
+  if (!(LAYOUT_SECTIONS as readonly string[]).includes(gsec)) return false;
+  const g = gridOf(gsec as LayoutSection, gslot);
+  if (!g) return false;
+  const gp = current().parts[gsec as LayoutSection];
+  if (section === gsec && slot === gslot) {
+    const i = Number(num);
+    if (!g.st.list[i]) return false;
+    writeGrid(gp, gslot, moveInGrid(g.st, i, cell, g.cols));
+    keepDraft();
+    return true;
+  }
+  // The piece, before it leaves its spot.
+  const src = current().parts[section as LayoutSection];
+  const sinfo = slotInfo(section as LayoutSection, slot);
+  const entry = sinfo ? ((src.slots?.[slot] ?? sinfo.default) as SlotEntry[])[Number(num)] : undefined;
+  if (entry === undefined) return false;
+  const before = structuredClone(current().parts);
+  if (!applyPieceMove({ id, toSlot: grid })) return false;
+  const after = gridOf(gsec as LayoutSection, gslot);
+  const key = JSON.stringify(entry);
+  const at = after ? after.st.list.map((e) => JSON.stringify(e)).lastIndexOf(key) : -1;
+  if (!after || at < 0) {
+    current().parts = before;
+    return false;
+  }
+  writeGrid(gp, gslot, moveInGrid(after.st, at, cell, after.cols));
+  keepDraft();
+  return true;
+}
+
+function applyGridSize(id: string, w: number, h: number): boolean {
+  const [section, slot, num] = id.split(".");
+  if (!section || !slot || !(LAYOUT_SECTIONS as readonly string[]).includes(section)) return false;
+  const g = gridOf(section as LayoutSection, slot);
+  const i = Number(num);
+  if (!g || !g.st.list[i]) return false;
+  const next = resizeInGrid(g.st, i, w, h, g.cols);
+  if (next === g.st) return false;
+  writeGrid(current().parts[section as LayoutSection], slot, next);
+  keepDraft();
+  return true;
+}
+
 // Adds a piece where the frame said: beside, above or below a piece, or into an empty spot.
-function applyAdd(entry: SlotEntry, m: { to?: unknown; where?: unknown; toSlot?: unknown }): boolean {
+function applyAdd(entry: SlotEntry, m: { to?: unknown; where?: unknown; toSlot?: unknown; grid?: unknown; cell?: unknown }, held?: HeldRef): boolean {
+  // A waiting piece leaves its list first, so the checks below see it as not placed.
+  if (held) {
+    const hp = current().parts[held.section];
+    const hinfo = slotInfo(held.section, held.slot);
+    if (!hinfo?.grid) return false;
+    const st = gridState(hinfo.grid, (hp.slots?.[held.slot] ?? hinfo.default) as SlotEntry[], hp.grid?.[held.slot]);
+    if (!st.held[held.h] || JSON.stringify(st.held[held.h]!.entry) !== JSON.stringify(entry)) return false;
+    if (typeof m.grid === "string" && m.grid === `${held.section}.${held.slot}` && isCell(m.cell)) {
+      writeGrid(hp, held.slot, placeHeld(st, held.h, m.cell, gridView(hinfo.grid, st.list, hp.grid?.[held.slot]).cols));
+      keepDraft();
+      return true;
+    }
+    const before = structuredClone(hp);
+    writeGrid(hp, held.slot, dropHeld(st, held.h));
+    if (applyAdd(entry, m)) return true;
+    current().parts[held.section] = before;
+    return false;
+  }
+  if (typeof m.grid === "string" && isCell(m.cell)) {
+    const [gsec, gslot] = m.grid.split(".");
+    if (!gsec || !gslot || !(LAYOUT_SECTIONS as readonly string[]).includes(gsec)) return false;
+    const gp = current().parts[gsec as LayoutSection];
+    const ginfo = slotInfo(gsec as LayoutSection, gslot);
+    if (!ginfo?.grid || !ginfo.kinds.includes(entryKind(entry))) return false;
+    if (typeof entry === "string" && sectionHolds(gsec as LayoutSection, entry)) return false;
+    const st = gridState(ginfo.grid, (gp.slots?.[gslot] ?? ginfo.default) as SlotEntry[], gp.grid?.[gslot]);
+    if (st.list.length >= SLOT_FULL) return false;
+    writeGrid(gp, gslot, addToGrid(st, entry, m.cell, gridView(ginfo.grid, st.list, gp.grid?.[gslot]).cols));
+    keepDraft();
+    return true;
+  }
   const target = typeof m.to === "string" ? m.to : typeof m.toSlot === "string" ? m.toSlot : "";
   const [section, slot, num] = target.split(".");
   if (!section || !slot || !(LAYOUT_SECTIONS as readonly string[]).includes(section)) return false;
@@ -317,7 +448,7 @@ function applyAdd(entry: SlotEntry, m: { to?: unknown; where?: unknown; toSlot?:
   const info = slots[slot];
   const kind = entryKind(entry);
   if (!info || !info.kinds.includes(kind)) return false;
-  if (typeof entry === "string" && Object.entries(slots).some(([n, i]) => ((pick.slots?.[n] ?? i.default) as SlotEntry[]).includes(entry))) return false;
+  if (typeof entry === "string" && sectionHolds(section as LayoutSection, entry)) return false;
   const list = (pick.slots?.[slot] ?? info.default) as SlotEntry[];
   if (list.length >= SLOT_FULL) return false;
   let rows = [...slotRows(list, pick.layout?.[slot]), { items: [{ entry }] }];
@@ -331,11 +462,12 @@ function applyAdd(entry: SlotEntry, m: { to?: unknown; where?: unknown; toSlot?:
   return true;
 }
 
-function startPlacing(entry: SlotEntry, chip: HTMLElement | null): void {
+function startPlacing(entry: SlotEntry, chip: HTMLElement | null, held?: HeldRef): void {
   stopPlacing(true);
-  placing = { entry, chip };
+  placing = { entry, chip, ...(held ? { held } : {}) };
   chip?.setAttribute("aria-pressed", "true");
-  frameWin()?.postMessage({ mwPlace: { kind: entryKind(entry), own: typeof entry === "string" } }, "*");
+  // A waiting piece is not on the page, so its own component may take it again.
+  frameWin()?.postMessage({ mwPlace: { kind: entryKind(entry), own: typeof entry === "string" && !held } }, "*");
   drawerNote("Now click or tap where it goes in the preview. Spots that take it are outlined. Press Escape or tap the piece again to stop.");
 }
 
@@ -363,7 +495,7 @@ function inFrame(x: number, y: number): { x: number; y: number } | null {
 }
 
 // A chip drags when the pointer moves a little, and is a tap otherwise.
-function chipDrag(chip: HTMLElement, entry: () => SlotEntry | null, tap: () => void): void {
+function chipDrag(chip: HTMLElement, entry: () => SlotEntry | null, tap: () => void, held?: HeldRef): void {
   chip.addEventListener("pointerdown", (e) => {
     if (e.button !== 0) return;
     const sx = e.clientX;
@@ -381,8 +513,8 @@ function chipDrag(chip: HTMLElement, entry: () => SlotEntry | null, tap: () => v
         ghost.className = "pv-ghost";
         ghost.textContent = chip.textContent;
         document.body.append(ghost);
-        frameWin()?.postMessage({ mwPlace: { kind: entryKind(dragged), own: typeof dragged === "string" } }, "*");
-        placing = { entry: dragged, chip: null };
+        frameWin()?.postMessage({ mwPlace: { kind: entryKind(dragged), own: typeof dragged === "string" && !held } }, "*");
+        placing = { entry: dragged, chip: null, ...(held ? { held } : {}) };
       }
       ghost.style.left = `${ev.clientX}px`;
       ghost.style.top = `${ev.clientY}px`;
@@ -453,6 +585,40 @@ function buildDrawer(): void {
     g.append(b);
     return b;
   };
+  // Pieces a grid drop pushed out (src/render/grid.ts), first, so none gets lost. Each can go
+  // back where the piece that pushed it came from, or anywhere its component takes it.
+  for (const section of pageSections) {
+    const pick = current().parts[section];
+    for (const [slot, info] of Object.entries(loadedParts.find((p) => p.id === pick.part)?.slots ?? {})) {
+      const g = info.grid ? gridOf(section, slot) : null;
+      if (!g?.st.held.length) continue;
+      any = true;
+      const grp = group(`Waiting to be placed: ${SECTION_LABELS[section]}`);
+      grp.classList.add("pv-drawer-held");
+      g.st.held.forEach((hp, h) => {
+        const name = pieceName(hp.entry);
+        const ref: HeldRef = { section, slot, h };
+        const b = chip(grp, name, "pv-chip-own");
+        chipDrag(b, () => hp.entry, () => (placing?.chip === b ? stopPlacing(true) : startPlacing(hp.entry, b, ref)), ref);
+        if (hp.spot) {
+          const back = document.createElement("button");
+          back.type = "button";
+          back.className = "pv-chip pv-chip-back";
+          back.textContent = `Put it where ${hp.by ? (BLOCK_KINDS[hp.by as BlockKind] ?? hp.by) : "the other piece"} was`;
+          back.setAttribute("aria-label", `Put ${name} where ${back.textContent.slice(14)}`);
+          back.addEventListener("click", () => {
+            const now = gridOf(section, slot);
+            if (!now?.st.held[h]) return;
+            writeGrid(current().parts[section], slot, placeHeld(now.st, h, hp.spot!, now.cols));
+            keepDraft();
+            onMoved?.();
+            void render();
+          });
+          grp.append(back);
+        }
+      });
+    }
+  }
   // The layout's own pieces, by component. Each goes only into its own component.
   const mine = new Set<CustomKind>();
   for (const section of pageSections) {
@@ -749,12 +915,17 @@ async function render(): Promise<void> {
         const pick = spec.parts[section];
         for (const [name, info] of Object.entries(loadedParts.find((p) => p.id === pick.part)?.slots ?? {})) {
           const holds = (pick.slots?.[name] ?? info.default) as SlotEntry[];
-          empty.push({ id: `${section}.${name}`, label: info.label, kinds: info.kinds, empty: !holds.length, held: holds.filter((e): e is string => typeof e === "string") });
+          const waiting = (pick.grid?.[name]?.held ?? []).map((h) => h.entry);
+          empty.push({ id: `${section}.${name}`, label: info.label, kinds: info.kinds, empty: !holds.length, held: [...holds, ...waiting].filter((e): e is string => typeof e === "string") });
         }
       }
     }
     pageSections = LAYOUT_SECTIONS.filter((sec) => html.includes(`data-mw-piece="${sec}.`) || html.includes(`data-mw-slot="${sec}.`));
     stopPlacing(false);
+    // A drop that sent pieces to "Waiting to be placed" opens the drawer, so none gets lost.
+    const waiting = pageSections.reduce((n, sec) => n + Object.values(spec.parts[sec].grid ?? {}).reduce((m, g) => m + (g.held?.length ?? 0), 0), 0);
+    if (waiting > heldSeen && (moving || handles)) drawerOpen = true;
+    heldSeen = waiting;
     buildDrawer();
     frame.srcdoc = protect(compactStyles(scrambleClasses(html).html), state.scroll, moving ? "move" : handles ? "edit" : "pick", empty, state.picked?.address ?? null);
     $("pv-style-note").hidden = moving;

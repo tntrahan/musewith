@@ -13,8 +13,9 @@
 // (slotChoices), and the browser picks and orders them (pickSlots). Both end in the same HTML.
 // No zod and no Node imports here: the preview runs this code in the browser.
 
-import { BLOCK_KINDS, CUSTOM_KINDS, FACT_STYLES, FIELD_NUMBER_MAX, LINK_STYLES, isSafeHref, isSafeLabel, isSafeText, NUDGE_MAX, ROW_ALIGNS, SLOT_MAX, type BlockKind, type PieceSettings, type RowAlign, type SlotEntry, type SlotLayout } from "../spec/sections";
+import { BLOCK_KINDS, CUSTOM_KINDS, FACT_STYLES, FIELD_NUMBER_MAX, LINK_STYLES, isSafeHref, isSafeLabel, isSafeText, NUDGE_MAX, ROW_ALIGNS, SLOT_MAX, type BlockKind, type PieceSettings, type RowAlign, type SlotEntry, type SlotLayout, type GridLayout } from "../spec/sections";
 import { escapeHtml } from "./template";
+import { carryCells, cellAttrs, gridOpen, gridView, type GridInfo } from "./grid";
 import type { MacroScope } from "../checks/macros";
 import type { FieldInfo, PartManifest } from "./frame";
 
@@ -28,6 +29,12 @@ export interface SlotInfo {
   blocks: Partial<Record<BlockKind, string>>;
   default: BlockKind[];
   wrap?: [string, string];
+  // A placement grid (src/render/grid.ts): the box is cut into cells and each piece fills a
+  // rectangle of them.
+  grid?: GridInfo;
+  // Slots this one replaced, with their old default pieces. Saved skins that still name them
+  // have their pieces moved here (in that order, each in a row of its own) when they render.
+  from?: Record<string, string[]>;
 }
 
 const wrapped = (info: SlotInfo, pieces: string[]): string =>
@@ -46,7 +53,7 @@ export interface LoadedBlock {
   css: string;
 }
 
-type Pick = { part: string; slots?: Record<string, SlotEntry[]>; pieces?: Record<string, Record<string, PieceSettings>>; layout?: Record<string, SlotLayout> };
+type Pick = { part: string; slots?: Record<string, SlotEntry[]>; pieces?: Record<string, Record<string, PieceSettings>>; layout?: Record<string, SlotLayout>; grid?: Record<string, GridLayout> };
 
 // ---------- Rows and nudges (Tracey, 2026-12-05) ----------
 // Pieces in a slot sit in rows, in list order. spec.parts[section].layout[slot] holds:
@@ -158,6 +165,15 @@ export function dropPiece(rows: LayoutRow[], r: number, c: number, tr: number, t
 // own order, and the layout when it changes nothing. Settings for pieces taken out go with them.
 export function setSlotRows(pick: Pick, name: string, rows: LayoutRow[], dflt: readonly SlotEntry[]): void {
   const { list, layout } = rowsToSlot(rows);
+  // A grid slot keeps each piece's cell, and rows mean nothing there.
+  const g = pick.grid?.[name];
+  if (g) {
+    g.cells = carryCells(pick.slots?.[name] ?? dflt.slice(), g.cells ?? [], list);
+    (pick.slots ??= {})[name] = list;
+    delete pick.layout?.[name];
+    if (pick.layout && !Object.keys(pick.layout).length) delete pick.layout;
+    return;
+  }
   const same = list.length === dflt.length && list.every((k, i) => k === dflt[i]);
   if (same) delete pick.slots?.[name];
   else (pick.slots ??= {})[name] = list;
@@ -246,6 +262,29 @@ function arrange(info: SlotInfo, rows: LayoutRow[], html: (e: SlotEntry) => stri
     return pieces.length > 1 || row.align ? `<div class="mw-row mw-row-${row.align ?? "start"}">${pieces.join("\n")}</div>` : pieces[0]!;
   });
   return wrapped(info, parts);
+}
+
+// A grid slot: the pieces in reading order, each placed in its cells (src/render/grid.ts).
+// An empty grid prints nothing in the paid skin. In the preview it stays as a drop target.
+function arrangeGrid(info: SlotInfo, list: SlotEntry[], layout: GridLayout | undefined, html: (e: SlotEntry) => string, mark?: string): string {
+  const view = gridView(info.grid!, list, layout);
+  if (!view.items.length && !mark) return "";
+  const pieces = view.items.map((it) => {
+    const { attrs, style } = cellAttrs(it.cell);
+    let h = onRootStyle(html(it.entry), attrs, style);
+    if (mark) h = onRoot(h, `data-mw-piece="${mark}.${it.index}" data-mw-kind="${typeof it.entry === "string" ? it.entry : it.entry.kind}"`);
+    return h;
+  });
+  return wrapped(info, [`${gridOpen(view, mark)}\n${pieces.join("\n")}\n</div>`]);
+}
+// Like onRoot, but a style joins the root's own style attribute when it has one.
+function onRootStyle(html: string, attrs: string, style: string): string {
+  const m = /<([a-zA-Z][\w-]*)((?:\s+[^>]*?)?)(\/?)>/.exec(html);
+  if (!m) return html;
+  const own = /\sstyle="([^"]*)"/.exec(m[2]!);
+  const rest = own ? m[2]!.replace(own[0], "") : m[2]!;
+  const css = own ? `${style};${own[1]}` : style;
+  return html.slice(0, m.index) + `<${m[1]} ${attrs} style="${css}"${rest}${m[3]}>` + html.slice(m.index + m[0].length);
 }
 
 // Settings per piece (Tracey, 2026-12-05). A block marks each fact's words as
@@ -369,6 +408,7 @@ export function fieldValuesJson(values: Map<string, string>): string {
 // The buyer's arrangement for every slot of the part, with the part's defaults filled in.
 // Throws on anything the part does not allow, so a bad spec fails loudly.
 export function slotArrangement(manifest: PartManifest, pick: Pick): Record<string, SlotEntry[]> {
+  upgradePick(manifest, pick);
   const slots = manifest.slots ?? {};
   const chosen = pick.slots ?? {};
   for (const name of [...Object.keys(chosen), ...Object.keys(pick.layout ?? {})]) {
@@ -394,6 +434,33 @@ export function slotArrangement(manifest: PartManifest, pick: Pick): Record<stri
     out[name] = list;
   }
   return out;
+}
+
+// Saved skins from before a part's slots were merged (a slot's "from"): their pieces join the
+// new slot, after its own, each in a row of its own. Changes the pick in place, once.
+export function upgradePick(manifest: { slots?: Record<string, { from?: Record<string, string[]>; default: readonly string[] }> }, pick: Pick): void {
+  for (const [name, info] of Object.entries(manifest.slots ?? {})) {
+    const from = Object.keys(info.from ?? {});
+    if (!from.some((o) => pick.slots?.[o] || pick.layout?.[o] || pick.grid?.[o] || pick.pieces?.[o])) continue;
+    if (from.some((o) => pick.slots?.[o])) {
+      const list: SlotEntry[] = [];
+      for (const o of from) for (const e of (pick.slots?.[o] ?? info.from![o]!) as SlotEntry[]) if (typeof e !== "string" || !list.includes(e)) list.push(e);
+      // Pieces new to this slot (none of the old slots had them) keep their place in its default.
+      const old = new Set(from.flatMap((o) => info.from![o]!));
+      info.default.forEach((k, i) => {
+        if (!old.has(k) && !list.includes(k)) list.splice(Math.min(i, list.length), 0, k);
+      });
+      (pick.slots ??= {})[name] = list.slice(0, SLOT_MAX);
+    }
+    for (const o of from) {
+      if (pick.pieces?.[o]) pick.pieces[name] = { ...pick.pieces[o], ...(pick.pieces[name] ?? {}) };
+      delete pick.slots?.[o];
+      delete pick.layout?.[o];
+      delete pick.grid?.[o];
+      delete pick.pieces?.[o];
+    }
+    for (const k of ["slots", "layout", "grid", "pieces"] as const) if (pick[k] && !Object.keys(pick[k]!).length) delete pick[k];
+  }
 }
 
 // Every block id a slot of this part can use.
@@ -433,9 +500,7 @@ export function expandSlots(source: string, template: string, manifest: PartMani
   return out;
   function expandOne(name: string): string {
     const info = slotFor(manifest, name, template);
-    return arrange(
-      info,
-      slotRows(arrangement[name]!, pick.layout?.[name]),
+    return (info.grid ? (f: (e: SlotEntry) => string, m?: string) => arrangeGrid(info, arrangement[name]!, pick.grid?.[name], f, m) : (f: (e: SlotEntry) => string, m?: string) => arrange(info, slotRows(arrangement[name]!, pick.layout?.[name]), f, m))(
       (e) => {
         const html = blockHtml(blockFor(info, e));
         if (typeof e !== "string") return customHtml(html, e, (n) => `<!-- |field_${n}| -->`);
@@ -474,9 +539,8 @@ export function pickSlots(html: string, manifest: PartManifest, pick: Pick, mark
     const vals = (json ? JSON.parse(json) : {}) as Record<string, string>;
     const list = arrangement[name];
     if (!list) throw new Error(`${manifest.id} has no slot "${name}"`);
-    return arrange(
-      manifest.slots![name]!,
-      slotRows(list, pick.layout?.[name]),
+    const info = manifest.slots![name]!;
+    return (info.grid ? (f: (e: SlotEntry) => string, m?: string) => arrangeGrid(info, list, pick.grid?.[name], f, m) : (f: (e: SlotEntry) => string, m?: string) => arrange(info, slotRows(list, pick.layout?.[name]), f, m))(
       (e) => {
         const block = found.get(choiceKey(e)) ?? "";
         if (typeof e !== "string") return customHtml(block, e, (n) => vals[n] ?? "");

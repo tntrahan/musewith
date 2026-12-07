@@ -15,7 +15,6 @@
   font: bold 1.1rem Zain, sans-serif;
   border-bottom: 2px solid var(--color-border-dark);
   width: 100%;
-  order: 1;
 }
 
 .ff-title a {
@@ -26,12 +25,6 @@
 .ff-title a:hover {
   opacity: 0.8;
 }
-.ff-main {
-  flex-basis: 100%;
-  width: 100%;
-  order: 2;
-}
-
 .ff-desc {
   font: 0.85rem var(--font-body);
   letter-spacing: 0.05em;
@@ -40,24 +33,14 @@
   opacity: 0.8;
 }
 
-/* Foundation's forum image: a banner under the forum name, in the shared frame
-   (library/base/frames.css). Before, the image sat in a 100px box that scrolled. */
-.foundation-forum-row .mw-frame {
-  order: 1;
-}
-.ff-meta {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-sm);
-  width: 100%;
-  order: 3;
-}
-
-.ff-meta a {
+/* The pieces sit in a placement grid (library/base/extra.css). Out of the box each fills a
+   row of its own: the name, the image, the description, then the details, lined up right on
+   wide screens as Foundation had them. */
+.foundation-forum-row :is(.ff-subs, .ff-stats, .ff-lastpost) a {
   color: var(--color-link);
 }
 
-.ff-meta a:hover {
+.foundation-forum-row :is(.ff-subs, .ff-stats, .ff-lastpost) a:hover {
   opacity: 0.8;
 }
 .ff-subs {
@@ -156,8 +139,6 @@
 
 @media (min-width: 901px) {
   .foundation-forum-row {
-    flex-direction: row;
-    flex-wrap: wrap;
     min-height: 125px;
   }
   
@@ -165,9 +146,7 @@
     flex-basis: 100%;
   }
    
-  .ff-meta {
-    flex: 1;
-    align-items: flex-end;
+  .ff-subs {
     text-align: right;
   }
   
@@ -234,10 +213,6 @@
   .fsf-row-container {
   flex-wrap: wrap;
 }
-
-  .ff-meta {
-    width: 100%;
-  }
 
   .ff-last-avatar {
     display: none;
