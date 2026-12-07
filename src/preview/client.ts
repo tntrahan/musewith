@@ -57,8 +57,7 @@ const state = {
   scroll: null as ScrollMark | null,
   // Move mode: boxes a part marks as movable can be dragged in the preview.
   move: false,
-  // Style things: any element can be picked in the preview and styled in the panel.
-  style: false,
+  // Clicking any element in the preview opens its settings (picked), except in Move things.
   picked: null as PickedElement | null,
 };
 // The buyer's edited copy of each example skin, kept while they switch between skins.
@@ -101,7 +100,7 @@ addEventListener("message", (e) => {
   }
   // An element the buyer picked in Style things mode.
   const pk = e.data?.mwPick;
-  if (state.style && Array.isArray(pk?.chain) && pk.chain.length && typeof pk.chain[0].a === "string") {
+  if (!state.move && Array.isArray(pk?.chain) && pk.chain.length && typeof pk.chain[0].a === "string") {
     state.picked = pickedFrom(pk.chain, typeof pk.piece === "string" && /^\w+\.\w+\.\d+$/.test(pk.piece) ? pk.piece : undefined);
     onPicked?.();
   }
@@ -676,9 +675,9 @@ async function render(): Promise<void> {
 
     // Positions and nudges apply on wide screens only, so moving is for Desktop and Tablet.
     // Drag handles show on wide views whenever Move things is off.
-    const styling = state.style;
-    const moving = !styling && state.move && state.width !== "phone";
-    const handles = !styling && !moving && state.width !== "phone" && !onPhone.matches;
+    const moving = state.move && state.width !== "phone";
+    const styling = !moving;
+    const handles = !moving && state.width !== "phone" && !onPhone.matches;
     const { html } = composePreview(spec, { base, page, parts }, state.page, { theme: state.theme, markPieces: moving || handles || styling, inspect: styling });
     const frame = $<HTMLIFrameElement>("pv-frame");
     // Every spot of every component: the empty ones show while a piece drags, and the frame
@@ -696,7 +695,8 @@ async function render(): Promise<void> {
     pageSections = LAYOUT_SECTIONS.filter((sec) => html.includes(`data-mw-piece="${sec}.`) || html.includes(`data-mw-slot="${sec}.`));
     stopPlacing(false);
     buildDrawer();
-    frame.srcdoc = protect(compactStyles(scrambleClasses(html).html), state.scroll, styling ? "pick" : moving ? "move" : handles ? "handles" : "", empty, state.picked?.address ?? null);
+    frame.srcdoc = protect(compactStyles(scrambleClasses(html).html), state.scroll, moving ? "move" : handles ? "edit" : "pick", empty, state.picked?.address ?? null);
+    $("pv-style-note").hidden = moving;
     const note = $("pv-move-note");
     note.hidden = !state.move;
     note.textContent = state.width === "phone" ? "Switch to Desktop or Tablet to move things. On phones, boxes stack in their usual place." : html.includes("data-mw-move") || html.includes("data-mw-piece") ? "Drag a dashed box to move it. Drop a piece on another piece to put it beside, above or below it. Drop it anywhere else to nudge it a little. Arrow keys work too." : "Nothing on this page can move yet. Try the Hero image header on the Index.";
@@ -710,7 +710,6 @@ async function render(): Promise<void> {
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-theme-pick]")) b.setAttribute("aria-pressed", String(b.dataset.themePick === state.theme));
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-width]")) b.setAttribute("aria-pressed", String(b.dataset.width === state.width));
   $("pv-move").setAttribute("aria-pressed", String(state.move));
-  $("pv-style").setAttribute("aria-pressed", String(state.style));
 }
 
 // The real page width of each view. Desktop is at least 1280px, wider when the stage is.
@@ -803,12 +802,10 @@ async function start(): Promise<void> {
       const at = p ? p.parents.findIndex((x) => x.address === address) : -1;
       if (p && at >= 0) state.picked = { address, name: p.parents[at]!.name, parents: p.parents.slice(at + 1), now: { ...p.now, padX: 0, padY: 0, radius: 0, color: "", background: "" }, seen: p.parents[at]!.seen, phone: p.phone };
       else {
-        // An element named by a readability warning: pick it fresh and turn Style things on.
+        // An element named by a readability warning: pick it fresh, leaving Move things.
         state.picked = { address, name: sourceWords(address), parents: [], now: { size: 0, weight: 0, spacing: 0, lineHeight: 0, padX: 0, padY: 0, radius: 0, opacity: 0, color: "", background: "" }, phone: state.width === "phone" };
-        if (!state.style) {
-          state.style = true;
+        if (state.move) {
           state.move = false;
-          $("pv-style-note").hidden = false;
           tuner.redraw();
           void render();
           return;
@@ -846,11 +843,8 @@ async function start(): Promise<void> {
   customPiece = tuner.customPiece;
   $("pv-add").addEventListener("click", () => {
     drawerOpen = !drawerOpen;
-    if (drawerOpen && state.style) {
-      state.style = false;
-      state.picked = null;
-      $("pv-style-note").hidden = true;
-      tuner.redraw();
+    if (drawerOpen && state.move) {
+      state.move = false;
       void render();
     }
     stopPlacing(true);
@@ -931,24 +925,10 @@ async function start(): Promise<void> {
   phoneMode();
   $("pv-move").addEventListener("click", () => {
     state.move = !state.move;
-    if (state.move) stopStyling();
-    void render();
-  });
-  // Style things: pick any element in the preview and style it in the panel.
-  const stopStyling = () => {
-    state.style = false;
-    state.picked = null;
-    tuner.redraw();
-  };
-  $("pv-style").addEventListener("click", () => {
-    if (state.style) stopStyling();
-    else {
-      state.style = true;
-      state.move = false;
-      drawerOpen = false;
-      buildDrawer();
+    if (state.move) {
+      state.picked = null;
+      tuner.redraw();
     }
-    $("pv-style-note").hidden = !state.style;
     void render();
   });
   onPicked = () => {

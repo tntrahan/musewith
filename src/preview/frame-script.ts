@@ -245,16 +245,22 @@ const pickJs = (picked: string | null) =>
   `addEventListener("submit",function(e){e.preventDefault();e.stopImmediatePropagation()},true);` +
   `addEventListener("message",function(e){if(e.source===parent&&e.data&&"mwSelect" in e.data)show(e.data.mwSelect)});`;
 
-export function protect(html: string, mark: ScrollMark | null, mode: "move" | "handles" | "pick" | "" = "", slots: EmptySlot[] = [], picked: string | null = null): string {
+// "edit" is the usual mode on Desktop and Tablet (Tracey, 2026-12-07: "click anything to open
+// its settings"): drag handles, the pieces drawer and picking together. A click picks; only the
+// grip drags. "pick" alone is for phones.
+export function protect(html: string, mark: ScrollMark | null, mode: "move" | "handles" | "edit" | "pick" | "" = "", slots: EmptySlot[] = [], picked: string | null = null): string {
   const move = mode === "move";
-  const css = PROTECT_CSS + (move ? MOVE_CSS + PIECE_CSS : mode === "handles" ? HANDLE_CSS : mode === "pick" ? `<style>${PICK_CSS}</style>` : "");
+  const pickCss = `<style>${PICK_CSS}</style>`;
+  const css = PROTECT_CSS + (move ? MOVE_CSS + PIECE_CSS : mode === "handles" ? HANDLE_CSS : mode === "edit" ? HANDLE_CSS + pickCss : mode === "pick" ? pickCss : "");
   const js = move
     ? protectJs(mark).replace("</script>", `${trayJs(slots)}${PLACE_JS}${PIECE_JS}${MOVE_JS}</script>`)
     : mode === "handles"
       ? protectJs(mark).replace("</script>", `${trayJs(slots)}${PLACE_JS}${HANDLE_JS}</script>`)
-      : mode === "pick"
-        ? protectJs(mark).replace("</script>", `${pickJs(picked)}</script>`)
-        : protectJs(mark);
+      : mode === "edit"
+        ? protectJs(mark).replace("</script>", `${trayJs(slots)}${PLACE_JS}${pickJs(picked)}${HANDLE_JS}</script>`)
+        : mode === "pick"
+          ? protectJs(mark).replace("</script>", `${pickJs(picked)}</script>`)
+          : protectJs(mark);
   return html.replace("</head>", `${css}</head>`).replace(/<\/body>(?![\s\S]*<\/body>)/, `${js}</body>`);
 }
 
