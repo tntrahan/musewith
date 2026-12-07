@@ -1,0 +1,30 @@
+<!-- ===== START: MuseWith Snow Caps (musewith.app). Delete down to END to remove it. =====
+     data-target: the class of the boxes that get snow on top, with its dot.
+       Jcink's own category headers use .maintitle. Many skins use their own class.
+       To find yours, ask the skin's maker, or right-click a category header and pick Inspect.
+       Several classes work too: .maintitle, .my-header
+     If the snow looks cut off, your headers hide anything outside their edges (overflow: hidden).
+     Snow color is in the stylesheet block. -->
+<div class="mwfx-caps" hidden data-target=".maintitle"></div>
+<script>
+(function () {
+  var everyPage = false; // true shows it on every page, not just the index
+  var q = location.search;
+  if (!everyPage && /[?&](showforum|showtopic|showuser|act)=/i.test(q) && !/[?&]act=idx/i.test(q)) return;
+  var set = document.querySelector('.mwfx-caps');
+  var target = set ? set.getAttribute('data-target') : '';
+  if (!target) return;
+  var boxes;
+  try { boxes = document.querySelectorAll(target); } catch (e) { return; }
+  for (var i = 0; i < boxes.length; i++) {
+    var b = boxes[i];
+    if (b.querySelector('.mwfx-cap')) continue;
+    if (getComputedStyle(b).position === 'static') b.style.position = 'relative';
+    var cap = document.createElement('span');
+    cap.className = 'mwfx-cap';
+    cap.setAttribute('aria-hidden', 'true');
+    b.insertBefore(cap, b.firstChild);
+  }
+})();
+</script>
+<!-- ===== END: MuseWith Snow Caps ===== -->

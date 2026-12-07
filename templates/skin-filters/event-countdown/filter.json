@@ -1,0 +1,20 @@
+{
+  "parts": [
+    {
+      "file": "stylesheet.css",
+      "label": "Stylesheet",
+      "where": "At the very bottom of your stylesheet"
+    },
+    {
+      "file": "wrapper.html",
+      "label": "Board wrapper",
+      "where": "At the very bottom of your board wrapper"
+    }
+  ],
+  "demo": {
+    ".mwfx-count": {
+      "data-date": "{soon}",
+      "data-utc-offset": ""
+    }
+  }
+}

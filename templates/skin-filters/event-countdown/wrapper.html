@@ -1,0 +1,72 @@
+<!-- ===== START: MuseWith Event Countdown (musewith.app). Delete down to END to remove it. =====
+     data-name: the event.  data-link: an optional page to open when it's clicked (https://, / or index.php).
+     data-date: when it starts, as year-month-day hour:minute, like 2026-12-31 20:00 (24 hour clock).
+     data-utc-offset: your time zone in hours from UTC, so every reader counts to the same moment.
+       New York -5, Chicago -6, Denver -7, Los Angeles -8, London 0. In summer time: New York -4.
+       Leave it empty to use each reader's own clock.
+     data-before: words before the time left.  data-live: words while it's on.
+     data-live-hours: how long it shows data-live before it goes away.  data-corner: right or left. -->
+<div class="mwfx-count" data-name="Plot event" data-link="" data-date="2026-12-31 20:00" data-utc-offset="-5" data-before="starts in" data-live="is on now!" data-live-hours="24" data-corner="right" hidden>
+  <span><span class="mwfx-count-name"></span> <span class="mwfx-count-time"></span></span>
+  <button type="button" class="mwfx-count-close" aria-label="Hide the countdown">&times;</button>
+</div>
+<script>
+(function () {
+  var everyPage = false; // true shows it on every page, not just the index
+  var q = location.search;
+  if (!everyPage && /[?&](showforum|showtopic|showuser|act)=/i.test(q) && !/[?&]act=idx/i.test(q)) return;
+  var box = document.querySelector('.mwfx-count');
+  if (!box) return;
+  var a = function (k) { return box.getAttribute('data-' + k) || ''; };
+  var m = /^([0-9]{4})-([0-9]{1,2})-([0-9]{1,2})(?:[ T]([0-9]{1,2}):([0-9]{2}))?$/.exec(a('date').trim());
+  if (!m) return;
+  var off = a('utc-offset').trim();
+  var start = off === '' || isNaN(+off)
+    ? new Date(+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0))
+    : new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)) - off * 36e5);
+  var end = start.getTime() + (parseFloat(a('live-hours')) || 24) * 36e5;
+  var key = 'mwfx-count-' + start.getTime();
+  try { if (sessionStorage.getItem(key)) return; } catch (e) {}
+  if (a('corner') === 'left') box.classList.add('is-left');
+  var name = box.querySelector('.mwfx-count-name');
+  var link = a('link');
+  if (/^(https:[/][/]|[/]|index[.]php|[?])/.test(link) && !/["'<> ]/.test(link)) {
+    var el = document.createElement('a');
+    el.href = link;
+    el.textContent = a('name');
+    name.appendChild(el);
+  } else {
+    name.textContent = a('name');
+  }
+  var time = box.querySelector('.mwfx-count-time');
+  function part(n, one) { return n + ' ' + one + (n === 1 ? '' : 's'); }
+  function show() {
+    var now = Date.now(), ms = start - now;
+    if (now >= end) { box.hidden = true; return; }
+    if (ms <= 0) { time.textContent = a('live'); return; }
+    var d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), mins = Math.max(1, Math.ceil(ms % 36e5 / 6e4));
+    if (mins === 60) { h += 1; mins = 0; }
+    time.textContent = a('before') + ' ' + (d > 0 ? part(d, 'day') + (h ? ', ' + part(h, 'hour') : '')
+      : h > 0 ? part(h, 'hour') + (mins ? ', ' + part(mins, 'minute') : '') : part(Math.max(1, mins), 'minute'));
+  }
+  // Near the bottom of the page it steps aside, so the copyright line is never covered.
+  // It steps aside only while it would overlap Jcink's copyright line (div.copyright).
+  // Without that line it uses the last 150px of the page instead.
+  function nearBottom() {
+    var vh = window.innerHeight, top = vh - box.offsetHeight - 30, c = document.querySelector('div.copyright');
+    if (c && c.offsetHeight) { var r = c.getBoundingClientRect(); return r.bottom > top && r.top < vh; }
+    var end = document.documentElement.scrollHeight - window.pageYOffset;
+    return end - 150 < vh && end > top;
+  }
+  box.querySelector('.mwfx-count-close').addEventListener('click', function () {
+    box.hidden = true;
+    try { sessionStorage.setItem(key, '1'); } catch (e) {}
+  });
+  window.addEventListener('scroll', function () { box.classList.toggle('is-away', nearBottom()); }, { passive: true });
+  box.hidden = false;
+  box.classList.toggle('is-away', nearBottom());
+  show();
+  setInterval(show, 30000);
+})();
+</script>
+<!-- ===== END: MuseWith Event Countdown ===== -->

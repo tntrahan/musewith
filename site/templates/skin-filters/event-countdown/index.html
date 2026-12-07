@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Event Countdown: free skin filter | MuseWith</title>
+  <meta name="description" content="A small badge in the corner of your index counts down to any date: a plot event, a board opening, an activity check or a holiday. While the event is on, it says so. Readers can close it.">
+  <link rel="icon" type="image/png" href="/musewith-kit-profile-800.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@400..700&family=Open+Sans:wght@400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/templates/templates.css">
+  <script src="/account.js"></script>
+</head>
+<body class="mw-wide mw-template-page">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="topbar-brand" href="/"><img src="/musewith-mark-teal-light.png" alt="" width="28" height="56"><span class="brand-name"><span class="muse">Muse</span><span class="with">With</span></span></a>
+      <nav class="tabs" aria-label="Site">
+        <a class="tab" href="/">Home</a>
+        <a class="tab" href="/templates/" aria-current="page">Free templates</a>
+        <a class="tab" href="/skin-builder/">Skin Builder <span class="tab-note">Soon</span></a>
+      </nav>
+      <a class="account-link" href="/account/" data-mw-account>Log in</a>
+    </div>
+  </header>
+  <main id="main">
+    <p class="crumbs"><a href="/templates/">Free templates</a> › Skin filters</p>
+    <h1 class="tpl-title">Event Countdown</h1>
+    <p class="tpl-meta">Skin filter · Any season, any skin</p>
+    <p>A small badge in the corner of your index counts down to any date: a plot event, a board opening, an activity check or a holiday. While the event is on, it says so. Readers can close it.</p>
+
+    <div class="tpl-layout">
+      <div class="tpl-main">
+    <div class="tpl-demo-bar">
+      <h2>Live preview</h2>
+      <div class="tpl-widths" role="group" aria-label="Preview width">
+        <button type="button" class="tpl-width" data-width="100%" aria-pressed="true">Desktop</button>
+        <button type="button" class="tpl-width" data-width="375px" aria-pressed="false">Phone</button>
+      </div>
+    </div>
+    <div class="tpl-demo-wrap">
+      <iframe class="tpl-demo tpl-demo-filter" src="demo.html" title="Live preview of Event Countdown" loading="lazy" sandbox="allow-scripts"></iframe>
+    </div>
+    <p class="small">A sample board. The grey box stands for Jcink's ad. The preview runs faster than your board will.</p>
+
+    <div class="tpl-code-bar">
+      <h2>The code</h2>
+      <div class="tpl-actions">
+        <a class="button button-quiet" href="template.txt" download="event-countdown.txt">Download</a>
+        <button type="button" class="button button-quiet" id="save" aria-pressed="false">Save for later</button>
+      </div>
+    </div>
+    <p class="small" id="copied" role="status"></p>
+    <div class="tpl-part">
+      <div class="tpl-part-head">
+        <div><h3>1. Stylesheet</h3><p class="small">At the very bottom of your stylesheet</p></div>
+        <button type="button" class="button" data-code="code-0" data-status="copied-0">Copy</button>
+      </div>
+      <p class="small" id="copied-0" role="status"></p>
+      <pre class="tpl-code"><code id="code-0">/* ===== START: MuseWith Event Countdown (musewith.app). Delete down to END to remove it. ===== */
+.mwfx-count { --mwfx-count-bg: #1d2a30; --mwfx-count-text: #ffffff; position: fixed; right: 16px; bottom: 16px; z-index: 9000; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 32px); padding: 10px 8px 10px 16px; background: var(--mwfx-count-bg); color: var(--mwfx-count-text); border-radius: 10px; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); font: 14px/1.35 system-ui, sans-serif; transition: opacity .3s; }
+.mwfx-count[hidden] { display: none !important; }
+.mwfx-count.is-left { right: auto; left: 16px; }
+.mwfx-count.is-away { opacity: 0; pointer-events: none; }
+.mwfx-count-name { font-weight: 700; }
+.mwfx-count-name a { color: inherit; }
+.mwfx-count-time { font-variant-numeric: tabular-nums; }
+.mwfx-count-close { flex: none; min-width: 32px; min-height: 32px; padding: 0; border: 0; border-radius: 6px; background: none; color: inherit; font-size: 20px; line-height: 1; cursor: pointer; }
+.mwfx-count-close:focus-visible { outline: 2px solid currentColor; }
+/* ===== END: MuseWith Event Countdown ===== */</code></pre>
+    </div>
+    <div class="tpl-part">
+      <div class="tpl-part-head">
+        <div><h3>2. Board wrapper</h3><p class="small">At the very bottom of your board wrapper</p></div>
+        <button type="button" class="button" data-code="code-1" data-status="copied-1">Copy</button>
+      </div>
+      <p class="small" id="copied-1" role="status"></p>
+      <pre class="tpl-code"><code id="code-1">&lt;!-- ===== START: MuseWith Event Countdown (musewith.app). Delete down to END to remove it. =====
+     data-name: the event.  data-link: an optional page to open when it's clicked (https://, / or index.php).
+     data-date: when it starts, as year-month-day hour:minute, like 2026-12-31 20:00 (24 hour clock).
+     data-utc-offset: your time zone in hours from UTC, so every reader counts to the same moment.
+       New York -5, Chicago -6, Denver -7, Los Angeles -8, London 0. In summer time: New York -4.
+       Leave it empty to use each reader's own clock.
+     data-before: words before the time left.  data-live: words while it's on.
+     data-live-hours: how long it shows data-live before it goes away.  data-corner: right or left. --&gt;
+&lt;div class=&quot;mwfx-count&quot; data-name=&quot;Plot event&quot; data-link=&quot;&quot; data-date=&quot;2026-12-31 20:00&quot; data-utc-offset=&quot;-5&quot; data-before=&quot;starts in&quot; data-live=&quot;is on now!&quot; data-live-hours=&quot;24&quot; data-corner=&quot;right&quot; hidden&gt;
+  &lt;span&gt;&lt;span class=&quot;mwfx-count-name&quot;&gt;&lt;/span&gt; &lt;span class=&quot;mwfx-count-time&quot;&gt;&lt;/span&gt;&lt;/span&gt;
+  &lt;button type=&quot;button&quot; class=&quot;mwfx-count-close&quot; aria-label=&quot;Hide the countdown&quot;&gt;&amp;times;&lt;/button&gt;
+&lt;/div&gt;
+&lt;script&gt;
+(function () {
+  var everyPage = false; // true shows it on every page, not just the index
+  var q = location.search;
+  if (!everyPage &amp;&amp; /[?&amp;](showforum|showtopic|showuser|act)=/i.test(q) &amp;&amp; !/[?&amp;]act=idx/i.test(q)) return;
+  var box = document.querySelector('.mwfx-count');
+  if (!box) return;
+  var a = function (k) { return box.getAttribute('data-' + k) || ''; };
+  var m = /^([0-9]{4})-([0-9]{1,2})-([0-9]{1,2})(?:[ T]([0-9]{1,2}):([0-9]{2}))?$/.exec(a('date').trim());
+  if (!m) return;
+  var off = a('utc-offset').trim();
+  var start = off === '' || isNaN(+off)
+    ? new Date(+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0))
+    : new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)) - off * 36e5);
+  var end = start.getTime() + (parseFloat(a('live-hours')) || 24) * 36e5;
+  var key = 'mwfx-count-' + start.getTime();
+  try { if (sessionStorage.getItem(key)) return; } catch (e) {}
+  if (a('corner') === 'left') box.classList.add('is-left');
+  var name = box.querySelector('.mwfx-count-name');
+  var link = a('link');
+  if (/^(https:[/][/]|[/]|index[.]php|[?])/.test(link) &amp;&amp; !/[&quot;'&lt;&gt; ]/.test(link)) {
+    var el = document.createElement('a');
+    el.href = link;
+    el.textContent = a('name');
+    name.appendChild(el);
+  } else {
+    name.textContent = a('name');
+  }
+  var time = box.querySelector('.mwfx-count-time');
+  function part(n, one) { return n + ' ' + one + (n === 1 ? '' : 's'); }
+  function show() {
+    var now = Date.now(), ms = start - now;
+    if (now &gt;= end) { box.hidden = true; return; }
+    if (ms &lt;= 0) { time.textContent = a('live'); return; }
+    var d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), mins = Math.max(1, Math.ceil(ms % 36e5 / 6e4));
+    if (mins === 60) { h += 1; mins = 0; }
+    time.textContent = a('before') + ' ' + (d &gt; 0 ? part(d, 'day') + (h ? ', ' + part(h, 'hour') : '')
+      : h &gt; 0 ? part(h, 'hour') + (mins ? ', ' + part(mins, 'minute') : '') : part(Math.max(1, mins), 'minute'));
+  }
+  // Near the bottom of the page it steps aside, so the copyright line is never covered.
+  // It steps aside only while it would overlap Jcink's copyright line (div.copyright).
+  // Without that line it uses the last 150px of the page instead.
+  function nearBottom() {
+    var vh = window.innerHeight, top = vh - box.offsetHeight - 30, c = document.querySelector('div.copyright');
+    if (c &amp;&amp; c.offsetHeight) { var r = c.getBoundingClientRect(); return r.bottom &gt; top &amp;&amp; r.top &lt; vh; }
+    var end = document.documentElement.scrollHeight - window.pageYOffset;
+    return end - 150 &lt; vh &amp;&amp; end &gt; top;
+  }
+  box.querySelector('.mwfx-count-close').addEventListener('click', function () {
+    box.hidden = true;
+    try { sessionStorage.setItem(key, '1'); } catch (e) {}
+  });
+  window.addEventListener('scroll', function () { box.classList.toggle('is-away', nearBottom()); }, { passive: true });
+  box.hidden = false;
+  box.classList.toggle('is-away', nearBottom());
+  show();
+  setInterval(show, 30000);
+})();
+&lt;/script&gt;
+&lt;!-- ===== END: MuseWith Event Countdown ===== --&gt;</code></pre>
+    </div>
+      </div>
+
+      <aside class="tpl-side" aria-label="About this template">
+        <h2>How to use it</h2>
+        <div class="tpl-tabs" role="tablist" aria-label="How to use it">
+          <button type="button" role="tab" class="tpl-tab tpl-c-features" id="tab-features" aria-controls="panel-features" aria-selected="true" tabindex="0">Features</button>
+          <button type="button" role="tab" class="tpl-tab tpl-c-paste" id="tab-paste" aria-controls="panel-paste" aria-selected="false" tabindex="-1">Paste</button>
+          <button type="button" role="tab" class="tpl-tab tpl-c-edit" id="tab-edit" aria-controls="panel-edit" aria-selected="false" tabindex="-1">Edit</button>
+          <button type="button" role="tab" class="tpl-tab tpl-c-fonts" id="tab-fonts" aria-controls="panel-fonts" aria-selected="false" tabindex="-1">Fonts and credit</button>
+        </div>
+          <div class="tpl-panel tpl-c-features" role="tabpanel" id="panel-features" aria-labelledby="tab-features">
+            <h3 class="tpl-panel-title">Features</h3>
+<ul>
+<li>Counts down in days and hours, then hours and minutes</li>
+<li>Every reader counts to the same moment, whatever their time zone</li>
+<li>Your own words before the time and while the event is on</li>
+<li>Optional link to your event thread or page</li>
+<li>Goes away on its own when the event ends</li>
+<li>Steps aside while it would cover Jcink's copyright line</li>
+<li>Shows on the index only, or on every page if you like</li>
+<li>Two blocks to paste, and two blocks to delete when it's over</li>
+</ul>
+            <p class="tpl-tags-head">Find it by searching</p>
+            <ul class="tpl-tags"><li><a href="/templates/?q=skin%20filter">skin filter</a></li><li><a href="/templates/?q=any%20season">any season</a></li><li><a href="/templates/?q=effect">effect</a></li><li><a href="/templates/?q=seasonal">seasonal</a></li><li><a href="/templates/?q=animation">animation</a></li></ul>
+          </div>
+          <div class="tpl-panel tpl-c-paste" role="tabpanel" id="panel-paste" aria-labelledby="tab-paste">
+            <h3 class="tpl-panel-title">Where to paste</h3>
+<ol>
+<li>Copy the <strong>Stylesheet</strong> block and paste it at the very bottom of your stylesheet.</li>
+<li>Copy the <strong>Board wrapper</strong> block and paste it at the very bottom of your board wrapper.</li>
+</ol>
+<p>To remove it, delete each block from its START line down to its END line.</p>
+          </div>
+          <div class="tpl-panel tpl-c-edit" role="tabpanel" id="panel-edit" aria-labelledby="tab-edit">
+            <h3 class="tpl-panel-title">What to edit</h3>
+<p>All of these are in the wrapper block.</p>
+<ul>
+<li><strong>The event:</strong> <code>data-name</code>.</li>
+<li><strong>When:</strong> <code>data-date</code>, as year-month-day hour:minute on a 24 hour clock, like <code>2026-12-31 20:00</code>.</li>
+<li><strong>Time zone:</strong> <code>data-utc-offset</code>, your hours from UTC. New York is -5, Chicago -6, Denver -7, Los Angeles -8 and London 0. In summer time, New York is -4. Leave it empty to use each reader's own clock.</li>
+<li><strong>Link:</strong> <code>data-link</code>, a page to open when it's clicked. Leave it empty for no link.</li>
+<li><strong>Words:</strong> <code>data-before</code> sits before the time left. <code>data-live</code> shows while the event is on, for <code>data-live-hours</code> hours.</li>
+<li><strong>Corner:</strong> <code>data-corner</code>: right or left.</li>
+<li><strong>Colors:</strong> <code>--mwfx-count-bg</code> and <code>--mwfx-count-text</code> at the top of the stylesheet block. Keep them readable together.</li>
+<li><strong>Every page:</strong> change <code>everyPage = false</code> to <code>everyPage = true</code>.</li>
+</ul>
+          </div>
+          <div class="tpl-panel tpl-c-fonts" role="tabpanel" id="panel-fonts" aria-labelledby="tab-fonts">
+            <h3 class="tpl-panel-title">Fonts and credit</h3>
+<ul>
+<li>Uses your skin's own font. No images or outside files.</li>
+<li>Keep the START line. It carries the small MuseWith credit.</li>
+</ul>
+          </div>
+      </aside>
+    </div>
+
+    <h2>Something wrong?</h2>
+    <p>If this template breaks or looks wrong on your board, <a href="mailto:hello@musewith.app?subject=Problem%20with%20Event%20Countdown%20(free%20template)&amp;body=Template%3A%20Event%20Countdown%0APage%3A%20https%3A%2F%2Fmusewith.app%2Ftemplates%2Fskin-filters%2Fevent-countdown%2F%0A%0AWhat%20went%20wrong%3A%0A%0AWhere%20you%20pasted%20it%20(board%20address%2C%20and%20a%20post%20or%20Webpage%20Maker%20page)%3A%0A%0ABrowser%20and%20device%3A%0A">email us about Event Countdown</a>. A screenshot helps.</p>
+
+    <section class="tpl-join" data-mw-join>
+      <h2>Save templates for later</h2>
+      <p>Join MuseWith with Discord or Google to save templates, find the ones you copied, and hold your place on the Skin Builder waitlist.</p>
+      <p><a class="button" href="/account/">Join MuseWith</a></p>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <p class="footer-name"><span class="muse">Muse</span><span class="with">With</span></p>
+        <p>Design tools for online roleplay forums.</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="/templates/">Free templates</a>
+        <a href="/skin-builder/">Skin Builder</a>
+        <a href="/account/">Your account</a>
+        <a href="/privacy/">Privacy</a>
+      </nav>
+      <div>
+        <p class="footer-label">Contact</p>
+        <p><a href="mailto:hello@musewith.app">hello@musewith.app</a></p>
+        <p><a href="https://discord.gg/986zFY4aTr" rel="noopener">MuseWith Discord</a>: help, or just come chat</p>
+      </div>
+    </div>
+    <p class="footer-copy">© 2026 MuseWith</p>
+  </footer>
+  <script>
+    // Live preview width, the copy button, saving, and fitting the preview frame to its content.
+    (function () {
+      var slug = "skin-filters/event-countdown";
+      var frame = document.querySelector(".tpl-demo");
+      addEventListener("message", function (e) {
+        if (e.source === frame.contentWindow && e.data && e.data.mwDemoHeight) frame.style.height = Math.min(e.data.mwDemoHeight, 4000) + "px";
+      });
+      document.querySelectorAll(".tpl-width").forEach(function (b) {
+        b.addEventListener("click", function () {
+          document.querySelectorAll(".tpl-width").forEach(function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
+          frame.style.width = b.dataset.width;
+        });
+      });
+      // Tabs: one panel at a time. Arrow keys move between tabs.
+      var tabs = [].slice.call(document.querySelectorAll(".tpl-tab"));
+      function pick(tab, focus) {
+        tabs.forEach(function (o) {
+          var on = o === tab;
+          o.setAttribute("aria-selected", on ? "true" : "false");
+          o.tabIndex = on ? 0 : -1;
+          document.getElementById(o.getAttribute("aria-controls")).hidden = !on;
+        });
+        if (focus) tab.focus();
+      }
+      tabs.forEach(function (tab, i) {
+        tab.addEventListener("click", function () { pick(tab); });
+        tab.addEventListener("keydown", function (e) {
+          var n = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : null;
+          if (n === null) return;
+          e.preventDefault();
+          pick(tabs[(n + tabs.length) % tabs.length], true);
+        });
+      });
+      if (tabs.length) { document.querySelector(".tpl-side").classList.add("has-tabs"); pick(tabs[0]); }
+      // Copy buttons on the small snippets in What to edit.
+      document.querySelectorAll(".tpl-snip-copy").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var text = btn.nextElementSibling.textContent;
+          var done = function () { btn.textContent = "Copied"; setTimeout(function () { btn.textContent = "Copy"; }, 1500); };
+          if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () {});
+        });
+      });
+      // Copy buttons for the code. A skin filter has one per block. Copies count once per visit.
+      var counted = false;
+      document.querySelectorAll("[data-code]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          // Counts the press for Tracey's template numbers. Sends only which template.
+          if (!counted) { counted = true; mwAccount.post("/api/copy", { slug: slug }).catch(function () {}); }
+          var code = document.getElementById(btn.dataset.code);
+          var status = btn.dataset.status ? document.getElementById(btn.dataset.status) : document.getElementById("copied");
+          var done = function () { status.textContent = "Copied. Paste it where the directions say."; };
+          if (navigator.clipboard) navigator.clipboard.writeText(code.textContent).then(done, function () { select(); });
+          else select();
+          function select() {
+            var r = document.createRange(); r.selectNodeContents(code);
+            var s = getSelection(); s.removeAllRanges(); s.addRange(r);
+            status.textContent = "Selected. Press Ctrl+C or Cmd+C to copy.";
+          }
+        });
+      });
+
+      // Save for later. Logged-out visitors go to the join page, then come back and it saves.
+      var save = document.getElementById("save");
+      var saved = false;
+      function show(on) {
+        saved = on;
+        save.setAttribute("aria-pressed", on ? "true" : "false");
+        save.textContent = on ? "Saved ✓" : "Save for later";
+      }
+      function setSaved(on) {
+        return mwAccount.post("/api/favorite", { slug: slug, saved: on }).then(function (r) { if (r.ok) show(on); });
+      }
+      mwAccount.me().then(function (data) {
+        if (!data.user) return;
+        document.querySelectorAll("[data-mw-join]").forEach(function (el) { el.hidden = true; });
+        show(data.favorites.indexOf(slug) >= 0);
+        if (new URLSearchParams(location.search).get("save") === "1") {
+          history.replaceState(null, "", location.pathname);
+          if (!saved) setSaved(true);
+        }
+      });
+      save.addEventListener("click", function () {
+        mwAccount.me().then(function (data) {
+          if (!data.user) location.href = "/account/?next=" + encodeURIComponent(location.pathname + "?save=1");
+          else setSaved(!saved);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

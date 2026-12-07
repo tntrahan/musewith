@@ -1,0 +1,87 @@
+===== STYLESHEET: At the very bottom of your stylesheet =====
+
+/* ===== START: MuseWith Christmas Train (musewith.app). Delete down to END to remove it. ===== */
+.mwfx-train { --mwfx-train-engine-width: 120px; --mwfx-train-car: #b3262e; --mwfx-train-car-2: #2f6b4f; --mwfx-train-text: #ffffff; --mwfx-train-wheel: #2a2a2a; position: fixed; left: 0; bottom: 4px; z-index: 9000; display: flex; align-items: flex-end; gap: 4px; pointer-events: none; visibility: hidden; transition: opacity .3s; }
+.mwfx-train.is-going { visibility: visible; animation: mwfx-train-go var(--t) linear forwards; }
+.mwfx-train.is-left { flex-direction: row-reverse; }
+.mwfx-train.is-left .mwfx-train-engine { transform: scaleX(-1); }
+.mwfx-train.is-away { opacity: 0; }
+.mwfx-train-engine { display: block; width: var(--mwfx-train-engine-width); height: auto; }
+.mwfx-train-car { position: relative; display: flex; align-items: center; height: 34px; margin-bottom: 9px; padding: 0 14px; background: var(--mwfx-train-car); color: var(--mwfx-train-text); border-radius: 4px 4px 2px 2px; box-shadow: inset 0 -5px 0 rgba(0, 0, 0, .2); font: 700 14px/1 Georgia, serif; white-space: nowrap; }
+.mwfx-train-car.is-small { width: 46px; padding: 0; }
+.mwfx-train-car.is-alt { background: var(--mwfx-train-car-2); }
+.mwfx-train-car::before, .mwfx-train-car::after { content: ""; position: absolute; bottom: -9px; left: 7px; width: 13px; height: 13px; border-radius: 50%; background: var(--mwfx-train-wheel); border: 2px solid rgba(255, 255, 255, .55); }
+.mwfx-train-car::after { left: auto; right: 7px; }
+@keyframes mwfx-train-go { from { transform: translateX(var(--from)); } to { transform: translateX(var(--to)); } }
+@media (prefers-reduced-motion: reduce) { .mwfx-train { display: none; } }
+/* ===== END: MuseWith Christmas Train ===== */
+
+
+===== BOARD WRAPPER: At the very bottom of your board wrapper =====
+
+<!-- ===== START: MuseWith Christmas Train (musewith.app). Delete down to END to remove it. =====
+     The engine image is a public domain steam engine from Openclipart, hosted on musewith.app.
+     To use your own, upload it to your File Manager and paste its link in src. Face it right.
+     The countdown counts the days to December 25 on each reader's own calendar.
+     data-text: the sign, with {n} for the number of days.  data-one: the sign on the last day.
+     data-day: the sign on Christmas Day.  data-every: about how many seconds between trips.
+     data-direction: right or left. Car colors are in the stylesheet block. -->
+<div class="mwfx-train" aria-hidden="true" data-every="120" data-direction="right" data-text="{n} days to Christmas" data-one="1 day to Christmas" data-day="Merry Christmas!">
+  <span class="mwfx-train-car is-small"></span>
+  <span class="mwfx-train-car is-alt mwfx-train-sign"></span>
+  <span class="mwfx-train-car is-small"></span>
+  <img class="mwfx-train-engine" src="https://musewith.app/templates/skin-filters/christmas-train/engine.svg" alt="">
+</div>
+<script>
+(function () {
+  var everyPage = false; // true shows it on every page, not just the index
+  var q = location.search;
+  if (!everyPage && /[?&](showforum|showtopic|showuser|act)=/i.test(q) && !/[?&]act=idx/i.test(q)) return;
+  var train = document.querySelector('.mwfx-train');
+  if (!train || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var engine = train.querySelector('.mwfx-train-engine');
+  if (!engine || (engine.tagName === 'IMG' && !engine.getAttribute('src'))) return;
+  var sign = train.querySelector('.mwfx-train-sign');
+  var every = Math.max(5, parseFloat(train.getAttribute('data-every')) || 120) * 1000;
+  var left = train.getAttribute('data-direction') === 'left';
+  if (left) train.classList.add('is-left');
+  function words() {
+    var now = new Date();
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var xmas = new Date(now.getFullYear(), 11, 25);
+    if (today > xmas) xmas = new Date(now.getFullYear() + 1, 11, 25);
+    var n = Math.round((xmas - today) / 864e5);
+    if (n === 0) return train.getAttribute('data-day');
+    if (n === 1) return train.getAttribute('data-one');
+    return (train.getAttribute('data-text') || '{n}').replace('{n}', n);
+  }
+  // Near the bottom of the page it steps aside, so the copyright line is never covered.
+  // It steps aside only while it would overlap Jcink's copyright line (div.copyright).
+  // Without that line it uses the last 150px of the page instead.
+  function nearBottom() {
+    var vh = window.innerHeight, top = vh - train.offsetHeight - 30, c = document.querySelector('div.copyright');
+    if (c && c.offsetHeight) { var r = c.getBoundingClientRect(); return r.bottom > top && r.top < vh; }
+    var end = document.documentElement.scrollHeight - window.pageYOffset;
+    return end - 150 < vh && end > top;
+  }
+  function later() { setTimeout(go, every * (0.7 + Math.random() * 0.6)); }
+  function go() {
+    if (document.hidden || nearBottom()) return later();
+    if (sign) sign.textContent = words();
+    var w = train.offsetWidth, W = window.innerWidth;
+    train.style.setProperty('--from', (left ? W : -w) + 'px');
+    train.style.setProperty('--to', (left ? -w : W) + 'px');
+    train.style.setProperty('--t', ((W + w) / 80).toFixed(1) + 's');
+    train.classList.add('is-going');
+  }
+  train.addEventListener('animationend', function (e) {
+    if (e.target !== train) return;
+    train.classList.remove('is-going');
+    later();
+  });
+  window.addEventListener('scroll', function () { train.classList.toggle('is-away', nearBottom()); }, { passive: true });
+  train.style.transform = 'translateX(' + (left ? window.innerWidth : -2000) + 'px)';
+  setTimeout(go, every / 4);
+})();
+</script>
+<!-- ===== END: MuseWith Christmas Train ===== -->

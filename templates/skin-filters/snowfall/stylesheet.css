@@ -1,0 +1,10 @@
+/* ===== START: MuseWith Snowfall (musewith.app). Delete down to END to remove it. ===== */
+.mwfx-snow { --mwfx-snow-color: #ffffff; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.mwfx-snow.is-front { z-index: 9000; }
+.mwfx-snow-fall { position: absolute; top: -24px; left: var(--x); animation: mwfx-snow-fall var(--t) linear var(--d) infinite; }
+.mwfx-snow-flake { display: block; width: var(--s); height: var(--s); border-radius: 50%; background: var(--mwfx-snow-color); opacity: var(--o); animation: mwfx-snow-sway 3.2s ease-in-out var(--d) infinite alternate; }
+.mwfx-snow-flake.is-star { border-radius: 0; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 1v18M2.2 5.5l15.6 9M2.2 14.5l15.6-9' stroke='black' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 1v18M2.2 5.5l15.6 9M2.2 14.5l15.6-9' stroke='black' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+@keyframes mwfx-snow-fall { to { transform: translateY(calc(100vh + 48px)); } }
+@keyframes mwfx-snow-sway { from { transform: translateX(-12px); } to { transform: translateX(12px); } }
+@media (prefers-reduced-motion: reduce) { .mwfx-snow { display: none; } }
+/* ===== END: MuseWith Snowfall ===== */

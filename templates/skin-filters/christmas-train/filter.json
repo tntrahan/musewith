@@ -1,0 +1,22 @@
+{
+  "parts": [
+    {
+      "file": "stylesheet.css",
+      "label": "Stylesheet",
+      "where": "At the very bottom of your stylesheet"
+    },
+    {
+      "file": "wrapper.html",
+      "label": "Board wrapper",
+      "where": "At the very bottom of your board wrapper"
+    }
+  ],
+  "assets": [
+    "engine.svg"
+  ],
+  "demo": {
+    ".mwfx-train": {
+      "data-every": "6"
+    }
+  }
+}

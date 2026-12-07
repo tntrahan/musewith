@@ -1,0 +1,15 @@
+/* ===== START: MuseWith Christmas Train (musewith.app). Delete down to END to remove it. ===== */
+.mwfx-train { --mwfx-train-engine-width: 120px; --mwfx-train-car: #b3262e; --mwfx-train-car-2: #2f6b4f; --mwfx-train-text: #ffffff; --mwfx-train-wheel: #2a2a2a; position: fixed; left: 0; bottom: 4px; z-index: 9000; display: flex; align-items: flex-end; gap: 4px; pointer-events: none; visibility: hidden; transition: opacity .3s; }
+.mwfx-train.is-going { visibility: visible; animation: mwfx-train-go var(--t) linear forwards; }
+.mwfx-train.is-left { flex-direction: row-reverse; }
+.mwfx-train.is-left .mwfx-train-engine { transform: scaleX(-1); }
+.mwfx-train.is-away { opacity: 0; }
+.mwfx-train-engine { display: block; width: var(--mwfx-train-engine-width); height: auto; }
+.mwfx-train-car { position: relative; display: flex; align-items: center; height: 34px; margin-bottom: 9px; padding: 0 14px; background: var(--mwfx-train-car); color: var(--mwfx-train-text); border-radius: 4px 4px 2px 2px; box-shadow: inset 0 -5px 0 rgba(0, 0, 0, .2); font: 700 14px/1 Georgia, serif; white-space: nowrap; }
+.mwfx-train-car.is-small { width: 46px; padding: 0; }
+.mwfx-train-car.is-alt { background: var(--mwfx-train-car-2); }
+.mwfx-train-car::before, .mwfx-train-car::after { content: ""; position: absolute; bottom: -9px; left: 7px; width: 13px; height: 13px; border-radius: 50%; background: var(--mwfx-train-wheel); border: 2px solid rgba(255, 255, 255, .55); }
+.mwfx-train-car::after { left: auto; right: 7px; }
+@keyframes mwfx-train-go { from { transform: translateX(var(--from)); } to { transform: translateX(var(--to)); } }
+@media (prefers-reduced-motion: reduce) { .mwfx-train { display: none; } }
+/* ===== END: MuseWith Christmas Train ===== */

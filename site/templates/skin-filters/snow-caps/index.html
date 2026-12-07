@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Snow Caps: free skin filter | MuseWith</title>
+  <meta name="description" content="A little snow settles on top of each category header. No motion at all, so it suits boards that want a quiet seasonal touch.">
+  <link rel="icon" type="image/png" href="/musewith-kit-profile-800.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@400..700&family=Open+Sans:wght@400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/templates/templates.css">
+  <script src="/account.js"></script>
+</head>
+<body class="mw-wide mw-template-page">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="topbar-brand" href="/"><img src="/musewith-mark-teal-light.png" alt="" width="28" height="56"><span class="brand-name"><span class="muse">Muse</span><span class="with">With</span></span></a>
+      <nav class="tabs" aria-label="Site">
+        <a class="tab" href="/">Home</a>
+        <a class="tab" href="/templates/" aria-current="page">Free templates</a>
+        <a class="tab" href="/skin-builder/">Skin Builder <span class="tab-note">Soon</span></a>
+      </nav>
+      <a class="account-link" href="/account/" data-mw-account>Log in</a>
+    </div>
+  </header>
+  <main id="main">
+    <p class="crumbs"><a href="/templates/">Free templates</a> › Skin filters</p>
+    <h1 class="tpl-title">Snow Caps</h1>
+    <p class="tpl-meta">Skin filter · Winter and Christmas, any skin</p>
+    <p>A little snow settles on top of each category header. No motion at all, so it suits boards that want a quiet seasonal touch.</p>
+
+    <div class="tpl-layout">
+      <div class="tpl-main">
+    <div class="tpl-demo-bar">
+      <h2>Live preview</h2>
+      <div class="tpl-widths" role="group" aria-label="Preview width">
+        <button type="button" class="tpl-width" data-width="100%" aria-pressed="true">Desktop</button>
+        <button type="button" class="tpl-width" data-width="375px" aria-pressed="false">Phone</button>
+      </div>
+    </div>
+    <div class="tpl-demo-wrap">
+      <iframe class="tpl-demo tpl-demo-filter" src="demo.html" title="Live preview of Snow Caps" loading="lazy" sandbox="allow-scripts"></iframe>
+    </div>
+    <p class="small">A sample board. The grey box stands for Jcink's ad. The preview runs faster than your board will.</p>
+
+    <div class="tpl-code-bar">
+      <h2>The code</h2>
+      <div class="tpl-actions">
+        <a class="button button-quiet" href="template.txt" download="snow-caps.txt">Download</a>
+        <button type="button" class="button button-quiet" id="save" aria-pressed="false">Save for later</button>
+      </div>
+    </div>
+    <p class="small" id="copied" role="status"></p>
+    <div class="tpl-part">
+      <div class="tpl-part-head">
+        <div><h3>1. Stylesheet</h3><p class="small">At the very bottom of your stylesheet</p></div>
+        <button type="button" class="button" data-code="code-0" data-status="copied-0">Copy</button>
+      </div>
+      <p class="small" id="copied-0" role="status"></p>
+      <pre class="tpl-code"><code id="code-0">/* ===== START: MuseWith Snow Caps (musewith.app). Delete down to END to remove it. ===== */
+.mwfx-cap { --mwfx-cap-color: #ffffff; position: absolute; left: -3px; right: -3px; top: -9px; z-index: 2; height: 15px; pointer-events: none; border-radius: 7px 7px 3px 3px; background: radial-gradient(circle 10px at 13px 15px, var(--mwfx-cap-color) 9.5px, transparent 10px) 0 0 / 26px 15px repeat-x, radial-gradient(circle 7px at 9px 15px, var(--mwfx-cap-color) 6.5px, transparent 7px) 6px 2px / 19px 13px repeat-x, linear-gradient(var(--mwfx-cap-color), var(--mwfx-cap-color)) 0 100% / 100% 6px no-repeat; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .22)); }
+/* ===== END: MuseWith Snow Caps ===== */</code></pre>
+    </div>
+    <div class="tpl-part">
+      <div class="tpl-part-head">
+        <div><h3>2. Board wrapper</h3><p class="small">At the very bottom of your board wrapper</p></div>
+        <button type="button" class="button" data-code="code-1" data-status="copied-1">Copy</button>
+      </div>
+      <p class="small" id="copied-1" role="status"></p>
+      <pre class="tpl-code"><code id="code-1">&lt;!-- ===== START: MuseWith Snow Caps (musewith.app). Delete down to END to remove it. =====
+     data-target: the class of the boxes that get snow on top, with its dot.
+       Jcink's own category headers use .maintitle. Many skins use their own class.
+       To find yours, ask the skin's maker, or right-click a category header and pick Inspect.
+       Several classes work too: .maintitle, .my-header
+     If the snow looks cut off, your headers hide anything outside their edges (overflow: hidden).
+     Snow color is in the stylesheet block. --&gt;
+&lt;div class=&quot;mwfx-caps&quot; hidden data-target=&quot;.maintitle&quot;&gt;&lt;/div&gt;
+&lt;script&gt;
+(function () {
+  var everyPage = false; // true shows it on every page, not just the index
+  var q = location.search;
+  if (!everyPage &amp;&amp; /[?&amp;](showforum|showtopic|showuser|act)=/i.test(q) &amp;&amp; !/[?&amp;]act=idx/i.test(q)) return;
+  var set = document.querySelector('.mwfx-caps');
+  var target = set ? set.getAttribute('data-target') : '';
+  if (!target) return;
+  var boxes;
+  try { boxes = document.querySelectorAll(target); } catch (e) { return; }
+  for (var i = 0; i &lt; boxes.length; i++) {
+    var b = boxes[i];
+    if (b.querySelector('.mwfx-cap')) continue;
+    if (getComputedStyle(b).position === 'static') b.style.position = 'relative';
+    var cap = document.createElement('span');
+    cap.className = 'mwfx-cap';
+    cap.setAttribute('aria-hidden', 'true');
+    b.insertBefore(cap, b.firstChild);
+  }
+})();
+&lt;/script&gt;
+&lt;!-- ===== END: MuseWith Snow Caps ===== --&gt;</code></pre>
+    </div>
+      </div>
+
+      <aside class="tpl-side" aria-label="About this template">
+        <h2>How to use it</h2>
+        <div class="tpl-tabs" role="tablist" aria-label="How to use it">
+          <button type="button" role="tab" class="tpl-tab tpl-c-features" id="tab-features" aria-controls="panel-features" aria-selected="true" tabindex="0">Features</button>
+          <button type="button" role="tab" class="tpl-tab tpl-c-paste" id="tab-paste" aria-controls="panel-paste" aria-selected="false" tabindex="-1">Paste</button>
+          <button type="button" role="tab" class="tpl-tab tpl-c-edit" id="tab-edit" aria-controls="panel-edit" aria-selected="false" tabindex="-1">Edit</button>
+          <button type="button" role="tab" class="tpl-tab tpl-c-fonts" id="tab-fonts" aria-controls="panel-fonts" aria-selected="false" tabindex="-1">Fonts and credit</button>
+        </div>
+          <div class="tpl-panel tpl-c-features" role="tabpanel" id="panel-features" aria-labelledby="tab-features">
+            <h3 class="tpl-panel-title">Features</h3>
+<ul>
+<li>Snow sits on top of every category header on your index</li>
+<li>Works with Jcink's own headers or your skin's</li>
+<li>No motion, so every reader sees it</li>
+<li>Never covers or moves Jcink's ad</li>
+<li>Shows on the index only, or on every page if you like</li>
+<li>Two blocks to paste, and two blocks to delete when the season ends</li>
+</ul>
+            <p class="tpl-tags-head">Find it by searching</p>
+            <ul class="tpl-tags"><li><a href="/templates/?q=skin%20filter">skin filter</a></li><li><a href="/templates/?q=winter">winter</a></li><li><a href="/templates/?q=christmas">christmas</a></li><li><a href="/templates/?q=xmas">xmas</a></li><li><a href="/templates/?q=holiday">holiday</a></li><li><a href="/templates/?q=effect">effect</a></li><li><a href="/templates/?q=seasonal">seasonal</a></li><li><a href="/templates/?q=animation">animation</a></li></ul>
+          </div>
+          <div class="tpl-panel tpl-c-paste" role="tabpanel" id="panel-paste" aria-labelledby="tab-paste">
+            <h3 class="tpl-panel-title">Where to paste</h3>
+<ol>
+<li>Copy the <strong>Stylesheet</strong> block and paste it at the very bottom of your stylesheet.</li>
+<li>Copy the <strong>Board wrapper</strong> block and paste it at the very bottom of your board wrapper.</li>
+</ol>
+<p>To remove it, delete each block from its START line down to its END line.</p>
+          </div>
+          <div class="tpl-panel tpl-c-edit" role="tabpanel" id="panel-edit" aria-labelledby="tab-edit">
+            <h3 class="tpl-panel-title">What to edit</h3>
+<ul>
+<li><strong>Which boxes get snow:</strong> <code>data-target</code> in the wrapper block, with its dot. Jcink's own category headers use <code>.maintitle</code>. Many skins use their own class. To find yours, ask the skin's maker, or right-click a category header and pick Inspect. Several work too: <code>.maintitle, .my-header</code>.</li>
+<li><strong>Snow color:</strong> <code>--mwfx-cap-color</code> at the top of the stylesheet block.</li>
+<li><strong>Cut off snow:</strong> your headers hide anything outside their edges (<code>overflow: hidden</code>). Ask your skin's maker, or use a box just outside the header.</li>
+<li><strong>Every page:</strong> change <code>everyPage = false</code> to <code>everyPage = true</code> in the wrapper block.</li>
+</ul>
+          </div>
+          <div class="tpl-panel tpl-c-fonts" role="tabpanel" id="panel-fonts" aria-labelledby="tab-fonts">
+            <h3 class="tpl-panel-title">Fonts and credit</h3>
+<ul>
+<li>No fonts, images or outside files. The snow is drawn in code.</li>
+<li>Keep the START line. It carries the small MuseWith credit.</li>
+</ul>
+          </div>
+      </aside>
+    </div>
+
+    <h2>Something wrong?</h2>
+    <p>If this template breaks or looks wrong on your board, <a href="mailto:hello@musewith.app?subject=Problem%20with%20Snow%20Caps%20(free%20template)&amp;body=Template%3A%20Snow%20Caps%0APage%3A%20https%3A%2F%2Fmusewith.app%2Ftemplates%2Fskin-filters%2Fsnow-caps%2F%0A%0AWhat%20went%20wrong%3A%0A%0AWhere%20you%20pasted%20it%20(board%20address%2C%20and%20a%20post%20or%20Webpage%20Maker%20page)%3A%0A%0ABrowser%20and%20device%3A%0A">email us about Snow Caps</a>. A screenshot helps.</p>
+
+    <section class="tpl-join" data-mw-join>
+      <h2>Save templates for later</h2>
+      <p>Join MuseWith with Discord or Google to save templates, find the ones you copied, and hold your place on the Skin Builder waitlist.</p>
+      <p><a class="button" href="/account/">Join MuseWith</a></p>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <p class="footer-name"><span class="muse">Muse</span><span class="with">With</span></p>
+        <p>Design tools for online roleplay forums.</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="/templates/">Free templates</a>
+        <a href="/skin-builder/">Skin Builder</a>
+        <a href="/account/">Your account</a>
+        <a href="/privacy/">Privacy</a>
+      </nav>
+      <div>
+        <p class="footer-label">Contact</p>
+        <p><a href="mailto:hello@musewith.app">hello@musewith.app</a></p>
+        <p><a href="https://discord.gg/986zFY4aTr" rel="noopener">MuseWith Discord</a>: help, or just come chat</p>
+      </div>
+    </div>
+    <p class="footer-copy">© 2026 MuseWith</p>
+  </footer>
+  <script>
+    // Live preview width, the copy button, saving, and fitting the preview frame to its content.
+    (function () {
+      var slug = "skin-filters/snow-caps";
+      var frame = document.querySelector(".tpl-demo");
+      addEventListener("message", function (e) {
+        if (e.source === frame.contentWindow && e.data && e.data.mwDemoHeight) frame.style.height = Math.min(e.data.mwDemoHeight, 4000) + "px";
+      });
+      document.querySelectorAll(".tpl-width").forEach(function (b) {
+        b.addEventListener("click", function () {
+          document.querySelectorAll(".tpl-width").forEach(function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
+          frame.style.width = b.dataset.width;
+        });
+      });
+      // Tabs: one panel at a time. Arrow keys move between tabs.
+      var tabs = [].slice.call(document.querySelectorAll(".tpl-tab"));
+      function pick(tab, focus) {
+        tabs.forEach(function (o) {
+          var on = o === tab;
+          o.setAttribute("aria-selected", on ? "true" : "false");
+          o.tabIndex = on ? 0 : -1;
+          document.getElementById(o.getAttribute("aria-controls")).hidden = !on;
+        });
+        if (focus) tab.focus();
+      }
+      tabs.forEach(function (tab, i) {
+        tab.addEventListener("click", function () { pick(tab); });
+        tab.addEventListener("keydown", function (e) {
+          var n = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : null;
+          if (n === null) return;
+          e.preventDefault();
+          pick(tabs[(n + tabs.length) % tabs.length], true);
+        });
+      });
+      if (tabs.length) { document.querySelector(".tpl-side").classList.add("has-tabs"); pick(tabs[0]); }
+      // Copy buttons on the small snippets in What to edit.
+      document.querySelectorAll(".tpl-snip-copy").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var text = btn.nextElementSibling.textContent;
+          var done = function () { btn.textContent = "Copied"; setTimeout(function () { btn.textContent = "Copy"; }, 1500); };
+          if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () {});
+        });
+      });
+      // Copy buttons for the code. A skin filter has one per block. Copies count once per visit.
+      var counted = false;
+      document.querySelectorAll("[data-code]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          // Counts the press for Tracey's template numbers. Sends only which template.
+          if (!counted) { counted = true; mwAccount.post("/api/copy", { slug: slug }).catch(function () {}); }
+          var code = document.getElementById(btn.dataset.code);
+          var status = btn.dataset.status ? document.getElementById(btn.dataset.status) : document.getElementById("copied");
+          var done = function () { status.textContent = "Copied. Paste it where the directions say."; };
+          if (navigator.clipboard) navigator.clipboard.writeText(code.textContent).then(done, function () { select(); });
+          else select();
+          function select() {
+            var r = document.createRange(); r.selectNodeContents(code);
+            var s = getSelection(); s.removeAllRanges(); s.addRange(r);
+            status.textContent = "Selected. Press Ctrl+C or Cmd+C to copy.";
+          }
+        });
+      });
+
+      // Save for later. Logged-out visitors go to the join page, then come back and it saves.
+      var save = document.getElementById("save");
+      var saved = false;
+      function show(on) {
+        saved = on;
+        save.setAttribute("aria-pressed", on ? "true" : "false");
+        save.textContent = on ? "Saved ✓" : "Save for later";
+      }
+      function setSaved(on) {
+        return mwAccount.post("/api/favorite", { slug: slug, saved: on }).then(function (r) { if (r.ok) show(on); });
+      }
+      mwAccount.me().then(function (data) {
+        if (!data.user) return;
+        document.querySelectorAll("[data-mw-join]").forEach(function (el) { el.hidden = true; });
+        show(data.favorites.indexOf(slug) >= 0);
+        if (new URLSearchParams(location.search).get("save") === "1") {
+          history.replaceState(null, "", location.pathname);
+          if (!saved) setSaved(true);
+        }
+      });
+      save.addEventListener("click", function () {
+        mwAccount.me().then(function (data) {
+          if (!data.user) location.href = "/account/?next=" + encodeURIComponent(location.pathname + "?save=1");
+          else setSaved(!saved);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
