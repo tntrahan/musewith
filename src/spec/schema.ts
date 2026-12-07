@@ -161,6 +161,8 @@ export const elementStyleSchema = z.object({
   size: z.number().min(ELEMENT_SIZE[0]).max(ELEMENT_SIZE[1]).optional(),
   weight: z.number().int().min(100).max(900).multipleOf(100).optional(),
   italic: z.boolean().optional(),
+  // Words toolbar U (Tracey, 2026-12-07). false takes away an underline the layout has.
+  underline: z.boolean().optional(),
   case: z.enum(keyList(ELEMENT_CASES)).optional(),
   spacing: z.number().min(-2).max(20).optional(),
   lineHeight: z.number().min(0.8).max(3).optional(),

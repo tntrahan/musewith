@@ -264,7 +264,8 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Search bar "coming back": it was the drawer listing it as a spare. The drawer now calls those Template pieces. The "Search box in the header" switch is gone (2026-12-07).
 - [x] Sidebar pass: one settings card per piece, Jcink names, natural order, and the usability fixes you approved (2026-12-07).
 - [ ] Priority before release: words over a picture on purpose, with a readability check. Also two pieces stacked in one cell.
-- [ ] Grid for every other part. Then rows and nudges retire, and the Words settings become one formatting toolbar (B, I, U, case, line up, font menu, steppers).
+- [x] Words toolbar, Layout and Style tabs in the settings card, page and edit buttons on the preview (2026-12-07).
+- [ ] Grid for every other part. Then rows and nudges retire.
 - [ ] Download package pieces that need nothing from you: full XML, templates-only XML, field sheet, image size guide and install guide, built from the skin's own parts. Checkout wires them up later.
 - [ ] AI brief reader (Sonnet builds, Haiku tweaks), image palette extraction with local fallback
 - [ ] ACP screenshot field reader

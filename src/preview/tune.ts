@@ -462,19 +462,110 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     return s;
   }
 
+  // The font menu shows each font in its own face. The names load from Google Fonts once,
+  // only the letters of the names (the text= option), when a menu first opens.
+  let facesLoaded = false;
+  function loadFaces(): void {
+    if (facesLoaded) return;
+    facesLoaded = true;
+    const all = ctx.fonts.flatMap((g) => g.fonts);
+    const text = [...new Set(all.join(""))].join("");
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = `https://fonts.googleapis.com/css2?${all.map((f) => `family=${encodeURIComponent(f).replace(/%20/g, "+")}`).join("&")}&text=${encodeURIComponent(text)}&display=swap`;
+    document.head.append(link);
+  }
+
+  // The words toolbar (Tracey, 2026-12-07). now: the element's own settings. seen: what the
+  // frame measured. Bold reads as pressed when the words look bold, set or not.
+  function wordsToolbar(now: ElementStyle, seen: PickedElement["now"], set: (fn: (x: ElementStyle) => void, rebuild?: boolean) => void): HTMLElement {
+    const bar = el("div", { class: "tune-words", role: "toolbar", "aria-label": "Words" });
+    const fontMenu = wa("wa-select", { size: "small", value: now.font || NONE, class: "tune-words-font", "aria-label": "Font" });
+    fontMenu.append(wa("wa-option", { value: NONE }, "The layout's font"));
+    for (const g of ctx.fonts) {
+      fontMenu.append(el("small", {}, g.label));
+      for (const f of g.fonts) {
+        const o = wa("wa-option", { value: f }, f);
+        o.style.fontFamily = `"${f}", system-ui, sans-serif`;
+        fontMenu.append(o);
+      }
+    }
+    if (now.font && !ctx.fonts.some((g) => g.fonts.includes(now.font!))) fontMenu.append(wa("wa-option", { value: now.font }, now.font));
+    fontMenu.value = now.font || NONE;
+    if (now.font) fontMenu.style.fontFamily = `"${now.font}", system-ui, sans-serif`;
+    fontMenu.addEventListener("wa-show", loadFaces);
+    fontMenu.addEventListener("pointerenter", loadFaces, { once: true });
+    fontMenu.addEventListener("focusin", loadFaces, { once: true });
+    fontMenu.addEventListener("change", () => set((x) => (x.font = fontMenu.value === NONE ? undefined : fontMenu.value), true));
+    bar.append(fontMenu);
+
+    const strip = el("div", { class: "tune-words-strip" });
+    const toggle = (icon: string, words: string, on: boolean, act: () => void) => {
+      const b = wa<WaControl>("wa-button", { size: "small", appearance: on ? "accent" : "outlined", variant: on ? "brand" : "neutral", class: "tune-icon-btn", title: words });
+      b.setAttribute("aria-pressed", String(on));
+      b.append(wa("wa-icon", { name: icon, label: words }));
+      b.addEventListener("click", act);
+      return b;
+    };
+    const style = wa("wa-button-group", { label: "Bold, italic, underline" });
+    const bold = (now.weight ?? seen.weight) >= 600;
+    style.append(
+      toggle("text-b", "Bold", bold, () => set((x) => (x.weight = bold ? 400 : 700), true)),
+      toggle("text-italic", "Italic", now.italic === true, () => set((x) => (x.italic = now.italic ? undefined : true), true)),
+      toggle("text-underline", "Underline", now.underline === true, () => set((x) => (x.underline = now.underline ? undefined : true), true)),
+    );
+    strip.append(style);
+    const caseMenu = wa("wa-select", { size: "small", value: now.case ?? NONE, class: "tune-words-case", "aria-label": "Letters", title: "Letters" });
+    caseMenu.append(wa("wa-option", { value: NONE }, "Aa"));
+    for (const [v, label] of Object.entries(ELEMENT_CASES)) caseMenu.append(wa("wa-option", { value: v }, label));
+    caseMenu.value = now.case ?? NONE;
+    caseMenu.addEventListener("change", () => set((x) => (x.case = caseMenu.value === NONE ? undefined : (caseMenu.value as ElementStyle["case"])), true));
+    strip.append(caseMenu);
+    const align = wa("wa-button-group", { label: "Line up" });
+    for (const [v, icon] of [["left", "text-align-left"], ["center", "text-align-center"], ["right", "text-align-right"], ["justify", "text-align-justify"]] as const) {
+      const on = now.align === v;
+      align.append(toggle(icon, `Line up: ${ELEMENT_ALIGNS[v]}`, on, () => set((x) => (x.align = on ? undefined : v), true)));
+    }
+    strip.append(align);
+    // Size: − and + by 1px, the 12px floor kept.
+    const size = now.size ?? (Math.round(seen.size) || 16);
+    const sizeBox = el("span", { class: "tune-words-size", role: "group", "aria-label": "Text size" });
+    const out = el("output", { "aria-live": "polite" }, `${size} px`);
+    if (now.size === undefined) out.classList.add("tune-unset-out");
+    const step = (by: number) => set((x) => (x.size = Math.min(ELEMENT_SIZE[1], Math.max(ELEMENT_SIZE[0], size + by))), true);
+    sizeBox.append(iconButton("minus", "Smaller text", size <= ELEMENT_SIZE[0], () => step(-1)), out, iconButton("plus", "Bigger text", size >= ELEMENT_SIZE[1], () => step(1)));
+    strip.append(sizeBox);
+    bar.append(strip);
+    if (now.size !== undefined || now.font || now.weight !== undefined || now.italic !== undefined || now.underline !== undefined || now.case || now.align) {
+      const back = el("button", { type: "button", class: "tune-link" }, "Words back to the layout's own");
+      back.addEventListener("click", () =>
+        set((x) => {
+          for (const k of ["size", "font", "weight", "italic", "underline", "case", "align"] as const) delete x[k];
+        }, true),
+      );
+      bar.append(back);
+    }
+    return bar;
+  }
+
   // ---------- Style things: one element's look (tokens.elements) and place (spec.moves) ----------
   function inspector(parent: HTMLElement, p: PickedElement): void {
     const outer = el("section", { class: "tune-inspect", "aria-label": "The element you picked" });
     let box: HTMLElement = outer;
-    // The settings sit in folding groups (usability pass, 2026-12-07: the list ran 2,600px).
-    // Colors and the piece start open. What the buyer opens or closes stays so on a redraw.
-    const group = (title: string, start: boolean) => {
+    // Two tabs (Tracey, 2026-12-07: less scrolling to find a setting). Layout: where it sits,
+    // hiding, nudges and the box around it. Style: words, colors, shape. The tab picked last
+    // stays picked for the next element. Phones start on Style, since layouts need a bigger screen.
+    const panes = { layout: el("div", { class: "tune-inspect-pane", role: "tabpanel", id: "tune-pane-layout" }), style: el("div", { class: "tune-inspect-pane", role: "tabpanel", id: "tune-pane-style" }) };
+    const which: keyof typeof panes = open.has("insp-tab:style") || (p.phone && !open.has("insp-tab:layout")) ? "style" : "layout";
+    // Inside each tab the settings sit in folding groups. What the buyer opens or closes stays
+    // so on a redraw.
+    const group = (title: string, start: boolean, into: HTMLElement = panes.style) => {
       const key = `insp:${title}`;
       const d = fold("tune-inspect-group", title, open.has(key) || (start && !open.has(`!${key}`)), (o) => {
         open.delete(o ? `!${key}` : key);
         open.add(o ? key : `!${key}`);
       });
-      outer.append(d);
+      into.append(d);
       box = d;
     };
     const top = el("div", { class: "tune-inspect-head" });
@@ -488,6 +579,36 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     done.addEventListener("click", () => ctx.pick?.(null));
     top.append(done);
     box.append(top);
+    const tabs = el("div", { class: "tune-inspect-tabs", role: "tablist", "aria-label": "Settings for it" });
+    for (const [k, label] of [["layout", "Layout"], ["style", "Style"]] as const) {
+      const t = el("button", { type: "button", role: "tab", id: `tune-tab-${k}`, "aria-controls": `tune-pane-${k}`, "aria-selected": String(k === which) }, label);
+      t.tabIndex = k === which ? 0 : -1;
+      t.addEventListener("click", () => {
+        open.delete("insp-tab:layout");
+        open.delete("insp-tab:style");
+        open.add(`insp-tab:${k}`);
+        for (const [n, pane] of Object.entries(panes)) pane.hidden = n !== k;
+        for (const b of tabs.querySelectorAll<HTMLElement>("[role=tab]")) {
+          const on = b === t;
+          b.setAttribute("aria-selected", String(on));
+          b.tabIndex = on ? 0 : -1;
+        }
+      });
+      t.addEventListener("keydown", (e) => {
+        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+        const other = tabs.querySelector<HTMLElement>(`[role=tab]:not(#${t.id})`)!;
+        other.click();
+        other.focus();
+      });
+      tabs.append(t);
+    }
+    outer.append(tabs);
+    for (const [n, pane] of Object.entries(panes)) {
+      pane.setAttribute("aria-labelledby", `tune-tab-${n}`);
+      pane.hidden = n !== which;
+      outer.append(pane);
+    }
+    box = panes.layout;
     // One card per pick (Tracey, 2026-12-07: a piece had two settings boxes). Its place comes
     // first, then its look in folding groups, then the bigger box and the reset.
     if (!p.phone && p.piece) {
@@ -507,7 +628,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
           root.querySelector<HTMLElement>(".tune-area")?.scrollIntoView({ block: "start" });
         });
         place.append(all);
-        box.append(place);
+        panes.layout.append(place);
       }
     }
     const addr = p.address;
@@ -525,7 +646,8 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       }, rebuild);
     const own = (v: string) => (v === "" ? undefined : v);
 
-    row(box, "Hide it", checkbox(!!now.hide, (v) => set((x) => (x.hide = v || undefined))));
+    row(panes.layout, "Hide it", checkbox(!!now.hide, (v) => set((x) => (x.hide = v || undefined))));
+    if (p.phone) panes.layout.append(el("p", { class: "tune-note" }, "Moving things needs a tablet or computer."));
 
     // A color: the layout's own, one of the skin's colors, or one of the buyer's own per theme.
     const colorControl = (label: string, value: ElementStyle["color"], start: string, put: (x: ElementStyle, c: ElementStyle["color"]) => void) => {
@@ -548,7 +670,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       if (value && typeof value !== "string")
         row(box, `${label}, ${theme} theme`, colorPicker({ label, value: value[theme], palette: skinColors, onInput: (hex) => set((x) => put(x, { ...value, [theme]: hex })) }));
     };
-    group("Colors", true);
+    group("Colors", false);
     colorControl("Text color", now.color, p.now.color, (x, c) => (x.color = c));
     colorControl("Fill", now.gradient ? undefined : now.background, p.now.background, (x, c) => {
       x.background = c;
@@ -626,8 +748,12 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     };
     inspectRead();
 
-    group("Words", false);
-    row(box, "Font", fontSelect(now.font, "The layout's own", (v) => set((x) => (x.font = own(v)), true)));
+    group("Words", true);
+    panes.style.prepend(box);
+    // The words toolbar (Tracey, 2026-12-07): a font menu in each font's own face, then B, I,
+    // U, letter case, line up and size steppers in one strip. Each press sets one look setting.
+    // Pressing a pressed button gives the layout's own back.
+    box.append(wordsToolbar(now, p.now, set));
     const num = (label: string, key: "size" | "spacing" | "lineHeight" | "padX" | "padY" | "radius" | "opacity", min: number, max: number, step: number, start: number, unit: (v: number) => string) => {
       const value = now[key] ?? Math.min(max, Math.max(min, Math.round(start / step) * step));
       const r = row(box, label, slider(min, max, step, value, unit, (v) => {
@@ -641,7 +767,10 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         r.append(back);
       }
     };
-    num("Text size", "size", ELEMENT_SIZE[0], ELEMENT_SIZE[1], 1, p.now.size || 16, (v) => `${v} px`);
+    const more = fold("tune-inspect-group tune-more", "More word settings", open.has("insp:more"), (o) => (o ? open.add("insp:more") : open.delete("insp:more")));
+    box.append(more);
+    const keep = box;
+    box = more;
     row(
       box,
       "Weight",
@@ -651,24 +780,10 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         (v) => set((x) => (x.weight = v ? Number(v) : undefined)),
       ),
     );
-    row(
-      box,
-      "Slant",
-      select(
-        [
-          { value: "", label: "The layout's own" },
-          { value: "italic", label: "Italic" },
-          { value: "normal", label: "Upright" },
-        ],
-        now.italic === undefined ? "" : now.italic ? "italic" : "normal",
-        (v) => set((x) => (x.italic = v ? v === "italic" : undefined)),
-      ),
-    );
-    row(box, "Letters", select([{ value: "", label: "The layout's own" }, ...Object.entries(ELEMENT_CASES).map(([value, label]) => ({ value, label }))], now.case ?? "", (v) => set((x) => (x.case = own(v) as ElementStyle["case"]))));
     num("Letter spacing", "spacing", -2, 20, 0.5, p.now.spacing, (v) => `${v} px`);
     num("Line height", "lineHeight", 0.8, 3, 0.05, p.now.lineHeight || 1.4, (v) => `${v}×`);
-    row(box, "Line up words", select([{ value: "", label: "The layout's own" }, ...Object.entries(ELEMENT_ALIGNS).map(([value, label]) => ({ value, label }))], now.align ?? "", (v) => set((x) => (x.align = own(v) as ElementStyle["align"]))));
-    group("Box around it", false);
+    box = keep;
+    group("Shape and box", false);
     num("Room at the sides", "padX", 0, ELEMENT_PAD_MAX, 1, p.now.padX, (v) => `${v} px`);
     num("Room above and below", "padY", 0, ELEMENT_PAD_MAX, 1, p.now.padY, (v) => `${v} px`);
     // Border: a width of 0 means the layout's own.
@@ -724,7 +839,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
           if (!Object.keys(m).length) delete all[addr];
           if (!Object.keys(all).length) delete spec.moves;
         }, rebuild);
-      group("Nudge it a little", false);
+      group("Nudge it a little", false, panes.layout);
       box.append(el("p", { class: "tune-note" }, "A layout change. Nudges show on screens wider than a phone."));
       row(box, "Nudge left or right", slider(-NUDGE_MAX, NUDGE_MAX, 1, nudge[0], (v) => `${v} px`, (v) => setMove((m) => (m.nudge = [v, m.nudge?.[1] ?? 0]))));
       row(box, "Nudge up or down", slider(-NUDGE_MAX, NUDGE_MAX, 1, nudge[1], (v) => `${v} px`, (v) => setMove((m) => (m.nudge = [m.nudge?.[0] ?? 0, v]))));
@@ -762,8 +877,8 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
           (v) => v && ctx.pick?.(v),
         ),
       );
-    foot.append(el("p", { class: "tune-note" }, "Looks set here apply everywhere this shows, like every post's date."));
-    outer.append(foot);
+    panes.layout.append(foot);
+    outer.append(el("p", { class: "tune-note" }, "Settings here apply everywhere this shows, like every post's date."));
     const reset = el("button", { type: "button", class: "pv-btn tune-fix" }, "Use the layout's own look for this element");
     reset.disabled = !ctx.spec().tokens.elements?.[addr] && !ctx.spec().moves?.[addr];
     reset.addEventListener("click", () =>

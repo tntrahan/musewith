@@ -52,6 +52,7 @@ function fixed(s: ElementStyle): string[] {
   if (s.size !== undefined) out.push(`font-size: ${px(s.size)}`);
   if (s.weight !== undefined) out.push(`font-weight: ${s.weight}`);
   if (s.italic !== undefined) out.push(`font-style: ${s.italic ? "italic" : "normal"}`);
+  if (s.underline !== undefined) out.push(`text-decoration-line: ${s.underline ? "underline" : "none"}`);
   if (s.case) {
     const [prop, value] = CASE[s.case]!;
     out.push(`${prop}: ${value}`);

@@ -41,6 +41,15 @@ import arrowRight from "@phosphor-icons/core/assets/regular/arrow-right.svg";
 import trash from "@phosphor-icons/core/assets/regular/trash.svg";
 import pencil from "@phosphor-icons/core/assets/regular/pencil-simple.svg";
 import undo from "@phosphor-icons/core/assets/regular/arrow-counter-clockwise.svg";
+// Words toolbar (2026-12-07).
+import textB from "@phosphor-icons/core/assets/regular/text-b.svg";
+import textItalic from "@phosphor-icons/core/assets/regular/text-italic.svg";
+import textUnderline from "@phosphor-icons/core/assets/regular/text-underline.svg";
+import textAa from "@phosphor-icons/core/assets/regular/text-aa.svg";
+import textAlignLeft from "@phosphor-icons/core/assets/regular/text-align-left.svg";
+import textAlignCenter from "@phosphor-icons/core/assets/regular/text-align-center.svg";
+import textAlignRight from "@phosphor-icons/core/assets/regular/text-align-right.svg";
+import textAlignJustify from "@phosphor-icons/core/assets/regular/text-align-justify.svg";
 
 // Names Web Awesome and the panel use, mapped to Phosphor.
 const PHOSPHOR: Record<string, string> = {
@@ -64,6 +73,14 @@ const PHOSPHOR: Record<string, string> = {
   trash,
   pencil,
   undo,
+  "text-b": textB,
+  "text-italic": textItalic,
+  "text-underline": textUnderline,
+  "text-aa": textAa,
+  "text-align-left": textAlignLeft,
+  "text-align-center": textAlignCenter,
+  "text-align-right": textAlignRight,
+  "text-align-justify": textAlignJustify,
 };
 const uri = (svg: string): string => `data:image/svg+xml,${encodeURIComponent(svg)}`;
 
