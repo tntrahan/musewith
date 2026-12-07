@@ -438,7 +438,26 @@ export function slotArrangement(manifest: PartManifest, pick: Pick): Record<stri
 
 // Saved skins from before a part's slots were merged (a slot's "from"): their pieces join the
 // new slot, after its own, each in a row of its own. Changes the pick in place, once.
-export function upgradePick(manifest: { slots?: Record<string, { from?: Record<string, string[]>; default: readonly string[] }> }, pick: Pick): void {
+export function upgradePick(manifest: { retired?: Record<string, string>; slots?: Record<string, { from?: Record<string, string[]>; default: readonly string[] }> }, pick: Pick): void {
+  // A retired option (the headers' "Search box in the header", 2026-12-07): a saved pick of
+  // false takes its piece out of the spot that holds it, the same as Remove.
+  for (const [key, kind] of Object.entries(manifest.retired ?? {})) {
+    const mods = (pick as { modifiers?: Record<string, unknown> }).modifiers;
+    if (!mods || !(key in mods)) continue;
+    if (mods[key] === false)
+      for (const [name, info] of Object.entries(manifest.slots ?? {})) {
+        const list = (pick.slots?.[name] ?? info.default) as SlotEntry[];
+        const i = list.indexOf(kind);
+        if (i < 0) continue;
+        const rows = slotRows(list, pick.layout?.[name]);
+        const at = pieceAt(rows, i)!;
+        if (pick.grid?.[name]) {
+          (pick.slots ??= {})[name] = list.filter((_x, j) => j !== i);
+          pick.grid[name]!.cells = pick.grid[name]!.cells?.filter((_x, j) => j !== i);
+        } else setSlotRows(pick, name, rows.map((x, k) => (k === at[0] ? { ...x, items: x.items.filter((_y, j) => j !== at[1]) } : x)), info.default as SlotEntry[]);
+      }
+    delete mods[key];
+  }
   for (const [name, info] of Object.entries(manifest.slots ?? {})) {
     const from = Object.keys(info.from ?? {});
     if (!from.some((o) => pick.slots?.[o] || pick.layout?.[o] || pick.grid?.[o] || pick.pieces?.[o])) continue;

@@ -164,10 +164,6 @@
   margin: var(--spacing-md) 0 0;
 }
 
-.mw-header-search-false .mh-search {
-  display: none;
-}
-
 .mha .mh-search input[type="text"] {
   flex: 1;
   min-width: 0;

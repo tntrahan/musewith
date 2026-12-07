@@ -13,14 +13,6 @@
         "oval"
       ],
       "default": "arch"
-    },
-    "search": {
-      "label": "Search box in the header",
-      "values": [
-        true,
-        false
-      ],
-      "default": true
     }
   },
   "images": {
@@ -92,5 +84,8 @@
       },
       "default": []
     }
+  },
+  "retired": {
+    "search": "search"
   }
 }

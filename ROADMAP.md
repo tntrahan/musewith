@@ -260,9 +260,11 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] No more one-sided stripes on rounded boxes. A test now fails on them (2026-12-07).
 - [x] Placement grid pilot built (2026-12-07): the Foundation forum row and the Hero header are snap grids. Drag a piece by its grip to any cells, drag its corner grip to resize, and pieces it covers wait in "Waiting to be placed" in Add pieces.
 - [ ] ▶ NOW: you test the grid pilot on the live builder (test list, "Placement grid"). Then the rest convert.
+- [x] Trash can on the piece under the pointer. Add pieces says Close pieces while open, and the drawer has a Close button (2026-12-07).
+- [x] Search bar "coming back": it was the drawer listing it as a spare. The drawer now calls those Template pieces. The "Search box in the header" switch is gone (2026-12-07).
+- [x] Sidebar pass: one settings card per piece, Jcink names, natural order, and the usability fixes you approved (2026-12-07).
 - [ ] Priority before release: words over a picture on purpose, with a readability check. Also two pieces stacked in one cell.
 - [ ] Grid for every other part. Then rows and nudges retire, and the Words settings become one formatting toolbar (B, I, U, case, line up, font menu, steppers).
-- [ ] Usability fixes you approved (2026-12-07): phones open in the Phone view with a short toolbar, phone tips, keyboard access (skip link, focus moves to the settings), darker pink tag, "Back to saved" replaces Undo all changes, plain names in the settings, Jcink's own names for areas, tabs on two lines, bigger tap targets, the pieces drawer over the preview.
 - [ ] Download package pieces that need nothing from you: full XML, templates-only XML, field sheet, image size guide and install guide, built from the skin's own parts. Checkout wires them up later.
 - [ ] AI brief reader (Sonnet builds, Haiku tweaks), image palette extraction with local fallback
 - [ ] ACP screenshot field reader

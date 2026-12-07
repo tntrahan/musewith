@@ -24,7 +24,7 @@ import { dropPiece, entryKind, upgradePick, moveAcross, movePiece, moveToSlot, p
 import type { FieldInfo } from "../render/frame";
 import { BLOCK_KINDS, CUSTOM_KINDS, LAYOUT_SECTIONS, type CustomKind, NUDGE_MAX, type BlockKind, type LayoutSection, type SlotEntry } from "../spec/sections";
 import { type EmptySlot, protect, type ScrollMark } from "./frame-script";
-import { addToGrid, dropHeld, gridState, gridView, moveInGrid, placeHeld, resizeInGrid, writeGrid, type GridState } from "../render/grid";
+import { addToGrid, dropHeld, gridState, gridView, moveInGrid, placeHeld, removeFromGrid, resizeInGrid, writeGrid, type GridState } from "../render/grid";
 import type { GridCell } from "../spec/sections";
 import { clearDraft, deleteSkin, getSkin, hasDevicePicture, listSkins, loggedIn, readDraft, saveSkin, writeDraft, type SkinSummary } from "./saved";
 
@@ -53,7 +53,8 @@ const state = {
   spec: "",
   page: "index" as PreviewPage,
   theme: "light" as "light" | "dark",
-  width: "desktop" as View,
+  // Phones open in the Phone view (approved 2026-12-07).
+  width: (matchMedia("(max-width: 699px)").matches ? "phone" : "desktop") as View,
   // Zoom in: show a shrunk view at full size, with scrolling.
   zoom: false,
   scroll: null as ScrollMark | null,
@@ -96,6 +97,15 @@ addEventListener("message", (e) => {
   const gd = e.data?.mwGrid;
   if (gd && typeof gd.id === "string" && typeof gd.grid === "string") {
     if (applyGridMove(gd.id, gd.grid, gd.cell)) onMoved?.();
+    void render();
+  }
+  // The trash can on a piece in the preview: take it out (it waits in Add pieces).
+  const rm = e.data?.mwRemove;
+  if (rm && typeof rm.id === "string") {
+    if (applyRemove(rm.id)) {
+      state.picked = null;
+      onMoved?.();
+    }
     void render();
   }
   const gs = e.data?.mwGridSize;
@@ -204,7 +214,13 @@ function keepDraft(): void {
   draftTimer = setTimeout(() => writeDraft({ base: state.spec, ...(saved.id ? { savedId: saved.id } : {}), name: $<HTMLInputElement>("pv-name").value, spec: current() }), 400);
 }
 
+// Back to the saved version when a saved skin is open, else to the base skin. Undo brings the
+// changes back.
+let tunerCtxReset: () => void = () => {};
+
 function drawSaveRow(): void {
+  // "Back to saved" sits with the saving (approved 2026-12-07). With nothing saved it starts over.
+  $("pv-back").textContent = saved.id ? "Back to saved" : "Start over";
   $("pv-login").hidden = saved.member;
   $("pv-save-tools").hidden = !saved.member;
   if (!saved.member) return;
@@ -407,6 +423,29 @@ function applyGridSize(id: string, w: number, h: number): boolean {
   return true;
 }
 
+// Takes piece number i out of its spot, from the trash can on the piece (Tracey, 2026-12-07).
+// The same change as the panel's Remove: the piece then shows in Add pieces.
+function applyRemove(id: string): boolean {
+  const [section, slot, num] = id.split(".");
+  if (!section || !slot || !(LAYOUT_SECTIONS as readonly string[]).includes(section)) return false;
+  const i = Number(num);
+  const g = gridOf(section as LayoutSection, slot);
+  const pick = current().parts[section as LayoutSection];
+  if (g) {
+    if (!g.st.list[i]) return false;
+    writeGrid(pick, slot, removeFromGrid(g.st, i));
+  } else {
+    const info = slotInfo(section as LayoutSection, slot);
+    if (!info) return false;
+    const rows = slotRows((pick.slots?.[slot] ?? info.default) as SlotEntry[], pick.layout?.[slot]);
+    const at = pieceAt(rows, i);
+    if (!at) return false;
+    setSlotRows(pick, slot, rows.map((x, k) => (k === at[0] ? { ...x, items: x.items.filter((_y, j) => j !== at[1]) } : x)), info.default as SlotEntry[]);
+  }
+  keepDraft();
+  return true;
+}
+
 // Adds a piece where the frame said: beside, above or below a piece, or into an empty spot.
 function applyAdd(entry: SlotEntry, m: { to?: unknown; where?: unknown; toSlot?: unknown; grid?: unknown; cell?: unknown }, held?: HeldRef): boolean {
   // A waiting piece leaves its list first, so the checks below see it as not placed.
@@ -550,9 +589,24 @@ function chipDrag(chip: HTMLElement, entry: () => SlotEntry | null, tap: () => v
 function buildDrawer(): void {
   const box = $("pv-drawer");
   box.hidden = !drawerOpen;
-  $("pv-add").setAttribute("aria-pressed", String(drawerOpen));
+  const add = $("pv-add");
+  add.setAttribute("aria-pressed", String(drawerOpen));
+  // The button says what a press does (Tracey, 2026-12-07: it wasn't clear it also closes).
+  add.textContent = drawerOpen ? "Close pieces" : "Add pieces";
   if (!drawerOpen) return;
   box.replaceChildren();
+  const close = document.createElement("button");
+  close.type = "button";
+  close.className = "pv-btn tune-small pv-drawer-close";
+  close.textContent = "Close";
+  close.setAttribute("aria-label", "Close the pieces drawer");
+  close.addEventListener("click", () => {
+    drawerOpen = false;
+    stopPlacing(true);
+    buildDrawer();
+    add.focus();
+  });
+  box.append(close);
   const note = document.createElement("p");
   note.className = "small pv-drawer-note";
   box.append(note);
@@ -626,7 +680,14 @@ function buildDrawer(): void {
     for (const k of custom) mine.add(k);
     if (!own.length) continue;
     any = true;
-    const g = group(SECTION_LABELS[section]);
+    // Named so buyers know these are spares, not pieces held for placing (Tracey, 2026-12-07).
+    if (!box.querySelector(".pv-drawer-spares")) {
+      const p = document.createElement("p");
+      p.className = "small pv-drawer-spares";
+      p.innerHTML = "<strong>Template pieces.</strong> Pieces this layout comes with that aren't on the page now. Take one out and it shows here, ready to add back.";
+      box.append(p);
+    }
+    const g = group(`Template pieces: ${SECTION_LABELS[section]}`);
     for (const k of own) {
       const b = chip(g, BLOCK_KINDS[k as BlockKind] ?? k, "pv-chip-own");
       chipDrag(b, () => k, () => (placing?.chip === b ? stopPlacing(true) : startPlacing(k, b)));
@@ -684,10 +745,10 @@ const TEMPLATE_WORDS: Record<string, string> = {
 const TAG_WORDS: Record<string, string> = {
   a: "link",
   img: "picture",
-  p: "paragraph",
+  p: "words",
   ul: "list",
   ol: "list",
-  li: "list item",
+  li: "line in a list",
   button: "button",
   input: "box to type in",
   form: "form",
@@ -705,7 +766,7 @@ const TAG_WORDS: Record<string, string> = {
   label: "label",
   svg: "drawing",
   details: "drop-down",
-  summary: "drop-down label",
+  summary: "drop-down title",
   select: "menu",
   h1: "heading",
   h2: "heading",
@@ -1058,17 +1119,19 @@ async function start(): Promise<void> {
       void render();
     },
     reset() {
-      // Back to the saved version when a saved skin is open, else to the base skin.
-      if (saved.spec) edited.set(state.spec, structuredClone(saved.spec));
-      else edited.delete(state.spec);
-      // Undo brings the changes back.
-      noteChange();
-      clearDraft();
-      tuner.redraw();
-      void render();
+      tunerCtxReset();
     },
   });
   tunerRedraw = () => tuner.redraw();
+  tunerCtxReset = () => {
+    if (saved.spec) edited.set(state.spec, structuredClone(saved.spec));
+    else edited.delete(state.spec);
+    noteChange();
+    clearDraft();
+    tuner.redraw();
+    void render();
+  };
+  $("pv-back").addEventListener("click", () => tunerCtxReset());
 
   onMoved = () => {
     tuner.redraw();
@@ -1166,6 +1229,49 @@ async function start(): Promise<void> {
   phoneMode();
   // First-visit tips: shown until the buyer presses Got it. Storage may be blocked, so a
   // failure just shows them again next time.
+  // Accessibility menu (approved 2026-12-07): keyboard mode, larger controls, less motion.
+  // Each is a class on <body>, kept in this browser. Less motion starts on when the system asks.
+  const A11Y_KEY = "musewith-preview-a11y";
+  let a11y: Record<string, boolean> = {};
+  try {
+    a11y = JSON.parse(localStorage.getItem(A11Y_KEY) ?? "{}") ?? {};
+  } catch {
+    a11y = {};
+  }
+  if (a11y.calm === undefined && matchMedia("(prefers-reduced-motion: reduce)").matches) a11y.calm = true;
+  const a11yBtn = $("pv-a11y-btn");
+  const a11yMenu = $("pv-a11y-menu");
+  for (const box of a11yMenu.querySelectorAll<HTMLInputElement>("input[data-a11y]")) {
+    const key = box.dataset.a11y!;
+    box.checked = !!a11y[key];
+    document.body.classList.toggle(`pv-${key}`, box.checked);
+    box.addEventListener("change", () => {
+      a11y[key] = box.checked;
+      document.body.classList.toggle(`pv-${key}`, box.checked);
+      try {
+        localStorage.setItem(A11Y_KEY, JSON.stringify(a11y));
+      } catch {
+        /* kept for this visit only */
+      }
+    });
+  }
+  const a11yShow = (on: boolean) => {
+    a11yMenu.hidden = !on;
+    a11yBtn.setAttribute("aria-expanded", String(on));
+  };
+  a11yBtn.addEventListener("click", () => {
+    a11yShow(a11yMenu.hasAttribute("hidden"));
+    if (!a11yMenu.hidden) a11yMenu.querySelector<HTMLElement>("input")?.focus();
+  });
+  a11yMenu.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    a11yShow(false);
+    a11yBtn.focus();
+  });
+  addEventListener("pointerdown", (e) => {
+    if (!a11yMenu.hidden && !(e.target as HTMLElement).closest?.(".pv-a11y")) a11yShow(false);
+  });
+
   const TIPS_KEY = "musewith-preview-tips";
   try {
     $("pv-tips").hidden = localStorage.getItem(TIPS_KEY) === "seen";
@@ -1212,6 +1318,14 @@ async function start(): Promise<void> {
     tuner.redraw();
     // The settings open at the top of the panel. On a phone the panel sits under the preview.
     $("pv-tune").scrollTo({ top: 0 });
+    // Keyboard mode: the keys move to the picked element's settings.
+    if (document.body.classList.contains("pv-keys")) {
+      const h = document.querySelector<HTMLElement>(".tune-inspect h3");
+      if (h) {
+        h.tabIndex = -1;
+        h.focus();
+      }
+    }
   };
   select.addEventListener("change", () => {
     state.spec = select.value;
