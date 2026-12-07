@@ -1,0 +1,7 @@
+{
+  "id": "pb-delete",
+  "kind": "delete",
+  "templates": [
+    "post_row"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "id": "pfo-notes",
+  "kind": "oocnotes",
+  "templates": [
+    "profile"
+  ],
+  "fields": {
+    "ooc": {
+      "label": "Out of character notes (long text)",
+      "kind": "long"
+    }
+  }
+}

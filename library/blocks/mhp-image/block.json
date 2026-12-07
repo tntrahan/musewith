@@ -1,0 +1,5 @@
+{
+  "id": "mhp-image",
+  "kind": "image",
+  "templates": ["wrapper"]
+}

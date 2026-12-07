@@ -1,0 +1,7 @@
+{
+  "id": "pb-edit",
+  "kind": "edit",
+  "templates": [
+    "post_row"
+  ]
+}

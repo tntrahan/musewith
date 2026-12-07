@@ -31,11 +31,29 @@
     }
   },
   "images": {
-    "header": "Header image for one half of the header. 1000 \u00d7 700 px, landscape or square. Text never sits on it. Without an image, that half shows a blend of the skin's accent colors."
+    "header": "Header image for one half of the header. 1000 × 700 px, landscape or square. Text never sits on it. Without an image, that half shows a blend of the skin's accent colors."
   },
   "templates": [],
   "fields": {},
   "slots": {
+    "cover": {
+      "label": "The image half",
+      "template": "wrapper",
+      "blocks": {
+        "boardname": "mhh-name",
+        "divider": "hd-divider",
+        "tagline": "mhh-tagline",
+        "search": "mh-search",
+        "toggle": "mh-toggle",
+        "link": "header-link",
+        "text": "hd-text",
+        "quicklinks": "hd-quicklinks",
+        "image": "mhp-image"
+      },
+      "default": [
+        "image"
+      ]
+    },
     "plate": {
       "label": "The name panel",
       "template": "wrapper",
@@ -48,7 +66,7 @@
         "link": "header-link",
         "text": "hd-text",
         "quicklinks": "hd-quicklinks",
-        "image": "hd-image"
+        "image": "mhp-image"
       },
       "default": [
         "boardname",

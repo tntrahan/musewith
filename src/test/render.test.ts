@@ -681,7 +681,13 @@ describe("cover backs", () => {
       const marker = spot === "header" ? "mw-box-header" : `mw-cover-${spot}`;
       const found = fs
         .readdirSync(dir)
-        .filter((p) => fs.readdirSync(`${dir}/${p}`).some((f) => f.endsWith(".html") && fs.readFileSync(`${dir}/${p}/${f}`, "utf8").includes(marker)))
+        .filter((p) => {
+          // A part draws a cover in its own templates or in a piece its slots start with.
+          const own = fs.readdirSync(`${dir}/${p}`).some((f) => f.endsWith(".html") && fs.readFileSync(`${dir}/${p}/${f}`, "utf8").includes(marker));
+          const slots = JSON.parse(fs.readFileSync(`${dir}/${p}/part.json`, "utf8")).slots ?? {};
+          const pieces = Object.values(slots as Record<string, { blocks: Record<string, string>; default: string[] }>).flatMap((s) => s.default.map((k) => s.blocks[k]));
+          return own || pieces.some((b) => b && fs.readFileSync(`library/blocks/${b}/block.html`, "utf8").includes(marker));
+        })
         .map((p) => `${section}.${p}`)
         .sort();
       expect(found).toEqual([...parts].sort());
@@ -828,7 +834,7 @@ describe("slots and blocks", () => {
 
   it("refuses pieces the slot does not allow", () => {
     expect(() => renderJcinkSkin(withSlots("postRow.foundation", { details: ["name"] }))).toThrow(/no slot/);
-    expect(() => renderJcinkSkin(withSlots("postRow.side", { details: ["portrait"] }))).toThrow(/cannot hold/);
+    expect(() => renderJcinkSkin(withSlots("postRow.side", { details: ["boardname"] }))).toThrow(/cannot hold/);
     expect(() => renderJcinkSkin(withSlots("postRow.side", { details: ["name", "name"] }))).toThrow(/twice/);
     expect(() => renderJcinkSkin(withSlots("postRow.side", { details: ["nope"] }))).toThrow(/Unknown piece/);
   });

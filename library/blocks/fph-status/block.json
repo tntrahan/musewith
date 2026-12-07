@@ -1,0 +1,7 @@
+{
+  "id": "fph-status",
+  "kind": "status",
+  "templates": [
+    "profile"
+  ]
+}

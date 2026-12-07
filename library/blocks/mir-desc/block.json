@@ -1,0 +1,7 @@
+{
+  "id": "mir-desc",
+  "kind": "description",
+  "templates": [
+    "redirect_row"
+  ]
+}

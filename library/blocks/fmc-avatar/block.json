@@ -1,0 +1,7 @@
+{
+  "id": "fmc-avatar",
+  "kind": "portrait",
+  "templates": [
+    "memberlist_row"
+  ]
+}

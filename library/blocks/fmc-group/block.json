@@ -1,0 +1,7 @@
+{
+  "id": "fmc-group",
+  "kind": "group",
+  "templates": [
+    "memberlist_row"
+  ]
+}

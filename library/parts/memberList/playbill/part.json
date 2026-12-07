@@ -36,12 +36,60 @@
         "stats": "mmp-meta",
         "group": "group",
         "fact": "mml-fact",
-        "link": "link"
+        "link": "link",
+        "portrait": "mmp-photo"
       },
       "default": [
         "name",
         "fields",
         "stats"
+      ]
+    },
+    "listhead": {
+      "label": "Above the members",
+      "template": "memberlist_head",
+      "blocks": {
+        "mltitle": "mmlh-title",
+        "divider": "mmlh-divider",
+        "mlsearch": "mmlh-search",
+        "pagestop": "mmlh-pages",
+        "pagesbottom": "mmlh-pages2"
+      },
+      "default": [
+        "mltitle",
+        "divider",
+        "mlsearch",
+        "pagestop"
+      ]
+    },
+    "listfoot": {
+      "label": "Under the members",
+      "template": "memberlist_head",
+      "blocks": {
+        "mltitle": "mmlh-title",
+        "divider": "mmlh-divider",
+        "mlsearch": "mmlh-search",
+        "pagestop": "mmlh-pages",
+        "pagesbottom": "mmlh-pages2"
+      },
+      "default": [
+        "pagesbottom"
+      ]
+    },
+    "picture": {
+      "label": "Portrait",
+      "template": "memberlist_row",
+      "blocks": {
+        "name": "mmp-line",
+        "fields": "mml-details",
+        "stats": "mmp-meta",
+        "group": "group",
+        "fact": "mml-fact",
+        "link": "link",
+        "portrait": "mmp-photo"
+      },
+      "default": [
+        "portrait"
       ]
     }
   }

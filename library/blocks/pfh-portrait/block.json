@@ -1,0 +1,13 @@
+{
+  "id": "pfh-portrait",
+  "kind": "portrait",
+  "templates": [
+    "profile"
+  ],
+  "fields": {
+    "cover": {
+      "label": "Cover picture: the address of a picture shown large behind the portrait. Used only when the skin's cover setting is \"A picture from each character's profile\".",
+      "kind": "url"
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "id": "fph-quote",
+  "kind": "quoteline",
+  "templates": [
+    "profile"
+  ],
+  "fields": {
+    "quote": {
+      "label": "Quote under the name",
+      "kind": "text"
+    }
+  }
+}

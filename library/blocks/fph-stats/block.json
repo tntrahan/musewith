@@ -1,0 +1,33 @@
+{
+  "id": "fph-stats",
+  "kind": "fields",
+  "templates": [
+    "profile"
+  ],
+  "fields": {
+    "age": {
+      "label": "Age",
+      "kind": "text"
+    },
+    "faceClaim": {
+      "label": "Face claim",
+      "kind": "text"
+    },
+    "location": {
+      "label": "Location",
+      "kind": "text"
+    },
+    "occupation": {
+      "label": "Occupation",
+      "kind": "text"
+    },
+    "pronouns": {
+      "label": "Pronouns",
+      "kind": "text"
+    },
+    "species": {
+      "label": "Species",
+      "kind": "text"
+    }
+  }
+}

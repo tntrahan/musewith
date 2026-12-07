@@ -1,0 +1,7 @@
+{
+  "id": "pb-report",
+  "kind": "report",
+  "templates": [
+    "post_row"
+  ]
+}

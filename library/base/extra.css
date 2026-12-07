@@ -342,3 +342,16 @@
     translate: var(--mw-nx) var(--mw-ny);
   }
 }
+
+/* Post buttons as pieces: each of Jcink's post buttons sits in its own small box, so it can
+   move, line up and nudge like any piece. The button inside keeps the part's own look. */
+.mw-pb {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* A piece around a bare Jcink output (who is reading, sort options) takes no box of its own,
+   so the default layout stays as it was. It can still move and reorder. */
+.mw-pc {
+  display: contents;
+}

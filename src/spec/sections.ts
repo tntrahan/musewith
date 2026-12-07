@@ -218,6 +218,33 @@ export const BLOCK_KINDS = {
   newest: "Newest member",
   listlinks: "Online list links",
   stafflink: "Staff list link",
+  // Post buttons (2026-12-07): each of Jcink's post buttons is its own piece.
+  report: "Report link",
+  delete: "Delete button",
+  edit: "Edit button",
+  quote: "Quote button",
+  // Profile header pieces (2026-12-07).
+  quoteline: "Quote under the name",
+  status: "Online status",
+  pm: "Message link",
+  filetab: "File tab (group and number)",
+  // Topic list and member list headings (2026-12-07).
+  listtitle: "Forum title",
+  activeusers: "Who is reading",
+  sort: "Sort options",
+  mltitle: "Directory title",
+  mlsearch: "Search form",
+  pagestop: "Page links (top)",
+  pagesbottom: "Page links (bottom)",
+  welcome: "Welcome and picture",
+  hits: "Visit count",
+  subtitle: "Subforums heading",
+  entrytab: "Entry number tab",
+  iclabel: "In character label",
+  ooclabel: "Out of character label",
+  accountfacts: "Played by, joined and last active",
+  oocnotes: "Out of character notes",
+  linked: "Linked accounts",
 } as const;
 export type BlockKind = keyof typeof BLOCK_KINDS;
 // Pieces the buyer makes: a fact shows any custom field under the buyer's own label, a link
