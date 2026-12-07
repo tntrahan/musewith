@@ -168,6 +168,11 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Holiday Effects bundle (2026-12-07): Twinkling lights, Falling leaves, Rising hearts, Peeking ghost and New Year fireworks in one zip with a Start here guide. Kept out of the repo, since it's paid. Advertised on Tumblr, sold through Ko-fi.
 - [ ] Tracey: list the Holiday Effects bundle, Peeking reindeer and Fireflies on Ko-fi (terms are already on Ko-fi, and each guide points there).
 - [x] Peeking reindeer and Fireflies packaged for Ko-fi, sold one at a time (2026-12-07). The reindeer zip includes the Openclipart reindeer for the buyer to upload.
+- [ ] Genre template bundles for Ko-fi (Tracey, 2026-12-07): modern, supernatural and fantasy, six matching templates each (post, wanted ad, face claim list, member directory, guidebook, rules). Paid, so kept out of the repo like the effects. One genre first, then the other two after Tracey reviews it.
+  - [x] Modern set, first draft (city transit look). Review page: https://claude.ai/artifact/D8Tnxj2zbBSWYk6HR2EziH
+  - [ ] Tracey: review the modern set and name it
+  - [ ] READMEs, Start here guide and zip for the modern set
+  - [ ] Supernatural set, then fantasy set
 - [ ] Paid Custom Templates in the Skin Builder (Tracey, 2026-12-06). A "Custom Templates" button: pick a template type, then a free template as the base. The template shows in its spot in the preview (post templates in a post on the Topic page, page templates on a new sample Webpage Maker page in the skin's frame). Move, swap, add and delete pieces, plus frame shapes (shape changes stay paid). "Match my skin" fills colors and fonts from the skin. $5 as an add-on to a skin being built or already bought, $8 for the template code alone. Needs each template split into pieces, like the skin parts. Post templates first.
 
 ## Phase 3: The Skin Builder
