@@ -102,7 +102,7 @@ addEventListener("message", (e) => {
   // An element the buyer picked in Style things mode.
   const pk = e.data?.mwPick;
   if (state.style && Array.isArray(pk?.chain) && pk.chain.length && typeof pk.chain[0].a === "string") {
-    state.picked = pickedFrom(pk.chain);
+    state.picked = pickedFrom(pk.chain, typeof pk.piece === "string" && /^\w+\.\w+\.\d+$/.test(pk.piece) ? pk.piece : undefined);
     onPicked?.();
   }
   // Where a color is used: none on this page, so try the next sample page.
@@ -537,7 +537,7 @@ function seenOf(x: ChainItem, theme: string | undefined): Seen | undefined {
   const behind = composite(x.bg);
   return color && behind && (theme === "light" || theme === "dark") ? { theme, color, behind } : undefined;
 }
-function pickedFrom(chain: ChainItem[]): PickedElement {
+function pickedFrom(chain: ChainItem[], piece?: string): PickedElement {
   const first = chain[0]!;
   const now = (first.now ?? {}) as Record<string, number | string>;
   const num = (k: string) => (typeof now[k] === "number" && Number.isFinite(now[k]) ? (now[k] as number) : 0);
@@ -549,6 +549,7 @@ function pickedFrom(chain: ChainItem[]): PickedElement {
     now: { size: num("size"), weight: num("weight"), spacing: num("spacing"), lineHeight: Math.round(num("lineHeight") * 20) / 20, padX: num("padX"), padY: num("padY"), radius: num("radius"), opacity: num("opacity"), color: toHex(String(now.color ?? "")), background: toHex(String(now.background ?? "")) },
     ...(Array.isArray(first.kids) && typeof first.me === "number" ? { kids: first.kids.filter((n) => Number.isInteger(n)), me: first.me } : {}),
     phone: state.width === "phone",
+    ...(piece ? { piece } : {}),
   };
 }
 let loadedParts: PartEntry[] = [];
@@ -678,7 +679,7 @@ async function render(): Promise<void> {
     const styling = state.style;
     const moving = !styling && state.move && state.width !== "phone";
     const handles = !styling && !moving && state.width !== "phone" && !onPhone.matches;
-    const { html } = composePreview(spec, { base, page, parts }, state.page, { theme: state.theme, markPieces: moving || handles, inspect: styling });
+    const { html } = composePreview(spec, { base, page, parts }, state.page, { theme: state.theme, markPieces: moving || handles || styling, inspect: styling });
     const frame = $<HTMLIFrameElement>("pv-frame");
     // Every spot of every component: the empty ones show while a piece drags, and the frame
     // checks what a spot takes before it offers a drop across the header and menu.

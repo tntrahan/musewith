@@ -252,6 +252,7 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Arched window as pieces (2026-12-07, from your note): the window is a piece now. Drag it into the spot right of the panel and the board name sits left, the arch right. Or drag the name beside the window in the panel.
 - [x] Every fixed element is a piece (2026-12-07): header images, post buttons, portraits, profile headers and tags, the writer side, list headings and page links, board stats' title, redirect rows, subforum headings, and the menus' welcome, switcher and search. Still fixed: the post text (Jcink locks it), table columns, and phone drawers.
 - [x] Pieces drawer (2026-12-07): "Add pieces" above the preview. Drag a piece onto the page, or tap it and then tap where it goes. Your own link, fact or words ask for their words first.
+- [x] Picking an element in Style things also shows the piece it sits in, with its arrows, line-up, Remove and Move to (2026-12-07).
 - [ ] ▶ NOW (Claude): download package pieces that need nothing from you: full XML, templates-only XML, field sheet, image size guide and install guide, built from the skin's own parts. Checkout wires them up later.
 - [ ] AI brief reader (Sonnet builds, Haiku tweaks), image palette extraction with local fallback
 - [ ] ACP screenshot field reader
