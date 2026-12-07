@@ -1244,7 +1244,8 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         }
         const facts = typeof entry === "string" ? slot.facts?.[entry] : undefined;
         if (facts && typeof entry === "string") li.append(factSettings(section, name, entry, facts));
-        li.append(nudgeControls(it, rows, commit, label(entry)));
+        // In the settings card the element's own "Nudge it a little" does this, so one nudge shows.
+        if (!only) li.append(nudgeControls(it, rows, commit, label(entry)));
         ol.append(li);
       });
       box.append(ol);
