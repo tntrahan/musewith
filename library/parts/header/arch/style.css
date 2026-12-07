@@ -65,7 +65,67 @@
   align-items: center;
   gap: var(--spacing-xs);
   width: min(100%, 560px);
-  margin-top: var(--spacing-lg);
+}
+
+/* The window is a piece. On its own row it keeps the room it always had above the name. */
+.mha-text > .mha-window {
+  margin: 0 0 calc(var(--spacing-lg) - var(--spacing-xs));
+}
+
+.mha-text > .mha-window:not(:first-child) {
+  margin-top: calc(var(--spacing-lg) - var(--spacing-xs));
+}
+
+/* Beside other pieces in one row, the window keeps its size and lines up with them. */
+.mha .mw-row:has(> .mha-window) {
+  align-items: center;
+  gap: var(--spacing-lg);
+}
+
+.mha .mw-row > .mha-window {
+  flex: none;
+}
+
+.mha-text:has(> .mw-row > .mha-window) {
+  width: 100%;
+}
+
+/* Pieces dropped beside the panel. From 601px the panel and the sides sit in one row,
+   centered as a group, so the name can sit left of the window or right of it. */
+.mha-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-xs);
+  min-width: 0;
+}
+
+@media (min-width: 601px) {
+  .mha:has(> .mha-side) {
+    flex-direction: row;
+    justify-content: center;
+    gap: var(--spacing-xl);
+  }
+
+  .mha:has(> .mha-side) > .mha-text {
+    flex: 0 1 560px;
+  }
+
+  .mha-side-start {
+    order: -1;
+  }
+}
+
+@media (max-width: 600px),
+       (max-device-width: 600px) {
+  .mha-side {
+    margin-top: var(--spacing-md);
+  }
+
+  .mha-side-start {
+    order: -1;
+    margin: 0 0 var(--spacing-md);
+  }
 }
 
 .mhh-name {
