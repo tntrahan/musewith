@@ -1334,7 +1334,7 @@ async function start(): Promise<void> {
     void render();
   });
   document.addEventListener("click", (e) => {
-    const b = (e.target as HTMLElement).closest<HTMLButtonElement>(".pv-tools button");
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>(".pv-tools button, .pv-framebar button");
     if (!b) return;
     if (b.dataset.page) {
       state.page = b.dataset.page as PreviewPage;
