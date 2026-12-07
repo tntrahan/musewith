@@ -20,7 +20,9 @@
         "fact": "fact",
         "link": "link",
         "portrait": "fmc-avatar",
-        "name": "fmc-name"
+        "name": "fmc-name",
+        "joined": "ac-joined",
+        "lastactive": "ac-active"
       },
       "default": [
         "stats",
@@ -53,7 +55,9 @@
         "fact": "fact",
         "link": "link",
         "portrait": "fmc-avatar",
-        "name": "fmc-name"
+        "name": "fmc-name",
+        "joined": "ac-joined",
+        "lastactive": "ac-active"
       },
       "default": [
         "portrait",

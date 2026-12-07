@@ -1,0 +1,7 @@
+{
+  "id": "mnt-settings",
+  "kind": "settings",
+  "templates": [
+    "wrapper"
+  ]
+}

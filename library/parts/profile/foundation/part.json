@@ -25,7 +25,10 @@
         "writer": "fp-ooc",
         "allposts": "fp-posts",
         "fact": "fact",
-        "link": "link"
+        "link": "link",
+        "playedby": "ac-playedby",
+        "joined": "ac-joined",
+        "lastactive": "ac-active"
       },
       "default": [
         "portrait"
@@ -48,7 +51,10 @@
         "writer": "fp-ooc",
         "allposts": "fp-posts",
         "fact": "fact",
-        "link": "link"
+        "link": "link",
+        "playedby": "ac-playedby",
+        "joined": "ac-joined",
+        "lastactive": "ac-active"
       },
       "default": [
         "name",
@@ -76,7 +82,10 @@
         "writer": "fp-ooc",
         "allposts": "fp-posts",
         "fact": "fact",
-        "link": "link"
+        "link": "link",
+        "playedby": "ac-playedby",
+        "joined": "ac-joined",
+        "lastactive": "ac-active"
       },
       "default": [
         "group",
@@ -102,7 +111,10 @@
         "writer": "fp-ooc",
         "allposts": "fp-posts",
         "fact": "fact",
-        "link": "link"
+        "link": "link",
+        "playedby": "ac-playedby",
+        "joined": "ac-joined",
+        "lastactive": "ac-active"
       },
       "default": [
         "fields"
@@ -125,7 +137,10 @@
         "writer": "fp-ooc",
         "allposts": "fp-posts",
         "fact": "fact",
-        "link": "link"
+        "link": "link",
+        "playedby": "ac-playedby",
+        "joined": "ac-joined",
+        "lastactive": "ac-active"
       },
       "default": [
         "about",

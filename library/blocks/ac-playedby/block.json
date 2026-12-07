@@ -1,0 +1,7 @@
+{
+  "id": "ac-playedby",
+  "kind": "playedby",
+  "templates": [
+    "profile"
+  ]
+}

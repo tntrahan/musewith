@@ -1,0 +1,7 @@
+{
+  "id": "mnt-logout",
+  "kind": "logout",
+  "templates": [
+    "wrapper"
+  ]
+}

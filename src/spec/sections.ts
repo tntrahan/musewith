@@ -253,6 +253,19 @@ export const BLOCK_KINDS = {
   accountfacts: "Played by, joined and last active",
   oocnotes: "Out of character notes",
   linked: "Linked accounts",
+  // Bundles split into pieces of their own (2026-12-07 sweep): Started by, forum counts,
+  // account facts, the menu welcome. Shared blocks st-*, fr-*, ac-*, wl-*.
+  starteravatar: "Topic starter's picture",
+  startername: "Topic starter's name",
+  startdate: "Date the topic started",
+  topiccount: "Topic count",
+  forumposts: "Post count (forum)",
+  viewing: "Who is viewing count",
+  playedby: "Played by",
+  joined: "Joined date",
+  lastactive: "Last active",
+  myavatar: "Your picture (menu)",
+  myname: "Welcome with your name",
 } as const;
 export type BlockKind = keyof typeof BLOCK_KINDS;
 // Pieces the buyer makes: a fact shows any custom field under the buyer's own label, a link

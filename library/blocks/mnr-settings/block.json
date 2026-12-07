@@ -1,0 +1,7 @@
+{
+  "id": "mnr-settings",
+  "kind": "settings",
+  "templates": [
+    "wrapper"
+  ]
+}

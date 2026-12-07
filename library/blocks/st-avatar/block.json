@@ -1,0 +1,7 @@
+{
+  "id": "st-avatar",
+  "kind": "starteravatar",
+  "templates": [
+    "topic_row"
+  ]
+}

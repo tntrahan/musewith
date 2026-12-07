@@ -38,7 +38,9 @@
         "stats": "mmw-stats",
         "fact": "mml-fact",
         "link": "link",
-        "portrait": "mmw-photo"
+        "portrait": "mmw-photo",
+        "joined": "ac-joined",
+        "lastactive": "ac-active"
       },
       "default": [
         "name",
@@ -88,7 +90,9 @@
         "stats": "mmw-stats",
         "fact": "mml-fact",
         "link": "link",
-        "portrait": "mmw-photo"
+        "portrait": "mmw-photo",
+        "joined": "ac-joined",
+        "lastactive": "ac-active"
       },
       "default": [
         "portrait"

@@ -1,0 +1,7 @@
+{
+  "id": "fr-posts",
+  "kind": "forumposts",
+  "templates": [
+    "forum_row"
+  ]
+}

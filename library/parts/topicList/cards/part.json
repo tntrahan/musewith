@@ -51,7 +51,10 @@
         "pages": "mtc-pages",
         "lastavatar": "lp-avatar",
         "lastby": "lp-by",
-        "lastdate": "tl-date"
+        "lastdate": "tl-date",
+        "starteravatar": "st-avatar",
+        "startername": "st-by",
+        "startdate": "st-date"
       },
       "default": [
         "prefix",
@@ -75,7 +78,10 @@
         "pages": "mtc-pages",
         "lastavatar": "lp-avatar",
         "lastby": "lp-by",
-        "lastdate": "tl-date"
+        "lastdate": "tl-date",
+        "starteravatar": "st-avatar",
+        "startername": "st-by",
+        "startdate": "st-date"
       },
       "default": [
         "topictitle",
@@ -99,7 +105,10 @@
         "pages": "mtc-pages",
         "lastavatar": "lp-avatar",
         "lastby": "lp-by",
-        "lastdate": "tl-date"
+        "lastdate": "tl-date",
+        "starteravatar": "st-avatar",
+        "startername": "st-by",
+        "startdate": "st-date"
       },
       "default": [
         "replies",
@@ -123,7 +132,10 @@
         "pages": "mtc-pages",
         "lastavatar": "lp-avatar",
         "lastby": "lp-by",
-        "lastdate": "tl-date"
+        "lastdate": "tl-date",
+        "starteravatar": "st-avatar",
+        "startername": "st-by",
+        "startdate": "st-date"
       },
       "default": [
         "pages"

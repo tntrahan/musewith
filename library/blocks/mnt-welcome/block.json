@@ -1,0 +1,7 @@
+{
+  "id": "mnt-welcome",
+  "kind": "welcome",
+  "templates": [
+    "wrapper"
+  ]
+}
