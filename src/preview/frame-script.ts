@@ -184,13 +184,48 @@ const trayJs = (slots: EmptySlot[]) =>
   `function mwTrayAt(x,y){var hit=null,all=mwSpots.slice(),t=document.getElementById("mw-pv-tray");if(t)all=all.concat([].slice.call(t.querySelectorAll("[data-mw-to-slot]")));` +
   `all.forEach(function(b){var r=b.getBoundingClientRect(),on=!hit&&x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;b.style.background=on?"rgba(47,111,208,.6)":b.className==="mw-pv-spot"?"rgba(47,111,208,.14)":"";if(on)hit=b.getAttribute("data-mw-to-slot")});return hit;}`;
 
+// Pieces drawer (Tracey, 2026-12-07: "drag new elements onto the page"). The preview page lists
+// pieces the buyer can add. Picking one sends {mwPlace:{kind,own}} (own: a piece of the
+// layout's own, which shows once per component): every empty spot that takes it lights up,
+// and every piece in a spot that takes it is outlined. The page then sends the pointer as it
+// drags ({mwPlaceAt:{x,y}}, frame pixels) and where it let go ({mwPlaceDrop:{x,y}}), or the
+// buyer clicks a place in the frame. The frame answers {mwAdd:{to,where}} (beside, above or
+// below a piece) or {mwAdd:{toSlot}}, or {mwAdd:null} when it lands nowhere. {mwPlaceEnd}
+// cancels. Same rule as above: no backslashes.
+const PLACE_JS =
+  `(function(){var pl=null,lit=null,marked=[];` +
+  `function sid(v){return v.split(".").slice(0,2).join(".")}function slotOf(v){var s=null;mwSlots.forEach(function(x){if(x.id===sid(v))s=x});return s}` +
+  `function heldIn(sec,k){return mwSlots.some(function(x){return x.id.split(".")[0]===sec&&x.held.indexOf(k)>=0})}` +
+  `function ok(s){return !!s&&s.kinds.indexOf(pl.kind)>=0&&!(pl.own&&heldIn(s.id.split(".")[0],pl.kind))}` +
+  `function zone(t,x,y){var r=t.getBoundingClientRect();if(y<r.top+r.height/4)return"above";if(y>r.bottom-r.height/4)return"below";return x<r.left+r.width/2?"before":"after"}` +
+  `function draw(){mwTrayHide();marked.forEach(function(m){m.style.outline=""});marked=[];var left=[];` +
+  `mwSlots.forEach(function(s){if(!ok(s))return;if(!s.empty){document.querySelectorAll("[data-mw-piece]").forEach(function(p){if(sid(p.getAttribute("data-mw-piece"))===s.id){p.style.outline="2px dashed #2f6fd0";marked.push(p)}});return}` +
+  `var m=document.querySelector('mw-drop[data-mw-slot="'+s.id+'"]'),r=m&&mwRect(s.id,m);if(!r||r.top>innerHeight||r.top+r.height<0){left.push(s);return}` +
+  `var d=document.createElement("div");d.className="mw-pv-spot";d.setAttribute("data-mw-to-slot",s.id);d.textContent=s.label;d.style.cssText="position:fixed;z-index:2147483645;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center;padding:4px;border:2px dashed #2f6fd0;border-radius:8px;background:rgba(47,111,208,.14);color:#fff;font:600 13px/1.2 system-ui,sans-serif;text-shadow:0 0 3px #000;pointer-events:none;left:"+r.left+"px;top:"+r.top+"px;width:"+r.width+"px;height:"+r.height+"px";document.body.appendChild(d);mwSpots.push(d)});` +
+  `if(left.length){var t=document.createElement("div");t.id="mw-pv-tray";t.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483646;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px;border-radius:10px;background:rgba(31,42,46,.94);color:#fff;font:14px/1.3 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.35)";t.appendChild(document.createTextNode("More empty spots:"));left.forEach(function(s){var b=document.createElement("span");b.setAttribute("data-mw-to-slot",s.id);b.textContent=s.label;b.style.cssText="padding:8px 12px;border:2px dashed #8fb6f0;border-radius:8px;cursor:pointer";t.appendChild(b)});document.body.appendChild(t)}}` +
+  `function piece(x,y){var e=document.elementFromPoint(x,y),t=e&&e.closest&&e.closest("[data-mw-piece]");return t&&ok(slotOf(t.getAttribute("data-mw-piece")))?t:null}` +
+  `function at(x,y){if(lit){lit.style.outline="2px dashed #2f6fd0";lit=null}var t=piece(x,y);if(t){mwTrayAt(-1,-1);t.style.outline="3px solid #2f6fd0";lit=t;return{to:t.getAttribute("data-mw-piece"),where:zone(t,x,y)}}var s=mwTrayAt(x,y);return s?{toSlot:s}:null}` +
+  `function end(){mwTrayHide();marked.forEach(function(m){m.style.outline=""});marked=[];lit=null;pl=null;document.documentElement.style.cursor=""}` +
+  `function drop(x,y){var a=at(x,y);end();parent.postMessage({mwAdd:a},"*")}` +
+  `var st;addEventListener("scroll",function(){if(!pl)return;clearTimeout(st);st=setTimeout(draw,80)},true);` +
+  `addEventListener("message",function(e){if(e.source!==parent||!e.data)return;var d=e.data;` +
+  `if(d.mwPlace){pl={kind:String(d.mwPlace.kind),own:!!d.mwPlace.own};document.documentElement.style.cursor="copy";draw()}` +
+  `else if(d.mwPlaceEnd){end()}else if(pl&&d.mwPlaceAt){var y=d.mwPlaceAt.y;if(y<48)scrollBy(0,-24);else if(y>innerHeight-48)scrollBy(0,24);at(d.mwPlaceAt.x,y)}` +
+  `else if(pl&&d.mwPlaceDrop){drop(d.mwPlaceDrop.x,d.mwPlaceDrop.y)}});` +
+  `addEventListener("pointermove",function(e){if(pl&&e.pointerType==="mouse")at(e.clientX,e.clientY)},true);` +
+  `addEventListener("pointerdown",function(e){if(!pl)return;e.preventDefault();e.stopImmediatePropagation()},true);` +
+  `addEventListener("click",function(e){if(!pl)return;e.preventDefault();e.stopImmediatePropagation();drop(e.clientX,e.clientY)},true);` +
+  `addEventListener("keydown",function(e){if(pl&&e.key==="Escape"){end();parent.postMessage({mwAdd:null},"*")}},true);` +
+  `})();`;
+
 // mode: "move" for Move things (whole pieces and boxes drag, nudges), "handles" for drag
 // handles, "" for neither (phones).
 // Style things (Tracey, 2026-12-06: every element customizable). In pick mode every element
 // carries its address (data-mw-el, src/render/elements.ts). Hovering outlines the element
 // under the pointer, and a click or tap picks it instead of following a link. The frame sends
 // {mwPick:{chain}}: the picked element, then each marked element around it, each with its
-// address, tag and the start of its words, so the panel can name it and step out to a parent.
+// address, tag and the start of its words, so the panel can name it and step out to a parent,
+// and the piece it sits in ("<section>.<slot>.<number>"), so the panel shows its layout too.
 // Each also carries its text color and the fills behind it, from its own out to the first
 // solid one (see-through tints blend over what is under them), and the first one the theme it was measured in, for the readability readout.
 // The picked element stays outlined after a redraw, and {mwSelect:address} outlines another
@@ -206,7 +241,7 @@ const pickJs = (picked: string | null) =>
   `document.addEventListener("mouseleave",function(){if(cur)cur.classList.remove("mw-pv-pick");cur=null});` +
   `addEventListener("click",function(e){var el=at(e.target);if(!el)return;e.preventDefault();e.stopImmediatePropagation();var chain=[];for(var x=el;x;x=at(x.parentElement)){var w=(x.textContent||"").trim().slice(0,60);chain.push({a:x.getAttribute("data-mw-el"),tag:x.tagName.toLowerCase(),text:w,fg:getComputedStyle(x).color,bg:behind(x)});if(chain.length>12)break}var cs=getComputedStyle(el),n=function(v){return parseFloat(v)||0};chain[0].theme=document.documentElement.getAttribute("data-theme");chain[0].now={size:n(cs.fontSize),weight:n(cs.fontWeight),spacing:n(cs.letterSpacing),lineHeight:cs.lineHeight==="normal"?1.3:n(cs.lineHeight)/(n(cs.fontSize)||16),padX:n(cs.paddingLeft),padY:n(cs.paddingTop),radius:n(cs.borderTopLeftRadius),opacity:n(cs.opacity),color:cs.color,background:cs.backgroundColor};` +
   `var up=at(el.parentElement);if(up){var pa=up.getAttribute("data-mw-el");var kids=[];for(var c=up.firstElementChild;c;c=c.nextElementSibling){var ca=c.getAttribute("data-mw-el");if(ca&&ca.indexOf(pa+".")===0&&ca.slice(pa.length+1).indexOf(".")<0)kids.push(Number(ca.slice(pa.length+1)))}var me=chain[0].a.indexOf(pa+".")===0?Number(chain[0].a.slice(pa.length+1)):NaN;if(me===me){chain[0].kids=kids;chain[0].me=me}}` +
-  `show(chain[0].a);parent.postMessage({mwPick:{chain:chain}},"*")},true);` +
+  `var pc=el.closest("[data-mw-piece]");show(chain[0].a);parent.postMessage({mwPick:{chain:chain,piece:pc?pc.getAttribute("data-mw-piece"):null}},"*")},true);` +
   `addEventListener("submit",function(e){e.preventDefault();e.stopImmediatePropagation()},true);` +
   `addEventListener("message",function(e){if(e.source===parent&&e.data&&"mwSelect" in e.data)show(e.data.mwSelect)});`;
 
@@ -214,9 +249,9 @@ export function protect(html: string, mark: ScrollMark | null, mode: "move" | "h
   const move = mode === "move";
   const css = PROTECT_CSS + (move ? MOVE_CSS + PIECE_CSS : mode === "handles" ? HANDLE_CSS : mode === "pick" ? `<style>${PICK_CSS}</style>` : "");
   const js = move
-    ? protectJs(mark).replace("</script>", `${trayJs(slots)}${PIECE_JS}${MOVE_JS}</script>`)
+    ? protectJs(mark).replace("</script>", `${trayJs(slots)}${PLACE_JS}${PIECE_JS}${MOVE_JS}</script>`)
     : mode === "handles"
-      ? protectJs(mark).replace("</script>", `${trayJs(slots)}${HANDLE_JS}</script>`)
+      ? protectJs(mark).replace("</script>", `${trayJs(slots)}${PLACE_JS}${HANDLE_JS}</script>`)
       : mode === "pick"
         ? protectJs(mark).replace("</script>", `${pickJs(picked)}</script>`)
         : protectJs(mark);

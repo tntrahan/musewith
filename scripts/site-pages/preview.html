@@ -35,6 +35,7 @@
         <span class="pv-label">Edit</span>
         <button type="button" class="pv-btn" id="pv-move" aria-pressed="false">Move things</button>
         <button type="button" class="pv-btn" id="pv-style" aria-pressed="false">Style things</button>
+        <button type="button" class="pv-btn" id="pv-add" aria-pressed="false" aria-controls="pv-drawer">Add pieces</button>
         <span class="small" id="pv-move-note" hidden></span>
         <span class="small" id="pv-style-note" hidden>Click anything in the preview to change how it looks.</span>
       </div>
@@ -58,6 +59,8 @@
       <aside class="panel pv-tune" id="pv-tune" aria-label="Fine-tune"></aside>
       <div class="pv-stage">
         <!-- The page is drawn at its real width and shrunk to fit when the screen is narrower. -->
+        <!-- Pieces drawer: pieces to drag onto the page (src/preview/client.ts, drawer). -->
+        <div class="pv-drawer" id="pv-drawer" hidden></div>
         <div class="pv-fit" id="pv-fit">
           <iframe id="pv-frame" title="Skin preview" sandbox="allow-scripts"></iframe>
         </div>

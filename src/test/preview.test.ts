@@ -157,6 +157,8 @@ describe("preview frame script", () => {
       expect(code.length).toBe(1);
       expect(() => new Function(code[0]!)).not.toThrow();
       expect(code[0]).toContain(word);
+      // The pieces drawer places new pieces in both drag modes.
+      expect(code[0]).toContain("mwAdd");
     }
   });
 });

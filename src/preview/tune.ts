@@ -80,9 +80,11 @@ export interface PickedElement {
   kids?: number[];
   me?: number;
   phone?: boolean;
+  // The piece it sits in, "<section>.<slot>.<number>", when it sits in one.
+  piece?: string;
 }
 
-const SECTION_LABELS: Record<LayoutSection, string> = {
+export const SECTION_LABELS: Record<LayoutSection, string> = {
   header: "Header",
   navigation: "Navigation",
   index: "Forum index",
@@ -395,7 +397,7 @@ function gradientEditor(parent: HTMLElement, g: Gradient, edit: (fn: (x: Gradien
   parent.append(box);
 }
 
-export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): void; redraw(): void } {
+export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): void; redraw(): void; customPiece(form: HTMLElement, kind: CustomKind, done: (e: SlotEntry) => void, cancel: () => void): void } {
   // Which groups are open survives a redraw.
   // Layout starts open beside the preview on wide screens. On phones everything starts closed.
   // Themes the buyer took out on this visit, so putting one back restores its colors.
@@ -706,6 +708,20 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         box.append(r);
       }
     }
+    // The piece it belongs to (Tracey, 2026-12-07: picking an element brings up its layout
+    // options too): that spot's rows with arrows, line-up, Remove, Move to and the piece's
+    // facts, with this piece marked.
+    if (!p.phone && p.piece) {
+      const [sec, slotName, num] = p.piece.split(".") as [LayoutSection, string, string];
+      const part = ctx.parts.find((x) => x.id === ctx.spec().parts[sec]?.part);
+      const slot = part?.slots?.[slotName];
+      if (slot) {
+        const d = fold("tune-inspect-piece", `Its piece, in ${slot.label}`, true);
+        d.append(el("p", { class: "tune-note" }, `Part of ${SECTION_LABELS[sec]}. Move it, line it up, or take it out. Layout changes.`));
+        slotEditor(d, sec, slotName, slot, part?.zones ? part.slots : undefined, Number(num));
+        box.append(d);
+      }
+    }
     const reset = el("button", { type: "button", class: "pv-btn tune-fix" }, "Use the layout's own look for this element");
     reset.disabled = !ctx.spec().tokens.elements?.[addr] && !ctx.spec().moves?.[addr];
     reset.addEventListener("click", () =>
@@ -933,7 +949,8 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
 
   // zones: for a part whose slots are zones of the page, every zone, so a piece can move to
   // another one and each piece of the layout's own sits in one zone only.
-  function slotEditor(parent: HTMLElement, section: LayoutSection, name: string, slot: NonNullable<PartEntry["slots"]>[string], zones?: NonNullable<PartEntry["slots"]>): void {
+  // focus: the piece (by its number in the slot) to mark, when the buyer picked it in the preview.
+  function slotEditor(parent: HTMLElement, section: LayoutSection, name: string, slot: NonNullable<PartEntry["slots"]>[string], zones?: NonNullable<PartEntry["slots"]>, focus?: number): void {
     const pick = ctx.spec().parts[section];
     const list: SlotEntry[] = pick.slots?.[name] ?? slot.default;
     const rows = slotRows(list, pick.layout?.[name]);
@@ -971,6 +988,10 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       rowData.items.forEach((it, c) => {
         const entry = it.entry;
         const li = el("li");
+        if (focus !== undefined && rows.slice(0, r).reduce((n, x) => n + x.items.length, 0) + c === focus) {
+          li.classList.add("tune-slot-focus");
+          li.setAttribute("aria-current", "true");
+        }
         li.append(el("span", { class: "tune-slot-name" }, label(entry)));
         // Small icon buttons in one strip: arrows, Remove, Edit.
         const tools = el("div", { class: "tune-piece-tools" });
@@ -2198,5 +2219,5 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     if (page) ctx.showPage?.(page);
   }
 
-  return { refresh, redraw };
+  return { refresh, redraw, customPiece: (form, kind, done, cancel) => customForm(form, kind, done, cancel) };
 }

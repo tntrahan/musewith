@@ -719,7 +719,7 @@ main { margin-bottom: 56px; }
 
 /* Builder controls: Web Awesome (src/preview/wa.ts, Tracey 2026-12-05), in MuseWith's teal and
    coral and the site's fonts. Its theme file is site/skin-builder/preview/wa.css. */
-.pv-tune {
+.pv-tune, .pv-drawer {
   --wa-color-brand-fill-loud: var(--link);
   --wa-color-brand-on-loud: var(--on-link);
   --wa-color-brand-fill-normal: color-mix(in oklab, var(--link) 22%, var(--surface));
@@ -794,3 +794,20 @@ main { margin-bottom: 56px; }
 .tune-inspect h4 { margin: 14px 0 0; font-size: 0.95rem; }
 .tune-link { border: 0; background: none; padding: 2px 0; color: var(--link); text-decoration: underline; font: inherit; font-size: 0.85rem; cursor: pointer; }
 .tune-order { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+/* Pieces drawer: pieces to drag onto the preview (src/preview/client.ts). */
+.pv-drawer { margin: 0 auto 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); max-height: 220px; overflow: auto; }
+.pv-drawer-note { margin: 0 0 8px; }
+.pv-drawer-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
+.pv-drawer-group > h3 { flex: 0 0 100%; margin: 4px 0 0; font-size: 0.85rem; letter-spacing: 0.04em; text-transform: uppercase; }
+.pv-chip { padding: 6px 12px; border: 1px dashed var(--link); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: 0.9rem; cursor: grab; touch-action: none; }
+.pv-chip:hover, .pv-chip:focus-visible { background: var(--link); color: var(--on-link); }
+.pv-chip[aria-pressed="true"] { background: var(--link); color: var(--on-link); border-style: solid; }
+.pv-chip-own { border-style: dotted; }
+.pv-ghost { position: fixed; z-index: 1000; pointer-events: none; padding: 6px 12px; border-radius: 999px; background: var(--link); color: var(--on-link); font-size: 0.9rem; box-shadow: 0 4px 14px rgb(0 0 0 / 0.3); transform: translate(-50%, -120%); }
+.pv-drawer-form { max-width: 520px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+.pv-drawer:has(.pv-drawer-form:not([hidden])) { max-height: none; }
+.pv-drawer-form .tune-row > input { flex: 1 1 220px; min-width: 0; min-height: 36px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font: inherit; }
+/* The piece the buyer picked in the preview, marked in its spot's list. */
+.tune-slot-focus { outline: 2px solid var(--with); outline-offset: 2px; border-radius: 6px; }
+.tune-inspect-piece::part(header) { padding: 8px 0; font: 600 1rem "Afacad Flux", system-ui, sans-serif; }
