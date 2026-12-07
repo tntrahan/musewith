@@ -24,7 +24,7 @@ import { dropPiece, entryKind, upgradePick, moveAcross, movePiece, moveToSlot, p
 import type { FieldInfo } from "../render/frame";
 import { BLOCK_KINDS, CUSTOM_KINDS, LAYOUT_SECTIONS, type CustomKind, NUDGE_MAX, type BlockKind, type LayoutSection, type SlotEntry } from "../spec/sections";
 import { type EmptySlot, protect, type ScrollMark } from "./frame-script";
-import { addToGrid, dropHeld, gridState, gridView, moveInGrid, placeHeld, resizeInGrid, writeGrid, type GridState } from "../render/grid";
+import { addToGrid, dropHeld, gridState, gridView, moveInGrid, placeHeld, removeFromGrid, resizeInGrid, writeGrid, type GridState } from "../render/grid";
 import type { GridCell } from "../spec/sections";
 import { clearDraft, deleteSkin, getSkin, hasDevicePicture, listSkins, loggedIn, readDraft, saveSkin, writeDraft, type SkinSummary } from "./saved";
 
@@ -96,6 +96,15 @@ addEventListener("message", (e) => {
   const gd = e.data?.mwGrid;
   if (gd && typeof gd.id === "string" && typeof gd.grid === "string") {
     if (applyGridMove(gd.id, gd.grid, gd.cell)) onMoved?.();
+    void render();
+  }
+  // The trash can on a piece in the preview: take it out (it waits in Add pieces).
+  const rm = e.data?.mwRemove;
+  if (rm && typeof rm.id === "string") {
+    if (applyRemove(rm.id)) {
+      state.picked = null;
+      onMoved?.();
+    }
     void render();
   }
   const gs = e.data?.mwGridSize;
@@ -407,6 +416,29 @@ function applyGridSize(id: string, w: number, h: number): boolean {
   return true;
 }
 
+// Takes piece number i out of its spot, from the trash can on the piece (Tracey, 2026-12-07).
+// The same change as the panel's Remove: the piece then shows in Add pieces.
+function applyRemove(id: string): boolean {
+  const [section, slot, num] = id.split(".");
+  if (!section || !slot || !(LAYOUT_SECTIONS as readonly string[]).includes(section)) return false;
+  const i = Number(num);
+  const g = gridOf(section as LayoutSection, slot);
+  const pick = current().parts[section as LayoutSection];
+  if (g) {
+    if (!g.st.list[i]) return false;
+    writeGrid(pick, slot, removeFromGrid(g.st, i));
+  } else {
+    const info = slotInfo(section as LayoutSection, slot);
+    if (!info) return false;
+    const rows = slotRows((pick.slots?.[slot] ?? info.default) as SlotEntry[], pick.layout?.[slot]);
+    const at = pieceAt(rows, i);
+    if (!at) return false;
+    setSlotRows(pick, slot, rows.map((x, k) => (k === at[0] ? { ...x, items: x.items.filter((_y, j) => j !== at[1]) } : x)), info.default as SlotEntry[]);
+  }
+  keepDraft();
+  return true;
+}
+
 // Adds a piece where the frame said: beside, above or below a piece, or into an empty spot.
 function applyAdd(entry: SlotEntry, m: { to?: unknown; where?: unknown; toSlot?: unknown; grid?: unknown; cell?: unknown }, held?: HeldRef): boolean {
   // A waiting piece leaves its list first, so the checks below see it as not placed.
@@ -550,9 +582,24 @@ function chipDrag(chip: HTMLElement, entry: () => SlotEntry | null, tap: () => v
 function buildDrawer(): void {
   const box = $("pv-drawer");
   box.hidden = !drawerOpen;
-  $("pv-add").setAttribute("aria-pressed", String(drawerOpen));
+  const add = $("pv-add");
+  add.setAttribute("aria-pressed", String(drawerOpen));
+  // The button says what a press does (Tracey, 2026-12-07: it wasn't clear it also closes).
+  add.textContent = drawerOpen ? "Close pieces" : "Add pieces";
   if (!drawerOpen) return;
   box.replaceChildren();
+  const close = document.createElement("button");
+  close.type = "button";
+  close.className = "pv-btn tune-small pv-drawer-close";
+  close.textContent = "Close";
+  close.setAttribute("aria-label", "Close the pieces drawer");
+  close.addEventListener("click", () => {
+    drawerOpen = false;
+    stopPlacing(true);
+    buildDrawer();
+    add.focus();
+  });
+  box.append(close);
   const note = document.createElement("p");
   note.className = "small pv-drawer-note";
   box.append(note);
