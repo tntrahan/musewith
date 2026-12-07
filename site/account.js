@@ -26,9 +26,13 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     var link = document.querySelector("[data-mw-account]");
-    if (!link) return;
+    var joins = document.querySelectorAll("[data-mw-join]");
+    if (!link && !joins.length) return;
     me().then(function (data) {
-      if (data.user) link.textContent = "My account";
+      if (!data.user) return;
+      if (link) link.textContent = "My account";
+      // Members never see the join boxes (Tracey, 2026-12-07: it showed on the templates index).
+      joins.forEach(function (el) { el.hidden = true; el.style.display = "none"; });
     });
   });
 })();
