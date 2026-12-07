@@ -184,10 +184,26 @@ export function moveToSlot(
   target?: { index: number; where: "before" | "after" | "above" | "below" },
 ): void {
   if (from === to) return;
+  moveAcross(pick, from, fromDefault, i, pick, to, toDefault, target);
+}
+
+// The same, between two parts that share the board wrapper (the header with its page zones,
+// and the menu): a piece of one may go to a spot of the other (Tracey, 2026-12-07: pieces
+// drop anywhere on the page). The caller checks that the spot takes that kind of piece.
+export function moveAcross(
+  pick: Pick,
+  from: string,
+  fromDefault: SlotEntry[],
+  i: number,
+  toPick: Pick,
+  to: string,
+  toDefault: SlotEntry[],
+  target?: { index: number; where: "before" | "after" | "above" | "below" },
+): void {
   const src = slotRows(pick.slots?.[from] ?? fromDefault, pick.layout?.[from]);
   const at = pieceAt(src, i);
   if (!at) return;
-  const dst = slotRows(pick.slots?.[to] ?? toDefault, pick.layout?.[to]);
+  const dst = slotRows(toPick.slots?.[to] ?? toDefault, toPick.layout?.[to]);
   const there = target ? pieceAt(dst, target.index) : null;
   if (target && !there) return;
   const [item] = src[at[0]]!.items.splice(at[1], 1);
@@ -196,7 +212,7 @@ export function moveToSlot(
   else if (target!.where === "above" || target!.where === "below") dst.splice(target!.where === "above" ? there[0] : there[0] + 1, 0, { items: [moved] });
   else dst[there[0]]!.items.splice(target!.where === "before" ? there[1] : there[1] + 1, 0, moved);
   setSlotRows(pick, from, src.filter((r) => r.items.length), fromDefault);
-  setSlotRows(pick, to, dst, toDefault);
+  setSlotRows(toPick, to, dst, toDefault);
 }
 
 // Where piece number i sits: its row and its place in the row.
@@ -215,12 +231,15 @@ function onRoot(html: string, attrs: string): string {
 
 // Pieces in rows, with nudges. mark adds data-mw-piece for dragging in the preview.
 function arrange(info: SlotInfo, rows: LayoutRow[], html: (e: SlotEntry) => string, mark?: string): string {
+  // An empty spot in the preview's drag modes leaves a marker where it sits, so the frame can
+  // show it as a place to drop pieces (never in the paid skin, which never marks).
+  if (mark && !rows.some((r) => r.items.length)) return `<mw-drop data-mw-slot="${mark}"></mw-drop>`;
   let n = 0;
   const parts = rows.map((row) => {
     const pieces = row.items.map((it) => {
       let h = html(it.entry);
       if (it.nudge) h = onRoot(h, `data-mw-nudge style="--mw-nx:${it.nudge[0]}px;--mw-ny:${it.nudge[1]}px"`);
-      if (mark) h = onRoot(h, `data-mw-piece="${mark}.${n}"`);
+      if (mark) h = onRoot(h, `data-mw-piece="${mark}.${n}" data-mw-kind="${typeof it.entry === "string" ? it.entry : it.entry.kind}"`);
       n++;
       return h;
     });

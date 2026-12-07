@@ -127,3 +127,68 @@
     font-size: 2.2rem;
   }
 }
+
+/* Pieces the buyer drops beside the panel. From 601px the header becomes three columns
+   (left side, panel, right side). The panel keeps its place. Phones stack them under it. */
+.mhh-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md);
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+  box-shadow: var(--shadow-large);
+}
+
+.mhh-side-end {
+  align-items: flex-end;
+  text-align: right;
+}
+
+@media (min-width: 601px) {
+  .mhh:has(> .mhh-side) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--spacing-lg);
+  }
+
+  .mhh:has(> .mhh-side) > .mhh-plate {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .mw-header-align-left .mhh:has(> .mhh-side) > .mhh-plate {
+    grid-column: 1;
+  }
+
+  .mhh-side-start {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+  }
+
+  .mw-header-align-left .mhh-side-start {
+    grid-column: 2;
+  }
+
+  .mhh-side-end {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+  }
+}
+
+@media (max-width: 600px),
+       (max-device-width: 600px) {
+  .mhh:has(> .mhh-side) {
+    flex-direction: column;
+    gap: var(--spacing-md);
+  }
+
+  .mhh-side {
+    width: 100%;
+    box-sizing: border-box;
+  }
+}

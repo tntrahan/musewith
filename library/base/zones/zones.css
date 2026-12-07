@@ -15,6 +15,24 @@
 .mwz:empty {
   display: none;
 }
+/* The preview's drag modes leave a marker in an empty zone (mw-drop). It takes no room, and
+   the zone around it behaves as empty. The paid skin never has one. */
+mw-drop {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+.mwz:not(:has(> :not(mw-drop))) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  gap: 0;
+  min-height: 0;
+  width: auto;
+  background: none;
+  box-shadow: none;
+}
 
 .mwz-above,
 .mwz-under {
@@ -121,16 +139,16 @@
    into a grid only when a side holds a piece, so other skins and empty sides change nothing.
    Everything else in the wrapper keeps the full width. */
 @media (min-width: 601px) {
-  #wrapper:has(> .mwz-side:not(:empty)) {
+  #wrapper:has(> .mwz-side:has(> :not(mw-drop))) {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
   }
-  #wrapper:has(> .mwz-side:not(:empty)) > * {
+  #wrapper:has(> .mwz-side:has(> :not(mw-drop))) > * {
     grid-column: 1 / -1;
   }
-  #wrapper:has(> .mwz-side:not(:empty)) > .mwz-left { grid-column: 1; }
-  #wrapper:has(> .mwz-side:not(:empty)) > #innerwrapper { grid-column: 2; }
-  #wrapper:has(> .mwz-side:not(:empty)) > .mwz-right { grid-column: 3; }
+  #wrapper:has(> .mwz-side:has(> :not(mw-drop))) > .mwz-left { grid-column: 1; }
+  #wrapper:has(> .mwz-side:has(> :not(mw-drop))) > #innerwrapper { grid-column: 2; }
+  #wrapper:has(> .mwz-side:has(> :not(mw-drop))) > .mwz-right { grid-column: 3; }
 }
 .mwz-side {
   align-self: start;
