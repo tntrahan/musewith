@@ -20,7 +20,7 @@ import { buildTuner, PHONE_QUERY, type FontGroup, type PartEntry, type PickedEle
 
 // Phones get the free changes and a small preview that stays in view (Tracey, 2026-12-05).
 const onPhone = matchMedia(PHONE_QUERY);
-import { dropPiece, movePiece, moveToSlot, partFields, pieceAt, setSlotRows, slotRows, usesCoverField } from "../render/blocks";
+import { dropPiece, moveAcross, movePiece, moveToSlot, partFields, pieceAt, setSlotRows, slotRows, usesCoverField } from "../render/blocks";
 import type { FieldInfo } from "../render/frame";
 import { BLOCK_KINDS, LAYOUT_SECTIONS, NUDGE_MAX, type BlockKind, type LayoutSection, type SlotEntry } from "../spec/sections";
 import { type EmptySlot, protect, type ScrollMark } from "./frame-script";
@@ -350,8 +350,24 @@ function applyPieceMove(m: { id: string; to?: unknown; where?: unknown; move?: u
     if (typeof entry === "string" && holds.some((e) => e === kind)) return null;
     return there;
   };
+  // Into the other wrapper part: header (with its page zones) to menu, or menu to header.
+  const across = (toSection: string, slot2: string, target?: { index: number; where: "before" | "after" | "above" | "below" }): boolean => {
+    const wrap = ["header", "navigation"];
+    if (!wrap.includes(section) || !wrap.includes(toSection) || toSection === section) return false;
+    const toPick = spec.parts[toSection as LayoutSection];
+    const there = loadedParts.find((p) => p.id === toPick.part)?.slots?.[slot2];
+    const entry = rows[at[0]]!.items[at[1]]!.entry;
+    const kind = typeof entry === "string" ? entry : entry.kind;
+    if (!there || !there.kinds.includes(kind)) return false;
+    const holds = (toPick.slots?.[slot2] ?? there.default) as SlotEntry[];
+    if (typeof entry === "string" && holds.some((e) => e === kind)) return false;
+    moveAcross(pick, slot, dflt as SlotEntry[], Number(num), toPick, slot2, there.default as SlotEntry[], target);
+    keepDraft();
+    return true;
+  };
   if (typeof m.toSlot === "string") {
     const [s2, slot2] = m.toSlot.split(".");
+    if (s2 && slot2 && s2 !== section) return across(s2, slot2);
     const there = s2 === section && slot2 && slot2 !== slot ? takes(slot2) : null;
     if (!there) return false;
     moveToSlot(pick, slot, dflt as SlotEntry[], Number(num), slot2!, there.default as SlotEntry[]);
@@ -360,6 +376,7 @@ function applyPieceMove(m: { id: string; to?: unknown; where?: unknown; move?: u
   }
   if (typeof m.to === "string" && ["before", "after", "above", "below"].includes(m.where as string)) {
     const [s2, slot2, num2] = m.to.split(".");
+    if (s2 && slot2 && s2 !== section) return across(s2, slot2, { index: Number(num2), where: m.where as "before" });
     if (s2 === section && slot2 && slot2 !== slot) {
       const there = takes(slot2);
       if (!there) return false;
@@ -437,13 +454,15 @@ async function render(): Promise<void> {
     const handles = !styling && !moving && state.width !== "phone" && !onPhone.matches;
     const { html } = composePreview(spec, { base, page, parts }, state.page, { theme: state.theme, markPieces: moving || handles, inspect: styling });
     const frame = $<HTMLIFrameElement>("pv-frame");
-    // Empty spots of every component, for the tray that shows while a piece drags.
+    // Every spot of every component: the empty ones show while a piece drags, and the frame
+    // checks what a spot takes before it offers a drop across the header and menu.
     const empty: EmptySlot[] = [];
     if (moving || handles) {
       for (const section of LAYOUT_SECTIONS) {
         const pick = spec.parts[section];
         for (const [name, info] of Object.entries(loadedParts.find((p) => p.id === pick.part)?.slots ?? {})) {
-          if (!(pick.slots?.[name] ?? info.default).length) empty.push({ id: `${section}.${name}`, label: info.label });
+          const holds = (pick.slots?.[name] ?? info.default) as SlotEntry[];
+          empty.push({ id: `${section}.${name}`, label: info.label, kinds: info.kinds, empty: !holds.length, held: holds.filter((e): e is string => typeof e === "string") });
         }
       }
     }
