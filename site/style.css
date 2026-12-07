@@ -852,8 +852,8 @@ main { margin-bottom: 56px; }
   .pv-page small { display: none; }
 }
 /* The pieces drawer lies over the top of the preview instead of pushing it down. */
-.pv-stage { position: relative; }
-.pv-stage > .pv-drawer { position: absolute; top: 8px; left: 8px; right: 8px; z-index: 4; max-height: min(60%, 360px); box-shadow: 0 8px 24px rgb(0 0 0 / 0.25); }
+.pv-canvas { position: relative; }
+.pv-canvas > .pv-drawer { position: absolute; top: 8px; left: 8px; right: 8px; z-index: 4; max-height: min(60%, 360px); box-shadow: 0 8px 24px rgb(0 0 0 / 0.25); }
 .pv-drawer-spares { flex-basis: 100%; margin: 8px 0 2px; }
 /* The picked element's card: its place, then its look. */
 .tune-inspect-place { margin: 6px 0 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
@@ -882,3 +882,27 @@ main { margin-bottom: 56px; }
 @media (max-width: 699px) { .pv-tips-wide { display: none; } .pv-tips-phone { display: block; } }
 .tune-inspect-head h3 { font-size: 1.2rem; }
 .tune-inspect-sub { font-size: 0.95rem; }
+/* Title, sample pages and edit buttons on top of the preview (Tracey, 2026-12-07). */
+.pv-framebar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin: 0 0 10px; padding: 0 0 10px; border-bottom: 1px solid var(--border); }
+.pv-framebar .pv-title { margin: 0; font-size: 1.25rem; }
+.pv-framebar .pv-row { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pv-framebar .pv-btn { padding: 4px 11px; font-size: 0.85rem; }
+@media (max-width: 699px) {
+  .pv-framebar { gap: 6px; margin-bottom: 6px; padding-bottom: 6px; }
+  .pv-framebar .pv-title, .pv-framebar .pv-label { display: none; }
+  .pv-framebar [aria-label="Page"] { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; }
+}
+/* Settings card tabs: Layout and Style. */
+.tune-inspect-tabs { display: flex; gap: 4px; margin: 8px 0 6px; border-bottom: 1px solid var(--border); }
+.tune-inspect-tabs [role="tab"] { flex: 1; min-height: 36px; padding: 6px 10px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--muted); font: 600 0.95rem "Open Sans", system-ui, sans-serif; cursor: pointer; }
+.tune-inspect-tabs [role="tab"][aria-selected="true"] { color: var(--text); border-bottom-color: var(--with); }
+@media (max-width: 699px) { .tune-inspect-tabs [role="tab"] { min-height: 44px; } }
+.tune-inspect-pane[hidden] { display: none; }
+/* Words toolbar. */
+.tune-words { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 10px; }
+.tune-words-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.tune-words-case { width: 150px; }
+.tune-words-size { display: inline-flex; align-items: center; gap: 4px; }
+.tune-words-size output { min-width: 3.4em; text-align: center; font-variant-numeric: tabular-nums; }
+.tune-unset-out { color: var(--muted); }
+.tune-words wa-button[aria-pressed="true"]::part(base) { background: var(--link); color: var(--on-link); border-color: var(--link); }
