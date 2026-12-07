@@ -30,6 +30,15 @@ export interface GridInfo {
   place: Record<string, GridCell>;
 }
 
+// Every spot can become a grid (Tracey, 2026-12-07: the pilot for every component). A spot
+// whose part.json has no "grid" keeps its own look until the buyer first places a piece freely.
+// Then the preview measures where each piece sits and stores those cells, and the spot prints
+// as this plain 12 column grid from then on. Default skins stay exactly as they were.
+export const PLAIN_GRID: GridInfo = { cols: 12, gapX: 8, gapY: 6, place: {} };
+export function gridInfoOf(info: { grid?: GridInfo }, layout: unknown): GridInfo | undefined {
+  return info.grid ?? (layout ? PLAIN_GRID : undefined);
+}
+
 export interface GridItem {
   entry: SlotEntry;
   index: number; // place in the slot's list
@@ -110,9 +119,11 @@ export function gridView(info: GridInfo, list: SlotEntry[], layout: GridLayout |
 // ---------- HTML ----------
 // The grid box and each piece's place, as CSS variables that library/base/grid.css reads.
 // Wide screens only: phones stack the pieces in reading order.
-export function gridOpen(view: GridView, mark?: string): string {
+// plain: a spot that became a grid when the buyer first placed a piece (PLAIN_GRID). It takes
+// the room its spot gives it, even in a row of other things.
+export function gridOpen(view: GridView, mark?: string, plain = false): string {
   const style = `--mw-cols:${view.cols};--mw-rows:${view.rows};--mw-gx:${view.gapX}px;--mw-gy:${view.gapY}px;--mw-rmin:${view.rowMin}px`;
-  return `<div class="mw-grid${view.fill ? " mw-grid-fill" : ""}"${mark ? ` data-mw-grid="${mark}"` : ""} style="${style}">`;
+  return `<div class="mw-grid${view.fill ? " mw-grid-fill" : ""}${plain ? " mw-grid-plain" : ""}"${mark ? ` data-mw-grid="${mark}"` : ""} style="${style}">`;
 }
 export function cellAttrs(cell: GridCell): { attrs: string; style: string } {
   return {

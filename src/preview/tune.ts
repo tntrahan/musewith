@@ -9,13 +9,13 @@
 import type { ButtonSetting, ColorRoles, ElementMove, ElementStyle, Gradient, LayoutSection, PartPick, ThemeSpec } from "../spec/schema";
 
 const WEIGHT_WORDS: Record<number, string> = { 300: "Light", 400: "Regular", 500: "Medium", 600: "Semibold", 700: "Bold", 800: "Extra bold", 900: "Black" };
-import { GRADIENT_STOPS_MAX, ELEMENT_COLORS, ELEMENT_CASES, ELEMENT_ALIGNS, ELEMENT_BORDERS, ELEMENT_SHADOWS, ELEMENT_SIDES, ELEMENT_SIZE, ELEMENT_PAD_MAX, ELEMENT_BORDER_MAX, ELEMENT_RADIUS_MAX, COVER_FILL_LABELS, COVER_LABELS, COVER_PARTS, HEADER_COVER_FILLS, COVER_FILLS, type CoverSpot, type CoverFill, AVATAR_FOCUS, BLOCK_KINDS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, type CustomKind, isToggleFace, isButtonEmoji, ROW_ALIGNS, NUDGE_MAX, type RowAlign, CELL_X, CELL_Y, type CellAlign, GRID_COLS_MAX, GRID_ROWS_MAX, GRID_GAP_MAX, GRID_ROW_MIN_MAX, BUTTONS, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, type ButtonId, type ButtonShow, CUSTOM_KINDS, FIELD_NUMBER_MAX, FACT_STYLES, LINK_STYLES, type FactStyle, type LinkStyle, type PieceSettings, LAYOUT_SECTIONS, type SlotEntry, type AvatarSpot, type BlockKind, type BoxKind, type FontSpot } from "../spec/sections";
+import { GRADIENT_STOPS_MAX, ELEMENT_COLORS, ELEMENT_CASES, ELEMENT_ALIGNS, ELEMENT_BORDERS, ELEMENT_SHADOWS, ELEMENT_SIDES, ELEMENT_SIZE, ELEMENT_RATIOS, ELEMENT_WIDTH, ELEMENT_FOCUS, ELEMENT_PAD_MAX, ELEMENT_BORDER_MAX, ELEMENT_RADIUS_MAX, COVER_FILL_LABELS, COVER_LABELS, COVER_PARTS, HEADER_COVER_FILLS, COVER_FILLS, type CoverSpot, type CoverFill, AVATAR_FOCUS, BLOCK_KINDS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, type CustomKind, isToggleFace, isButtonEmoji, ROW_ALIGNS, NUDGE_MAX, type RowAlign, CELL_X, CELL_Y, type CellAlign, GRID_COLS_MAX, GRID_ROWS_MAX, GRID_GAP_MAX, GRID_ROW_MIN_MAX, BUTTONS, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, type ButtonId, type ButtonShow, CUSTOM_KINDS, FIELD_NUMBER_MAX, FACT_STYLES, LINK_STYLES, type FactStyle, type LinkStyle, type PieceSettings, LAYOUT_SECTIONS, type SlotEntry, type GridCell, type AvatarSpot, type BlockKind, type BoxKind, type FontSpot } from "../spec/sections";
 import type { FieldInfo, ModifierInfo } from "../render/frame";
 import { briefFields, matchFields, shortLabel } from "./fields";
 import { fieldSheetHtml, fieldSheetRows } from "../render/fieldsheet";
 import { ORNAMENT_FAMILIES, CORNER_CARDS, ornamentPlaces } from "../render/ornaments";
 import { movePiece, moveToSlot as moveBetween, setSlotRows, slotRows, type LayoutRow } from "../render/blocks";
-import { addToGrid, alignInGrid, dropHeld, gridState, gridView, moveInGrid, placeHeld, removeFromGrid, rescale, resizeInGrid, writeGrid, type GridInfo, type GridState } from "../render/grid";
+import { addToGrid, alignInGrid, dropHeld, gridInfoOf, gridState, gridView, moveInGrid, placeHeld, removeFromGrid, rescale, resizeInGrid, writeGrid, type GridInfo, type GridState } from "../render/grid";
 import { backdropKind, gradientCss, gradientStops } from "../render/tokens";
 import { checkContrast, checkFontFloor, elementColor, elementReading, MIN_BODY_CONTRAST, shownRoles, TEXT_PAIRS } from "../checks/tokens";
 import { contrastRatio, nudgeToward } from "../color/color";
@@ -72,7 +72,7 @@ export interface PickedElement {
   address: string;
   name: string;
   parents: { address: string; name: string; seen?: Seen }[];
-  now: { size: number; weight: number; spacing: number; lineHeight: number; padX: number; padY: number; radius: number; opacity: number; color: string; background: string };
+  now: { size: number; weight: number; spacing: number; lineHeight: number; padX: number; padY: number; radius: number; opacity: number; color: string; background: string; width?: number; pic?: boolean };
   // Its text color and the solid color behind it as the preview drew them, and the theme on
   // screen then, for the readability readout. Left out when the frame could not measure them.
   seen?: Seen;
@@ -750,7 +750,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     };
     inspectRead();
 
-    group("Words", true);
+    group("Words", !p.now.pic);
     panes.style.prepend(box);
     // The words toolbar (Tracey, 2026-12-07): a font menu in each font's own face, then B, I,
     // U, letter case, line up and size steppers in one strip. Each press sets one look setting.
@@ -785,6 +785,37 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     num("Letter spacing", "spacing", -2, 20, 0.5, p.now.spacing, (v) => `${v} px`);
     num("Line height", "lineHeight", 0.8, 3, 0.05, p.now.lineHeight || 1.4, (v) => `${v}×`);
     box = keep;
+    // Pictures (Tracey, 2026-12-07): shape, width and what stays in view, for anything that
+    // shows a picture. The picture is trimmed to the shape, never stretched.
+    if (p.now.pic) {
+      group("Picture", true);
+      row(
+        box,
+        "Shape",
+        select([{ value: "", label: "The layout's own" }, ...Object.entries(ELEMENT_RATIOS).map(([value, label]) => ({ value, label }))], now.ratio ?? "", (v) => set((x) => (x.ratio = own(v) as ElementStyle["ratio"]), true)),
+      );
+      {
+        const start = Math.round(Math.min(ELEMENT_WIDTH[1], Math.max(ELEMENT_WIDTH[0], p.now.width || 200)));
+        const r = row(box, "Width", slider(ELEMENT_WIDTH[0], ELEMENT_WIDTH[1], 1, now.width ?? start, (v) => `${v} px`, (v) => {
+          r.classList.remove("tune-unset");
+          set((x) => (x.width = v));
+        }));
+        if (now.width === undefined) r.classList.add("tune-unset");
+        else {
+          const back = el("button", { type: "button", class: "tune-link" }, "Use the layout's own");
+          back.addEventListener("click", () => set((x) => delete x.width, true));
+          r.append(back);
+        }
+      }
+      row(
+        box,
+        "What stays in view",
+        select([{ value: "", label: "The layout's own" }, ...Object.entries(ELEMENT_FOCUS).map(([value, label]) => ({ value, label }))], now.focus ?? "", (v) => set((x) => (x.focus = own(v) as ElementStyle["focus"]), true)),
+      );
+      box.append(el("p", { class: "tune-note" }, "On phones a picture never runs wider than the screen. Images of any size are trimmed to fit the shape."));
+      // For a picture, its own settings come first.
+      panes.style.prepend(box);
+    }
     group("Shape and box", false);
     num("Room at the sides", "padX", 0, ELEMENT_PAD_MAX, 1, p.now.padX, (v) => `${v} px`);
     num("Room above and below", "padY", 0, ELEMENT_PAD_MAX, 1, p.now.padY, (v) => `${v} px`);
@@ -1110,7 +1141,8 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
   // another one and each piece of the layout's own sits in one zone only.
   // focus: the piece (by its number in the slot) to mark, when the buyer picked it in the preview.
   function slotEditor(parent: HTMLElement, section: LayoutSection, name: string, slot: NonNullable<PartEntry["slots"]>[string], zones?: NonNullable<PartEntry["slots"]>, focus?: number): void {
-    if (slot.grid) return gridEditor(parent, section, name, slot, slot.grid, focus);
+    const gi = gridInfoOf(slot, ctx.spec().parts[section].grid?.[name]);
+    if (gi) return gridEditor(parent, section, name, slot, gi, focus);
     const pick = ctx.spec().parts[section];
     const list: SlotEntry[] = pick.slots?.[name] ?? slot.default;
     const rows = slotRows(list, pick.layout?.[name]);
@@ -1127,6 +1159,25 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     // 2026-12-07: one piece had two settings boxes). The whole spot stays under its area.
     const only = focus !== undefined;
     if (!only) wrap.append(el("p", { class: "tune-slot-title" }, `${slot.label}: pieces in rows, top to bottom`));
+    // Every spot can become a placement grid (Tracey, 2026-12-07): each row becomes a grid row,
+    // its pieces sharing the 12 columns. Dragging a piece by its grip in the preview does the same.
+    if (list.length > 1 && !only && !slot.grid) {
+      const free = el("button", { type: "button", class: "tune-slot-free" }, "Place pieces freely");
+      free.addEventListener("click", () =>
+        ctx.change((sp) => {
+          const cells: GridCell[] = [];
+          rows.forEach((rw, r) => {
+            const n = Math.min(rw.items.length, 12);
+            rw.items.forEach((_x, c) => {
+              const w = Math.max(1, Math.floor(12 / n));
+              cells.push(c < 12 ? { c: c * w + 1, w, r: r + 1, h: 1 } : { c: 1, w: 12, r: rows.length + c - 11, h: 1 });
+            });
+          });
+          writeGrid(sp.parts[section], name, { list: rows.flatMap((rw) => rw.items.map((x) => x.entry)), cells, held: [] });
+        }, true),
+      );
+      wrap.append(free, el("p", { class: "tune-note" }, "Places each piece on a grid you can drag pieces across and resize them on. Dragging a piece by its grip in the preview does this too."));
+    }
     if (list.length && focus === undefined) wrap.append(el("p", { class: "tune-note" }, "The arrows move a piece between rows or along its row. Pieces in one row sit side by side when they fit, and stack on phones. In the preview you can also drag a piece by its grip: drop it on another piece to sit beside it, or on empty room in its box to line it up left, center or right."));
     const form = el("div", { class: "tune-slot-form" });
     form.hidden = true;
@@ -1370,6 +1421,18 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       row(wrap, "Add", add);
     }
     wrap.append(form);
+    // A spot that became a grid (its layout has none of its own) can go back to rows.
+    if (!only && !slot.grid && pick.grid?.[name]) {
+      const back = el("button", { type: "button", class: "tune-slot-free" }, "Back to rows");
+      back.addEventListener("click", () =>
+        ctx.change((sp) => {
+          const p2 = sp.parts[section];
+          delete p2.grid?.[name];
+          if (p2.grid && !Object.keys(p2.grid).length) delete p2.grid;
+        }, true),
+      );
+      wrap.append(back);
+    }
     if (pick.slots?.[name] || pick.grid?.[name]) {
       const reset = el("button", { type: "button", class: "tune-slot-reset" }, "Back to the layout's own pieces");
       reset.addEventListener("click", () =>

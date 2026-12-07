@@ -379,6 +379,12 @@
     width: 100%;
   }
 
+  /* A spot that became a grid takes the room its spot gives it, also in a row of other things. */
+  .mw-grid-plain {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
   .mw-grid-fill {
     flex: 1 1 auto;
     align-self: stretch;

@@ -387,6 +387,12 @@ export const ELEMENT_BORDERS = { solid: "Solid", dashed: "Dashed", dotted: "Dott
 export const ELEMENT_SHADOWS = { none: "None", soft: "Soft", strong: "Strong", glow: "Glow", inset: "Pressed in" } as const;
 export const ELEMENT_SIDES = ["all", "top", "right", "bottom", "left"] as const;
 export const ELEMENT_SIZE = [12, 120] as const;
+// Pictures (Tracey, 2026-12-07: "edit the shape and size of images"). Any element that shows a
+// picture (an img, a box holding one, or a background image) can take a shape, a width and
+// what stays in view. A look setting, free after purchase.
+export const ELEMENT_RATIOS = { square: "Square", portrait: "Tall (3 by 4)", tall: "Taller (2 by 3)", landscape: "Wide (4 by 3)", wide: "Wider (16 by 9)", banner: "Banner (3 by 1)", circle: "Circle", free: "Its own shape" } as const;
+export const ELEMENT_WIDTH = [24, 1200] as const;
+export const ELEMENT_FOCUS = { top: "Top", center: "Middle", bottom: "Bottom", left: "Left", right: "Right" } as const;
 export const ELEMENT_PAD_MAX = 80;
 export const ELEMENT_BORDER_MAX = 12;
 export const ELEMENT_RADIUS_MAX = 200;

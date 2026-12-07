@@ -135,4 +135,18 @@ describe("the grid pilot parts", () => {
     const moved = renderJcinkSkin(s).skin.wrapper;
     expect(moved).toMatch(/data-mw-x="start" data-mw-y="end" style="--mw-c:1;--mw-w:3;--mw-r:3;--mw-h:1"/);
   });
+
+  it("any spot becomes a grid once the spec gives it cells, and stays as it was without them", () => {
+    const s = spec();
+    s.parts.postRow = { part: "postRow.foundation", modifiers: {} };
+    const plain = renderJcinkSkin(s).skin.templates.find(([k]) => k === "mini_profile" || k === "post_row")!;
+    expect(plain[1]).not.toContain("mw-grid-plain");
+    s.parts.postRow.slots = { mini: ["portrait", "fields", "links", "stats"] };
+    s.parts.postRow.grid = { mini: { cells: [{ c: 1, w: 12, r: 1, h: 1 }, { c: 1, w: 6, r: 2, h: 1 }, { c: 7, w: 6, r: 2, h: 1, x: "start", y: "center" }, null] } };
+    const r = renderJcinkSkin(s);
+    const all = [...r.skin.templates.map(([, v]) => v), r.skin.wrapper].join("\n");
+    expect(all).toContain('class="mw-grid mw-grid-plain"');
+    expect(all).toMatch(/data-mw-x="start" data-mw-y="center" style="--mw-c:7;--mw-w:6;--mw-r:2;--mw-h:1"/);
+    expect(r.issues.filter((i) => i.severity === "hard")).toEqual([]);
+  });
 });

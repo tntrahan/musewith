@@ -7,7 +7,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 > - Test on the live builder: https://musewith.app/skin-builder/preview/. Test list: https://claude.ai/artifact/7mnoU8MRDV4xWfxqTqVSia. (The old review gallery is retired, 2026-12-05.)
 > - Test skins: you test in the live builder now. The old test skin files were removed 2026-12-05 (still in git history). `samples/foundation-port.xml` stays for the capture workflow. To get a fresh file for the test board, ask for one: `npm run build:skin -- <spec> samples/<name>.xml --test`.
 > - Free templates: a separate session builds them in `templates/`. Its starting prompt is `reference/handoffs/free-templates-session.md`. Round 1 is done: 15 templates, listed in `templates/README.md`. Each folder has a `preview.png`.
-> - Waiting on you: test the grid pilot (Foundation forum row and Hero header) before the other parts convert. Nothing else blocks Claude.
+> - Waiting on you: test grids on every part and the new Picture settings. Nothing else blocks Claude.
 
 **How to use this file**
 - **▶ NOW** marks the current step. Finish it before starting the next one.
@@ -259,14 +259,16 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Usability: a pick opens its part's tab in the panel. First-visit tips explain click, grip, Add pieces and Undo (2026-12-07).
 - [x] No more one-sided stripes on rounded boxes. A test now fails on them (2026-12-07).
 - [x] Placement grid pilot built (2026-12-07): the Foundation forum row and the Hero header are snap grids. Drag a piece by its grip to any cells, drag its corner grip to resize, and pieces it covers wait in "Waiting to be placed" in Add pieces.
-- [ ] ▶ NOW: you test the grid pilot on the live builder (test list, "Placement grid"). Then the rest convert.
+- [x] Page buttons on top of the preview work again (2026-12-07).
 - [x] Trash can on the piece under the pointer. Add pieces says Close pieces while open, and the drawer has a Close button (2026-12-07).
 - [x] Search bar "coming back": it was the drawer listing it as a spare. The drawer now calls those Template pieces. The "Search box in the header" switch is gone (2026-12-07).
 - [x] Sidebar pass: one settings card per piece, Jcink names, natural order, and the usability fixes you approved (2026-12-07).
 - [ ] Priority before release: words over a picture on purpose, with a readability check. Also two pieces stacked in one cell.
 - [x] Words toolbar, Layout and Style tabs in the settings card, page and edit buttons on the preview (2026-12-07).
 - [x] Find a setting: search box at the top of the sidebar (2026-12-07).
-- [ ] Grid for every other part. Then rows and nudges retire.
+- [x] Grid for every part (2026-12-07): drag any piece by its grip and its spot turns into a grid, pieces staying where they were. The panel has Place pieces freely and Back to rows.
+- [x] Picture shape and size (2026-12-07): pick any picture, then Style, Picture: shape (square, tall, wide, banner, circle and more), width and what stays in view.
+- [ ] ▶ NOW: you test grids everywhere and the Picture settings on the live builder (test list). Then rows and nudges retire.
 - [ ] Download package pieces that need nothing from you: full XML, templates-only XML, field sheet, image size guide and install guide, built from the skin's own parts. Checkout wires them up later.
 - [ ] AI brief reader (Sonnet builds, Haiku tweaks), image palette extraction with local fallback
 - [ ] ACP screenshot field reader
