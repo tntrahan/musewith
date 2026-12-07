@@ -811,3 +811,7 @@ main { margin-bottom: 56px; }
 /* The piece the buyer picked in the preview, marked in its spot's list. */
 .tune-slot-focus { outline: 2px solid var(--with); outline-offset: 2px; border-radius: 6px; }
 .tune-inspect-piece::part(header) { padding: 8px 0; font: 600 1rem "Afacad Flux", system-ui, sans-serif; }
+.tune-inspect-group { border-top: 1px solid var(--border); }
+.tune-inspect-group::part(header) { padding: 10px 0; font: 600 1.05rem "Afacad Flux", system-ui, sans-serif; }
+.tune-inspect-group::part(content) { padding: 0 0 10px; }
+.tune-inspect-what { margin: 2px 0 0; }
