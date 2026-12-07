@@ -14,7 +14,7 @@ History: built from a planning handoff dated 2026-11-27 and a discovery session 
 - Short rounds, 3 questions or fewer. Recommend an answer and say why.
 - Writing style for anything she reads: direct, short sentences, active voice, no em dashes, no semicolons, no filler.
 - Flag it plainly when new evidence reverses an earlier decision.
-- Check site pages, free templates and library parts against `reference/notes/ai-red-flags.md` (what people say marks design as AI-made, from a Reddit thread Tracey shared 2026-12-04) before handing them over.
+- Check site pages, free templates and library parts against `reference/notes/ai-red-flags.md` (what people say marks design as AI-made, from a Reddit thread Tracey shared 2026-12-04) before handing them over. `src/test/redflags.test.ts` fails on a thick stripe down one side of a rounded box in any stylesheet (2026-12-07, after a builder tip box slipped through).
 - Complete file replacements, never diffs, when handing her template code.
 - Gallery runs while working: shoot only the skins and pages the change touches, for example `npx tsx scripts/gallery.ts library/specs/post-dossier.json --pages topic --out <scratchpad>` (Tracey, 2026-12-04: extra screenshots waste her tokens). Run the full gallery once before publishing it.
 - No gallery images for Tracey (Tracey, 2026-12-05): the builder is live, so she tests there. Do not shoot local gallery images or republish the gallery artifact. CI still runs the gallery as an automated check, and its pass counts as the gallery check before a merge. This reverses "run the full gallery once before publishing it" and the gallery republish steps in section 12.

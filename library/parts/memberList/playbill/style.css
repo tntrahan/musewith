@@ -98,9 +98,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 0 var(--spacing-xl);
   padding: var(--spacing-lg) var(--spacing-xl);
-  border: var(--border-width) solid var(--color-border);
-  border-top: 4px double var(--color-border-dark);
-  border-bottom: 4px double var(--color-border-dark);
+  border: 4px double var(--color-border-dark);
   border-radius: var(--radius-sm);
   background: var(--color-card-bg);
 }
