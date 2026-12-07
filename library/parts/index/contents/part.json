@@ -90,6 +90,58 @@
         "cattitle",
         "divider"
       ]
+    },
+    "rside": {
+      "label": "Redirect forum, side",
+      "template": "redirect_row",
+      "blocks": {
+        "hits": "mir-hits",
+        "forumtitle": "mir-name",
+        "leader": "mi-leader",
+        "description": "mir-desc"
+      },
+      "default": [
+        "hits"
+      ]
+    },
+    "subhead": {
+      "label": "Subforums heading",
+      "template": "subf_head",
+      "blocks": {
+        "subtitle": "mis-title",
+        "divider": "mis-divider"
+      },
+      "default": [
+        "subtitle",
+        "divider"
+      ]
+    },
+    "rline": {
+      "label": "Redirect forum, first line",
+      "template": "redirect_row",
+      "blocks": {
+        "hits": "mir-hits",
+        "forumtitle": "mir-name",
+        "leader": "mi-leader",
+        "description": "mir-desc"
+      },
+      "default": [
+        "forumtitle",
+        "leader"
+      ]
+    },
+    "rmain": {
+      "label": "Redirect forum",
+      "template": "redirect_row",
+      "blocks": {
+        "hits": "mir-hits",
+        "forumtitle": "mir-name",
+        "leader": "mi-leader",
+        "description": "mir-desc"
+      },
+      "default": [
+        "description"
+      ]
     }
   }
 }

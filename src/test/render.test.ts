@@ -834,7 +834,7 @@ describe("slots and blocks", () => {
 
   it("refuses pieces the slot does not allow", () => {
     expect(() => renderJcinkSkin(withSlots("postRow.foundation", { details: ["name"] }))).toThrow(/no slot/);
-    expect(() => renderJcinkSkin(withSlots("postRow.side", { details: ["portrait"] }))).toThrow(/cannot hold/);
+    expect(() => renderJcinkSkin(withSlots("postRow.side", { details: ["boardname"] }))).toThrow(/cannot hold/);
     expect(() => renderJcinkSkin(withSlots("postRow.side", { details: ["name", "name"] }))).toThrow(/twice/);
     expect(() => renderJcinkSkin(withSlots("postRow.side", { details: ["nope"] }))).toThrow(/Unknown piece/);
   });

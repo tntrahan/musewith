@@ -73,6 +73,43 @@
         "cattitle",
         "divider"
       ]
+    },
+    "rmain": {
+      "label": "Redirect forum",
+      "template": "redirect_row",
+      "blocks": {
+        "forumtitle": "mir-name",
+        "description": "mir-desc",
+        "hits": "mir-hits"
+      },
+      "default": [
+        "forumtitle",
+        "description"
+      ]
+    },
+    "rside": {
+      "label": "Redirect forum, side",
+      "template": "redirect_row",
+      "blocks": {
+        "forumtitle": "mir-name",
+        "description": "mir-desc",
+        "hits": "mir-hits"
+      },
+      "default": [
+        "hits"
+      ]
+    },
+    "subhead": {
+      "label": "Subforums heading",
+      "template": "subf_head",
+      "blocks": {
+        "subtitle": "mis-title",
+        "divider": "mis-divider"
+      },
+      "default": [
+        "subtitle",
+        "divider"
+      ]
     }
   }
 }

@@ -36,7 +36,8 @@
         "stats": "mmp-meta",
         "group": "group",
         "fact": "mml-fact",
-        "link": "link"
+        "link": "link",
+        "portrait": "mmp-photo"
       },
       "default": [
         "name",
@@ -73,6 +74,22 @@
       },
       "default": [
         "pagesbottom"
+      ]
+    },
+    "picture": {
+      "label": "Portrait",
+      "template": "memberlist_row",
+      "blocks": {
+        "name": "mmp-line",
+        "fields": "mml-details",
+        "stats": "mmp-meta",
+        "group": "group",
+        "fact": "mml-fact",
+        "link": "link",
+        "portrait": "mmp-photo"
+      },
+      "default": [
+        "portrait"
       ]
     }
   }

@@ -1,0 +1,7 @@
+{
+  "id": "mwd-entrytab",
+  "kind": "entrytab",
+  "templates": [
+    "post_row"
+  ]
+}

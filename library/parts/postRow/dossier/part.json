@@ -61,9 +61,15 @@
         "date": "mwp-date",
         "portrait": "avatar-small",
         "fact": "fact",
-        "link": "link"
+        "link": "link",
+        "report": "pb-report",
+        "delete": "pb-delete",
+        "edit": "pb-edit",
+        "quote": "pb-quote",
+        "entrytab": "mwd-entrytab"
       },
       "default": [
+        "entrytab",
         "name",
         "date"
       ]
@@ -79,7 +85,8 @@
         "stats": "mwm-stats",
         "links": "mwm-links",
         "fact": "mwm-fact",
-        "link": "mwm-link"
+        "link": "mwm-link",
+        "portrait": "mwd-photo"
       },
       "default": [
         "group",
@@ -92,16 +99,43 @@
       "label": "Post buttons",
       "template": "post_row",
       "blocks": {
+        "name": "dossier-names",
+        "alias": "alias",
+        "group": "group",
+        "stats": "stats",
+        "date": "mwp-date",
+        "portrait": "avatar-small",
+        "fact": "fact",
+        "link": "link",
         "report": "pb-report",
         "delete": "pb-delete",
         "edit": "pb-edit",
-        "quote": "pb-quote"
+        "quote": "pb-quote",
+        "entrytab": "mwd-entrytab"
       },
       "default": [
         "report",
         "delete",
         "edit",
         "quote"
+      ]
+    },
+    "picture": {
+      "label": "Portrait",
+      "template": "mini_profile",
+      "blocks": {
+        "name": "name",
+        "alias": "alias",
+        "group": "dossier-stamp",
+        "fields": "mwm-fields",
+        "stats": "mwm-stats",
+        "links": "mwm-links",
+        "fact": "mwm-fact",
+        "link": "mwm-link",
+        "portrait": "mwd-photo"
+      },
+      "default": [
+        "portrait"
       ]
     }
   }

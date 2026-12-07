@@ -236,6 +236,15 @@ export const BLOCK_KINDS = {
   mlsearch: "Search form",
   pagestop: "Page links (top)",
   pagesbottom: "Page links (bottom)",
+  welcome: "Welcome and picture",
+  hits: "Visit count",
+  subtitle: "Subforums heading",
+  entrytab: "Entry number tab",
+  iclabel: "In character label",
+  ooclabel: "Out of character label",
+  accountfacts: "Played by, joined and last active",
+  oocnotes: "Out of character notes",
+  linked: "Linked accounts",
 } as const;
 export type BlockKind = keyof typeof BLOCK_KINDS;
 // Pieces the buyer makes: a fact shows any custom field under the buyer's own label, a link

@@ -2,6 +2,7 @@
   "id": "mi-leader",
   "kind": "leader",
   "templates": [
-    "forum_row"
+    "forum_row",
+    "redirect_row"
   ]
 }

@@ -37,7 +37,8 @@
         "fields": "mml-details",
         "stats": "mmw-stats",
         "fact": "mml-fact",
-        "link": "link"
+        "link": "link",
+        "portrait": "mmw-photo"
       },
       "default": [
         "name",
@@ -75,6 +76,22 @@
       },
       "default": [
         "pagesbottom"
+      ]
+    },
+    "picture": {
+      "label": "Portrait",
+      "template": "memberlist_row",
+      "blocks": {
+        "name": "mml-name",
+        "group": "mml-group",
+        "fields": "mml-details",
+        "stats": "mmw-stats",
+        "fact": "mml-fact",
+        "link": "link",
+        "portrait": "mmw-photo"
+      },
+      "default": [
+        "portrait"
       ]
     }
   }

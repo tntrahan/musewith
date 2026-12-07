@@ -81,6 +81,42 @@
         "cattitle",
         "divider"
       ]
+    },
+    "rtop": {
+      "label": "Redirect forum, top",
+      "template": "redirect_row",
+      "blocks": {
+        "forumtitle": "fir-name",
+        "description": "fir-desc",
+        "hits": "fir-hits"
+      },
+      "default": [
+        "forumtitle"
+      ]
+    },
+    "rmain": {
+      "label": "Redirect forum",
+      "template": "redirect_row",
+      "blocks": {
+        "forumtitle": "fir-name",
+        "description": "fir-desc",
+        "hits": "fir-hits"
+      },
+      "default": [
+        "description"
+      ]
+    },
+    "rside": {
+      "label": "Redirect forum, side",
+      "template": "redirect_row",
+      "blocks": {
+        "forumtitle": "fir-name",
+        "description": "fir-desc",
+        "hits": "fir-hits"
+      },
+      "default": [
+        "hits"
+      ]
     }
   }
 }

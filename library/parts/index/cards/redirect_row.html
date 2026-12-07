@@ -2,14 +2,10 @@
   <div class="mw-frame" data-mw-frame hidden></div>
   <div class="mw-frame-body">
     <div class="mi-main">
-      <h3 class="mi-name mw-f-forum">
-        <a href="<!-- |forum_url| -->"><!-- |name_text| --></a>
-        <span class="mi-redirect-icon" aria-hidden="true">↗</span>
-      </h3>
-      <div class="mi-desc" data-mw-frame-source><!-- |description| --></div>
+      {{slot:rmain}}
     </div>
     <div class="mi-stats">
-      <span><strong><!-- |redirect_hits| --></strong> visits</span>
+      {{slot:rside}}
     </div>
   </div>
 </div>

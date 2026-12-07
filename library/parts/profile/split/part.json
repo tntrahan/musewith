@@ -16,17 +16,7 @@
   "templates": [
     "profile"
   ],
-  "fields": {
-    "writerAlias": {
-      "label": "Writer's alias: the OOC name of the person writing this character. Shown as \"Writer\" in the profile. Jcink's linked parent account also shows, as \"Played by\".",
-      "kind": "text",
-      "recommended": true
-    },
-    "ooc": {
-      "label": "Out of character notes (long text)",
-      "kind": "long"
-    }
-  },
+  "fields": {},
   "slots": {
     "picture": {
       "label": "Profile picture",
@@ -41,7 +31,16 @@
         "stats": "pfh-posts",
         "pm": "pfh-pm",
         "fact": "mwpf-fact",
-        "link": "mwpf-link"
+        "link": "mwpf-link",
+        "fields": "mwpf-fields",
+        "about": "mwpf-about",
+        "history": "mwpf-history",
+        "iclabel": "pfo-iclabel",
+        "ooclabel": "pfo-ooclabel",
+        "accountfacts": "pfo-account",
+        "oocnotes": "pfo-notes",
+        "linked": "pfo-linked",
+        "allposts": "mwpf-posts"
       },
       "default": [
         "portrait"
@@ -60,7 +59,16 @@
         "stats": "pfh-posts",
         "pm": "pfh-pm",
         "fact": "mwpf-fact",
-        "link": "mwpf-link"
+        "link": "mwpf-link",
+        "fields": "mwpf-fields",
+        "about": "mwpf-about",
+        "history": "mwpf-history",
+        "iclabel": "pfo-iclabel",
+        "ooclabel": "pfo-ooclabel",
+        "accountfacts": "pfo-account",
+        "oocnotes": "pfo-notes",
+        "linked": "pfo-linked",
+        "allposts": "mwpf-posts"
       },
       "default": [
         "name",
@@ -85,7 +93,16 @@
         "stats": "pfh-posts",
         "pm": "pfh-pm",
         "fact": "mwpf-fact",
-        "link": "mwpf-link"
+        "link": "mwpf-link",
+        "fields": "mwpf-fields",
+        "about": "mwpf-about",
+        "history": "mwpf-history",
+        "iclabel": "pfo-iclabel",
+        "ooclabel": "pfo-ooclabel",
+        "accountfacts": "pfo-account",
+        "oocnotes": "pfo-notes",
+        "linked": "pfo-linked",
+        "allposts": "mwpf-posts"
       },
       "default": [
         "group",
@@ -98,16 +115,63 @@
       "label": "In character column",
       "template": "profile",
       "blocks": {
+        "portrait": "pfh-portrait",
+        "name": "pfh-name",
+        "divider": "pfh-divider",
+        "quoteline": "pfh-quote",
+        "group": "pfh-group",
+        "status": "pfh-status",
+        "stats": "pfh-posts",
+        "pm": "pfh-pm",
+        "fact": "mwpf-fact",
+        "link": "mwpf-link",
         "fields": "mwpf-fields",
         "about": "mwpf-about",
         "history": "mwpf-history",
-        "fact": "mwpf-fact",
-        "link": "mwpf-link"
+        "iclabel": "pfo-iclabel",
+        "ooclabel": "pfo-ooclabel",
+        "accountfacts": "pfo-account",
+        "oocnotes": "pfo-notes",
+        "linked": "pfo-linked",
+        "allposts": "mwpf-posts"
       },
       "default": [
+        "iclabel",
         "fields",
         "about",
         "history"
+      ]
+    },
+    "oc": {
+      "label": "Out of character side",
+      "template": "profile",
+      "blocks": {
+        "portrait": "pfh-portrait",
+        "name": "pfh-name",
+        "divider": "pfh-divider",
+        "quoteline": "pfh-quote",
+        "group": "pfh-group",
+        "status": "pfh-status",
+        "stats": "pfh-posts",
+        "pm": "pfh-pm",
+        "fact": "mwpf-fact",
+        "link": "mwpf-link",
+        "fields": "mwpf-fields",
+        "about": "mwpf-about",
+        "history": "mwpf-history",
+        "iclabel": "pfo-iclabel",
+        "ooclabel": "pfo-ooclabel",
+        "accountfacts": "pfo-account",
+        "oocnotes": "pfo-notes",
+        "linked": "pfo-linked",
+        "allposts": "mwpf-posts"
+      },
+      "default": [
+        "ooclabel",
+        "accountfacts",
+        "oocnotes",
+        "linked",
+        "allposts"
       ]
     }
   }
