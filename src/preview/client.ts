@@ -57,8 +57,7 @@ const state = {
   scroll: null as ScrollMark | null,
   // Move mode: boxes a part marks as movable can be dragged in the preview.
   move: false,
-  // Style things: any element can be picked in the preview and styled in the panel.
-  style: false,
+  // Clicking any element in the preview opens its settings (picked), except in Move things.
   picked: null as PickedElement | null,
 };
 // The buyer's edited copy of each example skin, kept while they switch between skins.
@@ -99,9 +98,14 @@ addEventListener("message", (e) => {
     if (m && applyAdd(entry, m)) onMoved?.();
     void render();
   }
+  // Escape in the preview: put the picked element down.
+  if (e.data?.mwUnpick && state.picked) {
+    state.picked = null;
+    tunerRedraw?.();
+  }
   // An element the buyer picked in Style things mode.
   const pk = e.data?.mwPick;
-  if (state.style && Array.isArray(pk?.chain) && pk.chain.length && typeof pk.chain[0].a === "string") {
+  if (!state.move && Array.isArray(pk?.chain) && pk.chain.length && typeof pk.chain[0].a === "string") {
     state.picked = pickedFrom(pk.chain, typeof pk.piece === "string" && /^\w+\.\w+\.\d+$/.test(pk.piece) ? pk.piece : undefined);
     onPicked?.();
   }
@@ -129,8 +133,60 @@ addEventListener("message", (e) => {
 const saved = { id: "", spec: null as ThemeSpec | null, list: [] as SkinSummary[], max: 25, member: false };
 const saveStatus = (text: string) => ($("pv-save-status").textContent = text);
 
+// ---------- Undo and Redo (usability pass, 2026-12-07) ----------
+// Every change ends in keepDraft, so that is where the history notes it: the spec as it was
+// before goes on the Undo list. Changes less than 700ms apart (a slider, typing) count as one.
+// Each base skin keeps its own lists. Opening a saved skin starts them fresh.
+const HISTORY_MAX = 60;
+const hist = new Map<string, { undo: string[]; redo: string[]; last: string; at: number }>();
+function histFor(): { undo: string[]; redo: string[]; last: string; at: number } {
+  let h = hist.get(state.spec);
+  if (!h) hist.set(state.spec, (h = { undo: [], redo: [], last: JSON.stringify(current()), at: 0 }));
+  return h;
+}
+function noteChange(): void {
+  const h = histFor();
+  const now = JSON.stringify(current());
+  if (now === h.last) return;
+  const t = Date.now();
+  if (t - h.at > 700 || !h.undo.length) {
+    h.undo.push(h.last);
+    if (h.undo.length > HISTORY_MAX) h.undo.shift();
+  }
+  h.at = t;
+  h.last = now;
+  h.redo = [];
+  drawHistory();
+}
+function freshHistory(): void {
+  hist.delete(state.spec);
+  drawHistory();
+}
+function stepHistory(back: boolean): void {
+  const h = histFor();
+  const from = back ? h.undo : h.redo;
+  const to = back ? h.redo : h.undo;
+  const spec = from.pop();
+  if (spec === undefined) return;
+  to.push(JSON.stringify(current()));
+  edited.set(state.spec, JSON.parse(spec) as ThemeSpec);
+  h.last = spec;
+  h.at = 0;
+  state.picked = null;
+  writeDraft({ base: state.spec, ...(saved.id ? { savedId: saved.id } : {}), name: $<HTMLInputElement>("pv-name").value, spec: current() });
+  tunerRedraw?.();
+  drawHistory();
+  void render();
+}
+function drawHistory(): void {
+  const h = hist.get(state.spec);
+  $<HTMLButtonElement>("pv-undo").disabled = !h?.undo.length;
+  $<HTMLButtonElement>("pv-redo").disabled = !h?.redo.length;
+}
+
 let draftTimer: ReturnType<typeof setTimeout> | undefined;
 function keepDraft(): void {
+  noteChange();
   clearTimeout(draftTimer);
   draftTimer = setTimeout(() => writeDraft({ base: state.spec, ...(saved.id ? { savedId: saved.id } : {}), name: $<HTMLInputElement>("pv-name").value, spec: current() }), 400);
 }
@@ -180,6 +236,7 @@ async function openSaved(id: string, redraw: () => void): Promise<void> {
     saved.id = s.id;
     saved.spec = structuredClone(s.spec);
     edited.set(state.spec, tidySlots(s.spec));
+    freshHistory();
     $<HTMLInputElement>("pv-name").value = s.name;
     history.replaceState(null, "", `?skin=${encodeURIComponent(s.id)}`);
     clearDraft();
@@ -644,6 +701,9 @@ async function render(): Promise<void> {
   status.textContent = "Loading…";
   try {
     const spec = current();
+    // The history's starting point for this skin, before any change to it.
+    histFor();
+    drawHistory();
     const [base, page] = await Promise.all([load<Pack["base"]>("base.json"), load<PackPage>(`pages/${state.page}.json`)]);
     const ids = Object.values(spec.parts).map((p) => p.part);
     const parts: Record<string, PackPart> = {};
@@ -676,9 +736,9 @@ async function render(): Promise<void> {
 
     // Positions and nudges apply on wide screens only, so moving is for Desktop and Tablet.
     // Drag handles show on wide views whenever Move things is off.
-    const styling = state.style;
-    const moving = !styling && state.move && state.width !== "phone";
-    const handles = !styling && !moving && state.width !== "phone" && !onPhone.matches;
+    const moving = state.move && state.width !== "phone";
+    const styling = !moving;
+    const handles = !moving && state.width !== "phone" && !onPhone.matches;
     const { html } = composePreview(spec, { base, page, parts }, state.page, { theme: state.theme, markPieces: moving || handles || styling, inspect: styling });
     const frame = $<HTMLIFrameElement>("pv-frame");
     // Every spot of every component: the empty ones show while a piece drags, and the frame
@@ -696,7 +756,8 @@ async function render(): Promise<void> {
     pageSections = LAYOUT_SECTIONS.filter((sec) => html.includes(`data-mw-piece="${sec}.`) || html.includes(`data-mw-slot="${sec}.`));
     stopPlacing(false);
     buildDrawer();
-    frame.srcdoc = protect(compactStyles(scrambleClasses(html).html), state.scroll, styling ? "pick" : moving ? "move" : handles ? "handles" : "", empty, state.picked?.address ?? null);
+    frame.srcdoc = protect(compactStyles(scrambleClasses(html).html), state.scroll, moving ? "move" : handles ? "edit" : "pick", empty, state.picked?.address ?? null);
+    $("pv-style-note").hidden = moving;
     const note = $("pv-move-note");
     note.hidden = !state.move;
     note.textContent = state.width === "phone" ? "Switch to Desktop or Tablet to move things. On phones, boxes stack in their usual place." : html.includes("data-mw-move") || html.includes("data-mw-piece") ? "Drag a dashed box to move it. Drop a piece on another piece to put it beside, above or below it. Drop it anywhere else to nudge it a little. Arrow keys work too." : "Nothing on this page can move yet. Try the Hero image header on the Index.";
@@ -710,7 +771,6 @@ async function render(): Promise<void> {
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-theme-pick]")) b.setAttribute("aria-pressed", String(b.dataset.themePick === state.theme));
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-width]")) b.setAttribute("aria-pressed", String(b.dataset.width === state.width));
   $("pv-move").setAttribute("aria-pressed", String(state.move));
-  $("pv-style").setAttribute("aria-pressed", String(state.style));
 }
 
 // The real page width of each view. Desktop is at least 1280px, wider when the stage is.
@@ -803,12 +863,10 @@ async function start(): Promise<void> {
       const at = p ? p.parents.findIndex((x) => x.address === address) : -1;
       if (p && at >= 0) state.picked = { address, name: p.parents[at]!.name, parents: p.parents.slice(at + 1), now: { ...p.now, padX: 0, padY: 0, radius: 0, color: "", background: "" }, seen: p.parents[at]!.seen, phone: p.phone };
       else {
-        // An element named by a readability warning: pick it fresh and turn Style things on.
+        // An element named by a readability warning: pick it fresh, leaving Move things.
         state.picked = { address, name: sourceWords(address), parents: [], now: { size: 0, weight: 0, spacing: 0, lineHeight: 0, padX: 0, padY: 0, radius: 0, opacity: 0, color: "", background: "" }, phone: state.width === "phone" };
-        if (!state.style) {
-          state.style = true;
+        if (state.move) {
           state.move = false;
-          $("pv-style-note").hidden = false;
           tuner.redraw();
           void render();
           return;
@@ -832,6 +890,8 @@ async function start(): Promise<void> {
       // Back to the saved version when a saved skin is open, else to the base skin.
       if (saved.spec) edited.set(state.spec, structuredClone(saved.spec));
       else edited.delete(state.spec);
+      // Undo brings the changes back.
+      noteChange();
       clearDraft();
       tuner.redraw();
       void render();
@@ -846,18 +906,21 @@ async function start(): Promise<void> {
   customPiece = tuner.customPiece;
   $("pv-add").addEventListener("click", () => {
     drawerOpen = !drawerOpen;
-    if (drawerOpen && state.style) {
-      state.style = false;
-      state.picked = null;
-      $("pv-style-note").hidden = true;
-      tuner.redraw();
+    if (drawerOpen && state.move) {
+      state.move = false;
       void render();
     }
     stopPlacing(true);
     buildDrawer();
   });
   addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && placing) stopPlacing(true);
+    if (e.key !== "Escape") return;
+    if (placing) stopPlacing(true);
+    else if (state.picked && !(e.target as HTMLElement | null)?.closest?.("input, textarea, wa-select, wa-dialog, .cp-panel")) {
+      state.picked = null;
+      frameWin()?.postMessage({ mwSelect: null }, "*");
+      tuner.redraw();
+    }
   });
 
   // Saving: members see the save tools, visitors a login link. A draft in this browser
@@ -920,7 +983,8 @@ async function start(): Promise<void> {
   new ResizeObserver(() => fit()).observe($("pv-fit").parentElement!);
   // Moving things is for tablets and computers. On a phone the button hides and moving stops.
   const phoneMode = () => {
-    $("pv-move").closest<HTMLElement>(".pv-row")!.hidden = onPhone.matches;
+    $("pv-move").hidden = onPhone.matches;
+    $("pv-add").hidden = onPhone.matches;
     if (onPhone.matches && state.move) {
       state.move = false;
       void render();
@@ -929,26 +993,48 @@ async function start(): Promise<void> {
   };
   onPhone.addEventListener("change", phoneMode);
   phoneMode();
+  // First-visit tips: shown until the buyer presses Got it. Storage may be blocked, so a
+  // failure just shows them again next time.
+  const TIPS_KEY = "musewith-preview-tips";
+  try {
+    $("pv-tips").hidden = localStorage.getItem(TIPS_KEY) === "seen";
+  } catch {
+    $("pv-tips").hidden = false;
+  }
+  $("pv-tips-ok").addEventListener("click", () => {
+    $("pv-tips").hidden = true;
+    try {
+      localStorage.setItem(TIPS_KEY, "seen");
+    } catch {
+      /* the tips come back next visit */
+    }
+  });
+  $("pv-undo").addEventListener("click", () => stepHistory(true));
+  $("pv-redo").addEventListener("click", () => stepHistory(false));
+  // Ctrl or Cmd with Z, Shift for Redo, or Ctrl+Y. Text boxes keep their own undo.
+  const historyKey = (e: { key: string; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }): boolean => {
+    if (!(e.ctrlKey || e.metaKey)) return false;
+    const k = e.key.toLowerCase();
+    if (k === "z") stepHistory(!e.shiftKey);
+    else if (k === "y") stepHistory(false);
+    else return false;
+    return true;
+  };
+  addEventListener("keydown", (e) => {
+    const t = e.target as HTMLElement | null;
+    if (t && (t.closest("input, textarea, [contenteditable]") || t.tagName === "WA-INPUT")) return;
+    if (historyKey(e)) e.preventDefault();
+  });
+  addEventListener("message", (e) => {
+    if (e.source === $<HTMLIFrameElement>("pv-frame").contentWindow && e.data?.mwKey) historyKey(e.data.mwKey);
+  });
+  drawHistory();
   $("pv-move").addEventListener("click", () => {
     state.move = !state.move;
-    if (state.move) stopStyling();
-    void render();
-  });
-  // Style things: pick any element in the preview and style it in the panel.
-  const stopStyling = () => {
-    state.style = false;
-    state.picked = null;
-    tuner.redraw();
-  };
-  $("pv-style").addEventListener("click", () => {
-    if (state.style) stopStyling();
-    else {
-      state.style = true;
-      state.move = false;
-      drawerOpen = false;
-      buildDrawer();
+    if (state.move) {
+      state.picked = null;
+      tuner.redraw();
     }
-    $("pv-style-note").hidden = !state.style;
     void render();
   });
   onPicked = () => {

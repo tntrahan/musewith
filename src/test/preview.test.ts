@@ -151,7 +151,7 @@ describe("preview frame script", () => {
     for (const code of scripts) expect(() => new Function(code)).not.toThrow();
     expect(html).toContain(encodeURIComponent("MuseWith preview"));
     // Move mode adds its script to the same block, and it must parse too.
-    for (const [mode, word] of [["move", "mwMove"], ["handles", "mw-pv-grip"]] as const) {
+    for (const [mode, word] of [["move", "mwMove"], ["handles", "mw-pv-grip"], ["edit", "mwPick"]] as const) {
       const out = protect("<html><head></head><body></body></html>", null, mode);
       const code = [...out.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]!);
       expect(code.length).toBe(1);

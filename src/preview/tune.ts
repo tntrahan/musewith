@@ -116,6 +116,16 @@ const AREA_PAGE: Partial<Record<keyof typeof AREAS, "index" | "forum" | "topic" 
   members: "members",
 };
 type Area = keyof typeof AREAS;
+const SECTION_AREA: Record<LayoutSection, Area> = {
+  header: "header",
+  navigation: "header",
+  index: "index",
+  boardStats: "index",
+  topicList: "topics",
+  postRow: "posts",
+  profile: "profile",
+  memberList: "members",
+};
 
 const ROLE_LABELS: Record<keyof ColorRoles, string> = {
   background: "Page background",
@@ -405,6 +415,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
   const open = new Set<string>();
   // The area on screen (desktop tabs), the areas open on phones, and areas already shown once.
   let area: Area = "skin";
+  let autoArea = "";
   const openAreas = new Set<Area>();
   const seen = new Set<Area>();
   // Desktop shows tabs, phones show folding areas (Tracey, 2026-12-05).
@@ -451,9 +462,26 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
 
   // ---------- Style things: one element's look (tokens.elements) and place (spec.moves) ----------
   function inspector(parent: HTMLElement, p: PickedElement): void {
-    const box = el("section", { class: "tune-inspect", "aria-label": "The element you picked" });
+    const outer = el("section", { class: "tune-inspect", "aria-label": "The element you picked" });
+    let box: HTMLElement = outer;
+    // The settings sit in folding groups (usability pass, 2026-12-07: the list ran 2,600px).
+    // Colors and the piece start open. What the buyer opens or closes stays so on a redraw.
+    const group = (title: string, start: boolean) => {
+      const key = `insp:${title}`;
+      const d = fold("tune-inspect-group", title, open.has(key) || (start && !open.has(`!${key}`)), (o) => {
+        open.delete(o ? `!${key}` : key);
+        open.add(o ? key : `!${key}`);
+      });
+      outer.append(d);
+      box = d;
+    };
     const top = el("div", { class: "tune-inspect-head" });
-    top.append(el("h3", {}, p.name));
+    // "Tagline: paragraph "where…"": the name as the heading, what it is in small words under it.
+    const cut = p.name.indexOf(": ");
+    const title = el("div");
+    title.append(el("h3", {}, cut > 0 ? p.name.slice(0, cut) : p.name));
+    if (cut > 0) title.append(el("p", { class: "tune-note tune-inspect-what" }, p.name.slice(cut + 2)));
+    top.append(title);
     const done = el("button", { type: "button", class: "pv-btn" }, "Done");
     done.addEventListener("click", () => ctx.pick?.(null));
     top.append(done);
@@ -508,6 +536,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       if (value && typeof value !== "string")
         row(box, `${label}, ${theme} theme`, colorPicker({ label, value: value[theme], palette: skinColors, onInput: (hex) => set((x) => put(x, { ...value, [theme]: hex })) }));
     };
+    group("Colors", true);
     colorControl("Text color", now.color, p.now.color, (x, c) => (x.color = c));
     colorControl("Fill", now.gradient ? undefined : now.background, p.now.background, (x, c) => {
       x.background = c;
@@ -585,6 +614,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     };
     inspectRead();
 
+    group("Words", false);
     row(box, "Font", fontSelect(now.font, "The layout's own", (v) => set((x) => (x.font = own(v)), true)));
     const num = (label: string, key: "size" | "spacing" | "lineHeight" | "padX" | "padY" | "radius" | "opacity", min: number, max: number, step: number, start: number, unit: (v: number) => string) => {
       const value = now[key] ?? Math.min(max, Math.max(min, Math.round(start / step) * step));
@@ -626,6 +656,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     num("Letter spacing", "spacing", -2, 20, 0.5, p.now.spacing, (v) => `${v} px`);
     num("Line height", "lineHeight", 0.8, 3, 0.05, p.now.lineHeight || 1.4, (v) => `${v}×`);
     row(box, "Line up words", select([{ value: "", label: "The layout's own" }, ...Object.entries(ELEMENT_ALIGNS).map(([value, label]) => ({ value, label }))], now.align ?? "", (v) => set((x) => (x.align = own(v) as ElementStyle["align"]))));
+    group("Box around it", false);
     num("Room at the sides", "padX", 0, ELEMENT_PAD_MAX, 1, p.now.padX, (v) => `${v} px`);
     num("Room above and below", "padY", 0, ELEMENT_PAD_MAX, 1, p.now.padY, (v) => `${v} px`);
     // Border: a width of 0 means the layout's own.
@@ -681,7 +712,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
           if (!Object.keys(m).length) delete all[addr];
           if (!Object.keys(all).length) delete spec.moves;
         }, rebuild);
-      box.append(el("h4", {}, "Where it sits"));
+      group("Where it sits", false);
       box.append(el("p", { class: "tune-note" }, "A layout change. Nudges show on screens wider than a phone."));
       row(box, "Nudge left or right", slider(-NUDGE_MAX, NUDGE_MAX, 1, nudge[0], (v) => `${v} px`, (v) => setMove((m) => (m.nudge = [v, m.nudge?.[1] ?? 0]))));
       row(box, "Nudge up or down", slider(-NUDGE_MAX, NUDGE_MAX, 1, nudge[1], (v) => `${v} px`, (v) => setMove((m) => (m.nudge = [m.nudge?.[0] ?? 0, v]))));
@@ -716,10 +747,10 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       const part = ctx.parts.find((x) => x.id === ctx.spec().parts[sec]?.part);
       const slot = part?.slots?.[slotName];
       if (slot) {
-        const d = fold("tune-inspect-piece", `Its piece, in ${slot.label}`, true);
+        const d = fold("tune-inspect-group tune-inspect-piece", `Its piece, in ${slot.label}`, true);
         d.append(el("p", { class: "tune-note" }, `Part of ${SECTION_LABELS[sec]}. Move it, line it up, or take it out. Layout changes.`));
         slotEditor(d, sec, slotName, slot, part?.zones ? part.slots : undefined, Number(num));
-        box.append(d);
+        outer.append(d);
       }
     }
     const reset = el("button", { type: "button", class: "pv-btn tune-fix" }, "Use the layout's own look for this element");
@@ -732,8 +763,8 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         if (spec.moves && !Object.keys(spec.moves).length) delete spec.moves;
       }, true),
     );
-    box.append(reset);
-    parent.append(box);
+    outer.append(reset);
+    parent.append(outer);
   }
 
   // Ways to make one text color readable, for the buyer to pick from (Tracey, 2026-12-04:
@@ -964,7 +995,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
           : (e.kind === "fact" ? `Fact: ${e.label} (field ${e.field})` : `Link: ${e.label}`) + (e.style ? `, ${(e.kind === "fact" ? FACT_STYLES : LINK_STYLES)[e.style as never]}` : "");
     const wrap = el("div", { class: "tune-slot" });
     wrap.append(el("p", { class: "tune-slot-title" }, `${slot.label}: pieces in rows, top to bottom`));
-    if (list.length) wrap.append(el("p", { class: "tune-note" }, "The arrows move a piece between rows or along its row. Pieces in one row sit side by side when they fit, and stack on phones. In the preview you can also drag a piece by its grip: drop it on another piece to sit beside it, or on empty room in its box to line it up left, center or right."));
+    if (list.length && focus === undefined) wrap.append(el("p", { class: "tune-note" }, "The arrows move a piece between rows or along its row. Pieces in one row sit side by side when they fit, and stack on phones. In the preview you can also drag a piece by its grip: drop it on another piece to sit beside it, or on empty room in its box to line it up left, center or right."));
     const form = el("div", { class: "tune-slot-form" });
     form.hidden = true;
     rows.forEach((rowData, r) => {
@@ -2156,6 +2187,19 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     head.append(reset);
     root.append(head);
     const picked = ctx.picked?.();
+    // A new pick opens the area of the part it belongs to, so that part's layout choices sit
+    // right under its settings (usability pass, 2026-12-07). Only on a new pick, so the buyer
+    // can still switch tabs while it stays picked.
+    if (picked && picked.address !== autoArea) {
+      autoArea = picked.address;
+      const sec = (picked.piece ?? picked.address).split(/[.@/]/)[0] as LayoutSection;
+      const to = SECTION_AREA[sec];
+      if (to && to !== area) {
+        area = to;
+        openAreas.add(to);
+      }
+    }
+    if (!picked) autoArea = "";
     if (picked) inspector(root, picked);
     if (phone.matches)
       root.append(el("p", { class: "tune-note tune-phone" }, "On a phone you can change colors, fonts, sizes, pictures, words and other looks. Layouts, pieces and moving things need a tablet or computer. Your layout stays as it is."));
