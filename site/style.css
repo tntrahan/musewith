@@ -815,3 +815,7 @@ main { margin-bottom: 56px; }
 .tune-inspect-group::part(header) { padding: 10px 0; font: 600 1.05rem "Afacad Flux", system-ui, sans-serif; }
 .tune-inspect-group::part(content) { padding: 0 0 10px; }
 .tune-inspect-what { margin: 2px 0 0; }
+/* First-visit tips on the preview page. */
+.pv-tips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 4px 0; padding: 10px 14px; border-left: 4px solid var(--with); border-radius: 6px; background: color-mix(in oklab, var(--with) 10%, var(--surface)); }
+.pv-tips[hidden] { display: none; }
+.pv-tips p { flex: 1 1 320px; margin: 0; }

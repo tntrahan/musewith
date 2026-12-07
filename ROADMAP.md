@@ -256,6 +256,7 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Click anything in the preview to open its settings. The Style things button is gone (2026-12-07).
 - [x] Usability: Undo and Redo (buttons and Ctrl+Z), a name tag on hover, Escape puts a pick down (2026-12-07).
 - [x] Usability: the picked element's settings fold into Colors, Words, Box around it, Where it sits and Its piece (2026-12-07).
+- [x] Usability: a pick opens its part's tab in the panel. First-visit tips explain click, grip, Add pieces and Undo (2026-12-07).
 - [ ] ▶ NOW (Claude): download package pieces that need nothing from you: full XML, templates-only XML, field sheet, image size guide and install guide, built from the skin's own parts. Checkout wires them up later.
 - [ ] AI brief reader (Sonnet builds, Haiku tweaks), image palette extraction with local fallback
 - [ ] ACP screenshot field reader

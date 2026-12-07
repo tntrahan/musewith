@@ -116,6 +116,16 @@ const AREA_PAGE: Partial<Record<keyof typeof AREAS, "index" | "forum" | "topic" 
   members: "members",
 };
 type Area = keyof typeof AREAS;
+const SECTION_AREA: Record<LayoutSection, Area> = {
+  header: "header",
+  navigation: "header",
+  index: "index",
+  boardStats: "index",
+  topicList: "topics",
+  postRow: "posts",
+  profile: "profile",
+  memberList: "members",
+};
 
 const ROLE_LABELS: Record<keyof ColorRoles, string> = {
   background: "Page background",
@@ -405,6 +415,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
   const open = new Set<string>();
   // The area on screen (desktop tabs), the areas open on phones, and areas already shown once.
   let area: Area = "skin";
+  let autoArea = "";
   const openAreas = new Set<Area>();
   const seen = new Set<Area>();
   // Desktop shows tabs, phones show folding areas (Tracey, 2026-12-05).
@@ -2176,6 +2187,19 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     head.append(reset);
     root.append(head);
     const picked = ctx.picked?.();
+    // A new pick opens the area of the part it belongs to, so that part's layout choices sit
+    // right under its settings (usability pass, 2026-12-07). Only on a new pick, so the buyer
+    // can still switch tabs while it stays picked.
+    if (picked && picked.address !== autoArea) {
+      autoArea = picked.address;
+      const sec = (picked.piece ?? picked.address).split(/[.@/]/)[0] as LayoutSection;
+      const to = SECTION_AREA[sec];
+      if (to && to !== area) {
+        area = to;
+        openAreas.add(to);
+      }
+    }
+    if (!picked) autoArea = "";
     if (picked) inspector(root, picked);
     if (phone.matches)
       root.append(el("p", { class: "tune-note tune-phone" }, "On a phone you can change colors, fonts, sizes, pictures, words and other looks. Layouts, pieces and moving things need a tablet or computer. Your layout stays as it is."));

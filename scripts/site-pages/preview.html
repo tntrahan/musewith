@@ -40,6 +40,11 @@
         <span class="small" id="pv-move-note" hidden></span>
         <span class="small" id="pv-style-note">Click anything in the preview to change it.</span>
       </div>
+      <!-- First-visit tips (usability pass, 2026-12-07). Hidden for good once dismissed. -->
+      <div class="pv-tips" id="pv-tips" hidden role="note">
+        <p><strong>How it works:</strong> click anything in the preview to change it. Drag a piece by the grip in its corner to move it. Press Add pieces for more. Undo takes back any change.</p>
+        <button type="button" class="pv-btn" id="pv-tips-ok">Got it</button>
+      </div>
       <!-- Saving to the member's account (src/preview/saved.ts). Filled by client.ts. -->
       <div class="pv-row pv-save" id="pv-save-row">
         <span class="pv-label">Your skin</span>

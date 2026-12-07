@@ -993,6 +993,22 @@ async function start(): Promise<void> {
   };
   onPhone.addEventListener("change", phoneMode);
   phoneMode();
+  // First-visit tips: shown until the buyer presses Got it. Storage may be blocked, so a
+  // failure just shows them again next time.
+  const TIPS_KEY = "musewith-preview-tips";
+  try {
+    $("pv-tips").hidden = localStorage.getItem(TIPS_KEY) === "seen";
+  } catch {
+    $("pv-tips").hidden = false;
+  }
+  $("pv-tips-ok").addEventListener("click", () => {
+    $("pv-tips").hidden = true;
+    try {
+      localStorage.setItem(TIPS_KEY, "seen");
+    } catch {
+      /* the tips come back next visit */
+    }
+  });
   $("pv-undo").addEventListener("click", () => stepHistory(true));
   $("pv-redo").addEventListener("click", () => stepHistory(false));
   // Ctrl or Cmd with Z, Shift for Redo, or Ctrl+Y. Text boxes keep their own undo.
