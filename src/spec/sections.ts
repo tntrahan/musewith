@@ -228,6 +228,14 @@ export const BLOCK_KINDS = {
   status: "Online status",
   pm: "Message link",
   filetab: "File tab (group and number)",
+  // Topic list and member list headings (2026-12-07).
+  listtitle: "Forum title",
+  activeusers: "Who is reading",
+  sort: "Sort options",
+  mltitle: "Directory title",
+  mlsearch: "Search form",
+  pagestop: "Page links (top)",
+  pagesbottom: "Page links (bottom)",
 } as const;
 export type BlockKind = keyof typeof BLOCK_KINDS;
 // Pieces the buyer makes: a fact shows any custom field under the buyer's own label, a link

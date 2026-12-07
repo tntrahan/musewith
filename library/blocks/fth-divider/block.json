@@ -1,0 +1,7 @@
+{
+  "id": "fth-divider",
+  "kind": "divider",
+  "templates": [
+    "topic_list_head"
+  ]
+}

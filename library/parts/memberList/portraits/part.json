@@ -45,6 +45,37 @@
         "fields",
         "stats"
       ]
+    },
+    "listhead": {
+      "label": "Above the members",
+      "template": "memberlist_head",
+      "blocks": {
+        "mltitle": "mmlh-title",
+        "divider": "mmlh-divider",
+        "mlsearch": "mmlh-search",
+        "pagestop": "mmlh-pages",
+        "pagesbottom": "mmlh-pages2"
+      },
+      "default": [
+        "mltitle",
+        "divider",
+        "mlsearch",
+        "pagestop"
+      ]
+    },
+    "listfoot": {
+      "label": "Under the members",
+      "template": "memberlist_head",
+      "blocks": {
+        "mltitle": "mmlh-title",
+        "divider": "mmlh-divider",
+        "mlsearch": "mmlh-search",
+        "pagestop": "mmlh-pages",
+        "pagesbottom": "mmlh-pages2"
+      },
+      "default": [
+        "pagesbottom"
+      ]
     }
   }
 }

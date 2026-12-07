@@ -1,0 +1,7 @@
+{
+  "id": "mmlh-search",
+  "kind": "mlsearch",
+  "templates": [
+    "memberlist_head"
+  ]
+}

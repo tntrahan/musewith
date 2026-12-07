@@ -1,0 +1,7 @@
+{
+  "id": "fth-sort",
+  "kind": "sort",
+  "templates": [
+    "topic_list_head"
+  ]
+}

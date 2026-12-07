@@ -1,0 +1,7 @@
+{
+  "id": "fth-active",
+  "kind": "activeusers",
+  "templates": [
+    "topic_list_head"
+  ]
+}

@@ -91,6 +91,38 @@
         "starter",
         "replies"
       ]
+    },
+    "listhead": {
+      "label": "Above the topics",
+      "template": "topic_list_head",
+      "blocks": {
+        "listtitle": "mtlh-title",
+        "divider": "mtlh-divider",
+        "activeusers": "mtlh-active",
+        "sort": "mtlh-sort"
+      },
+      "default": [
+        "listtitle",
+        "divider"
+      ]
+    },
+    "listfoot": {
+      "label": "Under the topics",
+      "template": "topic_list_head",
+      "blocks": {
+        "listtitle": "mtlh-title",
+        "divider": "mtlh-divider",
+        "activeusers": "mtlh-active",
+        "sort": "mtlh-sort"
+      },
+      "default": [
+        "activeusers",
+        "sort"
+      ],
+      "wrap": [
+        "<div class=\"mtl-foot\">",
+        "</div>"
+      ]
     }
   }
 }

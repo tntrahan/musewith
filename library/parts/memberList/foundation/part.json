@@ -25,6 +25,20 @@
         "fields",
         "allposts"
       ]
+    },
+    "listhead": {
+      "label": "Above the members",
+      "template": "memberlist_head",
+      "blocks": {
+        "mltitle": "fmlh-title",
+        "divider": "fmlh-divider",
+        "mlsearch": "fmlh-search"
+      },
+      "default": [
+        "mltitle",
+        "divider",
+        "mlsearch"
+      ]
     }
   }
 }

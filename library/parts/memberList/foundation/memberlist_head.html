@@ -1,22 +1,7 @@
 <!-- Replace your existing member list header template with this -->
 
 <div class="foundation-memberlist-header">
-  <h2 class="fml-header-title">Character Directory</h2>
-
-  <div class="fml-divider"></div>
-  
-  <form action='index.php' method='post'>
-    <input type='hidden' name='act' value='Members' />
-    <div class="fml-searchbar">
-      <input type="text"
-             id="memberSearch"
-             placeholder="Filter by name or group..."
-             aria-label="Filter members by name or group"
-             class="foundation-search">
-      <!-- |group_dropdown| -->
-      <input type="submit" value="Go" />
-    </div>
-  </form>
+  {{slot:listhead}}
 </div>
 
 <div class="foundation-memberlist" id="memberListGrid">

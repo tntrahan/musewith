@@ -45,6 +45,34 @@
         "lastpost",
         "modbox"
       ]
+    },
+    "listhead": {
+      "label": "Above the topics",
+      "template": "topic_list_head",
+      "blocks": {
+        "listtitle": "fth-title",
+        "divider": "fth-divider",
+        "activeusers": "fth-active",
+        "sort": "fth-sort"
+      },
+      "default": [
+        "listtitle",
+        "divider"
+      ]
+    },
+    "listfoot": {
+      "label": "Under the topics",
+      "template": "topic_list_head",
+      "blocks": {
+        "listtitle": "fth-title",
+        "divider": "fth-divider",
+        "activeusers": "fth-active",
+        "sort": "fth-sort"
+      },
+      "default": [
+        "activeusers",
+        "sort"
+      ]
     }
   }
 }

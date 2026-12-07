@@ -1,6 +1,5 @@
 <section class="mtl">
-  <h2 class="mtl-forum mw-f-forum"><!-- |forum_name| --></h2>
-  <span class="mw-orn" aria-hidden="true"></span>
+  {{slot:listhead}}
   <div class="mtl-cols" aria-hidden="true">
     <span>Thread</span>
     <span>Replies</span>
@@ -9,8 +8,5 @@
   <div class="mtl-announce"><% ANNOUNCEMENTS %></div>
   <div class="mtl-rows"><% TOPIC_ROWS %></div>
 <!-- |mod_form_end| -->
-  <div class="mtl-foot">
-    <div class="mtl-active"><!-- |forum_active| --></div>
-    <div class="mtl-sort"><!-- |sort_options| --></div>
-  </div>
+  {{slot:listfoot}}
 </section>

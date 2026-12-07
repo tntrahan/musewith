@@ -3,10 +3,55 @@
   "section": "memberList",
   "name": "Directory table",
   "source": "MuseWith library",
-  "templates": ["memberlist_head", "memberlist_row"],
+  "templates": [
+    "memberlist_head",
+    "memberlist_row"
+  ],
   "fields": {
-    "pronouns": { "label": "Pronouns", "kind": "text" },
-    "age": { "label": "Age", "kind": "text" },
-    "occupation": { "label": "Occupation", "kind": "text" }
+    "pronouns": {
+      "label": "Pronouns",
+      "kind": "text"
+    },
+    "age": {
+      "label": "Age",
+      "kind": "text"
+    },
+    "occupation": {
+      "label": "Occupation",
+      "kind": "text"
+    }
+  },
+  "slots": {
+    "listhead": {
+      "label": "Above the members",
+      "template": "memberlist_head",
+      "blocks": {
+        "mltitle": "mmlh-title",
+        "divider": "mmlh-divider",
+        "mlsearch": "mmlh-search",
+        "pagestop": "mmlh-pages",
+        "pagesbottom": "mmlh-pages2"
+      },
+      "default": [
+        "mltitle",
+        "divider",
+        "mlsearch",
+        "pagestop"
+      ]
+    },
+    "listfoot": {
+      "label": "Under the members",
+      "template": "memberlist_head",
+      "blocks": {
+        "mltitle": "mmlh-title",
+        "divider": "mmlh-divider",
+        "mlsearch": "mmlh-search",
+        "pagestop": "mmlh-pages",
+        "pagesbottom": "mmlh-pages2"
+      },
+      "default": [
+        "pagesbottom"
+      ]
+    }
   }
 }
