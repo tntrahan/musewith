@@ -432,8 +432,10 @@ describe("ornaments", async () => {
     expect(body("index.grid", "auto")).toContain("mw-forumimg-place-behind");
     expect(body("index.rows", "auto")).toContain("mw-forumimg-place-auto");
     expect(body("index.grid", "alternate")).toContain("mw-forumimg-place-alternate");
-    // Every index part wraps the words beside its image frame.
-    for (const p of ["foundation", "rows", "cards", "grid", "feature", "contents"]) {
+    // Every index part wraps the words beside its image frame. Foundation's forum row is a
+    // placement grid instead (src/render/grid.ts): the image is a piece the buyer places.
+    expect(fs.readFileSync("library/parts/index/foundation/redirect_row.html", "utf8")).toContain('class="mw-frame-body"');
+    for (const p of ["rows", "cards", "grid", "feature", "contents"]) {
       for (const t of ["forum_row", "redirect_row"]) {
         expect(fs.readFileSync(`library/parts/index/${p}/${t}.html`, "utf8"), `${p} ${t}`).toContain('class="mw-frame-body"');
       }

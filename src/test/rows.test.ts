@@ -172,14 +172,16 @@ describe("page zones", () => {
     expect(nav.slots?.menu).toEqual(["home", { kind: "link", label: "Lorem", href: "/x" }, "help"]);
   });
 
-  it("hero side spots stay empty until a piece is dropped there", () => {
+  it("old hero side spots move into the hero's grid", () => {
     const s = spec();
     s.parts.header = { part: "header.hero", modifiers: {} };
     const plain = renderJcinkSkin(s).skin.wrapper;
-    expect(plain).not.toContain("mhh-side");
+    expect(plain).toContain('class="mw-grid mw-grid-fill"');
+    expect(plain).toMatch(/class="mhh-plate"[^>]*data-mw-cell|data-mw-cell[^>]*class="mhh-plate"/);
+    // A saved skin from before the grid put the tagline left of the panel.
     s.parts.header.slots = { sidestart: ["tagline"], plate: ["boardname", "divider", "search", "toggle"] };
     const w = renderJcinkSkin(s).skin.wrapper;
-    expect(w.indexOf("mhh-side-start")).toBeGreaterThan(w.indexOf("mhh-plate"));
+    expect(w.indexOf("mhh-tagline")).toBeGreaterThan(w.indexOf("mhh-plate"));
     expect(w).not.toContain("mw-drop");
   });
 

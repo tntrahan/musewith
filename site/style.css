@@ -483,6 +483,17 @@ main { margin-bottom: 56px; }
 .tune-slot-list { list-style: none; margin: 0; padding: 0; }
 .tune-slot-list li { display: flex; align-items: center; gap: 6px; padding: 4px 6px; margin-bottom: 4px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); flex-wrap: wrap; }
 .tune-slot-row { margin: 0 0 8px; padding: 6px; border: 1px dashed var(--border); border-radius: 6px; }
+/* Placement grids (grid pilot, 2026-12-07): where each piece sits, steppers, waiting pieces. */
+.tune-grid-where { flex: 1 0 100%; font-size: 0.85rem; opacity: 0.85; }
+.tune-grid-steps { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 6px 12px; }
+.tune-step { display: inline-flex; align-items: center; gap: 4px; }
+.tune-step-label { font-size: 0.85rem; min-width: 3.6em; }
+.tune-step output { min-width: 1.6em; text-align: center; font-variant-numeric: tabular-nums; }
+.tune-grid-align { flex: 1 0 100%; }
+.tune-held { margin: 8px 0; padding: 8px 10px; border: 1px dashed color-mix(in oklab, var(--with) 55%, var(--border)); border-radius: 6px; background: color-mix(in oklab, var(--with) 8%, transparent); }
+.tune-held-item { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 0; }
+.pv-drawer-held { padding: 6px 8px; border: 1px dashed color-mix(in oklab, var(--with) 55%, var(--border)); border-radius: 8px; background: color-mix(in oklab, var(--with) 8%, transparent); }
+.pv-chip-back { cursor: pointer; border-style: solid; }
 .tune-slot-rowhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 6px; font-size: 0.85rem; color: var(--muted); }
 .tune-slot-rowhead select { width: auto; min-width: 0; }
 .tune-nudge { flex-basis: 100%; margin: 2px 0 2px 22px; font-size: 0.85rem; }

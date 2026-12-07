@@ -7,7 +7,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 > - Test on the live builder: https://musewith.app/skin-builder/preview/. Test list: https://claude.ai/artifact/7mnoU8MRDV4xWfxqTqVSia. (The old review gallery is retired, 2026-12-05.)
 > - Test skins: you test in the live builder now. The old test skin files were removed 2026-12-05 (still in git history). `samples/foundation-port.xml` stays for the capture workflow. To get a fresh file for the test board, ask for one: `npm run build:skin -- <spec> samples/<name>.xml --test`.
 > - Free templates: a separate session builds them in `templates/`. Its starting prompt is `reference/handoffs/free-templates-session.md`. Round 1 is done: 15 templates, listed in `templates/README.md`. Each folder has a `preview.png`.
-> - Waiting on you: nothing blocks Claude. When you have time, work through the test list.
+> - Waiting on you: test the grid pilot (Foundation forum row and Hero header) before the other parts convert. Nothing else blocks Claude.
 
 **How to use this file**
 - **▶ NOW** marks the current step. Finish it before starting the next one.
@@ -257,7 +257,13 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Usability: Undo and Redo (buttons and Ctrl+Z), a name tag on hover, Escape puts a pick down (2026-12-07).
 - [x] Usability: the picked element's settings fold into Colors, Words, Box around it, Where it sits and Its piece (2026-12-07).
 - [x] Usability: a pick opens its part's tab in the panel. First-visit tips explain click, grip, Add pieces and Undo (2026-12-07).
-- [ ] ▶ NOW (Claude): download package pieces that need nothing from you: full XML, templates-only XML, field sheet, image size guide and install guide, built from the skin's own parts. Checkout wires them up later.
+- [x] No more one-sided stripes on rounded boxes. A test now fails on them (2026-12-07).
+- [x] Placement grid pilot built (2026-12-07): the Foundation forum row and the Hero header are snap grids. Drag a piece by its grip to any cells, drag its corner grip to resize, and pieces it covers wait in "Waiting to be placed" in Add pieces.
+- [ ] ▶ NOW: you test the grid pilot on the live builder (test list, "Placement grid"). Then the rest convert.
+- [ ] Priority before release: words over a picture on purpose, with a readability check. Also two pieces stacked in one cell.
+- [ ] Grid for every other part. Then rows and nudges retire, and the Words settings become one formatting toolbar (B, I, U, case, line up, font menu, steppers).
+- [ ] Usability fixes you approved (2026-12-07): phones open in the Phone view with a short toolbar, phone tips, keyboard access (skip link, focus moves to the settings), darker pink tag, "Back to saved" replaces Undo all changes, plain names in the settings, Jcink's own names for areas, tabs on two lines, bigger tap targets, the pieces drawer over the preview.
+- [ ] Download package pieces that need nothing from you: full XML, templates-only XML, field sheet, image size guide and install guide, built from the skin's own parts. Checkout wires them up later.
 - [ ] AI brief reader (Sonnet builds, Haiku tweaks), image palette extraction with local fallback
 - [ ] ACP screenshot field reader
 - [ ] Uniqueness check in the flow. Waits for checkout: it compares against sold skins, and the archive of sold skins comes with checkout.
@@ -354,4 +360,5 @@ Ideas that came up mid-task. Reviewed between phases.
 - Index detail pass (Tracey: the index parts feel dry and basic). Once ornament families exist: ornament dividers on category heads, icons on stats, a full-width image top on cards, hover details. Small details make a skin feel unique.
 - Banner height choice for forum images (Tracey, 2026-12-01): let buyers pick short, medium or tall banners (for example 4:1, 3:1, 2:1) on top of the shape options. Free look setting.
 - Open private messages look plain on desktop (Tracey, 2026-12-03). Low priority, most boards use Discord. A styled message view could come with the index detail pass.
+- Phone layouts the buyer sets (2026-12-07): phones stack every grid in reading order for now. After the first few sales, let buyers set their own phone order.
 - Scroll button variants for more varied skins (Tracey, 2026-11-29): square buttons, a switch-style control, and buttons that sit in the sidebar instead of floating.

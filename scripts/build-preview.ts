@@ -32,7 +32,7 @@ const slotEntries = (slots: NonNullable<PartManifest["slots"]>, blocks: (typeof 
   Object.fromEntries(
     Object.entries(slots).map(([n, i]) => {
       const facts = Object.fromEntries(Object.entries(i.blocks).flatMap(([kind, id]) => (blocks[id!]?.facts ? [[kind, blocks[id!]!.facts]] : [])));
-      return [n, { label: i.label, kinds: Object.keys(i.blocks), default: i.default, ...(Object.keys(facts).length ? { facts } : {}) }];
+      return [n, { label: i.label, kinds: Object.keys(i.blocks), default: i.default, ...(Object.keys(facts).length ? { facts } : {}), ...(i.grid ? { grid: i.grid } : {}), ...(i.from ? { from: i.from } : {}) }];
     }),
   );
 const write = (file: string, data: unknown) => fs.writeFileSync(path.join(packDir, file), JSON.stringify(data));
