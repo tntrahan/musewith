@@ -1,0 +1,10 @@
+/* Block: played by (library/blocks/ac-playedby). Hidden on accounts with no parent. */
+.mwb-acct {
+  font-size: var(--font-size-small);
+}
+.mwb-acct-label {
+  color: var(--color-text-light);
+}
+.mwb-parent-0 {
+  display: none;
+}

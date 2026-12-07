@@ -1,0 +1,7 @@
+{
+  "id": "mnr-switcher",
+  "kind": "switcher",
+  "templates": [
+    "wrapper"
+  ]
+}

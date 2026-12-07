@@ -1,0 +1,5 @@
+/* Block: topic starter's name (library/blocks/st-by) */
+.mwb-st-by {
+  font-size: var(--font-size-small);
+  color: var(--color-text-light);
+}

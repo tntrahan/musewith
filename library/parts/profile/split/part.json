@@ -40,7 +40,10 @@
         "accountfacts": "pfo-account",
         "oocnotes": "pfo-notes",
         "linked": "pfo-linked",
-        "allposts": "mwpf-posts"
+        "allposts": "mwpf-posts",
+        "playedby": "ac-playedby",
+        "joined": "ac-joined",
+        "lastactive": "ac-active"
       },
       "default": [
         "portrait"
@@ -68,7 +71,10 @@
         "accountfacts": "pfo-account",
         "oocnotes": "pfo-notes",
         "linked": "pfo-linked",
-        "allposts": "mwpf-posts"
+        "allposts": "mwpf-posts",
+        "playedby": "ac-playedby",
+        "joined": "ac-joined",
+        "lastactive": "ac-active"
       },
       "default": [
         "name",
@@ -102,7 +108,10 @@
         "accountfacts": "pfo-account",
         "oocnotes": "pfo-notes",
         "linked": "pfo-linked",
-        "allposts": "mwpf-posts"
+        "allposts": "mwpf-posts",
+        "playedby": "ac-playedby",
+        "joined": "ac-joined",
+        "lastactive": "ac-active"
       },
       "default": [
         "group",
@@ -133,7 +142,10 @@
         "accountfacts": "pfo-account",
         "oocnotes": "pfo-notes",
         "linked": "pfo-linked",
-        "allposts": "mwpf-posts"
+        "allposts": "mwpf-posts",
+        "playedby": "ac-playedby",
+        "joined": "ac-joined",
+        "lastactive": "ac-active"
       },
       "default": [
         "iclabel",
@@ -164,7 +176,10 @@
         "accountfacts": "pfo-account",
         "oocnotes": "pfo-notes",
         "linked": "pfo-linked",
-        "allposts": "mwpf-posts"
+        "allposts": "mwpf-posts",
+        "playedby": "ac-playedby",
+        "joined": "ac-joined",
+        "lastactive": "ac-active"
       },
       "default": [
         "ooclabel",

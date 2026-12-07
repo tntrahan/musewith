@@ -1,0 +1,4 @@
+/* Block: welcome with your name (library/blocks/wl-name) */
+.mwb-my-name {
+  font-size: var(--font-size-small);
+}

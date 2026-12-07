@@ -1,0 +1,8 @@
+{
+  "id": "ac-active",
+  "kind": "lastactive",
+  "templates": [
+    "profile",
+    "memberlist_row"
+  ]
+}

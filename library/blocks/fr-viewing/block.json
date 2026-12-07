@@ -1,0 +1,7 @@
+{
+  "id": "fr-viewing",
+  "kind": "viewing",
+  "templates": [
+    "forum_row"
+  ]
+}

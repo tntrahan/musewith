@@ -1,0 +1,7 @@
+{
+  "id": "mnr-login",
+  "kind": "login",
+  "templates": [
+    "wrapper"
+  ]
+}

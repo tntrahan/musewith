@@ -1,0 +1,7 @@
+{
+  "id": "st-date",
+  "kind": "startdate",
+  "templates": [
+    "topic_row"
+  ]
+}

@@ -48,7 +48,13 @@
         "replies": "mtc-replies",
         "views": "mtc-views",
         "lastpost": "mtc-lastpost",
-        "pages": "mtc-pages"
+        "pages": "mtc-pages",
+        "lastavatar": "lp-avatar",
+        "lastby": "lp-by",
+        "lastdate": "tl-date",
+        "starteravatar": "st-avatar",
+        "startername": "st-by",
+        "startdate": "st-date"
       },
       "default": [
         "prefix",
@@ -69,7 +75,13 @@
         "replies": "mtc-replies",
         "views": "mtc-views",
         "lastpost": "mtc-lastpost",
-        "pages": "mtc-pages"
+        "pages": "mtc-pages",
+        "lastavatar": "lp-avatar",
+        "lastby": "lp-by",
+        "lastdate": "tl-date",
+        "starteravatar": "st-avatar",
+        "startername": "st-by",
+        "startdate": "st-date"
       },
       "default": [
         "topictitle",
@@ -90,7 +102,13 @@
         "replies": "mtc-replies",
         "views": "mtc-views",
         "lastpost": "mtc-lastpost",
-        "pages": "mtc-pages"
+        "pages": "mtc-pages",
+        "lastavatar": "lp-avatar",
+        "lastby": "lp-by",
+        "lastdate": "tl-date",
+        "starteravatar": "st-avatar",
+        "startername": "st-by",
+        "startdate": "st-date"
       },
       "default": [
         "replies",
@@ -111,7 +129,13 @@
         "replies": "mtc-replies",
         "views": "mtc-views",
         "lastpost": "mtc-lastpost",
-        "pages": "mtc-pages"
+        "pages": "mtc-pages",
+        "lastavatar": "lp-avatar",
+        "lastby": "lp-by",
+        "lastdate": "tl-date",
+        "starteravatar": "st-avatar",
+        "startername": "st-by",
+        "startdate": "st-date"
       },
       "default": [
         "pages"

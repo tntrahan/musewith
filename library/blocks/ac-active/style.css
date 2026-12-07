@@ -1,0 +1,7 @@
+/* Block: last active (library/blocks/ac-active) */
+.mwb-acct {
+  font-size: var(--font-size-small);
+}
+.mwb-acct-label {
+  color: var(--color-text-light);
+}

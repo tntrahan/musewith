@@ -100,6 +100,79 @@
         "toggle",
         "account"
       ]
+    },
+    "acctmember": {
+      "label": "Account menu, members",
+      "template": "wrapper",
+      "blocks": {
+        "welcome": "mnc-welcome",
+        "settings": "mnc-settings",
+        "messages": "mnc-messages",
+        "admincp": "mnc-admincp",
+        "modcp": "mnc-modcp",
+        "switcher": "mnc-switcher",
+        "logout": "mnc-logout",
+        "login": "mnc-login",
+        "register": "mnc-register",
+        "link": "mnc-link",
+        "myavatar": "wl-avatar",
+        "myname": "wl-name",
+        "search": "mnc-search"
+      },
+      "default": [
+        "welcome",
+        "settings",
+        "messages",
+        "admincp",
+        "modcp",
+        "switcher",
+        "logout"
+      ]
+    },
+    "acctguest": {
+      "label": "Account menu, guests",
+      "template": "wrapper",
+      "blocks": {
+        "welcome": "mnc-welcome",
+        "settings": "mnc-settings",
+        "messages": "mnc-messages",
+        "admincp": "mnc-admincp",
+        "modcp": "mnc-modcp",
+        "switcher": "mnc-switcher",
+        "logout": "mnc-logout",
+        "login": "mnc-login",
+        "register": "mnc-register",
+        "link": "mnc-link",
+        "myavatar": "wl-avatar",
+        "myname": "wl-name",
+        "search": "mnc-search"
+      },
+      "default": [
+        "login",
+        "register"
+      ]
+    },
+    "acctend": {
+      "label": "Account menu, bottom",
+      "template": "wrapper",
+      "blocks": {
+        "welcome": "mnc-welcome",
+        "settings": "mnc-settings",
+        "messages": "mnc-messages",
+        "admincp": "mnc-admincp",
+        "modcp": "mnc-modcp",
+        "switcher": "mnc-switcher",
+        "logout": "mnc-logout",
+        "login": "mnc-login",
+        "register": "mnc-register",
+        "link": "mnc-link",
+        "myavatar": "wl-avatar",
+        "myname": "wl-name",
+        "search": "mnc-search"
+      },
+      "default": [
+        "search"
+      ]
     }
   }
 }

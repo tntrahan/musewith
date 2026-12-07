@@ -1,0 +1,7 @@
+{
+  "id": "mnc-messages",
+  "kind": "messages",
+  "templates": [
+    "wrapper"
+  ]
+}

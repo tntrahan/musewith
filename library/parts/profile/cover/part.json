@@ -44,7 +44,10 @@
         "writer": "mwpf-writer",
         "allposts": "mwpf-posts",
         "fact": "fact",
-        "link": "mwpf-link"
+        "link": "mwpf-link",
+        "playedby": "ac-playedby",
+        "joined": "ac-joined",
+        "lastactive": "ac-active"
       },
       "default": [
         "portrait"
@@ -68,7 +71,10 @@
         "writer": "mwpf-writer",
         "allposts": "mwpf-posts",
         "fact": "fact",
-        "link": "mwpf-link"
+        "link": "mwpf-link",
+        "playedby": "ac-playedby",
+        "joined": "ac-joined",
+        "lastactive": "ac-active"
       },
       "default": [
         "group",
@@ -95,7 +101,10 @@
         "writer": "mwpf-writer",
         "allposts": "mwpf-posts",
         "fact": "fact",
-        "link": "mwpf-link"
+        "link": "mwpf-link",
+        "playedby": "ac-playedby",
+        "joined": "ac-joined",
+        "lastactive": "ac-active"
       },
       "default": [
         "about",
@@ -124,7 +133,10 @@
         "writer": "mwpf-writer",
         "allposts": "mwpf-posts",
         "fact": "fact",
-        "link": "mwpf-link"
+        "link": "mwpf-link",
+        "playedby": "ac-playedby",
+        "joined": "ac-joined",
+        "lastactive": "ac-active"
       },
       "default": [
         "status",
@@ -150,7 +162,10 @@
         "writer": "mwpf-writer",
         "allposts": "mwpf-posts",
         "fact": "fact",
-        "link": "mwpf-link"
+        "link": "mwpf-link",
+        "playedby": "ac-playedby",
+        "joined": "ac-joined",
+        "lastactive": "ac-active"
       },
       "default": [
         "writer",

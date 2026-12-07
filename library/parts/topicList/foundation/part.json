@@ -19,7 +19,13 @@
         "starter": "ftr-starter",
         "topicstats": "ftr-topicstats",
         "lastpost": "ftr-lastpost",
-        "modbox": "ftr-modbox"
+        "modbox": "ftr-modbox",
+        "lastavatar": "lp-avatar",
+        "lastby": "lp-by",
+        "lastdate": "tl-date",
+        "starteravatar": "st-avatar",
+        "startername": "st-by",
+        "startdate": "st-date"
       },
       "default": [
         "topictitle",
@@ -37,7 +43,13 @@
         "starter": "ftr-starter",
         "topicstats": "ftr-topicstats",
         "lastpost": "ftr-lastpost",
-        "modbox": "ftr-modbox"
+        "modbox": "ftr-modbox",
+        "lastavatar": "lp-avatar",
+        "lastby": "lp-by",
+        "lastdate": "tl-date",
+        "starteravatar": "st-avatar",
+        "startername": "st-by",
+        "startdate": "st-date"
       },
       "default": [
         "starter",

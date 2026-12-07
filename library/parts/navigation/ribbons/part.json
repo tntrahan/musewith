@@ -89,6 +89,55 @@
         "account",
         "toggle"
       ]
+    },
+    "acctmember": {
+      "label": "Account menu, members",
+      "template": "wrapper",
+      "blocks": {
+        "welcome": "mnb-welcome",
+        "settings": "mnb-settings",
+        "messages": "mnb-messages",
+        "admincp": "mnb-admincp",
+        "modcp": "mnb-modcp",
+        "switcher": "mnb-switcher",
+        "logout": "mnb-logout",
+        "login": "mnb-login",
+        "register": "mnb-register",
+        "link": "mnb-link",
+        "myavatar": "wl-avatar",
+        "myname": "wl-name"
+      },
+      "default": [
+        "welcome",
+        "settings",
+        "messages",
+        "admincp",
+        "modcp",
+        "switcher",
+        "logout"
+      ]
+    },
+    "acctguest": {
+      "label": "Account menu, guests",
+      "template": "wrapper",
+      "blocks": {
+        "welcome": "mnb-welcome",
+        "settings": "mnb-settings",
+        "messages": "mnb-messages",
+        "admincp": "mnb-admincp",
+        "modcp": "mnb-modcp",
+        "switcher": "mnb-switcher",
+        "logout": "mnb-logout",
+        "login": "mnb-login",
+        "register": "mnb-register",
+        "link": "mnb-link",
+        "myavatar": "wl-avatar",
+        "myname": "wl-name"
+      },
+      "default": [
+        "login",
+        "register"
+      ]
     }
   }
 }

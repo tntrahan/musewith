@@ -37,7 +37,9 @@
         "group": "group",
         "fact": "mml-fact",
         "link": "link",
-        "portrait": "mmp-photo"
+        "portrait": "mmp-photo",
+        "joined": "ac-joined",
+        "lastactive": "ac-active"
       },
       "default": [
         "name",
@@ -86,7 +88,9 @@
         "group": "group",
         "fact": "mml-fact",
         "link": "link",
-        "portrait": "mmp-photo"
+        "portrait": "mmp-photo",
+        "joined": "ac-joined",
+        "lastactive": "ac-active"
       },
       "default": [
         "portrait"
