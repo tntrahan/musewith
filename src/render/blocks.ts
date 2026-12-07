@@ -15,7 +15,7 @@
 
 import { BLOCK_KINDS, CUSTOM_KINDS, FACT_STYLES, FIELD_NUMBER_MAX, LINK_STYLES, isSafeHref, isSafeLabel, isSafeText, NUDGE_MAX, ROW_ALIGNS, SLOT_MAX, type BlockKind, type PieceSettings, type RowAlign, type SlotEntry, type SlotLayout, type GridLayout } from "../spec/sections";
 import { escapeHtml } from "./template";
-import { carryCells, cellAttrs, gridOpen, gridView, type GridInfo } from "./grid";
+import { carryCells, cellAttrs, gridInfoOf, gridOpen, gridView, type GridInfo } from "./grid";
 import type { MacroScope } from "../checks/macros";
 import type { FieldInfo, PartManifest } from "./frame";
 
@@ -261,13 +261,16 @@ function arrange(info: SlotInfo, rows: LayoutRow[], html: (e: SlotEntry) => stri
     });
     return pieces.length > 1 || row.align ? `<div class="mw-row mw-row-${row.align ?? "start"}">${pieces.join("\n")}</div>` : pieces[0]!;
   });
-  return wrapped(info, parts);
+  // In the preview, comments mark where the spot's pieces start and end, so the frame can turn
+  // the spot into a grid in place when the buyer first drags a piece in it. Comments change
+  // nothing on screen, and the paid skin never has them.
+  return wrapped(info, mark && parts.length ? [`<!--mw-slot ${mark}-->`, ...parts, "<!--/mw-slot-->"] : parts);
 }
 
 // A grid slot: the pieces in reading order, each placed in its cells (src/render/grid.ts).
 // An empty grid prints nothing in the paid skin. In the preview it stays as a drop target.
 function arrangeGrid(info: SlotInfo, list: SlotEntry[], layout: GridLayout | undefined, html: (e: SlotEntry) => string, mark?: string): string {
-  const view = gridView(info.grid!, list, layout);
+  const view = gridView(gridInfoOf(info, layout)!, list, layout);
   if (!view.items.length && !mark) return "";
   const pieces = view.items.map((it) => {
     const { attrs, style } = cellAttrs(it.cell);
@@ -275,7 +278,7 @@ function arrangeGrid(info: SlotInfo, list: SlotEntry[], layout: GridLayout | und
     if (mark) h = onRoot(h, `data-mw-piece="${mark}.${it.index}" data-mw-kind="${typeof it.entry === "string" ? it.entry : it.entry.kind}"`);
     return h;
   });
-  return wrapped(info, [`${gridOpen(view, mark)}\n${pieces.join("\n")}\n</div>`]);
+  return wrapped(info, [`${gridOpen(view, mark, !info.grid)}\n${pieces.join("\n")}\n</div>`]);
 }
 // Like onRoot, but a style joins the root's own style attribute when it has one.
 function onRootStyle(html: string, attrs: string, style: string): string {
@@ -519,7 +522,7 @@ export function expandSlots(source: string, template: string, manifest: PartMani
   return out;
   function expandOne(name: string): string {
     const info = slotFor(manifest, name, template);
-    return (info.grid ? (f: (e: SlotEntry) => string, m?: string) => arrangeGrid(info, arrangement[name]!, pick.grid?.[name], f, m) : (f: (e: SlotEntry) => string, m?: string) => arrange(info, slotRows(arrangement[name]!, pick.layout?.[name]), f, m))(
+    return (gridInfoOf(info, pick.grid?.[name]) ? (f: (e: SlotEntry) => string, m?: string) => arrangeGrid(info, arrangement[name]!, pick.grid?.[name], f, m) : (f: (e: SlotEntry) => string, m?: string) => arrange(info, slotRows(arrangement[name]!, pick.layout?.[name]), f, m))(
       (e) => {
         const html = blockHtml(blockFor(info, e));
         if (typeof e !== "string") return customHtml(html, e, (n) => `<!-- |field_${n}| -->`);
@@ -559,7 +562,7 @@ export function pickSlots(html: string, manifest: PartManifest, pick: Pick, mark
     const list = arrangement[name];
     if (!list) throw new Error(`${manifest.id} has no slot "${name}"`);
     const info = manifest.slots![name]!;
-    return (info.grid ? (f: (e: SlotEntry) => string, m?: string) => arrangeGrid(info, list, pick.grid?.[name], f, m) : (f: (e: SlotEntry) => string, m?: string) => arrange(info, slotRows(list, pick.layout?.[name]), f, m))(
+    return (gridInfoOf(info, pick.grid?.[name]) ? (f: (e: SlotEntry) => string, m?: string) => arrangeGrid(info, list, pick.grid?.[name], f, m) : (f: (e: SlotEntry) => string, m?: string) => arrange(info, slotRows(list, pick.layout?.[name]), f, m))(
       (e) => {
         const block = found.get(choiceKey(e)) ?? "";
         if (typeof e !== "string") return customHtml(block, e, (n) => vals[n] ?? "");

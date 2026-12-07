@@ -24,7 +24,7 @@ import { dropPiece, entryKind, upgradePick, moveAcross, movePiece, moveToSlot, p
 import type { FieldInfo } from "../render/frame";
 import { BLOCK_KINDS, CUSTOM_KINDS, LAYOUT_SECTIONS, type CustomKind, NUDGE_MAX, type BlockKind, type LayoutSection, type SlotEntry } from "../spec/sections";
 import { type EmptySlot, protect, type ScrollMark } from "./frame-script";
-import { addToGrid, dropHeld, gridState, gridView, moveInGrid, placeHeld, removeFromGrid, resizeInGrid, writeGrid, type GridState } from "../render/grid";
+import { addToGrid, dropHeld, gridInfoOf, gridState, gridView, moveInGrid, placeHeld, removeFromGrid, resizeInGrid, writeGrid, type GridState } from "../render/grid";
 import type { GridCell } from "../spec/sections";
 import { clearDraft, deleteSkin, getSkin, hasDevicePicture, listSkins, loggedIn, readDraft, saveSkin, writeDraft, type SkinSummary } from "./saved";
 
@@ -96,9 +96,11 @@ addEventListener("message", (e) => {
   // A piece dropped on a placement grid's cells, or resized by its corner grip.
   const gd = e.data?.mwGrid;
   if (gd && typeof gd.id === "string" && typeof gd.grid === "string") {
-    if (applyGridMove(gd.id, gd.grid, gd.cell)) onMoved?.();
+    if (applyGridMove(gd.id, gd.grid, gd.cell, gd.init)) onMoved?.();
     void render();
   }
+  // A drag that turned a spot into a grid but landed nowhere: draw the page as it was.
+  if (e.data?.mwRedraw) void render();
   // The trash can on a piece in the preview: take it out (it waits in Add pieces).
   const rm = e.data?.mwRemove;
   if (rm && typeof rm.id === "string") {
@@ -367,20 +369,32 @@ const isCell = (c: unknown): c is GridCell =>
 function gridOf(section: LayoutSection, slot: string): { st: GridState; cols: number } | null {
   const pick = current().parts[section];
   const info = slotInfo(section, slot);
-  if (!info?.grid) return null;
+  const g = info && gridInfoOf(info, pick.grid?.[slot]);
+  if (!info || !g) return null;
   const list = (pick.slots?.[slot] ?? info.default) as SlotEntry[];
-  return { st: gridState(info.grid, list, pick.grid?.[slot]), cols: gridView(info.grid, list, pick.grid?.[slot]).cols };
+  return { st: gridState(g, list, pick.grid?.[slot]), cols: gridView(g, list, pick.grid?.[slot]).cols };
 }
 
 // A piece dropped on grid cells. Within its own grid it moves there. From another spot of the
 // component (or across header and menu) it moves into the grid first, then to the cells.
 // Pieces it covers wait in the grid's held list.
-function applyGridMove(id: string, grid: string, cell: unknown): boolean {
+function applyGridMove(id: string, grid: string, cell: unknown, init?: unknown): boolean {
   if (!isCell(cell)) return false;
   const [section, slot, num] = id.split(".");
   const [gsec, gslot] = grid.split(".");
   if (!section || !slot || !gsec || !gslot) return false;
   if (!(LAYOUT_SECTIONS as readonly string[]).includes(gsec)) return false;
+  // A spot without a grid became one in the frame on the first drag: init holds the cells the
+  // frame measured for its pieces, in list order. Store them first, then move.
+  if (Array.isArray(init) && section === gsec && slot === gslot) {
+    const ip = current().parts[gsec as LayoutSection];
+    const iinfo = slotInfo(gsec as LayoutSection, gslot);
+    const list = iinfo ? ((ip.slots?.[gslot] ?? iinfo.default) as SlotEntry[]) : [];
+    if (iinfo && !iinfo.grid && !ip.grid?.[gslot] && init.length === list.length && init.every((c) => c === null || isCell(c))) {
+      writeGrid(ip, gslot, { list: list.slice(), cells: [], held: [] });
+      ip.grid![gslot]!.cells = init as (GridCell | null)[];
+    }
+  }
   const g = gridOf(gsec as LayoutSection, gslot);
   if (!g) return false;
   const gp = current().parts[gsec as LayoutSection];
@@ -452,11 +466,12 @@ function applyAdd(entry: SlotEntry, m: { to?: unknown; where?: unknown; toSlot?:
   if (held) {
     const hp = current().parts[held.section];
     const hinfo = slotInfo(held.section, held.slot);
-    if (!hinfo?.grid) return false;
-    const st = gridState(hinfo.grid, (hp.slots?.[held.slot] ?? hinfo.default) as SlotEntry[], hp.grid?.[held.slot]);
+    const hg = hinfo && gridInfoOf(hinfo, hp.grid?.[held.slot]);
+    if (!hinfo || !hg) return false;
+    const st = gridState(hg, (hp.slots?.[held.slot] ?? hinfo.default) as SlotEntry[], hp.grid?.[held.slot]);
     if (!st.held[held.h] || JSON.stringify(st.held[held.h]!.entry) !== JSON.stringify(entry)) return false;
     if (typeof m.grid === "string" && m.grid === `${held.section}.${held.slot}` && isCell(m.cell)) {
-      writeGrid(hp, held.slot, placeHeld(st, held.h, m.cell, gridView(hinfo.grid, st.list, hp.grid?.[held.slot]).cols));
+      writeGrid(hp, held.slot, placeHeld(st, held.h, m.cell, gridView(hg, st.list, hp.grid?.[held.slot]).cols));
       keepDraft();
       return true;
     }
@@ -471,11 +486,12 @@ function applyAdd(entry: SlotEntry, m: { to?: unknown; where?: unknown; toSlot?:
     if (!gsec || !gslot || !(LAYOUT_SECTIONS as readonly string[]).includes(gsec)) return false;
     const gp = current().parts[gsec as LayoutSection];
     const ginfo = slotInfo(gsec as LayoutSection, gslot);
-    if (!ginfo?.grid || !ginfo.kinds.includes(entryKind(entry))) return false;
+    const gg = ginfo && gridInfoOf(ginfo, gp.grid?.[gslot]);
+    if (!ginfo || !gg || !ginfo.kinds.includes(entryKind(entry))) return false;
     if (typeof entry === "string" && sectionHolds(gsec as LayoutSection, entry)) return false;
-    const st = gridState(ginfo.grid, (gp.slots?.[gslot] ?? ginfo.default) as SlotEntry[], gp.grid?.[gslot]);
+    const st = gridState(gg, (gp.slots?.[gslot] ?? ginfo.default) as SlotEntry[], gp.grid?.[gslot]);
     if (st.list.length >= SLOT_FULL) return false;
-    writeGrid(gp, gslot, addToGrid(st, entry, m.cell, gridView(ginfo.grid, st.list, gp.grid?.[gslot]).cols));
+    writeGrid(gp, gslot, addToGrid(st, entry, m.cell, gridView(gg, st.list, gp.grid?.[gslot]).cols));
     keepDraft();
     return true;
   }
@@ -644,7 +660,7 @@ function buildDrawer(): void {
   for (const section of pageSections) {
     const pick = current().parts[section];
     for (const [slot, info] of Object.entries(loadedParts.find((p) => p.id === pick.part)?.slots ?? {})) {
-      const g = info.grid ? gridOf(section, slot) : null;
+      const g = gridOf(section, slot);
       if (!g?.st.held.length) continue;
       any = true;
       const grp = group(`Waiting to be placed: ${SECTION_LABELS[section]}`);
@@ -830,7 +846,7 @@ function pickedFrom(chain: ChainItem[], piece?: string): PickedElement {
     name: nameOf(first),
     parents: chain.slice(1).map((c) => ({ address: c.a, name: nameOf(c), seen: seenOf(c, first.theme) })),
     seen: seenOf(first, first.theme),
-    now: { size: num("size"), weight: num("weight"), spacing: num("spacing"), lineHeight: Math.round(num("lineHeight") * 20) / 20, padX: num("padX"), padY: num("padY"), radius: num("radius"), opacity: num("opacity"), color: toHex(String(now.color ?? "")), background: toHex(String(now.background ?? "")) },
+    now: { size: num("size"), weight: num("weight"), spacing: num("spacing"), lineHeight: Math.round(num("lineHeight") * 20) / 20, padX: num("padX"), padY: num("padY"), radius: num("radius"), opacity: num("opacity"), color: toHex(String(now.color ?? "")), background: toHex(String(now.background ?? "")), width: num("width"), pic: now.pic === 1 },
     ...(Array.isArray(first.kids) && typeof first.me === "number" ? { kids: first.kids.filter((n) => Number.isInteger(n)), me: first.me } : {}),
     phone: state.width === "phone",
     ...(piece ? { piece } : {}),
@@ -1096,7 +1112,7 @@ async function start(): Promise<void> {
       if (p && at >= 0) state.picked = { address, name: p.parents[at]!.name, parents: p.parents.slice(at + 1), now: { ...p.now, padX: 0, padY: 0, radius: 0, color: "", background: "" }, seen: p.parents[at]!.seen, phone: p.phone };
       else {
         // An element named by a readability warning: pick it fresh, leaving Move things.
-        state.picked = { address, name: sourceWords(address), parents: [], now: { size: 0, weight: 0, spacing: 0, lineHeight: 0, padX: 0, padY: 0, radius: 0, opacity: 0, color: "", background: "" }, phone: state.width === "phone" };
+        state.picked = { address, name: sourceWords(address), parents: [], now: { size: 0, weight: 0, spacing: 0, lineHeight: 0, padX: 0, padY: 0, radius: 0, opacity: 0, color: "", background: "", width: 0 }, phone: state.width === "phone" };
         if (state.move) {
           state.move = false;
           tuner.redraw();
