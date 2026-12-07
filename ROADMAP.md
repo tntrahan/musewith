@@ -257,7 +257,11 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Usability: Undo and Redo (buttons and Ctrl+Z), a name tag on hover, Escape puts a pick down (2026-12-07).
 - [x] Usability: the picked element's settings fold into Colors, Words, Box around it, Where it sits and Its piece (2026-12-07).
 - [x] Usability: a pick opens its part's tab in the panel. First-visit tips explain click, grip, Add pieces and Undo (2026-12-07).
-- [ ] ▶ NOW (Claude): download package pieces that need nothing from you: full XML, templates-only XML, field sheet, image size guide and install guide, built from the skin's own parts. Checkout wires them up later.
+- [x] No more one-sided stripes on rounded boxes. A test now fails on them (2026-12-07).
+- [ ] ▶ NOW: placement grid pilot (2026-12-07). Plan agreed in chat, details to confirm: every box becomes a snap grid, pieces sit in cells, a holding tray for displaced pieces. Pilot on the Foundation forum row and the Hero header only. You test both, then the rest convert.
+- [ ] Grid for every other part. Then rows and nudges retire, and the Words settings become one formatting toolbar (B, I, U, case, line up, font menu, steppers).
+- [ ] Usability fixes you approved (2026-12-07): phones open in the Phone view with a short toolbar, phone tips, keyboard access (skip link, focus moves to the settings), darker pink tag, "Back to saved" replaces Undo all changes, plain names in the settings, Jcink's own names for areas, tabs on two lines, bigger tap targets, the pieces drawer over the preview.
+- [ ] Download package pieces that need nothing from you: full XML, templates-only XML, field sheet, image size guide and install guide, built from the skin's own parts. Checkout wires them up later.
 - [ ] AI brief reader (Sonnet builds, Haiku tweaks), image palette extraction with local fallback
 - [ ] ACP screenshot field reader
 - [ ] Uniqueness check in the flow. Waits for checkout: it compares against sold skins, and the archive of sold skins comes with checkout.
@@ -354,4 +358,5 @@ Ideas that came up mid-task. Reviewed between phases.
 - Index detail pass (Tracey: the index parts feel dry and basic). Once ornament families exist: ornament dividers on category heads, icons on stats, a full-width image top on cards, hover details. Small details make a skin feel unique.
 - Banner height choice for forum images (Tracey, 2026-12-01): let buyers pick short, medium or tall banners (for example 4:1, 3:1, 2:1) on top of the shape options. Free look setting.
 - Open private messages look plain on desktop (Tracey, 2026-12-03). Low priority, most boards use Discord. A styled message view could come with the index detail pass.
+- Phone layouts the buyer sets (2026-12-07): phones stack every grid in reading order for now. After the first few sales, let buyers set their own phone order.
 - Scroll button variants for more varied skins (Tracey, 2026-11-29): square buttons, a switch-style control, and buttons that sit in the sidebar instead of floating.
