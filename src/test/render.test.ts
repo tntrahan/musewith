@@ -160,8 +160,15 @@ describe("header parts", () => {
   });
 
   it("puts the hero's options on <body>", () => {
+    const w = renderJcinkSkin(withHeader("header.hero", { align: "left" })).skin.wrapper;
+    expect(w).toContain("mw-header-align-left");
+  });
+
+  it("turns a saved search: false (a retired option) into taking the search piece out", () => {
     const w = renderJcinkSkin(withHeader("header.hero", { align: "left", search: false })).skin.wrapper;
-    expect(w).toContain("mw-header-align-left mw-header-search-false");
+    expect(w).not.toContain("mh-search");
+    expect(w).not.toContain("search-false");
+    expect(renderJcinkSkin(withHeader("header.hero", { search: true })).skin.wrapper).toContain("mh-search");
   });
 });
 
@@ -252,10 +259,10 @@ describe("stylistic profile parts", () => {
 
 describe("stylistic header parts", () => {
   const picks: [string, Record<string, string | boolean>][] = [
-    ["header.split", { side: "right", name: "capitals", search: false }],
-    ["header.split", { side: "left", name: "script", search: true }],
-    ["header.arch", { frame: "circle", search: true }],
-    ["header.arch", { frame: "oval", search: false }],
+    ["header.split", { side: "right", name: "capitals" }],
+    ["header.split", { side: "left", name: "script" }],
+    ["header.arch", { frame: "circle" }],
+    ["header.arch", { frame: "oval" }],
   ];
   for (const [part, modifiers] of picks) {
     it(`${part} ${Object.values(modifiers).join(" ")} passes every hard check`, () => {

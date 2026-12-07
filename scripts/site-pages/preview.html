@@ -3,8 +3,18 @@
          built by scripts/build-preview.ts. -->
     <!-- Web Awesome's theme for the builder's controls (src/preview/wa.ts). -->
     <link rel="stylesheet" href="/skin-builder/preview/wa.css">
+    <a class="pv-skip" href="#pv-tune">Skip to the settings</a>
     <section class="panel pv-tools" aria-label="Preview controls">
       <h1 class="pv-title">Skin preview</h1>
+      <!-- Accessibility (approved 2026-12-07). Choices stay in this browser. -->
+      <span class="pv-a11y">
+        <button type="button" class="pv-btn" id="pv-a11y-btn" aria-expanded="false" aria-controls="pv-a11y-menu">Accessibility</button>
+        <span class="pv-a11y-menu" id="pv-a11y-menu" role="group" aria-label="Accessibility" hidden>
+          <label><input type="checkbox" data-a11y="keys"><span>Keyboard mode<small>Strong focus rings. Picking something moves the keys to its settings.</small></span></label>
+          <label><input type="checkbox" data-a11y="big"><span>Larger controls<small>Bigger words and buttons.</small></span></label>
+          <label><input type="checkbox" data-a11y="calm"><span>Less motion<small>No sliding or flashing.</small></span></label>
+        </span>
+      </span>
       <div class="pv-row">
         <label for="pv-spec">Base skin</label>
         <select id="pv-spec"></select>
@@ -12,11 +22,12 @@
       </div>
       <div class="pv-row" role="group" aria-label="Page">
         <span class="pv-label">Page</span>
-        <button type="button" class="pv-btn" data-page="index">Index</button>
-        <button type="button" class="pv-btn" data-page="forum">Forum</button>
-        <button type="button" class="pv-btn" data-page="topic">Topic</button>
-        <button type="button" class="pv-btn" data-page="profile">Profile</button>
-        <button type="button" class="pv-btn" data-page="members">Member list</button>
+        <!-- Jcink's own names, with the templates each page shows in small words (approved 2026-12-07). -->
+        <button type="button" class="pv-btn pv-page" data-page="index">Board index<small>forum rows</small></button>
+        <button type="button" class="pv-btn pv-page" data-page="forum">Forum view<small>topic rows</small></button>
+        <button type="button" class="pv-btn pv-page" data-page="topic">Topic view<small>post rows</small></button>
+        <button type="button" class="pv-btn pv-page" data-page="profile">Profile<small>profile</small></button>
+        <button type="button" class="pv-btn pv-page" data-page="members">Member list<small>member rows</small></button>
       </div>
       <div class="pv-row">
         <span class="pv-label">View</span>
@@ -42,7 +53,8 @@
       </div>
       <!-- First-visit tips (usability pass, 2026-12-07). Hidden for good once dismissed. -->
       <div class="pv-tips" id="pv-tips" hidden role="note">
-        <p><strong>How it works:</strong> click anything in the preview to change it. Drag a piece by the grip in its corner to move it. Press Add pieces for more. Undo takes back any change.</p>
+        <p class="pv-tips-wide"><strong>How it works:</strong> click anything in the preview to change it. Drag a piece by the grip in its corner to move it. The trash can takes a piece out. Press Add pieces for more. Undo takes back any change.</p>
+        <p class="pv-tips-phone"><strong>How it works:</strong> tap anything in the preview to change its colors, fonts and words. The settings sit under the preview. Moving pieces needs a tablet or computer. Undo takes back any change.</p>
         <button type="button" class="pv-btn" id="pv-tips-ok">Got it</button>
       </div>
       <!-- Saving to the member's account (src/preview/saved.ts). Filled by client.ts. -->
@@ -56,13 +68,14 @@
           <select id="pv-saved" aria-label="Your saved skins"></select>
           <button type="button" class="pv-btn" id="pv-delete" hidden>Delete</button>
         </span>
+        <button type="button" class="pv-btn" id="pv-back">Back to saved</button>
       </div>
       <p class="small" id="pv-save-status" role="status"></p>
       <p class="small" id="pv-status" role="status"></p>
     </section>
     <div class="pv-work">
       <!-- Filled by src/preview/tune.ts. -->
-      <aside class="panel pv-tune" id="pv-tune" aria-label="Fine-tune"></aside>
+      <aside class="panel pv-tune" id="pv-tune" aria-label="Fine-tune" tabindex="-1"></aside>
       <div class="pv-stage">
         <!-- The page is drawn at its real width and shrunk to fit when the screen is narrower. -->
         <!-- Pieces drawer: pieces to drag onto the page (src/preview/client.ts, drawer). -->

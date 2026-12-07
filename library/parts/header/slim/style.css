@@ -72,10 +72,6 @@
   color: var(--color-text-light);
 }
 
-.mw-header-search-false .mh-search {
-  display: none;
-}
-
 .mh-search {
   display: flex;
   gap: var(--spacing-xs);

@@ -110,8 +110,7 @@
       "part": "header.split",
       "modifiers": {
         "side": "left",
-        "name": "script",
-        "search": true
+        "name": "script"
       }
     },
     "navigation": {

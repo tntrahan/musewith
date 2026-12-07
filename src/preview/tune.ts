@@ -99,13 +99,14 @@ export const SECTION_LABELS: Record<LayoutSection, string> = {
 // Areas of the panel, in the order a skin is built (Tracey, 2026-12-05: by area, the way she
 // builds a skin). Controls that change more than one area say which others they change.
 const AREAS = {
+  // Jcink's own names for each part of a skin (approved 2026-12-07).
   skin: "Whole skin",
-  header: "Header and menu",
-  index: "Index",
-  topics: "Topic list",
-  posts: "Posts",
+  header: "Wrapper: header and menu",
+  index: "Forum rows and stats",
+  topics: "Topic rows",
+  posts: "Post rows and mini profiles",
   profile: "Profile",
-  members: "Member list",
+  members: "Member list rows",
 } as const;
 
 // The sample page where each area's controls show.
@@ -487,17 +488,27 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     done.addEventListener("click", () => ctx.pick?.(null));
     top.append(done);
     box.append(top);
-    box.append(el("p", { class: "tune-note" }, "Changes here apply to this element everywhere it shows, like every post's date. Leave a setting on \"The layout's own\" to keep the layout's look."));
-    if (p.parents.length) {
-      row(
-        box,
-        "Pick the box around it",
-        select(
-          [{ value: "", label: "Choose a bigger box…" }, ...p.parents.map((x) => ({ value: x.address, label: x.name }))],
-          "",
-          (v) => v && ctx.pick?.(v),
-        ),
-      );
+    // One card per pick (Tracey, 2026-12-07: a piece had two settings boxes). Its place comes
+    // first, then its look in folding groups, then the bigger box and the reset.
+    if (!p.phone && p.piece) {
+      const [sec, slotName, num] = p.piece.split(".") as [LayoutSection, string, string];
+      const part = ctx.parts.find((x) => x.id === ctx.spec().parts[sec]?.part);
+      const slot = part?.slots?.[slotName];
+      if (slot) {
+        const place = el("div", { class: "tune-inspect-place" });
+        place.append(el("p", { class: "tune-inspect-sub" }, `Where it sits in ${slot.label.replace(/^The /, "the ")}`));
+        slotEditor(place, sec, slotName, slot, part?.zones ? part.slots : undefined, Number(num));
+        const all = el("button", { type: "button", class: "tune-link" }, `Every piece in ${slot.label.replace(/^The /, "the ")}`);
+        all.addEventListener("click", () => {
+          const to = SECTION_AREA[sec];
+          if (to) area = to;
+          open.add(`${area}:Layout`);
+          redraw();
+          root.querySelector<HTMLElement>(".tune-area")?.scrollIntoView({ block: "start" });
+        });
+        place.append(all);
+        box.append(place);
+      }
     }
     const addr = p.address;
     const now = ctx.spec().tokens.elements?.[addr] ?? {};
@@ -713,7 +724,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
           if (!Object.keys(m).length) delete all[addr];
           if (!Object.keys(all).length) delete spec.moves;
         }, rebuild);
-      group("Where it sits", false);
+      group("Nudge it a little", false);
       box.append(el("p", { class: "tune-note" }, "A layout change. Nudges show on screens wider than a phone."));
       row(box, "Nudge left or right", slider(-NUDGE_MAX, NUDGE_MAX, 1, nudge[0], (v) => `${v} px`, (v) => setMove((m) => (m.nudge = [v, m.nudge?.[1] ?? 0]))));
       row(box, "Nudge up or down", slider(-NUDGE_MAX, NUDGE_MAX, 1, nudge[1], (v) => `${v} px`, (v) => setMove((m) => (m.nudge = [m.nudge?.[0] ?? 0, v]))));
@@ -740,20 +751,19 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         box.append(r);
       }
     }
-    // The piece it belongs to (Tracey, 2026-12-07: picking an element brings up its layout
-    // options too): that spot's rows with arrows, line-up, Remove, Move to and the piece's
-    // facts, with this piece marked.
-    if (!p.phone && p.piece) {
-      const [sec, slotName, num] = p.piece.split(".") as [LayoutSection, string, string];
-      const part = ctx.parts.find((x) => x.id === ctx.spec().parts[sec]?.part);
-      const slot = part?.slots?.[slotName];
-      if (slot) {
-        const d = fold("tune-inspect-group tune-inspect-piece", `Its piece, in ${slot.label}`, true);
-        d.append(el("p", { class: "tune-note" }, `Part of ${SECTION_LABELS[sec]}. Move it, line it up, or take it out. Layout changes.`));
-        slotEditor(d, sec, slotName, slot, part?.zones ? part.slots : undefined, Number(num));
-        outer.append(d);
-      }
-    }
+    const foot = el("div", { class: "tune-inspect-foot" });
+    if (p.parents.length)
+      row(
+        foot,
+        "Pick the box around it",
+        select(
+          [{ value: "", label: "Choose a bigger box…" }, ...p.parents.map((x) => ({ value: x.address, label: x.name }))],
+          "",
+          (v) => v && ctx.pick?.(v),
+        ),
+      );
+    foot.append(el("p", { class: "tune-note" }, "Looks set here apply everywhere this shows, like every post's date."));
+    outer.append(foot);
     const reset = el("button", { type: "button", class: "pv-btn tune-fix" }, "Use the layout's own look for this element");
     reset.disabled = !ctx.spec().tokens.elements?.[addr] && !ctx.spec().moves?.[addr];
     reset.addEventListener("click", () =>
@@ -996,11 +1006,15 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
           ? `Your words: ${e.text.length > 28 ? e.text.slice(0, 28).trimEnd() + "…" : e.text}`
           : (e.kind === "fact" ? `Fact: ${e.label} (field ${e.field})` : `Link: ${e.label}`) + (e.style ? `, ${(e.kind === "fact" ? FACT_STYLES : LINK_STYLES)[e.style as never]}` : "");
     const wrap = el("div", { class: "tune-slot" });
-    wrap.append(el("p", { class: "tune-slot-title" }, `${slot.label}: pieces in rows, top to bottom`));
+    // focus: the inspector shows that one piece only, in the same card as its look (Tracey,
+    // 2026-12-07: one piece had two settings boxes). The whole spot stays under its area.
+    const only = focus !== undefined;
+    if (!only) wrap.append(el("p", { class: "tune-slot-title" }, `${slot.label}: pieces in rows, top to bottom`));
     if (list.length && focus === undefined) wrap.append(el("p", { class: "tune-note" }, "The arrows move a piece between rows or along its row. Pieces in one row sit side by side when they fit, and stack on phones. In the preview you can also drag a piece by its grip: drop it on another piece to sit beside it, or on empty room in its box to line it up left, center or right."));
     const form = el("div", { class: "tune-slot-form" });
     form.hidden = true;
     rows.forEach((rowData, r) => {
+      if (only && !rowData.items.some((_x, c) => rows.slice(0, r).reduce((n, x) => n + x.items.length, 0) + c === focus)) return;
       const box = el("div", { class: "tune-slot-row", role: "group", "aria-label": `Row ${r + 1}` });
       const head = el("div", { class: "tune-slot-rowhead" });
       head.append(el("span", {}, `Row ${r + 1}`));
@@ -1021,10 +1035,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       rowData.items.forEach((it, c) => {
         const entry = it.entry;
         const li = el("li");
-        if (focus !== undefined && rows.slice(0, r).reduce((n, x) => n + x.items.length, 0) + c === focus) {
-          li.classList.add("tune-slot-focus");
-          li.setAttribute("aria-current", "true");
-        }
+        if (only && rows.slice(0, r).reduce((n, x) => n + x.items.length, 0) + c !== focus) return;
         li.append(el("span", { class: "tune-slot-name" }, label(entry)));
         // Small icon buttons in one strip: arrows, Remove, Edit.
         const tools = el("div", { class: "tune-piece-tools" });
@@ -1071,6 +1082,11 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       box.append(ol);
       wrap.append(box);
     });
+    if (only) {
+      wrap.append(form);
+      parent.append(wrap);
+      return;
+    }
     if (!list.length) wrap.append(el("p", { class: "tune-note" }, "This spot is empty. Add a piece below."));
     const custom = (CUSTOM_KINDS as readonly string[]).filter((k) => slot.kinds.includes(k));
     // In page zones, a piece of the layout's own already in another zone is moved, not added.
@@ -1119,8 +1135,9 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
             ? `Fact: ${e.label} (field ${e.field})`
             : `Link: ${e.label}`;
     const wrap = el("div", { class: "tune-slot tune-grid" });
-    wrap.append(el("p", { class: "tune-slot-title" }, `${slot.label}: a grid of ${view.cols} columns`));
-    if (focus === undefined)
+    const only = focus !== undefined;
+    if (!only) wrap.append(el("p", { class: "tune-slot-title" }, `${slot.label}: a grid of ${view.cols} columns`));
+    if (!only)
       wrap.append(el("p", { class: "tune-note" }, "Each piece fills a block of cells. In the preview, drag a piece by its grip to any cells, or drag its corner handle to make it bigger or smaller. A piece dropped on another sends that one to Waiting to be placed. Phones stack the pieces from top left to bottom right."));
     // The box's own settings.
     const box = fold("tune-grid-box", "Grid settings", open.has(`grid:${section}.${name}`), (o) => (o ? open.add(`grid:${section}.${name}`) : open.delete(`grid:${section}.${name}`)));
@@ -1132,7 +1149,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       box.append(el("p", { class: "tune-note" }, "The rows share the height of the box, so a piece can sit in a corner."));
       row(box, "Rows at least", slider(1, 8, 1, Math.max(1, layout?.rows ?? info.rows ?? 1), (v) => String(v), (v) => commit(state, { rows: v }, false)));
     }
-    wrap.append(box);
+    if (!only) wrap.append(box);
     // A number with − and + buttons.
     const stepper = (what: string, value: number, min: number, max: number, set: (v: number) => void) => {
       const s2 = el("span", { class: "tune-step", role: "group", "aria-label": what });
@@ -1147,12 +1164,9 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     const ol = el("ol", { class: "tune-slot-list" });
     view.items.forEach((it, k) => {
       const c = it.cell;
+      if (only && it.index !== focus) return;
       const li = el("li");
-      if (focus !== undefined && it.index === focus) {
-        li.classList.add("tune-slot-focus");
-        li.setAttribute("aria-current", "true");
-      }
-      li.append(el("span", { class: "tune-slot-name" }, label(it.entry)));
+      if (!only) li.append(el("span", { class: "tune-slot-name" }, label(it.entry)));
       li.append(el("span", { class: "tune-grid-where" }, `${c.w === 1 ? `Column ${c.c}` : `Columns ${c.c} to ${c.c + c.w - 1}`}, ${c.h === 1 ? `row ${c.r}` : `rows ${c.r} to ${c.r + c.h - 1}`}`));
       const tools = el("div", { class: "tune-piece-tools" });
       tools.append(iconButton("trash", `Remove ${label(it.entry)}`, false, () => commit(removeFromGrid(state, k))));
@@ -1192,6 +1206,11 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       ol.append(li);
     });
     wrap.append(ol);
+    if (only) {
+      wrap.append(form);
+      parent.append(wrap);
+      return;
+    }
     if (!view.items.length) wrap.append(el("p", { class: "tune-note" }, "This box is empty. Add a piece below."));
     // Pieces waiting to be placed.
     if (view.held.length) {
@@ -1490,42 +1509,6 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     for (const sec of sections) layoutBlock(g, sec);
   }
 
-  // Boxes the buyer can move (part.json "movable"), for the parts this skin uses in these
-  // sections. The same places the drag in "Move things" sets.
-  function positionsGroup(parent: HTMLElement, sections: LayoutSection[]): void {
-    if (phone.matches) return;
-    const spec = ctx.spec();
-    const movers = sections.flatMap((sec) => {
-      const p = ctx.parts.find((x) => x.id === spec.parts[sec].part);
-      return Object.entries(p?.movable ?? {}).map(([name, label]) => ({ id: `${p!.id}:${name}`, label }));
-    });
-    if (!movers.length) return;
-    const pos = group(parent, "Positions", "Drag these boxes on the preview with Move things, or use the sliders. Positions show on desktop and tablet. On phones, boxes stack in their usual place.");
-    for (const m of movers) {
-      const at = spec.tokens.positions?.[m.id];
-      pos.append(el("p", { class: "tune-sub-head" }, m.label));
-      const set = (axis: "x" | "y") => (v: number) =>
-        ctx.change((s) => {
-          const all = (s.tokens.positions ??= {});
-          const cur = all[m.id] ?? { x: 0.5, y: 0.5 };
-          all[m.id] = { ...cur, [axis]: v / 100 };
-        });
-      const rows = [] as HTMLElement[];
-      rows.push(row(pos, "Across", slider(0, 100, 1, Math.round((at?.x ?? 0.5) * 100), (v) => (v === 0 ? "Left" : v === 100 ? "Right" : `${v}%`), set("x"))));
-      rows.push(row(pos, "Down", slider(0, 100, 1, Math.round((at?.y ?? 0.5) * 100), (v) => (v === 0 ? "Top" : v === 100 ? "Bottom" : `${v}%`), set("y"))));
-      const back = el("button", { type: "button", class: "pv-btn tune-fix" }, "Put it back");
-      back.disabled = !at;
-      for (const r of rows) r.querySelector(".tune-slider")!.addEventListener("input", () => (back.disabled = false));
-      back.addEventListener("click", () =>
-        ctx.change((s) => {
-          delete s.tokens.positions?.[m.id];
-          if (s.tokens.positions && !Object.keys(s.tokens.positions).length) delete s.tokens.positions;
-        }, true),
-      );
-      pos.append(back);
-    }
-  }
-
   // A font of its own for single spots. "Keep the skin's font" leaves the skin's choice.
   function spotFontsGroup(parent: HTMLElement, spots: FontSpot[], also?: string): void {
     const ty = ctx.spec().tokens.typography;
@@ -1725,6 +1708,17 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
   function wholeSkin(parent: HTMLElement): void {
     const spec = ctx.spec();
     const theme = ctx.theme();
+    // Natural order (2026-12-07): name, then themes and colors, background, fonts, shape,
+    // ornaments, then buttons and fields.
+    const board = group(parent, "Board name", "Your own words.");
+    const name = el("input", { type: "text", maxlength: "80" });
+    name.value = spec.board.name;
+    name.addEventListener("input", () => ctx.change((s) => (s.board.name = name.value.trim() || "Your Board")));
+    row(board, "Name", name);
+    const tag = el("input", { type: "text", maxlength: "160" });
+    tag.value = spec.board.tagline;
+    tag.addEventListener("input", () => ctx.change((s) => (s.board.tagline = tag.value.trim())));
+    row(board, "Tagline", tag);
 
     // Themes: light, dark or both with a toggle, and which one a visitor sees first.
     // Adding a theme starts from the other theme's colors (deriveTheme). A theme taken out is
@@ -2186,18 +2180,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
   }
 
   function headerArea(parent: HTMLElement): void {
-    const spec = ctx.spec();
-    const board = group(parent, "Board name", "Your own words.");
-    const name = el("input", { type: "text", maxlength: "80" });
-    name.value = spec.board.name;
-    name.addEventListener("input", () => ctx.change((s) => (s.board.name = name.value.trim() || "Your Board")));
-    row(board, "Name", name);
-    const tag = el("input", { type: "text", maxlength: "160" });
-    tag.value = spec.board.tagline;
-    tag.addEventListener("input", () => ctx.change((s) => (s.board.tagline = tag.value.trim())));
-    row(board, "Tagline", tag);
     layoutGroup(parent, ["header", "navigation"]);
-    positionsGroup(parent, ["header", "navigation"]);
     spotFontsGroup(parent, ["board", "nav"]);
     cornersGroup(parent, ["header", "navigation"]);
     coverGroup(parent, "header");
@@ -2338,9 +2321,6 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
 
     const head = el("div", { class: "tune-head" });
     head.append(el("h2", {}, "Fine-tune"));
-    const reset = el("button", { type: "button", class: "pv-btn" }, "Undo all changes");
-    reset.addEventListener("click", () => ctx.reset());
-    head.append(reset);
     root.append(head);
     const picked = ctx.picked?.();
     // A new pick opens the area of the part it belongs to, so that part's layout choices sit

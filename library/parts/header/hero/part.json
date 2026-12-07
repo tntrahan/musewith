@@ -12,14 +12,6 @@
         "left"
       ],
       "default": "center"
-    },
-    "search": {
-      "label": "Search box in the header",
-      "values": [
-        true,
-        false
-      ],
-      "default": true
     }
   },
   "images": {
@@ -90,5 +82,8 @@
         "toggle"
       ]
     }
+  },
+  "retired": {
+    "search": "search"
   }
 }

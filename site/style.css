@@ -830,3 +830,55 @@ main { margin-bottom: 56px; }
 .pv-tips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 4px 0; padding: 10px 14px; border: 1px solid color-mix(in oklab, var(--with) 45%, var(--border)); border-radius: 6px; background: color-mix(in oklab, var(--with) 10%, var(--surface)); }
 .pv-tips[hidden] { display: none; }
 .pv-tips p { flex: 1 1 320px; margin: 0; }
+
+/* Usability pass two (approved 2026-12-07). */
+/* Page buttons: Jcink's page name, with its templates in small words under it. */
+.pv-page { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; }
+.pv-page small { font-size: 0.7rem; font-weight: 400; opacity: 0.85; }
+/* Area tabs wrap onto a second line instead of scrolling sideways. */
+.tune-tabs::part(tabs) { flex-wrap: wrap; }
+.tune-tabs::part(scroll-button) { display: none; }
+.tune-tabs::part(nav) { overflow: visible; }
+.tune-tabs wa-tab::part(base), .tune-tabs wa-tab::part(tab) { padding: 8px 10px; font-size: 0.95rem; white-space: normal; }
+/* Tap targets: at least 32px on desktop, 44px on phones. */
+.pv-btn, .pv-chip, .tune-link, .pv-tools select, .pv-tools input { min-height: 32px; }
+.tune-icon-btn { min-width: 32px; min-height: 32px; }
+@media (max-width: 699px) {
+  .pv-btn, .pv-chip, .pv-tools select, .pv-tools input, .tune-link { min-height: 44px; }
+  .tune-icon-btn { min-width: 44px; min-height: 44px; }
+  .pv-tune { --wa-form-control-height-s: 44px; }
+  /* A short toolbar on phones: only what works there. */
+  .pv-tools [aria-label="Width"], #pv-zoom, #pv-move, #pv-add, #pv-move-note, #pv-style-note { display: none !important; }
+  .pv-page small { display: none; }
+}
+/* The pieces drawer lies over the top of the preview instead of pushing it down. */
+.pv-stage { position: relative; }
+.pv-stage > .pv-drawer { position: absolute; top: 8px; left: 8px; right: 8px; z-index: 4; max-height: min(60%, 360px); box-shadow: 0 8px 24px rgb(0 0 0 / 0.25); }
+.pv-drawer-spares { flex-basis: 100%; margin: 8px 0 2px; }
+/* The picked element's card: its place, then its look. */
+.tune-inspect-place { margin: 6px 0 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
+.tune-inspect-sub { margin: 0 0 4px; font-weight: 600; }
+.tune-inspect-place .tune-slot { margin: 0; padding: 0; border: 0; }
+.tune-inspect-place .tune-slot-list { margin: 0; padding: 0; list-style: none; }
+.tune-inspect-foot { margin-top: 8px; }
+/* Skip link: shows when it has keyboard focus. */
+.pv-skip { position: absolute; left: 12px; top: -60px; z-index: 50; padding: 8px 14px; border-radius: 6px; background: var(--link); color: var(--on-link); font-weight: 600; }
+.pv-skip:focus { top: 12px; }
+/* Accessibility menu. */
+.pv-a11y { position: relative; }
+.pv-a11y-menu { position: absolute; z-index: 30; top: calc(100% + 6px); right: 0; min-width: 240px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); box-shadow: 0 8px 24px rgb(0 0 0 / 0.2); }
+.pv-a11y-menu[hidden] { display: none; }
+.pv-a11y-menu label { display: flex; align-items: flex-start; gap: 8px; margin: 6px 0; cursor: pointer; }
+.pv-a11y-menu small { display: block; color: var(--muted); }
+/* Keyboard mode: a strong ring on whatever has focus. */
+.pv-keys :focus { outline: 3px solid var(--with) !important; outline-offset: 2px !important; }
+/* Larger controls. */
+.pv-big .pv-tools, .pv-big .pv-tune, .pv-big .pv-drawer { font-size: 1.12rem; }
+.pv-big .pv-btn, .pv-big .pv-chip, .pv-big .tune-icon-btn, .pv-big .pv-tools select { min-height: 44px; min-width: 44px; font-size: 1rem; }
+.pv-big .pv-tune { --wa-form-control-height-s: 44px; --wa-font-size-s: 1rem; }
+/* Less motion. */
+.pv-calm *, .pv-calm *::before, .pv-calm *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+.pv-tips-phone { display: none; }
+@media (max-width: 699px) { .pv-tips-wide { display: none; } .pv-tips-phone { display: block; } }
+.tune-inspect-head h3 { font-size: 1.2rem; }
+.tune-inspect-sub { font-size: 0.95rem; }
