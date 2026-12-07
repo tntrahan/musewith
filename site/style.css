@@ -296,10 +296,9 @@ h2 + p { margin-top: 0; }
 .notice {
   margin: 0 0 20px;
   padding: 12px 16px;
-  border: 1px solid var(--border);
-  border-left: 4px solid var(--with);
+  border: 1px solid color-mix(in oklab, var(--with) 45%, var(--border));
   border-radius: 8px;
-  background: var(--bg);
+  background: color-mix(in oklab, var(--with) 6%, var(--bg));
 }
 .joined {
   margin: 8px 0 0;
@@ -816,6 +815,6 @@ main { margin-bottom: 56px; }
 .tune-inspect-group::part(content) { padding: 0 0 10px; }
 .tune-inspect-what { margin: 2px 0 0; }
 /* First-visit tips on the preview page. */
-.pv-tips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 4px 0; padding: 10px 14px; border-left: 4px solid var(--with); border-radius: 6px; background: color-mix(in oklab, var(--with) 10%, var(--surface)); }
+.pv-tips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 4px 0; padding: 10px 14px; border: 1px solid color-mix(in oklab, var(--with) 45%, var(--border)); border-radius: 6px; background: color-mix(in oklab, var(--with) 10%, var(--surface)); }
 .pv-tips[hidden] { display: none; }
 .pv-tips p { flex: 1 1 320px; margin: 0; }

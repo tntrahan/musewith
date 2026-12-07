@@ -123,8 +123,7 @@
   gap: var(--spacing-sm);
   min-width: 0;
   padding: var(--spacing-md) var(--spacing-lg) var(--spacing-md);
-  border: var(--border-width) solid var(--color-border);
-  border-top: 6px solid var(--color-border-dark);
+  border: var(--border-width) solid var(--color-border-dark);
   border-radius: var(--radius-sm);
   background-color: var(--color-card-bg);
   box-shadow: var(--shadow-small);
