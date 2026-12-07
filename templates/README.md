@@ -57,3 +57,14 @@ The full rules are in `reference/handoffs/free-templates-session.md`. In short:
 | Post template | [Mistletoe](post-templates/mistletoe/) | Christmas, romantic and elegant |
 | Post template | [Jinglehoof](post-templates/jinglehoof/) | Christmas, playful reindeer |
 | Face claim list | [Evergreen](face-claims/evergreen/) | Christmas, switches to a basic look |
+
+## Skin filters (2026-12-07)
+
+Seasonal effects for a whole skin, pasted at the bottom of the stylesheet and board wrapper. Not post templates, so the post rules above (smiley codes, backslashes) don't apply. Each folder has `stylesheet.css`, `wrapper.html`, `filter.json`, `README.md` and `preview.png`. Make the preview with `node templates/tools/filter-preview.mjs skin-filters/<name>` after building the site pages.
+
+| Filter | Season |
+| --- | --- |
+| [Snowfall](skin-filters/snowfall/) | Winter |
+| [Christmas Train](skin-filters/christmas-train/) | Christmas |
+| [Event Countdown](skin-filters/event-countdown/) | Any |
+| [Snow Caps](skin-filters/snow-caps/) | Winter |

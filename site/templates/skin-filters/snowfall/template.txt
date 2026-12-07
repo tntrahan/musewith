@@ -1,0 +1,46 @@
+===== STYLESHEET: At the very bottom of your stylesheet =====
+
+/* ===== START: MuseWith Snowfall (musewith.app). Delete down to END to remove it. ===== */
+.mwfx-snow { --mwfx-snow-color: #ffffff; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.mwfx-snow.is-front { z-index: 9000; }
+.mwfx-snow-fall { position: absolute; top: -24px; left: var(--x); animation: mwfx-snow-fall var(--t) linear var(--d) infinite; }
+.mwfx-snow-flake { display: block; width: var(--s); height: var(--s); border-radius: 50%; background: var(--mwfx-snow-color); opacity: var(--o); animation: mwfx-snow-sway 3.2s ease-in-out var(--d) infinite alternate; }
+.mwfx-snow-flake.is-star { border-radius: 0; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 1v18M2.2 5.5l15.6 9M2.2 14.5l15.6-9' stroke='black' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 1v18M2.2 5.5l15.6 9M2.2 14.5l15.6-9' stroke='black' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+@keyframes mwfx-snow-fall { to { transform: translateY(calc(100vh + 48px)); } }
+@keyframes mwfx-snow-sway { from { transform: translateX(-12px); } to { transform: translateX(12px); } }
+@media (prefers-reduced-motion: reduce) { .mwfx-snow { display: none; } }
+/* ===== END: MuseWith Snowfall ===== */
+
+
+===== BOARD WRAPPER: At the very bottom of your board wrapper =====
+
+<!-- ===== START: MuseWith Snowfall (musewith.app). Delete down to END to remove it. =====
+     data-amount: how many flakes, 10 to 150.  data-speed: slow, normal or fast.
+     data-layer: back puts the snow behind your boxes, front puts it over them.
+     data-top: with front, how far down the snow starts, in px, so it stays below the ad. -->
+<div class="mwfx-snow" aria-hidden="true" data-amount="60" data-speed="normal" data-layer="back" data-top="0"></div>
+<script>
+(function () {
+  var everyPage = false; // true shows it on every page, not just the index
+  var q = location.search;
+  if (!everyPage && /[?&](showforum|showtopic|showuser|act)=/i.test(q) && !/[?&]act=idx/i.test(q)) return;
+  var box = document.querySelector('.mwfx-snow');
+  if (!box) return;
+  var n = Math.min(150, Math.max(10, parseInt(box.getAttribute('data-amount'), 10) || 60));
+  var speed = { slow: 1.6, normal: 1, fast: 0.6 }[box.getAttribute('data-speed')] || 1;
+  if (box.getAttribute('data-layer') === 'front') {
+    box.classList.add('is-front');
+    box.style.top = (parseInt(box.getAttribute('data-top'), 10) || 0) + 'px';
+  }
+  var html = '';
+  for (var i = 0; i < n; i++) {
+    var t = (8 + Math.random() * 10) * speed;
+    var star = i % 5 === 0;
+    var s = (3 + Math.random() * 5) * (star ? 2.2 : 1);
+    html += '<span class="mwfx-snow-fall" style="--x:' + (Math.random() * 100).toFixed(2) + '%;--t:' + t.toFixed(1) + 's;--d:-' + (Math.random() * t).toFixed(1) + 's">' +
+      '<span class="mwfx-snow-flake' + (star ? ' is-star' : '') + '" style="--s:' + s.toFixed(1) + 'px;--o:' + (0.55 + Math.random() * 0.45).toFixed(2) + '"></span></span>';
+  }
+  box.innerHTML = html;
+})();
+</script>
+<!-- ===== END: MuseWith Snowfall ===== -->

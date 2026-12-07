@@ -265,3 +265,19 @@
   .lite-out { grid-area: out; }
   .lite-layout .tpl-side { grid-area: side; }
 }
+
+/* Skin filters (Tracey, 2026-12-07): a fixed-height sample board, so effects pinned to the
+   bottom of the screen show, and one code box per block to paste. */
+.tpl-demo.tpl-demo-filter { height: 520px; }
+.tpl-part { margin: 0 0 24px; }
+.tpl-part-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 16px 0 6px;
+}
+.tpl-part-head h3 { margin: 0; }
+.tpl-part-head p { margin: 2px 0 0; }
+.tpl-part .tpl-code { max-height: 360px; }

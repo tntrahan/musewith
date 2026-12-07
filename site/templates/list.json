@@ -131,5 +131,33 @@
   "kind": "Rules page",
   "genre": "Science fiction",
   "url": "/templates/rules/protocol/"
+ },
+ {
+  "slug": "skin-filters/snowfall",
+  "name": "Snowfall",
+  "kind": "Skin filter",
+  "genre": "Winter and Christmas, any skin",
+  "url": "/templates/skin-filters/snowfall/"
+ },
+ {
+  "slug": "skin-filters/christmas-train",
+  "name": "Christmas Train",
+  "kind": "Skin filter",
+  "genre": "Christmas, any skin",
+  "url": "/templates/skin-filters/christmas-train/"
+ },
+ {
+  "slug": "skin-filters/event-countdown",
+  "name": "Event Countdown",
+  "kind": "Skin filter",
+  "genre": "Any season, any skin",
+  "url": "/templates/skin-filters/event-countdown/"
+ },
+ {
+  "slug": "skin-filters/snow-caps",
+  "name": "Snow Caps",
+  "kind": "Skin filter",
+  "genre": "Winter and Christmas, any skin",
+  "url": "/templates/skin-filters/snow-caps/"
  }
 ]

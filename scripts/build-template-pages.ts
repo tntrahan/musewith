@@ -20,6 +20,7 @@ const TYPE_NAMES: Record<string, string> = {
   "member-directories": "Member directories",
   "guidebooks": "Guidebooks",
   "rules": "Rules pages",
+  "skin-filters": "Skin filters",
 };
 // README sections shown on a template's page, as tabs, in this order (Tracey, 2026-12-05).
 // Others stay off the site: "Template rules it follows" is for whoever maintains the templates,
@@ -118,13 +119,27 @@ interface Template {
   hasScript: boolean;
   // The Free Lite Edits map (templates/<type>/<name>/lite.json), when the template has one.
   lite: unknown | null;
+  // Skin filters (Tracey, 2026-12-07): seasonal effects pasted into a skin, not a post.
+  // filter.json lists the blocks to paste (each its own file), files the page hosts beside
+  // them, and attribute changes for the live preview only (shorter waits, a date that is always ahead).
+  filter: Filter | null;
+}
+
+interface Filter {
+  parts: { file: string; label: string; where: string; code: string }[];
+  assets: string[];
+  demo: Record<string, Record<string, string>>;
 }
 
 function readTemplate(id: string): Template {
   const [type, slug] = id.split("/");
   const dir = path.join(root, "templates", type, slug);
   const readme = fs.readFileSync(path.join(dir, "README.md"), "utf8");
-  const code = fs.readFileSync(path.join(dir, "template.html"), "utf8");
+  const filter = readFilter(dir);
+  // A filter's download holds every block, each under its label and where it goes.
+  const code = filter
+    ? filter.parts.map((p) => `===== ${p.label.toUpperCase()}: ${p.where} =====\n\n${p.code.trimEnd()}\n`).join("\n\n")
+    : fs.readFileSync(path.join(dir, "template.html"), "utf8");
   const name = readme.match(/^#\s+(.+)$/m)?.[1].trim() ?? slug;
   const meta = readme.match(/^\*\*(.+?)\*\*\s*·\s*(.+)$/m);
   // The summary is the first plain paragraph after the title and the type line.
@@ -146,6 +161,18 @@ function readTemplate(id: string): Template {
     code,
     hasScript: /<script/i.test(code),
     lite: fs.existsSync(path.join(dir, "lite.json")) ? JSON.parse(fs.readFileSync(path.join(dir, "lite.json"), "utf8")) : null,
+    filter,
+  };
+}
+
+function readFilter(dir: string): Filter | null {
+  const file = path.join(dir, "filter.json");
+  if (!fs.existsSync(file)) return null;
+  const raw = JSON.parse(fs.readFileSync(file, "utf8"));
+  return {
+    parts: raw.parts.map((p: { file: string; label: string; where: string }) => ({ ...p, code: fs.readFileSync(path.join(dir, p.file), "utf8") })),
+    assets: raw.assets ?? [],
+    demo: raw.demo ?? {},
   };
 }
 
@@ -170,6 +197,7 @@ const foot = `${siteFooter()}
 // The demo page a template's live preview loads. Post templates sit on a plain grey page,
 // the way they sit in a skin's post area. It reports its height so the frame fits it.
 function demoPage(t: Template): string {
+  if (t.filter) return filterDemo(t, t.filter);
   let html = t.code.replace(/\[\/?dohtml\]/gi, "");
   const report = `<script>(function(){function send(){parent.postMessage({mwDemoHeight:document.documentElement.scrollHeight},"*")}addEventListener("load",send);new ResizeObserver(send).observe(document.documentElement)})();</script>`;
   if (!/<html/i.test(html)) {
@@ -178,6 +206,44 @@ function demoPage(t: Template): string {
     html = html.replace(/<\/body>/i, `${report}</body>`);
   }
   return html;
+}
+
+// A filter's live preview: a small sample board with the filter pasted in, at a fixed height so
+// effects pinned to the bottom of the screen show. It has Jcink's ad spot, category headers
+// (.maintitle) and copyright line (div.copyright), the three things filters work around.
+// The demo settings run just before the filter's own script, so it starts with them.
+function filterDemo(t: Template, f: Filter): string {
+  const site = `https://musewith.app/templates/${t.type}/${t.slug}/`;
+  const local = (code: string) => f.assets.reduce((c, a) => c.split(site + a).join(a), code);
+  const css = f.parts.filter((p) => p.file.endsWith(".css")).map((p) => p.code).join("\n");
+  const tweak = `<script>(function(){var d=new Date(Date.now()+3*864e5+4*36e5+9e5),p=function(n){return(n<10?"0":"")+n},soon=d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());var demo=${JSON.stringify(f.demo).replace(/</g, "\\u003c")};for(var s in demo){var el=document.querySelector(s);if(!el)continue;for(var a in demo[s])el.setAttribute(a,demo[s][a]==="{soon}"?soon:demo[s][a])}})();</script>`;
+  const html = f.parts
+    .filter((p) => !p.file.endsWith(".css"))
+    .map((p) => local(p.code).replace(/<script>/i, `${tweak}<script>`))
+    .join("\n");
+  const cat = (name: string, rows: string[]) =>
+    `<div class="cat"><div class="maintitle">${name}</div>${rows.map((r) => `<div class="row"><b>${r}</b><span>Lorem ipsum dolor sit amet</span></div>`).join("")}</div>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(t.name)} demo</title>
+<style>
+body{margin:0;background:#2c3a4f;font:15px/1.5 Georgia,serif;color:#222}
+.ad{margin:10px auto;width:min(728px,92%);height:90px;background:#e6e6e6;border:1px dashed #777;display:grid;place-items:center;color:#333;font:13px sans-serif}
+.wrap{width:min(860px,92%);margin:0 auto 30px}
+.hdr{color:#fff;font-size:28px;padding:28px 0 24px;text-align:center;letter-spacing:.04em}
+.cat{background:#f4f1ea;margin:0 0 28px;border-radius:4px}
+.maintitle{background:#46607f;color:#fff;padding:10px 14px;font-weight:bold;border-radius:4px 4px 0 0}
+.row{padding:11px 14px;border-top:1px solid #ddd}
+.row b{display:block}.row span{color:#444;font-size:14px}
+.copyright{text-align:center;color:#d5dde8;font:13px sans-serif;padding:24px 0 48px}
+</style><style>${css}</style></head><body>
+<div class="ad">Jcink's ad on free boards</div>
+<div class="wrap"><div class="hdr">Sample Board</div>
+${cat("Out of character", ["Announcements", "Guidebook", "Claims"])}
+${cat("The city", ["Old Town", "The Harbor", "The Hills"])}
+${cat("Elsewhere", ["Travel", "Flashbacks"])}
+</div>
+<div class="copyright">Powered by Jcink. The copyright line.</div>
+${html}
+</body></html>`;
 }
 
 // "Email us" link with the template filled in, so reports arrive in Tracey's inbox labeled.
@@ -195,6 +261,22 @@ function reportLink(t: Template): string {
     "",
   ].join("\n");
   return esc(`mailto:hello@musewith.app?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`);
+}
+
+// A skin filter's blocks, in paste order, each with its own Copy button.
+function filterParts(f: Filter): string {
+  return f.parts
+    .map(
+      (p, i) => `    <div class="tpl-part">
+      <div class="tpl-part-head">
+        <div><h3>${i + 1}. ${esc(p.label)}</h3><p class="small">${esc(p.where)}</p></div>
+        <button type="button" class="button" data-code="code-${i}" data-status="copied-${i}">Copy</button>
+      </div>
+      <p class="small" id="copied-${i}" role="status"></p>
+      <pre class="tpl-code"><code id="code-${i}">${esc(p.code.trimEnd())}</code></pre>
+    </div>`,
+    )
+    .join("\n");
 }
 
 function templatePage(t: Template): string {
@@ -236,19 +318,18 @@ ${brand}
       </div>
     </div>
     <div class="tpl-demo-wrap">
-      <iframe class="tpl-demo" src="demo.html" title="Live preview of ${esc(t.name)}" loading="lazy" sandbox="allow-scripts"></iframe>
-    </div>
+      <iframe class="tpl-demo${t.filter ? " tpl-demo-filter" : ""}" src="demo.html" title="Live preview of ${esc(t.name)}" loading="lazy" sandbox="allow-scripts"></iframe>
+    </div>${t.filter ? `\n    <p class="small">A sample board. The grey box stands for Jcink's ad. The preview runs faster than your board will.</p>` : ""}
 
     <div class="tpl-code-bar">
       <h2>The code</h2>
-      <div class="tpl-actions">
-        <button type="button" class="button" id="copy">Copy code</button>
-        <a class="button button-quiet" href="template.txt" download="${esc(t.slug)}.html">Download</a>
+      <div class="tpl-actions">${t.filter ? "" : `\n        <button type="button" class="button" id="copy" data-code="code">Copy code</button>`}
+        <a class="button button-quiet" href="template.txt" download="${esc(t.slug)}.${t.filter ? "txt" : "html"}">Download</a>
         <button type="button" class="button button-quiet" id="save" aria-pressed="false">Save for later</button>${t.lite ? `\n        <a class="button button-quiet" href="edit/">Free Lite Edits</a>` : ""}
       </div>
     </div>
     <p class="small" id="copied" role="status"></p>
-    <pre class="tpl-code"><code id="code">${esc(t.code)}</code></pre>
+${t.filter ? filterParts(t.filter) : `    <pre class="tpl-code"><code id="code">${esc(t.code)}</code></pre>`}
       </div>
 
       <aside class="tpl-side" aria-label="About this template">
@@ -308,18 +389,23 @@ ${foot.replace("</body>", `  <script>
           if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () {});
         });
       });
-      document.getElementById("copy").addEventListener("click", function () {
-        // Counts the press for Tracey's template numbers. Sends only which template.
-        mwAccount.post("/api/copy", { slug: slug }).catch(function () {});
-        var text = document.getElementById("code").textContent;
-        var done = function () { document.getElementById("copied").textContent = "Copied. Paste it where the directions say."; };
-        if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { select(); });
-        else select();
-        function select() {
-          var r = document.createRange(); r.selectNodeContents(document.getElementById("code"));
-          var s = getSelection(); s.removeAllRanges(); s.addRange(r);
-          document.getElementById("copied").textContent = "Selected. Press Ctrl+C or Cmd+C to copy.";
-        }
+      // Copy buttons for the code. A skin filter has one per block. Copies count once per visit.
+      var counted = false;
+      document.querySelectorAll("[data-code]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          // Counts the press for Tracey's template numbers. Sends only which template.
+          if (!counted) { counted = true; mwAccount.post("/api/copy", { slug: slug }).catch(function () {}); }
+          var code = document.getElementById(btn.dataset.code);
+          var status = btn.dataset.status ? document.getElementById(btn.dataset.status) : document.getElementById("copied");
+          var done = function () { status.textContent = "Copied. Paste it where the directions say."; };
+          if (navigator.clipboard) navigator.clipboard.writeText(code.textContent).then(done, function () { select(); });
+          else select();
+          function select() {
+            var r = document.createRange(); r.selectNodeContents(code);
+            var s = getSelection(); s.removeAllRanges(); s.addRange(r);
+            status.textContent = "Selected. Press Ctrl+C or Cmd+C to copy.";
+          }
+        });
       });
 
       // Save for later. Logged-out visitors go to the join page, then come back and it saves.
@@ -377,7 +463,7 @@ ${g.items
     </section>`,
     )
     .join("\n");
-  return `${head("Free templates | MuseWith", "Free post templates, face claim lists, member directories, guidebooks and rules pages for Jcink roleplay boards.", 0)}
+  return `${head("Free templates | MuseWith", "Free post templates, face claim lists, member directories, guidebooks, rules pages and skin filters for Jcink roleplay boards.", 0)}
 ${brand}
   <main id="main">
     <h1 class="tpl-title">Free templates</h1>
@@ -495,6 +581,7 @@ ${foot}`;
 const ALSO: Record<string, string> = {
   "science fiction": "sci-fi scifi space",
   christmas: "xmas holiday winter",
+  "skin filter": "effect effects seasonal animation overlay",
   "post-apocalyptic": "apocalypse apocalyptic postapoc dystopian",
   supernatural: "paranormal",
   "face claim": "fc faceclaim",
@@ -506,7 +593,7 @@ const ALSO: Record<string, string> = {
 };
 
 // Spellings the search still finds, left off the pills so they don't crowd them.
-const PILL_SKIP = ["scifi", "faceclaim", "postapoc", "apocalyptic"];
+const PILL_SKIP = ["scifi", "faceclaim", "postapoc", "apocalyptic", "effects", "overlay"];
 
 // Search words shown as pills on a template's page. Each one finds this template on the index.
 function searchTerms(t: Template): string[] {
@@ -514,7 +601,7 @@ function searchTerms(t: Template): string[] {
     .replace(/\(([^)]*)\)/g, ", $1")
     .split(/,|\band\b|\bto\b/i)
     .map((w) => w.trim().toLowerCase())
-    .filter((w) => w && w !== "any genre" && w.split(" ").length <= 4);
+    .filter((w) => w && w !== "any genre" && w !== "any skin" && w.split(" ").length <= 4);
   const base = [t.kind.toLowerCase(), ...genre];
   // Extra words only from the type and genre, so a feature like "brass rules" adds no "rulebook".
   const label = `${t.kind} ${t.genre}`.toLowerCase();
@@ -547,7 +634,10 @@ for (const t of all) {
   fs.writeFileSync(path.join(dir, "index.html"), templatePage(t));
   fs.writeFileSync(path.join(dir, "demo.html"), demoPage(t));
   fs.writeFileSync(path.join(dir, "template.txt"), t.code);
-  fs.copyFileSync(path.join(root, "templates", t.type, t.slug, "preview.png"), path.join(dir, "preview.png"));
+  const preview = path.join(root, "templates", t.type, t.slug, "preview.png");
+  if (fs.existsSync(preview)) fs.copyFileSync(preview, path.join(dir, "preview.png"));
+  else console.warn(`No preview.png for ${t.type}/${t.slug}. Make one before publishing.`);
+  for (const a of t.filter?.assets ?? []) fs.copyFileSync(path.join(root, "templates", t.type, t.slug, a), path.join(dir, a));
   if (t.lite) {
     fs.mkdirSync(path.join(dir, "edit"), { recursive: true });
     fs.writeFileSync(path.join(dir, "edit", "index.html"), litePage(t));

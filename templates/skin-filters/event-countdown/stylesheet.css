@@ -1,0 +1,11 @@
+/* ===== START: MuseWith Event Countdown (musewith.app). Delete down to END to remove it. ===== */
+.mwfx-count { --mwfx-count-bg: #1d2a30; --mwfx-count-text: #ffffff; position: fixed; right: 16px; bottom: 16px; z-index: 9000; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 32px); padding: 10px 8px 10px 16px; background: var(--mwfx-count-bg); color: var(--mwfx-count-text); border-radius: 10px; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); font: 14px/1.35 system-ui, sans-serif; transition: opacity .3s; }
+.mwfx-count[hidden] { display: none !important; }
+.mwfx-count.is-left { right: auto; left: 16px; }
+.mwfx-count.is-away { opacity: 0; pointer-events: none; }
+.mwfx-count-name { font-weight: 700; }
+.mwfx-count-name a { color: inherit; }
+.mwfx-count-time { font-variant-numeric: tabular-nums; }
+.mwfx-count-close { flex: none; min-width: 32px; min-height: 32px; padding: 0; border: 0; border-radius: 6px; background: none; color: inherit; font-size: 20px; line-height: 1; cursor: pointer; }
+.mwfx-count-close:focus-visible { outline: 2px solid currentColor; }
+/* ===== END: MuseWith Event Countdown ===== */

@@ -19,6 +19,10 @@
     "guidebooks/veilbound",
     "rules/codex",
     "rules/fineprint",
-    "rules/protocol"
+    "rules/protocol",
+    "skin-filters/snowfall",
+    "skin-filters/christmas-train",
+    "skin-filters/event-countdown",
+    "skin-filters/snow-caps"
   ]
 }

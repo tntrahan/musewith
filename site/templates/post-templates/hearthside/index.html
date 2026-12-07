@@ -48,7 +48,7 @@
     <div class="tpl-code-bar">
       <h2>The code</h2>
       <div class="tpl-actions">
-        <button type="button" class="button" id="copy">Copy code</button>
+        <button type="button" class="button" id="copy" data-code="code">Copy code</button>
         <a class="button button-quiet" href="template.txt" download="hearthside.html">Download</a>
         <button type="button" class="button button-quiet" id="save" aria-pressed="false">Save for later</button>
         <a class="button button-quiet" href="edit/">Free Lite Edits</a>
@@ -288,18 +288,23 @@ Curabitur pretium tincidunt lacus. Nulla gravida orci a odio. Nullam varius, tur
           if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () {});
         });
       });
-      document.getElementById("copy").addEventListener("click", function () {
-        // Counts the press for Tracey's template numbers. Sends only which template.
-        mwAccount.post("/api/copy", { slug: slug }).catch(function () {});
-        var text = document.getElementById("code").textContent;
-        var done = function () { document.getElementById("copied").textContent = "Copied. Paste it where the directions say."; };
-        if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { select(); });
-        else select();
-        function select() {
-          var r = document.createRange(); r.selectNodeContents(document.getElementById("code"));
-          var s = getSelection(); s.removeAllRanges(); s.addRange(r);
-          document.getElementById("copied").textContent = "Selected. Press Ctrl+C or Cmd+C to copy.";
-        }
+      // Copy buttons for the code. A skin filter has one per block. Copies count once per visit.
+      var counted = false;
+      document.querySelectorAll("[data-code]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          // Counts the press for Tracey's template numbers. Sends only which template.
+          if (!counted) { counted = true; mwAccount.post("/api/copy", { slug: slug }).catch(function () {}); }
+          var code = document.getElementById(btn.dataset.code);
+          var status = btn.dataset.status ? document.getElementById(btn.dataset.status) : document.getElementById("copied");
+          var done = function () { status.textContent = "Copied. Paste it where the directions say."; };
+          if (navigator.clipboard) navigator.clipboard.writeText(code.textContent).then(done, function () { select(); });
+          else select();
+          function select() {
+            var r = document.createRange(); r.selectNodeContents(code);
+            var s = getSelection(); s.removeAllRanges(); s.addRange(r);
+            status.textContent = "Selected. Press Ctrl+C or Cmd+C to copy.";
+          }
+        });
       });
 
       // Save for later. Logged-out visitors go to the join page, then come back and it saves.
