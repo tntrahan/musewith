@@ -16,13 +16,13 @@ import type { ThemeSpec } from "../spec/schema";
 import type { Pack, PackPage, PackPart, PreviewPage } from "./pack";
 import { composePreview } from "./compose";
 import { compactStyles, scrambleClasses } from "./scramble";
-import { buildTuner, PHONE_QUERY, type FontGroup, type PartEntry, type PickedElement, type Seen } from "./tune";
+import { buildTuner, PHONE_QUERY, SECTION_LABELS, type FontGroup, type PartEntry, type PickedElement, type Seen } from "./tune";
 
 // Phones get the free changes and a small preview that stays in view (Tracey, 2026-12-05).
 const onPhone = matchMedia(PHONE_QUERY);
-import { dropPiece, moveAcross, movePiece, moveToSlot, partFields, pieceAt, setSlotRows, slotRows, usesCoverField } from "../render/blocks";
+import { dropPiece, entryKind, moveAcross, movePiece, moveToSlot, partFields, pieceAt, setSlotRows, slotRows, usesCoverField } from "../render/blocks";
 import type { FieldInfo } from "../render/frame";
-import { BLOCK_KINDS, LAYOUT_SECTIONS, NUDGE_MAX, type BlockKind, type LayoutSection, type SlotEntry } from "../spec/sections";
+import { BLOCK_KINDS, CUSTOM_KINDS, LAYOUT_SECTIONS, type CustomKind, NUDGE_MAX, type BlockKind, type LayoutSection, type SlotEntry } from "../spec/sections";
 import { type EmptySlot, protect, type ScrollMark } from "./frame-script";
 import { clearDraft, deleteSkin, getSkin, hasDevicePicture, listSkins, loggedIn, readDraft, saveSkin, writeDraft, type SkinSummary } from "./saved";
 
@@ -89,6 +89,14 @@ addEventListener("message", (e) => {
     // A drop that changes nothing (onto a spot that doesn't take the piece) still redraws, so
     // the piece goes back where it was.
     if (applyPieceMove(pc)) onMoved?.();
+    void render();
+  }
+  // Where a piece from the drawer landed (null: nowhere, or Escape).
+  if (placing && "mwAdd" in (e.data ?? {})) {
+    const m = e.data.mwAdd;
+    const entry = placing.entry;
+    stopPlacing(false);
+    if (m && applyAdd(entry, m)) onMoved?.();
     void render();
   }
   // An element the buyer picked in Style things mode.
@@ -215,6 +223,224 @@ let onMoved: (() => void) | undefined;
 let onPicked: (() => void) | undefined;
 // The kind of each block the loaded parts use, by block id, to name a picked element.
 const blockKinds = new Map<string, string>();
+
+// ---------- Pieces drawer (Tracey, 2026-12-07: "drag new elements onto the page") ----------
+// The drawer above the preview lists, for each component on the page, the pieces the buyer can
+// add: the layout's own pieces not placed yet (each shows once per component) and the buyer's
+// own link, fact or words. Drag one onto the page, or tap it and then tap where it goes. The
+// frame lights up every spot that takes it (PLACE_JS in frame-script.ts) and answers where it
+// landed. Desktop and Tablet only, like every layout change.
+const SLOT_FULL = 12;
+const OWN_WORDS: Record<CustomKind, string> = { link: "Your own link", fact: "Your own fact", text: "Your own words" };
+let placing: { entry: SlotEntry; chip: HTMLElement | null } | null = null;
+let drawerOpen = false;
+let pageSections: LayoutSection[] = [];
+let customPiece: ((form: HTMLElement, kind: CustomKind, done: (e: SlotEntry) => void, cancel: () => void) => void) | undefined;
+
+const frameWin = () => $<HTMLIFrameElement>("pv-frame").contentWindow;
+
+// What a component can still take: the layout's own kinds it doesn't hold, and the buyer's own.
+function addable(section: LayoutSection): { own: string[]; custom: CustomKind[] } {
+  const pick = current().parts[section];
+  const slots = Object.entries(loadedParts.find((p) => p.id === pick.part)?.slots ?? {});
+  const room = slots.filter(([n, i]) => ((pick.slots?.[n] ?? i.default) as SlotEntry[]).length < SLOT_FULL);
+  const held = new Set(slots.flatMap(([n, i]) => ((pick.slots?.[n] ?? i.default) as SlotEntry[]).filter((e): e is string => typeof e === "string")));
+  const kinds = [...new Set(room.flatMap(([, i]) => i.kinds))];
+  const custom = (CUSTOM_KINDS as readonly string[]) as CustomKind[];
+  return { own: kinds.filter((k) => !custom.includes(k as CustomKind) && !held.has(k)), custom: custom.filter((k) => kinds.includes(k)) };
+}
+
+// Adds a piece where the frame said: beside, above or below a piece, or into an empty spot.
+function applyAdd(entry: SlotEntry, m: { to?: unknown; where?: unknown; toSlot?: unknown }): boolean {
+  const target = typeof m.to === "string" ? m.to : typeof m.toSlot === "string" ? m.toSlot : "";
+  const [section, slot, num] = target.split(".");
+  if (!section || !slot || !(LAYOUT_SECTIONS as readonly string[]).includes(section)) return false;
+  const pick = current().parts[section as LayoutSection];
+  const slots = loadedParts.find((p) => p.id === pick.part)?.slots ?? {};
+  const info = slots[slot];
+  const kind = entryKind(entry);
+  if (!info || !info.kinds.includes(kind)) return false;
+  if (typeof entry === "string" && Object.entries(slots).some(([n, i]) => ((pick.slots?.[n] ?? i.default) as SlotEntry[]).includes(entry))) return false;
+  const list = (pick.slots?.[slot] ?? info.default) as SlotEntry[];
+  if (list.length >= SLOT_FULL) return false;
+  let rows = [...slotRows(list, pick.layout?.[slot]), { items: [{ entry }] }];
+  const where = m.where;
+  if (typeof m.to === "string" && (where === "before" || where === "after" || where === "above" || where === "below")) {
+    const at = pieceAt(rows, Number(num));
+    if (at) rows = dropPiece(rows, rows.length - 1, 0, at[0], at[1], where);
+  }
+  setSlotRows(pick, slot, rows, info.default as SlotEntry[]);
+  keepDraft();
+  return true;
+}
+
+function startPlacing(entry: SlotEntry, chip: HTMLElement | null): void {
+  stopPlacing(true);
+  placing = { entry, chip };
+  chip?.setAttribute("aria-pressed", "true");
+  frameWin()?.postMessage({ mwPlace: { kind: entryKind(entry), own: typeof entry === "string" } }, "*");
+  drawerNote("Now click or tap where it goes in the preview. Spots that take it are outlined. Press Escape or tap the piece again to stop.");
+}
+
+function stopPlacing(tellFrame: boolean): void {
+  if (!placing) return;
+  placing.chip?.setAttribute("aria-pressed", "false");
+  placing = null;
+  if (tellFrame) frameWin()?.postMessage({ mwPlaceEnd: true }, "*");
+  drawerNote();
+}
+
+function drawerNote(text?: string): void {
+  const n = document.querySelector<HTMLElement>("#pv-drawer .pv-drawer-note");
+  if (n) n.textContent = text ?? "Drag a piece onto the page, or tap it and then tap where it goes. Spots that take it light up.";
+}
+
+// The pointer over the preview, in the frame's own pixels (the frame may be shrunk to fit).
+function inFrame(x: number, y: number): { x: number; y: number } | null {
+  const frame = $<HTMLIFrameElement>("pv-frame");
+  const box = $("pv-fit").getBoundingClientRect();
+  if (x < box.left || x > box.right || y < box.top || y > box.bottom) return null;
+  const r = frame.getBoundingClientRect();
+  const scale = r.width / (frame.offsetWidth || 1);
+  return { x: (x - r.left) / scale, y: (y - r.top) / scale };
+}
+
+// A chip drags when the pointer moves a little, and is a tap otherwise.
+function chipDrag(chip: HTMLElement, entry: () => SlotEntry | null, tap: () => void): void {
+  chip.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    const sx = e.clientX;
+    const sy = e.clientY;
+    let ghost: HTMLElement | null = null;
+    let dragged: SlotEntry | null = null;
+    chip.setPointerCapture(e.pointerId);
+    const move = (ev: PointerEvent) => {
+      if (!ghost) {
+        if (Math.abs(ev.clientX - sx) < 6 && Math.abs(ev.clientY - sy) < 6) return;
+        dragged = entry();
+        if (!dragged) return;
+        stopPlacing(true);
+        ghost = document.createElement("div");
+        ghost.className = "pv-ghost";
+        ghost.textContent = chip.textContent;
+        document.body.append(ghost);
+        frameWin()?.postMessage({ mwPlace: { kind: entryKind(dragged), own: typeof dragged === "string" } }, "*");
+        placing = { entry: dragged, chip: null };
+      }
+      ghost.style.left = `${ev.clientX}px`;
+      ghost.style.top = `${ev.clientY}px`;
+      const at = inFrame(ev.clientX, ev.clientY);
+      if (at) frameWin()?.postMessage({ mwPlaceAt: at }, "*");
+    };
+    const up = (ev: PointerEvent) => {
+      chip.removeEventListener("pointermove", move);
+      chip.removeEventListener("pointerup", up);
+      chip.removeEventListener("pointercancel", up);
+      if (!ghost) {
+        if (ev.type === "pointerup") tap();
+        return;
+      }
+      ghost.remove();
+      const at = ev.type === "pointerup" ? inFrame(ev.clientX, ev.clientY) : null;
+      if (at) frameWin()?.postMessage({ mwPlaceDrop: at }, "*");
+      else stopPlacing(true);
+    };
+    chip.addEventListener("pointermove", move);
+    chip.addEventListener("pointerup", up);
+    chip.addEventListener("pointercancel", up);
+  });
+  // Keyboard: Enter or Space picks the piece, then a click in the preview places it.
+  chip.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      tap();
+    }
+  });
+}
+
+function buildDrawer(): void {
+  const box = $("pv-drawer");
+  box.hidden = !drawerOpen;
+  $("pv-add").setAttribute("aria-pressed", String(drawerOpen));
+  if (!drawerOpen) return;
+  box.replaceChildren();
+  const note = document.createElement("p");
+  note.className = "small pv-drawer-note";
+  box.append(note);
+  if (state.width === "phone" || onPhone.matches) {
+    note.textContent = "Switch to Desktop or Tablet to add pieces. Phones get the look settings.";
+    return;
+  }
+  drawerNote();
+  const form = document.createElement("div");
+  form.className = "pv-drawer-form";
+  form.hidden = true;
+  let any = false;
+  const group = (title: string) => {
+    const g = document.createElement("div");
+    g.className = "pv-drawer-group";
+    g.setAttribute("role", "group");
+    g.setAttribute("aria-label", title);
+    const h = document.createElement("h3");
+    h.textContent = title;
+    g.append(h);
+    box.append(g);
+    return g;
+  };
+  const chip = (g: HTMLElement, text: string, cls: string) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = `pv-chip ${cls}`;
+    b.textContent = text;
+    b.setAttribute("aria-pressed", "false");
+    g.append(b);
+    return b;
+  };
+  // The layout's own pieces, by component. Each goes only into its own component.
+  const mine = new Set<CustomKind>();
+  for (const section of pageSections) {
+    const { own, custom } = addable(section);
+    for (const k of custom) mine.add(k);
+    if (!own.length) continue;
+    any = true;
+    const g = group(SECTION_LABELS[section]);
+    for (const k of own) {
+      const b = chip(g, BLOCK_KINDS[k as BlockKind] ?? k, "pv-chip-own");
+      chipDrag(b, () => k, () => (placing?.chip === b ? stopPlacing(true) : startPlacing(k, b)));
+    }
+  }
+  // The buyer's own pieces fit any component that takes them. They need their words first, so
+  // a tap opens the form and the finished piece is then placed. They don't drag from here.
+  if (mine.size) {
+    any = true;
+    const g = group("Your own pieces");
+    for (const k of CUSTOM_KINDS as readonly CustomKind[]) {
+      if (!mine.has(k)) continue;
+      const b = chip(g, `${OWN_WORDS[k]}…`, "pv-chip-mine");
+      b.addEventListener("click", () => {
+        stopPlacing(true);
+        drawerNote(`${OWN_WORDS[k]}: fill this in, then click or tap where it goes in the preview.`);
+        queueMicrotask(() => form.querySelector<HTMLElement>("input, textarea")?.focus());
+        customPiece?.(
+          form,
+          k,
+          (entry) => {
+            form.hidden = true;
+            form.replaceChildren();
+            startPlacing(entry, b);
+          },
+          () => {
+            form.hidden = true;
+            form.replaceChildren();
+            drawerNote();
+          },
+        );
+      });
+    }
+  }
+  box.append(form);
+  if (!any) note.textContent = "Every piece the components on this page can take is already in place. Try another page, or take a piece out in the panel.";
+}
 
 // ---------- Style things: naming what the buyer picked ----------
 const TEMPLATE_WORDS: Record<string, string> = {
@@ -466,6 +692,9 @@ async function render(): Promise<void> {
         }
       }
     }
+    pageSections = LAYOUT_SECTIONS.filter((sec) => html.includes(`data-mw-piece="${sec}.`) || html.includes(`data-mw-slot="${sec}.`));
+    stopPlacing(false);
+    buildDrawer();
     frame.srcdoc = protect(compactStyles(scrambleClasses(html).html), state.scroll, styling ? "pick" : moving ? "move" : handles ? "handles" : "", empty, state.picked?.address ?? null);
     const note = $("pv-move-note");
     note.hidden = !state.move;
@@ -613,6 +842,22 @@ async function start(): Promise<void> {
     tuner.redraw();
     keepDraft();
   };
+  customPiece = tuner.customPiece;
+  $("pv-add").addEventListener("click", () => {
+    drawerOpen = !drawerOpen;
+    if (drawerOpen && state.style) {
+      state.style = false;
+      state.picked = null;
+      $("pv-style-note").hidden = true;
+      tuner.redraw();
+      void render();
+    }
+    stopPlacing(true);
+    buildDrawer();
+  });
+  addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && placing) stopPlacing(true);
+  });
 
   // Saving: members see the save tools, visitors a login link. A draft in this browser
   // brings back unsaved changes after a login or a refresh.
@@ -699,6 +944,8 @@ async function start(): Promise<void> {
     else {
       state.style = true;
       state.move = false;
+      drawerOpen = false;
+      buildDrawer();
     }
     $("pv-style-note").hidden = !state.style;
     void render();

@@ -82,7 +82,7 @@ export interface PickedElement {
   phone?: boolean;
 }
 
-const SECTION_LABELS: Record<LayoutSection, string> = {
+export const SECTION_LABELS: Record<LayoutSection, string> = {
   header: "Header",
   navigation: "Navigation",
   index: "Forum index",
@@ -395,7 +395,7 @@ function gradientEditor(parent: HTMLElement, g: Gradient, edit: (fn: (x: Gradien
   parent.append(box);
 }
 
-export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): void; redraw(): void } {
+export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): void; redraw(): void; customPiece(form: HTMLElement, kind: CustomKind, done: (e: SlotEntry) => void, cancel: () => void): void } {
   // Which groups are open survives a redraw.
   // Layout starts open beside the preview on wide screens. On phones everything starts closed.
   // Themes the buyer took out on this visit, so putting one back restores its colors.
@@ -2198,5 +2198,5 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     if (page) ctx.showPage?.(page);
   }
 
-  return { refresh, redraw };
+  return { refresh, redraw, customPiece: (form, kind, done, cancel) => customForm(form, kind, done, cancel) };
 }
