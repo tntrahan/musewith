@@ -1,0 +1,7 @@
+{
+  "id": "mnc-switcher",
+  "kind": "switcher",
+  "templates": [
+    "wrapper"
+  ]
+}

@@ -1,0 +1,14 @@
+/* Block: your own picture in the menu (library/blocks/wl-avatar) */
+.mwb-my-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex: none;
+}
+.mwb-my-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}

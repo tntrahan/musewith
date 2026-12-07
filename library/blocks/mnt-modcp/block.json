@@ -1,0 +1,7 @@
+{
+  "id": "mnt-modcp",
+  "kind": "modcp",
+  "templates": [
+    "wrapper"
+  ]
+}

@@ -260,3 +260,19 @@
     margin: 2px;
   }
 }
+
+/* Single numbers and lists added as pieces (shared mbs-* blocks). */
+.mw-part-boardStats-foundation .mbs-num {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: var(--font-size-small);
+}
+.mw-part-boardStats-foundation .mbs-row {
+  display: flex;
+  gap: 6px;
+  font-size: var(--font-size-small);
+}
+.mw-part-boardStats-foundation .mbs-label {
+  color: var(--color-text-light);
+}

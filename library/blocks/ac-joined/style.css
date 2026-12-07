@@ -1,0 +1,7 @@
+/* Block: joined date (library/blocks/ac-joined) */
+.mwb-acct {
+  font-size: var(--font-size-small);
+}
+.mwb-acct-label {
+  color: var(--color-text-light);
+}

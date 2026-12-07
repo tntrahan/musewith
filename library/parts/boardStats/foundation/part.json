@@ -17,7 +17,14 @@
         "onlinetoday": "fs-onlinetoday",
         "statlinks": "fs-statlinks",
         "statstitle": "fs-title",
-        "divider": "fs-divider"
+        "divider": "fs-divider",
+        "totalposts": "mbs-totalposts",
+        "totaltopics": "mbs-totaltopics",
+        "totalmembers": "mbs-totalmembers",
+        "onlinecount": "mbs-onlinecount",
+        "recordonline": "mbs-recordonline",
+        "newest": "mbs-newest",
+        "birthdays": "mbs-birthdays"
       },
       "default": [
         "activity",
@@ -35,7 +42,14 @@
         "onlinetoday": "fs-onlinetoday",
         "statlinks": "fs-statlinks",
         "statstitle": "fs-title",
-        "divider": "fs-divider"
+        "divider": "fs-divider",
+        "totalposts": "mbs-totalposts",
+        "totaltopics": "mbs-totaltopics",
+        "totalmembers": "mbs-totalmembers",
+        "onlinecount": "mbs-onlinecount",
+        "recordonline": "mbs-recordonline",
+        "newest": "mbs-newest",
+        "birthdays": "mbs-birthdays"
       },
       "default": [
         "statstitle",

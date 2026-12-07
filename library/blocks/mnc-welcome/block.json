@@ -1,0 +1,7 @@
+{
+  "id": "mnc-welcome",
+  "kind": "welcome",
+  "templates": [
+    "wrapper"
+  ]
+}

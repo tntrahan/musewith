@@ -46,7 +46,9 @@
         "link": "nav-link",
         "statslink": "msb-stats",
         "welcome": "msb-welcome",
-        "search": "msb-search"
+        "search": "msb-search",
+        "myavatar": "wl-avatar",
+        "myname": "wl-name"
       },
       "default": [
         "boardname"
@@ -72,7 +74,9 @@
         "link": "nav-link",
         "statslink": "msb-stats",
         "welcome": "msb-welcome",
-        "search": "msb-search"
+        "search": "msb-search",
+        "myavatar": "wl-avatar",
+        "myname": "wl-name"
       },
       "default": [
         "heading",
@@ -104,7 +108,9 @@
         "link": "nav-link",
         "statslink": "msb-stats",
         "welcome": "msb-welcome",
-        "search": "msb-search"
+        "search": "msb-search",
+        "myavatar": "wl-avatar",
+        "myname": "wl-name"
       },
       "default": [
         "heading",
@@ -136,7 +142,9 @@
         "link": "nav-link",
         "statslink": "msb-stats",
         "welcome": "msb-welcome",
-        "search": "msb-search"
+        "search": "msb-search",
+        "myavatar": "wl-avatar",
+        "myname": "wl-name"
       },
       "default": [
         "welcome"
@@ -162,7 +170,9 @@
         "link": "nav-link",
         "statslink": "msb-stats",
         "welcome": "msb-welcome",
-        "search": "msb-search"
+        "search": "msb-search",
+        "myavatar": "wl-avatar",
+        "myname": "wl-name"
       },
       "default": [
         "search"

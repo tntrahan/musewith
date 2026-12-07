@@ -94,7 +94,10 @@
         "writer": "mwpf-writer",
         "allposts": "mwpf-posts",
         "fact": "mwpf-fact",
-        "link": "mwpf-link"
+        "link": "mwpf-link",
+        "playedby": "ac-playedby",
+        "joined": "ac-joined",
+        "lastactive": "ac-active"
       },
       "default": [
         "fields",

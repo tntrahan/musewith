@@ -1,0 +1,7 @@
+{
+  "id": "mnt-messages",
+  "kind": "messages",
+  "templates": [
+    "wrapper"
+  ]
+}

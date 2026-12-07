@@ -1,0 +1,7 @@
+{
+  "id": "mnc-search",
+  "kind": "search",
+  "templates": [
+    "wrapper"
+  ]
+}

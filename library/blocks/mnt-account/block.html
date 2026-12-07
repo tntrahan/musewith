@@ -2,17 +2,10 @@
             <summary class="mnt-account-btn"><span class="m-<!-- |g_id| -->"><span class="mnt-avatar mw-av-small" data-mw-photo><!-- |avatar| --></span></span><span>Account</span></summary>
             <div class="mnt-panel">
               <div class="m-<!-- |g_id| -->">
-                <div class="mnt-user"><span class="mnt-username group-<!-- |g_id| -->"><!-- |name| --></span></div>
-                <a href="/index.php?act=UserCP">Settings</a>
-                <a href="/index.php?act=Msg&amp;CODE=01">Messages <span class="mw-nav-badge nm-<!-- |new_msg| -->"><!-- |new_msg| --></span></a>
-                <a href="/admin.php" class="acp-<!-- |g_access_cp| -->">Admin CP</a>
-                <a href="/index.php?act=modcp" class="mcp-<!-- |g_is_supmod| -->">Mod CP</a>
-                <div class="mw-switcher" data-mw-switcher></div>
-                <a href="/index.php?act=Login&amp;CODE=03">Log out</a>
+                {{slot:acctmember}}
               </div>
               <div class="g-<!-- |g_id| -->" style="display: none;">
-                <a href="index.php?act=Login&amp;CODE=00">Log in</a>
-                <a href="index.php?act=Reg&amp;CODE=00">Register</a>
+                {{slot:acctguest}}
               </div>
               <form class="mw-menu-search" role="search" action="index.php?act=Search&amp;CODE=01" method="post">
                 <input type="hidden" name="forums" value="all">

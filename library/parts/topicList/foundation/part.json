@@ -22,7 +22,10 @@
         "modbox": "ftr-modbox",
         "lastavatar": "lp-avatar",
         "lastby": "lp-by",
-        "lastdate": "tl-date"
+        "lastdate": "tl-date",
+        "starteravatar": "st-avatar",
+        "startername": "st-by",
+        "startdate": "st-date"
       },
       "default": [
         "topictitle",
@@ -43,7 +46,10 @@
         "modbox": "ftr-modbox",
         "lastavatar": "lp-avatar",
         "lastby": "lp-by",
-        "lastdate": "tl-date"
+        "lastdate": "tl-date",
+        "starteravatar": "st-avatar",
+        "startername": "st-by",
+        "startdate": "st-date"
       },
       "default": [
         "starter",

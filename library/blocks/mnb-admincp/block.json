@@ -1,0 +1,7 @@
+{
+  "id": "mnb-admincp",
+  "kind": "admincp",
+  "templates": [
+    "wrapper"
+  ]
+}

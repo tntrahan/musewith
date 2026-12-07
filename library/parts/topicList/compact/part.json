@@ -34,7 +34,10 @@
         "modbox": "mtl-modbox",
         "lastavatar": "lp-avatar",
         "lastby": "lp-by",
-        "lastdate": "tl-date"
+        "lastdate": "tl-date",
+        "starteravatar": "st-avatar",
+        "startername": "st-by",
+        "startdate": "st-date"
       },
       "default": [
         "prefix",
@@ -58,7 +61,10 @@
         "modbox": "mtl-modbox",
         "lastavatar": "lp-avatar",
         "lastby": "lp-by",
-        "lastdate": "tl-date"
+        "lastdate": "tl-date",
+        "starteravatar": "st-avatar",
+        "startername": "st-by",
+        "startdate": "st-date"
       },
       "default": [
         "topicdesc",
@@ -80,7 +86,10 @@
         "modbox": "mtl-modbox",
         "lastavatar": "lp-avatar",
         "lastby": "lp-by",
-        "lastdate": "tl-date"
+        "lastdate": "tl-date",
+        "starteravatar": "st-avatar",
+        "startername": "st-by",
+        "startdate": "st-date"
       },
       "default": [
         "replies",

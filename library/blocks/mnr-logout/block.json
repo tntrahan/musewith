@@ -1,0 +1,7 @@
+{
+  "id": "mnr-logout",
+  "kind": "logout",
+  "templates": [
+    "wrapper"
+  ]
+}

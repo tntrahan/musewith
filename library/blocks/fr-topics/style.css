@@ -1,0 +1,5 @@
+/* Block: forum counts (library/blocks/fr-topics, fr-posts, fr-viewing) */
+.mwb-count {
+  font-size: var(--font-size-small);
+  color: var(--color-text-light);
+}

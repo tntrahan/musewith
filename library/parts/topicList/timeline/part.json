@@ -50,7 +50,10 @@
         "replies": "mtt-replies",
         "lastavatar": "lp-avatar",
         "lastby": "lp-by",
-        "lastdate": "tl-date"
+        "lastdate": "tl-date",
+        "starteravatar": "st-avatar",
+        "startername": "st-by",
+        "startdate": "st-date"
       },
       "default": [
         "lastpost"
@@ -70,7 +73,10 @@
         "replies": "mtt-replies",
         "lastavatar": "lp-avatar",
         "lastby": "lp-by",
-        "lastdate": "tl-date"
+        "lastdate": "tl-date",
+        "starteravatar": "st-avatar",
+        "startername": "st-by",
+        "startdate": "st-date"
       },
       "default": [
         "prefix",
@@ -93,7 +99,10 @@
         "replies": "mtt-replies",
         "lastavatar": "lp-avatar",
         "lastby": "lp-by",
-        "lastdate": "tl-date"
+        "lastdate": "tl-date",
+        "starteravatar": "st-avatar",
+        "startername": "st-by",
+        "startdate": "st-date"
       },
       "default": [
         "topicdesc",

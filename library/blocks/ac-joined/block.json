@@ -1,0 +1,8 @@
+{
+  "id": "ac-joined",
+  "kind": "joined",
+  "templates": [
+    "profile",
+    "memberlist_row"
+  ]
+}

@@ -56,7 +56,10 @@
         "lastavatar": "lp-avatar",
         "lastby": "lp-by",
         "lasttopic": "lp-topic",
-        "lastdate": "lp-date"
+        "lastdate": "lp-date",
+        "topiccount": "fr-topics",
+        "forumposts": "fr-posts",
+        "viewing": "fr-viewing"
       },
       "default": [
         "forumtitle",

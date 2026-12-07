@@ -85,6 +85,55 @@
         "statslink",
         "help"
       ]
+    },
+    "acctmember": {
+      "label": "Account menu, members",
+      "template": "wrapper",
+      "blocks": {
+        "welcome": "mnt-welcome",
+        "settings": "mnt-settings",
+        "messages": "mnt-messages",
+        "admincp": "mnt-admincp",
+        "modcp": "mnt-modcp",
+        "switcher": "mnt-switcher",
+        "logout": "mnt-logout",
+        "login": "mnt-login",
+        "register": "mnt-register",
+        "link": "mnt-link",
+        "myavatar": "wl-avatar",
+        "myname": "wl-name"
+      },
+      "default": [
+        "welcome",
+        "settings",
+        "messages",
+        "admincp",
+        "modcp",
+        "switcher",
+        "logout"
+      ]
+    },
+    "acctguest": {
+      "label": "Account menu, guests",
+      "template": "wrapper",
+      "blocks": {
+        "welcome": "mnt-welcome",
+        "settings": "mnt-settings",
+        "messages": "mnt-messages",
+        "admincp": "mnt-admincp",
+        "modcp": "mnt-modcp",
+        "switcher": "mnt-switcher",
+        "logout": "mnt-logout",
+        "login": "mnt-login",
+        "register": "mnt-register",
+        "link": "mnt-link",
+        "myavatar": "wl-avatar",
+        "myname": "wl-name"
+      },
+      "default": [
+        "login",
+        "register"
+      ]
     }
   }
 }

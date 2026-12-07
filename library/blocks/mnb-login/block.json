@@ -1,0 +1,7 @@
+{
+  "id": "mnb-login",
+  "kind": "login",
+  "templates": [
+    "wrapper"
+  ]
+}
