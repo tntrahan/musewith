@@ -1,0 +1,5 @@
+/* Block: last poster's name (library/blocks/lp-by) */
+.mwb-lp-by {
+  font-size: var(--font-size-small);
+  color: var(--color-text-light);
+}

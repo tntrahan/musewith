@@ -19,7 +19,10 @@
         "starter": "ftr-starter",
         "topicstats": "ftr-topicstats",
         "lastpost": "ftr-lastpost",
-        "modbox": "ftr-modbox"
+        "modbox": "ftr-modbox",
+        "lastavatar": "lp-avatar",
+        "lastby": "lp-by",
+        "lastdate": "tl-date"
       },
       "default": [
         "topictitle",
@@ -37,7 +40,10 @@
         "starter": "ftr-starter",
         "topicstats": "ftr-topicstats",
         "lastpost": "ftr-lastpost",
-        "modbox": "ftr-modbox"
+        "modbox": "ftr-modbox",
+        "lastavatar": "lp-avatar",
+        "lastby": "lp-by",
+        "lastdate": "tl-date"
       },
       "default": [
         "starter",

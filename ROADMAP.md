@@ -273,7 +273,8 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Find a setting: search box at the top of the sidebar (2026-12-07).
 - [x] Grid for every part (2026-12-07): drag any piece by its grip and its spot turns into a grid, pieces staying where they were. The panel has Place pieces freely and Back to rows.
 - [x] Picture shape and size (2026-12-07): pick any picture, then Style, Picture: shape (square, tall, wide, banner, circle and more), width and what stays in view.
-- [ ] ▶ NOW: you test grids everywhere and the Picture settings on the live builder (test list). Then rows and nudges retire.
+- [x] Member and guest view, Foundation guest links as pieces, last post in pieces, square pictures fixed (2026-12-07)
+- [ ] ▶ NOW: you test grids everywhere, the Picture settings, See it as and Last post in pieces on the live builder (test list). Then rows and nudges retire.
 - [ ] Download package pieces that need nothing from you: full XML, templates-only XML, field sheet, image size guide and install guide, built from the skin's own parts. Checkout wires them up later.
 - [ ] AI brief reader (Sonnet builds, Haiku tweaks), image palette extraction with local fallback
 - [ ] ACP screenshot field reader

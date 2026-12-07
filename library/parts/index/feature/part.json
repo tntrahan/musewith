@@ -52,7 +52,11 @@
         "description": "mi-description",
         "subforums": "mi-subforums",
         "forumstats": "mi-forumstats2",
-        "lastpost": "mi-lastpost2"
+        "lastpost": "mi-lastpost2",
+        "lastavatar": "lp-avatar",
+        "lastby": "lp-by",
+        "lasttopic": "lp-topic",
+        "lastdate": "lp-date"
       },
       "default": [
         "forumtitle",

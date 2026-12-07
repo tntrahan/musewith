@@ -102,6 +102,7 @@ describe("element styles and moves", () => {
     const css = tokensToCss(parseThemeSpec(s));
     expect(css).toContain("width: 120px !important;\n  max-width: 100% !important;\n  aspect-ratio: 1 / 1 !important;");
     expect(css).toContain("border-radius: 50% !important;");
+    expect(css).toContain("border-radius: inherit !important;");
     expect(css).toContain('[data-mw-el="ff-forumtitle@0.0"] img {\n  width: 100% !important;\n  height: 100% !important;');
     expect(css).toContain("object-position: top !important;");
     expect(() => parseThemeSpec({ ...s, tokens: { ...s.tokens, elements: { "a@0": { width: 5 } } } })).toThrow();

@@ -54,7 +54,11 @@
         "forumstats": "mi-forumstats3",
         "description": "mi-description",
         "subforums": "mi-subforums",
-        "lastpost": "mi-lastpost2"
+        "lastpost": "mi-lastpost2",
+        "lastavatar": "lp-avatar",
+        "lastby": "lp-by",
+        "lasttopic": "lp-topic",
+        "lastdate": "lp-date"
       },
       "default": [
         "forumtitle",
@@ -71,7 +75,11 @@
         "forumstats": "mi-forumstats3",
         "description": "mi-description",
         "subforums": "mi-subforums",
-        "lastpost": "mi-lastpost2"
+        "lastpost": "mi-lastpost2",
+        "lastavatar": "lp-avatar",
+        "lastby": "lp-by",
+        "lasttopic": "lp-topic",
+        "lastdate": "lp-date"
       },
       "default": [
         "description",
