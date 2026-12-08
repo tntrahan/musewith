@@ -5,7 +5,7 @@ import { loadLibraryIndex } from "../editor/library-index-node";
 import { applyEdit, type DropTarget, type Edit, type EditableSpec, type SlotRef } from "../editor/edits";
 import { History } from "../editor/history";
 import { migrate } from "../spec/migrate";
-import { arrangementOf, checkLayout, hiddenPieces, shownPieces, type Piece, type SlotArrangement } from "../spec/arrangement";
+import { arrangementOf, checkLayout, dropUnpicked, hiddenPieces, shownPieces, type Piece, type SlotArrangement } from "../spec/arrangement";
 import { themeSpecSchema } from "../spec/schema";
 import { LAYOUT_SECTIONS, type GridCell, type LayoutSection, type SlotEntry } from "../spec/sections";
 
@@ -67,6 +67,48 @@ describe("drop", () => {
     expect(hiddenPieces(h)).toEqual([]);
     expect(r.notes).toEqual([]);
     expect(no(hero, { t: "drop", piece: { ...ref("header", "plate"), id: "search" }, target: { kind: "cell", slot: ref("header", "hero"), cell: { c: 11, w: 4, r: 1, h: 1 } } })).toMatch(/outside/);
+  });
+});
+
+describe("library elements (F5c)", () => {
+  const at = (section: LayoutSection, s: string, index = 0): DropTarget => ({ kind: "insert", slot: ref(section, s), index });
+  const avatar = "foundation-head-avatar@0";
+  it("an element moves from the post row into the mini profile, then back, and Undo-equal specs come back", () => {
+    const r = ok(foundation, { t: "dropEl", el: avatar, target: at("postRow", "mini") });
+    expect(ids(r.spec as Spec, "postRow", "mini")[0]).toBe(`el:${avatar}`);
+    // Once in a spot it is a piece: it moves like one.
+    const back = ok(r.spec as Spec, { t: "dropEl", el: avatar, target: at("postRow", "head", 2) });
+    expect(ids(back.spec as Spec, "postRow", "mini")).not.toContain(`el:${avatar}`);
+    expect(ids(back.spec as Spec, "postRow", "head")).toContain(`el:${avatar}`);
+  });
+  it("refuses an element whose macros do not work there, a spot inside it, and other templates", () => {
+    expect(no(foundation, { t: "dropEl", el: "postRow.foundation/post_row@0.1.1.0", target: at("postRow", "mini") })).toMatch(/Can't go here/);
+    expect(no(foundation, { t: "dropEl", el: "postRow.foundation/post_row@0.1", target: at("postRow", "head") })).toMatch(/inside it/);
+    expect(no(foundation, { t: "dropEl", el: avatar, target: at("header", "branding") })).toMatch(/Can't go here/);
+  });
+  it("hides an element where it sits and shows it again. A moved element hides in its spot. Delete hides", () => {
+    const date = "postRow.foundation/post_row@0.1.1.0";
+    const hidden = ok(foundation, { t: "hideEl", el: date });
+    expect((hidden.spec as Spec).layout?.boxes["el:postRow.foundation/post_row@0.1.1"]).toEqual({ pieces: [{ id: `el:${date}`, entry: "el", hidden: true }] });
+    expect(ok(hidden.spec as Spec, { t: "showEl", el: date }).spec).toEqual(foundation);
+    const moved = ok(foundation, { t: "dropEl", el: avatar, target: at("postRow", "mini") }).spec as Spec;
+    const gone = ok(moved, { t: "remove", piece: { ...ref("postRow", "mini"), id: `el:${avatar}` } }).spec as Spec;
+    expect(slot(gone, "postRow", "mini").pieces.find((p) => p.id === `el:${avatar}`)?.hidden).toBe(true);
+    expect(ok(gone, { t: "showEl", el: avatar }).spec).toEqual(moved);
+  });
+  it("a part switch takes the old part's elements out of every box", () => {
+    const hidden = ok(foundation, { t: "hideEl", el: "postRow.foundation/post_row@0.1.1.0" }).spec as Spec;
+    // The header's info box goes into the top bar, which stays when the header changes.
+    const moved = ok(hidden, { t: "dropEl", el: "header.foundation/wrapper@0.0.1", target: at("navigation", "links") }).spec as Spec;
+    const switched = structuredClone(withPart(withPart(moved, "postRow", "postRow.side"), "header", "header.hero"));
+    dropUnpicked(switched);
+    const left = Object.entries(switched.layout?.boxes ?? {});
+    expect(left.map(([k]) => k)).toEqual(["slot:navigation.foundation/links"]);
+    expect(left[0]![1].pieces.some((p) => p.id.startsWith("el:"))).toBe(false);
+  });
+  it("a saved element move passes the spec schema", () => {
+    const r = ok(foundation, { t: "dropEl", el: avatar, target: at("postRow", "mini") });
+    expect(themeSpecSchema.safeParse(r.spec).success).toBe(true);
   });
 });
 

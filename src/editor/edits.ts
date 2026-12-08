@@ -21,6 +21,10 @@ import {
   componentOf,
   componentSlots,
   defaultArrangement,
+  elementBox,
+  elementMisfit,
+  EL_ENTRY,
+  isElId,
   isOwn,
   kindOf,
   nextCustomId,
@@ -68,7 +72,11 @@ export type Edit =
   | { t: "split"; piece: PieceRef }
   | { t: "settings"; piece: PieceRef; settings: PieceSettings | null }
   | { t: "box"; slot: SlotRef; box: Partial<GridBox> }
-  | { t: "reset"; slot: SlotRef };
+  | { t: "reset"; slot: SlotRef }
+  // A library element (F5c): moved into a spot, hidden where it sits, or shown again.
+  | { t: "dropEl"; el: string; target: DropTarget }
+  | { t: "hideEl"; el: string }
+  | { t: "showEl"; el: string };
 
 export type EditableSpec = LayoutSpec;
 export type EditResult<S extends EditableSpec = EditableSpec> = { ok: true; spec: S; notes: string[] } | { ok: false; reason: string };
@@ -103,6 +111,20 @@ export function applyEdit<S extends EditableSpec>(spec: S, edit: Edit, lib: Libr
 }
 
 // ---------- Slots ----------
+
+// The spot a "slot:<part>/<slot>" box key names, or null for other boxes.
+function slotRefOf(spec: EditableSpec, lib: LibraryIndex, key: string): SlotRef | null {
+  const m = /^slot:([^/]+)\/([\w-]+)$/.exec(key);
+  if (!m) return null;
+  const section = lib.parts[m[1]!]?.section;
+  return section && spec.parts[section]?.part === m[1] ? { section, slot: m[2]! } : null;
+}
+
+// Changes the pieces of an element box ("el:<address>"). An empty box goes.
+function storeElBox(spec: EditableSpec, key: string, change: (pieces: Piece[]) => Piece[]): void {
+  const pieces = change(spec.layout?.boxes[key]?.pieces ?? []);
+  storeBox(spec, key, pieces.length ? { pieces } : null);
+}
 
 interface Open {
   spec: EditableSpec;
@@ -165,7 +187,7 @@ function take(s: Open, id: PieceId): Piece {
 // grid (a flow becomes one first). Pieces under it stay, and it draws on top of them.
 function put(s: Open, piece: Piece, target: DropTarget): void {
   if (s.a.pieces.some((p) => p.id === piece.id)) refuse(`${pieceName(piece)} is already in this spot`);
-  const why = refusal(s.lib, s.def, piece);
+  const why = isElId(piece.id) ? elementRefusal(s, piece.id.slice(3)) : refusal(s.lib, s.def, piece);
   if (why) refuse(why);
   if (target.kind === "insert") {
     if (s.a.grid) refuse("This spot places pieces freely. Drop it on the cells.");
@@ -181,6 +203,17 @@ function put(s: Open, piece: Piece, target: DropTarget): void {
   if (!cell || cell.c !== t.c || cell.w !== t.w || cell.r !== t.r || cell.h !== t.h || cell.r + cell.h - 1 > GRID_ROWS_MAX) return refuse("That place is outside the grid");
   const layer = coverLayer(s.a.pieces, cell);
   s.a.pieces.push({ ...piece, cell, ...(layer ? { layer } : {}) });
+}
+
+// Null when a library element fits the slot. Otherwise one short sentence for the buyer.
+function elementRefusal(s: Open, address: string): string | null {
+  const why = elementMisfit(s.spec, s.lib, address, s.pick.part, s.ref.slot, s.def);
+  if (!why) return null;
+  if (why.startsWith("cannot go in")) return reasonFor({ fits: s.lib.elements?.[address.replace(/~\d{1,2}@/, "@")]?.fits ?? [] }, s.def.template);
+  if (why.startsWith("stays in")) return `${CANT} It stays with the rest of its template.`;
+  if (why === "cannot move inside itself") return `${CANT} That spot is inside it.`;
+  if (why.startsWith("is read by a script")) return `${CANT} The skin's script looks for it where it is.`;
+  return `${CANT} This part stays where it is.`;
 }
 
 // Null when the piece fits the slot. Otherwise one short sentence for the buyer.
@@ -259,7 +292,7 @@ function run(spec: EditableSpec, edit: Edit, lib: LibraryIndex, notes: string[],
       const same = sameSlot(edit.piece, edit.target.slot);
       const to = same ? from : open(spec, edit.target.slot, lib, touched);
       const taken = take(from, edit.piece.id);
-      const piece = same ? taken : rehome(taken, from, to, edit.piece, notes);
+      const piece = same || isElId(taken.id) ? taken : rehome(taken, from, to, edit.piece, notes);
       put(to, piece, edit.target);
       save(from);
       if (!same) save(to);
@@ -337,8 +370,42 @@ function run(spec: EditableSpec, edit: Edit, lib: LibraryIndex, notes: string[],
     }
     case "remove": {
       const s = open(spec, edit.piece, lib, touched);
-      take(s, edit.piece.id);
+      // A library element is never deleted: it hides, and Layers can show it again (F5c).
+      if (isElId(edit.piece.id)) {
+        const at = find(s, edit.piece.id);
+        s.a.pieces[at.i] = { ...at.piece, hidden: true };
+      } else take(s, edit.piece.id);
       save(s);
+      return;
+    }
+    case "dropEl": {
+      if (!lib.elements) return refuse("This library cannot move elements");
+      const where = elementBox(spec, edit.el);
+      const ref = where && slotRefOf(spec, lib, where.key);
+      if (ref) return run(spec, { t: "drop", piece: { ...ref, id: `el:${edit.el}` }, target: edit.target }, lib, notes, touched);
+      if (where) storeElBox(spec, where.key, (a) => a.filter((p) => p.id !== `el:${edit.el}`));
+      const to = open(spec, edit.target.slot, lib, touched);
+      put(to, { id: `el:${edit.el}`, entry: EL_ENTRY }, edit.target);
+      save(to);
+      return;
+    }
+    case "hideEl":
+    case "showEl": {
+      const where = elementBox(spec, edit.el);
+      const ref = where && slotRefOf(spec, lib, where.key);
+      if (ref) return run(spec, { t: edit.t === "hideEl" ? "hide" : "show", piece: { ...ref, id: `el:${edit.el}` } }, lib, notes, touched);
+      // At home: an element box around it keeps the hidden element (the renderer leaves it out).
+      const id = `el:${edit.el}`;
+      if (edit.t === "showEl") {
+        if (!where) return refuse("It shows already");
+        storeElBox(spec, where.key, (a) => a.filter((p) => p.id !== id));
+        return;
+      }
+      if (where) return refuse("It is hidden already");
+      if (!lib.elements?.[edit.el.replace(/~\d{1,2}@/, "@")]?.movable) return refuse("This part stays where it is");
+      const parent = edit.el.replace(/\.\d+$/, "");
+      if (parent === edit.el) return refuse("Hide the whole piece instead");
+      storeElBox(spec, `el:${parent}`, (a) => [...a, { id, entry: EL_ENTRY, hidden: true }]);
       return;
     }
     case "hide":

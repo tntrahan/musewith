@@ -46,22 +46,37 @@ interface Found {
   node: ElNode;
   chain: Container[]; // ancestors, outermost first
   siblings: TNode[]; // the list that holds node
+  // The part template it belongs to ("postRow.foundation/mini_profile"), and where in chain that
+  // template's own ancestors start. The preview prints a post's mini profile inside its post
+  // row, the paid skin keeps them apart, so carry boxes only ever copy the home template's own.
+  tpl: string;
+  tplStart: number;
 }
+
+// The part template an address belongs to: "<part>/<template>" for part elements. Block
+// elements ("fh-search@0") belong to the template around them.
+const tplOf = (address: string | undefined, around: string): string => (address && address.split("@")[0]!.includes("/") ? address.split("@")[0]! : around);
 
 const attr = (open: string, name: string): string | undefined => new RegExp(`\\s${name}="([^"]*)"`).exec(open)?.[1];
 
-function index(tree: string, nodes: TNode[], chain: Container[], byAddr: Map<string, Found>, holders: Map<string, Found>): void {
+function index(tree: string, nodes: TNode[], chain: Container[], tpls: string[], around: string, byAddr: Map<string, Found>, holders: Map<string, Found>): void {
+  const startOf = (tpl: string) => {
+    let k = tpls.length;
+    while (k > 0 && tpls[k - 1] === tpl) k--;
+    return k;
+  };
   for (const n of nodes) {
     if (n.t === "el") {
       if (n.tag === "mw-elp") {
         const a = attr(n.open, "a");
-        if (a) holders.set(a, { tree, node: n, chain, siblings: nodes });
+        if (a) holders.set(a, { tree, node: n, chain, siblings: nodes, tpl: around, tplStart: startOf(around) });
         continue;
       }
       const a = attr(n.open, "data-mw-el");
-      if (a && !byAddr.has(a)) byAddr.set(a, { tree, node: n, chain, siblings: nodes });
-      index(tree, n.kids, [...chain, n], byAddr, holders);
-    } else if (n.t === "if") index(tree, n.kids, [...chain, n], byAddr, holders);
+      const tpl = tplOf(a, around);
+      if (a && !byAddr.has(a)) byAddr.set(a, { tree, node: n, chain, siblings: nodes, tpl, tplStart: startOf(tpl) });
+      index(tree, n.kids, [...chain, n], [...tpls, tpl], tpl, byAddr, holders);
+    } else if (n.t === "if") index(tree, n.kids, [...chain, n], [...tpls, around], around, byAddr, holders);
   }
 }
 
@@ -90,9 +105,12 @@ function holderAttrs(open: string): { attrs: string; style: string } {
 // The element as it prints in its target: its home {{#if}} blocks and carry wrappers around it.
 // Built as nodes that share the element's children, so whatever else moves in or out of it
 // shows when the trees print at the end.
-function carried(home: Found, targetTree: string, targetChain: Container[], attrs: string, style: string): TNode {
-  let shared = 0;
-  if (home.tree === targetTree) while (shared < home.chain.length && shared < targetChain.length && home.chain[shared] === targetChain[shared]) shared++;
+function carried(home: Found, target: { tree: string; tpl: string; chain: Container[] }, attrs: string, style: string): TNode {
+  let shared = home.tplStart;
+  if (home.tree === target.tree && home.tpl === target.tpl) {
+    shared = 0;
+    while (shared < home.chain.length && shared < target.chain.length && home.chain[shared] === target.chain[shared]) shared++;
+  }
   let node: TNode = { ...home.node, open: withAttrs(home.node.open, attrs, style) };
   const wrap = INLINE.has(home.node.tag) ? "span" : "div";
   for (let k = home.chain.length - 1; k >= shared; k--) {
@@ -131,7 +149,7 @@ export function applyBoxes(trees: Record<string, string>, boxes: Record<string, 
   for (const [name, html] of Object.entries(trees)) {
     if (!html.includes("data-mw-el=") && !html.includes("<mw-elp")) continue;
     parsed[name] = parseTree(html, name);
-    index(name, parsed[name], [], byAddr, holders);
+    index(name, parsed[name], [], [], "", byAddr, holders);
   }
   if (!Object.keys(parsed).length) return trees;
   // A piece never moves inside itself. The editor refuses it, so this only guards a bad spec.
@@ -146,19 +164,20 @@ export function applyBoxes(trees: Record<string, string>, boxes: Record<string, 
   for (const [key, a] of elBoxes) {
     const box = byAddr.get(key.slice(3));
     if (!box) continue;
-    if (box.node.locked || VOID.has(box.node.tag) || NOT_BOX.has(box.node.tag)) throw new Error(`${key} cannot hold other elements`);
     const shown = a.pieces.filter((p) => !p.hidden && isElId(p.id) && byAddr.has(p.id.slice(3)));
+    // A box that only keeps hidden elements prints nothing new, so any element may keep them.
+    if (shown.length && (box.node.locked || VOID.has(box.node.tag) || NOT_BOX.has(box.node.tag))) throw new Error(`${key} cannot hold other elements`);
     const anchor: TNode = { t: "raw", raw: "" }; // raw, so prune never drops a block that holds it
     const own = box.node.kids.findIndex((k) => k.t === "el" && a.pieces.some((p) => p.id === `el:${attr(k.open, "data-mw-el")}`));
     box.node.kids.splice(own >= 0 ? own : box.node.kids.length, 0, anchor);
-    const chain = [...box.chain, box.node];
-    puts.push({ into: box.node.kids, at: anchor, node: () => elBoxNode(a, shown, (p, attrs, style) => carried(byAddr.get(p.id.slice(3))!, box.tree, chain, attrs, style)) });
+    const inside = { tree: box.tree, tpl: box.tpl, chain: [...box.chain, box.node] };
+    puts.push({ into: box.node.kids, at: anchor, node: () => elBoxNode(a, shown, (p, attrs, style) => carried(byAddr.get(p.id.slice(3))!, inside, attrs, style)) });
   }
   // Placeholders in slots.
   for (const [address, holder] of holders) {
     const home = byAddr.get(address);
     const { attrs, style } = holderAttrs(holder.node.open);
-    puts.push({ into: holder.siblings, at: holder.node, node: () => (home ? carried(home, holder.tree, holder.chain, attrs, style) : { t: "text", raw: "" }) });
+    puts.push({ into: holder.siblings, at: holder.node, node: () => (home ? carried(home, holder, attrs, style) : { t: "text", raw: "" }) });
   }
   // Cut every moved element from home, then put each in its target. Nothing prints until the end.
   const emptied = new Set<TNode>();

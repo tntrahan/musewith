@@ -15,3 +15,10 @@ if (unknown.length) {
   console.log("Macros the catalog does not list for the block's home template (the block stays home, check them):");
   for (const [id, s] of unknown) console.log(`  ${id}: ${s.unknown.join(", ")}`);
 }
+
+// library/elements.json: what the editor knows about every library element (F5c).
+import { buildElements, ELEMENTS_FILE, elementsText } from "../src/spec/elements-node";
+const facts = buildElements();
+fs.writeFileSync(ELEMENTS_FILE, elementsText(facts));
+const list = Object.values(facts);
+console.log(`${list.length} elements written to ${ELEMENTS_FILE}. ${list.filter((f) => f.movable).length} movable, ${list.filter((f) => f.stay).length} held by a script, ${list.filter((f) => f.fits.length > 1).length} fit more than one template.`);

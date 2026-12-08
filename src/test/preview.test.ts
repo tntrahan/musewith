@@ -127,6 +127,27 @@ describe("live preview matches the paid skin", () => {
     expect(right).toBeLessThan(post.indexOf('class="post-actions'));
   });
 
+  it("a post row element moved into the mini profile matches too (F5, S26)", async () => {
+    const { loadLibraryIndex } = await import("../editor/library-index-node");
+    const { migrate } = await import("../spec/migrate");
+    const { defaultArrangement } = await import("../spec/arrangement");
+    const lib = loadLibraryIndex();
+    const spec = migrate(JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8")), lib).spec as ThemeSpec;
+    const mini = defaultArrangement(lib.parts["postRow.foundation"]!.slots.mini!);
+    // The post header's small picture (a block element, its avatar macro works in both) moves to
+    // the top of the mini profile.
+    spec.layout = { boxes: { "slot:postRow.foundation/mini": { pieces: [{ id: "el:foundation-head-avatar@0", entry: "el" }, ...mini.pieces] } } };
+    const skin = renderJcinkSkin(spec);
+    const miniTpl = /<item name='mini_profile'>([\s\S]*?)<\/item>/.exec(skin.xml)![1]!;
+    // Every post row ancestor's classes ride along, since the mini profile is another template.
+    expect(miniTpl).toContain('<div class="foundation-post mw-box-post" style="display:contents"><div class="post-header" style="display:contents"><div class="post-header-left" style="display:contents"><div class="post-user-avatar mw-av-small">');
+    expect(/<item name='post_row'>([\s\S]*?)<\/item>/.exec(skin.xml)![1]).not.toContain("post-user-avatar");
+    const capture = fs.readFileSync(`reference/captures/${PREVIEW_PAGES.topic.capture}`, "utf8");
+    const paid = normal(assemblePage(capture, skin.skin, { theme: "light" }));
+    const preview = normal(composePreview(parseThemeSpec(spec), { base: pack.base, page: pack.pages.topic, parts: pack.parts, blocks: pack.blocks }, "topic", { theme: "light" }).html);
+    expect(preview).toBe(paid);
+  });
+
   it("shows the buyer's buttons on both", () => {
     const spec = parseThemeSpec(JSON.parse(fs.readFileSync("library/specs/blocks-custom.json", "utf8")));
     const capture = fs.readFileSync(`reference/captures/${PREVIEW_PAGES.topic.capture}`, "utf8");

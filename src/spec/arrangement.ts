@@ -121,11 +121,24 @@ export interface Migration {
   addressRenames: Record<string, string>;
 }
 
+// What the editor knows about one library element (library/elements.json, F5c).
+export interface ElementFacts {
+  home: string | null; // its part template ("post_row", "wrapper"), or null inside a block
+  fits: string[]; // the templates its macros work in
+  tag: string;
+  cls?: string; // its first class, for its name in the Layers list
+  movable: boolean; // false for Jcink's pieces, scripts and elements an {{#if}} crosses
+  hold: boolean; // it can hold other elements (canHold)
+  inner?: string[]; // slots inside it ("<part>/<slot>"): it never moves into one of them
+  stay?: string[]; // a script finds it from an element around it: only these slots keep it there
+}
+
 export interface LibraryIndex {
   version: number;
   parts: Record<string, PartDef>;
   migrations: Migration[];
   scope?: Scope; // library/scope.json. Without it, a slot's own kind list decides (old rule).
+  elements?: Record<string, ElementFacts>; // library/elements.json (F5c)
 }
 
 export const kindOf = (e: SlotEntry): string => (typeof e === "string" ? e : e.kind);
@@ -247,9 +260,19 @@ export function storeBox(spec: LayoutSpec, key: BoxKey, a: SlotArrangement | nul
 // Boxes of parts that are not picked go (the part edit and loading do this).
 export function dropUnpicked(spec: LayoutSpec): void {
   const picked = new Set(Object.values(spec.parts).map((p) => p?.part));
+  // A part's own element (its address names the part) goes with it, from any box (F5c).
+  const gone = (address: string) => {
+    const part = /^([\w-]+\.[\w-]+)\//.exec(address)?.[1];
+    return !!part && !picked.has(part);
+  };
   for (const k of Object.keys(spec.layout?.boxes ?? {})) {
     const m = /^slot:([^/]+)\//.exec(k);
-    if (m && !picked.has(m[1]!)) storeBox(spec, k, null);
+    if ((m && !picked.has(m[1]!)) || (k.startsWith("el:") && gone(k.slice(3)))) {
+      storeBox(spec, k, null);
+      continue;
+    }
+    const a = spec.layout!.boxes[k]!;
+    if (a.pieces.some((p) => isElId(p.id) && gone(p.id.slice(3)))) storeBox(spec, k, { ...a, pieces: a.pieces.filter((p) => !(isElId(p.id) && gone(p.id.slice(3)))) });
   }
 }
 
@@ -307,6 +330,48 @@ export function nextOwnId(pieces: Piece[], kind: string): PieceId | null {
 
 export const allPieces = (places: SlotPlace[]): Piece[] => places.flatMap((p) => p.arrangement.pieces);
 
+// ---------- Moved elements (F5c) ----------
+
+// Templates an element may travel between: header and navigation share the wrapper, a post row
+// holds its mini profile. Every other template keeps its elements.
+export const familyOf = (t: string): string[] => (t === "post_row" || t === "mini_profile" ? ["post_row", "mini_profile"] : [t]);
+
+// An element's facts, by its address. A copy's elements ("fh-search~2@0") share the block's.
+export const factsOf = (lib: LibraryIndex, address: string): ElementFacts | undefined => lib.elements?.[address.replace(/~\d{1,2}@/, "@")];
+
+// The template a block's piece prints in now, for an element inside it (null when it is in none).
+export function blockTemplate(spec: LayoutSpec, lib: LibraryIndex, address: string): string | null {
+  const source = address.split("@")[0]!;
+  const block = source.replace(/~\d{1,2}$/, "");
+  const copy = /~(\d{1,2})$/.exec(source)?.[1];
+  for (const [, places] of componentSlots(spec, lib))
+    for (const { def, arrangement } of places)
+      for (const p of arrangement.pieces) if (pieceBlock(def, p) === block && (copy ? p.id.endsWith(`~${copy}`) : !COPY_ID.test(p.id))) return def.template;
+  return null;
+}
+
+// Why an element cannot go into a part's slot, or null when it can.
+export function elementMisfit(spec: LayoutSpec, lib: LibraryIndex, address: string, part: string, slot: string, def: SlotDef): string | null {
+  const f = factsOf(lib, address);
+  if (!f) return `has no element ${address}`;
+  if (!f.movable) return "stays where it is";
+  if (!f.fits.includes(def.template)) return `cannot go in ${def.template}`;
+  const from = f.home ?? blockTemplate(spec, lib, address);
+  if (from && !familyOf(from).includes(def.template)) return `stays in ${from}`;
+  if (f.inner?.includes(`${part}/${slot}`) || (f.home === null && f.inner?.includes(slot))) return "cannot move inside itself";
+  if (f.stay && !f.stay.includes(`${part}/${slot}`)) return "is read by a script where it is";
+  return null;
+}
+
+// Where an element piece sits now: the box key and the piece, or null when it is at home.
+export function elementBox(spec: LayoutSpec, address: string): { key: BoxKey; piece: Piece } | null {
+  for (const [key, a] of Object.entries(spec.layout?.boxes ?? {})) {
+    const piece = a.pieces.find((p) => p.id === `el:${address}`);
+    if (piece) return { key, piece };
+  }
+  return null;
+}
+
 // ---------- The rules every arrangement keeps ----------
 
 // Empty when every rule holds for every component. Each message names the spot.
@@ -338,6 +403,22 @@ export function checkLayout(spec: LayoutSpec, lib: LibraryIndex, only?: Set<stri
   for (const [key, places] of componentSlots(spec, lib)) {
     if (only && !only.has(key)) continue;
     errors.push(...checkComponent(key, places, lib));
+  }
+  // Moved elements (F5c): each sits in one box at most, and only where it fits.
+  const seen = new Set<string>();
+  for (const [key, a] of Object.entries(spec.layout?.boxes ?? {})) {
+    const m = /^slot:([^/]+)\/([\w-]+)$/.exec(key);
+    for (const p of a.pieces) {
+      if (!isElId(p.id)) continue;
+      if (seen.has(p.id)) errors.push(`"${p.id}" sits in two boxes`);
+      seen.add(p.id);
+      const def = m ? lib.parts[m[1]!]?.slots[m[2]!] : undefined;
+      if (m && def && lib.elements) {
+        const why = elementMisfit(spec, lib, p.id.slice(3), m[1]!, m[2]!, def);
+        if (why) errors.push(`${key}: ${p.id} ${why}`);
+      }
+      if (!m && !p.hidden) errors.push(`${key}: elements only rest hidden here`);
+    }
   }
   return errors;
 }

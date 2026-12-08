@@ -173,14 +173,16 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
 
   // Templates: each of Jcink's 12 must come from exactly one part.
   const templates = {} as Record<JcinkTemplate, string>;
+  // A part's templates move elements together (F5): a post row element can go into the mini profile.
   for (const part of Object.values(parts)) {
+    const pick = renderPick(spec, part.manifest.section);
+    const expanded: Record<string, string> = {};
     for (const [name, html] of Object.entries(part.templates) as [JcinkTemplate, string][]) {
       if (templates[name]) throw new Error(`Two parts both provide ${name}`);
-      const pick = renderPick(spec, part.manifest.section);
-      const expanded = expandSlots(html, name, part.manifest, pick, (id) => anyBlock(lib, part, id).html);
-      const moved = applyBoxes({ [name]: expanded }, spec.layout?.boxes ?? {})[name]!;
-      templates[name] = keepMarks(fillTemplate(moved, spec), used);
+      expanded[name] = expandSlots(html, name, part.manifest, pick, (id) => anyBlock(lib, part, id).html);
     }
+    const moved = applyBoxes(expanded, spec.layout?.boxes ?? {});
+    for (const name of Object.keys(expanded) as JcinkTemplate[]) templates[name] = keepMarks(fillTemplate(moved[name]!, spec), used);
   }
   for (const t of JCINK_TEMPLATES) if (!templates[t]) throw new Error(`No part provides the ${t} template`);
 

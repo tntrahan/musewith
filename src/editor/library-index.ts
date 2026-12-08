@@ -3,7 +3,7 @@
 // browser, or from library/ in Node (src/editor/library-index-node.ts). No zod, no Node imports.
 import type { LayoutSection } from "../spec/sections";
 import type { GridInfo } from "../render/grid";
-import type { LibraryIndex, Migration, SlotDef } from "../spec/arrangement";
+import type { ElementFacts, LibraryIndex, Migration, SlotDef } from "../spec/arrangement";
 import { layoutKey, type Layouts, type SlotLayout } from "../spec/layouts";
 import type { Scope } from "../spec/scope";
 
@@ -22,7 +22,7 @@ export function slotDefOf(s: SlotLike, layout?: SlotLayout): SlotDef {
   return { label: s.label, template: s.template, kinds: Object.keys(blocks), blocks, default: [...s.default], axis: s.axis ?? "column", ...(s.grid ? { grid: s.grid } : {}), ...(layout ? { layout } : {}) };
 }
 
-export function buildLibraryIndex(manifests: ManifestLike[], migrations: Migration[], layouts: Layouts = {}, scope?: Scope): LibraryIndex {
+export function buildLibraryIndex(manifests: ManifestLike[], migrations: Migration[], layouts: Layouts = {}, scope?: Scope, elements?: Record<string, ElementFacts>): LibraryIndex {
   const parts: LibraryIndex["parts"] = {};
   for (const m of manifests) {
     const slots: Record<string, SlotDef> = {};
@@ -30,5 +30,5 @@ export function buildLibraryIndex(manifests: ManifestLike[], migrations: Migrati
     parts[m.id] = { section: m.section, slots };
   }
   const version = migrations.reduce((v, m) => Math.max(v, m.version), 2);
-  return { version, parts, migrations: [...migrations].sort((a, b) => a.version - b.version), ...(scope ? { scope } : {}) };
+  return { version, parts, migrations: [...migrations].sort((a, b) => a.version - b.version), ...(scope ? { scope } : {}), ...(elements ? { elements } : {}) };
 }
