@@ -7,7 +7,8 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 > - Test on the live builder: https://musewith.app/skin-builder/preview/. Test list: https://claude.ai/artifact/7mnoU8MRDV4xWfxqTqVSia. (The old review gallery is retired, 2026-12-05.)
 > - Test skins: you test in the live builder now. The old test skin files were removed 2026-12-05 (still in git history). `samples/foundation-port.xml` stays for the capture workflow. To get a fresh file for the test board, ask for one: `npm run build:skin -- <spec> samples/<name>.xml --test`.
 > - Free templates: a separate session builds them in `templates/`. Its starting prompt is `reference/handoffs/free-templates-session.md`. Round 1 is done: 15 templates, listed in `templates/README.md`. Each folder has a `preview.png`.
-> - Waiting on you: test grids on every part and the new Picture settings. Nothing else blocks Claude.
+> - Editor rebuild in progress (2026-12-08). The live builder on `main` stays as it is until M8. On `dev`, drag stops working from M4 until M5. Nothing merges into `main` until you approve after M8.
+> - Waiting on you: nothing blocks Claude. Keep testing look settings on the live builder. Editor test notes become scenarios, not patches.
 
 **How to use this file**
 - **▶ NOW** marks the current step. Finish it before starting the next one.
@@ -282,7 +283,23 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Sweep: Started by, forum counts, account facts, menu welcome, Foundation stats numbers and account dropdowns split into pieces (2026-12-07)
 - [x] Split into pieces button, drops into empty room beside other spots (2026-12-08)
 - [x] Style options from skins buyers love, all off until picked (2026-12-08): text effects (gradient letters, outline, text shadow), shaped edges and textures, menu icons with the message badge on the icon.
-- [ ] ▶ NOW: you test grids everywhere, the Picture settings, See it as, Last post in pieces, the split bundles and the new style options on the live builder (test list). Then rows and nudges retire.
+- [ ] ▶ NOW: **Editor rebuild** (approved 2026-12-08, plan in `docs/editor-rebuild-plan.md`). One milestone at a time. New editor features are parked until M7 passes (D6).
+  - [x] M0. Golden fingerprints for every spec, version 1 fixtures, decisions D1 to D6 recorded (2026-12-08)
+  - [ ] ▶ M1. Version 2 model and the one-time upgrade of saved skins
+  - [ ] M2. Slot axis data, one edit function, undo history
+  - [ ] M3. Messages between page and preview, drop rules with scene tests
+  - [ ] M4. Engine moves to version 2, old placement code deleted. Drag is off on `dev` until M5.
+  - [ ] M5. New preview runtime and double-buffered stage. Drag returns.
+  - [ ] M6. The arrangement card in the settings panel
+  - [ ] M7. Acceptance scenarios S1 to S12 from your test notes, running in CI
+  - [ ] M8. Cleanup, address lock, editor docs out of CLAUDE.md, then you test and approve the merge
+  - Open editor items when the rebuild started, and where each went:
+    - Grids everywhere, drop into empty room, Staff team beside search, search under Quick Links: scenarios S1, S2, S3, S4 and S7 (D2, D3).
+    - Last post in pieces and split bundles: scenario S5.
+    - Room between two side by side spots: Parked ideas.
+    - Picture settings, See it as and the new style options (text effects, edges, textures, menu icons): look settings and views, not frozen. Test them on the live builder as before.
+    - Words over a picture and two pieces stacked in one cell: still priority before release, after M8.
+    - A buyer's pick of icon per link: Parked ideas (already there).
 - [ ] Download package pieces that need nothing from you: full XML, templates-only XML, field sheet, image size guide and install guide, built from the skin's own parts. Checkout wires them up later.
 - [ ] AI brief reader (Sonnet builds, Haiku tweaks), image palette extraction with local fallback
 - [ ] ACP screenshot field reader
@@ -374,6 +391,8 @@ Fixed in the library. The originals in `reference/` stay untouched. Worth fixing
 - Style gaps from skins buyers love (2026-12-08, details in the private repo's `inspiration/NOTES.md`). Our own versions only, never copies. Done 2026-12-08: gradient and outlined text, shaped box edges, pattern textures, icon menu buttons with message badges. Still open: a buyer's pick of icon per link, alert badges beyond messages, how bold and italic look inside descriptions and posts, more picture shapes (stamp, flower, arch, gradient rings), info pieces (weather line, announcement list, picture row, icon link grid), gradient borders and offset shadows, a doodle sticker ornament family, a window box style with folder-tab menus, a floating page tools stack, scrollbar colors and gradient group names.
 
 Ideas that came up mid-task. Reviewed between phases.
+
+- Room between two side by side spots (2026-12-08): a drop into the gap between two spots that sit side by side. Parked by the editor rebuild (D6). Revisit after M7 as a scenario first.
 
 - Our own emoji list for buttons (2026-12-05): CLAUDE.md allows emoji from the buyer or our own list. The panel takes the buyer's emoji only for now. If you want suggestions, write the list yourself (the AI must not pick them).
 - Review gallery artifact is full (2026-12-05): the gallery now makes 582 pictures and an artifact holds 511 files. The Dec 5 publish leaves out the four ornament family skins (unchanged, still in each GitHub check download). Next time, teach `scripts/gallery.ts` to write a trimmed artifact page on its own, or split it into two artifacts.

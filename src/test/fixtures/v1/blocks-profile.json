@@ -1,0 +1,151 @@
+{
+  "specVersion": 1,
+  "skinName": "Blocks Profile",
+  "board": {
+    "name": "Parrish Repository",
+    "tagline": "where Parrish drops things she makes"
+  },
+  "images": {
+    "background": "https://files.jcink.net/uploads2/parrishrepository/chua_bing_quan_Sg7eWHKrxrA_unsplash.jpg"
+  },
+  "fields": {
+    "writerAlias": 1,
+    "pronouns": 2,
+    "species": 6,
+    "occupation": 9,
+    "development": 10,
+    "location": 11,
+    "age": 5,
+    "faceClaim": 16,
+    "history": 17,
+    "about": 18
+  },
+  "boardPremium": false,
+  "tokens": {
+    "themes": {
+      "defaultTheme": "light",
+      "light": {
+        "background": "#F1F2F4",
+        "surface": "#FFFFFF",
+        "surfaceAlt": "#F5DBCB",
+        "text": "#222222",
+        "textMuted": "#6A6A6A",
+        "accent": "#636D62",
+        "onAccent": "#FFFFFF",
+        "link": "#6D4C3D",
+        "border": "#E0E0E0",
+        "panel": "#F1F2F4",
+        "borderStrong": "#CEB3AB"
+      },
+      "dark": {
+        "background": "#0D0F14",
+        "surface": "#141720",
+        "surfaceAlt": "#678AA1",
+        "text": "#A8AEBE",
+        "textMuted": "#777FA0",
+        "accent": "#798389",
+        "onAccent": "#141720",
+        "link": "#C8A97E",
+        "border": "#C8A97E",
+        "panel": "#141720",
+        "card": "#696D81",
+        "borderStrong": "#C8A97E"
+      }
+    },
+    "typography": {
+      "headingFont": "Ephesis",
+      "bodyFont": "Raleway",
+      "labelFont": "Zain",
+      "baseSizePx": 15,
+      "scaleRatio": 1.2
+    },
+    "shape": {
+      "radiusPx": 8,
+      "borderWidthPx": 1,
+      "shadow": "soft",
+      "density": "cozy"
+    },
+    "ornament": {
+      "family": "none",
+      "amount": 0,
+      "seed": 0
+    },
+    "extras": {
+      "fontSizeToggle": false,
+      "groupTheming": "names",
+      "prefixStyle": "pill",
+      "statSystem": false
+    },
+    "groupColors": {
+      "4": {
+        "light": "#636D62",
+        "dark": "#798389"
+      }
+    },
+    "prefixes": [],
+    "backgroundDim": {
+      "light": {
+        "brightness": 1,
+        "saturation": 1
+      },
+      "dark": {
+        "brightness": 0.25,
+        "saturation": 0.4
+      }
+    },
+    "panelOpacity": {
+      "light": {
+        "card": 0.4,
+        "panel": 0.73
+      },
+      "dark": {
+        "card": 0.07,
+        "panel": 0.95
+      }
+    }
+  },
+  "parts": {
+    "header": {
+      "part": "header.foundation",
+      "modifiers": {}
+    },
+    "navigation": {
+      "part": "navigation.foundation",
+      "modifiers": {}
+    },
+    "index": {
+      "part": "index.foundation",
+      "modifiers": {}
+    },
+    "postRow": {
+      "part": "postRow.foundation",
+      "modifiers": {}
+    },
+    "profile": {
+      "part": "profile.cover",
+      "modifiers": {},
+      "slots": {
+        "main": [
+          "history",
+          "about",
+          "allposts"
+        ],
+        "aside": [
+          "writer"
+        ]
+      }
+    },
+    "topicList": {
+      "part": "topicList.foundation",
+      "modifiers": {}
+    },
+    "memberList": {
+      "part": "memberList.foundation",
+      "modifiers": {}
+    },
+    "boardStats": {
+      "part": "boardStats.foundation",
+      "modifiers": {}
+    }
+  }
+}
