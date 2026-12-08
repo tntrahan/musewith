@@ -62,6 +62,7 @@ export interface Tools {
   alStart: HTMLButtonElement;
   alCenter: HTMLButtonElement;
   alEnd: HTMLButtonElement;
+  addBox: HTMLButtonElement; // an empty box after it, in its region (S32)
   menu: HTMLElement; // the chain menu: one button per level, outermost last
   handles: Record<Edge, HTMLButtonElement>;
 }
@@ -76,6 +77,7 @@ export interface SelectionView {
   copy?: boolean; // Copy
   edges?: Edge[]; // only these handles (a container: its sides and bottom)
   sizing?: boolean; // Full width and the alignments (a container)
+  addBox?: boolean; // Add a box (a container)
   note?: string; // "Moves the Name panel", "Changes every one (4)"
   others: Rect[]; // the other copies of a repeated element
   ref: string; // what is selected (select.ts refKey), for the acceptance scenarios
@@ -158,6 +160,7 @@ export class Overlay {
       alStart: mk("button", "al-start", bar, "⇤"),
       alCenter: mk("button", "al-center", bar, "↹"),
       alEnd: mk("button", "al-end", bar, "⇥"),
+      addBox: mk("button", "add-box", bar, "＋▢"),
       trash: mk("button", "trash", bar, "🗑"),
       menu: mk("div", "menu", tools),
       handles,
@@ -175,6 +178,7 @@ export class Overlay {
     this.tools.alStart.title = "Line up on the left";
     this.tools.alCenter.title = "Center it";
     this.tools.alEnd.title = "Line up on the right";
+    this.tools.addBox.title = "Add a box after it";
     this.tag = mk("div", "tag", this.root);
     this.noteEl = mk("div", "note", this.root);
     this.noteEl.setAttribute("role", "status");
@@ -212,6 +216,7 @@ export class Overlay {
     this.tools.forward.hidden = this.tools.backward.hidden = !view.layers;
     this.tools.copy.hidden = !view.copy;
     for (const b of [this.tools.full, this.tools.alStart, this.tools.alCenter, this.tools.alEnd]) b.hidden = !view.sizing;
+    this.tools.addBox.hidden = !view.addBox;
     this.tbnote.textContent = view.note ?? "";
     this.tbnote.style.display = view.note ? "block" : "none";
     bar.style.display = "flex";

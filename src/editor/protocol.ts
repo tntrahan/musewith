@@ -6,7 +6,7 @@
 // Runs in the browser: no zod, no Node imports.
 
 import type { PageEdit } from "./page-edits";
-import { CONTAINERS, MIN_HEIGHT_MAX, REGIONS, WIDTH_MAX, WIDTH_MIN, type ContainerSize, type NavKind, type PagePlan } from "../spec/page";
+import { BOX_ID, BOX_MAX, CONTAINERS, isContainer, MIN_HEIGHT_MAX, REGIONS, WIDTH_MAX, WIDTH_MIN, type ContainerSize, type NavKind, type PagePlan } from "../spec/page";
 import { CELL_ALIGNS, GRID_COLS_MAX, GRID_ROWS_MAX, LAYOUT_SECTIONS, SLOT_MAX, ELEMENT_ADDRESS, type GridCell, type LayoutSection } from "../spec/sections";
 import { COPY_ID, CUSTOM_ID, EL_ADDRESS, isElId, OWN_ID, type ElementFacts } from "../spec/arrangement";
 import type { DropTarget, PieceRef, SlotRef } from "./edits";
@@ -112,10 +112,13 @@ function target(v: unknown): DropTarget {
 // A page edit from the frame, every field checked (F6). The edit itself checks the rules.
 function pageEdit(v: unknown): PageEdit {
   const o = rec(v);
-  const container = oneOf(o.container, CONTAINERS);
+  if (o.t === "addBox") return { t: "addBox", region: oneOf(o.region, REGIONS), index: int(o.index, 0, CONTAINERS.length + BOX_MAX) };
+  const container = typeof o.container === "string" && isContainer(o.container) ? o.container : bad();
   switch (o.t) {
+    case "removeBox":
+      return BOX_ID.test(container) ? { t: "removeBox", container: container as `box:c${number}` } : bad();
     case "region":
-      return { t: "region", container, region: oneOf(o.region, REGIONS), index: int(o.index, 0, CONTAINERS.length) };
+      return { t: "region", container, region: oneOf(o.region, REGIONS), index: int(o.index, 0, CONTAINERS.length + BOX_MAX) };
     case "size": {
       if (o.size === null) return { t: "size", container, size: null };
       const s = rec(o.size);

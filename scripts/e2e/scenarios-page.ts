@@ -1,7 +1,7 @@
 // Acceptance scenarios S30 and S31 (free placement plan, section 7): page containers move between
 // the five page regions and size by their sides, and Jcink's ad never changes (F6, R5).
 
-import { expectEqual, type Builder, type Scenario } from "./harness";
+import { BASE, expectEqual, ids, type Builder, type Scenario, type Spec } from "./harness";
 
 type Plan = { regions: Record<string, string[]>; sizes?: Record<string, { width?: "full" | { px: number }; align?: string; minHeight?: number }> };
 const planOf = async (b: Builder): Promise<Plan | undefined> => ((await b.spec()).layout as { page?: Plan } | undefined)?.page;
@@ -31,7 +31,8 @@ async function adAt(b: Builder, width: "desktop" | "tablet" | "phone"): Promise<
     m.after(ad);
     ad.scrollIntoView({ block: "center" });
     const r = ad.getBoundingClientRect();
-    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    // The editor's own toolbar may float there: only the page counts.
+    const hit = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2).find((e) => e.tagName !== "MW-OVERLAY");
     ad.remove();
     return `${Math.round(r.width)}x${Math.round(r.height)} at ${Math.round(r.left)}${hit === ad ? "" : " covered"}`;
   });
@@ -154,3 +155,68 @@ export const PAGE: Scenario[] = [
     },
   },
 ];
+
+// S32 starts with the header on the left side, as a buyer would have it after S30.
+const LEFT_HEADER = (() => {
+  const sp = structuredClone(BASE.spec) as Spec & { layout?: { page?: Plan } };
+  sp.layout = { boxes: sp.layout?.boxes ?? {}, page: { regions: { top: ["navigation"], under: ["crumbs"], left: ["header"], right: [], bottom: [] } } };
+  return sp as Spec;
+})();
+
+PAGE.push({
+  id: "S32",
+  name: "Add a box on the left side, then drop the login link and the viewer's picture into it",
+  seed: LEFT_HEADER,
+  async run(b) {
+    // Guests see the login link.
+    await b.page.click('button[data-viewer="guest"]');
+    await b.settle();
+    await selectBox(b, "header");
+    const add = await b.tool("add-box");
+    if (!add) throw new Error("no Add a box button on the header box");
+    await b.page.mouse.click(add.x, add.y);
+    await b.settle();
+    expectEqual("left side", (await planOf(b))?.regions.left, ["header", "box:c1"]);
+    // Both the menu and the box show without scrolling: take the link, go to the box's marker,
+    // then into the drop area the overlay draws for it.
+    await b.select("navigation/guest/login");
+    const move = await b.tool("move");
+    if (!move) throw new Error("no move button on the login link");
+    await b.page.mouse.move(move.x, move.y);
+    await b.page.mouse.down();
+    const { frame: f0 } = await b.frame();
+    const mark = await f0.evaluate(() => {
+      const r = document.querySelector('[data-mw-container="box:c1"]')!.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    });
+    const at = await toPage(b, mark.x, mark.y);
+    await b.page.mouse.move(at.x, at.y, { steps: 12 });
+    const area = await f0.evaluate(() => {
+      const d = document.querySelector("mw-overlay")!.shadowRoot!.querySelector('#spots > div[data-slot="header/box-c1"]');
+      const r = d?.getBoundingClientRect();
+      return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
+    });
+    if (!area) {
+      await b.page.mouse.up();
+      throw new Error("no drop area shown for the box");
+    }
+    const to = await toPage(b, area.x, area.y);
+    await b.page.mouse.move(to.x, to.y, { steps: 6 });
+    await b.page.mouse.up();
+    await b.settle();
+    await b.chip("Your picture (menu)", async () => {
+      const r = await b.rectOf("header/box-c1/login");
+      return { x: r.x + r.w + 6, y: r.y + r.h / 2 };
+    });
+    await b.settle();
+    expectEqual("in the box", ids(await b.spec(), "header", "box-c1"), ["login", "myavatar"]);
+    const { frame } = await b.frame();
+    const inside = await frame.evaluate(() => {
+      const box = document.querySelector('[data-mw-container="box:c1"]');
+      const side = box?.closest('aside[aria-label="Left side"]');
+      return !!side && !!box!.querySelector('[data-mw-piece="header/box-c1/login"]') && !!box!.querySelector('[data-mw-piece="header/box-c1/myavatar"]');
+    });
+    expectEqual("both pieces in the box on the left", inside, true);
+    await b.undoAll(3);
+  },
+});

@@ -2,6 +2,7 @@
 // It picks one library part per section, fills the placeholders, builds the stylesheet
 // from the tokens, packs everything in Jcink's exact XML format and runs every check.
 
+import { boxesOf, boxSource } from "../spec/page";
 import { checkAdSafety } from "../checks/adsafety";
 import { renderPick } from "../spec/arrangement";
 import { stripIcons } from "./menu-icons";
@@ -23,7 +24,7 @@ import { checkContrast, checkFontFloor, checkMaturePrefix } from "../checks/toke
 import { checkTemplate, JCINK_TEMPLATES, type JcinkTemplate } from "../checks/macros";
 import { checkScripts } from "../checks/scripts";
 import { backdropKind } from "./tokens";
-import { modifierClasses, pageSlots, skinFrame, type BaseFiles, type FieldInfo, type ModifierInfo, type PartManifest } from "./frame";
+import { modifierClasses, pageSlots, skinFrame, withBoxSlots, type BaseFiles, type FieldInfo, type ModifierInfo, type PartManifest } from "./frame";
 import { skinMacros } from "./buttons";
 
 export { modifierClasses };
@@ -168,6 +169,9 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
     }
     parts[section] = part;
   }
+  // Buyer boxes are slots of the header pick, printed at the end of its wrapper (S32).
+  const plan = spec.layout?.page;
+  if (boxesOf(plan).length) parts.header = { ...parts.header, manifest: withBoxSlots(parts.header.manifest, plan), wrapper: `${parts.header.wrapper ?? ""}${boxSource(plan)}` };
 
   // Elements the buyer styled or moved keep their address (src/render/elements.ts).
   const used = usedElements(spec);

@@ -4,7 +4,7 @@
 // Tokens hold the look. Parts hold the layout. They are stored separately so the
 // edit rules in CLAUDE.md section 8 can tell a free look change from a paid layout change.
 
-import { CONTAINERS, MIN_HEIGHT_MAX, REGIONS, SIDE_MAX, SIDE_MIN, WIDTH_MAX, WIDTH_MIN, type Region } from "./page";
+import { BOX_ID, BOX_MAX, CONTAINERS, MIN_HEIGHT_MAX, REGIONS, SIDE_MAX, SIDE_MIN, WIDTH_MAX, WIDTH_MIN, type Region } from "./page";
 import { z } from "zod";
 
 export const SPEC_VERSION = 3;
@@ -398,7 +398,7 @@ export const partPickSchema = z
 // Every arrangement the buyer changed, by box (src/spec/arrangement.ts). A part's slot is
 // "slot:<part id>/<slot>". A box left out keeps the part's own arrangement. A layout setting.
 // Page regions and container sizes (F6, src/spec/page.ts). Left out: the plan the parts imply.
-const containerIdSchema = z.enum(CONTAINERS);
+const containerIdSchema = z.union([z.enum(CONTAINERS), z.string().regex(BOX_ID)]) as z.ZodType<import("./page").ContainerId>;
 const containerSizeSchema = z
   .object({
     width: z.union([z.literal("full"), z.object({ px: z.number().int().min(WIDTH_MIN).max(WIDTH_MAX) }).strict()]).optional(),
@@ -408,9 +408,9 @@ const containerSizeSchema = z
   .strict();
 export const pagePlanSchema = z
   .object({
-    regions: z.object(Object.fromEntries(REGIONS.map((r) => [r, z.array(containerIdSchema).max(CONTAINERS.length)])) as Record<Region, z.ZodArray<typeof containerIdSchema>>).strict(),
+    regions: z.object(Object.fromEntries(REGIONS.map((r) => [r, z.array(containerIdSchema).max(CONTAINERS.length + BOX_MAX)])) as Record<Region, z.ZodArray<typeof containerIdSchema>>).strict(),
     sideWidth: z.object({ left: z.number().int().min(SIDE_MIN).max(SIDE_MAX).optional(), right: z.number().int().min(SIDE_MIN).max(SIDE_MAX).optional() }).strict().optional(),
-    sizes: z.partialRecord(containerIdSchema, containerSizeSchema).optional(),
+    sizes: z.record(z.union([z.enum(CONTAINERS), z.string().regex(BOX_ID)]), containerSizeSchema).optional() as z.ZodOptional<z.ZodType<Partial<Record<import("./page").ContainerId, z.infer<typeof containerSizeSchema>>>>>,
   })
   .strict();
 

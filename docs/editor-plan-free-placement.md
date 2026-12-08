@@ -401,6 +401,8 @@ Edge cases: a header in the left region with a sidebar navigation also on the le
 
 **Checkpoint 3:** containers move between regions and resize.
 
+**F6 done 2026-12-08.** `src/spec/page.ts` (the plan, its rules and CSS), `src/editor/page-edits.ts` (`region`, `size`, `sideWidth`, `addBox`, `removeBox`), `src/checks/adsafety.ts`, `src/editor/frame/page.ts` (regions found from the board and two empty marks the editor preview prints around the ad), and e2e S30 to S32. Changes from the plan: zone slots stay as they were, not moved into regions, so no migration was needed. A side column menu sets its `side` option when it moves. Buyer boxes are slots of the header pick (`slot:<header part>/box-c<n>`), printed at the end of the header's wrapper and lifted into their region, so their pieces share the wrapper's macros. A box with pieces can't be removed until it is empty. Switching the header part empties its boxes, like any slot of an unpicked part. "Add a box" sits on a container's toolbar and adds after it in the same region: an empty region takes a box by moving one there.
+
 ### F7. Full style set
 
 - `src/spec/schema.ts` (5.7), `specVersion: 4`, with its step in `migrate.ts`.

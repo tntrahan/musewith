@@ -131,3 +131,30 @@ describe("frame page helpers (F6)", () => {
     expect(sizeButton(centered, "header", "full")).toEqual({ t: "size", container: "header", size: { align: "center", width: "full" } });
   });
 });
+
+describe("buyer boxes (F6, S32)", () => {
+  const login = { section: "navigation" as const, slot: "guest", id: "login" };
+  const into = (index: number) => ({ kind: "insert" as const, slot: { section: "header" as const, slot: "box-c1" }, index });
+  it("a box on the left takes the login link and the viewer's picture, and the paid skin prints them there", () => {
+    const s = ok(load("foundation"), { t: "addBox", region: "left", index: 0 }, { t: "drop", piece: login, target: into(0) }, { t: "add", entry: "myavatar", block: "wl-avatar", target: into(1) });
+    expect(s.layout?.page?.regions.left).toEqual(["box:c1"]);
+    expect(s.layout?.boxes["slot:header.foundation/box-c1"]?.pieces.map((p) => p.id)).toEqual(["login", "myavatar"]);
+    const skin = paid(s);
+    const side = /<aside class="mwz mwz-side mwz-left"[\s\S]*?<\/aside>/.exec(skin.wrapper)?.[0] ?? "";
+    expect(side).toMatch(/<div class="mw-c-box-c1 mw-ubox">/);
+    expect(side).toMatch(/<% LOGIN|login/i);
+    expect(skin.stylesheet).toMatch(/\.mw-ubox \{/);
+    expect(themeSpecSchema.safeParse(s).success).toBe(true);
+  });
+  it("a box with pieces can't go, an empty one goes with its sizes", () => {
+    const s = ok(load("foundation"), { t: "addBox", region: "under", index: 1 }, { t: "drop", piece: login, target: into(0) });
+    expect(applyEdit(s, { t: "removeBox", container: "box:c1" }, lib)).toMatchObject({ ok: false, reason: "Move its pieces out first" });
+    const sized = ok(load("foundation"), { t: "addBox", region: "bottom", index: 0 }, { t: "size", container: "box:c1", size: { minHeight: 80 } });
+    expect(ok(sized, { t: "removeBox", container: "box:c1" })).toEqual(load("foundation"));
+  });
+  it("a page holds 8 boxes at most", () => {
+    let s = load("foundation");
+    for (let i = 0; i < 8; i++) s = ok(s, { t: "addBox", region: "bottom", index: i });
+    expect(applyEdit(s, { t: "addBox", region: "top", index: 0 }, lib)).toMatchObject({ ok: false });
+  });
+});

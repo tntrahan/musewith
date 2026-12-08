@@ -10,7 +10,7 @@
 // lands on empty page. From F5, a library element moves and hides on its own (library/elements.json
 // says which may and where to); one inside a buyer's piece still acts on the piece.
 
-import { CONTAINER_NAMES } from "../../spec/page";
+import { isBox, nameOf as containerName, type Region } from "../../spec/page";
 import { containerGrab, containerOf, sizeButton, sizeGrab } from "./page";
 import type { ChainItem, FrameBoot, FromFrame, SlotMeta } from "../protocol";
 import type { PieceRef } from "../edits";
@@ -146,7 +146,7 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
     if (box) {
       // A page container (F6): it moves between regions and sizes by its sides and bottom.
       const can = editing && !!boot.page;
-      overlay.showSelection(r, { name: CONTAINER_NAMES[box].replace(/^The /, ""), chain: [], move: can, remove: false, handles: can, edges: ["e", "w", "s"], sizing: can, layers: false, copy: false, others: [], ref: refKey(selected) });
+      overlay.showSelection(r, { name: containerName(box).replace(/^The /, ""), chain: [], move: can, remove: can && isBox(box), addBox: can, handles: can, edges: ["e", "w", "s"], sizing: can, layers: false, copy: false, others: [], ref: refKey(selected) });
       return;
     }
     const root = pieceRoot(selEl);
@@ -228,6 +228,11 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
 
   const remove = () => {
     if (stuck(selEl)) return;
+    const box = containerOf(selEl);
+    if (box) {
+      if (editing && isBox(box)) send({ t: "page", edit: { t: "removeBox", container: box } });
+      return;
+    }
     const el = elementOf(selEl);
     if (editing && el && pieceRoot(selEl) !== selEl) {
       send({ t: "hideEl", el });
@@ -267,6 +272,12 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
     overlay.tools.alStart.addEventListener("click", () => sizeTool("start"));
     overlay.tools.alCenter.addEventListener("click", () => sizeTool("center"));
     overlay.tools.alEnd.addEventListener("click", () => sizeTool("end"));
+    overlay.tools.addBox.addEventListener("click", () => {
+      const box = containerOf(selEl);
+      const plan = boot.page;
+      const region = box && plan && (Object.keys(plan.regions) as Region[]).find((r) => plan.regions[r].includes(box));
+      if (region) send({ t: "page", edit: { t: "addBox", region, index: plan!.regions[region].indexOf(box!) + 1 } });
+    });
     const layer = (to: "forward" | "backward") => {
       const piece = pieceOfAttr(pieceRoot(selEl)?.getAttribute("data-mw-piece") ?? null);
       if (piece) send({ t: "layer", piece, to });

@@ -9,7 +9,8 @@ import { renderPick } from "../spec/arrangement";
 import { stripIcons } from "../render/menu-icons";
 import { LAYOUT_SECTIONS, type LayoutSection } from "../spec/sections";
 import type { ThemeSpec } from "../spec/schema";
-import { pageSlots, skinFrame } from "../render/frame";
+import { pageSlots, skinFrame, withBoxSlots } from "../render/frame";
+import { boxSource } from "../spec/page";
 import { fillTemplate } from "../render/template";
 import { expandSlots, partCss, pickSlots } from "../render/blocks";
 import { swapButtons } from "../render/buttons";
@@ -48,6 +49,10 @@ export function composePreview(spec: ThemeSpec, data: ComposeInput, pageId: Prev
     if (part.manifest.section !== section) throw new Error(`${id} is a ${part.manifest.section} part, not ${section}`);
     chosen[section] = part;
   }
+  // Buyer boxes are slots of the header pick, printed at the end of its wrapper (S32).
+  const plan = spec.layout?.page;
+  const boxTail = boxSource(plan);
+  if (boxTail) chosen.header = { ...chosen.header, manifest: withBoxSlots(chosen.header.manifest, plan) };
   const styled = Object.fromEntries(
     LAYOUT_SECTIONS.map((s) => {
       const p = chosen[s];
@@ -71,7 +76,8 @@ export function composePreview(spec: ThemeSpec, data: ComposeInput, pageId: Prev
   const wrappers: Record<string, string> = {};
   for (const name of ["header", "navigation"] as const) {
     const s = LAYOUT_SECTIONS.find((x) => chosen[x].manifest.slot === name);
-    const w = s ? onPage(s)?.wrapper : undefined;
+    const page = s ? onPage(s)?.wrapper : undefined;
+    const w = page !== undefined && s === "header" ? page + boxTail : page;
     if (!s || !w) continue;
     const part = chosen[s];
     wrappers[name] = expandSlots(w, "wrapper", part.manifest, renderPick(spec, s), (id) => data.page.blocks?.[id] ?? part.blocks[id]?.html ?? data.blocks?.[id]?.html ?? "", options.markPieces);

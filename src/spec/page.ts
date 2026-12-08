@@ -10,7 +10,18 @@
 export const REGIONS = ["top", "under", "left", "right", "bottom"] as const;
 export type Region = (typeof REGIONS)[number];
 export const CONTAINERS = ["header", "navigation", "crumbs"] as const;
-export type ContainerId = (typeof CONTAINERS)[number];
+export type FixedId = (typeof CONTAINERS)[number];
+// A box the buyer added (S32): an empty container that takes any wrapper piece. It is a slot of
+// the header pick, `slot:<header part>/box-c<n>`, printed with the header's wrapper and lifted
+// into its region, so its pieces share the wrapper template's macros.
+export type BoxId = `box:c${number}`;
+export type ContainerId = FixedId | BoxId;
+export const BOX_ID = /^box:c([1-9]\d?)$/;
+export const BOX_MAX = 8;
+export const isBox = (c: string): c is BoxId => BOX_ID.test(c);
+export const isContainer = (c: string): c is ContainerId => (CONTAINERS as readonly string[]).includes(c) || isBox(c);
+export const boxSlot = (c: BoxId): string => `box-${c.slice(4)}`;
+export const classOf = (c: ContainerId): string => `mw-c-${c.replace(":", "-")}`;
 
 export const WIDTH_MIN = 200;
 export const WIDTH_MAX = 2000;
@@ -35,10 +46,21 @@ export type NavKind = "bar" | "side";
 export const navKindOf = (modifiers: Record<string, unknown> | undefined): NavKind => (modifiers && "side" in modifiers ? "side" : "bar");
 
 export const REGION_NAMES: Record<Region, string> = { top: "the top", under: "under the ad", left: "the left side", right: "the right side", bottom: "the bottom" };
-export const CONTAINER_NAMES: Record<ContainerId, string> = { header: "The header", navigation: "The menu", crumbs: "The breadcrumb" };
+export const CONTAINER_NAMES: Record<FixedId, string> = { header: "The header", navigation: "The menu", crumbs: "The breadcrumb" };
+export const nameOf = (c: ContainerId): string => (isBox(c) ? "Your box" : CONTAINER_NAMES[c]);
+
+// Every buyer box in the plan, in page order.
+export const boxesOf = (plan: PagePlan | undefined): BoxId[] => (plan ? REGIONS.flatMap((r) => plan.regions[r].filter(isBox)) : []);
+// The next free box id.
+export function nextBox(plan: PagePlan): BoxId | null {
+  const used = new Set(boxesOf(plan));
+  if (used.size >= BOX_MAX) return null;
+  for (let n = 1; ; n++) if (!used.has(`box:c${n}`)) return `box:c${n}`;
+}
 
 // Where each container may go. The ad, the board and the copyright never move.
 export function allowedRegions(c: ContainerId, nav: NavKind): Region[] {
+  if (isBox(c)) return [...REGIONS];
   if (c === "header") return ["top", "under", "left", "right"];
   if (c === "crumbs") return ["top", "under"];
   return nav === "side" ? ["left", "right"] : ["top", "under", "bottom"];
@@ -65,10 +87,16 @@ export function checkPage(plan: PagePlan, nav: NavKind): string[] {
     if (where.length !== 1) out.push(`${CONTAINER_NAMES[c]} must sit in exactly one region`);
     else if (!allowedRegions(c, nav).includes(where[0]!)) out.push(`${CONTAINER_NAMES[c]} can't go in ${REGION_NAMES[where[0]!]}`);
   }
+  const all = REGIONS.flatMap((r) => plan.regions[r]);
+  for (const c of all) if (!isContainer(c)) out.push(`There is no container "${c}"`);
+  const boxes = all.filter(isBox);
+  if (new Set(boxes).size !== boxes.length) out.push("A box shows twice");
+  if (boxes.length > BOX_MAX) out.push(`At most ${BOX_MAX} boxes`);
   for (const r of REGIONS) if (new Set(plan.regions[r]).size !== plan.regions[r].length) out.push(`A container shows twice in ${REGION_NAMES[r]}`);
   for (const [c, s] of Object.entries(plan.sizes ?? {})) {
-    if (typeof s?.width === "object" && (s.width.px < WIDTH_MIN || s.width.px > WIDTH_MAX)) out.push(`${CONTAINER_NAMES[c as ContainerId]}: width runs ${WIDTH_MIN} to ${WIDTH_MAX} px`);
-    if (s?.minHeight !== undefined && (s.minHeight < 0 || s.minHeight > MIN_HEIGHT_MAX)) out.push(`${CONTAINER_NAMES[c as ContainerId]}: height runs 0 to ${MIN_HEIGHT_MAX} px`);
+    if (!all.includes(c as ContainerId)) out.push(`Sizes for "${c}", which is not on the page`);
+    if (typeof s?.width === "object" && (s.width.px < WIDTH_MIN || s.width.px > WIDTH_MAX)) out.push(`${nameOf(c as ContainerId)}: width runs ${WIDTH_MIN} to ${WIDTH_MAX} px`);
+    if (s?.minHeight !== undefined && (s.minHeight < 0 || s.minHeight > MIN_HEIGHT_MAX)) out.push(`${nameOf(c as ContainerId)}: height runs 0 to ${MIN_HEIGHT_MAX} px`);
   }
   for (const side of ["left", "right"] as const) {
     const w = plan.sideWidth?.[side];
@@ -82,13 +110,15 @@ export function pageCss(plan: PagePlan): string {
   const out: string[] = [];
   // A container moved into a side column fits the column.
   if (plan.regions.left.length || plan.regions.right.length) out.push(`.mwz-side > [class*="mw-c-"] { max-width: 100%; min-width: 0; }`);
+  // A buyer box lays its pieces in a wrapping row.
+  if (boxesOf(plan).length) out.push(`.mw-ubox { display: flex; flex-wrap: wrap; width: 100%; align-items: center; gap: var(--spacing-sm, 8px); padding: var(--spacing-sm, 8px); box-sizing: border-box; }`);
   for (const [c, s] of Object.entries(plan.sizes ?? {}) as [ContainerId, ContainerSize][]) {
     const rules: string[] = [];
     if (s.width === "full") rules.push("width: 100%", "max-width: none");
     else if (s.width) rules.push(`width: 100%`, `max-width: min(100%, ${s.width.px}px)`, "box-sizing: border-box");
     if (s.align) rules.push(`margin-left: ${s.align === "start" ? "0" : "auto"}`, `margin-right: ${s.align === "end" ? "0" : "auto"}`);
     if (s.minHeight) rules.push(`min-height: ${s.minHeight}px`);
-    if (rules.length) out.push(`.mw-c-${c} { ${rules.map((r) => `${r} !important`).join("; ")}; }`);
+    if (rules.length) out.push(`.${classOf(c)} { ${rules.map((r) => `${r} !important`).join("; ")}; }`);
   }
   for (const side of ["left", "right"] as const) {
     const w = plan.sideWidth?.[side];
@@ -100,7 +130,19 @@ export function pageCss(plan: PagePlan): string {
 // The class that marks a container's root, so its size rules find it.
 export function markContainer(html: string, c: ContainerId): string {
   return html.replace(/<([a-zA-Z][\w-]*)(\s[^>]*)?>/, (m, tag: string, attrs = "") => {
-    if (/\sclass=(["'])/.test(attrs)) return `<${tag}${attrs.replace(/\sclass=(["'])/, (_q: string, q: string) => ` class=${q}mw-c-${c} `)}>`;
-    return `<${tag} class="mw-c-${c}"${attrs}>`;
+    if (/\sclass=(["'])/.test(attrs)) return `<${tag}${attrs.replace(/\sclass=(["'])/, (_q: string, q: string) => ` class=${q}${classOf(c)} `)}>`;
+    return `<${tag} class="${classOf(c)}"${attrs}>`;
   });
 }
+
+// The header wrapper's tail that prints each buyer box. pageSlots lifts each one out by its
+// marks and puts it in its region.
+export function boxSource(plan: PagePlan | undefined): string {
+  return boxesOf(plan)
+    .map((b) => `\n<!--mw-box:${b}--><div class="mw-ubox">{{slot:${boxSlot(b)}}}</div><!--/mw-box-->`)
+    .join("");
+}
+export const BOX_MARKS = /<!--mw-box:(box:c\d+)-->([\s\S]*?)<!--\/mw-box-->/g;
+
+// A buyer box as a slot: any piece that fits the wrapper, no blocks of its own, a row.
+export const BOX_SLOT = { label: "Your box", template: "wrapper", blocks: {}, default: [], axis: "row" } as const;

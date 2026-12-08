@@ -11,7 +11,7 @@
 // skin scripts can't read the visitor's MuseWith login.
 
 import { pageOf } from "../editor/page-edits";
-import { pageNavKind } from "../spec/arrangement";
+import { pageNavKind, withBuyerBoxes } from "../spec/arrangement";
 import { mix } from "../color/color";
 import "./wa";
 import type { ThemeSpec } from "../spec/schema";
@@ -23,7 +23,7 @@ import { buildTuner, PHONE_QUERY, SECTION_LABELS, type FontGroup, type PartEntry
 // Phones get the free changes and a small preview that stays in view (Tracey, 2026-12-05).
 const onPhone = matchMedia(PHONE_QUERY);
 import { partFields, usesCoverField } from "../render/blocks";
-import type { FieldInfo } from "../render/frame";
+import { withBoxSlots, type FieldInfo } from "../render/frame";
 import { BLOCK_KINDS, LAYOUT_SECTIONS, SPLITS, type BlockKind, type LayoutSection } from "../spec/sections";
 import { protect } from "./frame-script";
 import { migrate, MigrateError } from "../spec/migrate";
@@ -344,7 +344,7 @@ function splitParts(address: string): BlockKind[] {
   const ref = pieceRef(address);
   if (!ref) return [];
   const pick = current().parts[ref.section];
-  const def = library.parts[pick.part]?.slots[ref.slot];
+  const def = withBuyerBoxes(current(), library).parts[pick.part]?.slots[ref.slot];
   if (!def) return [];
   const piece = arrangementOf(current(), ref.section, def, ref.slot).pieces.find((p) => p.id === ref.id);
   if (!piece || typeof piece.entry !== "string") return [];
@@ -538,7 +538,7 @@ async function render(): Promise<void> {
     const roles: Record<string, FieldInfo> = {};
     for (const section of LAYOUT_SECTIONS) {
       const part = parts[spec.parts[section].part]!;
-      Object.assign(roles, partFields(part.manifest, renderPick(spec, section), (id) => part.blocks[id]?.fields ?? blocks[id]?.fields));
+      Object.assign(roles, partFields(withBoxSlots(part.manifest, spec.layout?.page), renderPick(spec, section), (id) => part.blocks[id]?.fields ?? blocks[id]?.fields));
     }
     if (!usesCoverField(spec.tokens)) delete roles.cover;
     if (JSON.stringify(roles) !== JSON.stringify(fieldRoles)) {

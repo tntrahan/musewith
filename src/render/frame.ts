@@ -11,7 +11,7 @@ import { fillTemplate } from "./template";
 import { googleFontsHref, tokensToCss } from "./tokens";
 import { buildOrnaments, checkOrnamentSvg, ornamentPlaceClasses, ornamentPlaces, svgDataUrl } from "./ornaments";
 import type { JcinkTemplate } from "../checks/macros";
-import { markContainer, navKindOf, pageCss, type ContainerId, type PagePlan } from "../spec/page";
+import { BOX_MARKS, BOX_SLOT, boxesOf, boxSlot, markContainer, navKindOf, pageCss, type BoxId, type ContainerId, type PagePlan } from "../spec/page";
 
 export interface FieldInfo {
   label: string;
@@ -110,24 +110,30 @@ export type PageSpots = ZoneSpots & { navigation: string; "navigation-below": st
 export function pageSlots(spec: ThemeSpec, nav: PartManifest, given: { header: string; navigation: string; crumbs: string }, mark = false): PageSpots {
   // The root gets an address too when it has none, so the editor's tree can select it.
   const tag = (html: string, c: ContainerId) =>
-    mark ? html.replace(/<([a-zA-Z][\w-]*)([^>]*)>/, (_m, t: string, rest: string) => `<${t} data-mw-container="${c}"${/\sdata-mw-el=/.test(rest) ? "" : ` data-mw-el="page.${c}@0"`}${rest}>`) : html;
-  const parts = { ...given, navigation: tag(given.navigation, "navigation"), crumbs: tag(given.crumbs, "crumbs") };
+    mark ? html.replace(/<([a-zA-Z][\w-]*)([^>]*)>/, (_m, t: string, rest: string) => `<${t} data-mw-container="${c}"${/\sdata-mw-el=/.test(rest) ? "" : ` data-mw-el="page.${c.replace(":", "-")}@0"`}${rest}>`) : html;
+  // Buyer boxes print at the end of the header's wrapper (boxSource): lift each one out.
+  const boxes: Partial<Record<ContainerId, string>> = {};
+  // In the editor an empty box keeps some height, so it can be seen and picked.
+  const roomy = (inner: string) => (mark && !inner.includes("data-mw-piece") ? inner.replace(/^(\s*<div\b)/, '$1 style="min-height:40px"') : inner);
+  const header = given.header.replace(BOX_MARKS, (_m, id: BoxId, inner: string) => ((boxes[id] = markContainer(tag(roomy(inner), id), id)), ""));
+  const parts = { ...given, header, navigation: tag(given.navigation, "navigation"), crumbs: tag(given.crumbs, "crumbs") };
   const zones = splitZones(parts.header);
   const logo = (h: string) => `      <div id="logo"${mark ? ' data-mw-container="header" data-mw-el="page.header@0"' : ""}>\n${h}\n      </div>`;
   const plan = spec.layout?.page;
   if (!plan) return { ...zones, ...navigationSlots(spec, nav, parts.navigation), logo: logo(zones.header), crumbs: parts.crumbs };
   const kind = navKindOf(nav.modifiers);
-  const html: Record<ContainerId, string> = {
+  const html: Partial<Record<ContainerId, string>> = {
+    ...boxes,
     header: markContainer(logo(zones.header), "header"),
     navigation: markContainer(parts.navigation, "navigation"),
     crumbs: markContainer(parts.crumbs, "crumbs"),
   };
-  const join = (ids: ContainerId[]) => ids.map((c) => html[c]).join("\n");
+  const join = (ids: ContainerId[]) => ids.map((c) => html[c] ?? "").join("\n");
   const spots: PageSpots = { ...zones, navigation: "", "navigation-below": "", logo: "", crumbs: "" };
   // A side column always prints in #mw-shell: its part's CSS lays the shell out by its side.
   const top = [...plan.regions.top];
-  if (kind === "side") spots.navigation = html.navigation;
-  else if (top[0] === "navigation") spots.navigation = html[top.shift()!];
+  if (kind === "side") spots.navigation = html.navigation!;
+  else if (top[0] === "navigation") spots.navigation = html[top.shift()!]!;
   spots.logo = join(top);
   spots.crumbs = join(plan.regions.under);
   // Left and right: inside the side's own box, so the board's grid lays them out (zones.css).
@@ -224,4 +230,12 @@ export function skinFrame(
   ].join("\n");
 
   return { css, bodyClasses, raw, issues };
+}
+
+// The header pick with its buyer boxes as slots (S32). Unchanged with no boxes.
+export function withBoxSlots<M extends PartManifest>(m: M, plan: PagePlan | undefined): M {
+  const ids = m.section === "header" ? boxesOf(plan) : [];
+  if (!ids.length) return m;
+  const extra = Object.fromEntries(ids.map((b) => [boxSlot(b), { ...BOX_SLOT, blocks: {}, default: [] } as SlotInfo]));
+  return { ...m, slots: { ...(m.slots ?? {}), ...extra } };
 }

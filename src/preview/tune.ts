@@ -7,7 +7,7 @@
 // change, free after purchase (CLAUDE.md section 8). The panel says which is which.
 
 import type { ButtonSetting, ColorRoles, ElementStyle, Gradient, LayoutSection, ThemeSpec } from "../spec/schema";
-import { checkLayout, componentOf, dropUnpicked, fitPage, slotKey, type LibraryIndex } from "../spec/arrangement";
+import { checkLayout, componentOf, dropUnpicked, fitPage, slotKey, type LibraryIndex, withBuyerBoxes } from "../spec/arrangement";
 import type { PieceRef } from "../editor/edits";
 import { arrangementCard } from "../editor/panel/arrangement";
 import { layersList } from "../editor/panel/layers";
@@ -653,11 +653,11 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         }
         panes.layout.append(place);
         // Every box of this component, its pieces and hidden parts (F5c).
-        const tpl = ctx.lib.parts[ctx.spec().parts[sec]!.part]?.slots[slotName]?.template;
+        const tpl = withBuyerBoxes(ctx.spec(), ctx.lib).parts[ctx.spec().parts[sec]!.part]?.slots[slotName]?.template;
         const comp = componentOf(sec, tpl ?? "");
         const layers = el("details", { class: "tune-inspect-layers", open: "" });
         layers.append(el("summary", {}, "Layers"));
-        layersList(layers, comp, { spec: ctx.spec, dispatch: (e) => ctx.dispatch(e), select: (ref) => ref && ctx.selectPiece?.(ref), selected: () => p.piece ?? null }, ctx.lib);
+        layersList(layers, comp, { spec: ctx.spec, dispatch: (e) => ctx.dispatch(e), select: (ref) => ref && ctx.selectPiece?.(ref), selected: () => p.piece ?? null }, withBuyerBoxes(ctx.spec(), ctx.lib));
         panes.layout.append(layers);
       }
     }
@@ -1169,7 +1169,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
   // picked in the preview. Every change is one Edit through ctx.dispatch.
   function slotEditor(parent: HTMLElement, section: LayoutSection, name: string, slot: NonNullable<PartEntry["slots"]>[string], focus?: string): void {
     const ref = focus !== undefined ? { section, slot: name, id: focus } : { section, slot: name };
-    arrangementCard(parent, ref, { spec: ctx.spec, dispatch: (e) => ctx.dispatch(e) }, ctx.lib, {
+    arrangementCard(parent, ref, { spec: ctx.spec, dispatch: (e) => ctx.dispatch(e) }, withBuyerBoxes(ctx.spec(), ctx.lib), {
       label: slot.label,
       ...(slot.facts ? { facts: slot.facts } : {}),
       // A shade behind words over a picture: a panel-colored box with a little room (plan 5.7).

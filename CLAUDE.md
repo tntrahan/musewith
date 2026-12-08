@@ -404,7 +404,7 @@ Tracey approved a free placement editor. The plan is `docs/editor-plan-free-plac
 - R2. Every box takes drops, empty ones included. Pieces may overlap, with layers. Waiting retires. A drop lands only where the preview shows. Amends D3.
 - R3. Macros decide where a piece may go (`library/jcink/macros.json`, `library/jcink/meanings.json`). Copies allowed. Reverses "pieces move only inside their component" and "once per component".
 - R4. Every element can move, resize and go, within its macros' templates. Jcink's required pieces stay locked.
-- R5. Containers sit in five page regions: top, under, left, right, bottom. The ad, the board and the copyright never move.
+- R5. Containers sit in five page regions: top, under, left, right, bottom. The ad, the board and the copyright never move. Built in F6 (2026-12-08): `spec.layout.page`, `src/spec/page.ts`, the hard ad safety check `src/checks/adsafety.ts`. Buyer boxes are header slots `box-c<n>`. How it works: `docs/editor.md`, "Page regions".
 - R6. Full style set: borders per side, corners one by one, shadows with direction and strength, background layers, spacing, size and effects.
 - R7. A click selects. Outline, handles and toolbar stay until another element is selected. Hover only outlines.
 - R8. Phones style, view and do safe edits. No drag or resize on phones.
@@ -426,7 +426,7 @@ How the editor works now: `docs/editor.md`. Its history and every reversal: `doc
 - The panel's arrangement card (`src/editor/panel/arrangement.ts`) and the Add pieces drawer (`src/preview/drawer.ts`) send the same edits.
 - Settings per piece (hidden facts, own labels), wrapper slots, nested slots (Foundation's Quick Links, the Hero's name panel), bundles that split into pieces (`SPLITS`), and kinds that fit anywhere their macros resolve all carry over.
 - Every element has an address (`src/render/elements.ts`), locked in `library/addresses.lock.json` (`src/test/addresses.test.ts`). Renames go in `library/migrations.json`.
-- Acceptance: `npm run build:site`, then `npx tsx scripts/e2e-editor.ts` (S1 to S29, also in CI). The harness is `scripts/e2e/harness.ts`, the scenarios `scripts/e2e/scenarios-*.ts`.
+- Acceptance: `npm run build:site`, then `npx tsx scripts/e2e-editor.ts` (S1 to S32, also in CI). The harness is `scripts/e2e/harness.ts`, the scenarios `scripts/e2e/scenarios-*.ts`.
 - Later, both priority before release: two pieces stacked in one cell, and words over a picture on purpose with a readability check.
 
 ### How PBP boards are set up (Tracey, 2026-11-29)

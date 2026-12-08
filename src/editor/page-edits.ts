@@ -3,13 +3,15 @@
 // edit starts from the plan the parts imply. A plan back at that default with no sizes goes,
 // so the skin prints exactly as before.
 
-import { pageNavKind, type LibraryIndex, type LayoutSpec } from "../spec/arrangement";
-import { allowedRegions, checkPage, CONTAINER_NAMES, defaultPage, REGION_NAMES, REGIONS, type ContainerId, type ContainerSize, type NavKind, type PagePlan, type Region } from "../spec/page";
+import { pageNavKind, shownPieces, slotKey, type LibraryIndex, type LayoutSpec } from "../spec/arrangement";
+import { allowedRegions, checkPage, nameOf, defaultPage, REGION_NAMES, REGIONS, type ContainerId, boxSlot, nextBox, type BoxId, type ContainerSize, type NavKind, type PagePlan, type Region } from "../spec/page";
 
 export type PageEdit =
   | { t: "region"; container: ContainerId; region: Region; index: number }
   | { t: "size"; container: ContainerId; size: ContainerSize | null }
-  | { t: "sideWidth"; side: "left" | "right"; px: number | null };
+  | { t: "sideWidth"; side: "left" | "right"; px: number | null }
+  | { t: "addBox"; region: Region; index: number } // an empty buyer box (S32)
+  | { t: "removeBox"; container: BoxId }; // only an empty one
 
 class PageRefused extends Error {}
 
@@ -47,7 +49,7 @@ export function runPage(spec: LayoutSpec, edit: PageEdit, lib: LibraryIndex, not
   const plan = structuredClone(pageOf(spec, lib));
   switch (edit.t) {
     case "region": {
-      if (!allowedRegions(edit.container, kind).includes(edit.region)) throw new PageRefused(`${CONTAINER_NAMES[edit.container]} can't go in ${REGION_NAMES[edit.region]}`);
+      if (!allowedRegions(edit.container, kind).includes(edit.region)) throw new PageRefused(`${nameOf(edit.container)} can't go in ${REGION_NAMES[edit.region]}`);
       for (const r of REGIONS) plan.regions[r] = plan.regions[r].filter((c) => c !== edit.container);
       const list = plan.regions[edit.region];
       list.splice(Math.max(0, Math.min(edit.index, list.length)), 0, edit.container);
@@ -56,7 +58,7 @@ export function runPage(spec: LayoutSpec, edit: PageEdit, lib: LibraryIndex, not
         const pick = spec.parts.navigation!;
         pick.modifiers = { ...pick.modifiers, side: edit.region };
       }
-      notes.push(`${CONTAINER_NAMES[edit.container]} moved to ${REGION_NAMES[edit.region]}`);
+      notes.push(`${nameOf(edit.container)} moved to ${REGION_NAMES[edit.region]}`);
       break;
     }
     case "size": {
@@ -64,6 +66,25 @@ export function runPage(spec: LayoutSpec, edit: PageEdit, lib: LibraryIndex, not
       if (edit.size && Object.keys(edit.size).length) sizes[edit.container] = edit.size;
       else delete sizes[edit.container];
       plan.sizes = sizes;
+      break;
+    }
+    case "addBox": {
+      const id = nextBox(plan);
+      if (!id) throw new PageRefused("A page holds 8 boxes at most");
+      const list = plan.regions[edit.region];
+      list.splice(Math.max(0, Math.min(edit.index, list.length)), 0, id);
+      notes.push(`A new box in ${REGION_NAMES[edit.region]}`);
+      break;
+    }
+    case "removeBox": {
+      if (!REGIONS.some((r) => plan.regions[r].includes(edit.container))) throw new PageRefused("That box is not on the page");
+      const head = spec.parts.header?.part;
+      const key = head ? slotKey(head, boxSlot(edit.container)) : "";
+      const held = spec.layout?.boxes[key];
+      if (held && shownPieces(held).length) throw new PageRefused("Move its pieces out first");
+      for (const r of REGIONS) plan.regions[r] = plan.regions[r].filter((c) => c !== edit.container);
+      if (plan.sizes) delete plan.sizes[edit.container];
+      if (held) delete spec.layout!.boxes[key];
       break;
     }
     case "sideWidth": {

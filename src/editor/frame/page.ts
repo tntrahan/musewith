@@ -7,7 +7,7 @@
 
 import type { Rect } from "../drop";
 import type { PageEdit } from "../page-edits";
-import { allowedRegions, CONTAINER_NAMES, CONTAINERS, REGION_NAMES, WIDTH_MAX, WIDTH_MIN, MIN_HEIGHT_MAX, type ContainerId, type ContainerSize, type NavKind, type PagePlan, type Region } from "../../spec/page";
+import { allowedRegions, isContainer, nameOf, REGION_NAMES, WIDTH_MAX, WIDTH_MIN, MIN_HEIGHT_MAX, type ContainerId, type ContainerSize, type NavKind, type PagePlan, type Region } from "../../spec/page";
 import type { Feedback, Grab } from "./drag";
 import { boxOf } from "./tree";
 
@@ -15,7 +15,7 @@ export const SNAP = 10;
 
 export function containerOf(el: Element | null): ContainerId | null {
   const c = el?.getAttribute("data-mw-container");
-  return c && (CONTAINERS as readonly string[]).includes(c) ? (c as ContainerId) : null;
+  return c && isContainer(c) ? c : null;
 }
 
 export interface Marks {
@@ -77,7 +77,7 @@ export function containerGrab(doc: Document, c: ContainerId, plan: PagePlan, nav
       const region = m && regionAt(m, x, y);
       if (!m || !region) return { fb: { target: null, spots: [] }, edit: null };
       const area = areaOf(m, region);
-      if (!allowedRegions(c, nav).includes(region)) return { fb: { target: null, spots: [], refused: { ...area, reason: `${CONTAINER_NAMES[c]} can't go in ${REGION_NAMES[region]}` } }, edit: null };
+      if (!allowedRegions(c, nav).includes(region)) return { fb: { target: null, spots: [], refused: { ...area, reason: `${nameOf(c)} can't go in ${REGION_NAMES[region]}` } }, edit: null };
       const others = plan.regions[region].filter((o) => o !== c).map((o) => ({ o, b: elOf(doc, o) && boxOf(elOf(doc, o)!) }));
       const placed = others.filter((x): x is { o: ContainerId; b: Rect } => !!x.b);
       const index = placed.filter((p) => (p.b.top + p.b.bottom) / 2 < y).length;

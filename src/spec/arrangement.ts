@@ -17,7 +17,7 @@
 //
 // Runs in the browser: no zod, no Node imports.
 
-import { checkPage, defaultPage, type NavKind, type PagePlan } from "./page";
+import { BOX_SLOT, boxesOf, boxSlot, checkPage, defaultPage, type NavKind, type PagePlan } from "./page";
 import { CUSTOM_KINDS, GRID_COLS_MAX, LAYER_MAX, GRID_GAP_MAX, GRID_ROW_MIN_MAX, GRID_ROWS_MAX, LAYOUT_SECTIONS, SLOT_MAX, type CellAlign, type GridCell, type LayoutSection, type PieceSettings, type SlotEntry } from "./sections";
 import { cleanCell, overlaps, PLAIN_GRID, type GridInfo } from "../render/grid";
 import { axisLayout, type SlotLayout } from "./layouts";
@@ -289,7 +289,20 @@ export interface SlotPlace {
 }
 
 // Every slot of every component in the spec, with what it holds now.
-export function componentSlots(spec: LayoutSpec, lib: LibraryIndex): Map<string, SlotPlace[]> {
+// The library with the spec's buyer boxes as slots of its header pick (S32). The same index
+// when the page has no boxes.
+export function withBuyerBoxes(spec: LayoutSpec, lib: LibraryIndex): LibraryIndex {
+  const ids = boxesOf(spec.layout?.page);
+  const head = spec.parts.header?.part;
+  const part = head ? lib.parts[head] : undefined;
+  if (!ids.length || !head || !part || ids.every((b) => part.slots[boxSlot(b)])) return lib;
+  const slots = { ...part.slots };
+  for (const b of ids) slots[boxSlot(b)] = { ...BOX_SLOT, kinds: [], blocks: {}, default: [] };
+  return { ...lib, parts: { ...lib.parts, [head]: { ...part, slots } } };
+}
+
+export function componentSlots(spec: LayoutSpec, index: LibraryIndex): Map<string, SlotPlace[]> {
+  const lib = withBuyerBoxes(spec, index);
   const out = new Map<string, SlotPlace[]>();
   for (const section of LAYOUT_SECTIONS) {
     const pick = spec.parts[section];
@@ -378,7 +391,8 @@ export function elementBox(spec: LayoutSpec, address: string): { key: BoxKey; pi
 // ---------- The rules every arrangement keeps ----------
 
 // Empty when every rule holds for every component. Each message names the spot.
-export function checkLayout(spec: LayoutSpec, lib: LibraryIndex, only?: Set<string>): string[] {
+export function checkLayout(spec: LayoutSpec, index: LibraryIndex, only?: Set<string>): string[] {
+  const lib = withBuyerBoxes(spec, index);
   const errors: string[] = [];
   const picked = new Map<string, LayoutSection>();
   for (const section of LAYOUT_SECTIONS) {

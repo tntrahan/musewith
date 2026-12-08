@@ -45,6 +45,7 @@ import {
   type PieceId,
   type SlotArrangement,
   type SlotDef,
+  withBuyerBoxes,
 } from "../spec/arrangement";
 import { briefOf, CANT, reasonFor } from "./scope-words";
 
@@ -103,7 +104,8 @@ export function applyEdit<S extends EditableSpec>(spec: S, edit: Edit, lib: Libr
   const notes: string[] = [];
   const touched = new Set<string>();
   try {
-    run(next, edit, lib, notes, touched);
+    // Buyer boxes are slots of the header pick (S32), so the index holds them too.
+    run(next, edit, withBuyerBoxes(next, lib), notes, touched);
   } catch (e) {
     if (e instanceof Refused || isPageRefusal(e)) return { ok: false, reason: e.message };
     throw e;
@@ -293,6 +295,8 @@ function run(spec: EditableSpec, edit: Edit, lib: LibraryIndex, notes: string[],
     case "region":
     case "size":
     case "sideWidth":
+    case "addBox":
+    case "removeBox":
       return runPage(spec, edit, lib, notes);
     case "drop": {
       const from = open(spec, edit.piece, lib, touched);

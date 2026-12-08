@@ -40,6 +40,14 @@ How the Skin Builder's editor works today. The history of how it got here, and e
   - `overlay.ts` draws the selection, its toolbar and handles, the name tag, the insertion bar, the snapped cells, empty boxes' drop areas and a flow's faint starting grid in a shadow root reset with `all: initial`, with ids and no class names, so the skin's CSS never touches them.
   - `pick.ts` handles hover and naming (every element carries its address, `data-mw-el`), and `chainOf` gives the panel the selected element and the elements around it. `find.ts` shows where a color is used. `links.ts` keeps links inside the preview. `protect.ts` blocks right-click and copy. `scroll.ts` keeps the buyer's place across redraws.
 
+## Page regions (F6)
+
+- The page has five regions: top, under the ad, left, right and bottom. The ad, the board and the copyright never move. Containers sit in regions: the header, the menu, the breadcrumb and boxes the buyer adds. The plan is `spec.layout.page` (`PagePlan` in `src/spec/page.ts`). With none, the skin uses the plan its parts imply and prints exactly as before.
+- Edits: `region`, `size` (width, alignment, minimum height), `sideWidth`, `addBox` and `removeBox`, in `src/editor/page-edits.ts`, run through `applyEdit`. A side column menu goes only left or right, and its `side` option follows. The breadcrumb stays above the board. The header never goes to the bottom.
+- `pageSlots` in `src/render/frame.ts` prints each region. Containers carry the class `mw-c-<id>` for their size rules. `checkAdSafety` (`src/checks/adsafety.ts`) is a hard check: the ad tag once, the order ad, board, copyright, and no container rule that lifts it out of the page flow or throws a shadow past 16 px.
+- A buyer box is a slot of the header pick, `slot:<header part>/box-c<n>`. `boxSource` prints it at the end of the header's wrapper, `pageSlots` lifts it into its region, and `withBuyerBoxes` (editor) and `withBoxSlots` (render) add it to the part's slots. It takes any piece that fits the wrapper.
+- In the frame (`src/editor/frame/page.ts`), the editor preview prints two empty marks around the ad (`<mw-mark data-k="ad">`). A container drag finds its region from the board (`#innerwrapper`) and those marks, shows an insertion bar, and says why when a region refuses it. Side handles set the width in 10 px steps, the bottom handle the minimum height, with the size shown as it changes. The toolbar adds Full width, the three alignments and Add a box.
+
 ## Drops
 
 `resolveDrop` in `src/editor/drop.ts` decides every drop. The frame calls it on each pointer move to draw the target and sends the same target on release.
