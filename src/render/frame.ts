@@ -10,6 +10,7 @@ import type { CheckIssue } from "../checks/balance";
 import { fillTemplate } from "./template";
 import { googleFontsHref, tokensToCss } from "./tokens";
 import { PHONE_CSS, usesPhoneRules } from "./grid";
+import { MINIPROFILE_CSS, usesMiniToggle } from "./miniprofile";
 import { buildOrnaments, checkOrnamentSvg, ornamentPlaceClasses, ornamentPlaces, svgDataUrl } from "./ornaments";
 import type { JcinkTemplate } from "../checks/macros";
 import { BOX_MARKS, BOX_SLOT, boxesOf, boxSlot, markContainer, navKindOf, pageCss, type BoxId, type ContainerId, type PagePlan } from "../spec/page";
@@ -230,6 +231,8 @@ export function skinFrame(
     ...(spec.layout?.page ? [pageCss(spec.layout.page)] : []),
     // Pieces hidden or reordered on phones (F9). Nothing when no piece has a phone rule.
     ...(usesPhoneRules(spec) ? [PHONE_CSS] : []),
+    // Mini profile on a toggle (part 8). Nothing unless the post row picks it.
+    ...(usesMiniToggle(bodyClasses) ? [MINIPROFILE_CSS] : []),
   ].join("\n");
 
   return { css, bodyClasses, raw, issues };

@@ -3,6 +3,17 @@
   "section": "postRow",
   "name": "Jcink Default",
   "source": "MuseWith library",
+  "modifiers": {
+    "miniprofile": {
+      "label": "Mini profile",
+      "values": [
+        "shown",
+        "collapsible",
+        "toggle"
+      ],
+      "default": "shown"
+    }
+  },
   "_about": "Built on Jcink's own default templates (jcink.com/wiki/jfh-skinning-default-templates): its structure and class names, with MuseWith's stylesheet from the skin's tokens and slots for pieces.",
   "templates": [
     "post_row",

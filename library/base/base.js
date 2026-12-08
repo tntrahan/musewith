@@ -148,6 +148,31 @@
     }
   }
 
+  // Mini profile on a toggle (post row option "miniprofile"). "collapsible" starts open,
+  // "toggle" starts shut. A button at the top of each mini profile opens and closes it.
+  // Without this script the mini profile simply shows.
+  var mpToggle = document.body.classList.contains("mw-postrow-miniprofile-toggle");
+  if (mpToggle || document.body.classList.contains("mw-postrow-miniprofile-collapsible")) {
+    var minis = document.querySelectorAll(".mw-box-miniprofile");
+    for (var mp = 0; mp < minis.length; mp++) {
+      (function (box) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "mw-mp-toggle";
+        function show(open) {
+          box.classList.toggle("mw-mp-shut", !open);
+          btn.setAttribute("aria-expanded", open ? "true" : "false");
+          btn.textContent = open ? "Hide profile" : "Show profile";
+        }
+        btn.addEventListener("click", function () {
+          show(box.classList.contains("mw-mp-shut"));
+        });
+        box.insertBefore(btn, box.firstChild);
+        show(!mpToggle);
+      })(minis[mp]);
+    }
+  }
+
   // Scroll to top and bottom buttons. Some skins scroll inside the body instead of the
   // window, so this scrolls whichever one actually moves.
   var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;

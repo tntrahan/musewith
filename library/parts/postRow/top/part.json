@@ -27,6 +27,15 @@
         "hide"
       ],
       "default": "show"
+    },
+    "miniprofile": {
+      "label": "Mini profile",
+      "values": [
+        "shown",
+        "collapsible",
+        "toggle"
+      ],
+      "default": "shown"
     }
   },
   "templates": [
