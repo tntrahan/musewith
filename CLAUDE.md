@@ -409,7 +409,7 @@ Tracey approved a free placement editor. The plan is `docs/editor-plan-free-plac
 - R7. A click selects. Outline, handles and toolbar stay until another element is selected. Hover only outlines.
 - R8. Phones style, view and do safe edits. No drag or resize on phones. Built in F9 (2026-12-08): Hide on phones and phone order per piece (`phone` on a piece, CSS under the phone breakpoint only), the Layers list in the phone panel. How it works: `docs/editor.md`, "Phones".
 - R9. A Jcink Default base skin. Built in F8 (2026-12-08): `library/parts/<section>/jcink/`, `library/specs/jcink-default.json`, second in `library/bases.json`. Jcink's table structure and class names, light theme in Jcink's colors.
-- D6 now reads: no editor features beyond this plan until F10 passes (F10 passed and merged 2026-12-08). D5: `dev` merges into `main` only when Tracey says so.
+- D6 now reads: no editor features beyond this plan until F10 passes (F10 passed and merged 2026-12-08). D5: `dev` merges into `main` only when Tracey says so. Library parts (Tracey, 2026-12-08): each new library part merges into `main` as soon as its proof passes, so she can test live. This changes D5 for library parts only.
 
 ### Slots and blocks (block editor, Tracey 2026-12-05, rebuilt 2026-12-08)
 
