@@ -100,6 +100,11 @@
     "why": "found anywhere on the page"
   },
   {
+    "selector": ".mw-box-miniprofile",
+    "root": null,
+    "why": "the mini profile box, found anywhere on the page"
+  },
+  {
     "selector": ".mw-cover",
     "root": null,
     "why": "found anywhere on the page"

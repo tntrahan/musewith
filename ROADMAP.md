@@ -8,8 +8,8 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 > - Test skins: you test in the live builder now. The old test skin files were removed 2026-12-05 (still in git history). `samples/foundation-port.xml` stays for the capture workflow. To get a fresh file for the test board, ask for one: `npm run build:skin -- <spec> samples/<name>.xml --test`.
 > - Free templates: a separate session builds them in `templates/`. Its starting prompt is `reference/handoffs/free-templates-session.md`. Round 1 is done: 15 templates, listed in `templates/README.md`. Each folder has a `preview.png`.
 > - Editor rebuild done and live (M0 to M8, merged into `main` 2026-12-08 after your approval). How it works: `docs/editor.md`.
-> - Built on `dev`, waiting for your merge: the free placement editor (F0 to F10, plan `docs/editor-plan-free-placement.md`). How it works: `docs/editor.md`.
-> - Waiting on you: say whether to merge `dev` into `main` (free placement goes live). Then test the Free placement group in the test list. Notes become scenarios.
+> - Free placement editor done and live (F0 to F10, merged into `main` 2026-12-08 after your approval). How it works: `docs/editor.md`.
+> - Waiting on you: test the Free placement group (fp1 to fp10) in the test list on the live builder. Notes become scenarios.
 
 **How to use this file**
 - **▶ NOW** marks the current step. Finish it before starting the next one.
@@ -280,7 +280,7 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Sweep: Started by, forum counts, account facts, menu welcome, Foundation stats numbers and account dropdowns split into pieces (2026-12-07)
 - [x] Split into pieces button, drops into empty room beside other spots (2026-12-08)
 - [x] Style options from skins buyers love, all off until picked (2026-12-08): text effects (gradient letters, outline, text shadow), shaped edges and textures, menu icons with the message badge on the icon.
-- [ ] ▶ NOW **Free placement editor (F0 to F10)** (approved 2026-12-08, plan `docs/editor-plan-free-placement.md`, decisions R1 to R9 in CLAUDE.md section 13). F0 to F10 built on `dev` 2026-12-08. Waiting on you: test the Free placement group in the test list and say merge.
+- [x] **Free placement editor (F0 to F10)** (approved 2026-12-08, plan `docs/editor-plan-free-placement.md`, decisions R1 to R9 in CLAUDE.md section 13). Built on `dev` and merged into `main` 2026-12-08 after your approval.
   - [x] F0. Decisions R1 to R9 recorded, baseline green: 711 unit tests, S1 to S12 (2026-12-08)
   - [x] F1. Click selects. The move, resize and delete controls stay open until you pick something else. Any edge resizes. (S13 to S15, 2026-12-08)
   - [x] F2. Spec version 3: one layout map, Waiting pieces become hidden. Nothing on screen changes. (2026-12-08)
@@ -295,7 +295,7 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - [x] F8. Jcink Default base skin. (S34, 2026-12-08)
   - [x] F9. Phone editing: styles, Layers, hide on phones, safe edits. (S35, 2026-12-08)
   - [x] F10. Everything green, docs, test list. (2026-12-08)
-  - [ ] ▶ Checkpoint 4: you approve the merge of `dev` into `main`.
+  - [x] Checkpoint 4: you approved the merge of `dev` into `main`. (2026-12-08)
   - **Tracey, meanwhile**
     - [ ] Collect skins you admire for their borders, corners, shadows and backgrounds (for F7). Put them in the private reference repo.
     - [ ] List pieces you want in more places (like the login link in the header, top bar and sidebar), for F4.
@@ -319,7 +319,8 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
     - Picture settings, See it as and the new style options (text effects, edges, textures, menu icons): look settings and views, not frozen. Test them on the live builder as before.
     - Words over a picture and two pieces stacked in one cell: still priority before release, after M8.
     - A buyer's pick of icon per link: Parked ideas (already there).
-- [ ] Library breadth from the design space table (CLAUDE.md section 13). Still missing: page shell boxed or full width, headers with a tiny image, image with words over it, and words only, dropdown menus and tabbed menu panels, tabbed categories on the index, a mini profile that opens on a toggle or collapses, a sectioned application profile, a board stats sidebar widget, and extra themes beyond light and dark. Plan: one part per round, each with a gallery skin and a test board check, worked in the order you pick.
+- [ ] ▶ NOW Library breadth from the design space table (CLAUDE.md section 13). Order picked by Claude at Tracey's request (2026-12-08): mini profile toggle, sectioned application profile, header with words over an image, words-only header, tiny image header, boxed or full-width page shell, board stats sidebar widget, dropdown menus, tabbed categories, tabbed menu panels, extra themes. One commit and push to `dev` per piece.
+  - [x] Mini profile that opens on a toggle or collapses (2026-12-08). Posts, layout option "Mini profile": Shown, Open, can close, or Closed, opens on tap. Every post row layout has it. A "Hide profile" or "Show profile" button sits at the top of each mini profile. Without scripts, the mini profile shows. Its CSS prints only in skins that pick it.
 - [ ] Font size toggle for readers (CLAUDE.md, Extras). The spec has the switch (`extras.fontSizeToggle`), but no part draws it yet. Plan: a small control in the base wrapper beside the light and dark switch, saved in the reader's browser, keeping the 12px floor.
 - [ ] Copyright notice check on every order (CLAUDE.md section 14, a hard check). Today `<% COPYRIGHT %>` must be in the wrapper, but nothing checks it stays readable with the buyer's colors and element styles. Plan: a check in `src/checks/` that works out the notice's text and background colors and size for each theme and fails below 4.5:1 or 12px, plus a guard so no element style can hide, shrink or cover it.
 - [ ] Soft flags for Tracey's QA queue: text over an uploaded image, and a visual diff against the last good render in CI (CLAUDE.md section 14). Plan: the visual diff compares gallery shots with the last passing run's download. The image flag waits for real uploads.

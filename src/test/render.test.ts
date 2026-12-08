@@ -589,6 +589,32 @@ describe("subforum styles", () => {
   });
 });
 
+describe("mini profile on a toggle (part 8)", () => {
+  const dir = "library/parts/postRow";
+  const parts = fs.readdirSync(dir).filter((p) => fs.existsSync(`${dir}/${p}/part.json`));
+  const withMini = (value: string) => {
+    const s = foundation();
+    return { ...s, parts: { ...s.parts, postRow: { ...s.parts.postRow, modifiers: { ...s.parts.postRow.modifiers, miniprofile: value } } } };
+  };
+
+  it("every post row part offers it and marks its mini profile box", () => {
+    for (const p of parts) {
+      const manifest = JSON.parse(fs.readFileSync(`${dir}/${p}/part.json`, "utf8"));
+      expect(manifest.modifiers?.miniprofile?.values, p).toEqual(["shown", "collapsible", "toggle"]);
+      expect(fs.readFileSync(`${dir}/${p}/mini_profile.html`, "utf8"), p).toMatch(/class=["'][^"']*\bmw-box-miniprofile\b/);
+    }
+  });
+
+  it("prints its CSS only when picked", () => {
+    expect(renderJcinkSkin(foundation()).skin.stylesheet).not.toContain(".mw-mp-toggle");
+    for (const v of ["collapsible", "toggle"]) {
+      const r = renderJcinkSkin(withMini(v));
+      expect(r.skin.stylesheet, v).toContain(".mw-box-miniprofile.mw-mp-shut > :not(.mw-mp-toggle)");
+      expect(r.skin.wrapper, v).toContain(`mw-postrow-miniprofile-${v}`);
+    }
+  });
+});
+
 describe("member pictures", () => {
   const base = JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8"));
   const withAvatars = (avatars: unknown) => ({ ...base, tokens: { ...base.tokens, avatars } });

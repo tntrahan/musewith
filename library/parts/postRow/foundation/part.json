@@ -3,6 +3,17 @@
   "section": "postRow",
   "name": "Foundation",
   "source": "Ported from Tracey's Foundation skin",
+  "modifiers": {
+    "miniprofile": {
+      "label": "Mini profile",
+      "values": [
+        "shown",
+        "collapsible",
+        "toggle"
+      ],
+      "default": "shown"
+    }
+  },
   "templates": [
     "post_row",
     "mini_profile"

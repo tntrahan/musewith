@@ -192,7 +192,13 @@ const CARD_LABELS: Record<(typeof CORNER_CARDS)[number], string> = {
 };
 
 // Option values that read better as a phrase than as the value itself.
-const VALUE_LABELS: Record<string, string> = { above: "Above the header", below: "Under the header", tworows: "Two rows" };
+const VALUE_LABELS: Record<string, string> = {
+  above: "Above the header",
+  below: "Under the header",
+  tworows: "Two rows",
+  collapsible: "Open, can close",
+  toggle: "Closed, opens on tap",
+};
 
 // "portrait-left" -> "Portrait left", true -> "On"
 const words = (v: string | boolean | number): string =>
