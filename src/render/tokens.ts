@@ -3,6 +3,7 @@
 // is the one place that maps spec roles onto them. Light and dark switch by the
 // data-theme attribute on <html>, which the base theme script sets before the page draws.
 
+import { menuIconCss } from "./menu-icons";
 import type { ColorRoles, ThemeSpec } from "../spec/schema";
 import { CORNERS, FONT_SPOT_SELECTORS, type FontSpot } from "../spec/sections";
 import { elementCss } from "./element-style";
@@ -202,6 +203,8 @@ export function tokensToCss(spec: ThemeSpec): string {
   lines.push(...coverCss(t.covers ?? {}));
   // Elements the buyer styled or nudged, one by one (src/render/element-style.ts). Last, so
   // they win over the broader settings above.
+  // Menu icons, when the buyer turned them on (src/render/menu-icons.ts).
+  lines.push(...menuIconCss(t.menuIcons));
   elementLines.push(...elementCss(spec));
   // Corners the buyer shaped, per kind of box. Only the corners they set. On cards, overflow:
   // clip keeps inner strips (a post's header bar, a forum image) inside the new shape. !important for the

@@ -2,6 +2,7 @@
 // It picks one library part per section, fills the placeholders, builds the stylesheet
 // from the tokens, packs everything in Jcink's exact XML format and runs every check.
 
+import { stripIcons } from "./menu-icons";
 import fs from "node:fs";
 import path from "node:path";
 import type { LayoutSection, ThemeSpec } from "../spec/schema";
@@ -191,7 +192,9 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
     crumbs,
     "license-comment": options.buyerId ? `\n          <!-- Musewith license ${options.buyerId.replace(/[^\w-]/g, "")} -->` : "",
   };
-  const wrapper = keepMarks(applyOrders(fillTemplate(base.wrapper, spec, raw), orders), used);
+  const filled = keepMarks(applyOrders(fillTemplate(base.wrapper, spec, raw), orders), used);
+  // Menu icon marks stay only when the buyer turned menu icons on (src/render/menu-icons.ts).
+  const wrapper = spec.tokens.menuIcons ? filled : stripIcons(filled);
   const css = frame.css;
 
   // Checks. Hard issues block release, soft ones go to the QA queue.

@@ -103,6 +103,12 @@ export const AVATAR_FOCUS = { top: "Top", center: "Center", bottom: "Bottom" } a
 
 // The light and dark switch: where it sits and what it shows (see toggleSchema).
 export const TOGGLE_SPOTS = ["corner", "nav", "header", "footer"] as const;
+// Menu icons (Tracey, 2026-12-08: icon buttons with badges are "a preferred stylistic choice on
+// many boards"). A look setting for every menu and header link: icons beside the words or icons
+// alone, on a tile or not. Left out, menus show words only, as their layout made them.
+export const MENU_ICON_SHOWS = { both: "Icons and words", icons: "Icons only" } as const;
+export const MENU_ICON_TILES = { none: "No tile", round: "Round tile", soft: "Rounded square", square: "Square tile" } as const;
+export const MENU_ICON_SIZE = [14, 32] as const;
 export const TOGGLE_LOOKS = ["icon", "words", "both", "custom"] as const;
 export function isToggleFace(v: string): boolean {
   return /^https:\/\/[^\s"'<>()\\]+$/.test(v) || (v.length <= 12 && !/[<>"'&\\`]/.test(v));

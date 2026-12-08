@@ -9,7 +9,7 @@
 import type { ButtonSetting, ColorRoles, ElementMove, ElementStyle, Gradient, LayoutSection, PartPick, ThemeSpec } from "../spec/schema";
 
 const WEIGHT_WORDS: Record<number, string> = { 300: "Light", 400: "Regular", 500: "Medium", 600: "Semibold", 700: "Bold", 800: "Extra bold", 900: "Black" };
-import { GRADIENT_STOPS_MAX, ELEMENT_COLORS, ELEMENT_CASES, ELEMENT_ALIGNS, ELEMENT_BORDERS, ELEMENT_SHADOWS, ELEMENT_TEXT_SHADOWS, ELEMENT_STROKE_MAX, ELEMENT_EDGES, ELEMENT_EDGE_SIDES, ELEMENT_EDGE_SIZE, ELEMENT_TEXTURES, ELEMENT_SIDES, ELEMENT_SIZE, ELEMENT_RATIOS, ELEMENT_WIDTH, ELEMENT_FOCUS, ELEMENT_PAD_MAX, ELEMENT_BORDER_MAX, ELEMENT_RADIUS_MAX, COVER_FILL_LABELS, COVER_LABELS, COVER_PARTS, HEADER_COVER_FILLS, COVER_FILLS, type CoverSpot, type CoverFill, AVATAR_FOCUS, BLOCK_KINDS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, type CustomKind, isToggleFace, isButtonEmoji, ROW_ALIGNS, NUDGE_MAX, type RowAlign, CELL_X, CELL_Y, type CellAlign, GRID_COLS_MAX, GRID_ROWS_MAX, GRID_GAP_MAX, GRID_ROW_MIN_MAX, BUTTONS, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, type ButtonId, type ButtonShow, CUSTOM_KINDS, FIELD_NUMBER_MAX, FACT_STYLES, LINK_STYLES, type FactStyle, type LinkStyle, type PieceSettings, LAYOUT_SECTIONS, type SlotEntry, type GridCell, type AvatarSpot, type BlockKind, type BoxKind, type FontSpot } from "../spec/sections";
+import { GRADIENT_STOPS_MAX, ELEMENT_COLORS, ELEMENT_CASES, ELEMENT_ALIGNS, ELEMENT_BORDERS, ELEMENT_SHADOWS, ELEMENT_TEXT_SHADOWS, ELEMENT_STROKE_MAX, MENU_ICON_SHOWS, MENU_ICON_TILES, MENU_ICON_SIZE, ELEMENT_EDGES, ELEMENT_EDGE_SIDES, ELEMENT_EDGE_SIZE, ELEMENT_TEXTURES, ELEMENT_SIDES, ELEMENT_SIZE, ELEMENT_RATIOS, ELEMENT_WIDTH, ELEMENT_FOCUS, ELEMENT_PAD_MAX, ELEMENT_BORDER_MAX, ELEMENT_RADIUS_MAX, COVER_FILL_LABELS, COVER_LABELS, COVER_PARTS, HEADER_COVER_FILLS, COVER_FILLS, type CoverSpot, type CoverFill, AVATAR_FOCUS, BLOCK_KINDS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, type CustomKind, isToggleFace, isButtonEmoji, ROW_ALIGNS, NUDGE_MAX, type RowAlign, CELL_X, CELL_Y, type CellAlign, GRID_COLS_MAX, GRID_ROWS_MAX, GRID_GAP_MAX, GRID_ROW_MIN_MAX, BUTTONS, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, type ButtonId, type ButtonShow, CUSTOM_KINDS, FIELD_NUMBER_MAX, FACT_STYLES, LINK_STYLES, type FactStyle, type LinkStyle, type PieceSettings, LAYOUT_SECTIONS, type SlotEntry, type GridCell, type AvatarSpot, type BlockKind, type BoxKind, type FontSpot } from "../spec/sections";
 import type { FieldInfo, ModifierInfo } from "../render/frame";
 import { briefFields, matchFields, shortLabel } from "./fields";
 import { fieldSheetHtml, fieldSheetRows } from "../render/fieldsheet";
@@ -2423,9 +2423,31 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     }
   }
 
+  // Menu icons (Tracey, 2026-12-08): an icon beside every menu and header link, or in place
+  // of the words, on a tile or not. The new messages count sits on the icon.
+  function menuIconsGroup(parent: HTMLElement): void {
+    const m = ctx.spec().tokens.menuIcons;
+    const box = group(parent, "Menu icons", "Icons for every menu and header link. Icons only keeps the words for screen readers, and the new messages count sits on the envelope.");
+    row(
+      box,
+      "Menu links show",
+      select([{ value: "", label: "Words only (the layout's own)" }, ...Object.entries(MENU_ICON_SHOWS).map(([value, label]) => ({ value, label }))], m?.show ?? "", (v) =>
+        ctx.change((s) => {
+          if (!v) delete s.tokens.menuIcons;
+          else s.tokens.menuIcons = { ...(s.tokens.menuIcons ?? { tile: "none" }), show: v as keyof typeof MENU_ICON_SHOWS };
+        }, true),
+      ),
+    );
+    if (!m) return;
+    row(box, "Tile", select(Object.entries(MENU_ICON_TILES).map(([value, label]) => ({ value, label })), m.tile, (v) => ctx.change((s) => (s.tokens.menuIcons!.tile = v as keyof typeof MENU_ICON_TILES))));
+    const start = m.size ?? (m.show === "icons" ? 20 : 16);
+    row(box, "Icon size", slider(MENU_ICON_SIZE[0], MENU_ICON_SIZE[1], 1, start, (v) => `${v} px`, (v) => ctx.change((s) => (s.tokens.menuIcons!.size = v))));
+  }
+
   function headerArea(parent: HTMLElement): void {
     layoutGroup(parent, ["header", "navigation"]);
     spotFontsGroup(parent, ["board", "nav"]);
+    menuIconsGroup(parent);
     cornersGroup(parent, ["header", "navigation"]);
     coverGroup(parent, "header");
     ornamentGroup(parent, ["header"], []);

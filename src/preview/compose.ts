@@ -5,6 +5,7 @@
 // placeholders. src/test/preview.test.ts checks the result matches the paid skin on the
 // mock board, page by page.
 
+import { stripIcons } from "../render/menu-icons";
 import { LAYOUT_SECTIONS, type LayoutSection } from "../spec/sections";
 import type { ThemeSpec } from "../spec/schema";
 import { navigationSlots, splitZones, skinFrame } from "../render/frame";
@@ -86,6 +87,7 @@ export function composePreview(spec: ThemeSpec, data: ComposeInput, pageId: Prev
     "license-comment": "",
   });
   html = keepMarks(applyOrders(html, elementOrders(spec)), options.inspect ? "all" : usedElements(spec));
+  if (!spec.tokens.menuIcons) html = stripIcons(html);
   html = swapButtons(html, spec.tokens.buttons);
   if (options.theme) html = html.replace("<html", `<html data-theme="${options.theme}"`);
   return { html, issues: frame.issues };
