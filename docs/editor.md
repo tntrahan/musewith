@@ -55,6 +55,13 @@ How the Skin Builder's editor works today. The history of how it got here, and e
 - The Style card's box groups are `src/editor/panel/style-box.ts`: Fill, Border, Corners, Shadow (with a dial), Spacing, Size, Effects. The switches "Same on every side" and "Same on every corner" remember a split per element.
 - Ad guard: an element that holds Jcink's ad or copyright can't be hidden, faded, blurred, tilted, shaped or given a fixed height. The card greys those out (the editor preview marks the copyright like the ad), and `checkElementGuard` fails the paid skin.
 
+## Phones (F9)
+
+- Under 700 px (`PHONE_QUERY`) the frame runs in `pick` mode: a tap selects, nothing drags, no resize handles, no move grip. The panel keeps every style control and adds the Layers list to the picked piece's Layout tab, with only safe edits: Hide and Show, Hide on phones, Phone ↑ and Phone ↓, Copy and Delete, and "Add a piece…" per box (a flow takes it at the end, a grid in a new full-width row at the bottom).
+- A piece's phone rule is `phone: { hide?, order? }` (`PhoneRule` in `src/spec/arrangement.ts`). The edits `phoneHide` and `phoneOrder` (`src/editor/edits.ts`) set it. A phone order equal to the reading order is stored as nothing. Moving a piece to another box drops its phone order and keeps Hide on phones.
+- `phoneAttrs` and `pieceAttrs` (`src/render/grid.ts`) print it as `data-mw-phone="hide"` and `data-mw-po` with `--mw-po`. `PHONE_CSS` (same file) reads them under `max-width: 600px` and `max-device-width: 600px` only: `display: none` and CSS `order`. It prints only in skins with a phone rule (`usesPhoneRules`, in `src/render/frame.ts`), so every other skin stays byte for byte the same. Order works where the box stacks as a flex or grid box, which every placed grid does on phones. Screen readers keep the reading order, and the panel says so.
+- On a phone's own screen, the Desktop view still shows the phone layout, since the skin's `max-device-width` rules follow the device, as on a real phone.
+
 ## Drops
 
 `resolveDrop` in `src/editor/drop.ts` decides every drop. The frame calls it on each pointer move to draw the target and sends the same target on release.
@@ -83,4 +90,4 @@ Every element of every part and block has an address, `<source>@<path>` (`src/re
 ## Tests
 
 - Unit: `drop.test.ts`, `edits.test.ts`, `arrangement.test.ts` (the card, jsdom), `frame.test.ts` (the drag machine and the scene, jsdom), `migrate.test.ts`, `addresses.test.ts`, and `preview.test.ts` (the preview equals the paid skin).
-- Acceptance: `npm run build:site`, then `npx tsx scripts/e2e-editor.ts [--only S1,S2]`. Scenarios S1 to S29 (`scripts/e2e/scenarios-*.ts`, on the harness in `scripts/e2e/harness.ts`) drag pieces in a real browser, check the saved spec, and end with Undo back to the starting spec. `E2E_SLOW=4` slows the page down 4 times to catch timing slips. CI runs it on every push to `dev`.
+- Acceptance: `npm run build:site`, then `npx tsx scripts/e2e-editor.ts [--only S1,S2]`. Scenarios S1 to S35 (`scripts/e2e/scenarios-*.ts`, on the harness in `scripts/e2e/harness.ts`) drag pieces in a real browser, check the saved spec, and end with Undo back to the starting spec. `E2E_SLOW=4` slows the page down 4 times to catch timing slips. CI runs it on every push to `dev`.

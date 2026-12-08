@@ -17,7 +17,7 @@
 // No zod and no Node imports: the browser runs this.
 
 import { parseTree, printTree, type ElNode, type TNode } from "./tree";
-import { bottom, cellAttrs, gridOpen, type GridView } from "./grid";
+import { bottom, gridOpen, phoneAttrs, pieceAttrs, type GridView } from "./grid";
 import { isElId, type BoxArrangement, type Piece } from "../spec/arrangement";
 
 export { isElId };
@@ -200,12 +200,11 @@ export function applyBoxes(trees: Record<string, string>, boxes: Record<string, 
 function elBoxNode(a: BoxArrangement, shown: Piece[], put: (p: Piece, attrs: string, style: string) => TNode): TNode {
   const nl = (): TNode => ({ t: "text", raw: "\n" });
   const kids = (list: TNode[]) => list.flatMap((n, i) => (i ? [nl(), n] : [n]));
-  if (!a.grid) return { t: "if", open: "", close: "", kids: kids(shown.map((p) => put(p, "", ""))) };
+  if (!a.grid) return { t: "if", open: "", close: "", kids: kids(shown.map((p) => { const { attrs, style } = phoneAttrs(p.phone); return put(p, attrs, style); })) };
   const cells = shown.map((p) => p.cell!).filter(Boolean);
   const view: GridView = { cols: a.grid.cols, rows: Math.max(a.grid.rows ?? 1, bottom(cells)), fill: false, gapX: a.grid.gapX, gapY: a.grid.gapY, rowMin: a.grid.rowMin, cells };
   const pieces = shown.map((p) => {
-    if (!p.cell) return put(p, "", "");
-    const { attrs, style } = cellAttrs(p.cell, p.layer);
+    const { attrs, style } = pieceAttrs(p);
     return put(p, attrs, style);
   });
   return { t: "el", tag: "div", open: gridOpen(view, undefined, true), close: "</div>", kids: [nl(), ...kids(pieces), nl()], addr: null, locked: null };

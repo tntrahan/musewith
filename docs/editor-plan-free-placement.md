@@ -434,6 +434,8 @@ Edge cases: a header in the left region with a sidebar navigation also on the le
 
 **Proof:** e2e S35 at 375 px, the whole suite.
 
+**F9 done 2026-12-08.** The frame's pick mode was already there. New: the phone rule on a piece (`phone.hide`, `phone.order`), the edits `phoneHide` and `phoneOrder`, `phoneAttrs` and `PHONE_CSS` in `src/render/grid.ts` (printed only in skins with a phone rule, so the golden output is unchanged), and the Layers list in the phone panel and on desktop (`src/editor/panel/layers.ts`, `phone` leaves out layers and adds Copy). Unit tests in `src/test/phone.test.ts`. On a phone each box in Layers has "Add a piece…", by name: a flow takes it at the end, a grid in a new full-width row at the bottom. Pieces that need typed words (link, fact, words) stay on the computer. Change from the plan: S35 checks the desktop layout on a computer-sized screen, since on a 375 px screen the skin's `max-device-width` rules keep the phone layout in every view, as on a real phone.
+
 ### F10. Finish. Checkpoint 4
 
 - Every scenario S1 to S35 passes in CI.

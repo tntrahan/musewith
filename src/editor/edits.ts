@@ -68,6 +68,9 @@ export type Edit =
   | { t: "hide"; piece: PieceRef }
   | { t: "show"; piece: PieceRef }
   | { t: "layer"; piece: PieceRef; to: "front" | "back" | "forward" | "backward" }
+  // Phones only (F9): hide a piece there, or move it up or down the phone stack.
+  | { t: "phoneHide"; piece: PieceRef; hide: boolean }
+  | { t: "phoneOrder"; piece: PieceRef; dir: "up" | "down" }
   | { t: "freeUp"; slot: SlotRef }
   | { t: "lineUp"; slot: SlotRef }
   | { t: "finer"; slot: SlotRef }
@@ -181,11 +184,33 @@ function find(s: Open, id: PieceId): { list: "pieces" | "held"; i: number; piece
   return { list: piece.hidden ? "held" : "pieces", i, piece };
 }
 
+// The pieces phones show, in the order they stack there: their phone place, else reading order.
+function phoneStack(pieces: Piece[]): Piece[] {
+  const shown = pieces.filter((p) => !p.hidden && !p.phone?.hide);
+  return shown.map((p, i) => ({ p, k: p.phone?.order ?? i, i })).sort((a, b) => a.k - b.k || a.i - b.i).map((x) => x.p);
+}
+// Store a phone stack: every piece gets its place, or none when the stack is the reading order.
+function setPhoneOrder(pieces: Piece[], stack: Piece[]): void {
+  const plain = stack.every((p, i) => p === pieces.filter((x) => !x.hidden && !x.phone?.hide)[i]);
+  for (let i = 0; i < pieces.length; i++) {
+    const p = pieces[i]!;
+    const at = stack.indexOf(p);
+    const rule = { ...(p.phone?.hide ? { hide: true as const } : {}), ...(!plain && at >= 0 ? { order: at } : {}) };
+    const next = { ...p };
+    if (rule.hide || rule.order !== undefined) next.phone = rule;
+    else delete next.phone;
+    pieces[i] = next;
+    const k = stack.indexOf(p);
+    if (k >= 0) stack[k] = next;
+  }
+}
+
 function take(s: Open, id: PieceId): Piece {
   const at = find(s, id);
   s.a.pieces.splice(at.i, 1);
-  const { cell: _cell, hidden: _h, layer: _l, ...piece } = at.piece;
-  return piece;
+  const { cell: _cell, hidden: _h, layer: _l, phone, ...piece } = at.piece;
+  // A place in the phone stack belongs to the box it leaves. Hidden on phones stays.
+  return phone?.hide ? { ...piece, phone: { hide: true } } : piece;
 }
 
 // Puts a piece at a target. Insert: in a flow, before the index-th piece on the page. Cell: in a
@@ -446,6 +471,32 @@ function run(spec: EditableSpec, edit: Edit, lib: LibraryIndex, notes: string[],
       const layer = Math.max(-LAYER_MAX, Math.min(LAYER_MAX, to));
       if (layer === now) return refuse(edit.to === "front" || edit.to === "forward" ? "It is on top already" : "It is at the back already");
       at.piece.layer = layer;
+      save(s);
+      return;
+    }
+    case "phoneHide": {
+      const s = open(spec, edit.piece, lib, touched);
+      const at = find(s, edit.piece.id);
+      if (at.list === "held") return refuse("It is hidden everywhere already");
+      if (!!at.piece.phone?.hide === edit.hide) return refuse(edit.hide ? "It is hidden on phones already" : "It shows on phones already");
+      const p = { ...at.piece };
+      if (edit.hide) p.phone = { hide: true };
+      else delete p.phone;
+      s.a.pieces[at.i] = p;
+      setPhoneOrder(s.a.pieces, phoneStack(s.a.pieces));
+      save(s);
+      return;
+    }
+    case "phoneOrder": {
+      const s = open(spec, edit.piece, lib, touched);
+      const at = find(s, edit.piece.id);
+      if (at.list === "held" || at.piece.phone?.hide) return refuse("It does not show on phones");
+      const stack = phoneStack(s.a.pieces);
+      const i = stack.indexOf(at.piece);
+      const j = edit.dir === "up" ? i - 1 : i + 1;
+      if (j < 0 || j >= stack.length) return refuse(edit.dir === "up" ? "It is first on phones already" : "It is last on phones already");
+      [stack[i], stack[j]] = [stack[j]!, stack[i]!];
+      setPhoneOrder(s.a.pieces, stack);
       save(s);
       return;
     }

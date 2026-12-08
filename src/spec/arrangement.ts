@@ -18,7 +18,7 @@
 // Runs in the browser: no zod, no Node imports.
 
 import { BOX_SLOT, boxesOf, boxSlot, checkPage, defaultPage, type NavKind, type PagePlan } from "./page";
-import { CUSTOM_KINDS, GRID_COLS_MAX, LAYER_MAX, GRID_GAP_MAX, GRID_ROW_MIN_MAX, GRID_ROWS_MAX, LAYOUT_SECTIONS, SLOT_MAX, type CellAlign, type GridCell, type LayoutSection, type PieceSettings, type SlotEntry } from "./sections";
+import { CUSTOM_KINDS, GRID_COLS_MAX, LAYER_MAX, PHONE_ORDER_MAX, GRID_GAP_MAX, GRID_ROW_MIN_MAX, GRID_ROWS_MAX, LAYOUT_SECTIONS, SLOT_MAX, type CellAlign, type GridCell, type LayoutSection, type PieceSettings, type SlotEntry } from "./sections";
 import { cleanCell, overlaps, PLAIN_GRID, type GridInfo } from "../render/grid";
 import { axisLayout, type SlotLayout } from "./layouts";
 import { fits, type Scope } from "./scope";
@@ -46,6 +46,13 @@ export interface Piece {
   cell?: GridCell; // grid mode only
   layer?: number; // grid mode: higher draws on top, -LAYER_MAX to LAYER_MAX, default 0 (F3)
   hidden?: true; // prints nothing, stays in the box (version 2's Waiting)
+  phone?: PhoneRule; // phones only (F9)
+}
+// Phones only (F9): hide: not shown on phones. order: its place in the box's stack on phones
+// (CSS order, so screen readers keep the reading order).
+export interface PhoneRule {
+  hide?: true;
+  order?: number;
 }
 
 export interface GridBox {
@@ -495,6 +502,13 @@ export function checkComponent(key: string, places: SlotPlace[], lib: LibraryInd
       // Rule 2: ids unique in the slot.
       if (ids.has(p.id)) errors.push(`${where}: id "${p.id}" is used twice`);
       ids.add(p.id);
+    }
+    // Phone rules (F9): a hide or a place in the phone stack, nothing empty.
+    for (const p of a.pieces) {
+      const ph = p.phone;
+      if (!ph) continue;
+      if (!ph.hide && ph.order === undefined) errors.push(`${where}: "${p.id}" has an empty phone rule`);
+      if (ph.order !== undefined && !(Number.isInteger(ph.order) && ph.order >= 0 && ph.order <= PHONE_ORDER_MAX)) errors.push(`${where}: "${p.id}" has phone order ${ph.order}`);
     }
     // Rule 4: grid or flow.
     if (a.grid) {

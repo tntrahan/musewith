@@ -679,7 +679,20 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     const own = (v: string) => (v === "" ? undefined : v);
 
     row(panes.layout, "Hide it", checkbox(!!now.hide, (v) => set((x) => (x.hide = v || undefined))));
-    if (p.phone) panes.layout.append(el("p", { class: "tune-note" }, "Moving things needs a tablet or computer."));
+    if (p.phone) {
+      panes.layout.append(el("p", { class: "tune-note" }, "Dragging and resizing need a tablet or computer. Here you can hide pieces, hide them on phones, change their phone order, copy and delete."));
+      // The phone set (F9): the Layers list with only safe edits.
+      if (p.piece) {
+        const [sec, slotName] = p.piece.split("/") as [LayoutSection, string];
+        const tpl = withBuyerBoxes(ctx.spec(), ctx.lib).parts[ctx.spec().parts[sec]?.part ?? ""]?.slots[slotName]?.template;
+        if (tpl) {
+          const layers = el("details", { class: "tune-inspect-layers", open: "" });
+          layers.append(el("summary", {}, "Layers"));
+          layersList(layers, componentOf(sec, tpl), { spec: ctx.spec, dispatch: (e) => ctx.dispatch(e), select: (ref) => ref && ctx.selectPiece?.(ref), selected: () => p.piece ?? null, phone: true }, withBuyerBoxes(ctx.spec(), ctx.lib));
+          panes.layout.append(layers);
+        }
+      }
+    }
 
     // A color: the layout's own, one of the skin's colors, or one of the buyer's own per theme.
     const colorControl = (label: string, value: ElementStyle["color"], start: string, put: (x: ElementStyle, c: ElementStyle["color"]) => void) => {
@@ -2071,7 +2084,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     if (!picked) autoArea = "";
     if (picked) inspector(root, picked);
     if (phone.matches)
-      root.append(el("p", { class: "tune-note tune-phone" }, "On a phone you can change colors, fonts, sizes, pictures, words and other looks. Layouts, pieces and moving things need a tablet or computer. Your layout stays as it is."));
+      root.append(el("p", { class: "tune-note tune-phone" }, "On a phone you can change colors, fonts, sizes, pictures, words and other looks. Tap a piece to hide it, hide it on phones only or change its phone order. Layouts, dragging and resizing need a tablet or computer."));
 
     if (wide.matches) {
       // Desktop: one area at a time, picked from tabs on one line. The tabs scroll with arrows

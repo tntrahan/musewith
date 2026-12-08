@@ -293,8 +293,8 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - [x] F6. Page regions: header, menu, breadcrumb and your own boxes in top, under, left, right or bottom, with width and alignment. Checkpoint 3. (S30 to S32, 2026-12-08)
   - [x] F7. Full style set: borders per side, each corner, shadows with direction, background layers. (S33, 2026-12-08)
   - [x] F8. Jcink Default base skin. (S34, 2026-12-08)
-  - [ ] ▶ F9. Phone editing: styles, Layers, hide on phones, safe edits. (S35)
-  - [ ] F10. Everything green, docs, test list. Checkpoint 4: you approve the merge.
+  - [x] F9. Phone editing: styles, Layers, hide on phones, safe edits. (S35, 2026-12-08)
+  - [ ] ▶ F10. Everything green, docs, test list. Checkpoint 4: you approve the merge.
   - **Tracey, meanwhile**
     - [ ] Collect skins you admire for their borders, corners, shadows and backgrounds (for F7). Put them in the private reference repo.
     - [ ] List pieces you want in more places (like the login link in the header, top bar and sidebar), for F4.

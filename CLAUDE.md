@@ -407,7 +407,7 @@ Tracey approved a free placement editor. The plan is `docs/editor-plan-free-plac
 - R5. Containers sit in five page regions: top, under, left, right, bottom. The ad, the board and the copyright never move. Built in F6 (2026-12-08): `spec.layout.page`, `src/spec/page.ts`, the hard ad safety check `src/checks/adsafety.ts`. Buyer boxes are header slots `box-c<n>`. How it works: `docs/editor.md`, "Page regions".
 - R6. Full style set: borders per side, corners one by one, shadows with direction and strength, background layers, spacing, size and effects. Built in F7 (2026-12-08): spec version 4, `src/spec/style-v4.ts` moves old styles with identical CSS, the Style card's box groups in `src/editor/panel/style-box.ts`, and a hard guard on elements that hold the ad or copyright. How it works: `docs/editor.md`, "Style set".
 - R7. A click selects. Outline, handles and toolbar stay until another element is selected. Hover only outlines.
-- R8. Phones style, view and do safe edits. No drag or resize on phones.
+- R8. Phones style, view and do safe edits. No drag or resize on phones. Built in F9 (2026-12-08): Hide on phones and phone order per piece (`phone` on a piece, CSS under the phone breakpoint only), the Layers list in the phone panel. How it works: `docs/editor.md`, "Phones".
 - R9. A Jcink Default base skin. Built in F8 (2026-12-08): `library/parts/<section>/jcink/`, `library/specs/jcink-default.json`, second in `library/bases.json`. Jcink's table structure and class names, light theme in Jcink's colors.
 - D6 now reads: no editor features beyond this plan until F10 passes. D5: `dev` merges into `main` only when Tracey says so.
 
@@ -426,7 +426,7 @@ How the editor works now: `docs/editor.md`. Its history and every reversal: `doc
 - The panel's arrangement card (`src/editor/panel/arrangement.ts`) and the Add pieces drawer (`src/preview/drawer.ts`) send the same edits.
 - Settings per piece (hidden facts, own labels), wrapper slots, nested slots (Foundation's Quick Links, the Hero's name panel), bundles that split into pieces (`SPLITS`), and kinds that fit anywhere their macros resolve all carry over.
 - Every element has an address (`src/render/elements.ts`), locked in `library/addresses.lock.json` (`src/test/addresses.test.ts`). Renames go in `library/migrations.json`.
-- Acceptance: `npm run build:site`, then `npx tsx scripts/e2e-editor.ts` (S1 to S34, also in CI). The harness is `scripts/e2e/harness.ts`, the scenarios `scripts/e2e/scenarios-*.ts`.
+- Acceptance: `npm run build:site`, then `npx tsx scripts/e2e-editor.ts` (S1 to S35, also in CI). The harness is `scripts/e2e/harness.ts`, the scenarios `scripts/e2e/scenarios-*.ts`.
 - Later, both priority before release: two pieces stacked in one cell, and words over a picture on purpose with a readability check.
 
 ### How PBP boards are set up (Tracey, 2026-11-29)

@@ -6,11 +6,16 @@
 // Library elements hidden where they sit (an `el:` box, src/render/boxes.ts) list under
 // "Hidden parts" with Show.
 //
+// Each piece also has its phone rules (F9): Hide on phones or Show on phones, and Phone ↑ and
+// Phone ↓, which move it in the box's phone stack. With phone set (the panel on a phone) the
+// list leaves out layers, and adds Copy, so every edit it offers is safe without dragging.
+//
 // Every control sends one Edit (src/editor/edits.ts). The list always draws from host.spec()
 // and draws again after each change. Plain DOM, so src/test/layers.test.ts runs it in jsdom.
 
-import { componentSlots, factsOf, hiddenPieces, isElId, readingOrder, shownPieces, CUSTOM_ID, COPY_ID, type LibraryIndex, type Piece } from "../../spec/arrangement";
-import { pieceName, type Edit, type EditResult, type EditableSpec, type PieceRef } from "../edits";
+import { componentSlots, factsOf, hiddenPieces, isElId, isOwn, readingOrder, shownPieces, CUSTOM_ID, COPY_ID, type LibraryIndex, type Piece } from "../../spec/arrangement";
+import { CUSTOM_KINDS, GRID_ROWS_MAX } from "../../spec/sections";
+import { pieceName, type DropTarget, type Edit, type EditResult, type EditableSpec, type PieceRef } from "../edits";
 
 export interface LayersHost {
   spec(): EditableSpec;
@@ -19,6 +24,8 @@ export interface LayersHost {
   select(ref: PieceRef | null): void;
   // The piece selected now, as "section/slot/id".
   selected(): string | null;
+  // The panel runs on a phone (F9): no layers, Copy added.
+  phone?: boolean;
 }
 
 const h = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, ...kids: (Node | string)[]): HTMLElementTagNameMap[K] => {
@@ -63,6 +70,24 @@ export function layersList(root: HTMLElement, component: string, host: LayersHos
       const group = h("li", { role: "treeitem", "aria-expanded": "true", class: "tune-layers-box" }, h("span", { class: "tune-layers-label" }, def.label));
       const list = h("ul", { role: "group" });
       group.append(list);
+      // On a phone, a piece goes in by name: a flow takes it at the end, a grid in a new
+      // full-width row at the bottom (F9). Pieces that need words come from the computer.
+      if (host.phone) {
+        const kinds = def.kinds.filter((k) => !(CUSTOM_KINDS as readonly string[]).includes(k));
+        if (kinds.length) {
+          const pickKind = h("select", { class: "tune-layers-add", "aria-label": `Add a piece to ${def.label}` }, h("option", { value: "" }, "Add a piece…"), ...kinds.map((k) => h("option", { value: k }, pieceName({ entry: k }))));
+          pickKind.addEventListener("change", () => {
+            const kind = pickKind.value;
+            if (!kind) return;
+            const shown = shownPieces(a);
+            const target: DropTarget = a.grid
+              ? { kind: "cell", slot: { section, slot }, cell: { c: 1, w: a.grid.cols, r: Math.min(GRID_ROWS_MAX, shown.reduce((m, p) => Math.max(m, p.cell ? p.cell.r + p.cell.h - 1 : 0), 0) + 1), h: 1 } }
+              : { kind: "insert", slot: { section, slot }, index: shown.length };
+            send({ t: "add", entry: kind, target }, group);
+          });
+          group.insertBefore(pickKind, list);
+        }
+      }
       const seen = shownPieces(a);
       if (a.grid) seen.sort((x, y) => readingOrder(x.cell!, y.cell!));
       for (const p of seen) {
@@ -75,7 +100,26 @@ export function layersList(root: HTMLElement, component: string, host: LayersHos
         const hide = h("button", { type: "button", class: "pv-btn tune-small", "aria-label": `Hide ${nameOf(lib, p)}` }, "Hide");
         hide.addEventListener("click", () => send(isElId(p.id) ? { t: "hideEl", el: p.id.slice(3) } : { t: "hide", piece: ref }, row));
         row.append(pick, hide);
-        if (a.grid) {
+        if (!isElId(p.id)) {
+          const name = nameOf(lib, p);
+          const off = !!p.phone?.hide;
+          const ph = h("button", { type: "button", class: "pv-btn tune-small", "aria-pressed": String(off), "aria-label": `${off ? "Show" : "Hide"} ${name} on phones` }, off ? "Show on phones" : "Hide on phones");
+          ph.addEventListener("click", () => send({ t: "phoneHide", piece: ref, hide: !off }, row));
+          row.append(ph);
+          if (!off) {
+            const pu = h("button", { type: "button", class: "pv-btn tune-small", "aria-label": `Move ${name} up on phones` }, "Phone ↑");
+            pu.addEventListener("click", () => send({ t: "phoneOrder", piece: ref, dir: "up" }, row));
+            const pd = h("button", { type: "button", class: "pv-btn tune-small", "aria-label": `Move ${name} down on phones` }, "Phone ↓");
+            pd.addEventListener("click", () => send({ t: "phoneOrder", piece: ref, dir: "down" }, row));
+            row.append(pu, pd);
+          }
+          if (host.phone && (isOwn(p.entry) || COPY_ID.test(p.id))) {
+            const copy = h("button", { type: "button", class: "pv-btn tune-small", "aria-label": `Copy ${name}` }, "Copy");
+            copy.addEventListener("click", () => send({ t: "copy", piece: ref }, row));
+            row.append(copy);
+          }
+        }
+        if (a.grid && !host.phone) {
           const up = h("button", { type: "button", class: "pv-btn tune-small", "aria-label": `Bring ${nameOf(lib, p)} forward` }, "↑");
           up.addEventListener("click", () => send({ t: "layer", piece: ref, to: "forward" }, row));
           const down = h("button", { type: "button", class: "pv-btn tune-small", "aria-label": `Send ${nameOf(lib, p)} back` }, "↓");
@@ -123,5 +167,6 @@ export function layersList(root: HTMLElement, component: string, host: LayersHos
     }
   };
   draw();
+  root.append(h("p", { class: "tune-note" }, "Phone ↑ and Phone ↓ change what phones show first. Screen readers keep the order the page has on a computer."));
   return { draw };
 }

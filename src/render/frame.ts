@@ -9,6 +9,7 @@ import { LAYOUT_SECTIONS } from "../spec/sections";
 import type { CheckIssue } from "../checks/balance";
 import { fillTemplate } from "./template";
 import { googleFontsHref, tokensToCss } from "./tokens";
+import { PHONE_CSS, usesPhoneRules } from "./grid";
 import { buildOrnaments, checkOrnamentSvg, ornamentPlaceClasses, ornamentPlaces, svgDataUrl } from "./ornaments";
 import type { JcinkTemplate } from "../checks/macros";
 import { BOX_MARKS, BOX_SLOT, boxesOf, boxSlot, markContainer, navKindOf, pageCss, type BoxId, type ContainerId, type PagePlan } from "../spec/page";
@@ -227,6 +228,8 @@ export function skinFrame(
     ...LAYOUT_SECTIONS.map((s) => parts[s].css),
     // Container sizes and side widths (F6). Nothing with no page plan.
     ...(spec.layout?.page ? [pageCss(spec.layout.page)] : []),
+    // Pieces hidden or reordered on phones (F9). Nothing when no piece has a phone rule.
+    ...(usesPhoneRules(spec) ? [PHONE_CSS] : []),
   ].join("\n");
 
   return { css, bodyClasses, raw, issues };

@@ -367,6 +367,8 @@ export interface SlotLayout {
 // layer draws on top (free placement F3). A layout setting.
 export const GRID_COLS_MAX = 24; // 12 to start, "Finer grid" doubles it
 export const LAYER_MAX = 10; // layers run from -LAYER_MAX to LAYER_MAX, default 0
+// Phone order (F9): a place from 0 to PHONE_ORDER_MAX among the box's pieces on phones.
+export const PHONE_ORDER_MAX = 99;
 export const GRID_ROWS_MAX = 24;
 export const GRID_GAP_MAX = 64;
 export const GRID_ROW_MIN_MAX = 400;
