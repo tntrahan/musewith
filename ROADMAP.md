@@ -370,6 +370,8 @@ Fixed in the library. The originals in `reference/` stay untouched. Worth fixing
 
 ## Parked ideas
 
+- Style gaps from skins buyers love (2026-12-08, details in the private repo's `inspiration/NOTES.md`). Our own versions only, never copies: gradient and outlined text, shaped box edges (wave, scallop, zigzag, torn), generated pattern backgrounds, how bold and italic look inside descriptions and posts, icon buttons with alert and message badges, more picture shapes (stamp, flower, arch, gradient rings), info pieces (weather line, announcement list, picture row, icon link grid), gradient borders and offset shadows, a doodle sticker ornament family, a window box style with folder-tab menus, a floating page tools stack, scrollbar colors and gradient group names.
+
 Ideas that came up mid-task. Reviewed between phases.
 
 - Our own emoji list for buttons (2026-12-05): CLAUDE.md allows emoji from the buyer or our own list. The panel takes the buyer's emoji only for now. If you want suggestions, write the list yourself (the AI must not pick them).

@@ -612,13 +612,17 @@ Do not use it for live per-buyer previews. Jcink has no admin API, scripting the
 
 ## 17. References
 
+### Private reference repo (Tracey, 2026-12-08)
+
+This repo (`musewith`) is public on GitHub, so nothing private goes here. `tntrahan/musewith-reference` is private and holds Ebon Ash and `inspiration/`: screenshots of other designers' skins that Tracey shares, so sessions learn what buyers love and what styles the builder must reach. Its `inspiration/NOTES.md` lists what they teach and the builder capabilities they point to. Rules (its CLAUDE.md has them in full): never recreate any of those skins or their distinctive pieces, learn the technique and build our own version, and never copy a file from there into this repo or anything public, and never name those skins or their creators here. Attach it with the add_repo tool when a task needs it.
+
 ### Reference skins in this repo (`reference/`)
 
 Exact copies of Tracey's own files, uploaded 2026-11-29. Read these, never Drive's text conversions, which add escapes and break emoji.
 
 - `reference/foundation/`: Foundation, the base library. Board wrapper, stylesheet, all 12 templates, screenshots. Port this.
 - `reference/sunshine-summertime/`: an unfinished hobby skin, screenshots only. Tracey's own, fair to learn from and use.
-- `reference/ebon-ash/ebon-ash-complete-code.txt`: Ebon Ash code and training report. **Exclusive to its client (Cole).** Learn techniques and pitfalls from it. Never copy its design, layout or distinctive features into the library.
+- Ebon Ash code and training report: in the private repo `tntrahan/musewith-reference` (`ebon-ash/`), moved there 2026-12-08 because this repo is public. Attach that repo to a session to read it. **Exclusive to its client (Cole).** Learn techniques and pitfalls from it. Never copy its design, layout or distinctive features into the library.
 - `reference/jcink-default/`: Jcink's default skin from its wiki (templates XML, all 11 templates as the wiki shows them, stylesheet 1.0.2), saved 2026-12-05. The default wrapper is in `reference/jcink-wiki/jfb-skinning-board-wrappers.txt`. Jcink publishes no default profile template.
 - `reference/notes/skin-anatomy.html`: map of everything Ebon Ash changes from Jcink's default, in eight layers (look settings, page shell, templates, native elements by script, stock pages, board data features, extra pages, fixes), and what a drag and drop editor needs (Tracey asked 2026-12-05). Published privately: https://claude.ai/artifact/AbMz8BEuWKwt1HNLL5UBMu
 - Foundation Nocturne: the dark scheme lives in Foundation's wrapper script. No separate Nocturne files arrived yet.
