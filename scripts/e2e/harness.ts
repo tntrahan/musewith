@@ -278,7 +278,7 @@ export class Builder {
   }
 
   // Drag a chip from the Add pieces drawer to `to` (page pixels).
-  async chip(text: string, to: () => Promise<{ x: number; y: number }>): Promise<void> {
+  async chip(text: string | RegExp, to: () => Promise<{ x: number; y: number }>): Promise<void> {
     if (!(await this.page.isVisible("#pv-drawer"))) await this.page.click("#pv-add");
     const chip = this.page.locator("#pv-drawer .pv-chip", { hasText: text }).first();
     const target = await to();

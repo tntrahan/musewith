@@ -1,4 +1,13 @@
 {
   "_about": "Base skins buyers start from in the Skin Builder preview, in menu order. Each names a spec in library/specs/. The other specs there are test skins for the gallery and the tests, so they stay out of the buyer's menu (Tracey, 2026-12-04). Add a base here when it is ready.",
-  "bases": [{ "spec": "foundation", "name": "Foundation" }]
+  "bases": [
+    {
+      "spec": "foundation",
+      "name": "Foundation"
+    },
+    {
+      "spec": "jcink-default",
+      "name": "Jcink Default"
+    }
+  ]
 }

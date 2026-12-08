@@ -342,9 +342,9 @@ export const COVER_FILL_LABELS: Record<CoverFill, string> = {
 };
 // The parts that draw each cover back (a test checks the templates match).
 export const COVER_PARTS: Record<CoverSpot, { section: "postRow" | "profile" | "header"; parts: string[] }> = {
-  post: { section: "postRow", parts: ["postRow.icon", "postRow.side", "postRow.top"] },
-  profile: { section: "profile", parts: ["profile.cover", "profile.single", "profile.split", "profile.tabbed"] },
-  header: { section: "header", parts: ["header.arch", "header.custom", "header.foundation", "header.hero", "header.slim", "header.split"] },
+  post: { section: "postRow", parts: ["postRow.icon", "postRow.jcink", "postRow.side", "postRow.top"] },
+  profile: { section: "profile", parts: ["profile.cover", "profile.jcink", "profile.single", "profile.split", "profile.tabbed"] },
+  header: { section: "header", parts: ["header.arch", "header.custom", "header.foundation", "header.jcink", "header.hero", "header.slim", "header.split"] },
 };
 // The header has no portrait or member, so it takes these only.
 export const HEADER_COVER_FILLS: CoverFill[] = ["image", "color", "gradient"];

@@ -1,0 +1,45 @@
+/* Jcink Default post: a table with the name cell and the post's date and buttons on top, the
+   mini profile beside the post, and the post's own buttons under it. */
+.jd-post { margin: 0 0 var(--spacing-md); }
+.jd-name { white-space: nowrap; font-weight: bold; }
+.jd-name a { color: var(--color-link); }
+.jd-details { display: flex; flex-wrap: wrap; gap: var(--spacing-xs) var(--spacing-sm); align-items: center; font-size: var(--font-size-small); }
+.jd-mini { width: 180px; font-size: var(--font-size-small); background: var(--color-card-bg); padding: var(--spacing-sm); }
+.jd-body { background: var(--color-white); padding: var(--spacing-sm) var(--spacing-md); }
+.jd-body .postcolor { line-height: 1.6; }
+.jd-buttons { display: flex; flex-wrap: wrap; gap: var(--spacing-xs); }
+.jd-mp .postbit { margin: 0 0 var(--spacing-xs); }
+.jd-mp-picture { text-align: center; }
+.jd-mp-picture img { max-width: 100%; height: auto; }
+.jd-mp-details { display: flex; flex-direction: column; gap: 2px; }
+
+/* Jcink's default tables: a bordered box, a colored title bar, gray column heads and
+   panel-colored cells. Colors come from the skin's tokens. */
+.jd-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 1px;
+  background: var(--color-border);
+}
+.jd-table .row1, .jd-table .row2, .jd-table .row3, .jd-table .row4 {
+  padding: var(--spacing-xs) var(--spacing-sm);
+  vertical-align: middle;
+  color: var(--color-text);
+}
+.jd-table .row4 { background: var(--color-white); }
+.jd-table .row2 { background: var(--color-card-bg); }
+.jd-table .titlemedium { text-align: left; }
+.jd-table .jd-num { text-align: center; width: 7%; }
+.jd-table .jd-icon-col { width: 2%; text-align: center; }
+.mw-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Phones: the table becomes a stack of boxes, and the number columns step aside. */
+@media (max-width: 600px), (max-device-width: 600px) {
+  .jd-post .jd-table, .jd-post .jd-table tbody, .jd-post .jd-table tr, .jd-post .jd-table td { display: block; width: auto !important; }
+  .jd-post .jd-table th, .jd-post .jd-table .jd-num, .jd-post .jd-table .jd-icon-col { display: none; }
+}
+
+@media (max-width: 600px), (max-device-width: 600px) {
+  .jd-post .jd-mini { width: auto; }
+  .jd-post .jd-foot-side { display: none; }
+}

@@ -1,0 +1,9 @@
+/* Jcink Default board statistics: the title bar, the numbers, then who is online, birthdays
+   and the newest member, with the list links at the foot. */
+.jd-stats { margin: var(--spacing-md) 0; background: var(--color-border); padding: 1px; }
+.jd-stats .maintitle .mbs-title { margin: 0; font: inherit; color: inherit; }
+.jd-stats-numbers, .jd-stats-rows { padding: var(--spacing-sm); color: var(--color-text); font-size: var(--font-size-small); }
+.jd-stats-numbers { display: flex; flex-wrap: wrap; gap: var(--spacing-xs) var(--spacing-lg); background: var(--color-white); }
+.jd-stats-rows { display: flex; flex-direction: column; gap: var(--spacing-xs); background: var(--color-card-bg); }
+.jd-stats-links { display: flex; flex-wrap: wrap; gap: var(--spacing-md); }
+.jd-stats a { color: var(--color-link); }

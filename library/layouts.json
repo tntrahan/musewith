@@ -161,6 +161,96 @@
    }
   }
  },
+ "boardStats.jcink/foot": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {
+   "active": {
+    "c": 1,
+    "w": 2,
+    "r": 1,
+    "h": 1
+   },
+   "members": {
+    "c": 3,
+    "w": 1,
+    "r": 1,
+    "h": 1
+   }
+  }
+ },
+ "boardStats.jcink/head": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {
+   "statstitle": {
+    "c": 1,
+    "w": 12,
+    "r": 1,
+    "h": 1
+   }
+  }
+ },
+ "boardStats.jcink/numbers": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {
+   "onlinecount": {
+    "c": 1,
+    "w": 1,
+    "r": 1,
+    "h": 1
+   },
+   "totalposts": {
+    "c": 2,
+    "w": 1,
+    "r": 1,
+    "h": 1
+   },
+   "totalmembers": {
+    "c": 3,
+    "w": 1,
+    "r": 1,
+    "h": 1
+   },
+   "recordonline": {
+    "c": 4,
+    "w": 1,
+    "r": 1,
+    "h": 1
+   }
+  }
+ },
+ "boardStats.jcink/rows": {
+  "cols": 12,
+  "rows": 4,
+  "cells": {
+   "onlinelist": {
+    "c": 1,
+    "w": 12,
+    "r": 1,
+    "h": 1
+   },
+   "birthdays": {
+    "c": 1,
+    "w": 12,
+    "r": 2,
+    "h": 1
+   },
+   "onlinetoday": {
+    "c": 1,
+    "w": 12,
+    "r": 3,
+    "h": 1
+   },
+   "newest": {
+    "c": 1,
+    "w": 12,
+    "r": 4,
+    "h": 1
+   }
+  }
+ },
  "boardStats.medallions/foot": {
   "cols": 12,
   "rows": 2,
@@ -676,6 +766,66 @@
   "cells": {}
  },
  "header.hero/under": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {}
+ },
+ "header.jcink/above": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {}
+ },
+ "header.jcink/footer": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {}
+ },
+ "header.jcink/left": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {}
+ },
+ "header.jcink/logo": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {}
+ },
+ "header.jcink/name": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {
+   "boardname": {
+    "c": 1,
+    "w": 12,
+    "r": 1,
+    "h": 1
+   }
+  }
+ },
+ "header.jcink/right": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {}
+ },
+ "header.jcink/search": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {
+   "search": {
+    "c": 1,
+    "w": 11,
+    "r": 1,
+    "h": 1
+   },
+   "toggle": {
+    "c": 12,
+    "w": 1,
+    "r": 1,
+    "h": 1
+   }
+  }
+ },
+ "header.jcink/under": {
   "cols": 12,
   "rows": 1,
   "cells": {}
@@ -1397,6 +1547,108 @@
    }
   }
  },
+ "index.jcink/head": {
+  "cols": 12,
+  "rows": 2,
+  "cells": {
+   "cattitle": {
+    "c": 1,
+    "w": 12,
+    "r": 1,
+    "h": 1
+   },
+   "divider": {
+    "c": 1,
+    "w": 1,
+    "r": 2,
+    "h": 1
+   }
+  }
+ },
+ "index.jcink/main": {
+  "cols": 12,
+  "rows": 3,
+  "cells": {
+   "forumtitle": {
+    "c": 1,
+    "w": 12,
+    "r": 1,
+    "h": 1
+   },
+   "description": {
+    "c": 1,
+    "w": 12,
+    "r": 2,
+    "h": 1
+   },
+   "subforums": {
+    "c": 1,
+    "w": 12,
+    "r": 3,
+    "h": 1
+   }
+  }
+ },
+ "index.jcink/rmain": {
+  "cols": 12,
+  "rows": 2,
+  "cells": {
+   "forumtitle": {
+    "c": 1,
+    "w": 12,
+    "r": 1,
+    "h": 1
+   },
+   "description": {
+    "c": 1,
+    "w": 12,
+    "r": 2,
+    "h": 1
+   }
+  }
+ },
+ "index.jcink/rside": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {
+   "hits": {
+    "c": 1,
+    "w": 3,
+    "r": 1,
+    "h": 1
+   }
+  }
+ },
+ "index.jcink/side": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {
+   "lastpost": {
+    "c": 1,
+    "w": 12,
+    "r": 1,
+    "h": 1
+   }
+  }
+ },
+ "index.jcink/subhead": {
+  "cols": 12,
+  "rows": 2,
+  "cells": {
+   "subtitle": {
+    "c": 1,
+    "w": 12,
+    "r": 1,
+    "h": 1
+   },
+   "divider": {
+    "c": 1,
+    "w": 12,
+    "r": 2,
+    "h": 1
+   }
+  }
+ },
  "index.rows/head": {
   "cols": 12,
   "rows": 2,
@@ -1573,6 +1825,30 @@
     "c": 1,
     "w": 12,
     "r": 2,
+    "h": 1
+   }
+  }
+ },
+ "memberList.jcink/listfoot": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {
+   "pagesbottom": {
+    "c": 1,
+    "w": 12,
+    "r": 1,
+    "h": 1
+   }
+  }
+ },
+ "memberList.jcink/listhead": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {
+   "mltitle": {
+    "c": 1,
+    "w": 12,
+    "r": 1,
     "h": 1
    }
   }
@@ -2057,6 +2333,83 @@
    "welcome": {
     "c": 2,
     "w": 3,
+    "r": 1,
+    "h": 1
+   }
+  }
+ },
+ "navigation.jcink/guest": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {
+   "login": {
+    "c": 1,
+    "w": 6,
+    "r": 1,
+    "h": 1
+   },
+   "register": {
+    "c": 7,
+    "w": 6,
+    "r": 1,
+    "h": 1
+   }
+  }
+ },
+ "navigation.jcink/links": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {}
+ },
+ "navigation.jcink/member": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {
+   "settings": {
+    "c": 1,
+    "w": 2,
+    "r": 1,
+    "h": 1
+   },
+   "messages": {
+    "c": 3,
+    "w": 2,
+    "r": 1,
+    "h": 1
+   },
+   "admincp": {
+    "c": 5,
+    "w": 2,
+    "r": 1,
+    "h": 1
+   },
+   "modcp": {
+    "c": 7,
+    "w": 2,
+    "r": 1,
+    "h": 1
+   },
+   "switcher": {
+    "c": 9,
+    "w": 2,
+    "r": 1,
+    "h": 1
+   },
+   "logout": {
+    "c": 11,
+    "w": 2,
+    "r": 1,
+    "h": 1
+   }
+  }
+ },
+ "navigation.jcink/start": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {
+   "toggle": {
+    "c": 1,
+    "w": 12,
     "r": 1,
     "h": 1
    }
@@ -3045,6 +3398,102 @@
    }
   }
  },
+ "postRow.jcink/details": {
+  "cols": 12,
+  "rows": 4,
+  "cells": {
+   "group": {
+    "c": 2,
+    "w": 10,
+    "r": 1,
+    "h": 1
+   },
+   "stats": {
+    "c": 2,
+    "w": 10,
+    "r": 2,
+    "h": 1
+   },
+   "fields": {
+    "c": 2,
+    "w": 10,
+    "r": 3,
+    "h": 1
+   },
+   "links": {
+    "c": 2,
+    "w": 10,
+    "r": 4,
+    "h": 1
+   }
+  }
+ },
+ "postRow.jcink/foot": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {
+   "report": {
+    "c": 1,
+    "w": 1,
+    "r": 1,
+    "h": 1
+   },
+   "delete": {
+    "c": 2,
+    "w": 1,
+    "r": 1,
+    "h": 1
+   },
+   "edit": {
+    "c": 3,
+    "w": 1,
+    "r": 1,
+    "h": 1
+   },
+   "quote": {
+    "c": 4,
+    "w": 1,
+    "r": 1,
+    "h": 1
+   }
+  }
+ },
+ "postRow.jcink/head": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {
+   "date": {
+    "c": 1,
+    "w": 1,
+    "r": 1,
+    "h": 1
+   }
+  }
+ },
+ "postRow.jcink/name": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {
+   "name": {
+    "c": 2,
+    "w": 10,
+    "r": 1,
+    "h": 1
+   }
+  }
+ },
+ "postRow.jcink/picture": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {
+   "portrait": {
+    "c": 1,
+    "w": 12,
+    "r": 1,
+    "h": 1
+   }
+  }
+ },
  "postRow.side/details": {
   "cols": 12,
   "rows": 4,
@@ -3532,6 +3981,96 @@
    "pm": {
     "c": 5,
     "w": 1,
+    "r": 1,
+    "h": 1
+   }
+  }
+ },
+ "profile.jcink/body": {
+  "cols": 12,
+  "rows": 5,
+  "cells": {
+   "fields": {
+    "c": 1,
+    "w": 12,
+    "r": 1,
+    "h": 1
+   },
+   "about": {
+    "c": 1,
+    "w": 12,
+    "r": 2,
+    "h": 1
+   },
+   "history": {
+    "c": 1,
+    "w": 12,
+    "r": 3,
+    "h": 1
+   },
+   "writer": {
+    "c": 1,
+    "w": 12,
+    "r": 4,
+    "h": 1
+   },
+   "allposts": {
+    "c": 1,
+    "w": 12,
+    "r": 5,
+    "h": 1
+   }
+  }
+ },
+ "profile.jcink/id": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {
+   "name": {
+    "c": 1,
+    "w": 12,
+    "r": 1,
+    "h": 1
+   }
+  }
+ },
+ "profile.jcink/picture": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {
+   "portrait": {
+    "c": 1,
+    "w": 12,
+    "r": 1,
+    "h": 1
+   }
+  }
+ },
+ "profile.jcink/tags": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {
+   "group": {
+    "c": 1,
+    "w": 2,
+    "r": 1,
+    "h": 1
+   },
+   "status": {
+    "c": 4,
+    "w": 2,
+    "r": 1,
+    "h": 1
+   },
+   "stats": {
+    "c": 6,
+    "w": 3,
+    "r": 1,
+    "h": 1
+   },
+   "pm": {
+    "c": 10,
+    "w": 3,
     "r": 1,
     "h": 1
    }
@@ -4197,6 +4736,96 @@
    },
    "modbox": {
     "c": 12,
+    "w": 1,
+    "r": 1,
+    "h": 1
+   }
+  }
+ },
+ "topicList.jcink/listfoot": {
+  "cols": 12,
+  "rows": 2,
+  "cells": {
+   "activeusers": {
+    "c": 1,
+    "w": 12,
+    "r": 1,
+    "h": 1
+   },
+   "sort": {
+    "c": 1,
+    "w": 12,
+    "r": 2,
+    "h": 1
+   }
+  }
+ },
+ "topicList.jcink/listhead": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {
+   "listtitle": {
+    "c": 1,
+    "w": 12,
+    "r": 1,
+    "h": 1
+   }
+  }
+ },
+ "topicList.jcink/side": {
+  "cols": 12,
+  "rows": 2,
+  "cells": {
+   "lastpost": {
+    "c": 1,
+    "w": 12,
+    "r": 1,
+    "h": 1
+   },
+   "modbox": {
+    "c": 1,
+    "w": 12,
+    "r": 2,
+    "h": 1
+   }
+  }
+ },
+ "topicList.jcink/sub": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {
+   "topicdesc": {
+    "c": 1,
+    "w": 1,
+    "r": 1,
+    "h": 1
+   }
+  }
+ },
+ "topicList.jcink/title": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {
+   "prefix": {
+    "c": 1,
+    "w": 1,
+    "r": 1,
+    "h": 1
+   },
+   "topictitle": {
+    "c": 2,
+    "w": 3,
+    "r": 1,
+    "h": 1
+   },
+   "newmark": {
+    "c": 5,
+    "w": 1,
+    "r": 1,
+    "h": 1
+   },
+   "pages": {
+    "c": 6,
     "w": 1,
     "r": 1,
     "h": 1

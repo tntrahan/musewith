@@ -1,0 +1,136 @@
+{
+  "id": "topicList.jcink",
+  "section": "topicList",
+  "name": "Jcink Default",
+  "source": "MuseWith library",
+  "_about": "Built on Jcink's own default templates (jcink.com/wiki/jfh-skinning-default-templates): its structure and class names, with MuseWith's stylesheet from the skin's tokens and slots for pieces.",
+  "modifiers": {
+    "prefix": {
+      "label": "Topic prefix style",
+      "values": [
+        "pill",
+        "bracket"
+      ],
+      "default": "bracket"
+    }
+  },
+  "templates": [
+    "topic_list_head",
+    "topic_row"
+  ],
+  "fields": {},
+  "slots": {
+    "title": {
+      "label": "Title line",
+      "template": "topic_row",
+      "blocks": {
+        "prefix": "mtl-prefix",
+        "topictitle": "mtl-topictitle",
+        "newmark": "mtl-newmark",
+        "pages": "mtl-pages",
+        "topicdesc": "mtl-topicdesc",
+        "starter": "mtl-starter",
+        "replies": "mtl-replies",
+        "lastpost": "mtl-lastpost",
+        "modbox": "mtl-modbox",
+        "lastavatar": "lp-avatar",
+        "lastby": "lp-by",
+        "lastdate": "tl-date",
+        "starteravatar": "st-avatar",
+        "startername": "st-by",
+        "startdate": "st-date"
+      },
+      "default": [
+        "prefix",
+        "topictitle",
+        "newmark",
+        "pages"
+      ],
+      "axis": "row"
+    },
+    "sub": {
+      "label": "Under the title",
+      "template": "topic_row",
+      "blocks": {
+        "prefix": "mtl-prefix",
+        "topictitle": "mtl-topictitle",
+        "newmark": "mtl-newmark",
+        "pages": "mtl-pages",
+        "topicdesc": "mtl-topicdesc",
+        "starter": "mtl-starter",
+        "replies": "mtl-replies",
+        "lastpost": "mtl-lastpost",
+        "modbox": "mtl-modbox",
+        "lastavatar": "lp-avatar",
+        "lastby": "lp-by",
+        "lastdate": "tl-date",
+        "starteravatar": "st-avatar",
+        "startername": "st-by",
+        "startdate": "st-date"
+      },
+      "default": [
+        "topicdesc"
+      ],
+      "axis": "row"
+    },
+    "side": {
+      "label": "Beside the details",
+      "template": "topic_row",
+      "blocks": {
+        "prefix": "mtl-prefix",
+        "topictitle": "mtl-topictitle",
+        "newmark": "mtl-newmark",
+        "pages": "mtl-pages",
+        "topicdesc": "mtl-topicdesc",
+        "starter": "mtl-starter",
+        "replies": "mtl-replies",
+        "lastpost": "mtl-lastpost",
+        "modbox": "mtl-modbox",
+        "lastavatar": "lp-avatar",
+        "lastby": "lp-by",
+        "lastdate": "tl-date",
+        "starteravatar": "st-avatar",
+        "startername": "st-by",
+        "startdate": "st-date"
+      },
+      "default": [
+        "lastpost",
+        "modbox"
+      ],
+      "axis": "row"
+    },
+    "listhead": {
+      "label": "Above the topics",
+      "template": "topic_list_head",
+      "blocks": {
+        "listtitle": "mtlh-title",
+        "divider": "mtlh-divider",
+        "activeusers": "mtlh-active",
+        "sort": "mtlh-sort"
+      },
+      "default": [
+        "listtitle"
+      ],
+      "axis": "column"
+    },
+    "listfoot": {
+      "label": "Under the topics",
+      "template": "topic_list_head",
+      "blocks": {
+        "listtitle": "mtlh-title",
+        "divider": "mtlh-divider",
+        "activeusers": "mtlh-active",
+        "sort": "mtlh-sort"
+      },
+      "default": [
+        "activeusers",
+        "sort"
+      ],
+      "axis": "column",
+      "wrap": [
+        "<div class=\"mtl-foot\">",
+        "</div>"
+      ]
+    }
+  }
+}

@@ -1,0 +1,34 @@
+/* Jcink Default profile: Jcink publishes none, so this is a plain one in the same table style:
+   the name on the title bar, the picture and tags beside the profile's sections. */
+.jd-profile { margin: 0 0 var(--spacing-md); }
+.jd-profile-title h1, .jd-profile-title h2 { margin: 0; font: inherit; color: inherit; }
+.jd-profile-side { text-align: center; }
+.jd-profile-side img { max-width: 100%; height: auto; }
+.jd-profile-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--spacing-xs); margin-top: var(--spacing-sm); font-size: var(--font-size-small); }
+.jd-profile-body { line-height: 1.6; }
+
+/* Jcink's default tables: a bordered box, a colored title bar, gray column heads and
+   panel-colored cells. Colors come from the skin's tokens. */
+.jd-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 1px;
+  background: var(--color-border);
+}
+.jd-table .row1, .jd-table .row2, .jd-table .row3, .jd-table .row4 {
+  padding: var(--spacing-xs) var(--spacing-sm);
+  vertical-align: middle;
+  color: var(--color-text);
+}
+.jd-table .row4 { background: var(--color-white); }
+.jd-table .row2 { background: var(--color-card-bg); }
+.jd-table .titlemedium { text-align: left; }
+.jd-table .jd-num { text-align: center; width: 7%; }
+.jd-table .jd-icon-col { width: 2%; text-align: center; }
+.mw-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Phones: the table becomes a stack of boxes, and the number columns step aside. */
+@media (max-width: 600px), (max-device-width: 600px) {
+  .jd-profile .jd-table, .jd-profile .jd-table tbody, .jd-profile .jd-table tr, .jd-profile .jd-table td { display: block; width: auto !important; }
+  .jd-profile .jd-table th, .jd-profile .jd-table .jd-num, .jd-profile .jd-table .jd-icon-col { display: none; }
+}

@@ -1,0 +1,130 @@
+{
+  "id": "postRow.jcink",
+  "section": "postRow",
+  "name": "Jcink Default",
+  "source": "MuseWith library",
+  "_about": "Built on Jcink's own default templates (jcink.com/wiki/jfh-skinning-default-templates): its structure and class names, with MuseWith's stylesheet from the skin's tokens and slots for pieces.",
+  "templates": [
+    "post_row",
+    "mini_profile"
+  ],
+  "fields": {
+    "writerAlias": {
+      "label": "Writer's alias: the OOC account name of the person writing this character. Shown faded behind the character's name, or as \"written by\". Unmapped, the faded name shows the character's name instead.",
+      "kind": "text",
+      "recommended": true
+    }
+  },
+  "slots": {
+    "head": {
+      "label": "Post header",
+      "template": "post_row",
+      "blocks": {
+        "name": "mwp-names",
+        "alias": "alias",
+        "group": "group",
+        "stats": "stats",
+        "date": "mwp-date",
+        "portrait": "avatar-small",
+        "fact": "fact",
+        "link": "link",
+        "report": "pb-report",
+        "delete": "pb-delete",
+        "edit": "pb-edit",
+        "quote": "pb-quote"
+      },
+      "default": [
+        "date"
+      ],
+      "axis": "row"
+    },
+    "details": {
+      "label": "Mini profile details",
+      "template": "mini_profile",
+      "blocks": {
+        "name": "name",
+        "alias": "alias",
+        "group": "mwm-group",
+        "fields": "mwm-fields",
+        "stats": "mwm-stats",
+        "links": "mwm-links",
+        "fact": "mwm-fact",
+        "link": "mwm-link",
+        "portrait": "mwm-portrait"
+      },
+      "default": [
+        "group",
+        "stats",
+        "fields",
+        "links"
+      ],
+      "axis": "column"
+    },
+    "foot": {
+      "label": "Post buttons",
+      "template": "post_row",
+      "blocks": {
+        "name": "mwp-names",
+        "alias": "alias",
+        "group": "group",
+        "stats": "stats",
+        "date": "mwp-date",
+        "portrait": "avatar-small",
+        "fact": "fact",
+        "link": "link",
+        "report": "pb-report",
+        "delete": "pb-delete",
+        "edit": "pb-edit",
+        "quote": "pb-quote"
+      },
+      "default": [
+        "report",
+        "delete",
+        "edit",
+        "quote"
+      ],
+      "axis": "row"
+    },
+    "picture": {
+      "label": "Portrait",
+      "template": "mini_profile",
+      "blocks": {
+        "name": "name",
+        "alias": "alias",
+        "group": "mwm-group",
+        "fields": "mwm-fields",
+        "stats": "mwm-stats",
+        "links": "mwm-links",
+        "fact": "mwm-fact",
+        "link": "mwm-link",
+        "portrait": "mwm-portrait"
+      },
+      "default": [
+        "portrait"
+      ],
+      "axis": "column"
+    },
+    "name": {
+      "label": "Name cell",
+      "template": "post_row",
+      "blocks": {
+        "name": "mwp-names",
+        "alias": "alias",
+        "group": "group",
+        "stats": "stats",
+        "date": "mwp-date",
+        "portrait": "avatar-small",
+        "fact": "fact",
+        "link": "link",
+        "report": "pb-report",
+        "delete": "pb-delete",
+        "edit": "pb-edit",
+        "quote": "pb-quote"
+      },
+      "default": [
+        "name"
+      ],
+      "axis": "column"
+    }
+  }
+}

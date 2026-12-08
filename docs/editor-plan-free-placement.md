@@ -423,6 +423,8 @@ Edge cases: a header in the left region with a sidebar navigation also on the le
 
 **Proof:** `npm run build:skin -- library/specs/jcink-default.json samples/jcink-default.xml --test` passes every check, the existing library tests, e2e S34.
 
+**F8 done 2026-12-08.** Eight parts, each id `<section>.jcink`, named Jcink Default. They keep Jcink's table structure and class names (tableborder, maintitle, titlemedium, row2, row4, darkrow2, postcolor, pformstrip, #logo, #userlinks, #navstrip) and reuse the slot maps of the closest existing parts, so every piece that fits there fits here. A shared `.jd-table` block in each part's CSS stacks the tables on phones. The spec has a light theme only, in Jcink's own colors (`_notes` lists each one), Open Sans at 14px (13px failed the 12px floor once scaled). The skin builds with 0 hard issues, 0 soft flags and 0 advice. Changes from the plan: Jcink's default header already shows the board name, so S34 adds the tagline beside it instead. The post row keeps its portrait in its own cell, so S34 moves it into the top line rather than adding a copy, since the mini profile's portrait copy does not fit the post row's top line. The sample XML is not kept in `samples/` (CLAUDE.md section 12).
+
 ### F9. Phone editing
 
 - `src/preview/tune.ts` and `src/editor/panel/layers.ts`: the phone set (5.8).
@@ -468,7 +470,7 @@ Each is an e2e scenario in `scripts/e2e-editor.ts`, written before the code that
 | S31 | F6 | The header's right edge drags to 900 px. Center alignment centers it. The width box shows 900. |
 | S32 | F6 | Add a box in the left region. Drop the login link and the avatar into it. |
 | S33 | F7 | Style the post: a dashed 3 px left border only, corners 24 and 0, a shadow falling at 135 degrees, distance 8, blur 12, a gradient over an image fill. The paid skin's CSS matches. |
-| S34 | F8 | Start from Jcink Default. Add the board name and the login link to the header, the avatar to the post row. The paid skin passes every check. |
+| S34 | F8 | Start from Jcink Default. Add the tagline and the login link to the header, the portrait to the post's top line. The paid skin passes every check. |
 | S35 | F9 | At 375 px: no drag and no resize handles. A tap selects. The Style card changes a color. Layers hides a piece on phones and moves another up. The phone view shows both. The desktop layout is unchanged. |
 
 ## 8. Rules while building this

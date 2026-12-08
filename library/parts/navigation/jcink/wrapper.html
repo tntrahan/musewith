@@ -1,0 +1,10 @@
+    <!-- Jcink's default skin has no menu bar: its own links sit in the board header. A line of account links stays, like Jcink's user bar. -->
+    <div id="userlinks" class="jd-userlinks mw-f-nav" role="navigation" aria-label="Account">
+{{slot:start}}
+      <div class="jd-links m-<!-- |g_id| -->">
+{{slot:links}}{{slot:member}}
+</div>
+      <div class="jd-links g-<!-- |g_id| -->" style="display: none;">
+{{slot:links}}{{slot:guest}}
+</div>
+    </div>

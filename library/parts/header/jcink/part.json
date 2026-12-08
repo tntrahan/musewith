@@ -1,0 +1,71 @@
+{
+  "id": "header.jcink",
+  "section": "header",
+  "name": "Jcink Default",
+  "source": "MuseWith library",
+  "_about": "Built on Jcink's own default templates (jcink.com/wiki/jfh-skinning-default-templates): its structure and class names, with MuseWith's stylesheet from the skin's tokens and slots for pieces.",
+  "slot": "header",
+  "images": {
+    "header": "Optional logo strip above the board name. 1600 × 200 px, landscape. Text never sits on it."
+  },
+  "templates": [],
+  "fields": {},
+  "slots": {
+    "logo": {
+      "label": "Above the name",
+      "template": "wrapper",
+      "blocks": {
+        "boardname": "mhs-name",
+        "tagline": "mhs-tagline",
+        "divider": "hd-divider",
+        "search": "mh-search",
+        "toggle": "mh-toggle",
+        "link": "header-link",
+        "text": "hd-text",
+        "quicklinks": "hd-quicklinks",
+        "image": "mhs-strip"
+      },
+      "default": [],
+      "axis": "column"
+    },
+    "name": {
+      "label": "Logo line",
+      "template": "wrapper",
+      "blocks": {
+        "boardname": "mhs-name",
+        "tagline": "mhs-tagline",
+        "divider": "hd-divider",
+        "search": "mh-search",
+        "toggle": "mh-toggle",
+        "link": "header-link",
+        "text": "hd-text",
+        "quicklinks": "hd-quicklinks",
+        "image": "mhs-strip"
+      },
+      "default": [
+        "boardname"
+      ],
+      "axis": "row"
+    },
+    "search": {
+      "label": "Search bar",
+      "template": "wrapper",
+      "blocks": {
+        "boardname": "mhs-name",
+        "tagline": "mhs-tagline",
+        "divider": "hd-divider",
+        "search": "mh-search",
+        "toggle": "mh-toggle",
+        "link": "header-link",
+        "text": "hd-text",
+        "quicklinks": "hd-quicklinks",
+        "image": "mhs-strip"
+      },
+      "default": [
+        "search",
+        "toggle"
+      ],
+      "axis": "row"
+    }
+  }
+}

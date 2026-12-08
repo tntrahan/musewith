@@ -1,0 +1,123 @@
+{
+  "specVersion": 4,
+  "libraryVersion": 2,
+  "skinName": "Jcink Default",
+  "board": {
+    "name": "Parrish Repository",
+    "tagline": "where Parrish drops things she makes"
+  },
+  "images": {},
+  "fields": {
+    "writerAlias": 1,
+    "pronouns": 2,
+    "species": 6,
+    "occupation": 9,
+    "development": 10,
+    "location": 11,
+    "age": 5,
+    "faceClaim": 16,
+    "history": 17,
+    "about": 18
+  },
+  "boardPremium": false,
+  "parts": {
+    "header": {
+      "part": "header.jcink",
+      "modifiers": {}
+    },
+    "navigation": {
+      "part": "navigation.jcink",
+      "modifiers": {}
+    },
+    "index": {
+      "part": "index.jcink",
+      "modifiers": {}
+    },
+    "postRow": {
+      "part": "postRow.jcink",
+      "modifiers": {}
+    },
+    "profile": {
+      "part": "profile.jcink",
+      "modifiers": {}
+    },
+    "topicList": {
+      "part": "topicList.jcink",
+      "modifiers": {}
+    },
+    "memberList": {
+      "part": "memberList.jcink",
+      "modifiers": {}
+    },
+    "boardStats": {
+      "part": "boardStats.jcink",
+      "modifiers": {}
+    }
+  },
+  "tokens": {
+    "themes": {
+      "defaultTheme": "light",
+      "light": {
+        "background": "#E1E1E1",
+        "surface": "#FFFFFF",
+        "surfaceAlt": "#D8D8D8",
+        "text": "#222222",
+        "textMuted": "#545454",
+        "accent": "#800000",
+        "onAccent": "#FFFFFF",
+        "link": "#800000",
+        "border": "#C0C0C0",
+        "panel": "#E1E1E1",
+        "card": "#EFEFEF",
+        "borderStrong": "#545454"
+      }
+    },
+    "typography": {
+      "headingFont": "Open Sans",
+      "bodyFont": "Open Sans",
+      "labelFont": "Open Sans",
+      "baseSizePx": 14,
+      "scaleRatio": 1.15
+    },
+    "shape": {
+      "radiusPx": 0,
+      "borderWidthPx": 1,
+      "shadow": "none",
+      "density": "compact"
+    },
+    "ornament": {
+      "family": "none",
+      "amount": 0,
+      "seed": 0
+    },
+    "extras": {
+      "fontSizeToggle": false,
+      "groupTheming": "names",
+      "prefixStyle": "pill",
+      "statSystem": false
+    },
+    "groupColors": {},
+    "prefixes": [],
+    "backgroundDim": {
+      "light": {
+        "brightness": 1,
+        "saturation": 1
+      },
+      "dark": {
+        "brightness": 0.25,
+        "saturation": 0.4
+      }
+    },
+    "panelOpacity": {
+      "light": {
+        "card": 1,
+        "panel": 1
+      },
+      "dark": {
+        "card": 0.07,
+        "panel": 0.95
+      }
+    }
+  },
+  "_notes": "Jcink Default (free placement F8, decision R9): Jcink's default skin as a plain base to build on. Colors from Jcink's default stylesheet 1.0.2 (reference/jcink-default/default-stylesheet-1.0.2.css): page #E1E1E1, cells #EFEFEF and #FFFFFF, column heads #D8D8D8, title bars and links #800000, text #222222, quiet text #545454, borders #C0C0C0. None needed a contrast nudge. Jcink's Arial is not a Google Font, so Open Sans stands in. Light theme only, like Jcink's default."
+}

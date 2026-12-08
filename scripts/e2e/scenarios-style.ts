@@ -1,9 +1,15 @@
-// Acceptance scenario S33 (free placement plan, section 7): the full style set (F7). The buyer
-// styles a post in the Style card, and the paid skin prints the same CSS the preview shows.
+// Acceptance scenarios S33 and S34 (free placement plan, section 7). S33: the full style set (F7).
+// The buyer styles a post in the Style card, and the paid skin prints the same CSS the preview
+// shows. S34: the Jcink Default base (F8) takes pieces like any other base.
 
 import { renderJcinkSkin } from "../../src/render/jcink";
 import { parseThemeSpec } from "../../src/spec/schema";
-import { BASE, canon, expectEqual, type Builder, type Scenario } from "./harness";
+import fs from "node:fs";
+import path from "node:path";
+import { BASE, canon, expectEqual, ids, ROOT, type Builder, type Scenario, type Spec } from "./harness";
+
+// The Jcink Default base (F8), as the builder's menu has it.
+const JCINK = (JSON.parse(fs.readFileSync(path.join(ROOT, "skin-builder/preview/pack/specs.json"), "utf8")) as { id: string; spec: Spec }[]).find((x) => x.id === "jcink-default")!;
 
 const IMG = "https://files.jcink.net/uploads/sample/paper.png";
 
@@ -119,6 +125,33 @@ export const STYLE: Scenario[] = [
       await press(b, "Use the layout's own look for this element");
       const back = await b.spec();
       if (canon(back) !== canon(b.start)) throw new Error("the reset left a style behind");
+    },
+  },
+  {
+    id: "S34",
+    name: "Start from Jcink Default. Add the tagline and the login link to the header, the portrait to the post's top line. The paid skin passes every check",
+    seed: structuredClone(JCINK.spec),
+    async run(b) {
+      if (!JCINK) throw new Error("no Jcink Default in the base menu");
+      const right = (address: string) => async () => {
+        const r = await b.rectOf(address);
+        return { x: r.x + r.w + 6, y: r.y + r.h / 2 };
+      };
+      await b.chip("Tagline", right("header/name/boardname"));
+      await b.chip("Log in link (another)", right("header/search/search"));
+      await b.page.click('.pv-framebar button[data-page="topic"], .pv-tools button[data-page="topic"]');
+      await b.settle();
+      await b.chip(/^Portrait$/, right("postRow/head/date"));
+      const s = await b.spec();
+      expectEqual("header name line", ids(s, "header", "name"), ["boardname", "tagline"]);
+      const search = ids(s, "header", "search") ?? [];
+      if (!search.some((k) => /^login(~\d+)?$/.test(k))) throw new Error(`no login link in the header's search bar: ${JSON.stringify(search)}`);
+      const head = ids(s, "postRow", "head") ?? [];
+      if (!head.some((k) => /^portrait(~\d+)?$/.test(k))) throw new Error(`no portrait in the post top line: ${JSON.stringify(Object.entries(s.layout?.boxes ?? {}).filter(([k]) => k.includes("postRow")))}`);
+      // The paid skin from the same spec passes every hard check.
+      const r = renderJcinkSkin(parseThemeSpec(s));
+      expectEqual("hard issues", r.issues.filter((i) => i.severity === "hard").map((i) => i.message), []);
+      expectEqual("the post row prints the portrait", r.skin.templates.find(([t]) => t === "post_row")?.[1].includes("|avatar|"), true);
     },
   },
 ];
