@@ -1,0 +1,44 @@
+{
+  "id": "memberList.jcink",
+  "section": "memberList",
+  "name": "Jcink Default",
+  "source": "MuseWith library",
+  "_about": "Built on Jcink's own default templates (jcink.com/wiki/jfh-skinning-default-templates): its structure and class names, with MuseWith's stylesheet from the skin's tokens and slots for pieces.",
+  "templates": [
+    "memberlist_head",
+    "memberlist_row"
+  ],
+  "fields": {},
+  "slots": {
+    "listhead": {
+      "label": "Above the members",
+      "template": "memberlist_head",
+      "blocks": {
+        "mltitle": "mmlh-title",
+        "divider": "mmlh-divider",
+        "mlsearch": "mmlh-search",
+        "pagestop": "mmlh-pages",
+        "pagesbottom": "mmlh-pages2"
+      },
+      "default": [
+        "mltitle"
+      ],
+      "axis": "column"
+    },
+    "listfoot": {
+      "label": "Under the members",
+      "template": "memberlist_head",
+      "blocks": {
+        "mltitle": "mmlh-title",
+        "divider": "mmlh-divider",
+        "mlsearch": "mmlh-search",
+        "pagestop": "mmlh-pages",
+        "pagesbottom": "mmlh-pages2"
+      },
+      "default": [
+        "pagesbottom"
+      ],
+      "axis": "column"
+    }
+  }
+}

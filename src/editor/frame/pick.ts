@@ -1,9 +1,8 @@
-// Picking (port of the old pickJs). Every element carries its address (data-mw-el). Hovering
-// outlines the element under the pointer and a small tag names it. A click picks it instead of
-// following a link, and the frame sends the element, each marked element around it (address,
-// tag, the start of its words, its text color and the fills behind it) and the piece it sits
-// in, so the panel can name it, step out to a parent and show its layout. The picked element
-// stays outlined after a redraw. Outlines use attributes, never class names.
+// Hover and naming. Every element carries its address (data-mw-el). Hovering outlines the
+// element under the pointer and a small tag names it. Clicks select (select.ts, main.ts), and
+// chainOf gives the panel the selected element and each marked element around it (address,
+// tag, the start of its words, its text color and the fills behind it). Outlines use
+// attributes, never class names.
 
 import type { ChainItem, FrameBoot } from "../protocol";
 import type { PieceRef } from "../edits";
@@ -11,7 +10,6 @@ import type { LayoutSection } from "../../spec/sections";
 import type { Overlay } from "./overlay";
 
 const RULES = `[data-mw-hover]{outline:2px dashed #ff2e88!important;outline-offset:1px!important;cursor:pointer!important}`;
-const pickedRule = (a: string) => `[data-mw-el="${a.replace(/["\\]/g, "")}"]{outline:3px solid #ff2e88!important;outline-offset:2px!important}`;
 
 function alpha(c: string): number {
   if (c === "transparent") return 0;
@@ -42,7 +40,7 @@ export const marked = (t: EventTarget | null): Element | null => {
 
 export function pieceRefOf(el: Element | null): PieceRef | null {
   const a = el?.getAttribute("data-mw-piece");
-  const m = a && /^(\w+)\/([\w-]+)\/([\w-]+)$/.exec(a);
+  const m = a && /^(\w+)\/([\w-]+)\/(el:[\w.\/~@-]+|[\w-]+(?:~\d{1,2})?)$/.exec(a);
   return m ? { section: m[1] as LayoutSection, slot: m[2]!, id: m[3]! } : null;
 }
 
@@ -67,24 +65,56 @@ export function nameIt(el: Element, names: Record<string, string>): string {
 }
 
 export interface Picker {
-  select(address: string | null): void;
   hover(t: EventTarget | null, x: number, y: number): void;
 }
 
-export function startPick(doc: Document, boot: FrameBoot, overlay: Overlay, send: (chain: ChainItem[], piece: PieceRef | null) => void, busy: () => boolean): Picker {
+// What the panel needs about a selected element and each marked element around it.
+export function chainOf(win: Window, el: Element): ChainItem[] {
+  const doc = win.document;
+  const chain: ChainItem[] = [];
+  for (let x: Element | null = marked(el); x; x = marked(x.parentElement)) {
+    chain.push({ a: x.getAttribute("data-mw-el")!, tag: x.tagName.toLowerCase(), text: (x.textContent ?? "").trim().slice(0, 60), fg: win.getComputedStyle(x).color, bg: behind(win, x) });
+    if (chain.length > 12) break;
+  }
+  if (!chain.length) return chain;
+  const at = marked(el)!;
+  const cs = win.getComputedStyle(at);
+  const n = (v: string) => parseFloat(v) || 0;
+  chain[0]!.theme = doc.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+  chain[0]!.now = {
+    size: n(cs.fontSize),
+    weight: n(cs.fontWeight),
+    spacing: n(cs.letterSpacing),
+    lineHeight: cs.lineHeight === "normal" ? 1.3 : n(cs.lineHeight) / (n(cs.fontSize) || 16),
+    padX: n(cs.paddingLeft),
+    padY: n(cs.paddingTop),
+    radius: n(cs.borderTopLeftRadius),
+    opacity: n(cs.opacity),
+    color: cs.color,
+    background: cs.backgroundColor,
+    width: Math.round(at.getBoundingClientRect().width),
+    pic: at.tagName === "IMG" || at.querySelector("img") || cs.backgroundImage.includes("url(") ? 1 : 0,
+    // It holds Jcink's ad or copyright (the editor's markers around them): the Style card
+    // greys out what could hide, fade, blur, tilt or cut them.
+    guard: at.querySelector('mw-mark[data-k="ad"], mw-mark[data-k="cr"]') ? 1 : 0,
+  };
+  return chain;
+}
+
+// Hover: a dashed outline and a name tag, nothing else (R7). Forms never submit.
+export function startPick(doc: Document, boot: FrameBoot, overlay: Overlay, busy: () => boolean): Picker {
   const win = doc.defaultView!;
   const style = doc.createElement("style");
   style.setAttribute("data-mw-frame", "");
-  const picked = doc.createElement("style");
-  picked.setAttribute("data-mw-frame", "");
   style.textContent = RULES;
-  doc.head.append(style, picked);
+  doc.head.append(style);
   let cur: Element | null = null;
-  const select = (a: string | null) => (picked.textContent = a ? pickedRule(a) : "");
-  select(boot.picked);
 
   const hover = (t: EventTarget | null, x: number, y: number) => {
-    if (t === overlay.host) return;
+    if (t === overlay.host) {
+      overlay.showTag(null);
+      return;
+    }
     const el = busy() ? null : marked(t);
     if (el !== cur) {
       cur?.removeAttribute("data-mw-hover");
@@ -94,42 +124,6 @@ export function startPick(doc: Document, boot: FrameBoot, overlay: Overlay, send
     overlay.showTag(el ? nameIt(el, boot.names) : null, x, y);
   };
   doc.addEventListener("mouseleave", () => hover(null, 0, 0));
-
-  win.addEventListener(
-    "click",
-    (e) => {
-      if (e.target === overlay.host) return; // a grip or the trash can
-      const el = marked(e.target);
-      if (!el || busy()) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      const chain: ChainItem[] = [];
-      for (let x: Element | null = el; x; x = marked(x.parentElement)) {
-        chain.push({ a: x.getAttribute("data-mw-el")!, tag: x.tagName.toLowerCase(), text: (x.textContent ?? "").trim().slice(0, 60), fg: win.getComputedStyle(x).color, bg: behind(win, x) });
-        if (chain.length > 12) break;
-      }
-      const cs = win.getComputedStyle(el);
-      const n = (v: string) => parseFloat(v) || 0;
-      chain[0]!.theme = doc.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
-      chain[0]!.now = {
-        size: n(cs.fontSize),
-        weight: n(cs.fontWeight),
-        spacing: n(cs.letterSpacing),
-        lineHeight: cs.lineHeight === "normal" ? 1.3 : n(cs.lineHeight) / (n(cs.fontSize) || 16),
-        padX: n(cs.paddingLeft),
-        padY: n(cs.paddingTop),
-        radius: n(cs.borderTopLeftRadius),
-        opacity: n(cs.opacity),
-        color: cs.color,
-        background: cs.backgroundColor,
-        width: Math.round(el.getBoundingClientRect().width),
-        pic: el.tagName === "IMG" || el.querySelector("img") || cs.backgroundImage.includes("url(") ? 1 : 0,
-      };
-      select(chain[0]!.a);
-      send(chain, pieceRefOf(el.closest("[data-mw-piece]")));
-    },
-    true,
-  );
   win.addEventListener(
     "submit",
     (e) => {
@@ -138,5 +132,5 @@ export function startPick(doc: Document, boot: FrameBoot, overlay: Overlay, send
     },
     true,
   );
-  return { select, hover };
+  return { hover };
 }

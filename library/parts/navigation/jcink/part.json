@@ -1,0 +1,97 @@
+{
+  "id": "navigation.jcink",
+  "section": "navigation",
+  "name": "Jcink Default",
+  "source": "MuseWith library",
+  "_about": "Built on Jcink's own default templates (jcink.com/wiki/jfh-skinning-default-templates): its structure and class names, with MuseWith's stylesheet from the skin's tokens and slots for pieces.",
+  "slot": "navigation",
+  "modifiers": {
+    "phonebar": {
+      "label": "Bottom bar of links on phones",
+      "values": [
+        false,
+        true
+      ],
+      "default": false
+    }
+  },
+  "templates": [],
+  "fields": {},
+  "slots": {
+    "start": {
+      "label": "Start of the line",
+      "template": "wrapper",
+      "blocks": {
+        "toggle": "mnn-toggle",
+        "settings": "mnn-settings",
+        "messages": "mnn-messages",
+        "admincp": "mnn-admincp",
+        "modcp": "mnn-modcp",
+        "switcher": "mnn-switcher",
+        "logout": "mnn-logout",
+        "login": "mnn-login",
+        "register": "mnn-register",
+        "link": "nav-link"
+      },
+      "default": [
+        "toggle"
+      ],
+      "axis": "column"
+    },
+    "member": {
+      "label": "Account links for members",
+      "template": "wrapper",
+      "blocks": {
+        "toggle": "mnn-toggle",
+        "settings": "mnn-settings",
+        "messages": "mnn-messages",
+        "admincp": "mnn-admincp",
+        "modcp": "mnn-modcp",
+        "switcher": "mnn-switcher",
+        "logout": "mnn-logout",
+        "login": "mnn-login",
+        "register": "mnn-register",
+        "link": "nav-link"
+      },
+      "default": [
+        "settings",
+        "messages",
+        "admincp",
+        "modcp",
+        "switcher",
+        "logout"
+      ],
+      "axis": "row"
+    },
+    "guest": {
+      "label": "Account links for guests",
+      "template": "wrapper",
+      "blocks": {
+        "toggle": "mnn-toggle",
+        "settings": "mnn-settings",
+        "messages": "mnn-messages",
+        "admincp": "mnn-admincp",
+        "modcp": "mnn-modcp",
+        "switcher": "mnn-switcher",
+        "logout": "mnn-logout",
+        "login": "mnn-login",
+        "register": "mnn-register",
+        "link": "nav-link"
+      },
+      "default": [
+        "login",
+        "register"
+      ],
+      "axis": "row"
+    },
+    "links": {
+      "label": "Your links",
+      "template": "wrapper",
+      "blocks": {
+        "link": "nav-link"
+      },
+      "default": [],
+      "axis": "column"
+    }
+  }
+}

@@ -5,23 +5,28 @@
 // placeholders. src/test/preview.test.ts checks the result matches the paid skin on the
 // mock board, page by page.
 
+import { renderPick } from "../spec/arrangement";
 import { stripIcons } from "../render/menu-icons";
 import { LAYOUT_SECTIONS, type LayoutSection } from "../spec/sections";
 import type { ThemeSpec } from "../spec/schema";
-import { navigationSlots, splitZones, skinFrame } from "../render/frame";
+import { pageSlots, skinFrame, withBoxSlots } from "../render/frame";
+import { boxSource } from "../spec/page";
 import { fillTemplate } from "../render/template";
 import { expandSlots, partCss, pickSlots } from "../render/blocks";
 import { swapButtons } from "../render/buttons";
 import { keepMarks } from "../render/elements";
+import { applyBoxes } from "../render/boxes";
 import { usedElements } from "../render/element-style";
 import type { CheckIssue } from "../checks/balance";
-import type { Pack, PackPart, PreviewPage } from "./pack";
+import type { Pack, PackBlocks, PackPart, PreviewPage } from "./pack";
 
 export interface ComposeInput {
   base: Pack["base"];
   page: Pack["pages"][PreviewPage];
   // At least the parts the spec picks, by id.
   parts: Record<string, PackPart>;
+  // Every library block (pack/blocks.json), for pieces from other parts (F4).
+  blocks?: PackBlocks;
 }
 
 export interface ComposeOptions {
@@ -44,10 +49,14 @@ export function composePreview(spec: ThemeSpec, data: ComposeInput, pageId: Prev
     if (part.manifest.section !== section) throw new Error(`${id} is a ${part.manifest.section} part, not ${section}`);
     chosen[section] = part;
   }
+  // Buyer boxes are slots of the header pick, printed at the end of its wrapper (S32).
+  const plan = spec.layout?.page;
+  const boxTail = boxSource(plan);
+  if (boxTail) chosen.header = { ...chosen.header, manifest: withBoxSlots(chosen.header.manifest, plan) };
   const styled = Object.fromEntries(
     LAYOUT_SECTIONS.map((s) => {
       const p = chosen[s];
-      return [s, { manifest: p.manifest, css: partCss(p.manifest, p.css, spec.parts[s], (id) => p.blocks[id]?.css ?? "") }];
+      return [s, { manifest: p.manifest, css: partCss(p.manifest, p.css, renderPick(spec, s), (id) => p.blocks[id]?.css ?? data.blocks?.[id]?.css ?? "") }];
     }),
   ) as Record<LayoutSection, PackPart>;
   const frame = skinFrame(spec, styled, { ...data.base, wrapper: "" });
@@ -57,14 +66,26 @@ export function composePreview(spec: ThemeSpec, data: ComposeInput, pageId: Prev
     ...data.page.cores,
     "core-CSS": `<style>\n${frame.css}\n</style>`,
   };
-  const slot = (name: "header" | "navigation") => {
+  // The editor finds the ad by two empty markers around it, so page regions split there (F6).
+  if (options.markPieces) {
+    const mk = (k: string) => `<mw-mark data-k="${k}" style="display:block;height:0;margin:0"></mw-mark>`;
+    cores["core-BOARD_HEADER"] = `${mk("ad")}${cores["core-BOARD_HEADER"] ?? ""}${mk("adend")}`;
+    // The copyright too, so the Style card can keep it readable (F7 ad guard).
+    if (cores["core-COPYRIGHT"] !== undefined) cores["core-COPYRIGHT"] = `${mk("cr")}${cores["core-COPYRIGHT"]}${mk("crend")}`;
+  }
+  // Header and navigation share the wrapper, so elements move between them (F5).
+  const boxes = spec.layout?.boxes ?? {};
+  const wrappers: Record<string, string> = {};
+  for (const name of ["header", "navigation"] as const) {
     const s = LAYOUT_SECTIONS.find((x) => chosen[x].manifest.slot === name);
-    const here = s ? onPage(s) : undefined;
-    const w = here?.wrapper;
-    if (!s || !w) return "";
+    const page = s ? onPage(s)?.wrapper : undefined;
+    const w = page !== undefined && s === "header" ? page + boxTail : page;
+    if (!s || !w) continue;
     const part = chosen[s];
-    return fillTemplate(expandSlots(w, "wrapper", part.manifest, spec.parts[s], (id) => here.blocks?.[id] ?? part.blocks[id]?.html ?? "", options.markPieces), spec, cores);
-  };
+    wrappers[name] = expandSlots(w, "wrapper", part.manifest, renderPick(spec, s), (id) => data.page.blocks?.[id] ?? part.blocks[id]?.html ?? data.blocks?.[id]?.html ?? "", options.markPieces);
+  }
+  const movedWrappers = applyBoxes(wrappers, boxes);
+  const slot = (name: "header" | "navigation") => (movedWrappers[name] !== undefined ? fillTemplate(movedWrappers[name], spec, cores) : "");
   const crumbs = LAYOUT_SECTIONS.map((s) => {
     const c = onPage(s)?.crumbs;
     return c ? fillTemplate(c, spec, cores) : "";
@@ -74,16 +95,15 @@ export function composePreview(spec: ThemeSpec, data: ComposeInput, pageId: Prev
     const region = piece?.regions[Number(i)];
     if (region === undefined) throw new Error(`${chosen[s as LayoutSection].manifest.id} has no region ${i} on the ${pageId} page`);
     const section = s as LayoutSection;
-    return fillTemplate(pickSlots(region, chosen[section].manifest, spec.parts[section], options.markPieces), spec, piece!.values);
+    const picked = pickSlots(region, chosen[section].manifest, renderPick(spec, section), options.markPieces, (id) => data.blocks?.[id]?.html);
+    return fillTemplate(applyBoxes({ r: picked }, boxes).r!, spec, piece!.values);
   });
 
   let html = fillTemplate(data.page.shell, spec, {
     ...frame.raw,
     ...cores,
     "core-BOARD": board,
-    ...splitZones(slot("header")),
-    ...navigationSlots(spec, chosen.navigation.manifest, slot("navigation")),
-    crumbs,
+    ...pageSlots(spec, chosen.navigation.manifest, { header: slot("header"), navigation: slot("navigation"), crumbs }, options.markPieces),
     "license-comment": "",
   });
   html = keepMarks(html, options.inspect ? "all" : usedElements(spec));

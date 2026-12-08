@@ -4,11 +4,12 @@
 // Tokens hold the look. Parts hold the layout. They are stored separately so the
 // edit rules in CLAUDE.md section 8 can tell a free look change from a paid layout change.
 
+import { BOX_ID, BOX_MAX, CONTAINERS, MIN_HEIGHT_MAX, REGIONS, SIDE_MAX, SIDE_MIN, WIDTH_MAX, WIDTH_MIN, type Region } from "./page";
 import { z } from "zod";
 
-export const SPEC_VERSION = 2;
+export const SPEC_VERSION = 4;
 
-import { AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_MAX_PX, FONT_SPOTS, isToggleFace, isButtonEmoji, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, TOGGLE_LOOKS, TOGGLE_SPOTS, LAYOUT_SECTIONS, SLOT_MAX, FIELD_NUMBER_MAX, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, GRADIENT_STOPS_MAX, ELEMENT_ADDRESS, ELEMENTS_MAX, ELEMENT_COLORS, ELEMENT_CASES, ELEMENT_ALIGNS, ELEMENT_BORDERS, ELEMENT_SHADOWS, ELEMENT_TEXT_SHADOWS, MENU_ICON_SHOWS, MENU_ICON_TILES, MENU_ICON_SIZE, ELEMENT_STROKE_MAX, ELEMENT_EDGES, ELEMENT_EDGE_SIDES, ELEMENT_EDGE_SIZE, ELEMENT_TEXTURES, ELEMENT_SIDES, ELEMENT_SIZE, ELEMENT_RATIOS, ELEMENT_WIDTH, ELEMENT_FOCUS, ELEMENT_PAD_MAX, ELEMENT_BORDER_MAX, ELEMENT_RADIUS_MAX, COVER_SPOTS, COVER_FILLS, FACT_STYLES, LINK_STYLES, ROW_ALIGNS, NUDGE_MAX, GRID_COLS_MAX, GRID_ROWS_MAX, GRID_GAP_MAX, GRID_ROW_MIN_MAX, CELL_ALIGNS, type RowAlign, type FactStyle, type LinkStyle, type FontSpot, type LayoutSection, type ButtonId as ButtonIdT } from "./sections";
+import { LAYER_MAX, PHONE_ORDER_MAX, AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_MAX_PX, FONT_SPOTS, isToggleFace, isButtonEmoji, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, TOGGLE_LOOKS, TOGGLE_SPOTS, LAYOUT_SECTIONS, SLOT_MAX, FIELD_NUMBER_MAX, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, GRADIENT_STOPS_MAX, ELEMENT_ADDRESS, ELEMENTS_MAX, ELEMENT_COLORS, ELEMENT_CASES, ELEMENT_ALIGNS, ELEMENT_BORDERS, ELEMENT_TEXT_SHADOWS, MENU_ICON_SHOWS, MENU_ICON_TILES, MENU_ICON_SIZE, ELEMENT_STROKE_MAX, ELEMENT_EDGES, ELEMENT_EDGE_SIDES, ELEMENT_EDGE_SIZE, ELEMENT_TEXTURES, ELEMENT_SIZE, ELEMENT_RATIOS, ELEMENT_WIDTH, ELEMENT_FOCUS, ELEMENT_PAD_MAX, ELEMENT_BORDER_MAX, ELEMENT_RADIUS_MAX, ELEMENT_SHADOWS_MAX, ELEMENT_LAYERS_MAX, ELEMENT_MARGIN_MAX, ELEMENT_BOX_MAX, ELEMENT_IMAGE_SIZES, ELEMENT_REPEATS, ELEMENT_EFFECTS, isSafeImageUrl, COVER_SPOTS, COVER_FILLS, FACT_STYLES, LINK_STYLES, GRID_COLS_MAX, GRID_ROWS_MAX, GRID_GAP_MAX, GRID_ROW_MIN_MAX, CELL_ALIGNS, type FactStyle, type LinkStyle, type FontSpot, type LayoutSection, type ButtonId as ButtonIdT } from "./sections";
 export { FONT_SPOTS, LAYOUT_SECTIONS, type FontSpot, type LayoutSection } from "./sections";
 
 const hexColor = z
@@ -152,13 +153,45 @@ export type Overlay = z.infer<typeof overlaySchema>;
 // (so it follows the theme) or a color of its own per theme.
 const keyList = <T extends Record<string, unknown>>(o: T) => Object.keys(o) as [keyof T & string, ...(keyof T & string)[]];
 export const elementColorSchema = z.union([z.enum(keyList(ELEMENT_COLORS)), z.object({ light: hexColor, dark: hexColor })]);
+// The full style set (free placement plan 5.7, spec version 4): borders per side, each corner,
+// up to four shadows, a fill with up to three layers, spacing per side, size, outline, effects.
+const pxRange = (min: number, max: number) => z.number().min(min).max(max);
+export const elementBorderSchema = z.object({ width: pxRange(0, ELEMENT_BORDER_MAX), style: z.enum(keyList(ELEMENT_BORDERS)), color: elementColorSchema }).strict();
+export const elementShadowSchema = z
+  .object({
+    angle: z.number().int().min(0).max(359), // where it falls: 0 right, 90 down
+    distance: pxRange(0, 60),
+    blur: pxRange(0, 80),
+    spread: pxRange(-20, 40),
+    color: elementColorSchema,
+    strength: z.number().min(0).max(1),
+    inset: z.literal(true).optional(),
+  })
+  .strict();
+export const fillLayerSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("gradient"), gradient: z.lazy(() => gradientSchema) }).strict(),
+  z
+    .object({
+      kind: z.literal("image"),
+      url: z.string().refine(isSafeImageUrl, { message: "An image address must start with https:// and hold no quotes or spaces" }),
+      size: z.union([z.enum(keyList(ELEMENT_IMAGE_SIZES)), z.object({ pct: z.number().int().min(10).max(400) }).strict()]),
+      x: z.number().min(0).max(100),
+      y: z.number().min(0).max(100),
+      repeat: z.enum(keyList(ELEMENT_REPEATS)),
+      fixed: z.literal(true).optional(),
+      strength: z.number().min(0).max(1).optional(),
+    })
+    .strict(),
+]);
+const corner = pxRange(0, ELEMENT_RADIUS_MAX);
+const pad = pxRange(0, ELEMENT_PAD_MAX);
+const mar = pxRange(0, ELEMENT_MARGIN_MAX);
+const effectsSchema = z.object(Object.fromEntries(Object.entries(ELEMENT_EFFECTS).map(([k, e]) => [k, z.number().min(e.min).max(e.max).optional()])) as Record<keyof typeof ELEMENT_EFFECTS, z.ZodOptional<z.ZodNumber>>).strict();
 export const elementStyleSchema = z.object({
   hide: z.boolean().optional(),
   color: elementColorSchema.optional(),
-  background: elementColorSchema.optional(),
-  gradient: z.lazy(() => gradientSchema).optional(),
   font: z.string().regex(/^[\w -]{1,60}$/).optional(),
-  size: z.number().min(ELEMENT_SIZE[0]).max(ELEMENT_SIZE[1]).optional(),
+  size: z.number().min(ELEMENT_SIZE[0]).max(ELEMENT_SIZE[1]).optional(), // the font size
   weight: z.number().int().min(100).max(900).multipleOf(100).optional(),
   italic: z.boolean().optional(),
   // Words toolbar U (Tracey, 2026-12-07). false takes away an underline the layout has.
@@ -167,17 +200,23 @@ export const elementStyleSchema = z.object({
   spacing: z.number().min(-2).max(20).optional(),
   lineHeight: z.number().min(0.8).max(3).optional(),
   align: z.enum(keyList(ELEMENT_ALIGNS)).optional(),
-  padX: z.number().min(0).max(ELEMENT_PAD_MAX).optional(),
-  padY: z.number().min(0).max(ELEMENT_PAD_MAX).optional(),
-  border: z
+  fill: z.object({ color: elementColorSchema.optional(), layers: z.array(fillLayerSchema).min(1).max(ELEMENT_LAYERS_MAX).optional() }).strict().optional(),
+  borders: z.object({ all: elementBorderSchema.optional(), top: elementBorderSchema.optional(), right: elementBorderSchema.optional(), bottom: elementBorderSchema.optional(), left: elementBorderSchema.optional() }).strict().optional(),
+  corners: z.object({ all: corner.optional(), tl: corner.optional(), tr: corner.optional(), br: corner.optional(), bl: corner.optional() }).strict().optional(),
+  shadows: z.array(elementShadowSchema).max(ELEMENT_SHADOWS_MAX).optional(),
+  padding: z.object({ all: pad.optional(), t: pad.optional(), r: pad.optional(), b: pad.optional(), l: pad.optional() }).strict().optional(),
+  margin: z.object({ t: mar.optional(), r: mar.optional(), b: mar.optional(), l: mar.optional() }).strict().optional(),
+  box: z
     .object({
-      width: z.number().min(0).max(ELEMENT_BORDER_MAX),
-      style: z.enum(keyList(ELEMENT_BORDERS)),
-      color: elementColorSchema,
-      sides: z.enum(ELEMENT_SIDES),
+      w: z.union([z.literal("auto"), z.object({ px: z.number().int().min(ELEMENT_WIDTH[0]).max(ELEMENT_BOX_MAX) }).strict(), z.object({ pct: z.number().int().min(1).max(100) }).strict()]).optional(),
+      h: z.union([z.literal("auto"), z.object({ px: z.number().int().min(1).max(ELEMENT_BOX_MAX) }).strict()]).optional(),
+      minH: z.number().int().min(0).max(ELEMENT_BOX_MAX).optional(),
+      maxW: z.number().int().min(ELEMENT_WIDTH[0]).max(ELEMENT_BOX_MAX).optional(),
     })
+    .strict()
     .optional(),
-  radius: z.number().min(0).max(ELEMENT_RADIUS_MAX).optional(),
+  outline: z.object({ width: pxRange(0, 10), style: z.enum(keyList(ELEMENT_BORDERS)), color: elementColorSchema, offset: pxRange(-10, 20) }).strict().optional(),
+  effects: effectsSchema.optional(),
   // Text effects: a gradient through the letters, an outline around them, a text shadow.
   textGradient: z.lazy(() => gradientSchema).optional(),
   stroke: z.object({ width: z.number().min(0.5).max(ELEMENT_STROKE_MAX), color: elementColorSchema }).optional(),
@@ -185,10 +224,8 @@ export const elementStyleSchema = z.object({
   // A shaped edge on the box (a mask), and a texture over its fill.
   edge: z.object({ shape: z.enum(keyList(ELEMENT_EDGES)), side: z.enum(keyList(ELEMENT_EDGE_SIDES)), size: z.number().int().min(ELEMENT_EDGE_SIZE[0]).max(ELEMENT_EDGE_SIZE[1]) }).optional(),
   texture: z.object({ kind: z.enum(keyList(ELEMENT_TEXTURES)), strength: z.number().min(0.03).max(0.5) }).optional(),
-  shadow: z.enum(keyList(ELEMENT_SHADOWS)).optional(),
   opacity: z.number().min(0.1).max(1).optional(),
   ratio: z.enum(keyList(ELEMENT_RATIOS)).optional(),
-  width: z.number().int().min(ELEMENT_WIDTH[0]).max(ELEMENT_WIDTH[1]).optional(),
   focus: z.enum(keyList(ELEMENT_FOCUS)).optional(),
 });
 export type ElementStyle = z.infer<typeof elementStyleSchema>;
@@ -353,10 +390,20 @@ const pieceSettingsSchema = z
   .strict();
 export const pieceSchema = z
   .object({
-    id: z.string().regex(/^([a-z][a-z0-9-]{0,31}|c\d+)$/),
+    // An own piece ("search"), a copy of one ("search~2", F4) or a buyer-made one ("c3").
+    // Or a library element moved out of its place ("el:<address>", F5), with entry "el".
+    id: z.string().regex(/^([a-z][a-z0-9-]{0,31}(~([2-9]|1[0-9]))?|c\d+|el:[\w.-]+(?:\/[\w-]+)?(?:~\d{1,2})?@\d{1,3}(?:\.\d{1,3}){0,15})$/),
     entry: slotEntrySchema,
+    // The block it prints with when its box's part has another or none for its kind (F4).
+    block: z.string().regex(/^[\w-]{1,64}$/).optional(),
     settings: pieceSettingsSchema.optional(),
     cell: gridCellSchema.optional(),
+    // Higher draws on top where pieces overlap in a grid (free placement F3).
+    layer: z.number().int().min(-LAYER_MAX).max(LAYER_MAX).optional(),
+    // Prints nothing and stays in the box (replaces version 2's Waiting list).
+    hidden: z.literal(true).optional(),
+    // Phones only (F9): hidden there, or shown at another place in the box's stack.
+    phone: z.object({ hide: z.literal(true).optional(), order: z.number().int().min(0).max(PHONE_ORDER_MAX).optional() }).strict().optional(),
   })
   .strict();
 export const gridBoxSchema = z
@@ -368,21 +415,47 @@ export const gridBoxSchema = z
     rowMin: z.number().int().min(0).max(GRID_ROW_MIN_MAX),
   })
   .strict();
-export const slotArrangementSchema = z
+export const boxArrangementSchema = z
   .object({
     pieces: z.array(pieceSchema).max(SLOT_MAX),
     grid: gridBoxSchema.optional(),
-    held: z.array(pieceSchema).max(SLOT_MAX).optional(),
+    // The buyer chose Line up: drops insert in a line (free placement F3).
+    lined: z.literal(true).optional(),
   })
   .strict();
+export const slotArrangementSchema = boxArrangementSchema;
 
 export const partPickSchema = z
   .object({
     // Id of a part in the component library, for example "postRow.portrait-left".
     part: z.string().min(1),
     modifiers: z.record(z.string(), modifierValue),
-    // Block editor: each slot's arrangement. Left out, a slot keeps the part's own.
-    slots: z.record(z.string(), slotArrangementSchema).optional(),
+  })
+  .strict();
+
+// Every arrangement the buyer changed, by box (src/spec/arrangement.ts). A part's slot is
+// "slot:<part id>/<slot>". A box left out keeps the part's own arrangement. A layout setting.
+// Page regions and container sizes (F6, src/spec/page.ts). Left out: the plan the parts imply.
+const containerIdSchema = z.union([z.enum(CONTAINERS), z.string().regex(BOX_ID)]) as z.ZodType<import("./page").ContainerId>;
+const containerSizeSchema = z
+  .object({
+    width: z.union([z.literal("full"), z.object({ px: z.number().int().min(WIDTH_MIN).max(WIDTH_MAX) }).strict()]).optional(),
+    align: z.enum(["start", "center", "end"]).optional(),
+    minHeight: z.number().int().min(0).max(MIN_HEIGHT_MAX).optional(),
+  })
+  .strict();
+export const pagePlanSchema = z
+  .object({
+    regions: z.object(Object.fromEntries(REGIONS.map((r) => [r, z.array(containerIdSchema).max(CONTAINERS.length + BOX_MAX)])) as Record<Region, z.ZodArray<typeof containerIdSchema>>).strict(),
+    sideWidth: z.object({ left: z.number().int().min(SIDE_MIN).max(SIDE_MAX).optional(), right: z.number().int().min(SIDE_MIN).max(SIDE_MAX).optional() }).strict().optional(),
+    sizes: z.record(z.union([z.enum(CONTAINERS), z.string().regex(BOX_ID)]), containerSizeSchema).optional() as z.ZodOptional<z.ZodType<Partial<Record<import("./page").ContainerId, z.infer<typeof containerSizeSchema>>>>>,
+  })
+  .strict();
+
+export const layoutSchema = z
+  .object({
+    boxes: z.record(z.string().regex(/^(slot:[a-zA-Z]+\.[\w-]+\/[\w-]+|el:[\w.-]+(?:\/[\w-]+)?(?:~\d{1,2})?@\d{1,3}(?:\.\d{1,3}){0,15})$/), boxArrangementSchema),
+    page: pagePlanSchema.optional(),
   })
   .strict();
 export type PartPick = z.infer<typeof partPickSchema>;
@@ -419,7 +492,7 @@ export const fieldsSchema = z.record(z.string(), z.number().int().positive());
 export const themeSpecSchema = z.object({
   specVersion: z.literal(SPEC_VERSION),
   // The library migrations already applied (library/migrations.json, src/spec/migrate.ts).
-  libraryVersion: z.number().int().min(SPEC_VERSION),
+  libraryVersion: z.number().int().min(2),
   skinName: z.string().min(1),
   board: boardSchema,
   images: imagesSchema.default({}),
@@ -428,6 +501,7 @@ export const themeSpecSchema = z.object({
   boardPremium: z.boolean(),
   tokens: tokensSchema,
   parts: partsSchema,
+  layout: layoutSchema.optional(),
 });
 export type ThemeSpec = z.infer<typeof themeSpecSchema>;
 
@@ -435,8 +509,3 @@ export function parseThemeSpec(input: unknown): ThemeSpec {
   return themeSpecSchema.parse(input);
 }
 
-// Spec version 2 names, kept as aliases for the code written during the rebuild.
-export const SPEC_VERSION_2 = SPEC_VERSION;
-export const partPickSchemaV2 = partPickSchema;
-export const themeSpecSchemaV2 = themeSpecSchema;
-export type ThemeSpecV2 = ThemeSpec;

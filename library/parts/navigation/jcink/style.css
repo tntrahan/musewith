@@ -1,0 +1,27 @@
+/* Jcink Default navigation: Jcink's default skin has no menu bar, its links sit in the board
+   header. A user bar of account links stays, and the breadcrumb under it. */
+.jd-userlinks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs) var(--spacing-md);
+  margin: 0 0 var(--spacing-sm);
+  padding: var(--spacing-xs) var(--spacing-md);
+  background: var(--color-card-bg);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  font-size: var(--font-size-small);
+}
+.jd-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs) var(--spacing-md);
+}
+.jd-userlinks a { color: var(--color-link); font-weight: bold; }
+.jd-navstrip {
+  margin: 0 0 var(--spacing-sm);
+  font-weight: bold;
+  font-size: var(--font-size-small);
+}
+.jd-navstrip a { color: var(--color-link); }

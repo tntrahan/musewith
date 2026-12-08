@@ -1,5 +1,5 @@
 {
-  "specVersion": 2,
+  "specVersion": 4,
   "libraryVersion": 2,
   "skinName": "Blocks Side",
   "board": {
@@ -120,53 +120,7 @@
     },
     "postRow": {
       "part": "postRow.side",
-      "modifiers": {},
-      "slots": {
-        "details": {
-          "pieces": [
-            {
-              "id": "name",
-              "entry": "name"
-            },
-            {
-              "id": "alias",
-              "entry": "alias"
-            },
-            {
-              "id": "fields",
-              "entry": "fields"
-            },
-            {
-              "id": "group",
-              "entry": "group"
-            },
-            {
-              "id": "links",
-              "entry": "links"
-            }
-          ]
-        },
-        "head": {
-          "pieces": [
-            {
-              "id": "portrait",
-              "entry": "portrait"
-            },
-            {
-              "id": "name",
-              "entry": "name"
-            },
-            {
-              "id": "group",
-              "entry": "group"
-            },
-            {
-              "id": "date",
-              "entry": "date"
-            }
-          ]
-        }
-      }
+      "modifiers": {}
     },
     "profile": {
       "part": "profile.foundation",
@@ -183,6 +137,54 @@
     "boardStats": {
       "part": "boardStats.foundation",
       "modifiers": {}
+    }
+  },
+  "layout": {
+    "boxes": {
+      "slot:postRow.side/details": {
+        "pieces": [
+          {
+            "id": "name",
+            "entry": "name"
+          },
+          {
+            "id": "alias",
+            "entry": "alias"
+          },
+          {
+            "id": "fields",
+            "entry": "fields"
+          },
+          {
+            "id": "group",
+            "entry": "group"
+          },
+          {
+            "id": "links",
+            "entry": "links"
+          }
+        ]
+      },
+      "slot:postRow.side/head": {
+        "pieces": [
+          {
+            "id": "portrait",
+            "entry": "portrait"
+          },
+          {
+            "id": "name",
+            "entry": "name"
+          },
+          {
+            "id": "group",
+            "entry": "group"
+          },
+          {
+            "id": "date",
+            "entry": "date"
+          }
+        ]
+      }
     }
   }
 }

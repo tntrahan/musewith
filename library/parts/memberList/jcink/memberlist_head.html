@@ -1,0 +1,17 @@
+<div class="tableborder jd-members">
+  <div class="maintitle">
+    {{slot:listhead}}
+  </div>
+  <table class="jd-table" width="100%" border="0" cellspacing="1" cellpadding="4">
+    <tr>
+      <th class="titlemedium" align="left" width="40%">Name</th>
+      <th class="titlemedium" align="left" width="25%">Group</th>
+      <th class="titlemedium jd-num" width="20%">Joined</th>
+      <th class="titlemedium jd-num" width="15%">Posts</th>
+    </tr>
+    <% MEMBERLIST_ROWS %>
+  </table>
+  <div class="jd-members-foot">
+    {{slot:listfoot}}
+  </div>
+</div>

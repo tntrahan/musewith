@@ -1,0 +1,120 @@
+{
+  "id": "boardStats.jcink",
+  "section": "boardStats",
+  "name": "Jcink Default",
+  "source": "MuseWith library",
+  "_about": "Built on Jcink's own default templates (jcink.com/wiki/jfh-skinning-default-templates): its structure and class names, with MuseWith's stylesheet from the skin's tokens and slots for pieces.",
+  "templates": [
+    "board_stats"
+  ],
+  "fields": {},
+  "slots": {
+    "head": {
+      "label": "Title",
+      "template": "board_stats",
+      "blocks": {
+        "statstitle": "mbs-statstitle",
+        "divider": "mbs-divider",
+        "totalposts": "mbs-totalposts",
+        "totaltopics": "mbs-totaltopics",
+        "totalmembers": "mbs-totalmembers",
+        "onlinecount": "mbs-onlinecount",
+        "recordonline": "mbs-recordonline",
+        "onlinelist": "mbs-onlinelist",
+        "onlinetoday": "mbs-onlinetoday",
+        "birthdays": "mbs-birthdays",
+        "newest": "mbs-newest",
+        "members": "mbs-members",
+        "active": "mbs-active",
+        "listlinks": "mbs-listlinks",
+        "stafflink": "mbs-staff"
+      },
+      "default": [
+        "statstitle"
+      ],
+      "axis": "column"
+    },
+    "numbers": {
+      "label": "Numbers",
+      "template": "board_stats",
+      "blocks": {
+        "statstitle": "mbs-statstitle",
+        "divider": "mbs-divider",
+        "totalposts": "mbs-totalposts",
+        "totaltopics": "mbs-totaltopics",
+        "totalmembers": "mbs-totalmembers",
+        "onlinecount": "mbs-onlinecount",
+        "recordonline": "mbs-recordonline",
+        "onlinelist": "mbs-onlinelist",
+        "onlinetoday": "mbs-onlinetoday",
+        "birthdays": "mbs-birthdays",
+        "newest": "mbs-newest",
+        "members": "mbs-members",
+        "active": "mbs-active",
+        "listlinks": "mbs-listlinks",
+        "stafflink": "mbs-staff"
+      },
+      "default": [
+        "onlinecount",
+        "totalposts",
+        "totalmembers",
+        "recordonline"
+      ],
+      "axis": "row"
+    },
+    "rows": {
+      "label": "Lists",
+      "template": "board_stats",
+      "blocks": {
+        "statstitle": "mbs-statstitle",
+        "divider": "mbs-divider",
+        "totalposts": "mbs-totalposts",
+        "totaltopics": "mbs-totaltopics",
+        "totalmembers": "mbs-totalmembers",
+        "onlinecount": "mbs-onlinecount",
+        "recordonline": "mbs-recordonline",
+        "onlinelist": "mbs-onlinelist",
+        "onlinetoday": "mbs-onlinetoday",
+        "birthdays": "mbs-birthdays",
+        "newest": "mbs-newest",
+        "members": "mbs-members",
+        "active": "mbs-active",
+        "listlinks": "mbs-listlinks",
+        "stafflink": "mbs-staff"
+      },
+      "default": [
+        "onlinelist",
+        "birthdays",
+        "onlinetoday",
+        "newest"
+      ],
+      "axis": "column"
+    },
+    "foot": {
+      "label": "Links",
+      "template": "board_stats",
+      "blocks": {
+        "statstitle": "mbs-statstitle",
+        "divider": "mbs-divider",
+        "totalposts": "mbs-totalposts",
+        "totaltopics": "mbs-totaltopics",
+        "totalmembers": "mbs-totalmembers",
+        "onlinecount": "mbs-onlinecount",
+        "recordonline": "mbs-recordonline",
+        "onlinelist": "mbs-onlinelist",
+        "onlinetoday": "mbs-onlinetoday",
+        "birthdays": "mbs-birthdays",
+        "newest": "mbs-newest",
+        "members": "mbs-members",
+        "active": "mbs-active",
+        "listlinks": "mbs-listlinks",
+        "stafflink": "mbs-staff"
+      },
+      "default": [
+        "active",
+        "members"
+      ],
+      "axis": "row"
+    }
+  }
+}

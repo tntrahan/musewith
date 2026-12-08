@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { pickWith } from "./fixtures";
+import { renderPick } from "../spec/arrangement";
 import fs from "node:fs";
 import { renderJcinkSkin } from "../render/jcink";
 import { partFields } from "../render/blocks";
@@ -775,6 +777,21 @@ describe("light and dark switch", () => {
 
 // Spec version 2 arrangements from plain piece lists: a kind is its own id, a buyer-made
 // piece gets c1, c2 and so on.
+// Like arrangements, with ids unique across all the slots (one component): repeats become
+// copies, and a piece that holds a spot of its own (not copyable) shows once.
+function uniqueArrangements(slots: Record<string, SlotEntry[]>, once: Set<string>): Record<string, SlotArrangement> {
+  let n = 0;
+  const seen = new Map<string, number>();
+  const id = (entry: SlotEntry) => {
+    if (typeof entry !== "string") return `c${++n}`;
+    const k = (seen.get(entry) ?? 0) + 1;
+    seen.set(entry, k);
+    return k === 1 ? entry : once.has(entry) ? null : `${entry}~${k}`;
+  };
+  return Object.fromEntries(
+    Object.entries(slots).map(([name, entries]) => [name, { pieces: entries.flatMap((entry) => { const i = id(entry); return i ? [{ id: i, entry }] : []; }) }]),
+  );
+}
 function arrangements(slots: Record<string, SlotEntry[]>): Record<string, SlotArrangement> {
   return Object.fromEntries(
     Object.entries(slots).map(([name, entries]) => {
@@ -797,7 +814,7 @@ describe("slots and blocks", () => {
   const mini = (spec: ThemeSpec) => renderJcinkSkin(spec).skin.templates.find(([n]) => n === "mini_profile")![1];
   const withSlots = (part: string, slots: Record<string, SlotEntry[]>) => {
     const spec = foundation();
-    spec.parts.postRow = { part, modifiers: {}, slots: arrangements(slots) };
+    pickWith(spec, "postRow", part, arrangements(slots));
     return spec;
   };
 
@@ -823,7 +840,7 @@ describe("slots and blocks", () => {
 
   it("arranges profile sections", () => {
     const spec = foundation();
-    spec.parts.profile = { part: "profile.single", modifiers: {}, slots: arrangements({ body: ["history", "fields"] }) };
+    pickWith(spec, "profile", "profile.single", arrangements({ body: ["history", "fields"] }));
     const html = renderJcinkSkin(spec).skin.templates.find(([n]) => n === "profile")![1];
     expect(html.indexOf("<h2>History</h2>")).toBeLessThan(html.indexOf("mwpf-facts"));
     expect(html).not.toContain("<h2>About</h2>");
@@ -889,7 +906,7 @@ describe("slots and blocks", () => {
 
   it("styles a buyer's link in a header or menu", () => {
     const spec = foundation();
-    spec.parts.navigation = { part: "navigation.foundation", modifiers: {}, slots: arrangements({ links: [{ kind: "link", label: "Claims", href: "/claims", style: "pill" }] }) };
+    pickWith(spec, "navigation", "navigation.foundation", arrangements({ links: [{ kind: "link", label: "Claims", href: "/claims", style: "pill" }] }));
     const r = renderJcinkSkin(spec);
     expect(r.skin.wrapper).toContain('<a class="mwb-link mwb-s-pill" href="/claims">Claims</a>');
   });
@@ -897,7 +914,7 @@ describe("slots and blocks", () => {
   it("hides facts and changes their words per piece", () => {
     const spec = foundation();
     spec.fields = { ...spec.fields, pronouns: 3, age: 4, species: 5 };
-    spec.parts.postRow = { part: "postRow.side", modifiers: {}, slots: withSettings("details", "fields", { hide: ["age"], labels: { pronouns: "Pronoun & more" } }) };
+    pickWith(spec, "postRow", "postRow.side", withSettings("details", "fields", { hide: ["age"], labels: { pronouns: "Pronoun & more" } }));
     const r = renderJcinkSkin(spec);
     const html = r.skin.templates.find(([n]) => n === "mini_profile")![1];
     expect(html).toContain("<dt>Pronoun &amp; more</dt>");
@@ -907,7 +924,7 @@ describe("slots and blocks", () => {
     // The piece's own field list leaves out what it hides and uses the buyer's words.
     const manifest = JSON.parse(fs.readFileSync("library/parts/postRow/side/part.json", "utf8"));
     const blockFields = (id: string) => JSON.parse(fs.readFileSync(`library/blocks/${id}/block.json`, "utf8")).fields;
-    const own = partFields(manifest, spec.parts.postRow, blockFields);
+    const own = partFields(manifest, renderPick(spec, "postRow"), blockFields);
     expect(own).not.toHaveProperty("age");
     expect(own.pronouns?.label).toBe("Pronoun & more");
   });
@@ -915,7 +932,7 @@ describe("slots and blocks", () => {
   it("refuses piece settings that do not fit", () => {
     const bad = (kind: string, settings: unknown) => () => {
       const spec = foundation();
-      spec.parts.postRow = { part: "postRow.side", modifiers: {}, slots: withSettings("details", kind, settings as PieceSettings) };
+      pickWith(spec, "postRow", "postRow.side", withSettings("details", kind, settings as PieceSettings));
       return renderJcinkSkin(parseThemeSpec(spec));
     };
     expect(bad("fields", { hide: ["nope"] })).toThrow();
@@ -946,7 +963,9 @@ describe("slots and blocks", () => {
         const own = (k: string) => (k === "fact" ? { kind: "fact" as const, field: 15, label: "Eyes" } : k === "link" ? { kind: "link" as const, label: "Claims", href: "https://example.com" } : k === "text" ? { kind: "text" as const, text: "Our own words & more" } : k);
         const slots = Object.fromEntries(Object.entries(manifest.slots as Record<string, { blocks: object }>).map(([n, i]) => [n, [...Object.keys(i.blocks).map(own), ...Object.keys(i.blocks).filter((k) => k === "fact" || k === "link").map((k) => ({ ...(own(k) as object), style: k === "fact" ? "box" : "button" }) as SlotEntry)]]));
         const spec = foundation();
-        spec.parts[section as keyof ThemeSpec["parts"]] = { part: manifest.id, modifiers: {}, slots: arrangements(slots) };
+        const scope = JSON.parse(fs.readFileSync("library/scope.json", "utf8")) as Record<string, { copyable: boolean }>;
+        const once = new Set(Object.values(manifest.slots as Record<string, { blocks: Record<string, string> }>).flatMap((i) => Object.entries(i.blocks).filter(([, b]) => scope[b]?.copyable === false).map(([k]) => k)));
+        pickWith(spec, section as keyof ThemeSpec["parts"], manifest.id, uniqueArrangements(slots, once));
         const r = renderJcinkSkin(spec);
         expect(r.issues.filter((i) => i.severity === "hard"), manifest.id).toEqual([]);
         for (const [t, html] of r.skin.templates) expect(html, `${manifest.id} ${t}`).not.toMatch(/\{\{|mw-slotset|<mw-b/);

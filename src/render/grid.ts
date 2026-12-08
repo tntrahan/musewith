@@ -1,12 +1,13 @@
 // Placement grids (Tracey, 2026-12-07; editor rebuild 2026-12-08, docs/editor-rebuild-plan.md).
 //
-// A slot in grid mode (spec version 2, src/spec/arrangement.ts) cuts its box into columns (up to
-// 12) and rows, and each piece fills a rectangle of cells. A part.json slot with "grid" starts
+// A slot in grid mode (spec version 3, src/spec/arrangement.ts) cuts its box into columns (12,
+// or 24 after Finer grid) and rows, and each piece fills a rectangle of cells. Cells may overlap:
+// the piece's layer decides which draws on top. A part.json slot with "grid" starts
 // in grid mode, with its own box and a place per kind:
 //   "grid": { "cols": 12, "rows": 3, "fill": true, "place": { "<kind>": { "c": 1, "w": 12, "r": 1, "h": 1 } } }
 // "fill" makes the rows share the box's height (a header with a set height), so a piece can sit
 // in a corner. Otherwise rows fit their content. Any other slot becomes a grid when the buyer
-// turns on "Place freely" (applyEdit "freeOn" in src/editor/edits.ts) and prints as PLAIN_GRID.
+// drops a piece into it or turns on "Place freely" (startGrid, src/spec/arrangement.ts) and prints as PLAIN_GRID.
 //
 // This file holds the pure geometry and the HTML. Changes go through applyEdit only.
 // Phones stack the pieces in reading order (row, then column).
@@ -59,6 +60,39 @@ export function cleanCell(cell: Partial<GridCell> | null | undefined, cols: numb
 export const overlaps = (a: GridCell, b: GridCell): boolean => a.c < b.c + b.w && b.c < a.c + a.w && a.r < b.r + b.h && b.r < a.r + a.h;
 export const bottom = (cells: GridCell[]) => cells.reduce((m, x) => Math.max(m, x.r + x.h - 1), 0);
 
+// Phone rules (F9): a piece hidden on phones, or placed elsewhere in its box's phone stack.
+// PHONE_CSS reads them under the phone breakpoint only. It prints only in skins that use a
+// phone rule (usesPhoneRules), so every other skin's stylesheet stays as it was.
+export function phoneAttrs(phone: { hide?: true; order?: number } | undefined): { attrs: string; style: string } {
+  if (!phone) return { attrs: "", style: "" };
+  const order = phone.order !== undefined && Number.isInteger(phone.order) ? Math.max(0, Math.min(99, phone.order)) : undefined;
+  return { attrs: `${phone.hide ? 'data-mw-phone="hide"' : ""}${order !== undefined ? `${phone.hide ? " " : ""}data-mw-po` : ""}`, style: order !== undefined ? `--mw-po:${order}` : "" };
+}
+// Order works where the box stacks as a flex or grid box (every placed grid does on phones).
+// Screen readers keep the reading order.
+export const PHONE_CSS = `/* Phone rules: pieces hidden on phones, and the phone order. */
+@media (max-width: 600px), (max-device-width: 600px) {
+  [data-mw-phone~="hide"] {
+    display: none !important;
+  }
+
+  [data-mw-po] {
+    order: var(--mw-po);
+  }
+}
+`;
+export function usesPhoneRules(spec: { layout?: { boxes?: Record<string, { pieces: { phone?: unknown; hidden?: true }[] }> } }): boolean {
+  return Object.values(spec.layout?.boxes ?? {}).some((a) => a.pieces.some((p) => p.phone && !p.hidden));
+}
+const join = (a: string, b: string, sep: string) => (a && b ? `${a}${sep}${b}` : a || b);
+// A piece's cell, layer and phone rule together.
+export function pieceAttrs(p: { cell?: GridCell; layer?: number; phone?: { hide?: true; order?: number } }): { attrs: string; style: string } {
+  const ph = phoneAttrs(p.phone);
+  if (!p.cell) return ph;
+  const c = cellAttrs(p.cell, p.layer);
+  return { attrs: join(c.attrs, ph.attrs, " "), style: join(c.style, ph.style, ";") };
+}
+
 // ---------- HTML ----------
 // The grid box and each piece's place, as CSS variables that library/base/extra.css reads.
 // Wide screens only: phones stack the pieces in reading order.
@@ -88,9 +122,10 @@ function emptyRows(view: GridView): string {
   }
   return any ? `;--mw-trows:${tracks.join(" ")}` : "";
 }
-export function cellAttrs(cell: GridCell): { attrs: string; style: string } {
+// layer: where pieces overlap, higher draws on top (free placement F3). 0 prints nothing.
+export function cellAttrs(cell: GridCell, layer = 0): { attrs: string; style: string } {
   return {
     attrs: `data-mw-cell${cell.x ? ` data-mw-x="${cell.x}"` : ""}${cell.y ? ` data-mw-y="${cell.y}"` : ""}`,
-    style: `--mw-c:${cell.c};--mw-w:${cell.w};--mw-r:${cell.r};--mw-h:${cell.h}`,
+    style: `--mw-c:${cell.c};--mw-w:${cell.w};--mw-r:${cell.r};--mw-h:${cell.h}${layer ? `;z-index:${Math.round(layer)}` : ""}`,
   };
 }

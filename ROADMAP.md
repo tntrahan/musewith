@@ -7,8 +7,9 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 > - Test on the live builder: https://musewith.app/skin-builder/preview/. Test list: https://claude.ai/artifact/7mnoU8MRDV4xWfxqTqVSia. (The old review gallery is retired, 2026-12-05.)
 > - Test skins: you test in the live builder now. The old test skin files were removed 2026-12-05 (still in git history). `samples/foundation-port.xml` stays for the capture workflow. To get a fresh file for the test board, ask for one: `npm run build:skin -- <spec> samples/<name>.xml --test`.
 > - Free templates: a separate session builds them in `templates/`. Its starting prompt is `reference/handoffs/free-templates-session.md`. Round 1 is done: 15 templates, listed in `templates/README.md`. Each folder has a `preview.png`.
-> - Editor rebuild built (M0 to M8 done 2026-12-08). It is on `dev`. The live builder on `main` keeps the old editor until you approve the merge. How it works: `docs/editor.md`.
-> - Waiting on you: approve merging `dev` into `main`, so the rebuilt editor goes live. Then test the Editor rebuild group at the top of the test list.
+> - Editor rebuild done and live (M0 to M8, merged into `main` 2026-12-08 after your approval). How it works: `docs/editor.md`.
+> - Built on `dev`, waiting for your merge: the free placement editor (F0 to F10, plan `docs/editor-plan-free-placement.md`). How it works: `docs/editor.md`.
+> - Waiting on you: say whether to merge `dev` into `main` (free placement goes live). Then test the Free placement group in the test list. Notes become scenarios.
 
 **How to use this file**
 - **▶ NOW** marks the current step. Finish it before starting the next one.
@@ -279,7 +280,27 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Sweep: Started by, forum counts, account facts, menu welcome, Foundation stats numbers and account dropdowns split into pieces (2026-12-07)
 - [x] Split into pieces button, drops into empty room beside other spots (2026-12-08)
 - [x] Style options from skins buyers love, all off until picked (2026-12-08): text effects (gradient letters, outline, text shadow), shaped edges and textures, menu icons with the message badge on the icon.
-- [ ] ▶ NOW: **Editor rebuild** (approved 2026-12-08, plan in `docs/editor-rebuild-plan.md`). One milestone at a time. New editor features are parked until M7 passes (D6).
+- [ ] ▶ NOW **Free placement editor (F0 to F10)** (approved 2026-12-08, plan `docs/editor-plan-free-placement.md`, decisions R1 to R9 in CLAUDE.md section 13). F0 to F10 built on `dev` 2026-12-08. Waiting on you: test the Free placement group in the test list and say merge.
+  - [x] F0. Decisions R1 to R9 recorded, baseline green: 711 unit tests, S1 to S12 (2026-12-08)
+  - [x] F1. Click selects. The move, resize and delete controls stay open until you pick something else. Any edge resizes. (S13 to S15, 2026-12-08)
+  - [x] F2. Spec version 3: one layout map, Waiting pieces become hidden. Nothing on screen changes. (2026-12-08)
+  - [x] F3. Drop anywhere: the first drop makes a grid, empty boxes take drops, pieces overlap with layers, Line up. Checkpoint 1. (S16 to S20, 2026-12-08)
+  - [x] F4. Pieces go wherever their Jcink macros work, as many copies as you like, with a reason when they can't. Checkpoint 2. (S21 to S24, 2026-12-08)
+  - [x] F5. Every element is a box: elements inside pieces and templates move and keep their look. Layers list. (S25 to S29, 2026-12-08)
+    - [x] F5a. The element tree, the script hook list and `docs/editor-tree.md` (2026-12-08)
+    - [x] F5b. The renderer moves elements with their look, in the paid skin and the preview (2026-12-08)
+    - [x] F5c. The editor moves and hides elements, and the Layers list (2026-12-08)
+  - [x] F6. Page regions: header, menu, breadcrumb and your own boxes in top, under, left, right or bottom, with width and alignment. Checkpoint 3. (S30 to S32, 2026-12-08)
+  - [x] F7. Full style set: borders per side, each corner, shadows with direction, background layers. (S33, 2026-12-08)
+  - [x] F8. Jcink Default base skin. (S34, 2026-12-08)
+  - [x] F9. Phone editing: styles, Layers, hide on phones, safe edits. (S35, 2026-12-08)
+  - [x] F10. Everything green, docs, test list. (2026-12-08)
+  - [ ] ▶ Checkpoint 4: you approve the merge of `dev` into `main`.
+  - **Tracey, meanwhile**
+    - [ ] Collect skins you admire for their borders, corners, shadows and backgrounds (for F7). Put them in the private reference repo.
+    - [ ] List pieces you want in more places (like the login link in the header, top bar and sidebar), for F4.
+    - [ ] Test each checkpoint when its list arrives.
+- [x] **Editor rebuild** (approved 2026-12-08, plan in `docs/editor-rebuild-plan.md`). Done and merged into `main` 2026-12-08.
   - [x] M0. Golden fingerprints for every spec, version 1 fixtures, decisions D1 to D6 recorded (2026-12-08)
   - [x] M1. Version 2 model and the one-time upgrade of saved skins (2026-12-08)
   - [x] M2. Slot axis data, one edit function, undo history (2026-12-08)
@@ -289,7 +310,8 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - [x] M6. The arrangement card in the settings panel (2026-12-08)
   - [x] M7. Acceptance scenarios S1 to S12 from your test notes, running in CI (2026-12-08). Two fixes it found: Escape mid-drag now reaches the preview, and the trash button no longer covers a narrow piece's grip.
   - [x] M8. Cleanup, address lock, editor docs out of CLAUDE.md (2026-12-08): `docs/editor.md`, `docs/decisions-log.md`, `library/addresses.lock.json`.
-  - [ ] ▶ You approve the merge into `main`, then test S1 to S12 on the live builder (test list, Editor rebuild group).
+  - [x] You approved the merge. Merged into `main` 2026-12-08.
+  - [ ] Tracey: test S1 to S12 on the live builder (test list, Editor rebuild group). Failures come back as scenarios first, then fixes.
   - Open editor items when the rebuild started, and where each went:
     - Grids everywhere, drop into empty room, Staff team beside search, search under Quick Links: scenarios S1, S2, S3, S4 and S7 (D2, D3).
     - Last post in pieces and split bundles: scenario S5.
@@ -319,6 +341,9 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [ ] Write the license, refund and AI disclosure wording (Claude can draft structure, the words are yours)
 - [ ] Decide whether you want a separate tool for your own commissions beyond the order form (CLAUDE.md section 18)
 - [ ] Write the standard rules list for the Complete tier rules page (yours alone, never AI written)
+
+**Before Phase 4 starts**
+- [ ] Footer credit on every paid skin (Tracey, 2026-12-08): "Designed by <buyer name>. Created with MuseWith", with MuseWith linking to the Skin Builder (musewith.app/skin-builder/). The buyer types their name (never AI text). Keep it a plain credit, never an ad, since Jcink's terms bar ads on free boards (CLAUDE.md section 10). Keep the buyer's account ID in a comment for license checks.
 
 ## Phase 4: The site
 

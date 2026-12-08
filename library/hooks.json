@@ -1,0 +1,252 @@
+[
+  {
+    "selector": "#calendar td.pformstrip",
+    "root": null,
+    "why": "Jcink prints it, no template holds it"
+  },
+  {
+    "selector": "#darkmode",
+    "root": null,
+    "why": "the floating light and dark switch"
+  },
+  {
+    "selector": "#emptyState",
+    "root": null,
+    "why": "found anywhere on the page"
+  },
+  {
+    "selector": "#mark-as-read-subto a, #delcookiesrow a",
+    "root": null,
+    "why": "Jcink prints it, no template holds it"
+  },
+  {
+    "selector": "#memberListGrid",
+    "root": null,
+    "why": "found anywhere on the page"
+  },
+  {
+    "selector": "#memberSearch",
+    "root": null,
+    "why": "found anywhere on the page"
+  },
+  {
+    "selector": "#msb-close",
+    "root": null,
+    "why": "found anywhere on the page"
+  },
+  {
+    "selector": "#msb-open",
+    "root": null,
+    "why": "found anywhere on the page"
+  },
+  {
+    "selector": "#msb-overlay",
+    "root": null,
+    "why": "found anywhere on the page"
+  },
+  {
+    "selector": "#mw-sidebar",
+    "root": null,
+    "why": "found anywhere on the page"
+  },
+  {
+    "selector": "#search-this-forum",
+    "root": null,
+    "why": "Jcink prints it, no template holds it"
+  },
+  {
+    "selector": "#sticky-menu-toggle",
+    "root": null,
+    "why": "found anywhere on the page"
+  },
+  {
+    "selector": "#sticky-sidebar",
+    "root": null,
+    "why": "found anywhere on the page"
+  },
+  {
+    "selector": "#sticky-sidebar-close",
+    "root": null,
+    "why": "found anywhere on the page"
+  },
+  {
+    "selector": "#sticky-sidebar-overlay",
+    "root": null,
+    "why": "found anywhere on the page"
+  },
+  {
+    "selector": "#sub_bar form",
+    "root": null,
+    "why": "Jcink prints it, no template holds it"
+  },
+  {
+    "selector": ".button-large",
+    "root": null,
+    "why": "Jcink prints it, no template holds it"
+  },
+  {
+    "selector": ".fmc-group",
+    "root": ".foundation-member-card",
+    "why": "the member search reads the group inside each card"
+  },
+  {
+    "selector": ".fmc-name",
+    "root": ".foundation-member-card",
+    "why": "the member search reads the name inside each card"
+  },
+  {
+    "selector": ".foundation-member-card",
+    "root": null,
+    "why": "found anywhere on the page"
+  },
+  {
+    "selector": ".mw-cover",
+    "root": null,
+    "why": "found anywhere on the page"
+  },
+  {
+    "selector": ".mw-cover-src",
+    "root": ".mw-cover",
+    "why": "the cover picture is found from its source"
+  },
+  {
+    "selector": ".mw-link-src",
+    "root": "a[data-mw-link]",
+    "why": "the link's address comes from inside it"
+  },
+  {
+    "selector": ".mwm",
+    "root": null,
+    "why": "found anywhere on the page"
+  },
+  {
+    "selector": ".mwm-portrait",
+    "root": ".mwm",
+    "why": "the portrait marks its card"
+  },
+  {
+    "selector": ".mwpf-tablist",
+    "root": null,
+    "why": "found anywhere on the page"
+  },
+  {
+    "selector": ".pagination",
+    "root": null,
+    "why": "Jcink prints it, no template holds it"
+  },
+  {
+    "selector": ".pagination_current",
+    "root": ".pagination",
+    "why": "Jcink prints it, no template holds it"
+  },
+  {
+    "selector": ".postlinksbar",
+    "root": null,
+    "why": "Jcink prints it, no template holds it"
+  },
+  {
+    "selector": "[aria-controls='",
+    "root": null,
+    "why": "tabs find their panel by id"
+  },
+  {
+    "selector": "[data-mw-empty-group]",
+    "root": null,
+    "why": "found anywhere on the page"
+  },
+  {
+    "selector": "[data-mw-empty-tab]",
+    "root": null,
+    "why": "found anywhere on the page"
+  },
+  {
+    "selector": "[data-mw-empty]",
+    "root": "[data-mw-empty-group]",
+    "why": "a group hides when every value inside it is blank"
+  },
+  {
+    "selector": "[data-mw-frame-scope]",
+    "root": null,
+    "why": "found anywhere on the page"
+  },
+  {
+    "selector": "[data-mw-frame-source]",
+    "root": "[data-mw-frame-scope]",
+    "why": "the forum image moves from the source to the frame in the same scope"
+  },
+  {
+    "selector": "[data-mw-frame]",
+    "root": "[data-mw-frame-scope]",
+    "why": "the forum image moves from the source to the frame in the same scope"
+  },
+  {
+    "selector": "[data-mw-photo] img, .mw-av-post img, .mw-av-profile img, .mw-av-member img, .mw-av-small img",
+    "root": null,
+    "why": "pictures found by their frame"
+  },
+  {
+    "selector": "[data-mw-scroll]",
+    "root": null,
+    "why": "found anywhere on the page"
+  },
+  {
+    "selector": "[data-mw-switcher]",
+    "root": null,
+    "why": "found anywhere on the page"
+  },
+  {
+    "selector": "[data-mw-toggle-spot=\"",
+    "root": null,
+    "why": "found anywhere on the page"
+  },
+  {
+    "selector": "[role=tab]",
+    "root": ".mwpf-tablist",
+    "why": "tabs are found inside their list"
+  },
+  {
+    "selector": "a",
+    "root": null,
+    "why": "links inside Jcink's own bars"
+  },
+  {
+    "selector": "a[data-mw-link]",
+    "root": null,
+    "why": "found anywhere on the page"
+  },
+  {
+    "selector": "form[name='jumpmenu'] select",
+    "root": null,
+    "why": "Jcink prints it, no template holds it"
+  },
+  {
+    "selector": "img",
+    "root": "[data-mw-frame-source], .mw-cover-src, [data-mw-photo], .mw-av-post, .mw-av-profile, .mw-av-member, .mw-av-small",
+    "why": "a picture stays inside the source or frame its script reads"
+  },
+  {
+    "selector": "img, iframe, video",
+    "root": null,
+    "why": "a blank check looks for media inside an element"
+  },
+  {
+    "selector": "input, select, img",
+    "root": null,
+    "why": "Jcink prints it, no template holds it"
+  },
+  {
+    "selector": "input[name='keywords']",
+    "root": null,
+    "why": "Jcink prints it, no template holds it"
+  },
+  {
+    "selector": "select",
+    "root": null,
+    "why": "Jcink prints it, no template holds it"
+  },
+  {
+    "selector": "table",
+    "root": null,
+    "why": "Jcink prints it, no template holds it"
+  }
+]

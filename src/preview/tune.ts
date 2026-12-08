@@ -7,12 +7,15 @@
 // change, free after purchase (CLAUDE.md section 8). The panel says which is which.
 
 import type { ButtonSetting, ColorRoles, ElementStyle, Gradient, LayoutSection, ThemeSpec } from "../spec/schema";
-import { checkArrangement, type LibraryIndex } from "../spec/arrangement";
+import { checkLayout, componentOf, dropUnpicked, fitPage, slotKey, type LibraryIndex, withBuyerBoxes } from "../spec/arrangement";
+import type { PieceRef } from "../editor/edits";
 import { arrangementCard } from "../editor/panel/arrangement";
+import { layersList } from "../editor/panel/layers";
+import { styleBox } from "../editor/panel/style-box";
 import type { Edit, EditResult } from "../editor/edits";
 
 const WEIGHT_WORDS: Record<number, string> = { 300: "Light", 400: "Regular", 500: "Medium", 600: "Semibold", 700: "Bold", 800: "Extra bold", 900: "Black" };
-import { GRADIENT_STOPS_MAX, ELEMENT_COLORS, ELEMENT_CASES, ELEMENT_ALIGNS, ELEMENT_BORDERS, ELEMENT_SHADOWS, ELEMENT_TEXT_SHADOWS, ELEMENT_STROKE_MAX, MENU_ICON_SHOWS, MENU_ICON_TILES, MENU_ICON_SIZE, ELEMENT_EDGES, ELEMENT_EDGE_SIDES, ELEMENT_EDGE_SIZE, ELEMENT_TEXTURES, ELEMENT_SIDES, ELEMENT_SIZE, ELEMENT_RATIOS, ELEMENT_WIDTH, ELEMENT_FOCUS, ELEMENT_PAD_MAX, ELEMENT_BORDER_MAX, ELEMENT_RADIUS_MAX, COVER_FILL_LABELS, COVER_LABELS, COVER_PARTS, HEADER_COVER_FILLS, COVER_FILLS, type CoverSpot, type CoverFill, AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isToggleFace, isButtonEmoji, BUTTONS, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, type ButtonId, type ButtonShow, type AvatarSpot, type BoxKind, type FontSpot } from "../spec/sections";
+import { GRADIENT_STOPS_MAX, ELEMENT_COLORS, ELEMENT_CASES, ELEMENT_ALIGNS, ELEMENT_TEXT_SHADOWS, ELEMENT_STROKE_MAX, MENU_ICON_SHOWS, MENU_ICON_TILES, MENU_ICON_SIZE, ELEMENT_EDGES, ELEMENT_EDGE_SIDES, ELEMENT_EDGE_SIZE, ELEMENT_TEXTURES, ELEMENT_SIZE, ELEMENT_RATIOS, ELEMENT_WIDTH, ELEMENT_FOCUS, COVER_FILL_LABELS, COVER_LABELS, COVER_PARTS, HEADER_COVER_FILLS, COVER_FILLS, type CoverSpot, type CoverFill, AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isToggleFace, isButtonEmoji, BUTTONS, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, type ButtonId, type ButtonShow, type AvatarSpot, type BoxKind, type FontSpot } from "../spec/sections";
 import type { FieldInfo, ModifierInfo } from "../render/frame";
 import { briefFields, matchFields, shortLabel } from "./fields";
 import { fieldSheetHtml, fieldSheetRows } from "../render/fieldsheet";
@@ -63,6 +66,8 @@ export interface TunerContext {
   // Style things (Tracey, 2026-12-06): the element picked in the preview, and picking another.
   picked?(): PickedElement | null;
   pick?(address: string | null): void;
+  // The Layers list (F5c): select a piece in the preview.
+  selectPiece?(ref: PieceRef): void;
   // Bundles that split into pieces (Last post and the rest): the parts' names, and the split.
   splitParts?(piece: string): string[];
   splitPiece?(piece: string): void;
@@ -80,7 +85,7 @@ export interface PickedElement {
   address: string;
   name: string;
   parents: { address: string; name: string; seen?: Seen }[];
-  now: { size: number; weight: number; spacing: number; lineHeight: number; padX: number; padY: number; radius: number; opacity: number; color: string; background: string; width?: number; pic?: boolean };
+  now: { size: number; weight: number; spacing: number; lineHeight: number; padX: number; padY: number; radius: number; opacity: number; color: string; background: string; width?: number; pic?: boolean; guard?: boolean };
   // Its text color and the solid color behind it as the preview drew them, and the theme on
   // screen then, for the readability readout. Left out when the frame could not measure them.
   seen?: Seen;
@@ -577,6 +582,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       });
       into.append(d);
       box = d;
+      return d;
     };
     const top = el("div", { class: "tune-inspect-head" });
     // "Tagline: paragraph "where…"": the name as the heading, what it is in small words under it.
@@ -622,7 +628,9 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     // One card per pick (Tracey, 2026-12-07: a piece had two settings boxes). Its place comes
     // first, then its look in folding groups, then the bigger box and the reset.
     if (!p.phone && p.piece) {
-      const [sec, slotName, id] = p.piece.split("/") as [LayoutSection, string, string];
+      // An element piece's id may hold a slash (el:<address>), so the id is the rest.
+      const [sec, slotName, ...rest] = p.piece.split("/") as [LayoutSection, string, ...string[]];
+      const id = rest.join("/");
       const part = ctx.parts.find((x) => x.id === ctx.spec().parts[sec]?.part);
       const slot = part?.slots?.[slotName];
       if (slot) {
@@ -646,6 +654,13 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
           place.append(el("p", { class: "tune-note" }, `Split it into ${parts.join(", ")}, so each moves on its own.`), split);
         }
         panes.layout.append(place);
+        // Every box of this component, its pieces and hidden parts (F5c).
+        const tpl = withBuyerBoxes(ctx.spec(), ctx.lib).parts[ctx.spec().parts[sec]!.part]?.slots[slotName]?.template;
+        const comp = componentOf(sec, tpl ?? "");
+        const layers = el("details", { class: "tune-inspect-layers", open: "" });
+        layers.append(el("summary", {}, "Layers"));
+        layersList(layers, comp, { spec: ctx.spec, dispatch: (e) => ctx.dispatch(e), select: (ref) => ref && ctx.selectPiece?.(ref), selected: () => p.piece ?? null }, withBuyerBoxes(ctx.spec(), ctx.lib));
+        panes.layout.append(layers);
       }
     }
     const addr = p.address;
@@ -664,7 +679,20 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     const own = (v: string) => (v === "" ? undefined : v);
 
     row(panes.layout, "Hide it", checkbox(!!now.hide, (v) => set((x) => (x.hide = v || undefined))));
-    if (p.phone) panes.layout.append(el("p", { class: "tune-note" }, "Moving things needs a tablet or computer."));
+    if (p.phone) {
+      panes.layout.append(el("p", { class: "tune-note" }, "Dragging and resizing need a tablet or computer. Here you can hide pieces, hide them on phones, change their phone order, copy and delete."));
+      // The phone set (F9): the Layers list with only safe edits.
+      if (p.piece) {
+        const [sec, slotName] = p.piece.split("/") as [LayoutSection, string];
+        const tpl = withBuyerBoxes(ctx.spec(), ctx.lib).parts[ctx.spec().parts[sec]?.part ?? ""]?.slots[slotName]?.template;
+        if (tpl) {
+          const layers = el("details", { class: "tune-inspect-layers", open: "" });
+          layers.append(el("summary", {}, "Layers"));
+          layersList(layers, componentOf(sec, tpl), { spec: ctx.spec, dispatch: (e) => ctx.dispatch(e), select: (ref) => ref && ctx.selectPiece?.(ref), selected: () => p.piece ?? null, phone: true }, withBuyerBoxes(ctx.spec(), ctx.lib));
+          panes.layout.append(layers);
+        }
+      }
+    }
 
     // A color: the layout's own, one of the skin's colors, or one of the buyer's own per theme.
     const colorControl = (label: string, value: ElementStyle["color"], start: string, put: (x: ElementStyle, c: ElementStyle["color"]) => void) => {
@@ -689,21 +717,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     };
     group("Colors", false);
     colorControl("Text color", now.color, p.now.color, (x, c) => (x.color = c));
-    colorControl("Fill", now.gradient ? undefined : now.background, p.now.background, (x, c) => {
-      x.background = c;
-      delete x.gradient;
-    });
-    row(
-      box,
-      "Gradient fill",
-      checkbox(!!now.gradient, (v) =>
-        set((x) => {
-          if (v) x.gradient = { from: roles.accent, to: roles.surface, angle: 135, shape: "linear", stops: [{ color: roles.accent, at: 0 }, { color: roles.surface, at: 100 }] };
-          else delete x.gradient;
-        }, true),
-      ),
-    );
-    if (now.gradient) gradientEditor(box, now.gradient, (fn, rebuild) => set((x) => fn(x.gradient!), rebuild), skinColors);
+    box.append(el("p", { class: "tune-note" }, "The fill, its gradients and pictures are under Fill."));
 
     // Readability of this element's own text and fill, in the theme on screen. Advice, like
     // the skin's other colors: the buyer picks a fix or keeps their colors (CLAUDE.md section 14).
@@ -756,11 +770,11 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         if (c) add(label, c, first, (x) => (x.color = perTheme(mine.color, c)));
       }
       // A plain fill the buyer set can move instead.
-      const fill = !mine.gradient && mine.background ? elementColor(spec, mine.background, th) : null;
+      const fill = !mine.fill?.layers?.length && mine.fill?.color ? elementColor(spec, mine.fill.color, th) : null;
       if (fill) {
         const textIsDark = contrastRatio(r.fg, "#000000") < contrastRatio(r.fg, "#ffffff");
         const moved = nudgeToward(fill, [r.fg], textIsDark ? "#ffffff" : "#000000");
-        if (moved) add(textIsDark ? "Lighter fill" : "Darker fill", r.fg, moved, (x) => (x.background = perTheme(mine.background, moved)));
+        if (moved) add(textIsDark ? "Lighter fill" : "Darker fill", r.fg, moved, (x) => (x.fill = { ...x.fill, color: perTheme(mine.fill?.color, moved) }));
       }
       if (choices.childElementCount) {
         readBox.append(el("p", { class: "tune-note" }, "Pick one, or keep your colors as they are."));
@@ -775,7 +789,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     // U, letter case, line up and size steppers in one strip. Each press sets one look setting.
     // Pressing a pressed button gives the layout's own back.
     box.append(wordsToolbar(now, p.now, set));
-    const num = (label: string, key: "size" | "spacing" | "lineHeight" | "padX" | "padY" | "radius" | "opacity", min: number, max: number, step: number, start: number, unit: (v: number) => string) => {
+    const num = (label: string, key: "size" | "spacing" | "lineHeight" | "opacity", min: number, max: number, step: number, start: number, unit: (v: number) => string) => {
       const value = now[key] ?? Math.min(max, Math.max(min, Math.round(start / step) * step));
       const r = row(box, label, slider(min, max, step, value, unit, (v) => {
         r.classList.remove("tune-unset");
@@ -844,14 +858,18 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       );
       {
         const start = Math.round(Math.min(ELEMENT_WIDTH[1], Math.max(ELEMENT_WIDTH[0], p.now.width || 200)));
-        const r = row(box, "Width", slider(ELEMENT_WIDTH[0], ELEMENT_WIDTH[1], 1, now.width ?? start, (v) => `${v} px`, (v) => {
+        const w = now.box?.w && now.box.w !== "auto" && "px" in now.box.w ? now.box.w.px : undefined;
+        const r = row(box, "Width", slider(ELEMENT_WIDTH[0], ELEMENT_WIDTH[1], 1, w ?? start, (v) => `${v} px`, (v) => {
           r.classList.remove("tune-unset");
-          set((x) => (x.width = v));
+          set((x) => (x.box = { ...x.box, w: { px: v } }));
         }));
-        if (now.width === undefined) r.classList.add("tune-unset");
+        if (w === undefined) r.classList.add("tune-unset");
         else {
           const back = el("button", { type: "button", class: "tune-link" }, "Use the layout's own");
-          back.addEventListener("click", () => set((x) => delete x.width, true));
+          back.addEventListener("click", () => set((x) => {
+            const { w: _w, ...rest } = x.box ?? {};
+            x.box = Object.keys(rest).length ? rest : undefined;
+          }, true));
           r.append(back);
         }
       }
@@ -864,39 +882,11 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       // For a picture, its own settings come first.
       panes.style.prepend(box);
     }
-    group("Shape and box", false);
-    num("Room at the sides", "padX", 0, ELEMENT_PAD_MAX, 1, p.now.padX, (v) => `${v} px`);
-    num("Room above and below", "padY", 0, ELEMENT_PAD_MAX, 1, p.now.padY, (v) => `${v} px`);
-    // Border: a width of 0 means the layout's own.
-    const b = now.border;
-    row(
-      box,
-      "Border",
-      select(
-        [{ value: "", label: "The layout's own" }, ...Object.entries(ELEMENT_BORDERS).map(([value, label]) => ({ value, label })), { value: "none", label: "No border" }],
-        b ? (b.width === 0 ? "none" : b.style) : "",
-        (v) =>
-          set((x) => {
-            if (!v) delete x.border;
-            else if (v === "none") x.border = { width: 0, style: "solid", color: "border", sides: "all" };
-            else x.border = { width: x.border?.width || 2, style: v as NonNullable<ElementStyle["border"]>["style"], color: x.border?.color ?? "border", sides: x.border?.sides ?? "all" };
-          }, true),
-      ),
+    // The box (F7, spec version 4): fill, border, corners, shadow, spacing, size and effects.
+    box = styleBox(
+      { el, row, select, slider, checkbox, group: (t, start) => group(t, start), color: (label, value, start, put) => colorControl(label, value, start, put), gradient: (parent, g, edit) => gradientEditor(parent, g, edit, skinColors) },
+      { now, seen: { padX: p.now.padX, padY: p.now.padY, radius: p.now.radius, width: p.now.width }, roles: { accent: roles.accent, surface: roles.surface, text: roles.text, border: roles.border }, set, guarded: !!p.now.guard, memo: open, id: addr },
     );
-    if (b && b.width > 0) {
-      row(box, "Border width", slider(1, ELEMENT_BORDER_MAX, 1, b.width, (v) => `${v} px`, (v) => set((x) => (x.border!.width = v))));
-      row(
-        box,
-        "Border on",
-        select(
-          ELEMENT_SIDES.map((v) => ({ value: v, label: v === "all" ? "Every side" : `The ${v} only` })),
-          b.sides,
-          (v) => set((x) => (x.border!.sides = v as (typeof ELEMENT_SIDES)[number])),
-        ),
-      );
-      colorControl("Border color", b.color, roles.border, (x, c) => (x.border!.color = c ?? "border"));
-    }
-    num("Corners", "radius", 0, ELEMENT_RADIUS_MAX, 1, p.now.radius, (v) => `${v} px`);
     // Shaped edge and texture (Tracey, 2026-12-08). Off until the buyer picks one.
     row(box, "Edge shape", select([{ value: "", label: "Straight (the layout's own)" }, ...Object.entries(ELEMENT_EDGES).map(([value, label]) => ({ value, label }))], now.edge?.shape ?? "", (v) =>
       set((x) => {
@@ -917,7 +907,6 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       }, true),
     ));
     if (now.texture) row(box, "Texture strength", slider(3, 50, 1, Math.round(now.texture.strength * 100), (v) => `${v} %`, (v) => set((x) => (x.texture = { ...x.texture!, strength: v / 100 }))));
-    row(box, "Shadow", select([{ value: "", label: "The layout's own" }, ...Object.entries(ELEMENT_SHADOWS).map(([value, label]) => ({ value, label }))], now.shadow ?? "", (v) => set((x) => (x.shadow = own(v) as ElementStyle["shadow"]))));
     {
       // Shown as a percent, kept as 0.1 to 1.
       const r = row(box, "How solid", slider(10, 100, 5, Math.round((now.opacity ?? (p.now.opacity || 1)) * 100), (v) => `${v} %`, (v) => {
@@ -1111,16 +1100,22 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
               const kept = Object.fromEntries(Object.entries(s.parts[section].modifiers).filter(([k, val]) => next[k]?.values.includes(val as string | boolean)));
               // A spot's arrangement carries over when the new part has that spot and the result
               // keeps every rule (src/spec/arrangement.ts). Otherwise the new part starts fresh.
-              const slots = s.parts[section].slots;
+              const old = s.parts[section].part;
               s.parts[section] = { part: v, modifiers: kept };
-              if (slots) {
-                const nextSlots = ctx.lib.parts[v]?.slots ?? {};
-                const carried = Object.fromEntries(Object.entries(slots).filter(([n]) => n in nextSlots));
-                if (Object.keys(carried).length) {
-                  s.parts[section].slots = carried;
-                  if (checkArrangement(s.parts, ctx.lib).length) delete s.parts[section].slots;
-                }
+              const boxes = s.layout?.boxes ?? {};
+              const head = `slot:${old}/`;
+              const nextSlots = ctx.lib.parts[v]?.slots ?? {};
+              const carried: string[] = [];
+              for (const k of Object.keys(boxes)) {
+                const slot = k.startsWith(head) ? k.slice(head.length) : null;
+                if (slot === null || !(slot in nextSlots)) continue;
+                boxes[slotKey(v, slot)] = boxes[k]!;
+                carried.push(slotKey(v, slot));
               }
+              dropUnpicked(s);
+              fitPage(s, ctx.lib);
+              if (carried.length && checkLayout(s, ctx.lib).length) for (const k of carried) delete s.layout?.boxes[k];
+              if (s.layout && !Object.keys(s.layout.boxes).length && !s.layout.page) delete s.layout;
             }, true),
         ),
       );
@@ -1150,7 +1145,17 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
   // picked in the preview. Every change is one Edit through ctx.dispatch.
   function slotEditor(parent: HTMLElement, section: LayoutSection, name: string, slot: NonNullable<PartEntry["slots"]>[string], focus?: string): void {
     const ref = focus !== undefined ? { section, slot: name, id: focus } : { section, slot: name };
-    arrangementCard(parent, ref, { spec: ctx.spec, dispatch: (e) => ctx.dispatch(e) }, ctx.lib, { label: slot.label, ...(slot.facts ? { facts: slot.facts } : {}) });
+    arrangementCard(parent, ref, { spec: ctx.spec, dispatch: (e) => ctx.dispatch(e) }, withBuyerBoxes(ctx.spec(), ctx.lib), {
+      label: slot.label,
+      ...(slot.facts ? { facts: slot.facts } : {}),
+      // A shade behind words over a picture: a panel-colored box with a little room (plan 5.7).
+      shade: (address) =>
+        ctx.change((spec) => {
+          const all = (spec.tokens.elements ??= {});
+          all[address] = { ...all[address], fill: { color: "surface" }, padding: { l: 8, r: 8, t: 4, b: 4 }, corners: { all: 4 } };
+        }),
+      shaded: (address) => !!ctx.spec().tokens.elements?.[address]?.fill?.color,
+    });
   }
 
   // The skin's colors for the theme on screen, offered in every color picker for reuse.
@@ -2079,7 +2084,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     if (!picked) autoArea = "";
     if (picked) inspector(root, picked);
     if (phone.matches)
-      root.append(el("p", { class: "tune-note tune-phone" }, "On a phone you can change colors, fonts, sizes, pictures, words and other looks. Layouts, pieces and moving things need a tablet or computer. Your layout stays as it is."));
+      root.append(el("p", { class: "tune-note tune-phone" }, "On a phone you can change colors, fonts, sizes, pictures, words and other looks. Tap a piece to hide it, hide it on phones only or change its phone order. Layouts, dragging and resizing need a tablet or computer."));
 
     if (wide.matches) {
       // Desktop: one area at a time, picked from tabs on one line. The tabs scroll with arrows

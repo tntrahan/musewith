@@ -42,6 +42,7 @@ const slotEntries = (slots: NonNullable<PartManifest["slots"]>, blocks: (typeof 
   );
 const write = (file: string, data: unknown) => fs.writeFileSync(path.join(packDir, file), JSON.stringify(data));
 write("base.json", pack.base);
+write("blocks.json", pack.blocks);
 for (const [id, page] of Object.entries(pack.pages)) write(`pages/${id}.json`, page);
 for (const [id, part] of Object.entries(pack.parts)) write(`parts/${id}.json`, part);
 write(

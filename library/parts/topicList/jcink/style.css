@@ -1,0 +1,38 @@
+/* Jcink Default topic list: one table, the topic's title and description, starter, replies,
+   views and the last action. */
+.jd-topics { margin: 0 0 var(--spacing-md); }
+.jd-topics .maintitle .mtlh-title { margin: 0; font: inherit; color: inherit; }
+.jd-title { font-weight: bold; }
+.jd-title a { color: var(--color-link); }
+.jd-sub { font-size: var(--font-size-small); color: var(--color-text-light); }
+.jd-last { font-size: var(--font-size-small); }
+.jd-last a { color: var(--color-link); }
+.jd-topics-foot { padding: var(--spacing-xs) var(--spacing-sm); font-size: var(--font-size-small); }
+.mw-topiclist-prefix-bracket .jd-title .mtl-prefix::before { content: "["; }
+.mw-topiclist-prefix-bracket .jd-title .mtl-prefix::after { content: "]"; }
+
+/* Jcink's default tables: a bordered box, a colored title bar, gray column heads and
+   panel-colored cells. Colors come from the skin's tokens. */
+.jd-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 1px;
+  background: var(--color-border);
+}
+.jd-table .row1, .jd-table .row2, .jd-table .row3, .jd-table .row4 {
+  padding: var(--spacing-xs) var(--spacing-sm);
+  vertical-align: middle;
+  color: var(--color-text);
+}
+.jd-table .row4 { background: var(--color-white); }
+.jd-table .row2 { background: var(--color-card-bg); }
+.jd-table .titlemedium { text-align: left; }
+.jd-table .jd-num { text-align: center; width: 7%; }
+.jd-table .jd-icon-col { width: 2%; text-align: center; }
+.mw-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Phones: the table becomes a stack of boxes, and the number columns step aside. */
+@media (max-width: 600px), (max-device-width: 600px) {
+  .jd-topics .jd-table, .jd-topics .jd-table tbody, .jd-topics .jd-table tr, .jd-topics .jd-table td { display: block; width: auto !important; }
+  .jd-topics .jd-table th, .jd-topics .jd-table .jd-num, .jd-topics .jd-table .jd-icon-col { display: none; }
+}

@@ -1,0 +1,82 @@
+{
+  "_about": "Groups of Jcink templates where these macros mean the same thing (free placement plan 5.3). Hand-written. Each macro's evidence is its description in both templates, from library/jcink/macros.json (Jcink's wiki). Add a group or a macro only with evidence. Left out on purpose: name_prefix and name_suffix (the author's group prefix in a post, a store-bought prefix in a mini profile) and email (a button in a post, the address in a mini profile).",
+  "groups": [
+    {
+      "id": "poster",
+      "label": "The post's author",
+      "templates": [
+        "post_row",
+        "mini_profile"
+      ],
+      "macros": [
+        "topic_id",
+        "forum_id",
+        "g_id",
+        "author_name",
+        "name",
+        "avatar",
+        "avatar_url",
+        "signature",
+        "posts",
+        "points",
+        "g_title",
+        "awards",
+        "field_#"
+      ],
+      "evidence": {
+        "topic_id": {
+          "post_row": "The post's topic ID number",
+          "mini_profile": "Displays topic ID number"
+        },
+        "forum_id": {
+          "post_row": "The post's forum ID number",
+          "mini_profile": "Displays forum ID number"
+        },
+        "g_id": {
+          "post_row": "The group id number of the author.",
+          "mini_profile": "Displays group id number"
+        },
+        "author_name": {
+          "post_row": "Displays author's name in plain text",
+          "mini_profile": "Displays author name in plain text"
+        },
+        "name": {
+          "post_row": "Displays author's name linked, with group prefix/suffixes",
+          "mini_profile": "Displays author name linked, with group prefix/suffixes"
+        },
+        "avatar": {
+          "post_row": "Displays author avatar with img tag",
+          "mini_profile": "Displays author avatar with img tag"
+        },
+        "avatar_url": {
+          "post_row": "Displays author avatar URL",
+          "mini_profile": "Displays author avatar URL"
+        },
+        "signature": {
+          "post_row": "The poster's signature",
+          "mini_profile": "Displays author signature"
+        },
+        "posts": {
+          "post_row": "The poster's post count",
+          "mini_profile": "Displays author post count"
+        },
+        "points": {
+          "post_row": "The poster's points total",
+          "mini_profile": "Displays author points total"
+        },
+        "g_title": {
+          "post_row": "The poster's group title",
+          "mini_profile": "Displays group name"
+        },
+        "awards": {
+          "post_row": "The poster's awards",
+          "mini_profile": "The profile's award images/badges."
+        },
+        "field_#": {
+          "post_row": "Returns value of 'field_#' as show in Admin CP",
+          "mini_profile": "Returns value of 'field_#' as show in Admin CP"
+        }
+      }
+    }
+  ]
+}

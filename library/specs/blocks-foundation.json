@@ -1,5 +1,5 @@
 {
-  "specVersion": 2,
+  "specVersion": 4,
   "libraryVersion": 2,
   "skinName": "Blocks Foundation",
   "board": {
@@ -120,57 +120,7 @@
     },
     "postRow": {
       "part": "postRow.foundation",
-      "modifiers": {},
-      "slots": {
-        "mini": {
-          "pieces": [
-            {
-              "id": "name",
-              "entry": "name"
-            },
-            {
-              "id": "alias",
-              "entry": "alias"
-            },
-            {
-              "id": "portrait",
-              "entry": "portrait"
-            },
-            {
-              "id": "group",
-              "entry": "group"
-            },
-            {
-              "id": "stats",
-              "entry": "stats"
-            },
-            {
-              "id": "fields",
-              "entry": "fields"
-            },
-            {
-              "id": "links",
-              "entry": "links"
-            }
-          ]
-        },
-        "head": {
-          "pieces": [
-            {
-              "id": "name",
-              "entry": "name"
-            },
-            {
-              "id": "stats",
-              "entry": "stats"
-            },
-            {
-              "id": "group",
-              "entry": "group"
-            }
-          ]
-        }
-      }
+      "modifiers": {}
     },
     "profile": {
       "part": "profile.foundation",
@@ -187,6 +137,58 @@
     "boardStats": {
       "part": "boardStats.foundation",
       "modifiers": {}
+    }
+  },
+  "layout": {
+    "boxes": {
+      "slot:postRow.foundation/mini": {
+        "pieces": [
+          {
+            "id": "name",
+            "entry": "name"
+          },
+          {
+            "id": "alias",
+            "entry": "alias"
+          },
+          {
+            "id": "portrait",
+            "entry": "portrait"
+          },
+          {
+            "id": "group",
+            "entry": "group"
+          },
+          {
+            "id": "stats",
+            "entry": "stats"
+          },
+          {
+            "id": "fields",
+            "entry": "fields"
+          },
+          {
+            "id": "links",
+            "entry": "links"
+          }
+        ]
+      },
+      "slot:postRow.foundation/head": {
+        "pieces": [
+          {
+            "id": "name",
+            "entry": "name"
+          },
+          {
+            "id": "stats",
+            "entry": "stats"
+          },
+          {
+            "id": "group",
+            "entry": "group"
+          }
+        ]
+      }
     }
   }
 }

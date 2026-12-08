@@ -1,15 +1,17 @@
 // The Add pieces drawer (editor rebuild M6). It lies over the top of the preview and lists, for
 // each component on the sample page:
-// 1. pieces waiting to be placed (a grid's covered or taken-out pieces),
-// 2. the layout's own pieces the component doesn't show, and
-// 3. the buyer's own pieces (link, fact, words) where the component takes them. These open a
+// 1. hidden pieces, to drag back onto the page,
+// 2. the layout's own pieces: those the component doesn't show, then one more of those it does
+//    (a copy, F4),
+// 3. pieces from the other picked parts whose macros fit the component's template (F4), and
+// 4. the buyer's own pieces (link, fact, words) where the component takes them. These open a
 //    short form first, since they need the buyer's words.
 // Dragging a chip sends armAdd to the frame, then every pointer position in frame pixels. The
-// frame draws the target as for any drag and answers `add` (a new piece) or `drop` (a waiting
+// frame draws the target as for any drag and answers `add` (a new piece) or `drop` (a hidden
 // one). Desktop and Tablet only.
 
 import { BLOCK_KINDS, CUSTOM_KINDS, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, type LayoutSection, type SlotEntry } from "../spec/sections";
-import { allPieces, componentSlots, isOwn, kindOf, type LibraryIndex } from "../spec/arrangement";
+import { allPieces, componentSlots, hiddenPieces, isOwn, kindOf, pieceBlock, type LibraryIndex } from "../spec/arrangement";
 import { pieceName, type PieceRef } from "../editor/edits";
 import type { ThemeSpec } from "../spec/schema";
 import type { PreviewPage } from "./pack";
@@ -33,9 +35,10 @@ export interface DrawerHost {
   phone(): boolean;
   stage(): Stage;
   componentName(key: string, section: LayoutSection): string;
-  // A chip picked up: the new piece the frame's `add` answer places (null for a waiting piece,
+  // A chip picked up: the new piece the frame's `add` answer places (null for a hidden piece,
   // which the frame moves with `drop`).
-  arm(entry: SlotEntry | null): void;
+  // block: the block it prints with, for a piece from another part (F4).
+  arm(entry: SlotEntry | null, block?: string): void;
 }
 
 const h = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, ...kids: (Node | string)[]): HTMLElementTagNameMap[K] => {
@@ -85,29 +88,53 @@ export class Drawer {
     const lib = this.host.lib();
     const shown = new Set(PAGE_SECTIONS[this.host.page()]);
     const groups: HTMLElement[] = [];
-    for (const [key, places] of componentSlots(spec.parts, lib)) {
+    for (const [key, places] of componentSlots(spec, lib)) {
       const here = places.filter((p) => shown.has(p.section));
       if (!here.length) continue;
       const section = here[0]!.section;
       const group = h("div", { class: "pv-drawer-group" }, h("h3", {}, this.host.componentName(key, section)));
-      // 1. Waiting pieces first.
+      // 1. Hidden pieces first.
       for (const p of here)
-        for (const piece of p.arrangement.held ?? []) {
+        for (const piece of hiddenPieces(p.arrangement)) {
           const chip = this.chip(`↩ ${pieceName(piece)}`, "pv-chip pv-chip-back");
           const ref: PieceRef = { section: p.section, slot: p.slot, id: piece.id };
           this.drag(chip, () => ({ entry: null, kind: kindOf(piece.entry), own: isOwn(piece.entry), piece: ref }));
           group.append(chip);
         }
-      // 2. The layout's own pieces the component lacks.
+      // 2. The layout's own pieces: those the component lacks, then one more of those it shows.
       const has = new Set(allPieces(places).filter((p) => isOwn(p.entry)).map((p) => kindOf(p.entry)));
       const takes = [...new Set(here.flatMap((p) => p.def.kinds))];
-      for (const kind of takes) {
-        if ((CUSTOM_KINDS as readonly string[]).includes(kind) || has.has(kind)) continue;
-        const chip = this.chip((BLOCK_KINDS as Record<string, string>)[kind] ?? kind, "pv-chip");
-        this.drag(chip, () => ({ entry: kind, kind, own: true }));
+      const words = (kind: string) => (BLOCK_KINDS as Record<string, string>)[kind] ?? kind;
+      const copyable = (kind: string) => here.some((p) => lib.scope?.[p.def.blocks[kind] ?? ""]?.copyable !== false);
+      const own = takes.filter((k) => !(CUSTOM_KINDS as readonly string[]).includes(k));
+      for (const kind of [...own.filter((k) => !has.has(k)), ...own.filter((k) => has.has(k) && copyable(k))]) {
+        const chip = this.chip(has.has(kind) ? `${words(kind)} (another)` : words(kind), "pv-chip");
+        chip.dataset.kind = kind;
+        // The block a spot of this component uses for it: spots whose part has none borrow it.
+        const block = here.map((p) => p.def.blocks[kind]).find((b) => b);
+        this.drag(chip, () => ({ entry: kind, kind, own: true, ...(block ? { block } : {}) }));
         group.append(chip);
       }
-      // 3. The buyer's own pieces.
+      // 3. Pieces from the other picked parts that fit this component's template, with their block.
+      const template = here[0]!.def.template;
+      const foreign = new Map<string, string>();
+      for (const [, others] of componentSlots(spec, lib))
+        for (const o of others)
+          for (const p of o.arrangement.pieces) {
+            const kind = kindOf(p.entry);
+            const block = pieceBlock(o.def, p);
+            const sc = block ? lib.scope?.[block] : undefined;
+            if (!block || !sc || !isOwn(p.entry) || takes.includes(kind) || foreign.has(kind) || !sc.copyable || !(sc.fits as string[]).includes(template)) continue;
+            foreign.set(kind, block);
+          }
+      for (const [kind, block] of foreign) {
+        const chip = this.chip(words(kind), "pv-chip");
+        chip.dataset.kind = kind;
+        chip.dataset.block = block;
+        this.drag(chip, () => ({ entry: kind, kind, own: true, block }));
+        group.append(chip);
+      }
+      // 4. The buyer's own pieces.
       for (const kind of CUSTOM_KINDS) {
         if (!takes.includes(kind)) continue;
         const ready = this.made.get(`${key}:${kind}`);
@@ -170,7 +197,7 @@ export class Drawer {
   }
 
   // A chip drags once the pointer moves 4 px. Positions go to the frame in its own pixels.
-  private drag(chip: HTMLElement, what: () => { entry: SlotEntry | null; kind: string; own: boolean; piece?: PieceRef }): void {
+  private drag(chip: HTMLElement, what: () => { entry: SlotEntry | null; kind: string; own: boolean; block?: string; piece?: PieceRef }): void {
     chip.style.touchAction = "none";
     chip.addEventListener("pointerdown", (e) => {
       if (e.button !== 0) return;
@@ -195,8 +222,8 @@ export class Drawer {
         if (!ghost) {
           if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 4) return;
           const w = what();
-          this.host.arm(w.entry);
-          stage.post({ t: "armAdd", kind: w.kind, own: w.own, ...(w.piece ? { piece: w.piece } : {}) });
+          this.host.arm(w.entry, w.block);
+          stage.post({ t: "armAdd", kind: w.kind, own: w.own, ...(w.block ? { block: w.block } : {}), ...(w.piece ? { piece: w.piece } : {}) });
           ghost = h("div", { class: "pv-ghost" }, chip.textContent ?? "");
           document.body.append(ghost);
         }

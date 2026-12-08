@@ -11,6 +11,11 @@ import { buildPack, PREVIEW_PAGES, SAMPLE_FIELDS, type PreviewPage } from "../pr
 import { composePreview } from "../preview/compose";
 import { parseThemeSpec, type ThemeSpec } from "../spec/schema";
 import { checkContrast, elementReading } from "../checks/tokens";
+import { styleToV4 } from "../spec/style-v4";
+
+// Old (version 3) element styles, moved to version 4 the way migrate does. The CSS each test
+// expects is the old CSS, so these prove a migrated skin looks the same.
+const old = (r: Record<string, Record<string, unknown>>) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, styleToV4(v)])) as NonNullable<ThemeSpec["tokens"]["elements"]>;
 
 const foundation = () => JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8")) as ThemeSpec;
 
@@ -62,10 +67,10 @@ describe("element addresses", () => {
 describe("element styles", () => {
   const styled = (): ThemeSpec => {
     const s = foundation();
-    s.tokens.elements = {
+    s.tokens.elements = old({
       "ff-forumtitle@0.0": { size: 30, color: "accent", case: "upper", border: { width: 2, style: "dashed", color: { light: "#112233", dark: "#ddeeff" }, sides: "bottom" } },
       "index.foundation/cat_head@0.0": { background: { light: "#ffeedd", dark: "#221100" }, padY: 6 },
-    };
+    });
     return s;
   };
 
@@ -89,24 +94,24 @@ describe("element styles", () => {
 
   it("gives a picture box its shape, width and focus, and trims the picture inside to fit", () => {
     const s = foundation();
-    s.tokens.elements = { "ff-forumtitle@0.0": { ratio: "circle", width: 120, focus: "top" } };
+    s.tokens.elements = old({ "ff-forumtitle@0.0": { ratio: "circle", width: 120, focus: "top" } });
     const css = tokensToCss(parseThemeSpec(s));
     expect(css).toContain("width: 120px !important;\n  max-width: 100% !important;\n  aspect-ratio: 1 / 1 !important;");
     expect(css).toContain("border-radius: 50% !important;");
     expect(css).toContain("border-radius: inherit !important;");
     expect(css).toContain('[data-mw-el="ff-forumtitle@0.0"] img {\n  width: 100% !important;\n  height: 100% !important;');
     expect(css).toContain("object-position: top !important;");
-    expect(() => parseThemeSpec({ ...s, tokens: { ...s.tokens, elements: { "a@0": { width: 5 } } } })).toThrow();
+    expect(() => parseThemeSpec({ ...s, tokens: { ...s.tokens, elements: { "a@0": { box: { w: { px: 5 } } } } } })).toThrow();
   });
 
   it("offers gradient letters, an outline and a text shadow, off until set", () => {
     const s = foundation();
     const g = { from: "#aa3366", to: "#eeddcc", angle: 90, shape: "linear" as const };
-    s.tokens.elements = {
+    s.tokens.elements = old({
       "a@0": { textGradient: g, textShadow: "glow" },
       "b@0": { textGradient: g, background: { light: "#fff8f0", dark: "#101010" } },
       "c@0": { stroke: { width: 1.5, color: "accent" }, textShadow: "offset" },
-    };
+    });
     const css = tokensToCss(parseThemeSpec(s));
     expect(css).toContain("-webkit-background-clip: text, padding-box !important;");
     expect(css).toContain("-webkit-text-fill-color: transparent !important;");
@@ -127,12 +132,12 @@ describe("element styles", () => {
 
   it("shapes a box's edge and lays a texture over its fill, off until set", () => {
     const s = foundation();
-    s.tokens.elements = {
+    s.tokens.elements = old({
       "a@0": { edge: { shape: "wave", side: "bottom", size: 12 }, background: "surface" },
       "b@0": { edge: { shape: "zigzag", side: "both", size: 8 }, padY: 4 },
       "c@0": { texture: { kind: "grid", strength: 0.2 }, gradient: { from: "#112233", to: "#445566", angle: 90, shape: "linear" } },
       "d@0": { texture: { kind: "grain", strength: 0.1 } },
-    };
+    });
     const css = tokensToCss(parseThemeSpec(s));
     const block = (a: string) => css.slice(css.indexOf(`[data-mw-el="${a}"] {`)).split("}\n")[0]!;
     expect(block("a@0")).toContain("mask: url(\"data:image/svg+xml,%3Csvg");
@@ -183,7 +188,7 @@ describe("element styles", () => {
 
   it("warns when an element's own text and fill are hard to read, as advice", () => {
     const s = foundation();
-    s.tokens.elements = {
+    s.tokens.elements = old({
       // Dark fill under the skin's usual (dark) text in light, a clear pair in dark.
       "a@0": { background: { light: "#222222", dark: "#000000" } },
       // A gradient: every color in it counts.
@@ -191,7 +196,7 @@ describe("element styles", () => {
       // Text color alone: what sits behind it is unknown without the preview.
       "c@0": { color: { light: "#eeeeee", dark: "#eeeeee" } },
       "d@0": { hide: true, background: "text" },
-    };
+    });
     const spec = parseThemeSpec(s);
     const issues = checkContrast(spec).filter((i) => i.message.includes("element"));
     expect(issues.map((i) => i.message.split(" text")[0])).toEqual(["light theme: element a@0", "light theme: element b@0", "dark theme: element b@0"]);

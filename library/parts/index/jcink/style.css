@@ -1,0 +1,42 @@
+/* Jcink Default forum index: a table per category, the forum's name and details, topics and
+   replies, then the last post. */
+.jd-cat { margin: 0 0 var(--spacing-md); }
+.jd-cat .maintitle .mi-cat-title { margin: 0; font: inherit; color: inherit; background: none; padding: 0; }
+.jd-main .mi-name { margin: 0; font: bold 1rem var(--font-display); }
+.jd-main .mi-name a { color: var(--color-link); }
+.jd-main .mi-new { display: none; }
+.mi-forum.class_new_post .mi-new, .mi-forum.newposts .mi-new { display: inline; }
+.jd-main .mi-desc { font-size: var(--font-size-small); color: var(--color-text-light); }
+.jd-main .mi-subs { font-size: var(--font-size-small); }
+.jd-main .mi-subs-label { font-weight: bold; }
+.jd-last { font-size: var(--font-size-small); }
+.jd-last .mi-last { display: flex; gap: var(--spacing-xs); align-items: flex-start; }
+.jd-last .mi-last-avatar img { width: 32px; height: 32px; object-fit: cover; }
+.jd-last .mi-last-text { display: flex; flex-direction: column; min-width: 0; }
+.jd-last a { color: var(--color-link); }
+
+/* Jcink's default tables: a bordered box, a colored title bar, gray column heads and
+   panel-colored cells. Colors come from the skin's tokens. */
+.jd-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 1px;
+  background: var(--color-border);
+}
+.jd-table .row1, .jd-table .row2, .jd-table .row3, .jd-table .row4 {
+  padding: var(--spacing-xs) var(--spacing-sm);
+  vertical-align: middle;
+  color: var(--color-text);
+}
+.jd-table .row4 { background: var(--color-white); }
+.jd-table .row2 { background: var(--color-card-bg); }
+.jd-table .titlemedium { text-align: left; }
+.jd-table .jd-num { text-align: center; width: 7%; }
+.jd-table .jd-icon-col { width: 2%; text-align: center; }
+.mw-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Phones: the table becomes a stack of boxes, and the number columns step aside. */
+@media (max-width: 600px), (max-device-width: 600px) {
+  .jd-cat .jd-table, .jd-cat .jd-table tbody, .jd-cat .jd-table tr, .jd-cat .jd-table td { display: block; width: auto !important; }
+  .jd-cat .jd-table th, .jd-cat .jd-table .jd-num, .jd-cat .jd-table .jd-icon-col { display: none; }
+}

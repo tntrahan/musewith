@@ -342,30 +342,22 @@ export const COVER_FILL_LABELS: Record<CoverFill, string> = {
 };
 // The parts that draw each cover back (a test checks the templates match).
 export const COVER_PARTS: Record<CoverSpot, { section: "postRow" | "profile" | "header"; parts: string[] }> = {
-  post: { section: "postRow", parts: ["postRow.icon", "postRow.side", "postRow.top"] },
-  profile: { section: "profile", parts: ["profile.cover", "profile.single", "profile.split", "profile.tabbed"] },
-  header: { section: "header", parts: ["header.arch", "header.custom", "header.foundation", "header.hero", "header.slim", "header.split"] },
+  post: { section: "postRow", parts: ["postRow.icon", "postRow.jcink", "postRow.side", "postRow.top"] },
+  profile: { section: "profile", parts: ["profile.cover", "profile.jcink", "profile.single", "profile.split", "profile.tabbed"] },
+  header: { section: "header", parts: ["header.arch", "header.custom", "header.foundation", "header.jcink", "header.hero", "header.slim", "header.split"] },
 };
 // The header has no portrait or member, so it takes these only.
 export const HEADER_COVER_FILLS: CoverFill[] = ["image", "color", "gradient"];
-// Rows and nudges inside a slot (Tracey, 2026-12-05: every piece moves up, down and side to
-// side). Pieces sit in rows. A row lines its pieces up at the start, center, end, or spread out.
-// A nudge moves one piece a few pixels, on wide screens only. Phones keep the plain stack.
-export const ROW_ALIGNS = { start: "Left", center: "Center", end: "Right", between: "Spread out" } as const;
-export type RowAlign = keyof typeof ROW_ALIGNS;
-export const NUDGE_MAX = 80;
-export interface SlotLayout {
-  row?: number[]; // row number of each piece, in order: 0, then the same or one more each step
-  align?: Record<string, RowAlign>; // by row number
-  nudge?: Record<string, [number, number]>; // by piece number: x and y in px
-}
 
 // ---------- Placement grids (Tracey, 2026-12-07) ----------
 // A slot can be a grid: the box is cut into columns and rows, and each piece fills a rectangle
 // of cells (src/render/grid.ts). Rows grow with their content, so longer words push things
-// down instead of overlapping. Phones stack the pieces in reading order. A piece dropped on
-// another sends that one to the holding list, to be placed again. A layout setting.
-export const GRID_COLS_MAX = 12;
+// down. Phones stack the pieces in reading order. Pieces may overlap: the one with the higher
+// layer draws on top (free placement F3). A layout setting.
+export const GRID_COLS_MAX = 24; // 12 to start, "Finer grid" doubles it
+export const LAYER_MAX = 10; // layers run from -LAYER_MAX to LAYER_MAX, default 0
+// Phone order (F9): a place from 0 to PHONE_ORDER_MAX among the box's pieces on phones.
+export const PHONE_ORDER_MAX = 99;
 export const GRID_ROWS_MAX = 24;
 export const GRID_GAP_MAX = 64;
 export const GRID_ROW_MIN_MAX = 400;
@@ -381,26 +373,13 @@ export interface GridCell {
   x?: CellAlign; // where it sits across its cells; left out, it fills them
   y?: CellAlign; // where it sits up and down; left out, it fills them
 }
-export interface HeldPiece {
-  entry: SlotEntry;
-  // The cells the piece that pushed it out came from, when it fits there ("Put it where ... was").
-  spot?: GridCell;
-  by?: string; // the kind of that piece, to name the button
-}
-export interface GridLayout {
-  cols?: number;
-  rows?: number; // at least this many rows
-  gapX?: number;
-  gapY?: number;
-  rowMin?: number; // px
-  cells?: (GridCell | null)[]; // one per piece in the slot's list, in order
-  held?: HeldPiece[];
-}
 
 // ---------- Every element, styled (Tracey, 2026-12-06) ----------
 // Elements are addressed by src/render/elements.ts. tokens.elements holds each element's look
 // (free to change after purchase). Moving elements retired with the editor rebuild (D1).
-export const ELEMENT_ADDRESS = /^[\w.-]+(\/[\w-]+)?@\d+(\.\d+)*$/;
+// <source>@<path>. A copy of a piece (F4) has the source "<block>~n": a style keyed by the plain
+// address applies to every copy, one keyed with ~n to that copy only.
+export const ELEMENT_ADDRESS = /^[\w.-]+(~\d{1,2})?(\/[\w-]+)?@\d+(\.\d+)*$/;
 export const ELEMENTS_MAX = 600;
 // Skin colors an element can use, so it follows the theme. Or a color of its own per theme.
 export const ELEMENT_COLORS = {
@@ -420,8 +399,8 @@ export const ELEMENT_COLORS = {
 export type ElementColorRole = keyof typeof ELEMENT_COLORS;
 export const ELEMENT_CASES = { none: "As written", upper: "CAPITALS", lower: "lower case", title: "Each Word Capped", small: "Small capitals" } as const;
 export const ELEMENT_ALIGNS = { left: "Left", center: "Center", right: "Right", justify: "Both edges" } as const;
-export const ELEMENT_BORDERS = { solid: "Solid", dashed: "Dashed", dotted: "Dotted", double: "Double" } as const;
-export const ELEMENT_SHADOWS = { none: "None", soft: "Soft", strong: "Strong", glow: "Glow", inset: "Pressed in" } as const;
+// Every CSS border style (R6, F7). "none" takes away a border the layout has.
+export const ELEMENT_BORDERS = { solid: "Solid", dashed: "Dashed", dotted: "Dotted", double: "Double", groove: "Grooved", ridge: "Ridged", inset: "Pressed in", outset: "Raised", none: "No border" } as const;
 // Text effects (Tracey, 2026-12-08: an option on any title, never forced). Each is a look
 // setting on tokens.elements: a gradient through the letters, an outline and a shadow.
 export const ELEMENT_TEXT_SHADOWS = { soft: "Soft", glow: "Glow", offset: "Offset in the accent color", lift: "Lifted" } as const;
@@ -442,5 +421,27 @@ export const ELEMENT_RATIOS = { square: "Square", portrait: "Tall (3 by 4)", tal
 export const ELEMENT_WIDTH = [24, 1200] as const;
 export const ELEMENT_FOCUS = { top: "Top", center: "Middle", bottom: "Bottom", left: "Left", right: "Right" } as const;
 export const ELEMENT_PAD_MAX = 80;
-export const ELEMENT_BORDER_MAX = 12;
+export const ELEMENT_BORDER_MAX = 20;
+// The full style set (free placement plan 5.7, spec version 4).
+export const ELEMENT_SHADOWS_MAX = 4;
+export const ELEMENT_LAYERS_MAX = 3;
+export const ELEMENT_MARGIN_MAX = 80;
+export const ELEMENT_BOX_MAX = 2000;
+export const ELEMENT_IMAGE_SIZES = { cover: "Fill the box", contain: "Show it whole", auto: "Its own size" } as const;
+export const ELEMENT_REPEATS = { none: "Once", both: "Tiled", x: "Across", y: "Down" } as const;
+export const ELEMENT_EFFECTS = {
+  blur: { label: "Blur", min: 0, max: 20, unit: "px" },
+  backdropBlur: { label: "Blur behind it", min: 0, max: 30, unit: "px" },
+  rotate: { label: "Tilt", min: -15, max: 15, unit: "°" },
+  brightness: { label: "Brightness", min: 50, max: 150, unit: "%" },
+  contrast: { label: "Contrast", min: 50, max: 150, unit: "%" },
+  saturate: { label: "Color strength", min: 0, max: 200, unit: "%" },
+  grayscale: { label: "Gray", min: 0, max: 100, unit: "%" },
+  sepia: { label: "Sepia", min: 0, max: 100, unit: "%" },
+} as const;
+export type ElementEffect = keyof typeof ELEMENT_EFFECTS;
+// An image layer's address: https only.
+export function isSafeImageUrl(v: string): boolean {
+  return v.length <= 500 && /^https:\/\/[^\s]+$/.test(v) && !/["'<>\\`()]/.test(v);
+}
 export const ELEMENT_RADIUS_MAX = 200;

@@ -2,16 +2,18 @@
 // preview marks becomes one SlotScene entry:
 // - a flow with pieces: the comment pair <!--mw-slot section/slot--> ... <!--/mw-slot-->
 // - a grid: the box marked data-mw-grid="section/slot"
-// - an empty flow: the <mw-drop data-mw-slot="section/slot"> marker
+// - an empty flow: the <mw-drop data-mw-slot="section/slot"> marker, with a 48 px drop area
+// A flow that is not lined also gets its starting grid's tracks over its box (F3 rule 4): the
+// first drop snaps to them and applyEdit turns the flow into that grid.
 // A spot that repeats (a mini profile slot in every post) gives one entry per copy. Pieces
 // with no size (hidden by empty fields) are left out. The page's measurements live only here,
 // for feedback and finding the target. They are never sent or saved.
 
-import type { Rect, SlotScene } from "../drop";
+import { DROP_AREA, type Rect, type SlotScene } from "../drop";
 import type { FrameBoot, SlotMeta } from "../protocol";
-import type { LayoutSection } from "../../spec/sections";
+import type { GridCell, LayoutSection } from "../../spec/sections";
 
-export const EMPTY_SPOT = { w: 64, h: 28 }; // an empty spot's catch box, from its marker
+export const EMPTY_SPOT = { w: 160, wMax: 480 }; // an empty box's drop area: at least, and at most, this wide
 export const SPARE_ROW = 40; // the height of each spare grid row (EMPTY_ROW_PX in the renderer)
 
 const PIECE = "data-mw-piece";
@@ -57,7 +59,8 @@ function base(key: string, meta: SlotMeta, boot: FrameBoot, rect: Rect, depth: n
     rect,
     depth,
     takes: meta.takes,
-    ownInComponent: boot.own[meta.component] ?? [],
+    template: meta.template,
+    ...(meta.part ? { part: meta.part } : {}),
     mode: meta.mode,
     axis: meta.axis,
     pieces: [],
@@ -105,6 +108,50 @@ export function gridScene(el: HTMLElement, key: string, meta: SlotMeta, boot: Fr
   return s;
 }
 
+// Equal tracks across a box: a flow's starting grid, laid over the flow before its first drop.
+function equal(start: number, end: number, n: number, gap: number): [number, number][] {
+  const size = Math.max(1, (end - start - gap * (n - 1)) / n);
+  return Array.from({ length: n }, (_v, i) => [start + i * (size + gap), start + i * (size + gap) + size] as [number, number]);
+}
+
+// A flow that is not lined: its starting grid over its rect, plus two spare rows below. Columns
+// are equal. Rows follow the pieces as they sit now, so a drop on a piece snaps to that piece's
+// row: each row runs from the top of the pieces that start in it to the bottom of those that end
+// in it. A row no piece marks shares the room between its neighbors.
+function startTracks(s: SlotScene, meta: SlotMeta): void {
+  if (meta.mode !== "flow" || meta.lined || !meta.cells || !meta.cols) return;
+  const rows = meta.cells.reduce((m, c) => Math.max(m, c.cell.r + c.cell.h - 1), 1);
+  s.xs = equal(s.rect.left, s.rect.right, meta.cols, 8);
+  s.ys = rowsOf(s, meta.cells, rows);
+  for (let i = 0; i < 2; i++) {
+    const end = s.ys[s.ys.length - 1]![1];
+    s.ys.push([end + 6, end + 6 + SPARE_ROW]);
+  }
+  s.cells = meta.cells;
+}
+
+function rowsOf(s: SlotScene, cells: { id: string; cell: GridCell }[], rows: number): [number, number][] {
+  const tops: (number | undefined)[] = Array(rows + 2).fill(undefined);
+  const bottoms: (number | undefined)[] = Array(rows + 2).fill(undefined);
+  for (const p of s.pieces) {
+    const c = cells.find((x) => x.id === p.id)?.cell;
+    if (!c) continue;
+    tops[c.r] = Math.min(tops[c.r] ?? Infinity, p.rect.top);
+    const end = c.r + c.h - 1;
+    bottoms[end] = Math.max(bottoms[end] ?? -Infinity, p.rect.bottom);
+  }
+  const even = equal(s.rect.top, s.rect.bottom, rows, 6);
+  const out: [number, number][] = [];
+  for (let r = 1; r <= rows; r++) {
+    const prev = out[r - 2]?.[1] ?? s.rect.top - 6;
+    const top = Math.max(tops[r] ?? even[r - 1]![0], prev + 1);
+    let bottom = bottoms[r] ?? (tops[r + 1] !== undefined ? tops[r + 1]! - 6 : even[r - 1]![1]);
+    if (bottom <= top) bottom = top + 8;
+    out.push([top, bottom]);
+  }
+  return out;
+}
+
 // The scene for the whole page. Unknown spots (not in the boot data) are skipped.
 export function buildScene(doc: Document, boot: FrameBoot): SlotScene[] {
   const out: SlotScene[] = [];
@@ -125,6 +172,7 @@ export function buildScene(doc: Document, boot: FrameBoot): SlotScene[] {
     if (!rect) continue;
     const s = base(key, meta, boot, rect, depthOf(c));
     s.pieces = pieces.map(({ id, rect }) => ({ id, rect }));
+    startTracks(s, meta);
     out.push(s);
   }
   for (const el of doc.querySelectorAll<HTMLElement>("[data-mw-grid]")) {
@@ -133,14 +181,46 @@ export function buildScene(doc: Document, boot: FrameBoot): SlotScene[] {
     const s = meta && gridScene(el, key, meta, boot);
     if (s) out.push(s);
   }
-  // Empty spots: a small box at the marker.
+  // Empty boxes: a 48 px drop area at the marker, as wide as the box around it allows (rule 6).
+  // The overlay draws it while dragging. The page itself never moves.
   for (const el of doc.querySelectorAll("mw-drop[data-mw-slot]")) {
     const key = el.getAttribute("data-mw-slot")!;
     const meta = boot.slots[key];
     if (!meta) continue;
     const r = el.getBoundingClientRect();
     if (!r.left && !r.top && !r.width && !r.height && !(el as HTMLElement).offsetParent) continue; // not shown
-    out.push(base(key, meta, boot, { left: r.left, top: r.top, right: r.left + EMPTY_SPOT.w, bottom: r.top + EMPTY_SPOT.h }, depthOf(el)));
+    let parent = el.parentElement;
+    while (parent && doc.defaultView!.getComputedStyle(parent).display === "contents") parent = parent.parentElement;
+    const room = parent ? parent.getBoundingClientRect().right - r.left : EMPTY_SPOT.w;
+    const w = Math.max(EMPTY_SPOT.w, Math.min(EMPTY_SPOT.wMax, room));
+    const s = base(key, meta, boot, { left: r.left, top: r.top, right: r.left + w, bottom: r.top + DROP_AREA }, depthOf(el));
+    if (meta.mode === "flow" && !meta.lined && meta.cols) {
+      s.xs = equal(s.rect.left, s.rect.right, meta.cols, 8);
+      s.ys = [[s.rect.top, s.rect.bottom]];
+      s.cells = [];
+    }
+    s.empty = true;
+    out.push(s);
   }
+  shareSpots(out.filter((s) => s.empty));
   return out;
+}
+
+// Empty boxes print only a marker, so two of them can sit at one point (the Arched window's
+// side boxes). Their drop areas then share the width in page order, so each is reachable and
+// the first one in the page is on the left.
+function shareSpots(empties: SlotScene[]): void {
+  const done = new Set<SlotScene>();
+  for (const s of empties) {
+    if (done.has(s)) continue;
+    const group = empties.filter((o) => Math.abs(o.rect.left - s.rect.left) < 1 && Math.abs(o.rect.top - s.rect.top) < 1);
+    group.forEach((o) => done.add(o));
+    if (group.length < 2) continue;
+    const { left, right } = s.rect;
+    const w = (right - left - 4 * (group.length - 1)) / group.length;
+    group.forEach((o, i) => {
+      o.rect = { ...o.rect, left: left + i * (w + 4), right: left + i * (w + 4) + w };
+      if (o.xs) o.xs = equal(o.rect.left, o.rect.right, o.xs.length, 8);
+    });
+  }
 }

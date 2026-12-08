@@ -34,6 +34,7 @@ describe("slot axis", () => {
     const dir = "site/skin-builder/preview/pack/parts";
     const manifests = fs.readdirSync(dir).map((f) => (JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")) as { manifest: ManifestLike }).manifest);
     const lib = loadLibraryIndex();
-    expect(buildLibraryIndex(manifests, lib.migrations)).toEqual(lib);
+    const layouts = JSON.parse(fs.readFileSync("library/layouts.json", "utf8"));
+    expect(buildLibraryIndex(manifests, lib.migrations, layouts, lib.scope, lib.elements)).toEqual(lib);
   });
 });

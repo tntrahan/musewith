@@ -1,5 +1,5 @@
 {
-  "specVersion": 2,
+  "specVersion": 4,
   "libraryVersion": 2,
   "skinName": "Blocks Members",
   "board": {
@@ -132,29 +132,31 @@
     },
     "memberList": {
       "part": "memberList.portraits",
-      "modifiers": {},
-      "slots": {
-        "plate": {
-          "pieces": [
-            {
-              "id": "name",
-              "entry": "name"
-            },
-            {
-              "id": "fields",
-              "entry": "fields"
-            },
-            {
-              "id": "stats",
-              "entry": "stats"
-            }
-          ]
-        }
-      }
+      "modifiers": {}
     },
     "boardStats": {
       "part": "boardStats.foundation",
       "modifiers": {}
+    }
+  },
+  "layout": {
+    "boxes": {
+      "slot:memberList.portraits/plate": {
+        "pieces": [
+          {
+            "id": "name",
+            "entry": "name"
+          },
+          {
+            "id": "fields",
+            "entry": "fields"
+          },
+          {
+            "id": "stats",
+            "entry": "stats"
+          }
+        ]
+      }
     }
   }
 }

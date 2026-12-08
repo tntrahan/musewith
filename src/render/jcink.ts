@@ -2,6 +2,9 @@
 // It picks one library part per section, fills the placeholders, builds the stylesheet
 // from the tokens, packs everything in Jcink's exact XML format and runs every check.
 
+import { boxesOf, boxSource } from "../spec/page";
+import { checkAdSafety, checkElementGuard } from "../checks/adsafety";
+import { renderPick } from "../spec/arrangement";
 import { stripIcons } from "./menu-icons";
 import fs from "node:fs";
 import path from "node:path";
@@ -10,7 +13,10 @@ import { LAYOUT_SECTIONS, parseThemeSpec } from "../spec/schema";
 import { CUSTOM_KINDS } from "../spec/sections";
 import { fillTemplate } from "./template";
 import { keepMarks, markElements } from "./elements";
+import { applyBoxes } from "./boxes";
 import { usedElements } from "./element-style";
+import { checkLayout } from "../spec/arrangement";
+import { loadLibraryIndex } from "../editor/library-index-node";
 import { expandSlots, partCss, partFields, slotBlockIds, STYLED, usesCoverField, type BlockManifest, type LoadedBlock } from "./blocks";
 import { buildSkinXml, jcinkDate, type SkinXml } from "../jcink/xml";
 import { checkCssBraces, checkHtmlComments, type CheckIssue } from "../checks/balance";
@@ -18,7 +24,7 @@ import { checkContrast, checkFontFloor, checkMaturePrefix } from "../checks/toke
 import { checkTemplate, JCINK_TEMPLATES, type JcinkTemplate } from "../checks/macros";
 import { checkScripts } from "../checks/scripts";
 import { backdropKind } from "./tokens";
-import { modifierClasses, navigationSlots, splitZones, skinFrame, type BaseFiles, type FieldInfo, type ModifierInfo, type PartManifest } from "./frame";
+import { modifierClasses, pageSlots, skinFrame, withBoxSlots, type BaseFiles, type FieldInfo, type ModifierInfo, type PartManifest } from "./frame";
 import { skinMacros } from "./buttons";
 
 export { modifierClasses };
@@ -137,10 +143,23 @@ export function loadBase(libraryDir: string): BaseFiles {
   };
 }
 
+// A block by id: the part's own, or any library block a moved piece prints with (F4).
+const blockCache = new Map<string, LoadedBlock>();
+function anyBlock(lib: string, part: LoadedPart, id: string): LoadedBlock {
+  const own = part.blocks[id];
+  if (own) return own;
+  const key = `${lib}\0${id}`;
+  let b = blockCache.get(key);
+  if (!b) blockCache.set(key, (b = loadBlock(lib, id)));
+  return b;
+}
+
 export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): RenderResult {
   const spec = parseThemeSpec(input);
   const lib = options.libraryDir ?? "library";
   const issues: CheckIssue[] = [];
+  // Every piece must fit its box by scope (free placement plan 5.3), or the skin does not ship.
+  for (const message of checkLayout(spec, loadLibraryIndex(lib))) issues.push({ check: "layout", severity: "hard", message });
 
   const parts = {} as Record<LayoutSection, LoadedPart>;
   for (const section of LAYOUT_SECTIONS) {
@@ -150,27 +169,37 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
     }
     parts[section] = part;
   }
+  // Buyer boxes are slots of the header pick, printed at the end of its wrapper (S32).
+  const plan = spec.layout?.page;
+  if (boxesOf(plan).length) parts.header = { ...parts.header, manifest: withBoxSlots(parts.header.manifest, plan), wrapper: `${parts.header.wrapper ?? ""}${boxSource(plan)}` };
 
   // Elements the buyer styled or moved keep their address (src/render/elements.ts).
   const used = usedElements(spec);
 
   // Templates: each of Jcink's 12 must come from exactly one part.
   const templates = {} as Record<JcinkTemplate, string>;
+  // A part's templates move elements together (F5): a post row element can go into the mini profile.
   for (const part of Object.values(parts)) {
+    const pick = renderPick(spec, part.manifest.section);
+    const expanded: Record<string, string> = {};
     for (const [name, html] of Object.entries(part.templates) as [JcinkTemplate, string][]) {
       if (templates[name]) throw new Error(`Two parts both provide ${name}`);
-      const pick = spec.parts[part.manifest.section];
-      const expanded = expandSlots(html, name, part.manifest, pick, (id) => part.blocks[id]!.html);
-      templates[name] = keepMarks(fillTemplate(expanded, spec), used);
+      expanded[name] = expandSlots(html, name, part.manifest, pick, (id) => anyBlock(lib, part, id).html);
     }
+    const moved = applyBoxes(expanded, spec.layout?.boxes ?? {});
+    for (const name of Object.keys(expanded) as JcinkTemplate[]) templates[name] = keepMarks(fillTemplate(moved[name]!, spec), used);
   }
   for (const t of JCINK_TEMPLATES) if (!templates[t]) throw new Error(`No part provides the ${t} template`);
 
   // Wrapper: the base frame with the header and navigation parts in their slots.
-  const slot = (s: "header" | "navigation") => {
+  // Header and navigation share the wrapper, so elements move between them (F5).
+  const wrappers: Record<string, string> = {};
+  for (const s of ["header", "navigation"] as const) {
     const p = Object.values(parts).find((x) => x.manifest.slot === s);
-    return p?.wrapper ? fillTemplate(expandSlots(p.wrapper, "wrapper", p.manifest, spec.parts[p.manifest.section], (id) => p.blocks[id]!.html), spec) : "";
-  };
+    if (p?.wrapper) wrappers[s] = expandSlots(p.wrapper, "wrapper", p.manifest, renderPick(spec, p.manifest.section), (id) => anyBlock(lib, p, id).html);
+  }
+  const movedWrappers = applyBoxes(wrappers, spec.layout?.boxes ?? {});
+  const slot = (s: "header" | "navigation") => (movedWrappers[s] !== undefined ? fillTemplate(movedWrappers[s], spec) : "");
   const crumbs = Object.values(parts)
     .map((p) => (p.crumbs ? fillTemplate(p.crumbs, spec) : ""))
     .join("");
@@ -178,7 +207,7 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
   const styled = Object.fromEntries(
     LAYOUT_SECTIONS.map((s) => {
       const p = parts[s];
-      return [s, { manifest: p.manifest, css: partCss(p.manifest, p.css, spec.parts[s], (id) => p.blocks[id]!.css) }];
+      return [s, { manifest: p.manifest, css: partCss(p.manifest, p.css, renderPick(spec, s), (id) => anyBlock(lib, p, id).css) }];
     }),
   ) as Record<LayoutSection, { manifest: PartManifest; css: string }>;
   const frame = skinFrame(spec, styled, base);
@@ -186,9 +215,7 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
   const themes = spec.tokens.themes;
   const raw = {
     ...frame.raw,
-    ...navigationSlots(spec, parts.navigation.manifest, slot("navigation")),
-    ...splitZones(slot("header")),
-    crumbs,
+    ...pageSlots(spec, parts.navigation.manifest, { header: slot("header"), navigation: slot("navigation"), crumbs }),
     "license-comment": options.buyerId ? `\n          <!-- Musewith license ${options.buyerId.replace(/[^\w-]/g, "")} -->` : "",
   };
   const filled = keepMarks(fillTemplate(base.wrapper, spec, raw), used);
@@ -198,6 +225,7 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
 
   // Checks. Hard issues block release, soft ones go to the QA queue.
   issues.push(...issueFor("stylesheet", checkCssBraces(css)));
+  issues.push(...checkAdSafety(wrapper, css), ...checkElementGuard(wrapper, spec.tokens.elements));
   issues.push(...issueFor("wrapper", [...checkHtmlComments(wrapper), ...checkTemplate("wrapper", wrapper), ...checkScripts(wrapper)]));
   for (const t of JCINK_TEMPLATES) {
     const html = templates[t];
@@ -219,7 +247,7 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
   const fieldRoles: Record<string, FieldInfo> = {};
   for (const s of LAYOUT_SECTIONS) {
     const p = parts[s];
-    Object.assign(fieldRoles, partFields(p.manifest, spec.parts[s], (id) => p.blocks[id]!.manifest.fields));
+    Object.assign(fieldRoles, partFields(p.manifest, renderPick(spec, s), (id) => anyBlock(lib, p, id).manifest.fields));
   }
   // The cover picture field is asked for only when a cover reads it.
   if (!usesCoverField(spec.tokens)) delete fieldRoles.cover;

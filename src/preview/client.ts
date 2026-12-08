@@ -10,10 +10,12 @@
 // as a speed bump. It never blocks dev tools. The frame runs without the site's origin, so
 // skin scripts can't read the visitor's MuseWith login.
 
+import { pageOf } from "../editor/page-edits";
+import { pageNavKind, withBuyerBoxes } from "../spec/arrangement";
 import { mix } from "../color/color";
 import "./wa";
 import type { ThemeSpec } from "../spec/schema";
-import type { Pack, PackPage, PackPart, PreviewPage } from "./pack";
+import type { Pack, PackBlocks, PackPage, PackPart, PreviewPage } from "./pack";
 import { composePreview } from "./compose";
 import { compactStyles, scrambleClasses } from "./scramble";
 import { buildTuner, PHONE_QUERY, SECTION_LABELS, type FontGroup, type PartEntry, type PickedElement, type Seen } from "./tune";
@@ -21,14 +23,16 @@ import { buildTuner, PHONE_QUERY, SECTION_LABELS, type FontGroup, type PartEntry
 // Phones get the free changes and a small preview that stays in view (Tracey, 2026-12-05).
 const onPhone = matchMedia(PHONE_QUERY);
 import { partFields, usesCoverField } from "../render/blocks";
-import type { FieldInfo } from "../render/frame";
+import { withBoxSlots, type FieldInfo } from "../render/frame";
 import { BLOCK_KINDS, LAYOUT_SECTIONS, SPLITS, type BlockKind, type LayoutSection } from "../spec/sections";
 import { protect } from "./frame-script";
 import { migrate, MigrateError } from "../spec/migrate";
-import { allPieces, arrangementOf, componentOf, componentSlots, isOwn, kindOf, type LibraryIndex } from "../spec/arrangement";
+import { allPieces, arrangementOf, renderPick, startGrid, componentOf, componentSlots, isOwn, kindOf, pieceBlock, type LibraryIndex } from "../spec/arrangement";
+import { briefOf, type ScopeBriefs } from "../editor/scope-words";
 import { EditorSession, type ChangeWhy } from "../editor/session";
 import type { PieceRef } from "../editor/edits";
-import type { FrameBoot, FromFrame, ScrollAnchor, SlotMeta } from "../editor/protocol";
+import type { ElementFacts } from "../spec/arrangement";
+import type { FrameBoot, FromFrame, ScrollAnchor, SelectRef, SlotMeta } from "../editor/protocol";
 import type { SlotEntry } from "../spec/sections";
 import { Stage } from "./stage";
 import { Drawer } from "./drawer";
@@ -70,8 +74,10 @@ const state = {
   // Zoom in: show a shrunk view at full size, with scrolling.
   zoom: false,
   scroll: null as ScrollAnchor | null,
-  // Clicking any element in the preview opens its settings (picked).
-  picked: null as PickedElement | null,
+  // Clicking any element in the preview selects it and opens its settings (R7). selectedRef is
+  // what the frame selected (a piece or an element), baked into the next frame.
+  selected: null as PickedElement | null,
+  selectedRef: null as SelectRef | null,
 };
 // One editor session per base skin, kept while the buyer switches between them. Every change
 // goes through it (src/editor/session.ts): layout changes as Edits, look changes through look().
@@ -107,7 +113,7 @@ function onChange(_spec: ThemeSpec, why: ChangeWhy): void {
   if (why !== "load") keepDraft();
   drawHistory();
   if (why !== "look") {
-    if (why !== "edit") state.picked = null;
+    if (why !== "edit") unselect();
     tunerRedraw?.();
     void render();
   }
@@ -131,7 +137,7 @@ function upgrade(raw: unknown, notes: string[] = []): ThemeSpec | null {
 // arrive here, already checked.
 let stage!: Stage;
 // A chip from Add pieces being dragged onto the page (src/preview/drawer.ts).
-let adding: SlotEntry | null = null;
+let adding: { entry: SlotEntry; block?: string } | null = null;
 let drawer: Drawer | null = null;
 let historyKeyFn: (e: { key: string; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }) => boolean = () => false;
 const refText = (r: PieceRef) => `${r.section}/${r.slot}/${r.id}`;
@@ -141,33 +147,53 @@ function fromFrame(m: FromFrame): void {
     case "scroll":
       state.scroll = m.anchor;
       return;
-    case "pick":
-      state.picked = pickedFrom(m.chain, m.piece ? refText(m.piece) : undefined);
+    case "select":
+      if (!m.ref) {
+        if (!state.selected) return;
+        unselect();
+        tunerRedraw?.();
+        return;
+      }
+      state.selected = pickedFrom(m.chain, m.piece ? refText(m.piece) : undefined);
+      state.selectedRef = m.ref;
       onPicked?.();
       return;
-    case "drop":
+    case "drop": {
+      // After the drop, the moved piece stays selected, in its new box.
+      const ref = state.selectedRef;
+      if (ref && "piece" in ref && refText(ref.piece) === refText(m.piece)) state.selectedRef = { piece: { ...m.target.slot, id: m.piece.id } };
       layoutEdit({ t: "drop", piece: m.piece, target: m.target });
       return;
+    }
     case "add":
-      if (adding && m.target) layoutEdit({ t: "add", entry: adding, target: m.target });
+      if (adding && m.target) layoutEdit({ t: "add", entry: adding.entry, ...(adding.block ? { block: adding.block } : {}), target: m.target });
       adding = null;
       return;
     case "resize":
-      layoutEdit({ t: "resize", piece: m.piece, w: m.w, h: m.h });
+      layoutEdit({ t: "resize", piece: m.piece, c: m.c, r: m.r, w: m.w, h: m.h });
       return;
     case "remove":
-      if (state.picked?.piece?.startsWith(refText(m.piece))) state.picked = null;
+      if (state.selected?.piece?.startsWith(refText(m.piece))) unselect();
       layoutEdit({ t: "remove", piece: m.piece });
       return;
+    case "dropEl":
+      layoutEdit({ t: "dropEl", el: m.el, target: m.target });
+      return;
+    case "page":
+      layoutEdit(m.edit);
+      return;
+    case "hideEl":
+      unselect();
+      layoutEdit({ t: "hideEl", el: m.el });
+      return;
+    case "layer":
+      layoutEdit({ t: "layer", piece: m.piece, to: m.to });
+      return;
+    case "copy":
+      layoutEdit({ t: "copy", piece: m.piece });
+      return;
     case "key":
-      // Escape in the preview: put the picked element down.
-      if (m.key === "Escape") {
-        if (state.picked) {
-          state.picked = null;
-          stage.post({ t: "select", address: null });
-          tunerRedraw?.();
-        }
-      } else historyKeyFn({ key: m.key, ctrlKey: m.ctrl, metaKey: m.meta, shiftKey: m.shift });
+      historyKeyFn({ key: m.key, ctrlKey: m.ctrl, metaKey: m.meta, shiftKey: m.shift });
       return;
     case "found": {
       // Where a color is used: none on this page, so try the next sample page.
@@ -196,8 +222,6 @@ function layoutEdit(edit: Parameters<EditorSession["dispatch"]>[0]): void {
   if (!r.ok) saveStatus(r.reason);
   else if (r.notes.length) {
     saveStatus(r.notes.join(". ") + ".");
-    // Pieces a drop covered wait in the drawer, listed first.
-    if (r.notes.some((n) => n.endsWith("went to Waiting"))) drawer?.toggle(true);
   }
 }
 
@@ -299,12 +323,17 @@ function sendFind(): void {
 }
 
 let onPicked: (() => void) | undefined;
+function unselect(): void {
+  state.selected = null;
+  state.selectedRef = null;
+}
 // The kind of each block the loaded parts use, by block id, to name a picked element.
 const blockKinds = new Map<string, string>();
 
 // A picked piece's address, "<section>/<slot>/<id>", as a PieceRef.
 function pieceRef(address: string): PieceRef | null {
-  const [section, slot, id] = address.split("/");
+  const [section, slot, ...rest] = address.split("/");
+  const id = rest.join("/"); // an element piece's id may hold a slash
   if (!section || !slot || !id || !(LAYOUT_SECTIONS as readonly string[]).includes(section)) return null;
   return { section: section as LayoutSection, slot, id };
 }
@@ -315,9 +344,9 @@ function splitParts(address: string): BlockKind[] {
   const ref = pieceRef(address);
   if (!ref) return [];
   const pick = current().parts[ref.section];
-  const def = library.parts[pick.part]?.slots[ref.slot];
+  const def = withBuyerBoxes(current(), library).parts[pick.part]?.slots[ref.slot];
   if (!def) return [];
-  const piece = arrangementOf(pick, def, ref.slot).pieces.find((p) => p.id === ref.id);
+  const piece = arrangementOf(current(), ref.section, def, ref.slot).pieces.find((p) => p.id === ref.id);
   if (!piece || typeof piece.entry !== "string") return [];
   return (SPLITS[piece.entry as BlockKind] ?? []).filter((k) => def.kinds.includes(k));
 }
@@ -379,7 +408,8 @@ function sourceWords(address: string): string {
     if (tpl === "wrapper") return SECTION_WORDS[part.split(".")[0]!] ?? "Page";
     return TEMPLATE_WORDS[tpl] ?? "Page";
   }
-  const kind = blockKinds.get(source);
+  const plain = source.replace(/~\d+$/, "");
+  const kind = blockKinds.get(plain) ?? library.scope?.[plain]?.kind;
   return kind ? (BLOCK_KINDS[kind as BlockKind] ?? "Piece") : "Piece";
 }
 const SECTION_WORDS: Record<string, string> = { header: "Header", navigation: "Menu" };
@@ -426,7 +456,7 @@ function pickedFrom(chain: ChainItem[], piece?: string): PickedElement {
     name: nameOf(first),
     parents: chain.slice(1).map((c) => ({ address: c.a, name: nameOf(c), seen: seenOf(c, first.theme) })),
     seen: seenOf(first, first.theme),
-    now: { size: num("size"), weight: num("weight"), spacing: num("spacing"), lineHeight: Math.round(num("lineHeight") * 20) / 20, padX: num("padX"), padY: num("padY"), radius: num("radius"), opacity: num("opacity"), color: toHex(String(now.color ?? "")), background: toHex(String(now.background ?? "")), width: num("width"), pic: now.pic === 1 },
+    now: { size: num("size"), weight: num("weight"), spacing: num("spacing"), lineHeight: Math.round(num("lineHeight") * 20) / 20, padX: num("padX"), padY: num("padY"), radius: num("radius"), opacity: num("opacity"), color: toHex(String(now.color ?? "")), background: toHex(String(now.background ?? "")), width: num("width"), pic: now.pic === 1, guard: now.guard === 1 },
     phone: state.width === "phone",
     ...(piece ? { piece } : {}),
   };
@@ -437,17 +467,23 @@ let frameGen = 0;
 
 // What the frame needs about every slot to find drop targets (src/editor/frame/scene.ts):
 // which component it is in, the kinds it takes, flow or grid, and the cells it holds.
-function frameBoot(spec: ThemeSpec, gen: number): FrameBoot {
+function frameBoot(spec: ThemeSpec, gen: number, html = ""): FrameBoot {
   const slots: Record<string, SlotMeta> = {};
-  const own: Record<string, string[]> = {};
-  for (const [key, places] of componentSlots(spec.parts, library)) {
-    own[key] = [...new Set(allPieces(places).filter((p) => isOwn(p.entry)).map((p) => kindOf(p.entry)))];
+  for (const [, places] of componentSlots(spec, library)) {
     for (const { section, slot, def, arrangement: a } of places) {
-      const meta: SlotMeta = { component: componentOf(section, def.template), takes: def.kinds, mode: a.grid ? "grid" : "flow", axis: def.axis };
-      if (a.grid) {
-        meta.cols = a.grid.cols;
-        meta.cells = a.pieces.map((p) => ({ id: p.id, cell: p.cell! }));
-        const place = def.grid?.place ?? {};
+      const meta: SlotMeta = { component: componentOf(section, def.template), takes: def.kinds, template: def.template, mode: a.grid ? "grid" : "flow", axis: def.axis, part: spec.parts[section]?.part };
+      const blocks = Object.fromEntries(a.pieces.flatMap((p) => { const b = pieceBlock(def, p); return b ? [[p.id, b]] : []; }));
+      if (Object.keys(blocks).length) meta.pieceBlocks = blocks;
+      if (a.lined) meta.lined = true;
+      // A flow that is not lined sends its starting grid: the first drop snaps to it (F3 rule 4).
+      const g = a.grid || a.lined ? a : startGrid(a, def);
+      if (g.grid) {
+        meta.cols = g.grid.cols;
+        const seen = g.pieces.filter((p) => !p.hidden);
+        meta.cells = seen.map((p) => ({ id: p.id, cell: p.cell! }));
+        const layers = Object.fromEntries(seen.filter((p) => p.layer).map((p) => [p.id, p.layer!]));
+        if (Object.keys(layers).length) meta.layers = layers;
+        const place = def.grid?.place ?? def.layout?.cells ?? {};
         meta.sizes = Object.fromEntries(Object.entries(place).map(([k, c]) => [k, { w: c.w, h: c.h }]));
       }
       slots[`${section}/${slot}`] = meta;
@@ -458,11 +494,29 @@ function frameBoot(spec: ThemeSpec, gen: number): FrameBoot {
     // Phones pick only (Tracey, 2026-12-05: arranging is for Desktop and Tablet).
     mode: state.width === "phone" || onPhone.matches ? "pick" : "edit",
     slots,
-    own,
+    scope: scopeBriefs(),
+    ...(library.elements ? { elements: elementsOn(html) } : {}),
+    page: pageOf(spec, library),
+    nav: pageNavKind(spec, library),
     names: BLOCK_KINDS as Record<string, string>,
-    picked: state.picked?.address ?? null,
+    selected: state.selectedRef ?? (state.selected ? { address: state.selected.address } : null),
     scroll: state.scroll,
   };
+}
+// Element facts for the elements on this page only (F5c): the whole list is too big to send each time.
+function elementsOn(html: string): Record<string, ElementFacts> {
+  const out: Record<string, ElementFacts> = {};
+  for (const m of html.matchAll(/data-mw-el="([^"]+)"/g)) {
+    const a = m[1]!.replace(/~\d{1,2}@/, "@");
+    const f = library.elements?.[a];
+    if (f) out[a] = f;
+  }
+  return out;
+}
+// Where every block fits, as the frame needs it (F4). Built once.
+let briefs: ScopeBriefs | null = null;
+function scopeBriefs(): ScopeBriefs {
+  return (briefs ??= Object.fromEntries(Object.entries(library.scope ?? {}).map(([id, s]) => [id, briefOf(s)])));
 }
 let fieldRoles: Record<string, FieldInfo> = {};
 let tunerRedraw: (() => void) | null = null;
@@ -473,7 +527,7 @@ async function render(): Promise<void> {
   try {
     const spec = current();
     drawHistory();
-    const [base, page] = await Promise.all([load<Pack["base"]>("base.json"), load<PackPage>(`pages/${state.page}.json`)]);
+    const [base, page, blocks] = await Promise.all([load<Pack["base"]>("base.json"), load<PackPage>(`pages/${state.page}.json`), load<PackBlocks>("blocks.json")]);
     const ids = Object.values(spec.parts).map((p) => p.part);
     const parts: Record<string, PackPart> = {};
     await Promise.all(ids.map(async (id) => (parts[id] = await load<PackPart>(`parts/${id}.json`))));
@@ -484,7 +538,7 @@ async function render(): Promise<void> {
     const roles: Record<string, FieldInfo> = {};
     for (const section of LAYOUT_SECTIONS) {
       const part = parts[spec.parts[section].part]!;
-      Object.assign(roles, partFields(part.manifest, spec.parts[section], (id) => part.blocks[id]?.fields));
+      Object.assign(roles, partFields(withBoxSlots(part.manifest, spec.layout?.page), renderPick(spec, section), (id) => part.blocks[id]?.fields ?? blocks[id]?.fields));
     }
     if (!usesCoverField(spec.tokens)) delete roles.cover;
     if (JSON.stringify(roles) !== JSON.stringify(fieldRoles)) {
@@ -505,10 +559,10 @@ async function render(): Promise<void> {
 
     // Every element picks on a click. Pieces carry their address, so a pick opens its spot,
     // and on Desktop and Tablet a grip drags them.
-    const composed = composePreview(spec, { base, page, parts }, state.page, { theme: state.theme, markPieces: true, inspect: true }).html;
+    const composed = composePreview(spec, { base, page, parts, blocks }, state.page, { theme: state.theme, markPieces: true, inspect: true }).html;
     const html = state.viewer === "member" ? asMember(composed) : composed;
     const gen = ++frameGen;
-    stage.show(protect(compactStyles(scrambleClasses(html).html), frameBoot(spec, gen), __MW_FRAME__), gen);
+    stage.show(protect(compactStyles(scrambleClasses(html).html), frameBoot(spec, gen, html), __MW_FRAME__), gen);
     fit();
     status.textContent = "";
   } catch (e) {
@@ -602,40 +656,44 @@ async function start(): Promise<void> {
       renderSoon();
     },
     fieldRoles: () => fieldRoles,
-    picked: () => state.picked,
+    picked: () => state.selected,
     splitParts: (id: string) => splitParts(id).map((k) => BLOCK_KINDS[k]),
     splitPiece: (id: string) => {
       const piece = pieceRef(id);
       if (!piece) return;
       // The picked piece is gone once it splits, so the card closes.
-      state.picked = null;
+      unselect();
       const r = session().dispatch({ t: "split", piece });
       if (!r.ok) {
         saveStatus(r.reason);
         tuner.redraw();
       }
     },
+    selectPiece(ref) {
+      stage.post({ t: "select", ref: { piece: ref } });
+    },
     pick(address) {
       if (!address) {
-        state.picked = null;
-        stage.post({ t: "select", address: null });
+        unselect();
+        stage.post({ t: "select", ref: null });
         tuner.redraw();
         return;
       }
       // Stepping out to a box around the picked element. Sliders start from the layout's
       // usual values, since the frame measured only the element first picked.
-      const p = state.picked;
+      const p = state.selected;
       if (p?.address === address) {
         tuner.redraw();
         return;
       }
       const at = p ? p.parents.findIndex((x) => x.address === address) : -1;
-      if (p && at >= 0) state.picked = { address, name: p.parents[at]!.name, parents: p.parents.slice(at + 1), now: { ...p.now, padX: 0, padY: 0, radius: 0, color: "", background: "" }, seen: p.parents[at]!.seen, phone: p.phone };
+      if (p && at >= 0) state.selected = { address, name: p.parents[at]!.name, parents: p.parents.slice(at + 1), now: { ...p.now, padX: 0, padY: 0, radius: 0, color: "", background: "" }, seen: p.parents[at]!.seen, phone: p.phone };
       else {
         // An element named by a readability warning: pick it fresh.
-        state.picked = { address, name: sourceWords(address), parents: [], now: { size: 0, weight: 0, spacing: 0, lineHeight: 0, padX: 0, padY: 0, radius: 0, opacity: 0, color: "", background: "", width: 0 }, phone: state.width === "phone" };
+        state.selected = { address, name: sourceWords(address), parents: [], now: { size: 0, weight: 0, spacing: 0, lineHeight: 0, padX: 0, padY: 0, radius: 0, opacity: 0, color: "", background: "", width: 0 }, phone: state.width === "phone" };
       }
-      stage.post({ t: "select", address });
+      state.selectedRef = { address };
+      stage.post({ t: "select", ref: { address } });
       tuner.redraw();
     },
     showColor(hex, kind) {
@@ -661,7 +719,7 @@ async function start(): Promise<void> {
     phone: () => state.width === "phone" || onPhone.matches,
     stage: () => stage,
     componentName: (key, section) => (key === "wrapper" ? "Header and menu" : (TEMPLATE_WORDS[key.split(":")[1] ?? ""] ?? SECTION_LABELS[section])),
-    arm: (entry) => (adding = entry),
+    arm: (entry, block) => (adding = entry ? { entry, ...(block ? { block } : {}) } : null),
   });
   // Back to saved, or Start over: the saved version or the base skin. Undo brings the changes back.
   tunerCtxReset = () => {
@@ -673,11 +731,8 @@ async function start(): Promise<void> {
 
   addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
-    if (state.picked && !(e.target as HTMLElement | null)?.closest?.("input, textarea, wa-select, wa-dialog, .cp-panel")) {
-      state.picked = null;
-      stage.post({ t: "select", address: null });
-      tuner.redraw();
-    }
+    // Escape on the page steps the selection out, as it does in the preview. The frame answers.
+    if (state.selected && !(e.target as HTMLElement | null)?.closest?.("input, textarea, wa-select, wa-dialog, .cp-panel")) stage.post({ t: "step", key: "Escape" });
   });
 
   // Saving: members see the save tools, visitors a login link. A draft in this browser

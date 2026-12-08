@@ -1,33 +1,58 @@
-// Spec version 2 arrangements (editor rebuild, docs/editor-rebuild-plan.md section 3).
+// Spec version 3 layout (free placement plan, docs/editor-plan-free-placement.md section 5.2).
 //
-// One layout model. Each slot of a part is either a flow (the part's own CSS, pieces in list
-// order) or a grid (each piece fills a rectangle of cells). Nothing else stores position.
-// A slot left out of spec.parts[section].slots uses the part's default, so library updates
-// still reach it.
+// One place stores every arrangement: spec.layout.boxes, keyed by box. A part's slot is the box
+// "slot:<part id>/<slot>" (e.g. "slot:header.arch/plate"). Each box is either a flow (the part's
+// own CSS, pieces in list order) or a grid (each piece fills a rectangle of cells). Nothing else
+// stores position. A box left out uses the part's default, so library updates still reach it.
+// A hidden piece prints nothing and stays in the box (it replaces version 2's Waiting list).
 //
-// Ids: a piece of the layout's own has its kind as its id ("search"). A buyer-made piece
-// (fact, link, words) gets c1, c2 and so on. Ids never depend on position.
+// Ids: a piece of the layout's own has its kind as its id ("search"), a copy of it "search~2"
+// (2 to 19). A buyer-made piece (fact, link, words) gets c1, c2 and so on. Ids never depend on
+// position. Ids are unique in a component (one Jcink template of one part; header and
+// navigation share the wrapper), so a copy's element ids never clash on the page.
 //
-// Components: pieces trade places only inside one component. A component is one Jcink template
-// of one part, since macros only resolve in their own template. Header and navigation share
-// the wrapper, so their wrapper slots form one component.
+// Scope (F4, plan 5.3): a piece may sit in any box whose template its block fits, by
+// library/scope.json, built from the macros the block prints. A piece prints with its box
+// part's block for its kind, or its own block (Piece.block) when that part has none.
 //
 // Runs in the browser: no zod, no Node imports.
 
-import { CUSTOM_KINDS, GRID_COLS_MAX, GRID_GAP_MAX, GRID_ROW_MIN_MAX, GRID_ROWS_MAX, LAYOUT_SECTIONS, SLOT_MAX, type CellAlign, type GridCell, type LayoutSection, type PieceSettings, type SlotEntry } from "./sections";
-import { cleanCell, overlaps, type GridInfo } from "../render/grid";
+import { BOX_SLOT, boxesOf, boxSlot, checkPage, defaultPage, type NavKind, type PagePlan } from "./page";
+import { CUSTOM_KINDS, GRID_COLS_MAX, LAYER_MAX, PHONE_ORDER_MAX, GRID_GAP_MAX, GRID_ROW_MIN_MAX, GRID_ROWS_MAX, LAYOUT_SECTIONS, SLOT_MAX, type CellAlign, type GridCell, type LayoutSection, type PieceSettings, type SlotEntry } from "./sections";
+import { cleanCell, overlaps, PLAIN_GRID, type GridInfo } from "../render/grid";
+import { axisLayout, type SlotLayout } from "./layouts";
+import { fits, type Scope } from "./scope";
 
 export type { CellAlign, GridCell, PieceSettings };
 
 export type PieceId = string;
 export const OWN_ID = /^[a-z][a-z0-9-]{0,31}$/;
 export const CUSTOM_ID = /^c\d+$/;
+export const COPY_MAX = 19;
+// "search~2": a copy of the piece "search".
+export const COPY_ID = /^([a-z][a-z0-9-]{0,31})~([2-9]|1[0-9])$/;
+// The kind an own piece's id names: "search" for "search" and "search~2".
+export const baseId = (id: PieceId): string => COPY_ID.exec(id)?.[1] ?? id;
+// "el:<address>": a library element moved out of its own place (F5). Its entry is "el".
+export const EL_ADDRESS = /^[\w.-]+(?:\/[\w-]+)?(?:~\d{1,2})?@\d{1,3}(?:\.\d{1,3}){0,15}$/;
+export const isElId = (id: string): boolean => id.startsWith("el:") && EL_ADDRESS.test(id.slice(3));
+export const EL_ENTRY = "el";
 
 export interface Piece {
   id: PieceId;
   entry: SlotEntry;
+  block?: string; // the block it prints with, when its box's part has another or none for its kind (F4)
   settings?: PieceSettings;
   cell?: GridCell; // grid mode only
+  layer?: number; // grid mode: higher draws on top, -LAYER_MAX to LAYER_MAX, default 0 (F3)
+  hidden?: true; // prints nothing, stays in the box (version 2's Waiting)
+  phone?: PhoneRule; // phones only (F9)
+}
+// Phones only (F9): hide: not shown on phones. order: its place in the box's stack on phones
+// (CSS order, so screen readers keep the reading order).
+export interface PhoneRule {
+  hide?: true;
+  order?: number;
 }
 
 export interface GridBox {
@@ -39,16 +64,44 @@ export interface GridBox {
 }
 
 export interface SlotArrangement {
-  pieces: Piece[]; // reading order, which is the order phones stack in
+  pieces: Piece[]; // reading order, which is the order phones stack in. Hidden ones last.
   grid?: GridBox; // present: grid mode
-  held?: Piece[]; // grid mode only: waiting to be placed, never printed
+  lined?: true; // the buyer chose Line up: drops insert in a line instead of making a grid (F3)
 }
+export type BoxArrangement = SlotArrangement;
 
-export interface PartPickV2 {
+export type BoxKey = string;
+export const slotKey = (part: string, slot: string): BoxKey => `slot:${part}/${slot}`;
+export const BOX_KEY = /^(slot:[a-zA-Z]+\.[\w-]+\/[\w-]+|el:[\w.-]+(?:\/[\w-]+)?(?:~\d{1,2})?@\d{1,3}(?:\.\d{1,3}){0,15})$/;
+
+export interface PartPick {
   part: string;
   modifiers: Record<string, unknown>;
-  slots?: Record<string, SlotArrangement>;
 }
+export interface Layout {
+  boxes: Record<BoxKey, BoxArrangement>; // only boxes the buyer changed
+  page?: PagePlan; // regions and container sizes (F6). Left out: the plan the parts imply.
+}
+// What the layout code reads from a spec.
+export interface LayoutSpec {
+  parts: Partial<Record<LayoutSection, PartPick>>;
+  layout?: Layout;
+}
+
+// A version 2 part pick, as saved skins held it (src/spec/migrate.ts reads these).
+export interface PartPickV2 extends PartPick {
+  slots?: Record<string, SlotArrangementV2>;
+}
+export interface SlotArrangementV2 {
+  pieces: Piece[];
+  grid?: GridBox;
+  held?: Piece[];
+}
+
+export const shownPieces = (a: SlotArrangement): Piece[] => a.pieces.filter((p) => !p.hidden);
+export const hiddenPieces = (a: SlotArrangement): Piece[] => a.pieces.filter((p) => p.hidden);
+// What prints: the arrangement with its hidden pieces left out.
+export const shown = (a: SlotArrangement): SlotArrangement => (a.pieces.some((p) => p.hidden) ? { ...a, pieces: shownPieces(a) } : a);
 
 export interface SlotDef {
   label: string;
@@ -58,11 +111,13 @@ export interface SlotDef {
   default: string[];
   axis: "row" | "column";
   grid?: GridInfo; // authored default cells
+  layout?: SlotLayout; // the starting grid, from library/layouts.json (F3)
 }
 
 export interface PartDef {
   section: LayoutSection;
   slots: Record<string, SlotDef>;
+  options?: string[]; // its option names ("side" makes a navigation part a side column, F6)
 }
 
 export interface Migration {
@@ -76,15 +131,45 @@ export interface Migration {
   addressRenames: Record<string, string>;
 }
 
+// What the editor knows about one library element (library/elements.json, F5c).
+export interface ElementFacts {
+  home: string | null; // its part template ("post_row", "wrapper"), or null inside a block
+  fits: string[]; // the templates its macros work in
+  tag: string;
+  cls?: string; // its first class, for its name in the Layers list
+  movable: boolean; // false for Jcink's pieces, scripts and elements an {{#if}} crosses
+  hold: boolean; // it can hold other elements (canHold)
+  inner?: string[]; // slots inside it ("<part>/<slot>"): it never moves into one of them
+  stay?: string[]; // a script finds it from an element around it: only these slots keep it there
+}
+
 export interface LibraryIndex {
   version: number;
   parts: Record<string, PartDef>;
   migrations: Migration[];
+  scope?: Scope; // library/scope.json. Without it, a slot's own kind list decides (old rule).
+  elements?: Record<string, ElementFacts>; // library/elements.json (F5c)
 }
 
 export const kindOf = (e: SlotEntry): string => (typeof e === "string" ? e : e.kind);
 export const isOwn = (e: SlotEntry): e is string => typeof e === "string";
 const isCustomKind = (k: string) => (CUSTOM_KINDS as readonly string[]).includes(k);
+
+// The block a piece prints with in a slot, or undefined when there is none.
+export const pieceBlock = (def: SlotDef, p: Piece): string | undefined => p.block ?? def.blocks[kindOf(p.entry)];
+
+// Why a piece cannot sit in a slot, or null when it can.
+export function misfit(lib: LibraryIndex, def: SlotDef, p: Piece): string | null {
+  const kind = kindOf(p.entry);
+  const block = pieceBlock(def, p);
+  if (!block) return `does not take "${kind}"`;
+  if (!lib.scope) return def.kinds.includes(kind) && !p.block ? null : `does not take "${kind}"`;
+  const s = lib.scope[block];
+  if (!s) return `has no block "${block}"`;
+  if (s.kind !== kind) return `block "${block}" is not a ${kind}`;
+  if (!fits(lib.scope, block, def.template)) return `"${kind}" cannot go in ${def.template}`;
+  return null;
+}
 
 export function componentOf(section: LayoutSection, template: string): string {
   return template === "wrapper" && (section === "header" || section === "navigation") ? "wrapper" : `${section}:${template}`;
@@ -122,6 +207,25 @@ export function placeCells(pieces: Piece[], cols: number, place: Record<string, 
   return placed.sort((a, b) => readingOrder(a.cell!, b.cell!));
 }
 
+// The starting grid of a flow box (R1): the library's measured layout (library/layouts.json),
+// so the page looks the same right after the first drop. When the buyer reordered the flow, or
+// a kind has no measured cell, the slot's axis lays the pieces out instead. Hidden pieces stay
+// hidden, with no cell. A slot with authored cells (part.json "grid") uses them.
+export function startGrid(a: SlotArrangement, def: SlotDef): SlotArrangement {
+  const seen = shownPieces(a).map(({ cell: _c, layer: _l, ...p }) => p);
+  const hidden = hiddenPieces(a).map(({ cell: _c, layer: _l, ...p }) => p);
+  if (def.grid) return { pieces: [...placeCells(seen, def.grid.cols, def.grid.place, () => undefined), ...hidden], grid: boxOf(def.grid) };
+  const layout = def.layout ?? axisLayout(def.default, def.axis);
+  const own = seen.filter((p) => isOwn(p.entry)).map((p) => p.id);
+  const order = def.default.filter((k) => own.includes(k));
+  const measured = own.every((k, i) => k === order[i] && layout.cells[k]);
+  const use = measured ? layout : axisLayout(seen.map((p) => p.id), def.axis, layout.cols);
+  let bottom = seen.reduce((m, p) => (use.cells[p.id] ? Math.max(m, use.cells[p.id]!.r + use.cells[p.id]!.h - 1) : m), 0);
+  const placed = seen.map((p) => ({ ...p, cell: { ...(use.cells[p.id] ?? { c: 1, w: layout.cols, r: ++bottom, h: 1 }) } }));
+  placed.sort((x, y) => readingOrder(x.cell, y.cell));
+  return { pieces: [...placed, ...hidden], grid: { ...boxOf(PLAIN_GRID), cols: layout.cols } };
+}
+
 // The slot as the part draws it when the buyer has not touched it.
 export function defaultArrangement(def: SlotDef): SlotArrangement {
   const pieces: Piece[] = def.default.map((k) => ({ id: k, entry: k }));
@@ -129,8 +233,57 @@ export function defaultArrangement(def: SlotDef): SlotArrangement {
   return { pieces: placeCells(pieces, def.grid.cols, def.grid.place, () => undefined), grid: boxOf(def.grid) };
 }
 
-export function arrangementOf(pick: PartPickV2, def: SlotDef, slot: string): SlotArrangement {
-  return pick.slots?.[slot] ?? defaultArrangement(def);
+export function arrangementOf(spec: LayoutSpec, section: LayoutSection, def: SlotDef, slot: string): SlotArrangement {
+  const pick = spec.parts[section];
+  return (pick && spec.layout?.boxes[slotKey(pick.part, slot)]) ?? defaultArrangement(def);
+}
+
+// The boxes the buyer changed in one section's picked part, by slot name.
+export function storedSlots(spec: LayoutSpec, section: LayoutSection): Record<string, SlotArrangement> {
+  const pick = spec.parts[section];
+  const out: Record<string, SlotArrangement> = {};
+  if (!pick) return out;
+  const head = `slot:${pick.part}/`;
+  for (const [k, a] of Object.entries(spec.layout?.boxes ?? {})) if (k.startsWith(head)) out[k.slice(head.length)] = a;
+  return out;
+}
+
+// The part pick as the renderer reads it: the stored slots, hidden pieces left out.
+export function renderPick(spec: LayoutSpec, section: LayoutSection): PartPick & { slots?: Record<string, SlotArrangement> } {
+  const pick = spec.parts[section]!;
+  const slots = Object.fromEntries(Object.entries(storedSlots(spec, section)).map(([k, a]) => [k, shown(a)]));
+  return Object.keys(slots).length ? { ...pick, slots } : pick;
+}
+
+// Stores a box, or leaves it out when it equals the part's default.
+export function storeBox(spec: LayoutSpec, key: BoxKey, a: SlotArrangement | null): void {
+  if (a) {
+    spec.layout ??= { boxes: {} };
+    spec.layout.boxes[key] = a;
+    return;
+  }
+  if (!spec.layout) return;
+  delete spec.layout.boxes[key];
+  if (!Object.keys(spec.layout.boxes).length && !spec.layout.page) delete spec.layout;
+}
+
+// Boxes of parts that are not picked go (the part edit and loading do this).
+export function dropUnpicked(spec: LayoutSpec): void {
+  const picked = new Set(Object.values(spec.parts).map((p) => p?.part));
+  // A part's own element (its address names the part) goes with it, from any box (F5c).
+  const gone = (address: string) => {
+    const part = /^([\w-]+\.[\w-]+)\//.exec(address)?.[1];
+    return !!part && !picked.has(part);
+  };
+  for (const k of Object.keys(spec.layout?.boxes ?? {})) {
+    const m = /^slot:([^/]+)\//.exec(k);
+    if ((m && !picked.has(m[1]!)) || (k.startsWith("el:") && gone(k.slice(3)))) {
+      storeBox(spec, k, null);
+      continue;
+    }
+    const a = spec.layout!.boxes[k]!;
+    if (a.pieces.some((p) => isElId(p.id) && gone(p.id.slice(3)))) storeBox(spec, k, { ...a, pieces: a.pieces.filter((p) => !(isElId(p.id) && gone(p.id.slice(3)))) });
+  }
 }
 
 // ---------- Components ----------
@@ -143,24 +296,37 @@ export interface SlotPlace {
 }
 
 // Every slot of every component in the spec, with what it holds now.
-export function componentSlots(parts: Partial<Record<LayoutSection, PartPickV2>>, lib: LibraryIndex): Map<string, SlotPlace[]> {
+// The library with the spec's buyer boxes as slots of its header pick (S32). The same index
+// when the page has no boxes.
+export function withBuyerBoxes(spec: LayoutSpec, lib: LibraryIndex): LibraryIndex {
+  const ids = boxesOf(spec.layout?.page);
+  const head = spec.parts.header?.part;
+  const part = head ? lib.parts[head] : undefined;
+  if (!ids.length || !head || !part || ids.every((b) => part.slots[boxSlot(b)])) return lib;
+  const slots = { ...part.slots };
+  for (const b of ids) slots[boxSlot(b)] = { ...BOX_SLOT, kinds: [], blocks: {}, default: [] };
+  return { ...lib, parts: { ...lib.parts, [head]: { ...part, slots } } };
+}
+
+export function componentSlots(spec: LayoutSpec, index: LibraryIndex): Map<string, SlotPlace[]> {
+  const lib = withBuyerBoxes(spec, index);
   const out = new Map<string, SlotPlace[]>();
   for (const section of LAYOUT_SECTIONS) {
-    const pick = parts[section];
+    const pick = spec.parts[section];
     const part = pick && lib.parts[pick.part];
     if (!pick || !part) continue;
     for (const [slot, def] of Object.entries(part.slots)) {
       const key = componentOf(section, def.template);
       const list = out.get(key) ?? [];
-      list.push({ section, slot, def, arrangement: arrangementOf(pick, def, slot) });
+      list.push({ section, slot, def, arrangement: arrangementOf(spec, section, def, slot) });
       out.set(key, list);
     }
   }
   return out;
 }
 
-// How many times an own kind may appear in a component: once, or as often as the parts'
-// defaults already show it (the sidebar menu's two headings).
+// How many times an own id may appear in a component: once, or as often as the parts' defaults
+// already show it (the sidebar menu's two headings). Copies have ids of their own.
 function allowance(places: SlotPlace[]): Map<string, number> {
   const n = new Map<string, number>();
   for (const p of places) for (const k of p.def.default) n.set(k, (n.get(k) ?? 0) + 1);
@@ -176,15 +342,68 @@ export function nextCustomId(pieces: Piece[]): PieceId {
   return `c${max + 1}`;
 }
 
-export const allPieces = (places: SlotPlace[]): Piece[] => places.flatMap((p) => [...p.arrangement.pieces, ...(p.arrangement.held ?? [])]);
+// The next free id for one more piece of a kind in a component: the kind itself, then kind~2
+// up to kind~19. Null when every one is taken.
+export function nextOwnId(pieces: Piece[], kind: string): PieceId | null {
+  const taken = new Set(pieces.map((p) => p.id));
+  if (!taken.has(kind)) return kind;
+  for (let n = 2; n <= COPY_MAX; n++) if (!taken.has(`${kind}~${n}`)) return `${kind}~${n}`;
+  return null;
+}
+
+export const allPieces = (places: SlotPlace[]): Piece[] => places.flatMap((p) => p.arrangement.pieces);
+
+// ---------- Moved elements (F5c) ----------
+
+// Templates an element may travel between: header and navigation share the wrapper, a post row
+// holds its mini profile. Every other template keeps its elements.
+export const familyOf = (t: string): string[] => (t === "post_row" || t === "mini_profile" ? ["post_row", "mini_profile"] : [t]);
+
+// An element's facts, by its address. A copy's elements ("fh-search~2@0") share the block's.
+export const factsOf = (lib: LibraryIndex, address: string): ElementFacts | undefined => lib.elements?.[address.replace(/~\d{1,2}@/, "@")];
+
+// The template a block's piece prints in now, for an element inside it (null when it is in none).
+export function blockTemplate(spec: LayoutSpec, lib: LibraryIndex, address: string): string | null {
+  const source = address.split("@")[0]!;
+  const block = source.replace(/~\d{1,2}$/, "");
+  const copy = /~(\d{1,2})$/.exec(source)?.[1];
+  for (const [, places] of componentSlots(spec, lib))
+    for (const { def, arrangement } of places)
+      for (const p of arrangement.pieces) if (pieceBlock(def, p) === block && (copy ? p.id.endsWith(`~${copy}`) : !COPY_ID.test(p.id))) return def.template;
+  return null;
+}
+
+// Why an element cannot go into a part's slot, or null when it can.
+export function elementMisfit(spec: LayoutSpec, lib: LibraryIndex, address: string, part: string, slot: string, def: SlotDef): string | null {
+  const f = factsOf(lib, address);
+  if (!f) return `has no element ${address}`;
+  if (!f.movable) return "stays where it is";
+  if (!f.fits.includes(def.template)) return `cannot go in ${def.template}`;
+  const from = f.home ?? blockTemplate(spec, lib, address);
+  if (from && !familyOf(from).includes(def.template)) return `stays in ${from}`;
+  if (f.inner?.includes(`${part}/${slot}`) || (f.home === null && f.inner?.includes(slot))) return "cannot move inside itself";
+  if (f.stay && !f.stay.includes(`${part}/${slot}`)) return "is read by a script where it is";
+  return null;
+}
+
+// Where an element piece sits now: the box key and the piece, or null when it is at home.
+export function elementBox(spec: LayoutSpec, address: string): { key: BoxKey; piece: Piece } | null {
+  for (const [key, a] of Object.entries(spec.layout?.boxes ?? {})) {
+    const piece = a.pieces.find((p) => p.id === `el:${address}`);
+    if (piece) return { key, piece };
+  }
+  return null;
+}
 
 // ---------- The rules every arrangement keeps ----------
 
 // Empty when every rule holds for every component. Each message names the spot.
-export function checkArrangement(parts: Partial<Record<LayoutSection, PartPickV2>>, lib: LibraryIndex, only?: Set<string>): string[] {
+export function checkLayout(spec: LayoutSpec, index: LibraryIndex, only?: Set<string>): string[] {
+  const lib = withBuyerBoxes(spec, index);
   const errors: string[] = [];
+  const picked = new Map<string, LayoutSection>();
   for (const section of LAYOUT_SECTIONS) {
-    const pick = parts[section];
+    const pick = spec.parts[section];
     if (!pick) continue;
     const part = lib.parts[pick.part];
     if (!part) {
@@ -192,35 +411,88 @@ export function checkArrangement(parts: Partial<Record<LayoutSection, PartPickV2
       continue;
     }
     if (part.section !== section) errors.push(`${section}: ${pick.part} is a ${part.section} part`);
-    for (const slot of Object.keys(pick.slots ?? {})) if (!part.slots[slot]) errors.push(`${pick.part} has no slot "${slot}"`);
+    picked.set(pick.part, section);
   }
-  for (const [key, places] of componentSlots(parts, lib)) {
+  for (const key of Object.keys(spec.layout?.boxes ?? {})) {
+    // Element boxes (F5): the address must exist in the picked parts. The editor checks that.
+    if (key.startsWith("el:")) {
+      if (!isElId(key)) errors.push(`unknown box "${key}"`);
+      continue;
+    }
+    const m = /^slot:([^/]+)\/([\w-]+)$/.exec(key);
+    if (!m) errors.push(`unknown box "${key}"`);
+    else if (!picked.has(m[1]!)) errors.push(`box "${key}": ${m[1]} is not picked`);
+    else if (!lib.parts[m[1]!]?.slots[m[2]!]) errors.push(`${m[1]} has no slot "${m[2]}"`);
+  }
+  for (const [key, places] of componentSlots(spec, lib)) {
     if (only && !only.has(key)) continue;
-    errors.push(...checkComponent(key, places));
+    errors.push(...checkComponent(key, places, lib));
   }
+  // Moved elements (F5c): each sits in one box at most, and only where it fits.
+  const seen = new Set<string>();
+  for (const [key, a] of Object.entries(spec.layout?.boxes ?? {})) {
+    const m = /^slot:([^/]+)\/([\w-]+)$/.exec(key);
+    for (const p of a.pieces) {
+      if (!isElId(p.id)) continue;
+      if (seen.has(p.id)) errors.push(`"${p.id}" sits in two boxes`);
+      seen.add(p.id);
+      const def = m ? lib.parts[m[1]!]?.slots[m[2]!] : undefined;
+      if (m && def && lib.elements) {
+        const why = elementMisfit(spec, lib, p.id.slice(3), m[1]!, m[2]!, def);
+        if (why) errors.push(`${key}: ${p.id} ${why}`);
+      }
+      if (!m && !p.hidden) errors.push(`${key}: elements only rest hidden here`);
+    }
+  }
+  // The page plan (F6) fits the navigation part's kind.
+  const page = spec.layout?.page;
+  if (page) errors.push(...checkPage(page, pageNavKind(spec, lib)));
   return errors;
 }
 
-export function checkComponent(key: string, places: SlotPlace[]): string[] {
+// A side column (Sidebar, Icon rail) or a top bar, from the navigation part's options (F6).
+export function pageNavKind(spec: LayoutSpec, lib: LibraryIndex): NavKind {
+  const pick = spec.parts.navigation;
+  return pick && lib.parts[pick.part]?.options?.includes("side") ? "side" : "bar";
+}
+
+// A part switch can leave the page plan wrong for the new navigation (a top bar's regions for
+// a sidebar). The plan then starts again from the parts, keeping its sizes.
+export function fitPage(spec: LayoutSpec, lib: LibraryIndex): void {
+  const page = spec.layout?.page;
+  if (!page || !checkPage(page, pageNavKind(spec, lib)).length) return;
+  const mods = spec.parts.navigation?.modifiers ?? {};
+  page.regions = defaultPage(pageNavKind(spec, lib), { place: mods.place, side: mods.side }).regions;
+}
+
+export function checkComponent(key: string, places: SlotPlace[], lib: LibraryIndex): string[] {
   const errors: string[] = [];
   const allowed = allowance(places);
   const ownCount = new Map<string, number>();
   const customIds = new Set<string>();
   for (const { section, slot, def, arrangement: a } of places) {
     const where = `${section}/${slot}`;
-    const held = a.held ?? [];
-    const all = [...a.pieces, ...held];
+    const all = a.pieces;
     if (all.length > SLOT_MAX) errors.push(`${where}: more than ${SLOT_MAX} pieces`);
     const ids = new Set<string>();
     for (const p of all) {
       const kind = kindOf(p.entry);
-      // Rule 1: the slot takes the kind.
-      if (!def.kinds.includes(kind)) errors.push(`${where}: does not take "${kind}"`);
+      if (isElId(p.id) || kind === EL_ENTRY) {
+        if (!isElId(p.id) || kind !== EL_ENTRY) errors.push(`${where}: element piece "${p.id}" is malformed`);
+        if (ids.has(p.id)) errors.push(`${where}: id "${p.id}" is used twice`);
+        ids.add(p.id);
+        continue;
+      }
+      // Rule 1: the piece fits the slot's template (scope), and prints with a block.
+      const bad = misfit(lib, def, p);
+      if (bad) errors.push(`${where}: ${bad}`);
+      if (p.block && p.block === def.blocks[kind]) errors.push(`${where}: "${p.id}" names the block it has anyway`);
       // Rule 6: ids.
       if (isOwn(p.entry)) {
         if (isCustomKind(kind)) errors.push(`${where}: "${kind}" needs its settings`);
-        if (p.id !== kind || !OWN_ID.test(p.id)) errors.push(`${where}: piece "${kind}" has id "${p.id}"`);
-        ownCount.set(kind, (ownCount.get(kind) ?? 0) + 1);
+        if (baseId(p.id) !== kind || !(OWN_ID.test(p.id) || COPY_ID.test(p.id))) errors.push(`${where}: piece "${kind}" has id "${p.id}"`);
+        if (p.id !== kind && lib.scope?.[pieceBlock(def, p) ?? ""]?.copyable === false) errors.push(`${where}: "${kind}" cannot be copied`);
+        ownCount.set(p.id, (ownCount.get(p.id) ?? 0) + 1);
       } else {
         if (!CUSTOM_ID.test(p.id)) errors.push(`${where}: buyer-made piece has id "${p.id}"`);
         if (customIds.has(p.id)) errors.push(`${key}: id "${p.id}" is used twice`);
@@ -231,6 +503,13 @@ export function checkComponent(key: string, places: SlotPlace[]): string[] {
       if (ids.has(p.id)) errors.push(`${where}: id "${p.id}" is used twice`);
       ids.add(p.id);
     }
+    // Phone rules (F9): a hide or a place in the phone stack, nothing empty.
+    for (const p of a.pieces) {
+      const ph = p.phone;
+      if (!ph) continue;
+      if (!ph.hide && ph.order === undefined) errors.push(`${where}: "${p.id}" has an empty phone rule`);
+      if (ph.order !== undefined && !(Number.isInteger(ph.order) && ph.order >= 0 && ph.order <= PHONE_ORDER_MAX)) errors.push(`${where}: "${p.id}" has phone order ${ph.order}`);
+    }
     // Rule 4: grid or flow.
     if (a.grid) {
       const box = a.grid;
@@ -238,23 +517,30 @@ export function checkComponent(key: string, places: SlotPlace[]): string[] {
       if (box.rows !== undefined && !(box.rows >= 1 && box.rows <= GRID_ROWS_MAX)) errors.push(`${where}: ${box.rows} rows`);
       if (!(box.gapX >= 0 && box.gapX <= GRID_GAP_MAX && box.gapY >= 0 && box.gapY <= GRID_GAP_MAX)) errors.push(`${where}: gaps out of range`);
       if (!(box.rowMin >= 0 && box.rowMin <= GRID_ROW_MIN_MAX)) errors.push(`${where}: row height out of range`);
-      a.pieces.forEach((p, i) => {
+      if (a.lined) errors.push(`${where}: a grid cannot be lined up`);
+      const seen = shownPieces(a);
+      // Pieces may overlap (F3): their layers decide which draws on top.
+      seen.forEach((p, i) => {
         const c = p.cell;
         if (!c) return errors.push(`${where}: "${p.id}" has no cell`);
         if (c.c < 1 || c.w < 1 || c.c + c.w - 1 > box.cols || c.r < 1 || c.h < 1 || c.r + c.h - 1 > GRID_ROWS_MAX) errors.push(`${where}: "${p.id}" sits outside the grid`);
-        a.pieces.slice(0, i).forEach((q) => {
-          if (q.cell && overlaps(q.cell, c)) errors.push(`${where}: "${q.id}" and "${p.id}" overlap`);
-        });
-        const prev = a.pieces[i - 1]?.cell;
+        const prev = seen[i - 1]?.cell;
         if (prev && readingOrder(prev, c) > 0) errors.push(`${where}: pieces are not in reading order`);
       });
-      for (const p of held) if (p.cell) errors.push(`${where}: waiting piece "${p.id}" has a cell`);
+      // Hidden pieces keep a cell when the grid had room for one (below the others).
+      for (const p of hiddenPieces(a)) {
+        const c = p.cell;
+        if (c && (c.c < 1 || c.w < 1 || c.c + c.w - 1 > box.cols || c.r < 1 || c.h < 1 || c.r + c.h - 1 > GRID_ROWS_MAX)) errors.push(`${where}: "${p.id}" sits outside the grid`);
+      }
+      for (const p of a.pieces) if (p.layer !== undefined && !(Number.isInteger(p.layer) && Math.abs(p.layer) <= LAYER_MAX)) errors.push(`${where}: "${p.id}" has layer ${p.layer}`);
+      const firstHidden = a.pieces.findIndex((p) => p.hidden);
+      if (firstHidden >= 0 && a.pieces.slice(firstHidden).some((p) => !p.hidden)) errors.push(`${where}: hidden pieces come last`);
     } else {
       for (const p of a.pieces) if (p.cell) errors.push(`${where}: "${p.id}" has a cell in a flow spot`);
-      if (a.held) errors.push(`${where}: a flow spot has waiting pieces`);
+      for (const p of a.pieces) if (p.layer !== undefined) errors.push(`${where}: "${p.id}" has a layer in a flow spot`);
     }
   }
-  // Rule 3: an own kind at most once per component (or as often as the defaults show it).
-  for (const [kind, n] of ownCount) if (n > Math.max(1, allowed.get(kind) ?? 0)) errors.push(`${key}: "${kind}" shows ${n} times`);
+  // Rule 3: an own id at most once per component (or as often as the defaults show it).
+  for (const [id, n] of ownCount) if (n > Math.max(1, allowed.get(id) ?? 0)) errors.push(`${key}: "${id}" shows ${n} times`);
   return errors;
 }

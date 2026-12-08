@@ -1,0 +1,104 @@
+{
+  "id": "profile.jcink",
+  "section": "profile",
+  "name": "Jcink Default",
+  "source": "MuseWith library",
+  "_about": "Jcink publishes no default profile template. This is a plain profile in the same table style as Jcink's default templates, with the skin's tokens and slots for pieces.",
+  "templates": [
+    "profile"
+  ],
+  "fields": {},
+  "slots": {
+    "picture": {
+      "label": "Profile picture",
+      "template": "profile",
+      "blocks": {
+        "portrait": "pfh-portrait",
+        "name": "pfh-name",
+        "divider": "pfh-divider",
+        "quoteline": "pfh-quote",
+        "group": "pfh-group",
+        "status": "pfh-status",
+        "stats": "pfh-posts",
+        "pm": "pfh-pm",
+        "fact": "mwpf-fact",
+        "link": "mwpf-link"
+      },
+      "default": [
+        "portrait"
+      ],
+      "axis": "column"
+    },
+    "id": {
+      "label": "Name and quote",
+      "template": "profile",
+      "blocks": {
+        "portrait": "pfh-portrait",
+        "name": "pfh-name",
+        "divider": "pfh-divider",
+        "quoteline": "pfh-quote",
+        "group": "pfh-group",
+        "status": "pfh-status",
+        "stats": "pfh-posts",
+        "pm": "pfh-pm",
+        "fact": "mwpf-fact",
+        "link": "mwpf-link"
+      },
+      "default": [
+        "name"
+      ],
+      "axis": "column"
+    },
+    "tags": {
+      "label": "Tags",
+      "template": "profile",
+      "wrap": [
+        "<div class=\"mwpf-tags\">",
+        "</div>"
+      ],
+      "blocks": {
+        "portrait": "pfh-portrait",
+        "name": "pfh-name",
+        "divider": "pfh-divider",
+        "quoteline": "pfh-quote",
+        "group": "pfh-group",
+        "status": "pfh-status",
+        "stats": "pfh-posts",
+        "pm": "pfh-pm",
+        "fact": "mwpf-fact",
+        "link": "mwpf-link"
+      },
+      "default": [
+        "group",
+        "status",
+        "stats",
+        "pm"
+      ],
+      "axis": "row"
+    },
+    "body": {
+      "label": "Profile sections",
+      "template": "profile",
+      "blocks": {
+        "fields": "mwpf-fields",
+        "about": "mwpf-about",
+        "history": "mwpf-history",
+        "writer": "mwpf-writer",
+        "allposts": "mwpf-posts",
+        "fact": "mwpf-fact",
+        "link": "mwpf-link",
+        "playedby": "ac-playedby",
+        "joined": "ac-joined",
+        "lastactive": "ac-active"
+      },
+      "default": [
+        "fields",
+        "about",
+        "history",
+        "writer",
+        "allposts"
+      ],
+      "axis": "column"
+    }
+  }
+}

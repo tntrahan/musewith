@@ -15,6 +15,8 @@ import type {
 } from "../spec/schema";
 import { ornamentPlaces } from "../render/ornaments";
 import { LAYOUT_SECTIONS } from "../spec/schema";
+import { storedSlots } from "../spec/arrangement";
+import { defaultPage, isBox, navKindOf, type ContainerId, type PagePlan } from "../spec/page";
 import { deltaE } from "../color/color";
 
 export const MIN_DIFFERENCE = 0.4;
@@ -51,7 +53,7 @@ export interface DifferenceReport {
 }
 
 // A different part counts fully. The same part with different modifiers counts at most half.
-export function partDifference(a: PartPick, b: PartPick): number {
+export function partDifference(a: PartPick & { slots?: Record<string, unknown> }, b: PartPick & { slots?: Record<string, unknown> }): number {
   if (a.part !== b.part) return 1;
   const keys = new Set([...Object.keys(a.modifiers), ...Object.keys(b.modifiers)]);
   // Block editor slots count like options: a slot arranged differently is one change.
@@ -152,11 +154,33 @@ export function extrasDifference(a: Extras, b: Extras): number {
   return changed / keys.length;
 }
 
+// Free placement (F10): a section's layout is its part's slot boxes, the library elements moved
+// or hidden in its templates (el: boxes, keyed by the part's address), and where its containers
+// sit on the page. The header owns its container and the buyer's boxes. The menu owns its
+// container, the breadcrumb and the side widths. Page places count only when one of the
+// two skins has a page plan (withPage). The other then compares as the plan its parts imply.
+function planOf(spec: ThemeSpec): PagePlan {
+  const nav = spec.parts.navigation;
+  return spec.layout?.page ?? defaultPage(navKindOf(nav?.modifiers), { place: nav?.modifiers.place, side: nav?.modifiers.side });
+}
+export function layoutOf(spec: ThemeSpec, section: LayoutSection, withPage = false): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...storedSlots(spec, section) };
+  const part = spec.parts[section]?.part;
+  for (const [k, box] of Object.entries(spec.layout?.boxes ?? {})) if (part && k.startsWith(`el:${part}/`)) out[k] = box;
+  if (!withPage) return out;
+  const plan = planOf(spec);
+  const owns = (c: ContainerId) => (section === "header" ? c === "header" || isBox(c) : section === "navigation" ? c === "navigation" || c === "crumbs" : false);
+  for (const [region, list] of Object.entries(plan.regions)) list.forEach((c, i) => owns(c) && (out[`page:${c}`] = { region, i, size: plan.sizes?.[c] ?? null }));
+  if (section === "navigation" && plan.sideWidth) out["page:sideWidth"] = plan.sideWidth;
+  return out;
+}
+
 export function compareSpecs(a: ThemeSpec, b: ThemeSpec): DifferenceReport {
   const layout = {} as Record<LayoutSection, number>;
   let total = 0;
   for (const s of LAYOUT_SECTIONS) {
-    layout[s] = partDifference(a.parts[s], b.parts[s]);
+    const page = !!(a.layout?.page || b.layout?.page);
+    layout[s] = partDifference({ ...a.parts[s], slots: layoutOf(a, s, page) }, { ...b.parts[s], slots: layoutOf(b, s, page) });
     total += LAYOUT_WEIGHTS[s] * layout[s];
   }
   const color = colorDifference(a, b);

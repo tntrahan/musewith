@@ -1,5 +1,5 @@
 {
-  "specVersion": 2,
+  "specVersion": 4,
   "libraryVersion": 2,
   "skinName": "Blocks Profile",
   "board": {
@@ -124,33 +124,7 @@
     },
     "profile": {
       "part": "profile.cover",
-      "modifiers": {},
-      "slots": {
-        "main": {
-          "pieces": [
-            {
-              "id": "history",
-              "entry": "history"
-            },
-            {
-              "id": "about",
-              "entry": "about"
-            },
-            {
-              "id": "allposts",
-              "entry": "allposts"
-            }
-          ]
-        },
-        "aside": {
-          "pieces": [
-            {
-              "id": "writer",
-              "entry": "writer"
-            }
-          ]
-        }
-      }
+      "modifiers": {}
     },
     "topicList": {
       "part": "topicList.foundation",
@@ -163,6 +137,34 @@
     "boardStats": {
       "part": "boardStats.foundation",
       "modifiers": {}
+    }
+  },
+  "layout": {
+    "boxes": {
+      "slot:profile.cover/main": {
+        "pieces": [
+          {
+            "id": "history",
+            "entry": "history"
+          },
+          {
+            "id": "about",
+            "entry": "about"
+          },
+          {
+            "id": "allposts",
+            "entry": "allposts"
+          }
+        ]
+      },
+      "slot:profile.cover/aside": {
+        "pieces": [
+          {
+            "id": "writer",
+            "entry": "writer"
+          }
+        ]
+      }
     }
   }
 }
