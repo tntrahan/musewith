@@ -122,8 +122,29 @@ export function gridView(info: GridInfo, list: SlotEntry[], layout: GridLayout |
 // plain: a spot that became a grid when the buyer first placed a piece (PLAIN_GRID). It takes
 // the room its spot gives it, even in a row of other things.
 export function gridOpen(view: GridView, mark?: string, plain = false): string {
-  const style = `--mw-cols:${view.cols};--mw-rows:${view.rows};--mw-gx:${view.gapX}px;--mw-gy:${view.gapY}px;--mw-rmin:${view.rowMin}px`;
+  const style = `--mw-cols:${view.cols};--mw-rows:${view.rows};--mw-gx:${view.gapX}px;--mw-gy:${view.gapY}px;--mw-rmin:${view.rowMin}px${emptyRows(view)}`;
   return `<div class="mw-grid${view.fill ? " mw-grid-fill" : ""}${plain ? " mw-grid-plain" : ""}"${mark ? ` data-mw-grid="${mark}"` : ""} style="${style}">`;
+}
+// Empty room the buyer dropped a piece past (Tracey, 2026-12-08: "That's not true drag and
+// drop"). A row with no piece in it, above a row that has one, keeps the height the preview drew
+// for it (EMPTY_ROW_PX, or the box's row height when taller), so the piece stays where it was
+// dropped. Grids with no empty rows between pieces print as before.
+export const EMPTY_ROW_PX = 40;
+function emptyRows(view: GridView): string {
+  if (view.fill) return "";
+  const last = bottom(view.items.map((p) => p.cell));
+  const used = new Set<number>();
+  for (const p of view.items) for (let r = p.cell.r; r < p.cell.r + p.cell.h; r++) used.add(r);
+  const tracks: string[] = [];
+  let any = false;
+  for (let r = 1; r <= last; r++) {
+    if (used.has(r)) tracks.push("minmax(var(--mw-rmin, 0px), auto)");
+    else {
+      tracks.push(`${Math.max(EMPTY_ROW_PX, view.rowMin)}px`);
+      any = true;
+    }
+  }
+  return any ? `;--mw-trows:${tracks.join(" ")}` : "";
 }
 export function cellAttrs(cell: GridCell): { attrs: string; style: string } {
   return {
