@@ -7,8 +7,8 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 > - Test on the live builder: https://musewith.app/skin-builder/preview/. Test list: https://claude.ai/artifact/7mnoU8MRDV4xWfxqTqVSia. (The old review gallery is retired, 2026-12-05.)
 > - Test skins: you test in the live builder now. The old test skin files were removed 2026-12-05 (still in git history). `samples/foundation-port.xml` stays for the capture workflow. To get a fresh file for the test board, ask for one: `npm run build:skin -- <spec> samples/<name>.xml --test`.
 > - Free templates: a separate session builds them in `templates/`. Its starting prompt is `reference/handoffs/free-templates-session.md`. Round 1 is done: 15 templates, listed in `templates/README.md`. Each folder has a `preview.png`.
-> - Editor rebuild built (M0 to M8 done 2026-12-08). It is on `dev`. The live builder on `main` keeps the old editor until you approve the merge. How it works: `docs/editor.md`.
-> - Waiting on you: approve merging `dev` into `main`, so the rebuilt editor goes live. Then test the Editor rebuild group at the top of the test list.
+> - Editor rebuild done and live (M0 to M8, merged into `main` 2026-12-08 after your approval). How it works: `docs/editor.md`.
+> - Waiting on you: test the Editor rebuild group (S1 to S12) at the top of the test list on the live builder. Send notes on anything that fails.
 
 **How to use this file**
 - **▶ NOW** marks the current step. Finish it before starting the next one.
@@ -279,7 +279,7 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Sweep: Started by, forum counts, account facts, menu welcome, Foundation stats numbers and account dropdowns split into pieces (2026-12-07)
 - [x] Split into pieces button, drops into empty room beside other spots (2026-12-08)
 - [x] Style options from skins buyers love, all off until picked (2026-12-08): text effects (gradient letters, outline, text shadow), shaped edges and textures, menu icons with the message badge on the icon.
-- [ ] ▶ NOW: **Editor rebuild** (approved 2026-12-08, plan in `docs/editor-rebuild-plan.md`). One milestone at a time. New editor features are parked until M7 passes (D6).
+- [x] **Editor rebuild** (approved 2026-12-08, plan in `docs/editor-rebuild-plan.md`). Done and merged into `main` 2026-12-08.
   - [x] M0. Golden fingerprints for every spec, version 1 fixtures, decisions D1 to D6 recorded (2026-12-08)
   - [x] M1. Version 2 model and the one-time upgrade of saved skins (2026-12-08)
   - [x] M2. Slot axis data, one edit function, undo history (2026-12-08)
@@ -289,7 +289,8 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - [x] M6. The arrangement card in the settings panel (2026-12-08)
   - [x] M7. Acceptance scenarios S1 to S12 from your test notes, running in CI (2026-12-08). Two fixes it found: Escape mid-drag now reaches the preview, and the trash button no longer covers a narrow piece's grip.
   - [x] M8. Cleanup, address lock, editor docs out of CLAUDE.md (2026-12-08): `docs/editor.md`, `docs/decisions-log.md`, `library/addresses.lock.json`.
-  - [ ] ▶ You approve the merge into `main`, then test S1 to S12 on the live builder (test list, Editor rebuild group).
+  - [x] You approved the merge. Merged into `main` 2026-12-08.
+  - [ ] ▶ NOW (Tracey): test S1 to S12 on the live builder (test list, Editor rebuild group). Failures come back as scenarios first, then fixes.
   - Open editor items when the rebuild started, and where each went:
     - Grids everywhere, drop into empty room, Staff team beside search, search under Quick Links: scenarios S1, S2, S3, S4 and S7 (D2, D3).
     - Last post in pieces and split bundles: scenario S5.
