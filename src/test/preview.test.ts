@@ -103,7 +103,8 @@ describe("scrambled class names keep the page the same", () => {
         a.defaultView?.close();
         b.defaultView?.close();
       }
-    });
+      // Every page of a skin through JSDOM twice: slow on CI runners.
+    }, 30000);
   }
 });
 

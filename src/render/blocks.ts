@@ -15,6 +15,7 @@
 
 import { BLOCK_KINDS, CUSTOM_KINDS, FACT_STYLES, FIELD_NUMBER_MAX, LINK_STYLES, isSafeHref, isSafeLabel, isSafeText, NUDGE_MAX, ROW_ALIGNS, SLOT_MAX, type BlockKind, type PieceSettings, type RowAlign, type SlotEntry, type SlotLayout, type GridLayout } from "../spec/sections";
 import { escapeHtml } from "./template";
+import { markIcon } from "./menu-icons";
 import { carryCells, cellAttrs, gridInfoOf, gridOpen, gridView, type GridInfo } from "./grid";
 import type { MacroScope } from "../checks/macros";
 import type { FieldInfo, PartManifest } from "./frame";
@@ -240,6 +241,8 @@ export function pieceAt(rows: LayoutRow[], i: number): [number, number] | null {
   return null;
 }
 
+const kindOf = (e: SlotEntry) => (typeof e === "string" ? e : e.kind);
+
 // The first tag of a piece's HTML gets extra attributes.
 function onRoot(html: string, attrs: string): string {
   return html.replace(/<([a-zA-Z][\w-]*)/, (m) => `${m} ${attrs}`);
@@ -254,6 +257,7 @@ function arrange(info: SlotInfo, rows: LayoutRow[], html: (e: SlotEntry) => stri
   const parts = rows.map((row) => {
     const pieces = row.items.map((it) => {
       let h = html(it.entry);
+      if (info.template === "wrapper") h = markIcon(h, kindOf(it.entry));
       if (it.nudge) h = onRoot(h, `data-mw-nudge style="--mw-nx:${it.nudge[0]}px;--mw-ny:${it.nudge[1]}px"`);
       if (mark) h = onRoot(h, `data-mw-piece="${mark}.${n}" data-mw-kind="${typeof it.entry === "string" ? it.entry : it.entry.kind}"`);
       n++;
@@ -274,7 +278,9 @@ function arrangeGrid(info: SlotInfo, list: SlotEntry[], layout: GridLayout | und
   if (!view.items.length && !mark) return "";
   const pieces = view.items.map((it) => {
     const { attrs, style } = cellAttrs(it.cell);
-    let h = onRootStyle(html(it.entry), attrs, style);
+    let h = html(it.entry);
+    if (info.template === "wrapper") h = markIcon(h, kindOf(it.entry));
+    h = onRootStyle(h, attrs, style);
     if (mark) h = onRoot(h, `data-mw-piece="${mark}.${it.index}" data-mw-kind="${typeof it.entry === "string" ? it.entry : it.entry.kind}"`);
     return h;
   });

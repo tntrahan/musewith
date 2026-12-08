@@ -9,7 +9,7 @@
 import type { ButtonSetting, ColorRoles, ElementMove, ElementStyle, Gradient, LayoutSection, PartPick, ThemeSpec } from "../spec/schema";
 
 const WEIGHT_WORDS: Record<number, string> = { 300: "Light", 400: "Regular", 500: "Medium", 600: "Semibold", 700: "Bold", 800: "Extra bold", 900: "Black" };
-import { GRADIENT_STOPS_MAX, ELEMENT_COLORS, ELEMENT_CASES, ELEMENT_ALIGNS, ELEMENT_BORDERS, ELEMENT_SHADOWS, ELEMENT_SIDES, ELEMENT_SIZE, ELEMENT_RATIOS, ELEMENT_WIDTH, ELEMENT_FOCUS, ELEMENT_PAD_MAX, ELEMENT_BORDER_MAX, ELEMENT_RADIUS_MAX, COVER_FILL_LABELS, COVER_LABELS, COVER_PARTS, HEADER_COVER_FILLS, COVER_FILLS, type CoverSpot, type CoverFill, AVATAR_FOCUS, BLOCK_KINDS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, type CustomKind, isToggleFace, isButtonEmoji, ROW_ALIGNS, NUDGE_MAX, type RowAlign, CELL_X, CELL_Y, type CellAlign, GRID_COLS_MAX, GRID_ROWS_MAX, GRID_GAP_MAX, GRID_ROW_MIN_MAX, BUTTONS, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, type ButtonId, type ButtonShow, CUSTOM_KINDS, FIELD_NUMBER_MAX, FACT_STYLES, LINK_STYLES, type FactStyle, type LinkStyle, type PieceSettings, LAYOUT_SECTIONS, type SlotEntry, type GridCell, type AvatarSpot, type BlockKind, type BoxKind, type FontSpot } from "../spec/sections";
+import { GRADIENT_STOPS_MAX, ELEMENT_COLORS, ELEMENT_CASES, ELEMENT_ALIGNS, ELEMENT_BORDERS, ELEMENT_SHADOWS, ELEMENT_TEXT_SHADOWS, ELEMENT_STROKE_MAX, MENU_ICON_SHOWS, MENU_ICON_TILES, MENU_ICON_SIZE, ELEMENT_EDGES, ELEMENT_EDGE_SIDES, ELEMENT_EDGE_SIZE, ELEMENT_TEXTURES, ELEMENT_SIDES, ELEMENT_SIZE, ELEMENT_RATIOS, ELEMENT_WIDTH, ELEMENT_FOCUS, ELEMENT_PAD_MAX, ELEMENT_BORDER_MAX, ELEMENT_RADIUS_MAX, COVER_FILL_LABELS, COVER_LABELS, COVER_PARTS, HEADER_COVER_FILLS, COVER_FILLS, type CoverSpot, type CoverFill, AVATAR_FOCUS, BLOCK_KINDS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, type CustomKind, isToggleFace, isButtonEmoji, ROW_ALIGNS, NUDGE_MAX, type RowAlign, CELL_X, CELL_Y, type CellAlign, GRID_COLS_MAX, GRID_ROWS_MAX, GRID_GAP_MAX, GRID_ROW_MIN_MAX, BUTTONS, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, type ButtonId, type ButtonShow, CUSTOM_KINDS, FIELD_NUMBER_MAX, FACT_STYLES, LINK_STYLES, type FactStyle, type LinkStyle, type PieceSettings, LAYOUT_SECTIONS, type SlotEntry, type GridCell, type AvatarSpot, type BlockKind, type BoxKind, type FontSpot } from "../spec/sections";
 import type { FieldInfo, ModifierInfo } from "../render/frame";
 import { briefFields, matchFields, shortLabel } from "./fields";
 import { fieldSheetHtml, fieldSheetRows } from "../render/fieldsheet";
@@ -738,6 +738,10 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       };
       const first = r.bgs[0]!;
       const darkBack = r.bgs.every((b) => contrastRatio(b, "#000000") < contrastRatio(b, "#ffffff"));
+      if (r.letters) {
+        readBox.append(el("p", { class: "tune-note" }, "The hardest part is the gradient color " + r.fg + ". Move that color in Text effects, or keep it as it is."));
+        return;
+      }
       for (const [label, toward, target] of [
         ["Darker text", "#000000", 4.5],
         ["Lighter text", "#ffffff", 4.5],
@@ -794,6 +798,35 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     );
     num("Letter spacing", "spacing", -2, 20, 0.5, p.now.spacing, (v) => `${v} px`);
     num("Line height", "lineHeight", 0.8, 3, 0.05, p.now.lineHeight || 1.4, (v) => `${v}×`);
+    box = keep;
+    // Text effects (Tracey, 2026-12-08: an option on any title, never forced): a gradient
+    // through the letters, an outline and a shadow. All off until the buyer turns one on.
+    const fx = fold("tune-inspect-group tune-more", "Text effects", open.has("insp:fx") || !!(now.textGradient || now.stroke || now.textShadow), (o) => (o ? open.add("insp:fx") : open.delete("insp:fx")));
+    box.append(fx);
+    box = fx;
+    row(
+      box,
+      "Gradient letters",
+      checkbox(!!now.textGradient, (v) =>
+        set((x) => {
+          if (v) x.textGradient = { from: roles.accent, to: roles.text, angle: 90, shape: "linear", stops: [{ color: roles.accent, at: 0 }, { color: roles.text, at: 100 }] };
+          else delete x.textGradient;
+        }, true),
+      ),
+    );
+    if (now.textGradient) {
+      box.append(el("p", { class: "tune-note" }, "Check it in both themes. Every color of the gradient has to read well on what sits behind it."));
+      gradientEditor(box, now.textGradient, (fn, rebuild) => set((x) => fn(x.textGradient!), rebuild), skinColors);
+    }
+    const sw = now.stroke?.width ?? 0;
+    row(box, "Outline", slider(0, ELEMENT_STROKE_MAX, 0.5, sw, (v) => (v ? `${v} px` : "None"), (v) =>
+      set((x) => {
+        if (!v) delete x.stroke;
+        else x.stroke = { width: v, color: x.stroke?.color ?? "text" };
+      }, !!v !== !!sw),
+    ));
+    if (now.stroke) colorControl("Outline color", now.stroke.color, roles.text, (x, c) => (x.stroke = { width: x.stroke?.width ?? 1, color: c ?? "text" }));
+    row(box, "Text shadow", select([{ value: "", label: "None" }, ...Object.entries(ELEMENT_TEXT_SHADOWS).map(([value, label]) => ({ value, label }))], now.textShadow ?? "", (v) => set((x) => (x.textShadow = own(v) as ElementStyle["textShadow"]))));
     box = keep;
     // Pictures (Tracey, 2026-12-07): shape, width and what stays in view, for anything that
     // shows a picture. The picture is trimmed to the shape, never stretched.
@@ -859,6 +892,26 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       colorControl("Border color", b.color, roles.border, (x, c) => (x.border!.color = c ?? "border"));
     }
     num("Corners", "radius", 0, ELEMENT_RADIUS_MAX, 1, p.now.radius, (v) => `${v} px`);
+    // Shaped edge and texture (Tracey, 2026-12-08). Off until the buyer picks one.
+    row(box, "Edge shape", select([{ value: "", label: "Straight (the layout's own)" }, ...Object.entries(ELEMENT_EDGES).map(([value, label]) => ({ value, label }))], now.edge?.shape ?? "", (v) =>
+      set((x) => {
+        if (!v) delete x.edge;
+        else x.edge = { shape: v as keyof typeof ELEMENT_EDGES, side: x.edge?.side ?? "bottom", size: x.edge?.size ?? 12 };
+      }, true),
+    ));
+    if (now.edge) {
+      const e = now.edge;
+      row(box, "Shaped side", select(Object.entries(ELEMENT_EDGE_SIDES).map(([value, label]) => ({ value, label })), e.side, (v) => set((x) => (x.edge = { ...e, side: v as keyof typeof ELEMENT_EDGE_SIDES }))));
+      row(box, "Edge size", slider(ELEMENT_EDGE_SIZE[0], ELEMENT_EDGE_SIZE[1], 1, e.size, (v) => `${v} px`, (v) => set((x) => (x.edge = { ...x.edge!, size: v }))));
+      box.append(el("p", { class: "tune-note" }, "The shape trims the box's own edge, its shadow included. Room for it is added inside, so the words stay clear."));
+    }
+    row(box, "Texture", select([{ value: "", label: "None" }, ...Object.entries(ELEMENT_TEXTURES).map(([value, label]) => ({ value, label }))], now.texture?.kind ?? "", (v) =>
+      set((x) => {
+        if (!v) delete x.texture;
+        else x.texture = { kind: v as keyof typeof ELEMENT_TEXTURES, strength: x.texture?.strength ?? 0.12 };
+      }, true),
+    ));
+    if (now.texture) row(box, "Texture strength", slider(3, 50, 1, Math.round(now.texture.strength * 100), (v) => `${v} %`, (v) => set((x) => (x.texture = { ...x.texture!, strength: v / 100 }))));
     row(box, "Shadow", select([{ value: "", label: "The layout's own" }, ...Object.entries(ELEMENT_SHADOWS).map(([value, label]) => ({ value, label }))], now.shadow ?? "", (v) => set((x) => (x.shadow = own(v) as ElementStyle["shadow"]))));
     {
       // Shown as a percent, kept as 0.1 to 1.
@@ -2370,9 +2423,31 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     }
   }
 
+  // Menu icons (Tracey, 2026-12-08): an icon beside every menu and header link, or in place
+  // of the words, on a tile or not. The new messages count sits on the icon.
+  function menuIconsGroup(parent: HTMLElement): void {
+    const m = ctx.spec().tokens.menuIcons;
+    const box = group(parent, "Menu icons", "Icons for every menu and header link. Icons only keeps the words for screen readers, and the new messages count sits on the envelope.");
+    row(
+      box,
+      "Menu links show",
+      select([{ value: "", label: "Words only (the layout's own)" }, ...Object.entries(MENU_ICON_SHOWS).map(([value, label]) => ({ value, label }))], m?.show ?? "", (v) =>
+        ctx.change((s) => {
+          if (!v) delete s.tokens.menuIcons;
+          else s.tokens.menuIcons = { ...(s.tokens.menuIcons ?? { tile: "none" }), show: v as keyof typeof MENU_ICON_SHOWS };
+        }, true),
+      ),
+    );
+    if (!m) return;
+    row(box, "Tile", select(Object.entries(MENU_ICON_TILES).map(([value, label]) => ({ value, label })), m.tile, (v) => ctx.change((s) => (s.tokens.menuIcons!.tile = v as keyof typeof MENU_ICON_TILES))));
+    const start = m.size ?? (m.show === "icons" ? 20 : 16);
+    row(box, "Icon size", slider(MENU_ICON_SIZE[0], MENU_ICON_SIZE[1], 1, start, (v) => `${v} px`, (v) => ctx.change((s) => (s.tokens.menuIcons!.size = v))));
+  }
+
   function headerArea(parent: HTMLElement): void {
     layoutGroup(parent, ["header", "navigation"]);
     spotFontsGroup(parent, ["board", "nav"]);
+    menuIconsGroup(parent);
     cornersGroup(parent, ["header", "navigation"]);
     coverGroup(parent, "header");
     ornamentGroup(parent, ["header"], []);

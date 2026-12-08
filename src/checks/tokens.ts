@@ -105,6 +105,8 @@ export interface ElementReading {
   ratio: number;
   fg: string;
   bgs: string[];
+  // The text is a gradient: fixes move the gradient's colors, not one text color.
+  letters?: boolean;
 }
 export function elementColor(spec: ThemeSpec, c: ElementStyle["color"], theme: "light" | "dark"): string | null {
   if (!c) return null;
@@ -117,11 +119,19 @@ export function elementColor(spec: ThemeSpec, c: ElementStyle["color"], theme: "
 export function elementReading(spec: ThemeSpec, address: string, theme: "light" | "dark", seen?: { color?: string; behind?: string }): ElementReading | null {
   const s = spec.tokens.elements?.[address];
   if (!s || s.hide || !spec.tokens.themes[theme]) return null;
-  if (!s.color && !s.background && !s.gradient) return null;
-  const fg = s.color ? elementColor(spec, s.color, theme) : seen?.color || shownRoles(spec, theme)!.text;
+  if (!s.color && !s.background && !s.gradient && !s.textGradient) return null;
   const fill = s.gradient ? gradientStops(s.gradient).map((x) => x.color) : s.background ? [elementColor(spec, s.background, theme)] : [];
   const bgs = (fill.length && fill.every(Boolean) ? fill : seen?.behind ? [seen.behind] : []) as string[];
-  if (!fg || !bgs.length) return null;
+  if (!bgs.length) return null;
+  // Gradient letters: every color of the gradient is a text color, the hardest one counts.
+  if (s.textGradient) {
+    const worst = gradientStops(s.textGradient)
+      .map((x) => ({ fg: x.color, ratio: Math.min(...bgs.map((b) => contrastRatio(x.color, b))) }))
+      .sort((a, b) => a.ratio - b.ratio)[0]!;
+    return { ratio: worst.ratio, fg: worst.fg, bgs, letters: true };
+  }
+  const fg = s.color ? elementColor(spec, s.color, theme) : seen?.color || shownRoles(spec, theme)!.text;
+  if (!fg) return null;
   return { ratio: Math.min(...bgs.map((b) => contrastRatio(fg, b))), fg, bgs };
 }
 

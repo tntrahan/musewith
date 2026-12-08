@@ -281,7 +281,8 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Member and guest view, Foundation guest links as pieces, last post in pieces, square pictures fixed (2026-12-07)
 - [x] Sweep: Started by, forum counts, account facts, menu welcome, Foundation stats numbers and account dropdowns split into pieces (2026-12-07)
 - [x] Split into pieces button, drops into empty room beside other spots (2026-12-08)
-- [ ] ▶ NOW: you test grids everywhere, the Picture settings, See it as, Last post in pieces and the split bundles on the live builder (test list). Then rows and nudges retire.
+- [x] Style options from skins buyers love, all off until picked (2026-12-08): text effects (gradient letters, outline, text shadow), shaped edges and textures, menu icons with the message badge on the icon.
+- [ ] ▶ NOW: you test grids everywhere, the Picture settings, See it as, Last post in pieces, the split bundles and the new style options on the live builder (test list). Then rows and nudges retire.
 - [ ] Download package pieces that need nothing from you: full XML, templates-only XML, field sheet, image size guide and install guide, built from the skin's own parts. Checkout wires them up later.
 - [ ] AI brief reader (Sonnet builds, Haiku tweaks), image palette extraction with local fallback
 - [ ] ACP screenshot field reader
@@ -370,7 +371,7 @@ Fixed in the library. The originals in `reference/` stay untouched. Worth fixing
 
 ## Parked ideas
 
-- Style gaps from skins buyers love (2026-12-08, details in the private repo's `inspiration/NOTES.md`). Our own versions only, never copies: gradient and outlined text, shaped box edges (wave, scallop, zigzag, torn), generated pattern backgrounds, how bold and italic look inside descriptions and posts, icon buttons with alert and message badges, more picture shapes (stamp, flower, arch, gradient rings), info pieces (weather line, announcement list, picture row, icon link grid), gradient borders and offset shadows, a doodle sticker ornament family, a window box style with folder-tab menus, a floating page tools stack, scrollbar colors and gradient group names.
+- Style gaps from skins buyers love (2026-12-08, details in the private repo's `inspiration/NOTES.md`). Our own versions only, never copies. Done 2026-12-08: gradient and outlined text, shaped box edges, pattern textures, icon menu buttons with message badges. Still open: a buyer's pick of icon per link, alert badges beyond messages, how bold and italic look inside descriptions and posts, more picture shapes (stamp, flower, arch, gradient rings), info pieces (weather line, announcement list, picture row, icon link grid), gradient borders and offset shadows, a doodle sticker ornament family, a window box style with folder-tab menus, a floating page tools stack, scrollbar colors and gradient group names.
 
 Ideas that came up mid-task. Reviewed between phases.
 

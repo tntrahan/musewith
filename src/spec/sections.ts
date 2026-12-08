@@ -103,6 +103,12 @@ export const AVATAR_FOCUS = { top: "Top", center: "Center", bottom: "Bottom" } a
 
 // The light and dark switch: where it sits and what it shows (see toggleSchema).
 export const TOGGLE_SPOTS = ["corner", "nav", "header", "footer"] as const;
+// Menu icons (Tracey, 2026-12-08: icon buttons with badges are "a preferred stylistic choice on
+// many boards"). A look setting for every menu and header link: icons beside the words or icons
+// alone, on a tile or not. Left out, menus show words only, as their layout made them.
+export const MENU_ICON_SHOWS = { both: "Icons and words", icons: "Icons only" } as const;
+export const MENU_ICON_TILES = { none: "No tile", round: "Round tile", soft: "Rounded square", square: "Square tile" } as const;
+export const MENU_ICON_SIZE = [14, 32] as const;
 export const TOGGLE_LOOKS = ["icon", "words", "both", "custom"] as const;
 export function isToggleFace(v: string): boolean {
   return /^https:\/\/[^\s"'<>()\\]+$/.test(v) || (v.length <= 12 && !/[<>"'&\\`]/.test(v));
@@ -416,6 +422,17 @@ export const ELEMENT_CASES = { none: "As written", upper: "CAPITALS", lower: "lo
 export const ELEMENT_ALIGNS = { left: "Left", center: "Center", right: "Right", justify: "Both edges" } as const;
 export const ELEMENT_BORDERS = { solid: "Solid", dashed: "Dashed", dotted: "Dotted", double: "Double" } as const;
 export const ELEMENT_SHADOWS = { none: "None", soft: "Soft", strong: "Strong", glow: "Glow", inset: "Pressed in" } as const;
+// Text effects (Tracey, 2026-12-08: an option on any title, never forced). Each is a look
+// setting on tokens.elements: a gradient through the letters, an outline and a shadow.
+export const ELEMENT_TEXT_SHADOWS = { soft: "Soft", glow: "Glow", offset: "Offset in the accent color", lift: "Lifted" } as const;
+export const ELEMENT_STROKE_MAX = 4;
+// Shaped edges and textures (Tracey, 2026-12-08: "shaping and texture are some of the ways
+// that skins stand out from the crowd"). Our own shapes and patterns, drawn in
+// src/render/element-style.ts. A look setting, off until the buyer sets it.
+export const ELEMENT_EDGES = { wave: "Waves", scallop: "Scallops", zigzag: "Zigzag", torn: "Torn paper", steps: "Notches", drip: "Drips" } as const;
+export const ELEMENT_EDGE_SIDES = { bottom: "Bottom", top: "Top", both: "Top and bottom" } as const;
+export const ELEMENT_EDGE_SIZE = [4, 48] as const;
+export const ELEMENT_TEXTURES = { dots: "Dots", lines: "Fine lines", stripes: "Wide stripes", grid: "Grid", crosshatch: "Crosshatch", grain: "Paper grain" } as const;
 export const ELEMENT_SIDES = ["all", "top", "right", "bottom", "left"] as const;
 export const ELEMENT_SIZE = [12, 120] as const;
 // Pictures (Tracey, 2026-12-07: "edit the shape and size of images"). Any element that shows a
