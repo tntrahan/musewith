@@ -7,8 +7,8 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 > - Test on the live builder: https://musewith.app/skin-builder/preview/. Test list: https://claude.ai/artifact/7mnoU8MRDV4xWfxqTqVSia. (The old review gallery is retired, 2026-12-05.)
 > - Test skins: you test in the live builder now. The old test skin files were removed 2026-12-05 (still in git history). `samples/foundation-port.xml` stays for the capture workflow. To get a fresh file for the test board, ask for one: `npm run build:skin -- <spec> samples/<name>.xml --test`.
 > - Free templates: a separate session builds them in `templates/`. Its starting prompt is `reference/handoffs/free-templates-session.md`. Round 1 is done: 15 templates, listed in `templates/README.md`. Each folder has a `preview.png`.
-> - Editor rebuild in progress (2026-12-08). The live builder on `main` stays as it is until M8. On `dev`, drag works again since M5 (2026-12-08), on the new frame runtime. Nothing merges into `main` until you approve after M8.
-> - Waiting on you: nothing blocks Claude. Keep testing look settings on the live builder. Editor test notes become scenarios, not patches.
+> - Editor rebuild built (M0 to M8 done 2026-12-08). It is on `dev`. The live builder on `main` keeps the old editor until you approve the merge. How it works: `docs/editor.md`.
+> - Waiting on you: approve merging `dev` into `main`, so the rebuilt editor goes live. Then test the Editor rebuild group at the top of the test list.
 
 **How to use this file**
 - **▶ NOW** marks the current step. Finish it before starting the next one.
@@ -288,7 +288,8 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - [x] M5. New preview runtime and double-buffered stage. Drag returns. (2026-12-08)
   - [x] M6. The arrangement card in the settings panel (2026-12-08)
   - [x] M7. Acceptance scenarios S1 to S12 from your test notes, running in CI (2026-12-08). Two fixes it found: Escape mid-drag now reaches the preview, and the trash button no longer covers a narrow piece's grip.
-  - [ ] ▶ M8. Cleanup, address lock, editor docs out of CLAUDE.md, then you test and approve the merge
+  - [x] M8. Cleanup, address lock, editor docs out of CLAUDE.md (2026-12-08): `docs/editor.md`, `docs/decisions-log.md`, `library/addresses.lock.json`.
+  - [ ] ▶ You approve the merge into `main`, then test S1 to S12 on the live builder (test list, Editor rebuild group).
   - Open editor items when the rebuild started, and where each went:
     - Grids everywhere, drop into empty room, Staff team beside search, search under Quick Links: scenarios S1, S2, S3, S4 and S7 (D2, D3).
     - Last post in pieces and split bundles: scenario S5.
