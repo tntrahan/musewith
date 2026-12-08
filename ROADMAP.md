@@ -8,8 +8,8 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 > - Test skins: you test in the live builder now. The old test skin files were removed 2026-12-05 (still in git history). `samples/foundation-port.xml` stays for the capture workflow. To get a fresh file for the test board, ask for one: `npm run build:skin -- <spec> samples/<name>.xml --test`.
 > - Free templates: a separate session builds them in `templates/`. Its starting prompt is `reference/handoffs/free-templates-session.md`. Round 1 is done: 15 templates, listed in `templates/README.md`. Each folder has a `preview.png`.
 > - Editor rebuild done and live (M0 to M8, merged into `main` 2026-12-08 after your approval). How it works: `docs/editor.md`.
-> - Built on `dev`, waiting for your merge: the free placement editor (F0 to F10, plan `docs/editor-plan-free-placement.md`). How it works: `docs/editor.md`.
-> - Waiting on you: say whether to merge `dev` into `main` (free placement goes live). Then test the Free placement group in the test list. Notes become scenarios.
+> - Free placement editor done and live (F0 to F10, merged into `main` 2026-12-08 after your approval). How it works: `docs/editor.md`.
+> - Waiting on you: test the Free placement group (fp1 to fp10) in the test list on the live builder. Notes become scenarios.
 
 **How to use this file**
 - **▶ NOW** marks the current step. Finish it before starting the next one.
@@ -280,7 +280,7 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Sweep: Started by, forum counts, account facts, menu welcome, Foundation stats numbers and account dropdowns split into pieces (2026-12-07)
 - [x] Split into pieces button, drops into empty room beside other spots (2026-12-08)
 - [x] Style options from skins buyers love, all off until picked (2026-12-08): text effects (gradient letters, outline, text shadow), shaped edges and textures, menu icons with the message badge on the icon.
-- [ ] ▶ NOW **Free placement editor (F0 to F10)** (approved 2026-12-08, plan `docs/editor-plan-free-placement.md`, decisions R1 to R9 in CLAUDE.md section 13). F0 to F10 built on `dev` 2026-12-08. Waiting on you: test the Free placement group in the test list and say merge.
+- [x] **Free placement editor (F0 to F10)** (approved 2026-12-08, plan `docs/editor-plan-free-placement.md`, decisions R1 to R9 in CLAUDE.md section 13). Built on `dev` and merged into `main` 2026-12-08 after your approval.
   - [x] F0. Decisions R1 to R9 recorded, baseline green: 711 unit tests, S1 to S12 (2026-12-08)
   - [x] F1. Click selects. The move, resize and delete controls stay open until you pick something else. Any edge resizes. (S13 to S15, 2026-12-08)
   - [x] F2. Spec version 3: one layout map, Waiting pieces become hidden. Nothing on screen changes. (2026-12-08)
@@ -295,7 +295,7 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - [x] F8. Jcink Default base skin. (S34, 2026-12-08)
   - [x] F9. Phone editing: styles, Layers, hide on phones, safe edits. (S35, 2026-12-08)
   - [x] F10. Everything green, docs, test list. (2026-12-08)
-  - [ ] ▶ Checkpoint 4: you approve the merge of `dev` into `main`.
+  - [x] Checkpoint 4: you approved the merge of `dev` into `main`. (2026-12-08)
   - **Tracey, meanwhile**
     - [ ] Collect skins you admire for their borders, corners, shadows and backgrounds (for F7). Put them in the private reference repo.
     - [ ] List pieces you want in more places (like the login link in the header, top bar and sidebar), for F4.
