@@ -15,6 +15,7 @@ import type {
 } from "../spec/schema";
 import { ornamentPlaces } from "../render/ornaments";
 import { LAYOUT_SECTIONS } from "../spec/schema";
+import { storedSlots } from "../spec/arrangement";
 import { deltaE } from "../color/color";
 
 export const MIN_DIFFERENCE = 0.4;
@@ -51,7 +52,7 @@ export interface DifferenceReport {
 }
 
 // A different part counts fully. The same part with different modifiers counts at most half.
-export function partDifference(a: PartPick, b: PartPick): number {
+export function partDifference(a: PartPick & { slots?: Record<string, unknown> }, b: PartPick & { slots?: Record<string, unknown> }): number {
   if (a.part !== b.part) return 1;
   const keys = new Set([...Object.keys(a.modifiers), ...Object.keys(b.modifiers)]);
   // Block editor slots count like options: a slot arranged differently is one change.
@@ -156,7 +157,7 @@ export function compareSpecs(a: ThemeSpec, b: ThemeSpec): DifferenceReport {
   const layout = {} as Record<LayoutSection, number>;
   let total = 0;
   for (const s of LAYOUT_SECTIONS) {
-    layout[s] = partDifference(a.parts[s], b.parts[s]);
+    layout[s] = partDifference({ ...a.parts[s], slots: storedSlots(a, s) }, { ...b.parts[s], slots: storedSlots(b, s) });
     total += LAYOUT_WEIGHTS[s] * layout[s];
   }
   const color = colorDifference(a, b);

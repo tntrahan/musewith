@@ -1,9 +1,10 @@
-// Spec version 2 arrangements (editor rebuild, docs/editor-rebuild-plan.md section 3).
+// Spec version 3 layout (free placement plan, docs/editor-plan-free-placement.md section 5.2).
 //
-// One layout model. Each slot of a part is either a flow (the part's own CSS, pieces in list
-// order) or a grid (each piece fills a rectangle of cells). Nothing else stores position.
-// A slot left out of spec.parts[section].slots uses the part's default, so library updates
-// still reach it.
+// One place stores every arrangement: spec.layout.boxes, keyed by box. A part's slot is the box
+// "slot:<part id>/<slot>" (e.g. "slot:header.arch/plate"). Each box is either a flow (the part's
+// own CSS, pieces in list order) or a grid (each piece fills a rectangle of cells). Nothing else
+// stores position. A box left out uses the part's default, so library updates still reach it.
+// A hidden piece prints nothing and stays in the box (it replaces version 2's Waiting list).
 //
 // Ids: a piece of the layout's own has its kind as its id ("search"). A buyer-made piece
 // (fact, link, words) gets c1, c2 and so on. Ids never depend on position.
@@ -28,6 +29,7 @@ export interface Piece {
   entry: SlotEntry;
   settings?: PieceSettings;
   cell?: GridCell; // grid mode only
+  hidden?: true; // prints nothing, stays in the box (version 2's Waiting)
 }
 
 export interface GridBox {
@@ -39,16 +41,42 @@ export interface GridBox {
 }
 
 export interface SlotArrangement {
-  pieces: Piece[]; // reading order, which is the order phones stack in
+  pieces: Piece[]; // reading order, which is the order phones stack in. Hidden ones last.
   grid?: GridBox; // present: grid mode
-  held?: Piece[]; // grid mode only: waiting to be placed, never printed
 }
+export type BoxArrangement = SlotArrangement;
 
-export interface PartPickV2 {
+export type BoxKey = string;
+export const slotKey = (part: string, slot: string): BoxKey => `slot:${part}/${slot}`;
+export const BOX_KEY = /^slot:[a-zA-Z]+\.[\w-]+\/[\w-]+$/;
+
+export interface PartPick {
   part: string;
   modifiers: Record<string, unknown>;
-  slots?: Record<string, SlotArrangement>;
 }
+export interface Layout {
+  boxes: Record<BoxKey, BoxArrangement>; // only boxes the buyer changed
+}
+// What the layout code reads from a spec.
+export interface LayoutSpec {
+  parts: Partial<Record<LayoutSection, PartPick>>;
+  layout?: Layout;
+}
+
+// A version 2 part pick, as saved skins held it (src/spec/migrate.ts reads these).
+export interface PartPickV2 extends PartPick {
+  slots?: Record<string, SlotArrangementV2>;
+}
+export interface SlotArrangementV2 {
+  pieces: Piece[];
+  grid?: GridBox;
+  held?: Piece[];
+}
+
+export const shownPieces = (a: SlotArrangement): Piece[] => a.pieces.filter((p) => !p.hidden);
+export const hiddenPieces = (a: SlotArrangement): Piece[] => a.pieces.filter((p) => p.hidden);
+// What prints: the arrangement with its hidden pieces left out.
+export const shown = (a: SlotArrangement): SlotArrangement => (a.pieces.some((p) => p.hidden) ? { ...a, pieces: shownPieces(a) } : a);
 
 export interface SlotDef {
   label: string;
@@ -129,8 +157,47 @@ export function defaultArrangement(def: SlotDef): SlotArrangement {
   return { pieces: placeCells(pieces, def.grid.cols, def.grid.place, () => undefined), grid: boxOf(def.grid) };
 }
 
-export function arrangementOf(pick: PartPickV2, def: SlotDef, slot: string): SlotArrangement {
-  return pick.slots?.[slot] ?? defaultArrangement(def);
+export function arrangementOf(spec: LayoutSpec, section: LayoutSection, def: SlotDef, slot: string): SlotArrangement {
+  const pick = spec.parts[section];
+  return (pick && spec.layout?.boxes[slotKey(pick.part, slot)]) ?? defaultArrangement(def);
+}
+
+// The boxes the buyer changed in one section's picked part, by slot name.
+export function storedSlots(spec: LayoutSpec, section: LayoutSection): Record<string, SlotArrangement> {
+  const pick = spec.parts[section];
+  const out: Record<string, SlotArrangement> = {};
+  if (!pick) return out;
+  const head = `slot:${pick.part}/`;
+  for (const [k, a] of Object.entries(spec.layout?.boxes ?? {})) if (k.startsWith(head)) out[k.slice(head.length)] = a;
+  return out;
+}
+
+// The part pick as the renderer reads it: the stored slots, hidden pieces left out.
+export function renderPick(spec: LayoutSpec, section: LayoutSection): PartPick & { slots?: Record<string, SlotArrangement> } {
+  const pick = spec.parts[section]!;
+  const slots = Object.fromEntries(Object.entries(storedSlots(spec, section)).map(([k, a]) => [k, shown(a)]));
+  return Object.keys(slots).length ? { ...pick, slots } : pick;
+}
+
+// Stores a box, or leaves it out when it equals the part's default.
+export function storeBox(spec: LayoutSpec, key: BoxKey, a: SlotArrangement | null): void {
+  if (a) {
+    spec.layout ??= { boxes: {} };
+    spec.layout.boxes[key] = a;
+    return;
+  }
+  if (!spec.layout) return;
+  delete spec.layout.boxes[key];
+  if (!Object.keys(spec.layout.boxes).length) delete spec.layout;
+}
+
+// Boxes of parts that are not picked go (the part edit and loading do this).
+export function dropUnpicked(spec: LayoutSpec): void {
+  const picked = new Set(Object.values(spec.parts).map((p) => p?.part));
+  for (const k of Object.keys(spec.layout?.boxes ?? {})) {
+    const m = /^slot:([^/]+)\//.exec(k);
+    if (m && !picked.has(m[1]!)) storeBox(spec, k, null);
+  }
 }
 
 // ---------- Components ----------
@@ -143,16 +210,16 @@ export interface SlotPlace {
 }
 
 // Every slot of every component in the spec, with what it holds now.
-export function componentSlots(parts: Partial<Record<LayoutSection, PartPickV2>>, lib: LibraryIndex): Map<string, SlotPlace[]> {
+export function componentSlots(spec: LayoutSpec, lib: LibraryIndex): Map<string, SlotPlace[]> {
   const out = new Map<string, SlotPlace[]>();
   for (const section of LAYOUT_SECTIONS) {
-    const pick = parts[section];
+    const pick = spec.parts[section];
     const part = pick && lib.parts[pick.part];
     if (!pick || !part) continue;
     for (const [slot, def] of Object.entries(part.slots)) {
       const key = componentOf(section, def.template);
       const list = out.get(key) ?? [];
-      list.push({ section, slot, def, arrangement: arrangementOf(pick, def, slot) });
+      list.push({ section, slot, def, arrangement: arrangementOf(spec, section, def, slot) });
       out.set(key, list);
     }
   }
@@ -176,15 +243,17 @@ export function nextCustomId(pieces: Piece[]): PieceId {
   return `c${max + 1}`;
 }
 
-export const allPieces = (places: SlotPlace[]): Piece[] => places.flatMap((p) => [...p.arrangement.pieces, ...(p.arrangement.held ?? [])]);
+export const allPieces = (places: SlotPlace[]): Piece[] => places.flatMap((p) => p.arrangement.pieces);
 
 // ---------- The rules every arrangement keeps ----------
 
-// Empty when every rule holds for every component. Each message names the spot.
-export function checkArrangement(parts: Partial<Record<LayoutSection, PartPickV2>>, lib: LibraryIndex, only?: Set<string>): string[] {
+// Empty when every rule holds for every component. Each message names the spot. Until F3 and F4
+// change them, the kind lists, the once rule and no overlap hold as in version 2.
+export function checkLayout(spec: LayoutSpec, lib: LibraryIndex, only?: Set<string>): string[] {
   const errors: string[] = [];
+  const picked = new Map<string, LayoutSection>();
   for (const section of LAYOUT_SECTIONS) {
-    const pick = parts[section];
+    const pick = spec.parts[section];
     if (!pick) continue;
     const part = lib.parts[pick.part];
     if (!part) {
@@ -192,9 +261,15 @@ export function checkArrangement(parts: Partial<Record<LayoutSection, PartPickV2
       continue;
     }
     if (part.section !== section) errors.push(`${section}: ${pick.part} is a ${part.section} part`);
-    for (const slot of Object.keys(pick.slots ?? {})) if (!part.slots[slot]) errors.push(`${pick.part} has no slot "${slot}"`);
+    picked.set(pick.part, section);
   }
-  for (const [key, places] of componentSlots(parts, lib)) {
+  for (const key of Object.keys(spec.layout?.boxes ?? {})) {
+    const m = /^slot:([^/]+)\/([\w-]+)$/.exec(key);
+    if (!m) errors.push(`unknown box "${key}"`);
+    else if (!picked.has(m[1]!)) errors.push(`box "${key}": ${m[1]} is not picked`);
+    else if (!lib.parts[m[1]!]?.slots[m[2]!]) errors.push(`${m[1]} has no slot "${m[2]}"`);
+  }
+  for (const [key, places] of componentSlots(spec, lib)) {
     if (only && !only.has(key)) continue;
     errors.push(...checkComponent(key, places));
   }
@@ -208,8 +283,7 @@ export function checkComponent(key: string, places: SlotPlace[]): string[] {
   const customIds = new Set<string>();
   for (const { section, slot, def, arrangement: a } of places) {
     const where = `${section}/${slot}`;
-    const held = a.held ?? [];
-    const all = [...a.pieces, ...held];
+    const all = a.pieces;
     if (all.length > SLOT_MAX) errors.push(`${where}: more than ${SLOT_MAX} pieces`);
     const ids = new Set<string>();
     for (const p of all) {
@@ -238,20 +312,26 @@ export function checkComponent(key: string, places: SlotPlace[]): string[] {
       if (box.rows !== undefined && !(box.rows >= 1 && box.rows <= GRID_ROWS_MAX)) errors.push(`${where}: ${box.rows} rows`);
       if (!(box.gapX >= 0 && box.gapX <= GRID_GAP_MAX && box.gapY >= 0 && box.gapY <= GRID_GAP_MAX)) errors.push(`${where}: gaps out of range`);
       if (!(box.rowMin >= 0 && box.rowMin <= GRID_ROW_MIN_MAX)) errors.push(`${where}: row height out of range`);
-      a.pieces.forEach((p, i) => {
+      const seen = shownPieces(a);
+      seen.forEach((p, i) => {
         const c = p.cell;
         if (!c) return errors.push(`${where}: "${p.id}" has no cell`);
         if (c.c < 1 || c.w < 1 || c.c + c.w - 1 > box.cols || c.r < 1 || c.h < 1 || c.r + c.h - 1 > GRID_ROWS_MAX) errors.push(`${where}: "${p.id}" sits outside the grid`);
-        a.pieces.slice(0, i).forEach((q) => {
+        seen.slice(0, i).forEach((q) => {
           if (q.cell && overlaps(q.cell, c)) errors.push(`${where}: "${q.id}" and "${p.id}" overlap`);
         });
-        const prev = a.pieces[i - 1]?.cell;
+        const prev = seen[i - 1]?.cell;
         if (prev && readingOrder(prev, c) > 0) errors.push(`${where}: pieces are not in reading order`);
       });
-      for (const p of held) if (p.cell) errors.push(`${where}: waiting piece "${p.id}" has a cell`);
+      // Hidden pieces keep a cell when the grid had room for one (below the others).
+      for (const p of hiddenPieces(a)) {
+        const c = p.cell;
+        if (c && (c.c < 1 || c.w < 1 || c.c + c.w - 1 > box.cols || c.r < 1 || c.h < 1 || c.r + c.h - 1 > GRID_ROWS_MAX)) errors.push(`${where}: "${p.id}" sits outside the grid`);
+      }
+      const firstHidden = a.pieces.findIndex((p) => p.hidden);
+      if (firstHidden >= 0 && a.pieces.slice(firstHidden).some((p) => !p.hidden)) errors.push(`${where}: hidden pieces come last`);
     } else {
       for (const p of a.pieces) if (p.cell) errors.push(`${where}: "${p.id}" has a cell in a flow spot`);
-      if (a.held) errors.push(`${where}: a flow spot has waiting pieces`);
     }
   }
   // Rule 3: an own kind at most once per component (or as often as the defaults show it).

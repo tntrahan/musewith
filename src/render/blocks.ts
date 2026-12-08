@@ -210,8 +210,6 @@ export function fieldValuesJson(values: Map<string, string>): string {
 }
 
 // The buyer's arrangement for every slot of the part, with the part's defaults filled in.
-// Throws on anything the part does not allow, so a bad spec fails loudly.
-// The buyer's arrangement for every slot of the part, with the part's defaults filled in.
 // Throws on anything the part does not allow, so a bad spec fails loudly. Never changes the pick.
 export function slotArrangement(manifest: PartManifest, pick: Pick): Record<string, SlotArrangement> {
   const slots = manifest.slots ?? {};
@@ -221,9 +219,9 @@ export function slotArrangement(manifest: PartManifest, pick: Pick): Record<stri
   const out: Record<string, SlotArrangement> = {};
   for (const [name, info] of Object.entries(slots)) {
     const a = pick.slots?.[name] ?? defaultArrangement(slotDefOf(info));
-    if (a.pieces.length + (a.held?.length ?? 0) > SLOT_MAX) throw new Error(`${manifest.id} slot "${name}" holds more than ${SLOT_MAX} pieces`);
+    if (a.pieces.length > SLOT_MAX) throw new Error(`${manifest.id} slot "${name}" holds more than ${SLOT_MAX} pieces`);
     const seen = new Set<string>();
-    for (const p of [...a.pieces, ...(a.held ?? [])]) {
+    for (const p of a.pieces) {
       const kind = entryKind(p.entry);
       if (!(kind in BLOCK_KINDS)) throw new Error(`Unknown piece "${kind}"`);
       if (!info.blocks[kind as BlockKind]) throw new Error(`${manifest.id} slot "${name}" cannot hold "${kind}"`);

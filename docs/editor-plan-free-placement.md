@@ -296,6 +296,8 @@ Data only. Nothing on screen changes.
 
 Edge cases: a v2 grid with held pieces, a slot of a part that is no longer picked, a v1 spec, a spec saved mid-way by an old page (refuse newer versions as today), drafts in browser storage.
 
+Done 2026-12-08. One change from this text: edits still address a slot by `SlotRef = { section, slot }` and turn it into its box key (`slotKey`). `BoxRef = { key }` comes in F5, when boxes that are not slots exist.
+
 **Proof:** golden fingerprints unchanged, `src/test/migrate.test.ts` (v1 to 3, v2 to 3, twice equals once), `preview.test.ts`, whole e2e suite.
 
 ### F3. Free placement, overlap and layers. Checkpoint 1

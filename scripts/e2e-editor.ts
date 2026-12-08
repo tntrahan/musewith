@@ -47,7 +47,11 @@ function serve(): Promise<http.Server> {
 }
 
 type Cell = { c: number; w: number; r: number; h: number };
-type Spec = { specVersion?: number; parts: Record<string, { part: string; slots?: Record<string, { pieces: { id: string; entry?: unknown; cell?: Cell }[]; held?: { id: string }[]; grid?: unknown }> }> };
+type Box = { pieces: { id: string; entry?: unknown; cell?: Cell; hidden?: true }[]; grid?: unknown };
+type Spec = { specVersion?: number; parts: Record<string, { part: string }>; layout?: { boxes: Record<string, Box> } };
+// A slot's stored box (spec version 3), and its pieces on the page or hidden.
+const boxOf = (s: Spec, section: string, slot: string): Box | undefined => (s.parts[section] ? s.layout?.boxes[`slot:${s.parts[section]!.part}/${slot}`] : undefined);
+const shownOf = (s: Spec, section: string, slot: string) => boxOf(s, section, slot)?.pieces.filter((p) => !p.hidden);
 
 // The base skin buyers start from, as the page has it.
 const BASE = (JSON.parse(fs.readFileSync(path.join(ROOT, "skin-builder/preview/pack/specs.json"), "utf8")) as { id: string; spec: Spec }[]).find((x) => x.id === "foundation")!;
@@ -315,7 +319,7 @@ class Builder {
   }
 }
 
-const ids = (s: Spec, section: string, slot: string) => s.parts[section]?.slots?.[slot]?.pieces.map((p) => p.id) ?? null;
+const ids = (s: Spec, section: string, slot: string) => shownOf(s, section, slot)?.map((p) => p.id) ?? null;
 
 // The first place two specs differ, for a failure message.
 function diff(a: unknown, b: unknown, at = "spec"): string {
@@ -329,7 +333,7 @@ function diff(a: unknown, b: unknown, at = "spec"): string {
   return `${at}: ${JSON.stringify(a)} vs ${JSON.stringify(b)}`;
 }
 
-const pieceOf = (s: Spec, section: string, slot: string, id: string) => s.parts[section]?.slots?.[slot]?.pieces.find((p) => p.id === id);
+const pieceOf = (s: Spec, section: string, slot: string, id: string) => shownOf(s, section, slot)?.find((p) => p.id === id);
 
 function expectEqual(what: string, got: unknown, want: unknown): void {
   if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`${what}: got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`);
@@ -341,7 +345,7 @@ function expectEqual(what: string, got: unknown, want: unknown): void {
 async function s1Free(b: Builder): Promise<void> {
   await s1Layout(b);
   const s = await b.spec();
-  const cells = s.parts.header!.slots!.branding!.pieces;
+  const cells = shownOf(s, "header", "branding")!;
   const search = cells.find((p) => p.id === "search")?.cell;
   const staff = cells.find((p) => p.id === "staff")?.cell;
   if (!search || !staff) throw new Error(`branding holds ${JSON.stringify(cells.map((p) => p.id))}`);
@@ -481,7 +485,7 @@ const SCENARIOS: Scenario[] = [
       await b.card(".tune-slot-free input");
       await b.card('button[aria-label="Height up"]');
       const free = await b.spec();
-      const cells = free.parts.header!.slots!.branding!.pieces;
+      const cells = shownOf(free, "header", "branding")!;
       const name = cells.find((p) => p.id === "boardname")!.cell!;
       const tag = cells.find((p) => p.id === "tagline")!.cell!;
       const search = cells.find((p) => p.id === "search")!.cell!;
@@ -491,7 +495,7 @@ const SCENARIOS: Scenario[] = [
       await b.dragPiece("header/branding/search", (r) => ({ x: r.x + 6, y: r.y + 6 }), "header/branding/boardname");
       await b.settle();
       const s = await b.spec();
-      const held = (s.parts.header!.slots!.branding!.held ?? []).map((p) => p.id).sort();
+      const held = (boxOf(s, "header", "branding")?.pieces ?? []).filter((p) => p.hidden).map((p) => p.id).sort();
       expectEqual("waiting", held, ["boardname", "tagline"]);
       expectEqual("drawer open", await b.page.isVisible("#pv-drawer"), true);
       const chips = await b.page.locator("#pv-drawer .pv-chip").allTextContents();
@@ -602,7 +606,7 @@ const SCENARIOS: Scenario[] = [
   },
   {
     id: "S12",
-    name: "Reload: the draft comes back as version 2 with the same layout",
+    name: "Reload: the draft comes back as version 3 with the same layout",
     async run(b) {
       await b.dragPiece("header/branding/search", (r) => ({ x: r.x + r.w / 2, y: r.y + r.h + 4 }), "header/info/quicklinks");
       const moved = await b.spec();
@@ -613,7 +617,7 @@ const SCENARIOS: Scenario[] = [
       await b.page.reload();
       await b.settle();
       const back = await b.spec();
-      expectEqual("version", back.specVersion, 2);
+      expectEqual("version", back.specVersion, 3);
       expectEqual("same layout", canon(back), canon(moved));
       expectEqual("search shows in info", (await b.pieces("header/info/")).includes("header/info/search"), true);
     },

@@ -8,6 +8,7 @@ import { loadLibraryIndex } from "../editor/library-index-node";
 import { applyEdit, type Edit, type EditableSpec, type EditResult } from "../editor/edits";
 import { arrangementCard, type CardHost } from "../editor/panel/arrangement";
 import { migrate } from "../spec/migrate";
+import { storedSlots } from "../spec/arrangement";
 
 const lib = loadLibraryIndex();
 const foundation = () => migrate(JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8")), lib).spec as unknown as EditableSpec;
@@ -117,7 +118,7 @@ describe("arrangement card, placed freely", () => {
     const li = () => piece(root, "search");
     btn(li(), "Width down").click();
     expect(sent.at(-1)).toEqual({ t: "resize", piece: { ...branding, id: "search" }, w: 11, h: 1 });
-    const s = spec().parts.header!.slots!.branding!.pieces.find((p) => p.id === "search")!.cell!;
+    const s = storedSlots(spec(), "header").branding!.pieces.find((p) => p.id === "search")!.cell!;
     expect(s).toMatchObject({ c: 1, w: 11 });
     btn(li(), "Column up").click();
     expect(sent.at(-1)).toEqual({ t: "drop", piece: { ...branding, id: "search" }, target: { kind: "cell", slot: branding, cell: { ...s, c: 2 } } });

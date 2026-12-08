@@ -1,6 +1,7 @@
 // Slot arrangements in the skin (src/render/blocks.ts): flows, grids, held pieces, zones and
 // the preview marks. Spec version 2 (docs/editor-rebuild-plan.md, M4).
 import { describe, expect, it } from "vitest";
+import { pickWith } from "./fixtures";
 import fs from "node:fs";
 import { expandSlots } from "../render/blocks";
 import { loadPart, renderJcinkSkin } from "../render/jcink";
@@ -23,7 +24,8 @@ function pieces(entries: SlotEntry[], cells?: (GridCell | undefined)[]): Piece[]
   });
 }
 const flow = (...entries: SlotEntry[]): SlotArrangement => ({ pieces: pieces(entries) });
-const grid = (entries: SlotEntry[], cells: GridCell[], held: SlotEntry[] = []): SlotArrangement => ({ pieces: pieces(entries, cells), grid: BOX, ...(held.length ? { held: pieces(held) } : {}) });
+const hide = (list: Piece[]): Piece[] => list.map((p) => ({ ...p, hidden: true }));
+const grid = (entries: SlotEntry[], cells: GridCell[], held: SlotEntry[] = []): SlotArrangement => ({ pieces: [...pieces(entries, cells), ...hide(pieces(held))], grid: BOX });
 const all = (s: ThemeSpec) => {
   const r = renderJcinkSkin(s).skin;
   return [...r.templates.map(([, v]) => v), r.wrapper].join("\n");
@@ -59,7 +61,7 @@ describe("arrangements in the skin", () => {
 
   it("prints a flow in its order, and a held piece never", () => {
     const s = spec();
-    s.parts.postRow = { part: "postRow.foundation", modifiers: {}, slots: { mini: { pieces: pieces(["links", "portrait"]), held: pieces(["stats"]) } } };
+    pickWith(s, "postRow", "postRow.foundation", { mini: { pieces: [...pieces(["links", "portrait"]), ...hide(pieces(["stats"]))] } });
     const html = all(s);
     expect(html.indexOf("mp-actions")).toBeGreaterThan(-1);
     expect(html.indexOf("mp-actions")).toBeLessThan(html.indexOf("mp-avatar"));
@@ -70,9 +72,9 @@ describe("arrangements in the skin", () => {
     const s = spec();
     s.parts.postRow = { part: "postRow.foundation", modifiers: {} };
     expect(all(s)).not.toContain("mw-grid-plain");
-    s.parts.postRow.slots = {
+    pickWith(s, "postRow", "postRow.foundation", {
       mini: grid(["portrait", "fields", "links"], [{ c: 1, w: 12, r: 1, h: 1 }, { c: 1, w: 6, r: 2, h: 1 }, { c: 7, w: 6, r: 2, h: 1, x: "start", y: "center" }], ["stats"]),
-    };
+    });
     const r = renderJcinkSkin(s);
     const html = [...r.skin.templates.map(([, v]) => v), r.skin.wrapper].join("\n");
     expect(html).toContain('class="mw-grid mw-grid-plain"');
@@ -82,9 +84,9 @@ describe("arrangements in the skin", () => {
 
   it("refuses a piece the slot does not take, and a kind twice in one slot", () => {
     const s = spec();
-    s.parts.postRow = { part: "postRow.foundation", modifiers: {}, slots: { mini: flow("portrait", "portrait") } };
+    pickWith(s, "postRow", "postRow.foundation", { mini: flow("portrait", "portrait") });
     expect(() => renderJcinkSkin(s)).toThrow(/twice/);
-    s.parts.postRow.slots = { nope: flow("portrait") };
+    pickWith(s, "postRow", "postRow.foundation", { nope: flow("portrait") });
     expect(() => renderJcinkSkin(s)).toThrow(/no slot/);
   });
 });
@@ -123,9 +125,9 @@ describe("the grid parts", () => {
     expect(at('class="mw-frame"')).toBeLessThan(at("ff-desc"));
     expect(at("ff-desc")).toBeLessThan(at("ff-lastpost"));
     // Tracey's example: image on top, the name, then last post and counts side by side.
-    s.parts.index.slots = {
+    pickWith(s, "index", s.parts.index.part, {
       row: grid(["forumimage", "forumtitle", "lastpost", "forumstats"], [{ c: 1, w: 12, r: 1, h: 1 }, { c: 1, w: 12, r: 2, h: 1 }, { c: 1, w: 6, r: 3, h: 1 }, { c: 7, w: 6, r: 3, h: 1 }]),
-    };
+    }, s.parts.index.modifiers);
     const split = renderJcinkSkin(s).skin.templates.find(([k]) => k === "forum_row")![1];
     expect(split).toMatch(/--mw-c:1;--mw-w:6;--mw-r:3/);
     expect(split.indexOf("ff-lastpost")).toBeLessThan(split.indexOf("ff-stats"));
@@ -140,10 +142,10 @@ describe("the grid parts", () => {
     expect(w.indexOf("mhh-plate")).toBeLessThan(w.indexOf("mhh-name"));
     expect(w).not.toContain("mw-drop");
     // Tracey's example: the tagline leaves the panel for the bottom left corner.
-    s.parts.header.slots = {
+    pickWith(s, "header", "header.hero", {
       hero: grid(["namepanel", "tagline"], [{ c: 4, w: 6, r: 1, h: 3, x: "center", y: "center" }, { c: 1, w: 3, r: 3, h: 1, x: "start", y: "end" }]),
       plate: flow("boardname", "divider", "search"),
-    };
+    });
     expect(renderJcinkSkin(s).skin.wrapper).toMatch(/data-mw-x="start" data-mw-y="end" style="--mw-c:1;--mw-w:3;--mw-r:3;--mw-h:1"/);
   });
 });
@@ -172,7 +174,7 @@ describe("page zones", () => {
   it("gives every header the same zones", () => {
     for (const name of fs.readdirSync("library/parts/header")) {
       const s = spec();
-      s.parts.header = { part: `header.${name}`, modifiers: {}, slots: { left: { pieces: [{ id: "c1", entry: { kind: "text", text: "Lorem ipsum" } }] }, footer: flow("quicklinks") } };
+      pickWith(s, "header", `header.${name}`, { left: { pieces: [{ id: "c1", entry: { kind: "text", text: "Lorem ipsum" } }] }, footer: flow("quicklinks") });
       const w = renderJcinkSkin(s).skin.wrapper;
       const ad = w.indexOf("<% BOARD HEADER %>");
       const left = w.indexOf('class="mwz mwz-side mwz-left"');
@@ -186,17 +188,13 @@ describe("page zones", () => {
   it("splits every header into pieces the buyer can rearrange", () => {
     const s = spec();
     // Hero: the tagline above the name, the search moved out to the right side.
-    s.parts.header = { part: "header.hero", modifiers: {}, slots: { plate: flow("tagline", "boardname", "divider", "toggle"), right: flow("search") } };
+    pickWith(s, "header", "header.hero", { plate: flow("tagline", "boardname", "divider", "toggle"), right: flow("search") });
     let w = renderJcinkSkin(s).skin.wrapper;
     expect(w.indexOf('class="mhh-name')).toBeGreaterThan(w.indexOf('class="mhh-tagline'));
     expect(w.indexOf("mhh-tagline")).toBeGreaterThan(w.indexOf("mhh-plate"));
     expect(w.indexOf("mh-search")).toBeGreaterThan(w.indexOf("mwz-right"));
     // Foundation: Quick Links moved to the left column still holds the buyer's links.
-    s.parts.header = {
-      part: "header.foundation",
-      modifiers: {},
-      slots: { branding: flow("boardname", "quicklinks"), info: flow("staff", "search"), links: flow({ kind: "link", label: "Lorem", href: "index.php" }) },
-    };
+    pickWith(s, "header", "header.foundation", { branding: flow("boardname", "quicklinks"), info: flow("staff", "search"), links: flow({ kind: "link", label: "Lorem", href: "index.php" }) });
     w = renderJcinkSkin(s).skin.wrapper;
     const links = w.indexOf("fh-links-grid");
     expect(links).toBeGreaterThan(w.indexOf("fh-branding"));

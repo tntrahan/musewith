@@ -1,26 +1,35 @@
-// Editor rebuild M1: every version 1 spec upgrades once, at the door, to version 2.
+// Every saved spec upgrades once, at the door, to version 3 (editor rebuild M1, free placement F2).
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 import { loadLibraryIndex } from "../editor/library-index-node";
 import { MIGRATE_NOTES, MigrateError, migrate } from "../spec/migrate";
-import { checkArrangement, type PartPickV2 } from "../spec/arrangement";
-import { themeSpecSchemaV2 } from "../spec/schema";
+import { checkLayout, storedSlots, type LayoutSpec, type SlotArrangement } from "../spec/arrangement";
+import { themeSpecSchema } from "../spec/schema";
+import type { LayoutSection } from "../spec/sections";
 
 const lib = loadLibraryIndex();
 const DIR = "src/test/fixtures/v1";
 const read = (f: string) => JSON.parse(fs.readFileSync(`${DIR}/${f}`, "utf8"));
 const up = (raw: unknown) => migrate(raw, lib);
-const parts = (s: Record<string, unknown>) => s.parts as Record<string, PartPickV2>;
+const V2 = "src/test/fixtures/v2";
+const readV2 = (f: string) => JSON.parse(fs.readFileSync(`${V2}/${f}`, "utf8"));
+const lay = (s: Record<string, unknown>) => s as unknown as LayoutSpec;
+// The boxes one section's part holds, by slot name.
+const slots = (s: Record<string, unknown>, section: LayoutSection) => storedSlots(lay(s), section);
+const box = (s: Record<string, unknown>, key: string): SlotArrangement => lay(s).layout!.boxes[key]!;
+const setBoxes = (s: Record<string, unknown>, boxes: Record<string, SlotArrangement>) => {
+  s.layout = { boxes };
+};
 const link = (label: string, href: string) => ({ kind: "link", label, href });
 
 describe("every version 1 fixture upgrades", () => {
   for (const f of fs.readdirSync(DIR).filter((x) => x.endsWith(".json")).sort()) {
     it(f, () => {
       const { spec } = up(read(f));
-      const parsed = themeSpecSchemaV2.safeParse(spec);
+      const parsed = themeSpecSchema.safeParse(spec);
       expect(parsed.success, parsed.success ? "" : JSON.stringify(parsed.error.issues.slice(0, 3))).toBe(true);
-      expect(checkArrangement(parts(spec), lib)).toEqual([]);
-      expect(spec.specVersion).toBe(2);
+      expect(checkLayout(lay(spec), lib)).toEqual([]);
+      expect(spec.specVersion).toBe(3);
       expect(spec).not.toHaveProperty("moves");
       expect(spec.tokens).not.toHaveProperty("positions");
       // Upgrading twice gives the same result as once.
@@ -48,8 +57,7 @@ describe("every version 1 fixture upgrades", () => {
 describe("the six hand-made fixtures", () => {
   it("rows of two and three pieces become grid rows, single rows stay a flow", () => {
     const { spec, notes } = up(read("hand-rows.json"));
-    const p = parts(spec);
-    expect(p.header!.slots).toEqual({
+    expect(slots(spec, "header")).toEqual({
       branding: {
         pieces: [
           { id: "boardname", entry: "boardname", cell: { c: 1, w: 6, r: 1, h: 1, x: "start" } },
@@ -59,7 +67,7 @@ describe("the six hand-made fixtures", () => {
         grid: { cols: 12, gapX: 8, gapY: 6, rowMin: 0 },
       },
     });
-    expect(p.navigation!.slots!.menu!.pieces.map((x) => [x.id, x.cell])).toEqual([
+    expect(slots(spec, "navigation").menu!.pieces.map((x) => [x.id, x.cell])).toEqual([
       ["home", { c: 1, w: 6, r: 1, h: 1 }],
       ["members", { c: 7, w: 6, r: 1, h: 1 }],
       ["searchlink", { c: 1, w: 4, r: 2, h: 1, x: "center" }],
@@ -68,27 +76,13 @@ describe("the six hand-made fixtures", () => {
       ["help", { c: 1, w: 12, r: 3, h: 1 }],
     ]);
     // One piece per row and no alignment: a flow, which equals the default, so it is left out.
-    expect(p.postRow!.slots).toBeUndefined();
+    expect(slots(spec, "postRow")).toEqual({});
     expect(notes).toEqual([MIGRATE_NOTES.nudges]);
   });
 
-  it("a grid keeps its cells and waiting pieces, and two identical links get different ids", () => {
+  it("a grid keeps its cells, waiting pieces become hidden ones below, and two identical links get different ids", () => {
     const { spec, notes } = up(read("hand-grid-held.json"));
-    const discord = link("Discord", "https://discord.com");
-    expect(parts(spec).header!.slots).toEqual({
-      hero: {
-        pieces: [
-          { id: "c1", entry: discord, cell: { c: 1, w: 3, r: 1, h: 1 } },
-          { id: "namepanel", entry: "namepanel", cell: { c: 4, w: 6, r: 1, h: 3, x: "center", y: "center" } },
-          { id: "c2", entry: discord, cell: { c: 10, w: 3, r: 1, h: 1, x: "end" } },
-        ],
-        grid: { cols: 12, rows: 3, gapX: 16, gapY: 12, rowMin: 0 },
-        held: [
-          { id: "quicklinks", entry: "quicklinks" },
-          { id: "c3", entry: { kind: "text", text: "Welcome home" } },
-        ],
-      },
-    });
+    expect(slots(spec, "header")).toEqual({ hero: GRID_HELD });
     expect(notes).toEqual([]);
   });
 
@@ -98,20 +92,20 @@ describe("the six hand-made fixtures", () => {
     expect(spec).not.toHaveProperty("moves");
     expect(spec.tokens).not.toHaveProperty("positions");
     expect(spec.parts).toEqual(raw.parts);
+    expect(spec).not.toHaveProperty("layout");
     expect(notes).toEqual([MIGRATE_NOTES.order, MIGRATE_NOTES.elementNudges, MIGRATE_NOTES.positions]);
   });
 
   it("the retired search option set to false takes the search piece out", () => {
     const { spec, notes } = up(read("hand-retired-search.json"));
-    const h = parts(spec).header!;
-    expect(h.modifiers).toEqual({});
-    expect(h.slots!.plate!.pieces.map((x) => x.id)).toEqual(["image", "boardname", "divider", "tagline", "toggle"]);
+    expect(lay(spec).parts.header!.modifiers).toEqual({});
+    expect(slots(spec, "header").plate!.pieces.map((x) => x.id)).toEqual(["image", "boardname", "divider", "tagline", "toggle"]);
     expect(notes).toEqual([MIGRATE_NOTES.retired]);
   });
 
   it("old hero side spots move into the hero grid, after the name panel", () => {
     const { spec, notes } = up(read("hand-hero-sides.json"));
-    expect(parts(spec).header!.slots).toEqual({
+    expect(slots(spec, "header")).toEqual({
       hero: {
         pieces: [
           { id: "namepanel", entry: "namepanel", cell: { c: 4, w: 6, r: 1, h: 3, x: "center", y: "center" } },
@@ -126,7 +120,7 @@ describe("the six hand-made fixtures", () => {
 
   it("piece settings go on the piece", () => {
     const { spec, notes } = up(read("hand-piece-settings.json"));
-    expect(parts(spec).postRow!.slots).toEqual({
+    expect(slots(spec, "postRow")).toEqual({
       mini: {
         pieces: [
           { id: "portrait", entry: "portrait" },
@@ -145,12 +139,12 @@ describe("edge cases", () => {
     const raw = read("foundation.json");
     raw.parts.header = { part: "header.hero", modifiers: {}, slots: { hero: ["namepanel", "quicklinks"], sideend: ["quicklinks"] } };
     const { spec, notes } = up(raw);
-    expect(parts(spec).header!.slots!.hero!.pieces.map((x) => x.id)).toEqual(["namepanel", "quicklinks"]);
+    expect(slots(spec, "header").hero!.pieces.map((x) => x.id)).toEqual(["namepanel", "quicklinks"]);
     expect(notes).toEqual([MIGRATE_NOTES.dropped]);
   });
 
   it("a newer version is refused, never guessed at", () => {
-    expect(() => up({ ...read("foundation.json"), specVersion: 3 })).toThrow(MigrateError);
+    expect(() => up({ ...read("foundation.json"), specVersion: 4 })).toThrow(/newer MuseWith/);
     expect(() => up({ ...read("foundation.json"), specVersion: "x" })).toThrow(MigrateError);
     expect(() => up("nope")).toThrow(MigrateError);
   });
@@ -160,44 +154,101 @@ describe("edge cases", () => {
     const later = { ...lib, version: 3, migrations: [...lib.migrations, { version: 3, slotRenames: { "postRow.foundation": { mini: "mini2" } }, oldDefaults: {}, retired: {}, addressRenames: { "a@0": "b@0" } }] };
     const withEl = { ...spec, tokens: { ...(spec.tokens as object), elements: { "a@0": { hide: true } } } };
     const out = migrate(withEl, later).spec;
-    expect(Object.keys(parts(out).postRow!.slots!)).toEqual(["mini2"]);
+    expect(Object.keys(slots(out, "postRow"))).toEqual(["mini2"]);
     expect(out.libraryVersion).toBe(3);
     expect((out.tokens as { elements: object }).elements).toEqual({ "b@0": { hide: true } });
     expect(migrate(out, later).spec).toEqual(out);
   });
 });
 
-describe("checkArrangement", () => {
+describe("checkLayout", () => {
   const base = () => up(read("hand-grid-held.json")).spec;
+  const HERO = "slot:header.hero/hero";
   it("catches overlaps, bad ids, reading order and kinds a slot does not take", () => {
     const s = base();
-    const hero = parts(s).header!.slots!.hero!;
-    hero.pieces[2]!.cell = { c: 2, w: 3, r: 1, h: 1 };
-    expect(checkArrangement(parts(s), lib).join("\n")).toMatch(/overlap/);
+    box(s, HERO).pieces[2]!.cell = { c: 2, w: 3, r: 1, h: 1 };
+    expect(checkLayout(lay(s), lib).join("\n")).toMatch(/overlap/);
     const t = base();
-    parts(t).header!.slots!.hero!.pieces[0]!.id = "c2";
-    expect(checkArrangement(parts(t), lib).join("\n")).toMatch(/used twice/);
+    box(t, HERO).pieces[0]!.id = "c2";
+    expect(checkLayout(lay(t), lib).join("\n")).toMatch(/used twice/);
     const u = base();
-    parts(u).header!.slots!.hero!.pieces.reverse();
-    expect(checkArrangement(parts(u), lib).join("\n")).toMatch(/reading order/);
+    box(u, HERO).pieces.splice(0, 3, ...box(u, HERO).pieces.slice(0, 3).reverse());
+    expect(checkLayout(lay(u), lib).join("\n")).toMatch(/reading order/);
     const v = base();
-    parts(v).header!.slots!.hero!.held!.push({ id: "fields", entry: "fields" });
-    expect(checkArrangement(parts(v), lib).join("\n")).toMatch(/does not take "fields"/);
+    box(v, HERO).pieces.push({ id: "fields", entry: "fields", hidden: true });
+    expect(checkLayout(lay(v), lib).join("\n")).toMatch(/does not take "fields"/);
+    const w = base();
+    box(w, HERO).pieces.unshift({ ...box(w, HERO).pieces.pop()! });
+    expect(checkLayout(lay(w), lib).join("\n")).toMatch(/hidden pieces come last/);
   });
 
   it("an own kind shows once per component, header and navigation together", () => {
     const s = up(read("foundation.json")).spec;
     // Foundation's header and navigation both show the board name by default: allowed.
-    expect(checkArrangement(parts(s), lib)).toEqual([]);
-    parts(s).header!.slots = { info: { pieces: ["quicklinks", "staff", "search"].map((k) => ({ id: k, entry: k })) } };
-    expect(checkArrangement(parts(s), lib).join("\n")).toMatch(/"search" shows 2 times/);
+    expect(checkLayout(lay(s), lib)).toEqual([]);
+    setBoxes(s, { "slot:header.foundation/info": { pieces: ["quicklinks", "staff", "search"].map((k) => ({ id: k, entry: k })) } });
+    expect(checkLayout(lay(s), lib).join("\n")).toMatch(/"search" shows 2 times/);
   });
 
-  it("flow spots have no cells and no waiting list", () => {
+  it("flow spots have no cells", () => {
     const s = up(read("foundation.json")).spec;
-    parts(s).header!.slots = { info: { pieces: [{ id: "staff", entry: "staff", cell: { c: 1, w: 1, r: 1, h: 1 } }], held: [] } };
-    const errs = checkArrangement(parts(s), lib).join("\n");
-    expect(errs).toMatch(/has a cell in a flow spot/);
-    expect(errs).toMatch(/flow spot has waiting pieces/);
+    setBoxes(s, { "slot:header.foundation/info": { pieces: [{ id: "staff", entry: "staff", cell: { c: 1, w: 1, r: 1, h: 1 } }] } });
+    expect(checkLayout(lay(s), lib).join("\n")).toMatch(/has a cell in a flow spot/);
+  });
+
+  it("box keys name a picked part and one of its slots", () => {
+    const s = up(read("foundation.json")).spec;
+    setBoxes(s, { "slot:header.hero/hero": { pieces: [] }, "slot:header.foundation/nope": { pieces: [] }, "row:x": { pieces: [] } });
+    const errs = checkLayout(lay(s), lib).join("\n");
+    expect(errs).toMatch(/header.hero is not picked/);
+    expect(errs).toMatch(/has no slot "nope"/);
+    expect(errs).toMatch(/unknown box "row:x"/);
+  });
+});
+
+const GRID_HELD = {
+  pieces: [
+    { id: "c1", entry: link("Discord", "https://discord.com"), cell: { c: 1, w: 3, r: 1, h: 1 } },
+    { id: "namepanel", entry: "namepanel", cell: { c: 4, w: 6, r: 1, h: 3, x: "center", y: "center" } },
+    { id: "c2", entry: link("Discord", "https://discord.com"), cell: { c: 10, w: 3, r: 1, h: 1, x: "end" } },
+    { id: "quicklinks", entry: "quicklinks", hidden: true, cell: { c: 1, w: 12, r: 4, h: 1 } },
+    { id: "c3", entry: { kind: "text", text: "Welcome home" }, hidden: true, cell: { c: 1, w: 12, r: 5, h: 1 } },
+  ],
+  grid: { cols: 12, rows: 3, gapX: 16, gapY: 12, rowMin: 0 },
+};
+
+describe("version 2 to 3", () => {
+  for (const f of fs.readdirSync(V2).filter((x) => x.endsWith(".json")).sort()) {
+    it(f, () => {
+      const raw = readV2(f);
+      const before = JSON.stringify(raw);
+      const { spec, notes } = up(raw);
+      expect(JSON.stringify(raw)).toBe(before);
+      expect(notes).toEqual([]);
+      expect(spec.specVersion).toBe(3);
+      const parsed = themeSpecSchema.safeParse(spec);
+      expect(parsed.success, parsed.success ? "" : JSON.stringify(parsed.error.issues.slice(0, 3))).toBe(true);
+      expect(checkLayout(lay(spec), lib)).toEqual([]);
+      for (const p of Object.values(lay(spec).parts)) expect(p).not.toHaveProperty("slots");
+      // Every stored slot moved to its box, nothing else changed.
+      for (const [section, pick] of Object.entries(raw.parts as Record<string, { slots?: Record<string, { pieces: unknown[]; held?: unknown[] }> }>))
+        for (const [name, a] of Object.entries(pick.slots ?? {})) expect(slots(spec, section as LayoutSection)[name]!.pieces).toHaveLength(a.pieces.length + (a.held?.length ?? 0));
+      // Upgrading twice gives the same result as once.
+      const again = up(spec);
+      expect(again.spec).toEqual(spec);
+      expect(again.notes).toEqual([]);
+    });
+  }
+
+  it("waiting pieces become hidden pieces, last, with a row each below the others", () => {
+    const { spec } = up(readV2("hand-grid-held.json"));
+    expect(box(spec, "slot:header.hero/hero")).toEqual(GRID_HELD);
+  });
+
+  it("a version 3 spec loses the boxes of parts it no longer picks", () => {
+    const { spec } = up(readV2("hand-grid-held.json"));
+    lay(spec).parts.header = { part: "header.foundation", modifiers: {} };
+    const out = up(spec).spec;
+    expect(out).not.toHaveProperty("layout");
   });
 });

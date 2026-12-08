@@ -1,9 +1,10 @@
-import type { ThemeSpec } from "../spec/schema";
+import type { LayoutSection, PartPick, ThemeSpec } from "../spec/schema";
+import { dropUnpicked, slotKey, storeBox, type LayoutSpec, type SlotArrangement } from "../spec/arrangement";
 
 // A valid sample spec for tests. Not a real skin.
 export function sampleSpec(): ThemeSpec {
   return {
-    specVersion: 2,
+    specVersion: 3,
     libraryVersion: 2,
     skinName: "Sample",
     board: { name: "Sample Board", tagline: "A test board" },
@@ -62,4 +63,12 @@ export function sampleSpec(): ThemeSpec {
       boardStats: { part: "boardStats.full", modifiers: {} },
     },
   };
+}
+
+// Picks a part for a section and stores its arrangements as version 3 boxes (tests only).
+export function pickWith<S extends LayoutSpec>(spec: S, section: LayoutSection, part: string, slots: Record<string, SlotArrangement> = {}, modifiers: PartPick["modifiers"] = {}): S {
+  spec.parts[section] = { part, modifiers };
+  dropUnpicked(spec);
+  for (const [slot, a] of Object.entries(slots)) storeBox(spec, slotKey(part, slot), a);
+  return spec;
 }

@@ -417,7 +417,7 @@ How the editor works now: `docs/editor.md`. Its history and every reversal: `doc
 
 - A part is the layout starting point. Its templates mark slots with `{{slot:name}}`, and `part.json` `slots` says which kinds of piece each slot takes, its defaults and its axis. Pieces are blocks in `library/blocks/<id>/`.
 - Pieces move only inside their component: one Jcink template of one part, since macros only resolve in their own template. Header and navigation share the wrapper, so they trade pieces.
-- The spec stores each changed slot as `{pieces, grid?, held?}` (spec version 2, `src/spec/arrangement.ts`). A slot left out uses the part's default. A layout setting, so the paid kind of change.
+- The spec stores each changed slot as a box in `spec.layout.boxes`, keyed `slot:<part id>/<slot>`, holding `{pieces, grid?}` (spec version 3, F2, `src/spec/arrangement.ts`). Pieces taken off the page stay with `hidden: true`. A slot left out uses the part's default. A layout setting, so the paid kind of change.
 - Own pieces have their kind as id. Buyer-made pieces (link, fact, words, `CUSTOM_KINDS`) get `c1`, `c2`. Their words are checked (`isSafeLabel`, `isSafeHref`, `isSafeText`) and escaped.
 - A slot is a flow (list order) or a grid (cells, up to 12 columns). "Place freely" turns a flow into a grid, starting from the library's layout. A drop over other pieces sends them to Waiting. Phones stack pieces in reading order.
 - Only `applyEdit` (`src/editor/edits.ts`) and `migrate` (`src/spec/migrate.ts`) change a layout. Rendering never changes its input.

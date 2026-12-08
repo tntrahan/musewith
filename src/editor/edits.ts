@@ -4,6 +4,8 @@
 // edit touches it, applies the edit, then checks every rule (src/spec/arrangement.ts) on each
 // component it touched. Any break refuses the whole edit, and the input stays as it was.
 // A slot that ends up equal to the part's default is left out again, so library updates reach it.
+// Boxes live in spec.layout.boxes (spec version 3). Pieces taken off the page stay in their box
+// with hidden: true, last, until F3 retires Waiting from the panel.
 //
 // Runs in the browser: no zod, no Node imports.
 
@@ -13,7 +15,7 @@ import {
   allPieces,
   arrangementOf,
   boxOf,
-  checkArrangement,
+  checkLayout,
   componentOf,
   componentSlots,
   defaultArrangement,
@@ -22,9 +24,12 @@ import {
   nextCustomId,
   placeCells,
   readingOrder,
+  slotKey,
+  storeBox,
   type GridBox,
+  type LayoutSpec,
   type LibraryIndex,
-  type PartPickV2,
+  type PartPick,
   type Piece,
   type PieceId,
   type SlotArrangement,
@@ -54,9 +59,7 @@ export type Edit =
   | { t: "box"; slot: SlotRef; box: Partial<GridBox> }
   | { t: "reset"; slot: SlotRef };
 
-export interface EditableSpec {
-  parts: Partial<Record<LayoutSection, PartPickV2>>;
-}
+export type EditableSpec = LayoutSpec;
 export type EditResult<S extends EditableSpec = EditableSpec> = { ok: true; spec: S; notes: string[] } | { ok: false; reason: string };
 
 class Refused extends Error {}
@@ -83,7 +86,7 @@ export function applyEdit<S extends EditableSpec>(spec: S, edit: Edit, lib: Libr
     if (e instanceof Refused) return { ok: false, reason: e.message };
     throw e;
   }
-  const errors = checkArrangement(next.parts, lib, touched);
+  const errors = checkLayout(next, lib, touched);
   if (errors.length) return { ok: false, reason: errors[0]! };
   return { ok: true, spec: next, notes };
 }
@@ -91,8 +94,9 @@ export function applyEdit<S extends EditableSpec>(spec: S, edit: Edit, lib: Libr
 // ---------- Slots ----------
 
 interface Open {
+  spec: EditableSpec;
   ref: SlotRef;
-  pick: PartPickV2;
+  pick: PartPick;
   def: SlotDef;
   a: SlotArrangement;
   component: string;
@@ -104,43 +108,52 @@ function open(spec: EditableSpec, ref: SlotRef, lib: LibraryIndex, touched: Set<
   if (!pick || !def) return refuse(`There is no spot "${ref.slot}" here`);
   const component = componentOf(ref.section, def.template);
   touched.add(component);
-  return { ref, pick, def, a: structuredClone(arrangementOf(pick, def, ref.slot)), component };
+  return { spec, ref, pick, def, a: structuredClone(arrangementOf(spec, ref.section, def, ref.slot)), component };
 }
 
+// Visible pieces in reading order, hidden ones last. In a grid each hidden piece gets a
+// full-width row below the others while rows last.
 function save(s: Open): void {
   const a = s.a;
-  if (a.held && !a.held.length) delete a.held;
-  if (a.grid) a.pieces.sort((x, y) => readingOrder(x.cell!, y.cell!));
-  if (JSON.stringify(a) === JSON.stringify(defaultArrangement(s.def))) {
-    delete s.pick.slots?.[s.ref.slot];
-    if (s.pick.slots && !Object.keys(s.pick.slots).length) delete s.pick.slots;
-  } else (s.pick.slots ??= {})[s.ref.slot] = a;
+  const seen = a.pieces.filter((p) => !p.hidden);
+  const hidden: Piece[] = a.pieces.filter((p) => p.hidden).map(({ cell: _c, ...p }) => p);
+  if (a.grid) {
+    seen.sort((x, y) => readingOrder(x.cell!, y.cell!));
+    let r = seen.reduce((m, p) => Math.max(m, p.cell!.r + p.cell!.h - 1), 0);
+    for (const p of hidden) if (r < GRID_ROWS_MAX) p.cell = { c: 1, w: a.grid.cols, r: ++r, h: 1 };
+  }
+  a.pieces = [...seen, ...hidden];
+  storeBox(s.spec, slotKey(s.pick.part, s.ref.slot), JSON.stringify(a) === JSON.stringify(defaultArrangement(s.def)) ? null : a);
 }
+
+const hide = (p: Piece): Piece => {
+  const { cell: _c, ...rest } = p;
+  return { ...rest, hidden: true };
+};
 
 const sameSlot = (a: SlotRef, b: SlotRef) => a.section === b.section && a.slot === b.slot;
 
 function find(s: Open, id: PieceId): { list: "pieces" | "held"; i: number; piece: Piece } {
-  let i = s.a.pieces.findIndex((p) => p.id === id);
-  if (i >= 0) return { list: "pieces", i, piece: s.a.pieces[i]! };
-  i = s.a.held?.findIndex((p) => p.id === id) ?? -1;
-  if (i >= 0) return { list: "held", i, piece: s.a.held![i]! };
-  return refuse(`That piece is not in this spot`);
+  const i = s.a.pieces.findIndex((p) => p.id === id);
+  if (i < 0) return refuse(`That piece is not in this spot`);
+  const piece = s.a.pieces[i]!;
+  return { list: piece.hidden ? "held" : "pieces", i, piece };
 }
 
 function take(s: Open, id: PieceId): Piece {
   const at = find(s, id);
-  (at.list === "pieces" ? s.a.pieces : s.a.held!).splice(at.i, 1);
-  const { cell: _cell, ...piece } = at.piece;
+  s.a.pieces.splice(at.i, 1);
+  const { cell: _cell, hidden: _h, ...piece } = at.piece;
   return piece;
 }
 
 // Puts a piece at a target. Grid: pieces under its cells go to Waiting.
 function put(s: Open, piece: Piece, target: DropTarget, notes: string[]): void {
-  if (s.a.pieces.some((p) => p.id === piece.id) || s.a.held?.some((p) => p.id === piece.id)) refuse(`${pieceName(piece)} is already in this spot`);
+  if (s.a.pieces.some((p) => p.id === piece.id)) refuse(`${pieceName(piece)} is already in this spot`);
   if (!s.def.kinds.includes(kindOf(piece.entry))) refuse(`This spot does not take ${pieceName(piece)}`);
   if (target.kind === "insert") {
     if (s.a.grid) refuse("This spot places pieces freely. Drop it on the cells.");
-    const index = Math.max(0, Math.min(s.a.pieces.length, Math.round(target.index)));
+    const index = Math.max(0, Math.min(s.a.pieces.filter((p) => !p.hidden).length, Math.round(target.index)));
     s.a.pieces.splice(index, 0, piece);
     return;
   }
@@ -153,10 +166,9 @@ function put(s: Open, piece: Piece, target: DropTarget, notes: string[]): void {
 }
 
 function cover(s: Open, cell: GridCell, notes: string[]): void {
-  const under = s.a.pieces.filter((p) => p.cell && overlaps(p.cell, cell));
+  const under = s.a.pieces.filter((p) => !p.hidden && p.cell && overlaps(p.cell, cell));
   if (!under.length) return;
-  s.a.pieces = s.a.pieces.filter((p) => !under.includes(p));
-  s.a.held = [...(s.a.held ?? []), ...under.map(({ cell: _c, ...p }) => p)];
+  s.a.pieces = s.a.pieces.map((p) => (under.includes(p) ? hide(p) : p));
   for (const p of under) notes.push(`${pieceName(p)} went to Waiting`);
 }
 
@@ -196,7 +208,7 @@ function run(spec: EditableSpec, edit: Edit, lib: LibraryIndex, notes: string[],
         const ok = entry.kind === "link" ? isSafeLabel(entry.label) && isSafeHref(entry.href) : entry.kind === "fact" ? isSafeLabel(entry.label) && Number.isInteger(entry.field) && entry.field > 0 : isSafeText(entry.text);
         if (!ok) refuse("That piece needs its words checked");
       }
-      const places = componentSlots(spec.parts, lib).get(to.component) ?? [];
+      const places = componentSlots(spec, lib).get(to.component) ?? [];
       const id = isOwn(entry) ? entry : nextCustomId(allPieces(places));
       put(to, { id, entry }, edit.target, notes);
       save(to);
@@ -212,7 +224,7 @@ function run(spec: EditableSpec, edit: Edit, lib: LibraryIndex, notes: string[],
       const cell: GridCell = { ...old, c: Math.round(edit.c ?? old.c), r: Math.round(edit.r ?? old.r), w: Math.round(edit.w), h: Math.round(edit.h) };
       if (cell.c < 1 || cell.r < 1) refuse("It does not fit there");
       if (cell.w < 1 || cell.h < 1 || cell.c + cell.w - 1 > s.a.grid!.cols || cell.r + cell.h - 1 > GRID_ROWS_MAX) refuse("It does not fit there");
-      if (s.a.pieces.some((p) => p.id !== at.piece.id && overlaps(p.cell!, cell))) refuse("Not enough free room");
+      if (s.a.pieces.some((p) => !p.hidden && p.id !== at.piece.id && overlaps(p.cell!, cell))) refuse("Not enough free room");
       at.piece.cell = cell;
       save(s);
       return;
@@ -237,11 +249,10 @@ function run(spec: EditableSpec, edit: Edit, lib: LibraryIndex, notes: string[],
     case "remove": {
       const s = open(spec, edit.piece, lib, touched);
       const at = find(s, edit.piece.id);
-      const piece = take(s, edit.piece.id);
       if (s.a.grid && at.list === "pieces") {
-        s.a.held = [...(s.a.held ?? []), piece];
-        notes.push(`${pieceName(piece)} went to Waiting`);
-      }
+        s.a.pieces[at.i] = hide(at.piece);
+        notes.push(`${pieceName(at.piece)} went to Waiting`);
+      } else take(s, edit.piece.id);
       save(s);
       return;
     }
@@ -276,8 +287,8 @@ function run(spec: EditableSpec, edit: Edit, lib: LibraryIndex, notes: string[],
     case "freeOff": {
       const s = open(spec, edit.slot, lib, touched);
       if (!s.a.grid) return refuse("This spot already keeps its pieces in order");
-      const pieces = s.a.pieces.map(({ cell: _c, ...p }) => p);
-      for (const p of s.a.held ?? []) {
+      const pieces = s.a.pieces.filter((p) => !p.hidden).map(({ cell: _c, ...p }) => p);
+      for (const { cell: _c, hidden: _h, ...p } of s.a.pieces.filter((q) => q.hidden)) {
         if (isOwn(p.entry)) notes.push(`${pieceName(p)} went back to Add pieces`);
         else pieces.push(p);
       }
@@ -292,7 +303,7 @@ function run(spec: EditableSpec, edit: Edit, lib: LibraryIndex, notes: string[],
       const kind = kindOf(at.piece.entry);
       const parts = (SPLITS as Record<string, string[]>)[kind];
       if (!parts) return refuse(`${pieceName(at.piece)} does not split`);
-      const places = componentSlots(spec.parts, lib).get(s.component) ?? [];
+      const places = componentSlots(spec, lib).get(s.component) ?? [];
       const held = new Set(allPieces(places).map((p) => p.id));
       const fresh = parts.filter((k) => s.def.kinds.includes(k) && !held.has(k));
       if (!fresh.length) refuse("Nothing to split into here");
@@ -344,7 +355,7 @@ function run(spec: EditableSpec, edit: Edit, lib: LibraryIndex, notes: string[],
           return { ...cell, c, w };
         };
         box.cols = to;
-        s.a.pieces = placeCells(s.a.pieces, to, {}, (p) => scaled(p.cell!));
+        s.a.pieces = [...placeCells(s.a.pieces.filter((p) => !p.hidden), to, {}, (p) => scaled(p.cell!)), ...s.a.pieces.filter((p) => p.hidden)];
       }
       s.a.grid = box;
       save(s);
@@ -354,9 +365,9 @@ function run(spec: EditableSpec, edit: Edit, lib: LibraryIndex, notes: string[],
       const s = open(spec, edit.slot, lib, touched);
       // The part's own pieces, less any own piece that sits in another spot of the component now
       // beyond what the defaults allow (it stays where the buyer put it).
-      const places = (componentSlots(spec.parts, lib).get(s.component) ?? []).filter((p) => !sameSlot(p, edit.slot));
+      const places = (componentSlots(spec, lib).get(s.component) ?? []).filter((p) => !sameSlot(p, edit.slot));
       const allowed = new Map<string, number>();
-      for (const p of componentSlots(spec.parts, lib).get(s.component) ?? []) for (const k of p.def.default) allowed.set(k, (allowed.get(k) ?? 0) + 1);
+      for (const p of componentSlots(spec, lib).get(s.component) ?? []) for (const k of p.def.default) allowed.set(k, (allowed.get(k) ?? 0) + 1);
       const elsewhere = new Map<string, number>();
       for (const p of allPieces(places)) if (isOwn(p.entry)) elsewhere.set(p.id, (elsewhere.get(p.id) ?? 0) + 1);
       const fresh = defaultArrangement(s.def);

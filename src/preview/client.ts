@@ -25,7 +25,7 @@ import type { FieldInfo } from "../render/frame";
 import { BLOCK_KINDS, LAYOUT_SECTIONS, SPLITS, type BlockKind, type LayoutSection } from "../spec/sections";
 import { protect } from "./frame-script";
 import { migrate, MigrateError } from "../spec/migrate";
-import { allPieces, arrangementOf, componentOf, componentSlots, isOwn, kindOf, type LibraryIndex } from "../spec/arrangement";
+import { allPieces, arrangementOf, renderPick, componentOf, componentSlots, isOwn, kindOf, type LibraryIndex } from "../spec/arrangement";
 import { EditorSession, type ChangeWhy } from "../editor/session";
 import type { PieceRef } from "../editor/edits";
 import type { FrameBoot, FromFrame, ScrollAnchor, SelectRef, SlotMeta } from "../editor/protocol";
@@ -327,7 +327,7 @@ function splitParts(address: string): BlockKind[] {
   const pick = current().parts[ref.section];
   const def = library.parts[pick.part]?.slots[ref.slot];
   if (!def) return [];
-  const piece = arrangementOf(pick, def, ref.slot).pieces.find((p) => p.id === ref.id);
+  const piece = arrangementOf(current(), ref.section, def, ref.slot).pieces.find((p) => p.id === ref.id);
   if (!piece || typeof piece.entry !== "string") return [];
   return (SPLITS[piece.entry as BlockKind] ?? []).filter((k) => def.kinds.includes(k));
 }
@@ -450,13 +450,13 @@ let frameGen = 0;
 function frameBoot(spec: ThemeSpec, gen: number): FrameBoot {
   const slots: Record<string, SlotMeta> = {};
   const own: Record<string, string[]> = {};
-  for (const [key, places] of componentSlots(spec.parts, library)) {
+  for (const [key, places] of componentSlots(spec, library)) {
     own[key] = [...new Set(allPieces(places).filter((p) => isOwn(p.entry)).map((p) => kindOf(p.entry)))];
     for (const { section, slot, def, arrangement: a } of places) {
       const meta: SlotMeta = { component: componentOf(section, def.template), takes: def.kinds, mode: a.grid ? "grid" : "flow", axis: def.axis };
       if (a.grid) {
         meta.cols = a.grid.cols;
-        meta.cells = a.pieces.map((p) => ({ id: p.id, cell: p.cell! }));
+        meta.cells = a.pieces.filter((p) => !p.hidden).map((p) => ({ id: p.id, cell: p.cell! }));
         const place = def.grid?.place ?? {};
         meta.sizes = Object.fromEntries(Object.entries(place).map(([k, c]) => [k, { w: c.w, h: c.h }]));
       }
@@ -494,7 +494,7 @@ async function render(): Promise<void> {
     const roles: Record<string, FieldInfo> = {};
     for (const section of LAYOUT_SECTIONS) {
       const part = parts[spec.parts[section].part]!;
-      Object.assign(roles, partFields(part.manifest, spec.parts[section], (id) => part.blocks[id]?.fields));
+      Object.assign(roles, partFields(part.manifest, renderPick(spec, section), (id) => part.blocks[id]?.fields));
     }
     if (!usesCoverField(spec.tokens)) delete roles.cover;
     if (JSON.stringify(roles) !== JSON.stringify(fieldRoles)) {

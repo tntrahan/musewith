@@ -7,7 +7,7 @@
 // change, free after purchase (CLAUDE.md section 8). The panel says which is which.
 
 import type { ButtonSetting, ColorRoles, ElementStyle, Gradient, LayoutSection, ThemeSpec } from "../spec/schema";
-import { checkArrangement, type LibraryIndex } from "../spec/arrangement";
+import { checkLayout, dropUnpicked, slotKey, type LibraryIndex } from "../spec/arrangement";
 import { arrangementCard } from "../editor/panel/arrangement";
 import type { Edit, EditResult } from "../editor/edits";
 
@@ -1111,16 +1111,21 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
               const kept = Object.fromEntries(Object.entries(s.parts[section].modifiers).filter(([k, val]) => next[k]?.values.includes(val as string | boolean)));
               // A spot's arrangement carries over when the new part has that spot and the result
               // keeps every rule (src/spec/arrangement.ts). Otherwise the new part starts fresh.
-              const slots = s.parts[section].slots;
+              const old = s.parts[section].part;
               s.parts[section] = { part: v, modifiers: kept };
-              if (slots) {
-                const nextSlots = ctx.lib.parts[v]?.slots ?? {};
-                const carried = Object.fromEntries(Object.entries(slots).filter(([n]) => n in nextSlots));
-                if (Object.keys(carried).length) {
-                  s.parts[section].slots = carried;
-                  if (checkArrangement(s.parts, ctx.lib).length) delete s.parts[section].slots;
-                }
+              const boxes = s.layout?.boxes ?? {};
+              const head = `slot:${old}/`;
+              const nextSlots = ctx.lib.parts[v]?.slots ?? {};
+              const carried: string[] = [];
+              for (const k of Object.keys(boxes)) {
+                const slot = k.startsWith(head) ? k.slice(head.length) : null;
+                if (slot === null || !(slot in nextSlots)) continue;
+                boxes[slotKey(v, slot)] = boxes[k]!;
+                carried.push(slotKey(v, slot));
               }
+              dropUnpicked(s);
+              if (carried.length && checkLayout(s, ctx.lib).length) for (const k of carried) delete s.layout?.boxes[k];
+              if (s.layout && !Object.keys(s.layout.boxes).length) delete s.layout;
             }, true),
         ),
       );

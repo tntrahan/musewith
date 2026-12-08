@@ -5,6 +5,7 @@
 import type { SlotEntry } from "../spec/sections";
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
+import { pickWith } from "./fixtures";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { renderJcinkSkin } from "../render/jcink";
 import { assemblePage } from "../mock/assemble";
@@ -138,7 +139,7 @@ describe("every part and option works in the preview", () => {
           let n = 0;
           return { pieces: entries.map((entry) => ({ id: typeof entry === "string" ? entry : `c${++n}`, entry })) };
         };
-        spec.parts[part.manifest.section] = { part: part.manifest.id, modifiers: {}, slots: Object.fromEntries(Object.entries(slots).map(([n, e]) => [n, ids(e)])) };
+        pickWith(spec, part.manifest.section, part.manifest.id, Object.fromEntries(Object.entries(slots).map(([n, e]) => [n, ids(e)])));
         for (const page of Object.keys(PREVIEW_PAGES) as PreviewPage[]) {
           const { html } = composePreview(spec, { base: pack.base, page: pack.pages[page], parts: pack.parts }, page, { theme: "light" });
           expect(html).not.toMatch(/mw-slotset|<mw-b|<mw-cv|mw-fieldvals|\{\{custom:/);

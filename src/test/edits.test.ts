@@ -5,8 +5,8 @@ import { loadLibraryIndex } from "../editor/library-index-node";
 import { applyEdit, type DropTarget, type Edit, type EditableSpec, type SlotRef } from "../editor/edits";
 import { History } from "../editor/history";
 import { migrate } from "../spec/migrate";
-import { arrangementOf, checkArrangement, type PartPickV2, type Piece, type SlotArrangement } from "../spec/arrangement";
-import { themeSpecSchemaV2 } from "../spec/schema";
+import { arrangementOf, checkLayout, hiddenPieces, shownPieces, type Piece, type SlotArrangement } from "../spec/arrangement";
+import { themeSpecSchema } from "../spec/schema";
 import { LAYOUT_SECTIONS, type GridCell, type LayoutSection, type SlotEntry } from "../spec/sections";
 
 const lib = loadLibraryIndex();
@@ -15,14 +15,14 @@ const load = (f: string, dir = "library/specs"): Spec => migrate(JSON.parse(fs.r
 const withPart = (spec: Spec, section: LayoutSection, part: string): Spec => ({ ...spec, parts: { ...spec.parts, [section]: { part, modifiers: {} } } });
 const slot = (spec: Spec, section: LayoutSection, name: string): SlotArrangement => {
   const pick = spec.parts[section]!;
-  return arrangementOf(pick, lib.parts[pick.part]!.slots[name]!, name);
+  return arrangementOf(spec, section, lib.parts[pick.part]!.slots[name]!, name);
 };
 const ids = (spec: Spec, section: LayoutSection, name: string) => slot(spec, section, name).pieces.map((p) => p.id);
 const ref = (section: LayoutSection, s: string): SlotRef => ({ section, slot: s });
 const ok = (spec: Spec, edit: Edit) => {
   const r = applyEdit(spec, edit, lib);
   if (!r.ok) throw new Error(`refused: ${r.reason}`);
-  expect(checkArrangement(r.spec.parts, lib)).toEqual([]);
+  expect(checkLayout(r.spec, lib)).toEqual([]);
   return r;
 };
 const no = (spec: Spec, edit: Edit) => {
@@ -48,7 +48,7 @@ describe("drop", () => {
     expect(ids(spec, "header", "branding")).toEqual(["search", "boardname", "tagline"]);
     const back = ok(spec, { t: "drop", piece: { ...ref("header", "branding"), id: "search" }, target: { kind: "insert", slot: ref("header", "branding"), index: 2 } });
     // Back where it started: equal to the default, so the slot is left out again.
-    expect(back.spec.parts.header!.slots).toBeUndefined();
+    expect(back.spec.layout).toBeUndefined();
     expect(back.spec).toEqual(foundation);
   });
   it("refuses another component, a spot that does not take the kind, and the wrong kind of target", () => {
@@ -61,8 +61,8 @@ describe("drop", () => {
   it("covering taken cells sends those pieces to Waiting", () => {
     const r = ok(hero, { t: "drop", piece: { ...ref("header", "plate"), id: "search" }, target: { kind: "cell", slot: ref("header", "hero"), cell: { c: 5, w: 2, r: 1, h: 1 } } });
     const h = slot(r.spec as Spec, "header", "hero");
-    expect(h.pieces.map((p) => [p.id, p.cell])).toEqual([["search", { c: 5, w: 2, r: 1, h: 1 }]]);
-    expect(h.held!.map((p) => p.id)).toEqual(["namepanel"]);
+    expect(shownPieces(h).map((p) => [p.id, p.cell])).toEqual([["search", { c: 5, w: 2, r: 1, h: 1 }]]);
+    expect(hiddenPieces(h).map((p) => p.id)).toEqual(["namepanel"]);
     expect(r.notes).toHaveLength(1);
     expect(r.notes[0]).toMatch(/went to Waiting$/);
     expect(no(hero, { t: "drop", piece: { ...ref("header", "plate"), id: "search" }, target: { kind: "cell", slot: ref("header", "hero"), cell: { c: 11, w: 4, r: 1, h: 1 } } })).toMatch(/outside/);
@@ -122,7 +122,7 @@ describe("grid edits", () => {
     expect(r.notes).toHaveLength(1);
     expect(r.notes[0]).toMatch(/went to Waiting$/);
     const a = slot(r.spec as Spec, "header", "branding");
-    expect(a.held!.map((p) => p.id)).toEqual(["tagline"]);
+    expect(hiddenPieces(a).map((p) => p.id)).toEqual(["tagline"]);
     expect(no(r.spec as Spec, { t: "unhold", piece: { ...ref("header", "branding"), id: "search" }, cell: { c: 1, w: 1, r: 5, h: 1 } })).toMatch(/not waiting/);
     const u = ok(r.spec as Spec, { t: "unhold", piece: { ...ref("header", "branding"), id: "tagline" }, cell: { c: 1, w: 12, r: 2, h: 1 } }).spec as Spec;
     expect(u).toEqual(free);
@@ -198,12 +198,12 @@ function randomEdit(spec: Spec, r: () => number): Edit {
   const pick = <T,>(xs: T[]): T => xs[Math.floor(r() * xs.length)]!;
   const slots: { ref: SlotRef; a: SlotArrangement; kinds: string[] }[] = [];
   for (const section of LAYOUT_SECTIONS) {
-    const p = spec.parts[section] as PartPickV2;
-    for (const [name, def] of Object.entries(lib.parts[p.part]!.slots)) slots.push({ ref: ref(section, name), a: arrangementOf(p, def, name), kinds: def.kinds });
+    const p = spec.parts[section]!;
+    for (const [name, def] of Object.entries(lib.parts[p.part]!.slots)) slots.push({ ref: ref(section, name), a: arrangementOf(spec, section, def, name), kinds: def.kinds });
   }
-  const withPieces = slots.filter((s) => s.a.pieces.length || s.a.held?.length);
+  const withPieces = slots.filter((s) => s.a.pieces.length);
   const from = pick(withPieces.length ? withPieces : slots);
-  const piece: Piece | undefined = pick([...from.a.pieces, ...(from.a.held ?? [])]);
+  const piece: Piece | undefined = pick(from.a.pieces);
   // Most targets stay near the source (same section), so many edits succeed.
   const near = slots.filter((s) => s.ref.section === from.ref.section || r() < 0.1);
   const to = pick(near);
@@ -231,7 +231,7 @@ function randomEdit(spec: Spec, r: () => number): Edit {
     case 6:
       return { t: "remove", piece: pref };
     case 7:
-      return { t: "unhold", piece: { ...from.ref, id: from.a.held?.[0]?.id ?? pref.id }, cell: cell() };
+      return { t: "unhold", piece: { ...from.ref, id: hiddenPieces(from.a)[0]?.id ?? pref.id }, cell: cell() };
     case 8:
       return r() < 0.5 ? { t: "freeOn", slot: from.ref } : { t: "freeOff", slot: from.ref };
     case 9:
@@ -259,10 +259,10 @@ describe("2,000 random edits per seed never break a rule", () => {
         expect(JSON.stringify(spec), `step ${step} changed its input`).toBe(before);
         if (!res.ok) continue;
         done++;
-        const errs = checkArrangement(res.spec.parts, lib);
+        const errs = checkLayout(res.spec, lib);
         expect(errs, `step ${step} ${JSON.stringify(edit)}`).toEqual([]);
         if (step % 100 === 0) {
-          const parsed = themeSpecSchemaV2.safeParse(res.spec);
+          const parsed = themeSpecSchema.safeParse(res.spec);
           expect(parsed.success, `step ${step} ${parsed.success ? "" : JSON.stringify(parsed.error.issues[0])}`).toBe(true);
         }
         // Undo gives back exactly the spec before the edit, and redo the one after.

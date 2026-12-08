@@ -2,6 +2,7 @@
 // It picks one library part per section, fills the placeholders, builds the stylesheet
 // from the tokens, packs everything in Jcink's exact XML format and runs every check.
 
+import { renderPick } from "../spec/arrangement";
 import { stripIcons } from "./menu-icons";
 import fs from "node:fs";
 import path from "node:path";
@@ -159,7 +160,7 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
   for (const part of Object.values(parts)) {
     for (const [name, html] of Object.entries(part.templates) as [JcinkTemplate, string][]) {
       if (templates[name]) throw new Error(`Two parts both provide ${name}`);
-      const pick = spec.parts[part.manifest.section];
+      const pick = renderPick(spec, part.manifest.section);
       const expanded = expandSlots(html, name, part.manifest, pick, (id) => part.blocks[id]!.html);
       templates[name] = keepMarks(fillTemplate(expanded, spec), used);
     }
@@ -169,7 +170,7 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
   // Wrapper: the base frame with the header and navigation parts in their slots.
   const slot = (s: "header" | "navigation") => {
     const p = Object.values(parts).find((x) => x.manifest.slot === s);
-    return p?.wrapper ? fillTemplate(expandSlots(p.wrapper, "wrapper", p.manifest, spec.parts[p.manifest.section], (id) => p.blocks[id]!.html), spec) : "";
+    return p?.wrapper ? fillTemplate(expandSlots(p.wrapper, "wrapper", p.manifest, renderPick(spec, p.manifest.section), (id) => p.blocks[id]!.html), spec) : "";
   };
   const crumbs = Object.values(parts)
     .map((p) => (p.crumbs ? fillTemplate(p.crumbs, spec) : ""))
@@ -178,7 +179,7 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
   const styled = Object.fromEntries(
     LAYOUT_SECTIONS.map((s) => {
       const p = parts[s];
-      return [s, { manifest: p.manifest, css: partCss(p.manifest, p.css, spec.parts[s], (id) => p.blocks[id]!.css) }];
+      return [s, { manifest: p.manifest, css: partCss(p.manifest, p.css, renderPick(spec, s), (id) => p.blocks[id]!.css) }];
     }),
   ) as Record<LayoutSection, { manifest: PartManifest; css: string }>;
   const frame = skinFrame(spec, styled, base);
@@ -219,7 +220,7 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
   const fieldRoles: Record<string, FieldInfo> = {};
   for (const s of LAYOUT_SECTIONS) {
     const p = parts[s];
-    Object.assign(fieldRoles, partFields(p.manifest, spec.parts[s], (id) => p.blocks[id]!.manifest.fields));
+    Object.assign(fieldRoles, partFields(p.manifest, renderPick(spec, s), (id) => p.blocks[id]!.manifest.fields));
   }
   // The cover picture field is asked for only when a cover reads it.
   if (!usesCoverField(spec.tokens)) delete fieldRoles.cover;

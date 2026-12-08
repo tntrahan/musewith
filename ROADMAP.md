@@ -283,8 +283,8 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [ ] ▶ NOW **Free placement editor (F0 to F10)** (approved 2026-12-08, plan `docs/editor-plan-free-placement.md`, decisions R1 to R9 in CLAUDE.md section 13). All on `dev` until you say merge.
   - [x] F0. Decisions R1 to R9 recorded, baseline green: 711 unit tests, S1 to S12 (2026-12-08)
   - [x] F1. Click selects. The move, resize and delete controls stay open until you pick something else. Any edge resizes. (S13 to S15, 2026-12-08)
-  - [ ] ▶ F2. Spec version 3: one layout map, Waiting pieces become hidden. Nothing on screen changes.
-  - [ ] F3. Drop anywhere: the first drop makes a grid, empty boxes take drops, pieces overlap with layers, Line up. Checkpoint 1. (S16 to S20)
+  - [x] F2. Spec version 3: one layout map, Waiting pieces become hidden. Nothing on screen changes. (2026-12-08)
+  - [ ] ▶ F3. Drop anywhere: the first drop makes a grid, empty boxes take drops, pieces overlap with layers, Line up. Checkpoint 1. (S16 to S20)
   - [ ] F4. Pieces go wherever their Jcink macros work, as many copies as you like, with a reason when they can't. Checkpoint 2. (S21 to S24)
   - [ ] F5. Every element is a box: elements inside pieces and templates move and keep their look. Layers list. (S25 to S29)
   - [ ] F6. Page regions: header, menu, breadcrumb and your own boxes in top, under, left, right or bottom, with width and alignment. Checkpoint 3. (S30 to S32)

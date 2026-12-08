@@ -400,7 +400,9 @@ export interface GridLayout {
 // ---------- Every element, styled (Tracey, 2026-12-06) ----------
 // Elements are addressed by src/render/elements.ts. tokens.elements holds each element's look
 // (free to change after purchase). Moving elements retired with the editor rebuild (D1).
-export const ELEMENT_ADDRESS = /^[\w.-]+(\/[\w-]+)?@\d+(\.\d+)*$/;
+// <source>@<path>. A copy of a piece (F4) has the source "<block>~n": a style keyed by the plain
+// address applies to every copy, one keyed with ~n to that copy only.
+export const ELEMENT_ADDRESS = /^[\w.-]+(~\d{1,2})?(\/[\w-]+)?@\d+(\.\d+)*$/;
 export const ELEMENTS_MAX = 600;
 // Skin colors an element can use, so it follows the theme. Or a color of its own per theme.
 export const ELEMENT_COLORS = {

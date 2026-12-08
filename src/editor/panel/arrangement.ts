@@ -15,7 +15,7 @@
 // Plain DOM (no Web Awesome), so src/test/arrangement.test.ts runs it in jsdom.
 
 import { CELL_ALIGNS, type CellAlign, type GridCell, type LayoutSection, type PieceSettings } from "../../spec/sections";
-import { arrangementOf, kindOf, type LibraryIndex, type Piece } from "../../spec/arrangement";
+import { arrangementOf, hiddenPieces, kindOf, shownPieces, slotKey, type LibraryIndex, type Piece } from "../../spec/arrangement";
 import { pieceName, type Edit, type EditableSpec, type EditResult, type PieceRef, type SlotRef } from "../edits";
 
 export interface CardHost {
@@ -58,7 +58,7 @@ export function arrangementCard(root: HTMLElement, ref: PieceRef | SlotRef, host
     const def = pick && lib.parts[pick.part]?.slots[ref.slot];
     if (!pick || !def) return;
     const slot: SlotRef = { section: ref.section as LayoutSection, slot: ref.slot };
-    const a = arrangementOf(pick, def, ref.slot);
+    const a = arrangementOf(host.spec(), ref.section as LayoutSection, def, ref.slot);
     const key = `${slot.section}/${slot.slot}`;
     const label = opts.label ?? def.label;
     card.classList.toggle("tune-grid", !!a.grid);
@@ -87,7 +87,8 @@ export function arrangementCard(root: HTMLElement, ref: PieceRef | SlotRef, host
     card.append(freeRow);
 
     const ol = h("ol", { class: "tune-slot-list" });
-    const pieces = a.pieces;
+    const pieces = shownPieces(a);
+    const held = hiddenPieces(a);
     if (!chosen || !pieces.some((p) => p.id === chosen)) chosen = pieces[0]?.id ?? null;
     pieces.forEach((piece, i) => {
       const me: PieceRef = { ...slot, id: piece.id };
@@ -143,10 +144,10 @@ export function arrangementCard(root: HTMLElement, ref: PieceRef | SlotRef, host
     if (!pieces.length) card.append(h("p", { class: "tune-note" }, "This spot is empty. Drag a piece here from Add pieces."));
 
     // Waiting to be placed: a grid's covered or taken-out pieces. Place puts one in the first free row.
-    if (a.held?.length && a.grid) {
+    if (held.length && a.grid) {
       const wait = h("div", { class: "tune-slot-held" }, h("p", { class: "tune-slot-title" }, "Waiting to be placed"));
       const list = h("ul", { class: "tune-slot-list" });
-      for (const piece of a.held) {
+      for (const piece of held) {
         const me: PieceRef = { ...slot, id: piece.id };
         const name = pieceName(piece);
         const li = h("li", { tabindex: "0", "data-piece": piece.id, "aria-label": `${name}, waiting. Press Enter to place it.` });
@@ -167,7 +168,7 @@ export function arrangementCard(root: HTMLElement, ref: PieceRef | SlotRef, host
       card.append(wait);
     }
 
-    if (pick.slots?.[ref.slot]) {
+    if (host.spec().layout?.boxes[slotKey(pick.part, ref.slot)]) {
       const reset = h("button", { type: "button", class: "tune-slot-reset" }, "Back to the layout's own pieces");
       const box = h("div", {}, reset);
       reset.addEventListener("click", () => send({ t: "reset", slot }, box));

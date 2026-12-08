@@ -9,7 +9,7 @@
 // one). Desktop and Tablet only.
 
 import { BLOCK_KINDS, CUSTOM_KINDS, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, type LayoutSection, type SlotEntry } from "../spec/sections";
-import { allPieces, componentSlots, isOwn, kindOf, type LibraryIndex } from "../spec/arrangement";
+import { allPieces, componentSlots, hiddenPieces, isOwn, kindOf, type LibraryIndex } from "../spec/arrangement";
 import { pieceName, type PieceRef } from "../editor/edits";
 import type { ThemeSpec } from "../spec/schema";
 import type { PreviewPage } from "./pack";
@@ -85,14 +85,14 @@ export class Drawer {
     const lib = this.host.lib();
     const shown = new Set(PAGE_SECTIONS[this.host.page()]);
     const groups: HTMLElement[] = [];
-    for (const [key, places] of componentSlots(spec.parts, lib)) {
+    for (const [key, places] of componentSlots(spec, lib)) {
       const here = places.filter((p) => shown.has(p.section));
       if (!here.length) continue;
       const section = here[0]!.section;
       const group = h("div", { class: "pv-drawer-group" }, h("h3", {}, this.host.componentName(key, section)));
       // 1. Waiting pieces first.
       for (const p of here)
-        for (const piece of p.arrangement.held ?? []) {
+        for (const piece of hiddenPieces(p.arrangement)) {
           const chip = this.chip(`↩ ${pieceName(piece)}`, "pv-chip pv-chip-back");
           const ref: PieceRef = { section: p.section, slot: p.slot, id: piece.id };
           this.drag(chip, () => ({ entry: null, kind: kindOf(piece.entry), own: isOwn(piece.entry), piece: ref }));
