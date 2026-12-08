@@ -43,7 +43,7 @@ You are the free templates session for Tracey ("Parrish" on her Jcink board, par
 - Use Lorem ipsum for sample text. Tracey writes any real words. Don't write lore, rules text or quotes for her.
 - Use placeholder art or licensed images for sample pictures. Never use celebrity photos. Keep samples PG-13.
 - Make the edit points obvious with short comments in the code: colors as CSS variables on the wrapper, plus image spots and text spots. Tell people how to remove the comments before posting.
-- Make every template original. Never copy another designer's layout or code, and never copy Ebon Ash (`reference/ebon-ash/`, client-exclusive).
+- Make every template original. Never copy another designer's layout or code, and never copy Ebon Ash (client-exclusive, kept in the private repo `tntrahan/musewith-reference`).
 - Check for Tracey's known template bugs: a stray `"` in attributes, and color variables set globally on `:root`.
 
 **Credit and honesty**
