@@ -302,6 +302,8 @@ The only rules:
 
 There is no nearest-piece catch, no left/center/right guide and no whole-box move. Lining up comes from the grid's x and y.
 
+Amended in M3 (2026-12-08): `SlotScene` carries `component` (a part's templates are separate components, which the slot ref alone can't tell) and `sizes` (the part's `grid.place` sizes, for rule 4). `DragInfo` carries the dragged piece's `component`. In a row that wraps, a piece on a line above the pointer comes before it and one on a line below comes after. Only on the pointer's own line does the middle decide (scene test "a row that wraps").
+
 ### The frame runtime
 
 `src/editor/frame/` holds real TypeScript, bundled by esbuild into one script string and baked into each preview page:

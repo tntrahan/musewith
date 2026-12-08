@@ -1,0 +1,153 @@
+// Editor rebuild M3: hand-built scenes for every drop rule. A drop that feels wrong gets a
+// scenario here first, then a change to resolveDrop (plan section 6, rule 5).
+import { describe, expect, it } from "vitest";
+import { covered, resolveDrop, type DragInfo, type Rect, type SlotScene } from "../editor/drop";
+import type { LayoutSection } from "../spec/sections";
+
+const R = (left: number, top: number, right: number, bottom: number): Rect => ({ left, top, right, bottom });
+const ref = (section: LayoutSection, slot: string) => ({ section, slot });
+
+// Foundation's top bar menu: six links in a row, 80 px apart.
+const menu: SlotScene = {
+  slot: ref("navigation", "menu"),
+  component: "wrapper",
+  rect: R(100, 10, 580, 40),
+  depth: 1,
+  takes: ["home", "members", "searchlink", "active", "newposts", "help", "link"],
+  ownInComponent: ["home", "members", "searchlink", "active", "newposts", "help", "boardname", "search"],
+  mode: "flow",
+  axis: "row",
+  pieces: ["home", "members", "searchlink", "active", "newposts", "help"].map((id, i) => ({ id, rect: R(100 + i * 80, 10, 170 + i * 80, 40) })),
+};
+// A mini profile: four pieces stacked.
+const mini: SlotScene = {
+  slot: ref("postRow", "mini"),
+  component: "postRow:mini_profile",
+  rect: R(0, 100, 200, 500),
+  depth: 1,
+  takes: ["portrait", "fields", "links", "stats", "name"],
+  ownInComponent: ["portrait", "fields", "links", "stats"],
+  mode: "flow",
+  axis: "column",
+  pieces: ["portrait", "fields", "links", "stats"].map((id, i) => ({ id, rect: R(0, 100 + i * 100, 200, 190 + i * 100) })),
+};
+const link: DragInfo = { kind: "link", own: false };
+
+describe("flow", () => {
+  it("a row: between links 2 and 3 gives index 2", () => {
+    expect(resolveDrop([menu], { x: 260, y: 25 }, link)).toEqual({ kind: "insert", slot: menu.slot, index: 2 });
+  });
+  it("a column: below the last piece gives the end", () => {
+    expect(resolveDrop([mini], { x: 100, y: 505 }, { kind: "name", own: true })).toEqual({ kind: "insert", slot: mini.slot, index: 4 });
+  });
+  it("moving inside one flow slot allows for the piece's own removal, forward and back", () => {
+    const drag: DragInfo = { piece: { ...mini.slot, id: "portrait" }, component: mini.component, kind: "portrait", own: true };
+    // Portrait (index 0) dropped below Links (index 2): fields and links come before it.
+    expect(resolveDrop([mini], { x: 100, y: 360 }, drag)).toEqual({ kind: "insert", slot: mini.slot, index: 2 });
+    const back: DragInfo = { piece: { ...mini.slot, id: "stats" }, component: mini.component, kind: "stats", own: true };
+    // Stats (index 3) dropped above Fields: only Portrait comes before it.
+    expect(resolveDrop([mini], { x: 100, y: 160 }, back)).toEqual({ kind: "insert", slot: mini.slot, index: 1 });
+  });
+  it("a row that wraps: a piece on the line above comes before", () => {
+    const wrapped: SlotScene = { ...menu, rect: R(100, 10, 340, 80), pieces: menu.pieces.map((p, i) => ({ id: p.id, rect: R(100 + (i % 3) * 80, i < 3 ? 10 : 45, 170 + (i % 3) * 80, i < 3 ? 40 : 75) })) };
+    expect(resolveDrop([wrapped], { x: 110, y: 60 }, link)).toEqual({ kind: "insert", slot: menu.slot, index: 3 });
+  });
+});
+
+// The Hero header: a 12 by 3 grid, 40 px columns, 50 px rows, the name panel at c4 w6 r1 h3.
+const xs: [number, number][] = Array.from({ length: 12 }, (_v, i) => [i * 50, i * 50 + 40]);
+const ys: [number, number][] = Array.from({ length: 5 }, (_v, i) => [i * 60, i * 60 + 50]);
+const heroGrid: SlotScene = {
+  slot: ref("header", "hero"),
+  component: "wrapper",
+  rect: R(0, 0, 590, 290),
+  depth: 1,
+  takes: ["namepanel", "search", "link", "image", "quicklinks", "boardname"],
+  ownInComponent: ["namepanel", "boardname", "search"],
+  mode: "grid",
+  axis: "column",
+  pieces: [{ id: "namepanel", rect: R(150, 0, 440, 170) }],
+  xs,
+  ys,
+  cells: [
+    { id: "namepanel", cell: { c: 4, w: 6, r: 1, h: 3 } },
+    { id: "c1", cell: { c: 1, w: 2, r: 1, h: 1 } },
+  ],
+  sizes: { image: { w: 3, h: 2 } },
+};
+const plate: SlotScene = {
+  slot: ref("header", "plate"),
+  component: "wrapper",
+  rect: R(150, 0, 440, 170),
+  depth: 2,
+  takes: ["boardname", "search", "link", "divider"],
+  ownInComponent: ["namepanel", "boardname", "search"],
+  mode: "flow",
+  axis: "column",
+  pieces: [
+    { id: "boardname", rect: R(160, 10, 430, 60) },
+    { id: "search", rect: R(160, 70, 430, 110) },
+  ],
+};
+
+describe("grid", () => {
+  it("snaps a moving piece with its size and the cell it was grabbed by", () => {
+    const drag: DragInfo = { piece: { ...heroGrid.slot, id: "namepanel" }, component: "wrapper", kind: "namepanel", own: true, size: { w: 6, h: 3 }, grab: [2, 1], self: [R(150, 0, 440, 170)] };
+    // Pointer over column 5 (x 220), row 2 (y 80): grabbed at its third column and second row.
+    expect(resolveDrop([heroGrid], { x: 220, y: 80 }, drag)).toEqual({ kind: "cell", slot: heroGrid.slot, cell: { c: 3, w: 6, r: 1, h: 3 } });
+    // Far right: it stays inside the 12 columns.
+    expect(resolveDrop([heroGrid], { x: 585, y: 80 }, drag)).toEqual({ kind: "cell", slot: heroGrid.slot, cell: { c: 7, w: 6, r: 1, h: 3 } });
+  });
+  it("a piece from elsewhere takes the part's size and shrinks into free cells", () => {
+    const from: DragInfo = { kind: "image", own: true };
+    // Column 10, row 1: free, and 3 wide fits (10 to 12).
+    expect(resolveDrop([heroGrid], { x: 470, y: 20 }, from)).toEqual({ kind: "cell", slot: heroGrid.slot, cell: { c: 10, w: 3, r: 1, h: 2 } });
+    // Column 3, row 1: free, but the name panel starts at column 4, so it shrinks to 1 wide.
+    expect(resolveDrop([heroGrid], { x: 120, y: 20 }, from)).toEqual({ kind: "cell", slot: heroGrid.slot, cell: { c: 3, w: 1, r: 1, h: 2 } });
+    // No size for links: 4 by 1, in the spare row under the grid.
+    expect(resolveDrop([heroGrid], { x: 20, y: 200 }, link)).toEqual({ kind: "cell", slot: heroGrid.slot, cell: { c: 1, w: 4, r: 4, h: 1 } });
+  });
+  it("over taken cells it keeps its size and covers them", () => {
+    const target = resolveDrop([heroGrid], { x: 20, y: 20 }, link);
+    expect(target).toEqual({ kind: "cell", slot: heroGrid.slot, cell: { c: 1, w: 4, r: 1, h: 1 } });
+    expect(covered(heroGrid, (target as { cell: { c: number; w: number; r: number; h: number } }).cell)).toEqual(["namepanel", "c1"]);
+  });
+});
+
+describe("nesting, ownership and components", () => {
+  it("the inner slot wins over the grid around it", () => {
+    expect(resolveDrop([heroGrid, plate], { x: 300, y: 115 }, link)).toEqual({ kind: "insert", slot: plate.slot, index: 2 });
+  });
+  it("a piece dragged over its own inner slot has no target there", () => {
+    const drag: DragInfo = { piece: { ...heroGrid.slot, id: "namepanel" }, component: "wrapper", kind: "namepanel", own: true, size: { w: 6, h: 3 }, grab: [0, 0], self: [R(150, 0, 440, 170)] };
+    const t = resolveDrop([heroGrid, { ...plate, takes: [...plate.takes, "namepanel"] }], { x: 300, y: 80 }, drag);
+    expect(t?.slot).toEqual(heroGrid.slot);
+  });
+  it("an own kind already elsewhere in the component has no target", () => {
+    // A search chip from Add pieces while the header already shows search.
+    expect(resolveDrop([menu, { ...menu, slot: ref("header", "info"), takes: ["search"], pieces: [] }], { x: 260, y: 25 }, { kind: "search", own: true })).toBeNull();
+    // The plate's own search moving to the menu is the same piece: allowed where taken.
+    const drag: DragInfo = { piece: { ...plate.slot, id: "search" }, component: "wrapper", kind: "search", own: true };
+    expect(resolveDrop([{ ...menu, takes: [...menu.takes, "search"] }], { x: 260, y: 25 }, drag)).toEqual({ kind: "insert", slot: menu.slot, index: 2 });
+    // A spot that already shows the kind refuses it.
+    expect(resolveDrop([plate], { x: 300, y: 115 }, { piece: { ...ref("header", "branding"), id: "boardname" }, component: "wrapper", kind: "boardname", own: true })).toBeNull();
+  });
+  it("header to navigation is allowed, post row to profile is refused", () => {
+    const drag: DragInfo = { piece: { ...ref("header", "links"), id: "c3" }, component: "wrapper", kind: "link", own: false };
+    expect(resolveDrop([menu], { x: 260, y: 25 }, drag)).toEqual({ kind: "insert", slot: menu.slot, index: 2 });
+    const profile: SlotScene = { ...mini, slot: ref("profile", "facts"), component: "profile:profile" };
+    expect(resolveDrop([profile], { x: 100, y: 300 }, { piece: { ...mini.slot, id: "fields" }, component: mini.component, kind: "fields", own: true })).toBeNull();
+  });
+  it("an empty slot, a thin rect, still catches within the 32 px minimum", () => {
+    const empty: SlotScene = { ...menu, slot: ref("header", "links"), rect: R(100, 200, 400, 200), pieces: [] };
+    expect(resolveDrop([empty], { x: 200, y: 214 }, link)).toEqual({ kind: "insert", slot: empty.slot, index: 0 });
+    expect(resolveDrop([empty], { x: 200, y: 218 }, link)).toBeNull();
+  });
+  it("the pointer outside every slot gives null", () => {
+    expect(resolveDrop([menu, mini, heroGrid], { x: 900, y: 900 }, link)).toBeNull();
+  });
+  it("a tie in depth goes to the smaller slot", () => {
+    const big = { ...menu, slot: ref("navigation", "links"), rect: R(0, 0, 800, 100), pieces: [] };
+    expect(resolveDrop([big, menu], { x: 260, y: 25 }, link)?.slot).toEqual(menu.slot);
+  });
+});
