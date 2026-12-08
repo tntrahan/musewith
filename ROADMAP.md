@@ -338,6 +338,9 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [ ] Decide whether you want a separate tool for your own commissions beyond the order form (CLAUDE.md section 18)
 - [ ] Write the standard rules list for the Complete tier rules page (yours alone, never AI written)
 
+**Before Phase 4 starts**
+- [ ] Footer credit on every paid skin (Tracey, 2026-12-08): "Designed by <buyer name>. Created with MuseWith", with MuseWith linking to the Skin Builder (musewith.app/skin-builder/). The buyer types their name (never AI text). Keep it a plain credit, never an ad, since Jcink's terms bar ads on free boards (CLAUDE.md section 10). Keep the buyer's account ID in a comment for license checks.
+
 ## Phase 4: The site
 
 - [x] Quiet landing page and waitlist (Kit), "how we use AI" note. Live 2026-11-29: logo, Afacad Flux and Inter, signup box posting to Kit, Tracey's AI note, thanks page at /thanks.

@@ -185,7 +185,7 @@ Policies:
 - Mature boards: no content rules on briefs.
 - Reference skins: mood only. Never copy another designer's layout or code.
 - Images: buyer uploads their own. Placeholder slots plus a size guide.
-- License enforcement: a small credit in the skin footer with the buyer's account ID in a comment.
+- License enforcement: a small credit in the skin footer with the buyer's account ID in a comment. The credit reads "Designed by <buyer name>. Created with MuseWith", with MuseWith linking to the Skin Builder (Tracey, 2026-12-08). The buyer types the name. It stays a plain credit, not an ad (section 10). This changes the credit's wording, which was not set before.
 
 ## 10. Platform rules
 
