@@ -1,7 +1,7 @@
 # Skin Builder editor: diagnosis and rebuild plan
 
 Written 2026-12-08 for Tracey's approval. Audited `dev` at 485810a (`main` at a76477d plus one commit).
-Status: **approved by Tracey 2026-12-08, with every decision in section 7 as recommended.** Start at M0. The starting prompt for the building session is `reference/handoffs/editor-rebuild-session.md`.
+Status: **approved by Tracey 2026-12-08, with every decision in section 7 as recommended.** Start at M0. The main building session takes this on through `reference/handoffs/editor-rebuild-session.md`.
 
 ---
 
@@ -332,7 +332,7 @@ History keeps whole specs as JSON, at most 60 steps. A refused edit leaves no tr
 
 ## 4. Milestones
 
-Do them in order. One per session. A milestone is done when its proof passes **and** `npm run typecheck && npm test` passes. Then tick it in ROADMAP.md and commit to `dev`.
+Do them in order, one at a time. A milestone is done when its proof passes **and** `npm run typecheck && npm test` passes. Then tick it in ROADMAP.md and commit to `dev`.
 
 ### M0. Baseline and freeze
 
@@ -506,9 +506,9 @@ Each scenario checks the saved spec, not pixels. Each ends with Undo, and the sp
 
 ---
 
-## 6. Rules for the session that builds this
+## 6. Rules while building this
 
-1. One milestone per session. Read this plan's milestone and CLAUDE.md section 1. Skip the rest of CLAUDE.md section 13. It describes the code being replaced.
+1. One milestone at a time. Before each one, reread its section 4 entry and this section. CLAUDE.md section 13 "Slots and blocks" describes the code being replaced. Where it disagrees with this plan, the plan wins.
 2. A milestone is done only when its proof and `npm run typecheck && npm test` pass. Never start the next one with a failing proof.
 3. Never write browser code inside template strings. Frame code lives in `src/editor/frame/` as TypeScript.
 4. Never save anything measured from the rendered page at run time.
