@@ -19,7 +19,8 @@ import { BLOCK_KINDS, CUSTOM_KINDS, FACT_STYLES, FIELD_NUMBER_MAX, LINK_STYLES, 
 import { escapeHtml } from "./template";
 import { markIcon } from "./menu-icons";
 import { bottom, cellAttrs, gridOpen, PLAIN_GRID, type GridInfo } from "./grid";
-import { COPY_ID, defaultArrangement, type Piece, type SlotArrangement } from "../spec/arrangement";
+import { COPY_ID, defaultArrangement, isElId, type Piece, type SlotArrangement } from "../spec/arrangement";
+import { elPlaceholder } from "./boxes";
 import { slotDefOf } from "../editor/library-index";
 import type { MacroScope } from "../checks/macros";
 import type { FieldInfo, PartManifest } from "./frame";
@@ -238,6 +239,12 @@ export function slotArrangement(manifest: PartManifest, pick: Pick): Record<stri
     const seen = new Set<string>();
     for (const p of a.pieces) {
       const kind = entryKind(p.entry);
+      // A moved library element (F5): applyBoxes prints it where its placeholder sits.
+      if (isElId(p.id)) {
+        if (seen.has(p.id)) throw new Error(`${manifest.id} slot "${name}" holds "${p.id}" twice`);
+        seen.add(p.id);
+        continue;
+      }
       if (!(kind in BLOCK_KINDS)) throw new Error(`Unknown piece "${kind}"`);
       if (!p.block && !info.blocks[kind as BlockKind]) throw new Error(`${manifest.id} slot "${name}" cannot hold "${kind}"`);
       if (p.block && !/^[\w-]+$/.test(p.block)) throw new Error(`Bad block id ${p.block}`);
@@ -297,6 +304,7 @@ export function expandSlots(source: string, template: string, manifest: PartMani
       info,
       arrangement[name]!,
       (p) => {
+        if (isElId(p.id)) return elPlaceholder(p.id.slice(3));
         const block = pieceBlockId(info, p);
         const html = copyHtml(blockHtml(block), block, p.id);
         if (typeof p.entry !== "string") return customHtml(html, p.entry, (n) => `<!-- |field_${n}| -->`);
@@ -344,6 +352,7 @@ export function pickSlots(html: string, manifest: PartManifest, pick: Pick, mark
       info,
       a,
       (p) => {
+        if (isElId(p.id)) return elPlaceholder(p.id.slice(3));
         const id = pieceBlockId(info, p);
         const block = copyHtml(found.get(choiceKey(p)) ?? (p.block ? free(p.block) : undefined) ?? "", id, p.id);
         if (typeof p.entry !== "string") return customHtml(block, p.entry, (n) => vals[n] ?? "");
@@ -361,7 +370,7 @@ export function partCss(manifest: PartManifest, css: string, pick: Pick, blockCs
   if (!manifest.slots) return css;
   const arrangement = slotArrangement(manifest, pick);
   const ids = new Set<string>();
-  for (const [name, a] of Object.entries(arrangement)) for (const p of a.pieces) ids.add(pieceBlockId(manifest.slots[name]!, p));
+  for (const [name, a] of Object.entries(arrangement)) for (const p of a.pieces) if (!isElId(p.id)) ids.add(pieceBlockId(manifest.slots[name]!, p));
   const extra = [...ids].sort().map(blockCss).filter((c) => c.trim());
   return extra.length ? [css, ...extra].join("\n") : css;
 }
@@ -373,6 +382,7 @@ export function partFields(manifest: PartManifest, pick: Pick, blockFields: (id:
   const arrangement = slotArrangement(manifest, pick);
   for (const [name, a] of Object.entries(arrangement)) {
     for (const p of a.pieces) {
+      if (isElId(p.id)) continue;
       const e = p.entry;
       // A fact the buyer hid in this piece needs no field, unless another piece shows it.
       const set = typeof e === "string" ? p.settings : undefined;

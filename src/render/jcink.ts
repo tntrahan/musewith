@@ -11,6 +11,7 @@ import { LAYOUT_SECTIONS, parseThemeSpec } from "../spec/schema";
 import { CUSTOM_KINDS } from "../spec/sections";
 import { fillTemplate } from "./template";
 import { keepMarks, markElements } from "./elements";
+import { applyBoxes } from "./boxes";
 import { usedElements } from "./element-style";
 import { checkLayout } from "../spec/arrangement";
 import { loadLibraryIndex } from "../editor/library-index-node";
@@ -177,16 +178,21 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
       if (templates[name]) throw new Error(`Two parts both provide ${name}`);
       const pick = renderPick(spec, part.manifest.section);
       const expanded = expandSlots(html, name, part.manifest, pick, (id) => anyBlock(lib, part, id).html);
-      templates[name] = keepMarks(fillTemplate(expanded, spec), used);
+      const moved = applyBoxes({ [name]: expanded }, spec.layout?.boxes ?? {})[name]!;
+      templates[name] = keepMarks(fillTemplate(moved, spec), used);
     }
   }
   for (const t of JCINK_TEMPLATES) if (!templates[t]) throw new Error(`No part provides the ${t} template`);
 
   // Wrapper: the base frame with the header and navigation parts in their slots.
-  const slot = (s: "header" | "navigation") => {
+  // Header and navigation share the wrapper, so elements move between them (F5).
+  const wrappers: Record<string, string> = {};
+  for (const s of ["header", "navigation"] as const) {
     const p = Object.values(parts).find((x) => x.manifest.slot === s);
-    return p?.wrapper ? fillTemplate(expandSlots(p.wrapper, "wrapper", p.manifest, renderPick(spec, p.manifest.section), (id) => anyBlock(lib, p, id).html), spec) : "";
-  };
+    if (p?.wrapper) wrappers[s] = expandSlots(p.wrapper, "wrapper", p.manifest, renderPick(spec, p.manifest.section), (id) => anyBlock(lib, p, id).html);
+  }
+  const movedWrappers = applyBoxes(wrappers, spec.layout?.boxes ?? {});
+  const slot = (s: "header" | "navigation") => (movedWrappers[s] !== undefined ? fillTemplate(movedWrappers[s], spec) : "");
   const crumbs = Object.values(parts)
     .map((p) => (p.crumbs ? fillTemplate(p.crumbs, spec) : ""))
     .join("");

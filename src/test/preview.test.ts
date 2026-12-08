@@ -88,6 +88,45 @@ describe("live preview matches the paid skin", () => {
     }
   });
 
+  it("moved elements match too, nested and in an element box (F5)", async () => {
+    const { loadLibraryIndex } = await import("../editor/library-index-node");
+    const { migrate } = await import("../spec/migrate");
+    const { defaultArrangement } = await import("../spec/arrangement");
+    const lib = loadLibraryIndex();
+    const spec = migrate(JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8")), lib).spec as ThemeSpec;
+    const src = "postRow.foundation/post_row";
+    const head = defaultArrangement(lib.parts["postRow.foundation"]!.slots.head!);
+    const el = (a: string) => ({ id: `el:${src}@${a}`, entry: "el" });
+    // The date leaves the right side of the post header for the head slot. The right side,
+    // now without its date, moves into the footer ahead of the post actions.
+    spec.layout = {
+      boxes: {
+        "slot:postRow.foundation/head": { pieces: [...head.pieces, el("0.1.1.0")] },
+        [`el:${src}@0.3`]: { pieces: [el("0.1.1"), el("0.3.0")] },
+      },
+    };
+    const skin = renderJcinkSkin(spec).skin;
+    const capture = fs.readFileSync(`reference/captures/${PREVIEW_PAGES.topic.capture}`, "utf8");
+    const paid = normal(assemblePage(capture, skin, { theme: "light" }));
+    const preview = normal(composePreview(parseThemeSpec(spec), { base: pack.base, page: pack.pages.topic, parts: pack.parts, blocks: pack.blocks }, "topic", { theme: "light" }).html);
+    expect(preview).toBe(paid);
+    // The date sits in the left side of the header now, inside carry boxes for its old classes.
+    const post = /<div class="foundation-post[\s\S]*?<footer class="post-footer"[\s\S]*?<\/footer>/.exec(paid)![0];
+    const left = post.indexOf("post-header-left");
+    const date = post.indexOf('class="post-date');
+    const footer = post.indexOf("post-footer");
+    expect(left).toBeGreaterThan(-1);
+    expect(date).toBeGreaterThan(left);
+    expect(date).toBeLessThan(post.indexOf("post-content"));
+    // Its old side's classes ride along. The header itself is shared, so it needs no carry box.
+    expect(post).toContain('<div class="post-header-right" style="display:contents"><div class="post-date">');
+    expect(post).toContain('<div class="post-header" style="display:contents"><div class="post-header-right">');
+    // The right side prints in the footer, before the actions, and no longer holds the date.
+    const right = post.indexOf('style="display:contents"><div class="post-header-right">');
+    expect(right).toBeGreaterThan(footer);
+    expect(right).toBeLessThan(post.indexOf('class="post-actions'));
+  });
+
   it("shows the buyer's buttons on both", () => {
     const spec = parseThemeSpec(JSON.parse(fs.readFileSync("library/specs/blocks-custom.json", "utf8")));
     const capture = fs.readFileSync(`reference/captures/${PREVIEW_PAGES.topic.capture}`, "utf8");

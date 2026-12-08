@@ -375,6 +375,8 @@ function printTree(nodes: TNode[]): string            // printTree(parseTree(s))
 
 **Proof:** golden unchanged with no `el:` entries, the property test with element moves, `preview.test.ts`.
 
+**F5b done 2026-12-08.** `src/render/boxes.ts`, wired into the paid skin and the preview. Tests: `boxes.test.ts` (carry, cells, element boxes, header to navigation, a random-move property over every library source) and a preview test that moves the Foundation post date into the post header's slot and the header's right side into the footer box. Element moves between the post row and the mini profile wait: the preview fills those two templates separately per post, so F5c refuses moves across templates other than header and navigation. A flow slot inside a grid element box (its own axis wrapper) comes with F5c, when element boxes list slot groups.
+
 **F5c. The editor.** Every element box joins the scene. Every movable element shows the full toolbar (5.5 from F5 on). `applyEdit` handles `el:` pieces and boxes. The Layers list: a tree of containers, boxes, pieces and elements in `src/editor/panel/layers.ts`, with select, hide, show, layer and delete, kept in step with the frame's selection.
 
 Edge cases: moving an element out of a hidden piece, moving the only child out of a box, removing an element a field role needs (the field sheet drops it), a part switch removing an element's home (its `el:` piece goes), an element moved into a copy of its own piece (refused: inside itself), a moved element with a hook (refused outside its root).

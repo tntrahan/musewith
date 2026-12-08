@@ -14,6 +14,7 @@ import { fillTemplate } from "../render/template";
 import { expandSlots, partCss, pickSlots } from "../render/blocks";
 import { swapButtons } from "../render/buttons";
 import { keepMarks } from "../render/elements";
+import { applyBoxes } from "../render/boxes";
 import { usedElements } from "../render/element-style";
 import type { CheckIssue } from "../checks/balance";
 import type { Pack, PackBlocks, PackPart, PreviewPage } from "./pack";
@@ -60,14 +61,18 @@ export function composePreview(spec: ThemeSpec, data: ComposeInput, pageId: Prev
     ...data.page.cores,
     "core-CSS": `<style>\n${frame.css}\n</style>`,
   };
-  const slot = (name: "header" | "navigation") => {
+  // Header and navigation share the wrapper, so elements move between them (F5).
+  const boxes = spec.layout?.boxes ?? {};
+  const wrappers: Record<string, string> = {};
+  for (const name of ["header", "navigation"] as const) {
     const s = LAYOUT_SECTIONS.find((x) => chosen[x].manifest.slot === name);
-    const here = s ? onPage(s) : undefined;
-    const w = here?.wrapper;
-    if (!s || !w) return "";
+    const w = s ? onPage(s)?.wrapper : undefined;
+    if (!s || !w) continue;
     const part = chosen[s];
-    return fillTemplate(expandSlots(w, "wrapper", part.manifest, renderPick(spec, s), (id) => data.page.blocks?.[id] ?? part.blocks[id]?.html ?? data.blocks?.[id]?.html ?? "", options.markPieces), spec, cores);
-  };
+    wrappers[name] = expandSlots(w, "wrapper", part.manifest, renderPick(spec, s), (id) => data.page.blocks?.[id] ?? part.blocks[id]?.html ?? data.blocks?.[id]?.html ?? "", options.markPieces);
+  }
+  const movedWrappers = applyBoxes(wrappers, boxes);
+  const slot = (name: "header" | "navigation") => (movedWrappers[name] !== undefined ? fillTemplate(movedWrappers[name], spec, cores) : "");
   const crumbs = LAYOUT_SECTIONS.map((s) => {
     const c = onPage(s)?.crumbs;
     return c ? fillTemplate(c, spec, cores) : "";
@@ -77,7 +82,8 @@ export function composePreview(spec: ThemeSpec, data: ComposeInput, pageId: Prev
     const region = piece?.regions[Number(i)];
     if (region === undefined) throw new Error(`${chosen[s as LayoutSection].manifest.id} has no region ${i} on the ${pageId} page`);
     const section = s as LayoutSection;
-    return fillTemplate(pickSlots(region, chosen[section].manifest, renderPick(spec, section), options.markPieces, (id) => data.blocks?.[id]?.html), spec, piece!.values);
+    const picked = pickSlots(region, chosen[section].manifest, renderPick(spec, section), options.markPieces, (id) => data.blocks?.[id]?.html);
+    return fillTemplate(applyBoxes({ r: picked }, boxes).r!, spec, piece!.values);
   });
 
   let html = fillTemplate(data.page.shell, spec, {

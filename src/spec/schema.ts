@@ -354,7 +354,8 @@ const pieceSettingsSchema = z
 export const pieceSchema = z
   .object({
     // An own piece ("search"), a copy of one ("search~2", F4) or a buyer-made one ("c3").
-    id: z.string().regex(/^([a-z][a-z0-9-]{0,31}(~([2-9]|1[0-9]))?|c\d+)$/),
+    // Or a library element moved out of its place ("el:<address>", F5), with entry "el".
+    id: z.string().regex(/^([a-z][a-z0-9-]{0,31}(~([2-9]|1[0-9]))?|c\d+|el:[\w.-]+(?:\/[\w-]+)?(?:~\d{1,2})?@\d{1,3}(?:\.\d{1,3}){0,15})$/),
     entry: slotEntrySchema,
     // The block it prints with when its box's part has another or none for its kind (F4).
     block: z.string().regex(/^[\w-]{1,64}$/).optional(),
@@ -397,7 +398,7 @@ export const partPickSchema = z
 // "slot:<part id>/<slot>". A box left out keeps the part's own arrangement. A layout setting.
 export const layoutSchema = z
   .object({
-    boxes: z.record(z.string().regex(/^slot:[a-zA-Z]+\.[\w-]+\/[\w-]+$/), boxArrangementSchema),
+    boxes: z.record(z.string().regex(/^(slot:[a-zA-Z]+\.[\w-]+\/[\w-]+|el:[\w.-]+(?:\/[\w-]+)?(?:~\d{1,2})?@\d{1,3}(?:\.\d{1,3}){0,15})$/), boxArrangementSchema),
   })
   .strict();
 export type PartPick = z.infer<typeof partPickSchema>;

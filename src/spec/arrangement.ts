@@ -32,6 +32,10 @@ export const COPY_MAX = 19;
 export const COPY_ID = /^([a-z][a-z0-9-]{0,31})~([2-9]|1[0-9])$/;
 // The kind an own piece's id names: "search" for "search" and "search~2".
 export const baseId = (id: PieceId): string => COPY_ID.exec(id)?.[1] ?? id;
+// "el:<address>": a library element moved out of its own place (F5). Its entry is "el".
+export const EL_ADDRESS = /^[\w.-]+(?:\/[\w-]+)?(?:~\d{1,2})?@\d{1,3}(?:\.\d{1,3}){0,15}$/;
+export const isElId = (id: string): boolean => id.startsWith("el:") && EL_ADDRESS.test(id.slice(3));
+export const EL_ENTRY = "el";
 
 export interface Piece {
   id: PieceId;
@@ -60,7 +64,7 @@ export type BoxArrangement = SlotArrangement;
 
 export type BoxKey = string;
 export const slotKey = (part: string, slot: string): BoxKey => `slot:${part}/${slot}`;
-export const BOX_KEY = /^slot:[a-zA-Z]+\.[\w-]+\/[\w-]+$/;
+export const BOX_KEY = /^(slot:[a-zA-Z]+\.[\w-]+\/[\w-]+|el:[\w.-]+(?:\/[\w-]+)?(?:~\d{1,2})?@\d{1,3}(?:\.\d{1,3}){0,15})$/;
 
 export interface PartPick {
   part: string;
@@ -321,6 +325,11 @@ export function checkLayout(spec: LayoutSpec, lib: LibraryIndex, only?: Set<stri
     picked.set(pick.part, section);
   }
   for (const key of Object.keys(spec.layout?.boxes ?? {})) {
+    // Element boxes (F5): the address must exist in the picked parts. The editor checks that.
+    if (key.startsWith("el:")) {
+      if (!isElId(key)) errors.push(`unknown box "${key}"`);
+      continue;
+    }
     const m = /^slot:([^/]+)\/([\w-]+)$/.exec(key);
     if (!m) errors.push(`unknown box "${key}"`);
     else if (!picked.has(m[1]!)) errors.push(`box "${key}": ${m[1]} is not picked`);
@@ -345,6 +354,12 @@ export function checkComponent(key: string, places: SlotPlace[], lib: LibraryInd
     const ids = new Set<string>();
     for (const p of all) {
       const kind = kindOf(p.entry);
+      if (isElId(p.id) || kind === EL_ENTRY) {
+        if (!isElId(p.id) || kind !== EL_ENTRY) errors.push(`${where}: element piece "${p.id}" is malformed`);
+        if (ids.has(p.id)) errors.push(`${where}: id "${p.id}" is used twice`);
+        ids.add(p.id);
+        continue;
+      }
       // Rule 1: the piece fits the slot's template (scope), and prints with a block.
       const bad = misfit(lib, def, p);
       if (bad) errors.push(`${where}: ${bad}`);

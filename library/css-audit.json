@@ -1,0 +1,102 @@
+[
+  {
+    "file": "parts/boardStats/strip/style.css",
+    "selector": ".mbs-row:last-child",
+    "why": "A line or gap between neighbors. After a move it follows the new order, which is what a separator should do. Inside a carry box it may skip one line, a small change the buyer sees in the preview."
+  },
+  {
+    "file": "parts/header/arch/style.css",
+    "selector": ".mha-text > .mha-window:not(:first-child)",
+    "why": "A line or gap between neighbors. After a move it follows the new order, which is what a separator should do. Inside a carry box it may skip one line, a small change the buyer sees in the preview."
+  },
+  {
+    "file": "parts/index/contents/style.css",
+    "selector": ".mi-forum + .mi-forum",
+    "why": "Jcink repeats this element once per row, forum, post or member, and the editor never reorders those repeats."
+  },
+  {
+    "file": "parts/index/feature/style.css",
+    "selector": ".mw-index-side-alternate .mi-forum:nth-child(even) > .mw-frame",
+    "why": "Jcink repeats this element once per row, forum, post or member, and the editor never reorders those repeats."
+  },
+  {
+    "file": "parts/index/feature/style.css",
+    "selector": ".mw-index-side-alternate .mi-forum:nth-child(even):not(:has(> .mw-frame[hidden]))",
+    "why": "Jcink repeats this element once per row, forum, post or member, and the editor never reorders those repeats."
+  },
+  {
+    "file": "parts/index/feature/style.css",
+    "selector": ".mw-forumimg-thumbnail.mw-index-side-alternate .mi-forum:nth-child(even):not(:has(> .mw-frame[hidden]))",
+    "why": "Jcink repeats this element once per row, forum, post or member, and the editor never reorders those repeats."
+  },
+  {
+    "file": "parts/index/feature/style.css",
+    "selector": ".mw-forumimg-thumbnail.mw-index-side-alternate .mi-forum:nth-child(even) > .mw-frame",
+    "why": "Jcink repeats this element once per row, forum, post or member, and the editor never reorders those repeats."
+  },
+  {
+    "file": "parts/memberList/foundation/style.css",
+    "selector": ".fmc-recent-posts .fp-post-item:last-child",
+    "why": "A line or gap between neighbors. After a move it follows the new order, which is what a separator should do. Inside a carry box it may skip one line, a small change the buyer sees in the preview."
+  },
+  {
+    "file": "parts/memberList/table/style.css",
+    "selector": ".mml-row:last-child td",
+    "why": "Jcink repeats this element once per row, forum, post or member, and the editor never reorders those repeats."
+  },
+  {
+    "file": "parts/navigation/foundation/style.css",
+    "selector": ".ss-section:last-child",
+    "why": "A line or gap between neighbors. After a move it follows the new order, which is what a separator should do. Inside a carry box it may skip one line, a small change the buyer sees in the preview."
+  },
+  {
+    "file": "parts/postRow/editorial/style.css",
+    "selector": ".mwe-byline .mwp-writer + .mwp-date::before",
+    "why": "A line or gap between neighbors. After a move it follows the new order, which is what a separator should do. Inside a carry box it may skip one line, a small change the buyer sees in the preview."
+  },
+  {
+    "file": "parts/postRow/editorial/style.css",
+    "selector": ".mw-postrow-dropcap-on .mwp-content .postcolor:not(:has(> :is(div, table, center, style, span[style]):first-child))::first-letter",
+    "why": "Reads the post or profile text the member writes, which no move touches."
+  },
+  {
+    "file": "parts/postRow/foundation/style.css",
+    "selector": ".mp-field:last-child",
+    "why": "A line or gap between neighbors. After a move it follows the new order, which is what a separator should do. Inside a carry box it may skip one line, a small change the buyer sees in the preview."
+  },
+  {
+    "file": "parts/postRow/side/style.css",
+    "selector": ".mw-postrow-alternate-true .mwp:nth-of-type(even) .mwp-body",
+    "why": "Jcink repeats this element once per row, forum, post or member, and the editor never reorders those repeats."
+  },
+  {
+    "file": "parts/postRow/side/style.css",
+    "selector": ".mw-postrow-alternate-true .mwp:nth-of-type(even) .mwp-side",
+    "why": "Jcink repeats this element once per row, forum, post or member, and the editor never reorders those repeats."
+  },
+  {
+    "file": "parts/postRow/side/style.css",
+    "selector": ".mw-postrow-side-right.mw-postrow-alternate-true .mwp:nth-of-type(even) .mwp-body",
+    "why": "Jcink repeats this element once per row, forum, post or member, and the editor never reorders those repeats."
+  },
+  {
+    "file": "parts/postRow/side/style.css",
+    "selector": ".mw-postrow-side-right.mw-postrow-alternate-true .mwp:nth-of-type(even) .mwp-side",
+    "why": "Jcink repeats this element once per row, forum, post or member, and the editor never reorders those repeats."
+  },
+  {
+    "file": "parts/profile/cover/style.css",
+    "selector": ".mw-profile-dropcap-on .mwpf-section .mwpf-text:not(:has(> :is(div, table, center, style, span[style]):first-child))::first-letter",
+    "why": "Reads the post or profile text the member writes, which no move touches."
+  },
+  {
+    "file": "parts/profile/dossier/style.css",
+    "selector": ".mwpd .mwpf-section + .mwpf-section",
+    "why": "A line or gap between neighbors. After a move it follows the new order, which is what a separator should do. Inside a carry box it may skip one line, a small change the buyer sees in the preview."
+  },
+  {
+    "file": "parts/topicList/compact/style.css",
+    "selector": ".mtl-row:last-child",
+    "why": "Jcink repeats this element once per row, forum, post or member, and the editor never reorders those repeats."
+  }
+]
