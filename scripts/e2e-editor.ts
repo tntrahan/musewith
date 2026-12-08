@@ -13,8 +13,9 @@ import type { Browser } from "playwright";
 import { Builder, loadPlaywright, serve, type Scenario } from "./e2e/harness";
 import { REBUILD } from "./e2e/scenarios-rebuild";
 import { FREE } from "./e2e/scenarios-free";
+import { SCOPE } from "./e2e/scenarios-scope";
 
-const SCENARIOS: Scenario[] = [...REBUILD, ...FREE];
+const SCENARIOS: Scenario[] = [...REBUILD, ...FREE, ...SCOPE];
 
 async function main(): Promise<void> {
   const only = process.argv.includes("--only") ? new Set(process.argv[process.argv.indexOf("--only") + 1]!.split(",")) : null;

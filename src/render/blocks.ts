@@ -310,13 +310,13 @@ export function expandSlots(source: string, template: string, manifest: PartMani
 
 // Preview pack: keeps every block a slot allows, each marked with its kind.
 // extra: blocks from other parts that fit this template by scope (F4), marked by id.
-export function slotChoices(source: string, template: string, manifest: PartManifest, blockHtml: (id: string) => string, extra: string[] = []): string {
+export function slotChoices(source: string, template: string, manifest: PartManifest, blockHtml: (id: string) => string, extra: (slot: string) => string[] = () => []): string {
   return source.replace(SLOT, (_m, name: string) => {
     const info = slotFor(manifest, name, template);
     const mark = (key: string, id: string) => `<mw-b k="${key}">${markFacts(blockHtml(id)).replace(/\{\{custom:(\w+)\}\}/g, '<mw-cv k="$1"></mw-cv>')}</mw-b>`;
     const choices = Object.entries(info.blocks).map(([kind, id]) => mark(kind, id!));
     for (const kind of CUSTOM_KINDS) if (info.blocks[kind] && STYLED[kind]) choices.push(mark(`${kind}-styled`, STYLED[kind]));
-    for (const id of extra) choices.push(mark(`b:${id}`, id));
+    for (const id of extra(name)) choices.push(mark(`b:${id}`, id));
     // A slot that takes facts carries the sample board's field values, filled in by the pack.
     const vals = info.blocks.fact ? FIELD_VALUES : "";
     return `<mw-slotset n="${name}">${choices.join("")}${vals}</mw-slotset>`;

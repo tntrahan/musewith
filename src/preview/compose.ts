@@ -16,13 +16,15 @@ import { swapButtons } from "../render/buttons";
 import { keepMarks } from "../render/elements";
 import { usedElements } from "../render/element-style";
 import type { CheckIssue } from "../checks/balance";
-import type { Pack, PackPart, PreviewPage } from "./pack";
+import type { Pack, PackBlocks, PackPart, PreviewPage } from "./pack";
 
 export interface ComposeInput {
   base: Pack["base"];
   page: Pack["pages"][PreviewPage];
   // At least the parts the spec picks, by id.
   parts: Record<string, PackPart>;
+  // Every library block (pack/blocks.json), for pieces from other parts (F4).
+  blocks?: PackBlocks;
 }
 
 export interface ComposeOptions {
@@ -48,7 +50,7 @@ export function composePreview(spec: ThemeSpec, data: ComposeInput, pageId: Prev
   const styled = Object.fromEntries(
     LAYOUT_SECTIONS.map((s) => {
       const p = chosen[s];
-      return [s, { manifest: p.manifest, css: partCss(p.manifest, p.css, renderPick(spec, s), (id) => p.blocks[id]?.css ?? "") }];
+      return [s, { manifest: p.manifest, css: partCss(p.manifest, p.css, renderPick(spec, s), (id) => p.blocks[id]?.css ?? data.blocks?.[id]?.css ?? "") }];
     }),
   ) as Record<LayoutSection, PackPart>;
   const frame = skinFrame(spec, styled, { ...data.base, wrapper: "" });
@@ -64,7 +66,7 @@ export function composePreview(spec: ThemeSpec, data: ComposeInput, pageId: Prev
     const w = here?.wrapper;
     if (!s || !w) return "";
     const part = chosen[s];
-    return fillTemplate(expandSlots(w, "wrapper", part.manifest, renderPick(spec, s), (id) => here.blocks?.[id] ?? part.blocks[id]?.html ?? "", options.markPieces), spec, cores);
+    return fillTemplate(expandSlots(w, "wrapper", part.manifest, renderPick(spec, s), (id) => data.page.blocks?.[id] ?? part.blocks[id]?.html ?? data.blocks?.[id]?.html ?? "", options.markPieces), spec, cores);
   };
   const crumbs = LAYOUT_SECTIONS.map((s) => {
     const c = onPage(s)?.crumbs;
@@ -75,7 +77,7 @@ export function composePreview(spec: ThemeSpec, data: ComposeInput, pageId: Prev
     const region = piece?.regions[Number(i)];
     if (region === undefined) throw new Error(`${chosen[s as LayoutSection].manifest.id} has no region ${i} on the ${pageId} page`);
     const section = s as LayoutSection;
-    return fillTemplate(pickSlots(region, chosen[section].manifest, renderPick(spec, section), options.markPieces), spec, piece!.values);
+    return fillTemplate(pickSlots(region, chosen[section].manifest, renderPick(spec, section), options.markPieces, (id) => data.blocks?.[id]?.html), spec, piece!.values);
   });
 
   let html = fillTemplate(data.page.shell, spec, {

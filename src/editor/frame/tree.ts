@@ -12,7 +12,7 @@ import type { SelectRef, SelectTree } from "./select";
 const SEL = "[data-mw-el],[data-mw-piece]";
 
 export function pieceOfAttr(a: string | null): PieceRef | null {
-  const m = a && /^(\w+)\/([\w-]+)\/([\w-]+)$/.exec(a);
+  const m = a && /^(\w+)\/([\w-]+)\/([\w-]+(?:~\d{1,2})?)$/.exec(a);
   return m ? { section: m[1] as LayoutSection, slot: m[2]!, id: m[3]! } : null;
 }
 

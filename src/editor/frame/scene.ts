@@ -59,7 +59,7 @@ function base(key: string, meta: SlotMeta, boot: FrameBoot, rect: Rect, depth: n
     rect,
     depth,
     takes: meta.takes,
-    ownInComponent: boot.own[meta.component] ?? [],
+    template: meta.template,
     mode: meta.mode,
     axis: meta.axis,
     pieces: [],

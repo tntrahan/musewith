@@ -37,6 +37,8 @@ button:focus-visible{outline:2px solid #fff;outline-offset:1px}
 #grid>div{position:fixed;border-left:1px dashed rgba(194,24,91,.35);border-right:1px dashed rgba(194,24,91,.35);background:rgba(194,24,91,.04)}
 #note{position:fixed;display:none;left:50%;transform:translateX(-50%);max-width:min(92vw,420px);padding:12px 16px;border-radius:8px;background:#1f2a2e;color:#fff;font:15px/1.45 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)}
 #spots>div{position:fixed;border:2px dashed rgba(194,24,91,.7);border-radius:4px;background:rgba(194,24,91,.06)}
+#refused{position:fixed;display:none;border:2px solid #b71c1c;background:rgba(183,28,28,.08);border-radius:4px}
+#refused span{position:absolute;left:0;top:-26px;max-width:320px;padding:2px 8px;border-radius:6px;background:#b71c1c;color:#fff;font:600 12px/1.5 system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 `;
 
 export const EDGES = ["n", "ne", "e", "se", "s", "sw", "w", "nw"] as const;
@@ -53,6 +55,7 @@ export interface Tools {
   trash: HTMLButtonElement; // takes it out
   forward: HTMLButtonElement; // one layer up (grid pieces)
   backward: HTMLButtonElement; // one layer down
+  copy: HTMLButtonElement; // one more of it, beside it (F4)
   menu: HTMLElement; // the chain menu: one button per level, outermost last
   handles: Record<Edge, HTMLButtonElement>;
 }
@@ -64,6 +67,7 @@ export interface SelectionView {
   remove: boolean;
   handles: boolean;
   layers?: boolean; // Bring forward and Send back
+  copy?: boolean; // Copy
   note?: string; // "Moves the Name panel", "Changes every one (4)"
   others: Rect[]; // the other copies of a repeated element
   ref: string; // what is selected (select.ts refKey), for the acceptance scenarios
@@ -90,6 +94,8 @@ export class Overlay {
   private box: HTMLElement;
   private grid: HTMLElement;
   private spots: HTMLElement;
+  private refused: HTMLElement;
+  private refusedWords: HTMLElement;
   private noteEl: HTMLElement;
   private noteTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -113,6 +119,8 @@ export class Overlay {
     this.grid = mk("div", "grid", fb);
     this.box = mk("div", "box", fb);
     this.bar = mk("div", "bar", fb);
+    this.refused = mk("div", "refused", fb);
+    this.refusedWords = mk("span", "refusedwords", this.refused);
     const tools = mk("div", "tools", this.root);
     this.ghosts = mk("div", "ghosts", tools);
     this.sel = mk("div", "sel", tools);
@@ -135,6 +143,7 @@ export class Overlay {
       settings: mk("button", "settings", bar, "⚙"),
       forward: mk("button", "forward", bar, "⬆"),
       backward: mk("button", "backward", bar, "⬇"),
+      copy: mk("button", "copy", bar, "⧉"),
       trash: mk("button", "trash", bar, "🗑"),
       menu: mk("div", "menu", tools),
       handles,
@@ -147,6 +156,7 @@ export class Overlay {
     this.tools.trash.title = "Take it out";
     this.tools.forward.title = "Bring forward";
     this.tools.backward.title = "Send back";
+    this.tools.copy.title = "Copy (Ctrl+D)";
     this.tag = mk("div", "tag", this.root);
     this.noteEl = mk("div", "note", this.root);
     this.noteEl.setAttribute("role", "status");
@@ -182,6 +192,7 @@ export class Overlay {
     move.hidden = !view.move;
     trash.hidden = !view.remove;
     this.tools.forward.hidden = this.tools.backward.hidden = !view.layers;
+    this.tools.copy.hidden = !view.copy;
     this.tbnote.textContent = view.note ?? "";
     this.tbnote.style.display = view.note ? "block" : "none";
     bar.style.display = "flex";
@@ -264,6 +275,7 @@ export class Overlay {
   draw(fb: Feedback | null): void {
     this.bar.style.display = "none";
     this.box.style.display = "none";
+    this.refused.style.display = "none";
     this.spots.replaceChildren();
     this.grid.replaceChildren();
     if (!fb) return;
@@ -281,5 +293,9 @@ export class Overlay {
     }
     if (fb.bar) place(this.bar, fb.bar);
     if (fb.box) place(this.box, fb.box);
+    if (fb.refused) {
+      place(this.refused, fb.refused);
+      this.refusedWords.textContent = fb.refused.reason;
+    }
   }
 }

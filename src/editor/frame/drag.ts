@@ -9,7 +9,8 @@
 //   forwards in frame pixels.
 // The machine never touches the page: the host builds the scene, sends messages and draws.
 
-import { resolveDropAt, type DragInfo, type Rect, type SlotScene } from "../drop";
+import { refusalAt, refusalUnder, resolveDropAt, type DragInfo, type Rect, type SlotScene } from "../drop";
+import type { ScopeBriefs } from "../scope-words";
 import type { DropTarget, PieceRef } from "../edits";
 import type { GridCell } from "../../spec/sections";
 
@@ -30,6 +31,7 @@ export interface Feedback {
   grid?: Rect[]; // a flow's starting grid, drawn faintly: the drop turns the flow into it
   spots: (Rect & { key: string })[]; // empty boxes' drop areas that take the kind, with their "section/slot"
   size?: GridCell; // resize: the new cell
+  refused?: Rect & { reason: string }; // no target: the box under the pointer that can't take it, and why (F4)
 }
 
 export type Sent =
@@ -41,6 +43,7 @@ export interface DragHost {
   scene(): SlotScene[];
   send(msg: Sent): void;
   draw(fb: Feedback | null): void;
+  scope?(): ScopeBriefs | undefined; // where blocks fit (F4)
 }
 
 // The track under a coordinate, or the nearest one (1-based).
@@ -68,9 +71,12 @@ export function cellRect(xs: [number, number][], ys: [number, number][], c: Grid
 const sameSlot = (a: { section: string; slot: string }, b: { section: string; slot: string }) => a.section === b.section && a.slot === b.slot;
 
 // Where to draw a target in the scene entry it landed in.
-export function feedbackFor(scene: SlotScene[], at: SlotScene | null, target: DropTarget | null, info: DragInfo): Feedback {
-  const spots = scene.filter((s) => s.empty && s.takes.includes(info.kind)).map((s) => ({ ...s.rect, key: `${s.slot.section}/${s.slot.slot}` }));
-  if (!target || !at) return { target: null, spots };
+export function feedbackFor(scene: SlotScene[], at: SlotScene | null, target: DropTarget | null, info: DragInfo, scope?: ScopeBriefs, p?: { x: number; y: number }): Feedback {
+  const spots = scene.filter((s) => s.empty && !refusalAt(s, info, scope)).map((s) => ({ ...s.rect, key: `${s.slot.section}/${s.slot.slot}` }));
+  if (!target || !at) {
+    const no = p ? refusalUnder(scene, p, info, scope) : null;
+    return { target: null, spots, ...(no ? { refused: { ...no.at.rect, reason: no.reason } } : {}) };
+  }
   if (target.kind === "cell") {
     const xs = at.xs ?? [[at.rect.left, at.rect.right]];
     const ys = at.ys ?? [[at.rect.top, at.rect.bottom]];
@@ -206,8 +212,9 @@ export class DragMachine {
       const size = resizeCell(grab.cell, grab.edge, trackAt(grab.xs, x), trackAt(grab.ys, y), grab.xs.length, grab.ys.length);
       this.now = { target: null, spots: [], box: cellRect(grab.xs, grab.ys, size), size };
     } else {
-      const hit = resolveDropAt(this.scene, { x, y }, grab.info);
-      this.now = feedbackFor(this.scene, hit?.at ?? null, hit?.target ?? null, grab.info);
+      const scope = this.host.scope?.();
+      const hit = resolveDropAt(this.scene, { x, y }, grab.info, scope);
+      this.now = feedbackFor(this.scene, hit?.at ?? null, hit?.target ?? null, grab.info, scope, { x, y });
     }
     this.host.draw(this.now);
   }

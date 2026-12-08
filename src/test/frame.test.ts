@@ -17,7 +17,7 @@ const SCENE: SlotScene[] = [
     rect: { left: 0, top: 0, right: 200, bottom: 90 },
     depth: 0,
     takes: ["name", "search", "staff", "fact"],
-    ownInComponent: ["name", "search", "staff"],
+    template: "wrapper",
     mode: "flow",
     axis: "column",
     pieces: [
@@ -175,10 +175,10 @@ describe("frame scene", () => {
     gen: 1,
     mode: "edit",
     slots: {
-      "header/branding": { component: "wrapper", takes: ["name", "search"], mode: "flow", axis: "column" },
-      "header/info": { component: "wrapper", takes: ["search", "staff"], mode: "flow", axis: "column" },
+      "header/branding": { component: "wrapper", takes: ["name", "search"], template: "wrapper", mode: "flow", axis: "column" },
+      "header/info": { component: "wrapper", takes: ["search", "staff"], template: "wrapper", mode: "flow", axis: "column" },
     },
-    own: { wrapper: ["name", "search", "staff"] },
+    scope: {},
     names: {},
     selected: null,
     scroll: null,
@@ -202,6 +202,6 @@ describe("frame scene", () => {
     expect(scene.map((s) => s.slot.slot)).toEqual(["branding", "info", "info"]);
     expect(scene[0]!.pieces.map((p) => p.id)).toEqual(["name"]);
     expect(scene[1]!.rect.top).not.toBe(scene[2]!.rect.top);
-    expect(scene[0]!.ownInComponent).toEqual(["name", "search", "staff"]);
+    expect(scene[0]!.template).toBe("wrapper");
   });
 });

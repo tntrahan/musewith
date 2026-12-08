@@ -1,7 +1,7 @@
 // Editor rebuild M3: hand-built scenes for every drop rule. A drop that feels wrong gets a
 // scenario here first, then a change to resolveDrop (plan section 6, rule 5).
 import { describe, expect, it } from "vitest";
-import { covered, resolveDrop, type DragInfo, type Rect, type SlotScene } from "../editor/drop";
+import { covered, refusalAt, refusalUnder, resolveDrop, type DragInfo, type Rect, type SlotScene } from "../editor/drop";
 import type { LayoutSection } from "../spec/sections";
 
 const R = (left: number, top: number, right: number, bottom: number): Rect => ({ left, top, right, bottom });
@@ -14,7 +14,7 @@ const menu: SlotScene = {
   rect: R(100, 10, 580, 40),
   depth: 1,
   takes: ["home", "members", "searchlink", "active", "newposts", "help", "link"],
-  ownInComponent: ["home", "members", "searchlink", "active", "newposts", "help", "boardname", "search"],
+  template: "wrapper",
   mode: "flow",
   axis: "row",
   pieces: ["home", "members", "searchlink", "active", "newposts", "help"].map((id, i) => ({ id, rect: R(100 + i * 80, 10, 170 + i * 80, 40) })),
@@ -26,7 +26,7 @@ const mini: SlotScene = {
   rect: R(0, 100, 200, 500),
   depth: 1,
   takes: ["portrait", "fields", "links", "stats", "name"],
-  ownInComponent: ["portrait", "fields", "links", "stats"],
+  template: "mini_profile",
   mode: "flow",
   axis: "column",
   pieces: ["portrait", "fields", "links", "stats"].map((id, i) => ({ id, rect: R(0, 100 + i * 100, 200, 190 + i * 100) })),
@@ -63,7 +63,7 @@ const heroGrid: SlotScene = {
   rect: R(0, 0, 590, 290),
   depth: 1,
   takes: ["namepanel", "search", "link", "image", "quicklinks", "boardname"],
-  ownInComponent: ["namepanel", "boardname", "search"],
+  template: "wrapper",
   mode: "grid",
   axis: "column",
   pieces: [{ id: "namepanel", rect: R(150, 0, 440, 170) }],
@@ -81,7 +81,7 @@ const plate: SlotScene = {
   rect: R(150, 0, 440, 170),
   depth: 2,
   takes: ["boardname", "search", "link", "divider"],
-  ownInComponent: ["namepanel", "boardname", "search"],
+  template: "wrapper",
   mode: "flow",
   axis: "column",
   pieces: [
@@ -134,20 +134,27 @@ describe("nesting, ownership and components", () => {
     const t = resolveDrop([heroGrid, { ...plate, takes: [...plate.takes, "namepanel"] }], { x: 300, y: 80 }, drag);
     expect(t?.slot).toEqual(heroGrid.slot);
   });
-  it("an own kind already elsewhere in the component has no target", () => {
-    // A search chip from Add pieces while the header already shows search.
-    expect(resolveDrop([menu, { ...menu, slot: ref("header", "info"), takes: ["search"], pieces: [] }], { x: 260, y: 25 }, { kind: "search", own: true })).toBeNull();
-    // The plate's own search moving to the menu is the same piece: allowed where taken.
-    const drag: DragInfo = { piece: { ...plate.slot, id: "search" }, component: "wrapper", kind: "search", own: true };
-    expect(resolveDrop([{ ...menu, takes: [...menu.takes, "search"] }], { x: 260, y: 25 }, drag)).toEqual({ kind: "insert", slot: menu.slot, index: 2 });
-    // A spot that already shows the kind refuses it.
-    expect(resolveDrop([plate], { x: 300, y: 115 }, { piece: { ...ref("header", "branding"), id: "boardname" }, component: "wrapper", kind: "boardname", own: true })).toBeNull();
+  it("an own kind already shown lands too: the edit makes it a copy (F4)", () => {
+    expect(resolveDrop([{ ...menu, takes: [...menu.takes, "search"] }], { x: 260, y: 25 }, { kind: "search", own: true })).toEqual({ kind: "insert", slot: menu.slot, index: 2 });
+    expect(resolveDrop([plate], { x: 300, y: 115 }, { piece: { ...ref("header", "branding"), id: "boardname" }, component: "wrapper", kind: "boardname", own: true })?.slot).toEqual(plate.slot);
+  });
+  it("a piece the box's part has no block for lands when its own block fits the template (F4)", () => {
+    const scope = { "fub-login": { fits: ["wrapper"] }, "ff-forumtitle": { fits: ["forum_row"] }, "mwm-fields": { fits: ["mini_profile", "post_row"], fields: true as const } };
+    const login: DragInfo = { piece: { ...ref("navigation", "guest"), id: "login" }, kind: "login", own: true, block: "fub-login" };
+    expect(resolveDrop([menu], { x: 260, y: 25 }, login, scope)).toEqual({ kind: "insert", slot: menu.slot, index: 2 });
+    const title: DragInfo = { piece: { ...ref("index", "row"), id: "forumtitle" }, kind: "forumtitle", own: true, block: "ff-forumtitle" };
+    expect(resolveDrop([menu], { x: 260, y: 25 }, title, scope)).toBeNull();
+    expect(refusalUnder([menu], { x: 260, y: 25 }, title, scope)).toEqual({ at: menu, reason: "Can't go here. This piece shows forum details." });
+    expect(refusalAt({ ...menu, template: "topic_row" }, { kind: "fields", own: true, block: "mwm-fields" }, scope)).toMatch(/Profile fields only show/);
+    // Over a box that takes it, no refusal.
+    expect(refusalUnder([menu], { x: 260, y: 25 }, login, scope)).toBeNull();
   });
   it("header to navigation is allowed, post row to profile is refused", () => {
     const drag: DragInfo = { piece: { ...ref("header", "links"), id: "c3" }, component: "wrapper", kind: "link", own: false };
     expect(resolveDrop([menu], { x: 260, y: 25 }, drag)).toEqual({ kind: "insert", slot: menu.slot, index: 2 });
-    const profile: SlotScene = { ...mini, slot: ref("profile", "facts"), component: "profile:profile" };
-    expect(resolveDrop([profile], { x: 100, y: 300 }, { piece: { ...mini.slot, id: "fields" }, component: mini.component, kind: "fields", own: true })).toBeNull();
+    const profile: SlotScene = { ...mini, slot: ref("profile", "facts"), component: "profile:profile", template: "profile", takes: ["portrait"] };
+    const scope = { "mwm-fields": { fits: ["mini_profile", "post_row"], fields: true as const } };
+    expect(resolveDrop([profile], { x: 100, y: 300 }, { piece: { ...mini.slot, id: "fields" }, component: mini.component, kind: "fields", own: true, block: "mwm-fields" }, scope)).toBeNull();
   });
   it("an empty slot, a thin rect, still catches within the 24 px minimum", () => {
     const empty: SlotScene = { ...menu, slot: ref("header", "links"), rect: R(100, 200, 400, 200), pieces: [] };

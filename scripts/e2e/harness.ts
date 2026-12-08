@@ -231,6 +231,31 @@ export class Builder {
     await this.settle();
   }
 
+  // Drag a chip from Add pieces into an empty box: to its marker, then to the middle of the drop
+  // area the overlay draws for that box, and release.
+  async chipToSpot(text: string, slot: string): Promise<void> {
+    if (!(await this.page.isVisible("#pv-drawer"))) await this.page.click("#pv-add");
+    const marker = await this.dropArea(slot);
+    const chip = this.page.locator("#pv-drawer .pv-chip", { hasText: text }).first();
+    const c = (await chip.boundingBox())!;
+    await this.page.mouse.move(c.x + c.width / 2, c.y + c.height / 2);
+    await this.page.mouse.down();
+    await this.page.mouse.move(marker.x + 4, marker.y + 4, { steps: 12 });
+    const { frame, x, y, scale } = await this.frame();
+    const area = await frame.evaluate((k) => {
+      const d = document.querySelector("mw-overlay")!.shadowRoot!.querySelector(`#spots > div[data-slot="${k}"]`);
+      const b = d?.getBoundingClientRect();
+      return b ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : null;
+    }, slot);
+    if (!area) {
+      await this.page.mouse.up();
+      throw new Error(`no drop area shown for ${slot}`);
+    }
+    await this.page.mouse.move(x + area.x * scale, y + area.y * scale, { steps: 6 });
+    await this.page.mouse.up();
+    await this.settle();
+  }
+
   // Undo `n` steps, then the spec must equal the one the scenario started from.
   async undoAll(n: number): Promise<void> {
     for (let i = 0; i < n; i++) await this.undo();

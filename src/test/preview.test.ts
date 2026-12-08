@@ -48,18 +48,51 @@ describe("live preview matches the paid skin", () => {
         const capture = fs.readFileSync(`reference/captures/${PREVIEW_PAGES[page].capture}`, "utf8");
         for (const theme of ["light", "dark"] as const) {
           const paid = normal(assemblePage(capture, skin, { theme }));
-          const preview = normal(composePreview(parseThemeSpec(mapped), { base: pack.base, page: pack.pages[page], parts: pack.parts }, page, { theme }).html);
+          const preview = normal(composePreview(parseThemeSpec(mapped), { base: pack.base, page: pack.pages[page], parts: pack.parts, blocks: pack.blocks }, page, { theme }).html);
           expect(preview, `${file} ${page} ${theme}`).toBe(paid);
         }
       }
     });
   }
 
+  it("moved and copied pieces match too (F4)", async () => {
+    const { applyEdit } = await import("../editor/edits");
+    const { loadLibraryIndex } = await import("../editor/library-index-node");
+    const { migrate } = await import("../spec/migrate");
+    const lib = loadLibraryIndex();
+    let spec = migrate(JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8")), lib).spec as ThemeSpec;
+    spec = { ...spec, parts: { ...spec.parts, postRow: { part: "postRow.side", modifiers: {} } } };
+    const at = (section: string, slot: string) => ({ kind: "insert" as const, slot: { section: section as "header", slot }, index: 0 });
+    const edits = [
+      { t: "add", entry: "login", block: "fub-login", target: at("header", "branding") },
+      { t: "add", entry: "login", block: "fub-login", target: at("header", "left") },
+      { t: "copy", piece: { section: "header", slot: "branding", id: "search" } },
+      { t: "drop", piece: { section: "postRow", slot: "details", id: "fields" }, target: at("postRow", "head") },
+      { t: "add", entry: "divider", block: "fc-divider", target: { kind: "cell", slot: { section: "index", slot: "row" }, cell: { c: 1, w: 2, r: 1, h: 1 } } },
+    ];
+    for (const e of edits) {
+      const r = applyEdit(spec, e as never, lib);
+      if (!r.ok) throw new Error(`${e.t}: ${r.reason}`);
+      spec = r.spec;
+    }
+    const mapped = { ...spec, fields: Object.fromEntries(Object.keys(spec.fields ?? {}).map((r) => [r, SAMPLE_FIELDS[r] ?? 99])) } as ThemeSpec;
+    const skin = renderJcinkSkin(mapped).skin;
+    for (const page of ["index", "topic"] as const) {
+      const capture = fs.readFileSync(`reference/captures/${PREVIEW_PAGES[page].capture}`, "utf8");
+      const paid = normal(assemblePage(capture, skin, { theme: "light" }));
+      const preview = normal(composePreview(parseThemeSpec(mapped), { base: pack.base, page: pack.pages[page], parts: pack.parts, blocks: pack.blocks }, page, { theme: "light" }).html);
+      expect(preview, page).toBe(paid);
+      const inspect = composePreview(parseThemeSpec(mapped), { base: pack.base, page: pack.pages[page], parts: pack.parts, blocks: pack.blocks }, page, { inspect: true }).html;
+      expect(inspect).toContain('data-mw-el="fh-search~2@');
+      expect(inspect).toContain('data-mw-el="fub-login~3@');
+    }
+  });
+
   it("shows the buyer's buttons on both", () => {
     const spec = parseThemeSpec(JSON.parse(fs.readFileSync("library/specs/blocks-custom.json", "utf8")));
     const capture = fs.readFileSync(`reference/captures/${PREVIEW_PAGES.topic.capture}`, "utf8");
     const paid = assemblePage(capture, renderJcinkSkin(spec).skin);
-    const preview = composePreview(spec, { base: pack.base, page: pack.pages.topic, parts: pack.parts }, "topic").html;
+    const preview = composePreview(spec, { base: pack.base, page: pack.pages.topic, parts: pack.parts, blocks: pack.blocks }, "topic").html;
     for (const html of [paid, preview]) {
       expect(html).toContain("data-mw-btn='reply'");
       expect(html).toContain("<span class='mw-btn-sr'>New Topic</span>");
@@ -91,7 +124,7 @@ describe("scrambled class names keep the page the same", () => {
     it(file, () => {
       const spec = parseThemeSpec(JSON.parse(fs.readFileSync(`library/specs/${file}`, "utf8")));
       for (const page of Object.keys(PREVIEW_PAGES) as PreviewPage[]) {
-        const html = composePreview(spec, { base: pack.base, page: pack.pages[page], parts: pack.parts }, page, { theme: "light" }).html;
+        const html = composePreview(spec, { base: pack.base, page: pack.pages[page], parts: pack.parts, blocks: pack.blocks }, page, { theme: "light" }).html;
         const { html: scrambled, map } = scrambleClasses(html, seeded(7));
         expect(Object.keys(map).length, `${file} ${page} renamed classes`).toBeGreaterThan(20);
         let back = scrambled;
@@ -123,7 +156,7 @@ describe("every part and option works in the preview", () => {
         const spec = structuredClone(foundation);
         spec.parts[part.manifest.section] = { part: part.manifest.id, modifiers };
         for (const page of Object.keys(PREVIEW_PAGES) as PreviewPage[]) {
-          const { html } = composePreview(spec, { base: pack.base, page: pack.pages[page], parts: pack.parts }, page, { theme: "light" });
+          const { html } = composePreview(spec, { base: pack.base, page: pack.pages[page], parts: pack.parts, blocks: pack.blocks }, page, { theme: "light" });
           expect(html, `${part.manifest.id} ${JSON.stringify(modifiers)} ${page}`).toContain("</html>");
         }
       }
@@ -141,7 +174,7 @@ describe("every part and option works in the preview", () => {
         };
         pickWith(spec, part.manifest.section, part.manifest.id, Object.fromEntries(Object.entries(slots).map(([n, e]) => [n, ids(e)])));
         for (const page of Object.keys(PREVIEW_PAGES) as PreviewPage[]) {
-          const { html } = composePreview(spec, { base: pack.base, page: pack.pages[page], parts: pack.parts }, page, { theme: "light" });
+          const { html } = composePreview(spec, { base: pack.base, page: pack.pages[page], parts: pack.parts, blocks: pack.blocks }, page, { theme: "light" });
           expect(html).not.toMatch(/mw-slotset|<mw-b|<mw-cv|mw-fieldvals|\{\{custom:/);
         }
       }
@@ -155,7 +188,7 @@ describe("every part and option works in the preview", () => {
 describe("preview frame script", () => {
   it("is valid JavaScript with its boot data", async () => {
     const code = await buildFrame();
-    const boot: FrameBoot = { gen: 3, mode: "edit", slots: {}, own: {}, names: { search: "Search </script>" }, selected: null, scroll: null };
+    const boot: FrameBoot = { gen: 3, mode: "edit", slots: {}, scope: {}, names: { search: "Search </script>" }, selected: null, scroll: null };
     const html = protect("<html><head></head><body></body></html>", boot, code);
     const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]!);
     expect(scripts.length).toBe(2);

@@ -6,9 +6,10 @@
 // Runs in the browser: no zod, no Node imports.
 
 import { CELL_ALIGNS, GRID_COLS_MAX, GRID_ROWS_MAX, LAYOUT_SECTIONS, SLOT_MAX, ELEMENT_ADDRESS, type GridCell, type LayoutSection } from "../spec/sections";
-import { CUSTOM_ID, OWN_ID } from "../spec/arrangement";
+import { COPY_ID, CUSTOM_ID, OWN_ID } from "../spec/arrangement";
 import type { DropTarget, PieceRef, SlotRef } from "./edits";
 import type { SelectRef } from "./frame/select";
+import type { ScopeBriefs } from "./scope-words";
 
 export type { SelectRef };
 
@@ -33,7 +34,7 @@ export interface ScrollAnchor {
 
 export type ToFrame =
   // piece: a hidden piece from the drawer. It moves (the frame answers drop), never a second copy.
-  | { t: "armAdd"; gen: number; kind: string; own: boolean; piece?: PieceRef }
+  | { t: "armAdd"; gen: number; kind: string; own: boolean; block?: string; piece?: PieceRef }
   | { t: "pointer"; gen: number; phase: "move" | "up" | "cancel"; x: number; y: number }
   | { t: "find"; gen: number; hex: string; kind: "text" | "fill" | "line" }
   // The page selects something (the panel stepping out to a parent), or a key pressed on the
@@ -48,6 +49,7 @@ export type FromFrame =
   | { t: "resize"; gen: number; piece: PieceRef; c: number; r: number; w: number; h: number }
   | { t: "remove"; gen: number; piece: PieceRef }
   | { t: "layer"; gen: number; piece: PieceRef; to: "front" | "back" | "forward" | "backward" }
+  | { t: "copy"; gen: number; piece: PieceRef }
   // The selection changed. chain is empty and ref null when it cleared. piece: the piece the
   // selected element sits in. open: the buyer asked for its settings.
   | { t: "select"; gen: number; ref: SelectRef | null; chain: ChainItem[]; piece?: PieceRef; open?: true }
@@ -77,7 +79,7 @@ function slotRef(v: unknown): SlotRef {
 function pieceRef(v: unknown): PieceRef {
   const o = rec(v);
   const id = str(o.id, 40);
-  if (!OWN_ID.test(id) && !CUSTOM_ID.test(id)) bad();
+  if (!OWN_ID.test(id) && !CUSTOM_ID.test(id) && !COPY_ID.test(id)) bad();
   return { ...slotRef(o), id };
 }
 
@@ -135,6 +137,8 @@ export function readFromFrame(x: unknown): FromFrame | null {
         return { t: "resize", gen, piece: pieceRef(o.piece), c: int(o.c, 1, GRID_COLS_MAX), r: int(o.r, 1, GRID_ROWS_MAX), w: int(o.w, 1, GRID_COLS_MAX), h: int(o.h, 1, GRID_ROWS_MAX) };
       case "remove":
         return { t: "remove", gen, piece: pieceRef(o.piece) };
+      case "copy":
+        return { t: "copy", gen, piece: pieceRef(o.piece) };
       case "layer":
         return { t: "layer", gen, piece: pieceRef(o.piece), to: oneOf(o.to, ["front", "back", "forward", "backward"] as const) };
       case "select": {
@@ -169,7 +173,9 @@ export function readFromFrame(x: unknown): FromFrame | null {
 // One slot as the frame needs it to build its scene: everything but the page measurements.
 export interface SlotMeta {
   component: string;
-  takes: string[];
+  takes: string[]; // kinds its part has a block for
+  template: string; // the Jcink template it sits in (F4)
+  pieceBlocks?: Record<string, string>; // each piece's block, by piece id (F4)
   mode: "flow" | "grid";
   axis: "row" | "column";
   lined?: true; // a flow the buyer lined up: drops insert (rule 5)
@@ -186,7 +192,7 @@ export interface FrameBoot {
   // "edit": grips, drag and pick (desktop and tablet). "pick": a click picks, nothing drags (phones).
   mode: "edit" | "pick";
   slots: Record<string, SlotMeta>; // "<section>/<slot>"
-  own: Record<string, string[]>; // own kinds already in each component
+  scope: ScopeBriefs; // where each block fits (F4, src/editor/scope-words.ts)
   names: Record<string, string>; // kind to its plain name, for the hover tag
   selected: SelectRef | null; // drawn before ready, cleared (and said so) when it is gone
   scroll: ScrollAnchor | null;
@@ -201,6 +207,7 @@ export function readToFrame(x: unknown, gen: number): ToFrame | null {
       case "armAdd": {
         const m: ToFrame = { t: "armAdd", gen, kind: str(o.kind, 40, /^[\w-]+$/), own: bool(o.own) };
         if (o.piece !== undefined) m.piece = pieceRef(o.piece);
+        if (o.block !== undefined) m.block = str(o.block, 64, /^[\w-]+$/);
         return m;
       }
       case "pointer":

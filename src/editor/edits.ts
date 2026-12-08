@@ -24,6 +24,7 @@ import {
   isOwn,
   kindOf,
   nextCustomId,
+  misfit,
   nextOwnId,
   pieceBlock,
   placeCells,
@@ -40,7 +41,7 @@ import {
   type SlotArrangement,
   type SlotDef,
 } from "../spec/arrangement";
-import { refusal } from "./scope-words";
+import { briefOf, CANT, reasonFor } from "./scope-words";
 
 export interface SlotRef {
   section: LayoutSection;
@@ -182,6 +183,15 @@ function put(s: Open, piece: Piece, target: DropTarget): void {
   s.a.pieces.push({ ...piece, cell, ...(layer ? { layer } : {}) });
 }
 
+// Null when the piece fits the slot. Otherwise one short sentence for the buyer.
+export function refusal(lib: LibraryIndex, def: SlotDef, p: Piece): string | null {
+  if (!misfit(lib, def, p)) return null;
+  const block = pieceBlock(def, p);
+  const s = block ? lib.scope?.[block] : undefined;
+  if (!s) return `${CANT} This spot does not take ${pieceName(p)}.`;
+  return reasonFor(briefOf(s), def.template);
+}
+
 // The pieces of a component as the spec holds them now, less one piece being moved.
 function componentPieces(s: Open, except?: { slot: SlotRef; id: PieceId }): Piece[] {
   const places = componentSlots(s.spec, s.lib).get(s.component) ?? [];
@@ -266,7 +276,10 @@ function run(spec: EditableSpec, edit: Edit, lib: LibraryIndex, notes: string[],
       const kind = kindOf(entry);
       const id = isOwn(entry) ? nextOwnId(allPieces(places), kind) : nextCustomId(allPieces(places));
       if (!id) return refuse(`This part of the skin has ${pieceName({ entry })} as many times as it can`);
-      const block = edit.block && edit.block !== to.def.blocks[kind] ? { block: edit.block } : {};
+      // The spot's part's own block wins. A kind it has no block for takes the block named, or
+      // borrows the one another spot of the component uses.
+      const borrowed = to.def.blocks[kind] ? undefined : (edit.block ?? places.map((p) => p.def.blocks[kind]).find((b) => b));
+      const block = borrowed ? { block: borrowed } : {};
       put(to, { id, entry, ...block }, edit.target);
       save(to);
       return;

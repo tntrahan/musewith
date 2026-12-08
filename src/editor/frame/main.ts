@@ -43,6 +43,7 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
   let dragged = false;
   const machine = new DragMachine({
     scene: () => buildScene(doc, boot),
+    scope: () => boot.scope,
     send: (m) => send(m),
     draw: (fb) => {
       overlay.draw(fb);
@@ -129,6 +130,7 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
       remove: editing && !!root,
       handles: editing && isRoot && !!resizeGrab(root, "se"),
       layers: editing && !!root && !!gridOf(root),
+      copy: editing && !!root,
       ...(notes.length ? { note: notes.join(" · ") } : {}),
       others,
       ref: refKey(selected),
@@ -149,7 +151,7 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
     if (!piece || !meta) return null;
     const kind = el.getAttribute("data-mw-kind") ?? piece.id;
     const rect = rectOf(el);
-    const info: Grab & { kind: "move" } = { kind: "move", piece, info: { piece, component: meta.component, kind, own: !CUSTOM_ID.test(piece.id), ...(rect ? { self: [rect] } : {}) } };
+    const info: Grab & { kind: "move" } = { kind: "move", piece, info: { piece, component: meta.component, kind, own: !CUSTOM_ID.test(piece.id), ...(meta.pieceBlocks?.[piece.id] ? { block: meta.pieceBlocks[piece.id] } : {}), ...(rect ? { self: [rect] } : {}) } };
     const cell = meta.cells?.find((c) => c.id === piece.id)?.cell;
     const scene = cell && sceneOf(el, piece, meta);
     if (cell && scene?.xs && scene.ys) {
@@ -204,6 +206,7 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
       const piece = pieceOfAttr(pieceRoot(selEl)?.getAttribute("data-mw-piece") ?? null);
       if (piece) send({ t: "layer", piece, to });
     };
+    overlay.tools.copy.addEventListener("click", () => copy());
     overlay.tools.forward.addEventListener("click", () => layer("forward"));
     overlay.tools.backward.addEventListener("click", () => layer("backward"));
 
@@ -231,7 +234,13 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
   win.addEventListener(
     "click",
     (e) => {
-      if (e.target === overlay.host) return; // the toolbar and handles
+      // The toolbar and handles. A drag from the move button ends with a click there (pointer
+      // capture), so it clears the flag: otherwise, after a refused drop leaves this page up, the
+      // buyer's next click would be swallowed.
+      if (e.target === overlay.host) {
+        dragged = false;
+        return;
+      }
       e.preventDefault();
       e.stopImmediatePropagation();
       pending = null;
@@ -276,6 +285,7 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
       else if (k === "Tab" && selected) apply({ t: e.shiftKey ? "shiftTab" : "tab" });
       else if (k === "Enter" && selected) apply({ t: "enter" });
       else if ((k === "Delete" || k === "Backspace") && selected && editing) remove();
+      else if (k.toLowerCase() === "d" && (e.ctrlKey || e.metaKey) && selected && editing) copy();
       else if (k.startsWith("Arrow") && selected && editing) arrow(k, e.shiftKey);
       else return;
       e.preventDefault();
@@ -283,6 +293,12 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
     },
     true,
   );
+
+  // One more of the selected piece, beside it (F4).
+  function copy(): void {
+    const piece = pieceOfAttr(pieceRoot(selEl)?.getAttribute("data-mw-piece") ?? null);
+    if (piece) send({ t: "copy", piece });
+  }
 
   // Arrows move a grid piece one cell, Shift and arrows resize it by one cell.
   function arrow(k: string, shift: boolean): void {
@@ -320,12 +336,14 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
   doc.addEventListener("pointermove", (e) => picker.hover(e.target, e.clientX, e.clientY), true);
 
   // ---------- Messages from the page ----------
-  let armed: { kind: string; own: boolean; piece?: PieceRef } | null = null;
+  let armed: { kind: string; own: boolean; block?: string; piece?: PieceRef } | null = null;
   // A chip from the drawer: a new piece, or a hidden one that moves like any piece.
-  const chipGrab = (a: { kind: string; own: boolean; piece?: PieceRef }): Grab | null => {
-    if (!a.piece) return { kind: "add", info: { kind: a.kind, own: a.own } };
+  const chipGrab = (a: { kind: string; own: boolean; block?: string; piece?: PieceRef }): Grab | null => {
+    const block = a.block ? { block: a.block } : {};
+    if (!a.piece) return { kind: "add", info: { kind: a.kind, own: a.own, ...block } };
     const meta = boot.slots[`${a.piece.section}/${a.piece.slot}`];
-    return meta ? { kind: "move", piece: a.piece, info: { piece: a.piece, component: meta.component, kind: a.kind, own: a.own } } : null;
+    const own = meta?.pieceBlocks?.[a.piece.id];
+    return meta ? { kind: "move", piece: a.piece, info: { piece: a.piece, component: meta.component, kind: a.kind, own: a.own, ...(own ? { block: own } : block) } } : null;
   };
   win.addEventListener("message", (e) => {
     if (e.source !== win.parent) return;
@@ -334,7 +352,7 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
     if (m.t === "select") setSelection(m.ref ? pickCopy(win, findAll(doc, m.ref)) : null, false);
     else if (m.t === "step") apply({ t: "escape" });
     else if (m.t === "find") send({ t: "found", count: findColor(doc, m.hex, m.kind) });
-    else if (m.t === "armAdd") armed = editing ? { kind: m.kind, own: m.own, ...(m.piece ? { piece: m.piece } : {}) } : null;
+    else if (m.t === "armAdd") armed = editing ? { kind: m.kind, own: m.own, ...(m.block ? { block: m.block } : {}), ...(m.piece ? { piece: m.piece } : {}) } : null;
     else if (m.t === "pointer") {
       if (m.phase === "cancel") {
         armed = null;

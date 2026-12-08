@@ -13,7 +13,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { LAYOUT_SECTIONS, type LayoutSection } from "../spec/sections";
-import { loadBase, loadPart, type LoadedPart } from "../render/jcink";
+import { loadBase, loadBlock, loadPart, type LoadedPart } from "../render/jcink";
+import type { LoadedBlock } from "../render/blocks";
+import type { Scope } from "../spec/scope";
 import { directChildren, fill, MACRO, readCapture } from "../mock/assemble";
 import type { BaseFiles, FieldInfo, PartManifest } from "../render/frame";
 import { blockFacts, FIELD_VALUES, fieldValuesJson, slotChoices, type BlockFact } from "../render/blocks";
@@ -50,6 +52,9 @@ export interface PackPage {
   cores: Record<string, string>;
   // The board, with each part-owned block swapped for <mw-region s="section" i="n">.
   board: string;
+  // Every wrapper block that holds Jcink macros (a menu's account box, the login link), filled
+  // with this page's viewer values, by block id. Any header or navigation slot may hold one (F4).
+  blocks?: Record<string, string>;
 }
 
 export interface PackPartPage {
@@ -59,9 +64,6 @@ export interface PackPartPage {
   // Header and navigation parts: their wrapper block and breadcrumb block for this page.
   wrapper?: string;
   crumbs?: string;
-  // Wrapper blocks that hold Jcink macros (a menu's account box), filled with this page's
-  // viewer values, by block id.
-  blocks?: Record<string, string>;
 }
 
 export interface PackPart {
@@ -74,10 +76,25 @@ export interface PackPart {
   pages: Partial<Record<PreviewPage, PackPartPage>>;
 }
 
+// Every library block, for pieces that moved into a part that has no block for them (F4): its
+// CSS and fields, and its HTML when it prints no macros, fields or Jcink tags (so it fits any
+// template and holds nothing from the board).
+export type PackBlocks = Record<string, { css: string; fields?: Record<string, FieldInfo>; html?: string }>;
+
 export interface Pack {
   base: Omit<BaseFiles, "wrapper">;
   pages: Record<PreviewPage, PackPage>;
   parts: Record<string, PackPart>;
+  blocks: PackBlocks;
+}
+
+// Blocks from other parts that a slot carries in the pack: those that fit its template by scope
+// and print the board's data (macros or fields). Blocks that print none come from Pack.blocks.
+// Only kinds the slot's part has no block for: a kind it has always prints with the part's own.
+function foreignChoices(scope: Scope, template: string, own: Set<string>, kinds: Set<string>): string[] {
+  return Object.entries(scope)
+    .filter(([id, s]) => !own.has(id) && !kinds.has(s.kind) && s.copyable && (s.fits as string[]).includes(template) && (s.macros.length || s.fields.length) && !s.macros.some((m) => m.startsWith("<%")))
+    .map(([id]) => id);
 }
 
 // <% BOARD HEADER %> becomes {{raw:core-BOARD_HEADER}}.
@@ -113,7 +130,7 @@ function sampleFields(source: string, values: Map<string, string>, table: Record
 
 // Fills one page's blocks for one section with one part. Returns the page's board with that
 // section's outermost blocks swapped for region markers, and the regions themselves.
-function pagePieces(captureHtml: string, part: LoadedPart, sectionOf: Map<string, LayoutSection>) {
+function pagePieces(captureHtml: string, part: LoadedPart, sectionOf: Map<string, LayoutSection>, all: Record<string, LoadedBlock>, scope: Scope) {
   const cap = readCapture(captureHtml);
   const { doc } = cap;
   const section = part.manifest.section;
@@ -134,7 +151,10 @@ function pagePieces(captureHtml: string, part: LoadedPart, sectionOf: Map<string
     const template = part.templates[name as keyof LoadedPart["templates"]];
     if (template === undefined) throw new Error(`${part.manifest.id} has no ${name} template`);
     // Every block a slot allows stays in, marked, so the browser can pick the buyer's.
-    const source = slotChoices(template, name, part.manifest, (id) => part.blocks[id]!.html);
+    const source = slotChoices(template, name, part.manifest, (id) => (part.blocks[id] ?? all[id]!).html, (slot) => {
+      const info = part.manifest.slots![slot]!;
+      return foreignChoices(scope, name, new Set(Object.values(info.blocks) as string[]), new Set(Object.keys(info.blocks)));
+    });
     const macroValues = new Map(directChildren(block, "mw-m").map((m) => [m.getAttribute("n")!, expand(m.innerHTML)]));
     const coreValues = new Map(directChildren(block, "mw-core").map((c) => [c.getAttribute("n")!, expand(c.innerHTML)]));
     // Slots that take the buyer's own facts carry this block's field values for the browser.
@@ -172,11 +192,19 @@ export function buildPack(libraryDir = "library", capturesDir = "reference/captu
   const sectionOf = new Map<string, LayoutSection>();
   for (const p of parts) for (const t of p.manifest.templates) sectionOf.set(t, p.manifest.section);
 
+  const scope = JSON.parse(fs.readFileSync(path.join(libraryDir, "scope.json"), "utf8")) as Scope;
+  const all = Object.fromEntries(Object.keys(scope).map((id) => [id, loadBlock(libraryDir, id)]));
   const pack: Pack = {
     base: { themeInit: base.themeInit, baseJs: base.baseJs, nativeJs: base.nativeJs, css: base.css },
     pages: {} as Pack["pages"],
     parts: {},
+    blocks: {},
   };
+  for (const [id, b] of Object.entries(all)) {
+    const s = scope[id]!;
+    const plain = !s.macros.length && !s.fields.length && s.copyable && !/<%|\{\{(field|fieldlink|#if field|label):/.test(b.html);
+    pack.blocks[id] = { css: b.css, ...(b.manifest.fields ? { fields: b.manifest.fields } : {}), ...(plain ? { html: b.html } : {}) };
+  }
   for (const p of parts) pack.parts[p.manifest.id] = {
       manifest: p.manifest,
       css: p.css,
@@ -199,7 +227,7 @@ export function buildPack(libraryDir = "library", capturesDir = "reference/captu
     const boardCap = readCapture(html);
     for (const section of LAYOUT_SECTIONS) {
       for (const p of parts.filter((x) => x.manifest.section === section)) {
-        const { regions, values } = pagePieces(html, p, sectionOf);
+        const { regions, values } = pagePieces(html, p, sectionOf, all, scope);
         if (regions.length || Object.keys(values).length) pack.parts[p.manifest.id]!.pages[page] = { regions, values };
       }
     }
@@ -232,6 +260,15 @@ export function buildPack(libraryDir = "library", capturesDir = "reference/captu
       cores,
       board,
     };
+    // Every wrapper block with macros, filled with this page's viewer values.
+    for (const [id, b] of Object.entries(all)) {
+      const s = scope[id]!;
+      if (!(s.fits as string[]).includes("wrapper") || !new RegExp(MACRO.source).test(b.html)) continue;
+      if (/<%/.test(b.html)) throw new Error(`Wrapper block ${id} holds a Jcink tag, which the preview must not carry`);
+      const filled = fillMacros(b.html, boardCap.wrapperValues);
+      if (new RegExp(MACRO.source).test(filled)) throw new Error(`Wrapper block ${id} keeps a Jcink macro after filling`);
+      (pack.pages[page].blocks ??= {})[id] = filled;
+    }
     // Header and navigation parts: their wrapper and breadcrumb blocks, with this page's
     // viewer values. Jcink's core tags inside them become placeholders too.
     for (const p of parts) {
@@ -239,12 +276,6 @@ export function buildPack(libraryDir = "library", capturesDir = "reference/captu
       const entry = (pack.parts[p.manifest.id]!.pages[page] ??= { regions: [], values: {} });
       if (p.wrapper) entry.wrapper = coresToRaw(fillMacros(p.wrapper, boardCap.wrapperValues));
       if (p.crumbs) entry.crumbs = coresToRaw(fillMacros(p.crumbs, boardCap.wrapperValues));
-      for (const [id, b] of Object.entries(p.blocks)) {
-        if (!b.manifest.templates.includes("wrapper") || !new RegExp(MACRO.source).test(b.html)) continue;
-        const filled = fillMacros(b.html, boardCap.wrapperValues);
-        if (new RegExp(MACRO.source).test(filled)) throw new Error(`Wrapper block ${id} keeps a Jcink macro after filling`);
-        (entry.blocks ??= {})[id] = filled;
-      }
     }
   }
   return pack;

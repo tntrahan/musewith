@@ -337,6 +337,8 @@ Edge cases: a copy of the search form (ids), a copy of the theme toggle (`base.j
 
 **Checkpoint 2:** login link and avatar in three places.
 
+**Done 2026-12-08.** 766 unit tests and S1 to S24 green. Plain blocks print from `pack/blocks.json` in the preview, wrapper macro blocks per page, and slots list `b:<block>` choices only for kinds their part lacks (the pack grew from 2.4 MB to 3.4 MB).
+
 ### F5. Every element is a box
 
 The largest step. Split it in three and commit each.

@@ -13,7 +13,7 @@
 import { mix } from "../color/color";
 import "./wa";
 import type { ThemeSpec } from "../spec/schema";
-import type { Pack, PackPage, PackPart, PreviewPage } from "./pack";
+import type { Pack, PackBlocks, PackPage, PackPart, PreviewPage } from "./pack";
 import { composePreview } from "./compose";
 import { compactStyles, scrambleClasses } from "./scramble";
 import { buildTuner, PHONE_QUERY, SECTION_LABELS, type FontGroup, type PartEntry, type PickedElement, type Seen } from "./tune";
@@ -25,7 +25,8 @@ import type { FieldInfo } from "../render/frame";
 import { BLOCK_KINDS, LAYOUT_SECTIONS, SPLITS, type BlockKind, type LayoutSection } from "../spec/sections";
 import { protect } from "./frame-script";
 import { migrate, MigrateError } from "../spec/migrate";
-import { allPieces, arrangementOf, renderPick, startGrid, componentOf, componentSlots, isOwn, kindOf, type LibraryIndex } from "../spec/arrangement";
+import { allPieces, arrangementOf, renderPick, startGrid, componentOf, componentSlots, isOwn, kindOf, pieceBlock, type LibraryIndex } from "../spec/arrangement";
+import { briefOf, type ScopeBriefs } from "../editor/scope-words";
 import { EditorSession, type ChangeWhy } from "../editor/session";
 import type { PieceRef } from "../editor/edits";
 import type { FrameBoot, FromFrame, ScrollAnchor, SelectRef, SlotMeta } from "../editor/protocol";
@@ -133,7 +134,7 @@ function upgrade(raw: unknown, notes: string[] = []): ThemeSpec | null {
 // arrive here, already checked.
 let stage!: Stage;
 // A chip from Add pieces being dragged onto the page (src/preview/drawer.ts).
-let adding: SlotEntry | null = null;
+let adding: { entry: SlotEntry; block?: string } | null = null;
 let drawer: Drawer | null = null;
 let historyKeyFn: (e: { key: string; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }) => boolean = () => false;
 const refText = (r: PieceRef) => `${r.section}/${r.slot}/${r.id}`;
@@ -162,7 +163,7 @@ function fromFrame(m: FromFrame): void {
       return;
     }
     case "add":
-      if (adding && m.target) layoutEdit({ t: "add", entry: adding, target: m.target });
+      if (adding && m.target) layoutEdit({ t: "add", entry: adding.entry, ...(adding.block ? { block: adding.block } : {}), target: m.target });
       adding = null;
       return;
     case "resize":
@@ -174,6 +175,9 @@ function fromFrame(m: FromFrame): void {
       return;
     case "layer":
       layoutEdit({ t: "layer", piece: m.piece, to: m.to });
+      return;
+    case "copy":
+      layoutEdit({ t: "copy", piece: m.piece });
       return;
     case "key":
       historyKeyFn({ key: m.key, ctrlKey: m.ctrl, metaKey: m.meta, shiftKey: m.shift });
@@ -390,7 +394,8 @@ function sourceWords(address: string): string {
     if (tpl === "wrapper") return SECTION_WORDS[part.split(".")[0]!] ?? "Page";
     return TEMPLATE_WORDS[tpl] ?? "Page";
   }
-  const kind = blockKinds.get(source);
+  const plain = source.replace(/~\d+$/, "");
+  const kind = blockKinds.get(plain) ?? library.scope?.[plain]?.kind;
   return kind ? (BLOCK_KINDS[kind as BlockKind] ?? "Piece") : "Piece";
 }
 const SECTION_WORDS: Record<string, string> = { header: "Header", navigation: "Menu" };
@@ -450,11 +455,11 @@ let frameGen = 0;
 // which component it is in, the kinds it takes, flow or grid, and the cells it holds.
 function frameBoot(spec: ThemeSpec, gen: number): FrameBoot {
   const slots: Record<string, SlotMeta> = {};
-  const own: Record<string, string[]> = {};
-  for (const [key, places] of componentSlots(spec, library)) {
-    own[key] = [...new Set(allPieces(places).filter((p) => isOwn(p.entry)).map((p) => kindOf(p.entry)))];
+  for (const [, places] of componentSlots(spec, library)) {
     for (const { section, slot, def, arrangement: a } of places) {
-      const meta: SlotMeta = { component: componentOf(section, def.template), takes: def.kinds, mode: a.grid ? "grid" : "flow", axis: def.axis };
+      const meta: SlotMeta = { component: componentOf(section, def.template), takes: def.kinds, template: def.template, mode: a.grid ? "grid" : "flow", axis: def.axis };
+      const blocks = Object.fromEntries(a.pieces.flatMap((p) => { const b = pieceBlock(def, p); return b ? [[p.id, b]] : []; }));
+      if (Object.keys(blocks).length) meta.pieceBlocks = blocks;
       if (a.lined) meta.lined = true;
       // A flow that is not lined sends its starting grid: the first drop snaps to it (F3 rule 4).
       const g = a.grid || a.lined ? a : startGrid(a, def);
@@ -475,11 +480,16 @@ function frameBoot(spec: ThemeSpec, gen: number): FrameBoot {
     // Phones pick only (Tracey, 2026-12-05: arranging is for Desktop and Tablet).
     mode: state.width === "phone" || onPhone.matches ? "pick" : "edit",
     slots,
-    own,
+    scope: scopeBriefs(),
     names: BLOCK_KINDS as Record<string, string>,
     selected: state.selectedRef ?? (state.selected ? { address: state.selected.address } : null),
     scroll: state.scroll,
   };
+}
+// Where every block fits, as the frame needs it (F4). Built once.
+let briefs: ScopeBriefs | null = null;
+function scopeBriefs(): ScopeBriefs {
+  return (briefs ??= Object.fromEntries(Object.entries(library.scope ?? {}).map(([id, s]) => [id, briefOf(s)])));
 }
 let fieldRoles: Record<string, FieldInfo> = {};
 let tunerRedraw: (() => void) | null = null;
@@ -490,7 +500,7 @@ async function render(): Promise<void> {
   try {
     const spec = current();
     drawHistory();
-    const [base, page] = await Promise.all([load<Pack["base"]>("base.json"), load<PackPage>(`pages/${state.page}.json`)]);
+    const [base, page, blocks] = await Promise.all([load<Pack["base"]>("base.json"), load<PackPage>(`pages/${state.page}.json`), load<PackBlocks>("blocks.json")]);
     const ids = Object.values(spec.parts).map((p) => p.part);
     const parts: Record<string, PackPart> = {};
     await Promise.all(ids.map(async (id) => (parts[id] = await load<PackPart>(`parts/${id}.json`))));
@@ -501,7 +511,7 @@ async function render(): Promise<void> {
     const roles: Record<string, FieldInfo> = {};
     for (const section of LAYOUT_SECTIONS) {
       const part = parts[spec.parts[section].part]!;
-      Object.assign(roles, partFields(part.manifest, renderPick(spec, section), (id) => part.blocks[id]?.fields));
+      Object.assign(roles, partFields(part.manifest, renderPick(spec, section), (id) => part.blocks[id]?.fields ?? blocks[id]?.fields));
     }
     if (!usesCoverField(spec.tokens)) delete roles.cover;
     if (JSON.stringify(roles) !== JSON.stringify(fieldRoles)) {
@@ -522,7 +532,7 @@ async function render(): Promise<void> {
 
     // Every element picks on a click. Pieces carry their address, so a pick opens its spot,
     // and on Desktop and Tablet a grip drags them.
-    const composed = composePreview(spec, { base, page, parts }, state.page, { theme: state.theme, markPieces: true, inspect: true }).html;
+    const composed = composePreview(spec, { base, page, parts, blocks }, state.page, { theme: state.theme, markPieces: true, inspect: true }).html;
     const html = state.viewer === "member" ? asMember(composed) : composed;
     const gen = ++frameGen;
     stage.show(protect(compactStyles(scrambleClasses(html).html), frameBoot(spec, gen), __MW_FRAME__), gen);
@@ -679,7 +689,7 @@ async function start(): Promise<void> {
     phone: () => state.width === "phone" || onPhone.matches,
     stage: () => stage,
     componentName: (key, section) => (key === "wrapper" ? "Header and menu" : (TEMPLATE_WORDS[key.split(":")[1] ?? ""] ?? SECTION_LABELS[section])),
-    arm: (entry) => (adding = entry),
+    arm: (entry, block) => (adding = entry ? { entry, ...(block ? { block } : {}) } : null),
   });
   // Back to saved, or Start over: the saved version or the base skin. Undo brings the changes back.
   tunerCtxReset = () => {
