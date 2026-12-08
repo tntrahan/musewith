@@ -420,6 +420,13 @@ export const ELEMENT_SHADOWS = { none: "None", soft: "Soft", strong: "Strong", g
 // setting on tokens.elements: a gradient through the letters, an outline and a shadow.
 export const ELEMENT_TEXT_SHADOWS = { soft: "Soft", glow: "Glow", offset: "Offset in the accent color", lift: "Lifted" } as const;
 export const ELEMENT_STROKE_MAX = 4;
+// Shaped edges and textures (Tracey, 2026-12-08: "shaping and texture are some of the ways
+// that skins stand out from the crowd"). Our own shapes and patterns, drawn in
+// src/render/element-style.ts. A look setting, off until the buyer sets it.
+export const ELEMENT_EDGES = { wave: "Waves", scallop: "Scallops", zigzag: "Zigzag", torn: "Torn paper", steps: "Notches", drip: "Drips" } as const;
+export const ELEMENT_EDGE_SIDES = { bottom: "Bottom", top: "Top", both: "Top and bottom" } as const;
+export const ELEMENT_EDGE_SIZE = [4, 48] as const;
+export const ELEMENT_TEXTURES = { dots: "Dots", lines: "Fine lines", stripes: "Wide stripes", grid: "Grid", crosshatch: "Crosshatch", grain: "Paper grain" } as const;
 export const ELEMENT_SIDES = ["all", "top", "right", "bottom", "left"] as const;
 export const ELEMENT_SIZE = [12, 120] as const;
 // Pictures (Tracey, 2026-12-07: "edit the shape and size of images"). Any element that shows a

@@ -117,13 +117,13 @@ describe("element styles and moves", () => {
       "c@0": { stroke: { width: 1.5, color: "accent" }, textShadow: "offset" },
     };
     const css = tokensToCss(parseThemeSpec(s));
-    expect(css).toContain("-webkit-background-clip: text !important;");
+    expect(css).toContain("-webkit-background-clip: text, padding-box !important;");
     expect(css).toContain("-webkit-text-fill-color: transparent !important;");
     // A text shadow would paint over gradient letters, so they take a drop shadow.
     expect(css).toMatch(/\[data-mw-el="a@0"\] \{[^}]*filter: drop-shadow/);
     // A box fill sits under the gradient letters as a second layer.
     expect(css).toContain("background-clip: text, padding-box !important;");
-    expect(css).toContain("linear-gradient(#fff8f0, #fff8f0)");
+    expect(css).toContain("background-color: #fff8f0 !important;");
     expect(css).toContain("-webkit-text-stroke: 3px var(--color-primary) !important;");
     expect(css).toContain("text-shadow: 2px 2px 0 var(--color-primary) !important;");
     expect(tokensToCss(parseThemeSpec(foundation()))).not.toContain("background-clip: text");
@@ -132,6 +132,34 @@ describe("element styles and moves", () => {
     const r = elementReading(parseThemeSpec(s), "b@0", "light")!;
     expect(r.letters).toBe(true);
     expect(r.fg).toBe("#eeddcc");
+  });
+
+  it("shapes a box's edge and lays a texture over its fill, off until set", () => {
+    const s = foundation();
+    s.tokens.elements = {
+      "a@0": { edge: { shape: "wave", side: "bottom", size: 12 }, background: "surface" },
+      "b@0": { edge: { shape: "zigzag", side: "both", size: 8 }, padY: 4 },
+      "c@0": { texture: { kind: "grid", strength: 0.2 }, gradient: { from: "#112233", to: "#445566", angle: 90, shape: "linear" } },
+      "d@0": { texture: { kind: "grain", strength: 0.1 } },
+    };
+    const css = tokensToCss(parseThemeSpec(s));
+    const block = (a: string) => css.slice(css.indexOf(`[data-mw-el="${a}"] {`)).split("}\n")[0]!;
+    expect(block("a@0")).toContain("mask: url(\"data:image/svg+xml,%3Csvg");
+    expect(block("a@0")).toContain("bottom center / 24px 12px repeat-x");
+    expect(block("a@0")).toContain("padding-bottom: 18px !important;");
+    expect(block("a@0")).not.toContain("padding-top");
+    expect(block("b@0")).toContain("top center / 16px 8px repeat-x");
+    expect(block("b@0")).toContain("calc(100% - 14px)");
+    expect(block("b@0")).toContain("padding-top: 12px !important;");
+    // The texture lies over the box's own gradient, sized per layer.
+    expect(block("c@0")).toMatch(/background-image: linear-gradient\(color-mix\(in srgb, var\(--color-text\) 20%, transparent\) 1px, transparent 1px\), linear-gradient\(90deg, [^;]+, linear-gradient\(90deg, #112233/);
+    expect(block("c@0")).toContain("background-size: 16px 16px, 16px 16px, auto !important;");
+    // Grain flips to light specks in the dark theme.
+    expect(css).toMatch(/:root\[data-theme="dark"\] \[data-mw-el="d@0"\] \{[^}]*0 0 0 0 1 0 0 0 0 1/);
+    expect(tokensToCss(parseThemeSpec(foundation()))).not.toMatch(/mask:|feTurbulence/);
+    const bad = (e: unknown) => () => parseThemeSpec({ ...s, tokens: { ...s.tokens, elements: { "a@0": e } } });
+    expect(bad({ edge: { shape: "wave", side: "bottom", size: 100 } })).toThrow();
+    expect(bad({ texture: { kind: "plaid", strength: 0.1 } })).toThrow();
   });
 
   it("refuses bad values", () => {

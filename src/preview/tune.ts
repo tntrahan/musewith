@@ -9,7 +9,7 @@
 import type { ButtonSetting, ColorRoles, ElementMove, ElementStyle, Gradient, LayoutSection, PartPick, ThemeSpec } from "../spec/schema";
 
 const WEIGHT_WORDS: Record<number, string> = { 300: "Light", 400: "Regular", 500: "Medium", 600: "Semibold", 700: "Bold", 800: "Extra bold", 900: "Black" };
-import { GRADIENT_STOPS_MAX, ELEMENT_COLORS, ELEMENT_CASES, ELEMENT_ALIGNS, ELEMENT_BORDERS, ELEMENT_SHADOWS, ELEMENT_TEXT_SHADOWS, ELEMENT_STROKE_MAX, ELEMENT_SIDES, ELEMENT_SIZE, ELEMENT_RATIOS, ELEMENT_WIDTH, ELEMENT_FOCUS, ELEMENT_PAD_MAX, ELEMENT_BORDER_MAX, ELEMENT_RADIUS_MAX, COVER_FILL_LABELS, COVER_LABELS, COVER_PARTS, HEADER_COVER_FILLS, COVER_FILLS, type CoverSpot, type CoverFill, AVATAR_FOCUS, BLOCK_KINDS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, type CustomKind, isToggleFace, isButtonEmoji, ROW_ALIGNS, NUDGE_MAX, type RowAlign, CELL_X, CELL_Y, type CellAlign, GRID_COLS_MAX, GRID_ROWS_MAX, GRID_GAP_MAX, GRID_ROW_MIN_MAX, BUTTONS, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, type ButtonId, type ButtonShow, CUSTOM_KINDS, FIELD_NUMBER_MAX, FACT_STYLES, LINK_STYLES, type FactStyle, type LinkStyle, type PieceSettings, LAYOUT_SECTIONS, type SlotEntry, type GridCell, type AvatarSpot, type BlockKind, type BoxKind, type FontSpot } from "../spec/sections";
+import { GRADIENT_STOPS_MAX, ELEMENT_COLORS, ELEMENT_CASES, ELEMENT_ALIGNS, ELEMENT_BORDERS, ELEMENT_SHADOWS, ELEMENT_TEXT_SHADOWS, ELEMENT_STROKE_MAX, ELEMENT_EDGES, ELEMENT_EDGE_SIDES, ELEMENT_EDGE_SIZE, ELEMENT_TEXTURES, ELEMENT_SIDES, ELEMENT_SIZE, ELEMENT_RATIOS, ELEMENT_WIDTH, ELEMENT_FOCUS, ELEMENT_PAD_MAX, ELEMENT_BORDER_MAX, ELEMENT_RADIUS_MAX, COVER_FILL_LABELS, COVER_LABELS, COVER_PARTS, HEADER_COVER_FILLS, COVER_FILLS, type CoverSpot, type CoverFill, AVATAR_FOCUS, BLOCK_KINDS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, type CustomKind, isToggleFace, isButtonEmoji, ROW_ALIGNS, NUDGE_MAX, type RowAlign, CELL_X, CELL_Y, type CellAlign, GRID_COLS_MAX, GRID_ROWS_MAX, GRID_GAP_MAX, GRID_ROW_MIN_MAX, BUTTONS, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, type ButtonId, type ButtonShow, CUSTOM_KINDS, FIELD_NUMBER_MAX, FACT_STYLES, LINK_STYLES, type FactStyle, type LinkStyle, type PieceSettings, LAYOUT_SECTIONS, type SlotEntry, type GridCell, type AvatarSpot, type BlockKind, type BoxKind, type FontSpot } from "../spec/sections";
 import type { FieldInfo, ModifierInfo } from "../render/frame";
 import { briefFields, matchFields, shortLabel } from "./fields";
 import { fieldSheetHtml, fieldSheetRows } from "../render/fieldsheet";
@@ -892,6 +892,26 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       colorControl("Border color", b.color, roles.border, (x, c) => (x.border!.color = c ?? "border"));
     }
     num("Corners", "radius", 0, ELEMENT_RADIUS_MAX, 1, p.now.radius, (v) => `${v} px`);
+    // Shaped edge and texture (Tracey, 2026-12-08). Off until the buyer picks one.
+    row(box, "Edge shape", select([{ value: "", label: "Straight (the layout's own)" }, ...Object.entries(ELEMENT_EDGES).map(([value, label]) => ({ value, label }))], now.edge?.shape ?? "", (v) =>
+      set((x) => {
+        if (!v) delete x.edge;
+        else x.edge = { shape: v as keyof typeof ELEMENT_EDGES, side: x.edge?.side ?? "bottom", size: x.edge?.size ?? 12 };
+      }, true),
+    ));
+    if (now.edge) {
+      const e = now.edge;
+      row(box, "Shaped side", select(Object.entries(ELEMENT_EDGE_SIDES).map(([value, label]) => ({ value, label })), e.side, (v) => set((x) => (x.edge = { ...e, side: v as keyof typeof ELEMENT_EDGE_SIDES }))));
+      row(box, "Edge size", slider(ELEMENT_EDGE_SIZE[0], ELEMENT_EDGE_SIZE[1], 1, e.size, (v) => `${v} px`, (v) => set((x) => (x.edge = { ...x.edge!, size: v }))));
+      box.append(el("p", { class: "tune-note" }, "The shape trims the box's own edge, its shadow included. Room for it is added inside, so the words stay clear."));
+    }
+    row(box, "Texture", select([{ value: "", label: "None" }, ...Object.entries(ELEMENT_TEXTURES).map(([value, label]) => ({ value, label }))], now.texture?.kind ?? "", (v) =>
+      set((x) => {
+        if (!v) delete x.texture;
+        else x.texture = { kind: v as keyof typeof ELEMENT_TEXTURES, strength: x.texture?.strength ?? 0.12 };
+      }, true),
+    ));
+    if (now.texture) row(box, "Texture strength", slider(3, 50, 1, Math.round(now.texture.strength * 100), (v) => `${v} %`, (v) => set((x) => (x.texture = { ...x.texture!, strength: v / 100 }))));
     row(box, "Shadow", select([{ value: "", label: "The layout's own" }, ...Object.entries(ELEMENT_SHADOWS).map(([value, label]) => ({ value, label }))], now.shadow ?? "", (v) => set((x) => (x.shadow = own(v) as ElementStyle["shadow"]))));
     {
       // Shown as a percent, kept as 0.1 to 1.
