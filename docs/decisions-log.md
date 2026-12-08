@@ -2,6 +2,21 @@
 
 History, kept for reference. How the editor works today is in `docs/editor.md`. Where this log and that file disagree, `docs/editor.md` wins.
 
+## Free placement (Tracey, 2026-12-08)
+
+Tracey asked for every element to be free: moved, resized, layered, styled, added and removed, with pieces not owned by one component. The plan is `docs/editor-plan-free-placement.md`. Decisions:
+
+- **R1. Free placement by default.** A drop into any box places the piece where it lands, on the box's grid. The first drop into a flow box turns it into a grid, starting from the library's layout (`library/layouts.json`, made at build time). "Line up" turns a box back into a flow. Grids have 12 columns by default and up to 24 ("Finer grid"). Pixel nudges stay retired (D1). Reverses D2 ("Place freely" switch, first drag reorders).
+- **R2. Every box takes drops, and pieces may overlap.** Every box that can hold the piece is a target, empty boxes included, with a clear drop area while dragging. A drop over other pieces keeps them. The newcomer goes on top, and Bring forward and Send back change the order. Waiting retires: hidden pieces stay in the Layers list. A drop still lands only where the preview shows it will. Amends D3 and retires Waiting.
+- **R3. Macros decide where a piece may go.** A piece fits every template where each macro it prints works and means the same thing, from `library/jcink/macros.json` and `library/jcink/meanings.json`. The same piece may appear many times. Reverses "pieces move only inside their component" and "an own kind at most once per component."
+- **R4. Every element can move, resize and go.** Elements inside pieces and the part templates' own elements move within the templates their macros allow, carry their look with them, and can be removed. Jcink's required pieces stay locked. Reverses D1's retirement of element order inside a piece. Pixel nudges stay retired.
+- **R5. Containers live in page regions.** Header, navigation, breadcrumb and buyer-made boxes sit in five regions: top, under, left, right and bottom. Each kind has its allowed regions. The ad, the board and the copyright notice never move. Containers take a width, an alignment and a minimum height. Replaces the navigation `place` option and the fixed wrapper spots.
+- **R6. Full style set.** Borders per side with every CSS border style, corners one by one, up to four shadows with direction, distance, blur, spread, color and strength, background layers (color, gradients, images), spacing per side, size, outline and effects. Replaces the narrow element style set.
+- **R7. Selection keeps the controls open.** Hover only outlines and names. A click selects: the outline, eight resize handles and a toolbar (move, parent, layer, copy, settings, delete) stay until another element is selected, Escape steps out, or a click lands on empty page. Reverses the hover grips.
+- **R8. Phones style, view and do safe edits.** No dragging, resizing or region moves on phones. Phones get every style control, the phone view, the Layers list, hide on phones, phone order, remove, add to the selected box, copy, undo and save.
+- **R9. Jcink Default base.** A base skin built on Jcink's published default templates and class names, with our own stylesheet from tokens.
+- **D6** becomes: no editor features beyond this plan until F10 passes. **D5** stands with one change: `dev` merges into `main` only when Tracey says so in her own message.
+
 ## Editor rebuild (Tracey, 2026-12-08)
 
 Tracey approved a rebuild of the drag and drop editor, `docs/editor-rebuild-plan.md`, milestones M0 to M8. Decisions D1 to D6 are in CLAUDE.md section 13. In short:

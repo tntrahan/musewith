@@ -1,5 +1,7 @@
 # The drag and drop editor
 
+Being replaced by `docs/editor-plan-free-placement.md`. Section 'The model' changes milestone by milestone.
+
 How the Skin Builder's editor works today. The history of how it got here, and every reversal, is in `docs/decisions-log.md`. The rebuild plan that produced it is `docs/editor-rebuild-plan.md`.
 
 ## The model

@@ -390,11 +390,26 @@ Buyer brief → AI interpreter → theme spec ← fine-tune controls. Theme spec
 Tracey approved a rebuild of the drag and drop editor. The plan is `docs/editor-rebuild-plan.md`, milestones M0 to M8. Where this section's "Slots and blocks" text disagrees with the plan, the plan wins.
 
 - D1. Pixel nudges on pieces, element order and nudges (`spec.moves`) and movable boxes (`tokens.positions`) retire. Grid cells and line-up replace them. Element styling stays. Saved skins lose their nudges, with a one-time note. This reverses "each element should be moveable" (2026-12-06) for element order inside a piece, and rows and nudges (2026-12-05).
-- D2. Free placement is a "Place freely" switch per spot. A first drag in a normal spot reorders it, with an insertion bar. The grid's starting layout comes from the library (the slot's `axis` or authored cells), never from measuring the page. This reverses "the first drag makes a grid" (2026-12-07).
-- D3. A drop lands only where the preview shows an insertion bar or highlighted cells. Anywhere else cancels. This retires the left, center and right guides and the whole-box drop (2026-12-06), and the 160px nearest-piece catch (2026-12-08).
+- D2. (Replaced by R1, 2026-12-08.) Free placement is a "Place freely" switch per spot. A first drag in a normal spot reorders it, with an insertion bar. The grid's starting layout comes from the library (the slot's `axis` or authored cells), never from measuring the page. This reverses "the first drag makes a grid" (2026-12-07).
+- D3. (Amended by R2, 2026-12-08: drops over pieces overlap, Waiting retires.) A drop lands only where the preview shows an insertion bar or highlighted cells. Anywhere else cancels. This retires the left, center and right guides and the whole-box drop (2026-12-06), and the 160px nearest-piece catch (2026-12-08).
 - D4. In M8, the editor's how-it-works text moved to `docs/editor.md` and the history of reversals to `docs/decisions-log.md` (done 2026-12-08). CLAUDE.md keeps each decision in short form with links.
-- D5. All rebuild work stays on `dev`. No merge into `main` until M8 passes and Tracey approves.
-- D6. No new editor features until M7 passes. Tracey's test notes become acceptance scenarios or Parked ideas, never same-day patches. Look settings and everything outside the editor stay open.
+- D5. (Changed by the free placement plan: `dev` merges into `main` only when Tracey says so.) All rebuild work stays on `dev`. No merge into `main` until M8 passes and Tracey approves.
+- D6. (Replaced: no editor features beyond the free placement plan until F10 passes.) No new editor features until M7 passes. Tracey's test notes become acceptance scenarios or Parked ideas, never same-day patches. Look settings and everything outside the editor stay open.
+
+### Free placement (Tracey, 2026-12-08)
+
+Tracey approved a free placement editor. The plan is `docs/editor-plan-free-placement.md`, milestones F0 to F10. Where it disagrees with the rebuild plan or "Slots and blocks", it wins. Full text and what each reverses: `docs/decisions-log.md`.
+
+- R1. Free placement by default. The first drop into a flow box makes it a grid from `library/layouts.json`. Line up makes it a flow again. 12 columns, up to 24. No pixel nudges. Reverses D2.
+- R2. Every box takes drops, empty ones included. Pieces may overlap, with layers. Waiting retires. A drop lands only where the preview shows. Amends D3.
+- R3. Macros decide where a piece may go (`library/jcink/macros.json`, `library/jcink/meanings.json`). Copies allowed. Reverses "pieces move only inside their component" and "once per component".
+- R4. Every element can move, resize and go, within its macros' templates. Jcink's required pieces stay locked.
+- R5. Containers sit in five page regions: top, under, left, right, bottom. The ad, the board and the copyright never move.
+- R6. Full style set: borders per side, corners one by one, shadows with direction and strength, background layers, spacing, size and effects.
+- R7. A click selects. Outline, handles and toolbar stay until another element is selected. Hover only outlines.
+- R8. Phones style, view and do safe edits. No drag or resize on phones.
+- R9. A Jcink Default base skin.
+- D6 now reads: no editor features beyond this plan until F10 passes. D5: `dev` merges into `main` only when Tracey says so.
 
 ### Slots and blocks (block editor, Tracey 2026-12-05, rebuilt 2026-12-08)
 
@@ -627,7 +642,7 @@ Exact copies of Tracey's own files, uploaded 2026-11-29. Read these, never Drive
 
 ## 18. Open items
 
-- Block editor (Tracey, 2026-12-05): buyers with no coding experience arrange any component, worth $50 or more. Decided 2026-12-05: start with the post row and mini profile, use slots (not free placement), and keep today's parts as layout starting points. Buyers pick a starting point per component, then arrange pieces in its slots. This reverses "a part is a whole template picked from a list." Mini profile, post header, profile and member list slots done (section 13, "Slots and blocks"). Settings per piece done 2026-12-05 (section 13). Rows and nudges done 2026-12-05 (section 13). Page zones first step done 2026-12-05 (section 13). Web Awesome panel done 2026-12-05. Phone mode done 2026-12-06. Left side, right side and footer zones done 2026-12-06. Zones on every header done 2026-12-06. Headers, menus, forum rows, topic rows and board stats as pieces, drag handles, color find, gradient editor and cover backs done 2026-12-06. Category heads done 2026-12-06. Every element styled and moved (Style things) done 2026-12-06. Placement grid pilot (Foundation forum row, Hero header) built 2026-12-07. Words toolbar, usability fixes, sidebar search done 2026-12-07. Grids on every spot and picture shape and size done 2026-12-07. Next: Editor rebuild, `docs/editor-rebuild-plan.md`.
+- Block editor (Tracey, 2026-12-05): buyers with no coding experience arrange any component, worth $50 or more. Decided 2026-12-05: start with the post row and mini profile, use slots (not free placement), and keep today's parts as layout starting points. Buyers pick a starting point per component, then arrange pieces in its slots. This reverses "a part is a whole template picked from a list." Mini profile, post header, profile and member list slots done (section 13, "Slots and blocks"). Settings per piece done 2026-12-05 (section 13). Rows and nudges done 2026-12-05 (section 13). Page zones first step done 2026-12-05 (section 13). Web Awesome panel done 2026-12-05. Phone mode done 2026-12-06. Left side, right side and footer zones done 2026-12-06. Zones on every header done 2026-12-06. Headers, menus, forum rows, topic rows and board stats as pieces, drag handles, color find, gradient editor and cover backs done 2026-12-06. Category heads done 2026-12-06. Every element styled and moved (Style things) done 2026-12-06. Placement grid pilot (Foundation forum row, Hero header) built 2026-12-07. Words toolbar, usability fixes, sidebar search done 2026-12-07. Grids on every spot and picture shape and size done 2026-12-07. Editor rebuild done 2026-12-08. Next: free placement, `docs/editor-plan-free-placement.md` (section 13, "Free placement").
 
 - Whether Tracey wants a separate tool for her own commissions beyond the order form
 - Final prices for tiers, layout-change fee and add-ons. Revisit as buyer choices grow: custom skins sell for $200 to $300.
