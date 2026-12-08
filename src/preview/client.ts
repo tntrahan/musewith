@@ -22,7 +22,7 @@ import { buildTuner, PHONE_QUERY, SECTION_LABELS, type FontGroup, type PartEntry
 const onPhone = matchMedia(PHONE_QUERY);
 import { dropPiece, entryKind, upgradePick, moveAcross, movePiece, moveToSlot, partFields, pieceAt, setSlotRows, slotRows, usesCoverField } from "../render/blocks";
 import type { FieldInfo } from "../render/frame";
-import { BLOCK_KINDS, CUSTOM_KINDS, LAYOUT_SECTIONS, type CustomKind, NUDGE_MAX, type BlockKind, type LayoutSection, type SlotEntry } from "../spec/sections";
+import { BLOCK_KINDS, CUSTOM_KINDS, LAYOUT_SECTIONS, SPLITS, type CustomKind, NUDGE_MAX, type BlockKind, type LayoutSection, type SlotEntry } from "../spec/sections";
 import { type EmptySlot, protect, type ScrollMark } from "./frame-script";
 import { addToGrid, dropHeld, gridInfoOf, gridState, gridView, moveInGrid, placeHeld, removeFromGrid, resizeInGrid, writeGrid, type GridState } from "../render/grid";
 import type { GridCell } from "../spec/sections";
@@ -473,6 +473,56 @@ function applyRemove(id: string): boolean {
   return true;
 }
 
+// The parts a bundle piece splits into here: its SPLITS parts that its spot takes and its
+// component doesn't hold yet. Empty when it can't split.
+function splitParts(id: string): BlockKind[] {
+  const [section, slot, num] = id.split(".");
+  if (!section || !slot || !(LAYOUT_SECTIONS as readonly string[]).includes(section)) return [];
+  const info = slotInfo(section as LayoutSection, slot);
+  const pick = current().parts[section as LayoutSection];
+  const entry = info ? ((pick.slots?.[slot] ?? info.default) as SlotEntry[])[Number(num)] : undefined;
+  if (typeof entry !== "string") return [];
+  return (SPLITS[entry as BlockKind] ?? []).filter((k) => info!.kinds.includes(k) && !sectionHolds(section as LayoutSection, k));
+}
+
+// Splits a bundle (Last post, Started by and the rest) into its parts, in its place
+// (Tracey, 2026-12-08). In rows, the parts share the bundle's row. In a grid, they share its
+// cells side by side, each lined up at the start so it keeps its own size, or take new rows
+// under the grid when the cells are too narrow.
+function applySplit(id: string): boolean {
+  const parts = splitParts(id);
+  if (!parts.length) return false;
+  const [section, slot, num] = id.split(".") as [LayoutSection, string, string];
+  const i = Number(num);
+  const pick = current().parts[section];
+  const info = slotInfo(section, slot)!;
+  const g = gridOf(section, slot);
+  if (g) {
+    const cell = g.st.cells[i];
+    if (!cell || g.st.list.length - 1 + parts.length > SLOT_FULL) return false;
+    let st = removeFromGrid(g.st, i);
+    const n = parts.length;
+    const low = Math.max(0, ...g.st.cells.map((c) => c.r + c.h - 1));
+    parts.forEach((k, j) => {
+      const w = Math.floor(cell.w / n);
+      const c: GridCell = cell.w >= n
+        ? { c: cell.c + j * w, w: j === n - 1 ? cell.w - w * (n - 1) : w, r: cell.r, h: cell.h, x: "start", y: "center" }
+        : { c: cell.c, w: cell.w, r: j === 0 ? cell.r : low + j, h: j === 0 ? cell.h : 1, x: "start", y: "center" };
+      st = addToGrid(st, k, c, g.cols);
+    });
+    writeGrid(pick, slot, st);
+  } else {
+    const list = (pick.slots?.[slot] ?? info.default) as SlotEntry[];
+    if (list.length - 1 + parts.length > SLOT_FULL) return false;
+    const rows = slotRows(list, pick.layout?.[slot]);
+    const at = pieceAt(rows, i);
+    if (!at) return false;
+    setSlotRows(pick, slot, rows.map((x, r) => (r === at[0] ? { ...x, items: [...x.items.slice(0, at[1]), ...parts.map((k) => ({ entry: k as SlotEntry })), ...x.items.slice(at[1] + 1)] } : x)), info.default as SlotEntry[]);
+  }
+  keepDraft();
+  return true;
+}
+
 // Adds a piece where the frame said: beside, above or below a piece, or into an empty spot.
 function applyAdd(entry: SlotEntry, m: { to?: unknown; where?: unknown; toSlot?: unknown; grid?: unknown; cell?: unknown }, held?: HeldRef): boolean {
   // A waiting piece leaves its list first, so the checks below see it as not placed.
@@ -504,7 +554,10 @@ function applyAdd(entry: SlotEntry, m: { to?: unknown; where?: unknown; toSlot?:
     if (typeof entry === "string" && sectionHolds(gsec as LayoutSection, entry)) return false;
     const st = gridState(gg, (gp.slots?.[gslot] ?? ginfo.default) as SlotEntry[], gp.grid?.[gslot]);
     if (st.list.length >= SLOT_FULL) return false;
-    writeGrid(gp, gslot, addToGrid(st, entry, m.cell, gridView(gg, st.list, gp.grid?.[gslot]).cols));
+    // A new piece keeps its own size in its cells until the buyer resizes it (a small picture
+    // stretched over a whole forum row otherwise).
+    const cell: GridCell = { ...m.cell, x: m.cell.x ?? "start", y: m.cell.y ?? "center" };
+    writeGrid(gp, gslot, addToGrid(st, entry, cell, gridView(gg, st.list, gp.grid?.[gslot]).cols));
     keepDraft();
     return true;
   }
@@ -1109,6 +1162,15 @@ async function start(): Promise<void> {
     },
     fieldRoles: () => fieldRoles,
     picked: () => state.picked,
+    splitParts: (id: string) => splitParts(id).map((k) => BLOCK_KINDS[k]),
+    splitPiece: (id: string) => {
+      if (!applySplit(id)) return;
+      // The picked piece is gone, so the card closes.
+      state.picked = null;
+      $<HTMLIFrameElement>("pv-frame").contentWindow?.postMessage({ mwSelect: null }, "*");
+      render();
+      tuner.redraw();
+    },
     pick(address) {
       if (!address) {
         state.picked = null;

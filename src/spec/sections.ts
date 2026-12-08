@@ -267,6 +267,18 @@ export const BLOCK_KINDS = {
   myavatar: "Your picture (menu)",
   myname: "Welcome with your name",
 } as const;
+
+// Bundles a buyer can split in one click (Tracey, 2026-12-08: "still can't separate the Last
+// post pieces out of the box from one another"). Each lists its parts in reading order. Only the
+// parts the spot takes, and its component doesn't hold yet, are put in its place.
+export const SPLITS: Partial<Record<BlockKind, BlockKind[]>> = {
+  lastpost: ["lastavatar", "lasttopic", "lastby", "lastdate"],
+  starter: ["starteravatar", "startername", "startdate"],
+  forumstats: ["topiccount", "forumposts", "viewing"],
+  accountfacts: ["playedby", "joined", "lastactive"],
+  welcome: ["myavatar", "myname"],
+  activity: ["totalposts", "totaltopics", "totalmembers", "newest"],
+};
 export type BlockKind = keyof typeof BLOCK_KINDS;
 // Pieces the buyer makes: a fact shows any custom field under the buyer's own label, a link
 // goes where the buyer says with the buyer's words. Each can sit in a slot more than once.

@@ -280,6 +280,7 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Picture shape and size (2026-12-07): pick any picture, then Style, Picture: shape (square, tall, wide, banner, circle and more), width and what stays in view.
 - [x] Member and guest view, Foundation guest links as pieces, last post in pieces, square pictures fixed (2026-12-07)
 - [x] Sweep: Started by, forum counts, account facts, menu welcome, Foundation stats numbers and account dropdowns split into pieces (2026-12-07)
+- [x] Split into pieces button, drops into empty room beside other spots (2026-12-08)
 - [ ] ▶ NOW: you test grids everywhere, the Picture settings, See it as, Last post in pieces and the split bundles on the live builder (test list). Then rows and nudges retire.
 - [ ] Download package pieces that need nothing from you: full XML, templates-only XML, field sheet, image size guide and install guide, built from the skin's own parts. Checkout wires them up later.
 - [ ] AI brief reader (Sonnet builds, Haiku tweaks), image palette extraction with local fallback

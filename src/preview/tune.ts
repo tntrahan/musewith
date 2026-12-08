@@ -58,6 +58,9 @@ export interface TunerContext {
   // Style things (Tracey, 2026-12-06): the element picked in the preview, and picking another.
   picked?(): PickedElement | null;
   pick?(address: string | null): void;
+  // Bundles that split into pieces (Last post and the rest): the parts' names, and the split.
+  splitParts?(piece: string): string[];
+  splitPiece?(piece: string): void;
 }
 
 export interface Seen {
@@ -630,6 +633,13 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
           root.querySelector<HTMLElement>(".tune-area")?.scrollIntoView({ block: "start" });
         });
         place.append(all);
+        const parts = ctx.splitParts?.(p.piece) ?? [];
+        if (parts.length) {
+          const piece = p.piece;
+          const split = el("button", { type: "button", class: "pv-btn" }, "Split into pieces");
+          split.addEventListener("click", () => ctx.splitPiece?.(piece));
+          place.append(el("p", { class: "tune-note" }, `Split it into ${parts.join(", ")}, so each moves on its own.`), split);
+        }
         panes.layout.append(place);
       }
     }
