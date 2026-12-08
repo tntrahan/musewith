@@ -419,14 +419,14 @@ How the editor works now: `docs/editor.md`. Its history and every reversal: `doc
 - Pieces move only inside their component: one Jcink template of one part, since macros only resolve in their own template. Header and navigation share the wrapper, so they trade pieces.
 - The spec stores each changed slot as a box in `spec.layout.boxes`, keyed `slot:<part id>/<slot>`, holding `{pieces, grid?}` (spec version 3, F2, `src/spec/arrangement.ts`). Pieces taken off the page stay with `hidden: true`. A slot left out uses the part's default. A layout setting, so the paid kind of change.
 - Own pieces have their kind as id. Buyer-made pieces (link, fact, words, `CUSTOM_KINDS`) get `c1`, `c2`. Their words are checked (`isSafeLabel`, `isSafeHref`, `isSafeText`) and escaped.
-- A slot is a flow (list order) or a grid (cells, up to 12 columns). "Place freely" turns a flow into a grid, starting from the library's layout. A drop over other pieces sends them to Waiting. Phones stack pieces in reading order.
+- A slot is a flow (list order) or a grid (cells, 12 columns, Finer grid up to 24). The first drop into a flow makes it a grid from `library/layouts.json` (built by `scripts/slot-layout.ts`, never measured at run time). Line up makes it a flow again (`lined`). Pieces may overlap, with layers (-10 to 10). Hidden pieces never print. Waiting is retired (F3). Words over a picture get advice and a one-tap shade. Phones stack pieces in reading order.
 - Only `applyEdit` (`src/editor/edits.ts`) and `migrate` (`src/spec/migrate.ts`) change a layout. Rendering never changes its input.
 - `resolveDrop` (`src/editor/drop.ts`) decides every drop. A drop lands only where an insertion bar or highlighted cells show. Never add a drop rule without its scenario first.
 - The preview frame runtime is TypeScript in `src/editor/frame/`, behind a double-buffered stage (`src/preview/stage.ts`). Every message carries the render's `gen`.
 - The panel's arrangement card (`src/editor/panel/arrangement.ts`) and the Add pieces drawer (`src/preview/drawer.ts`) send the same edits.
 - Settings per piece (hidden facts, own labels), wrapper slots, nested slots (Foundation's Quick Links, the Hero's name panel), bundles that split into pieces (`SPLITS`), and kinds that fit anywhere their macros resolve all carry over.
 - Every element has an address (`src/render/elements.ts`), locked in `library/addresses.lock.json` (`src/test/addresses.test.ts`). Renames go in `library/migrations.json`.
-- Acceptance: `npm run build:site`, then `npx tsx scripts/e2e-editor.ts` (S1 to S12, also in CI).
+- Acceptance: `npm run build:site`, then `npx tsx scripts/e2e-editor.ts` (S1 to S20, also in CI). The harness is `scripts/e2e/harness.ts`, the scenarios `scripts/e2e/scenarios-*.ts`.
 - Later, both priority before release: two pieces stacked in one cell, and words over a picture on purpose with a readability check.
 
 ### How PBP boards are set up (Tracey, 2026-11-29)

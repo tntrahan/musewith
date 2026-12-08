@@ -32,7 +32,7 @@ export interface ScrollAnchor {
 }
 
 export type ToFrame =
-  // piece: a waiting piece from the drawer. It moves (the frame answers drop), never a second copy.
+  // piece: a hidden piece from the drawer. It moves (the frame answers drop), never a second copy.
   | { t: "armAdd"; gen: number; kind: string; own: boolean; piece?: PieceRef }
   | { t: "pointer"; gen: number; phase: "move" | "up" | "cancel"; x: number; y: number }
   | { t: "find"; gen: number; hex: string; kind: "text" | "fill" | "line" }
@@ -47,6 +47,7 @@ export type FromFrame =
   | { t: "add"; gen: number; target: DropTarget | null }
   | { t: "resize"; gen: number; piece: PieceRef; c: number; r: number; w: number; h: number }
   | { t: "remove"; gen: number; piece: PieceRef }
+  | { t: "layer"; gen: number; piece: PieceRef; to: "front" | "back" | "forward" | "backward" }
   // The selection changed. chain is empty and ref null when it cleared. piece: the piece the
   // selected element sits in. open: the buyer asked for its settings.
   | { t: "select"; gen: number; ref: SelectRef | null; chain: ChainItem[]; piece?: PieceRef; open?: true }
@@ -134,6 +135,8 @@ export function readFromFrame(x: unknown): FromFrame | null {
         return { t: "resize", gen, piece: pieceRef(o.piece), c: int(o.c, 1, GRID_COLS_MAX), r: int(o.r, 1, GRID_ROWS_MAX), w: int(o.w, 1, GRID_COLS_MAX), h: int(o.h, 1, GRID_ROWS_MAX) };
       case "remove":
         return { t: "remove", gen, piece: pieceRef(o.piece) };
+      case "layer":
+        return { t: "layer", gen, piece: pieceRef(o.piece), to: oneOf(o.to, ["front", "back", "forward", "backward"] as const) };
       case "select": {
         const ref = o.ref === null ? null : selectRef(o.ref);
         if (!Array.isArray(o.chain) || o.chain.length > 13 || (ref && !o.chain.length) || (!ref && o.chain.length)) return bad();
@@ -169,9 +172,13 @@ export interface SlotMeta {
   takes: string[];
   mode: "flow" | "grid";
   axis: "row" | "column";
-  cols?: number; // grid mode
+  lined?: true; // a flow the buyer lined up: drops insert (rule 5)
+  // Grid mode: its columns and the visible pieces' cells. A flow that is not lined: its starting
+  // grid (startGrid), which the first drop turns it into (rule 4).
+  cols?: number;
   sizes?: Record<string, { w: number; h: number }>; // the part's own size per kind (grid.place)
-  cells?: { id: string; cell: GridCell }[]; // grid mode
+  cells?: { id: string; cell: GridCell }[];
+  layers?: Record<string, number>; // grid mode: pieces off the default layer
 }
 
 export interface FrameBoot {

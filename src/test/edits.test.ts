@@ -54,17 +54,17 @@ describe("drop", () => {
   it("refuses another component, a spot that does not take the kind, and the wrong kind of target", () => {
     expect(no(foundation, { t: "drop", piece: { ...ref("postRow", "mini"), id: "portrait" }, target: { kind: "insert", slot: ref("profile", "picture"), index: 0 } })).toMatch(/own part/);
     expect(no(foundation, { t: "drop", piece: { ...ref("header", "branding"), id: "search" }, target: { kind: "insert", slot: ref("navigation", "menu"), index: 0 } })).toMatch(/does not take/);
-    expect(no(foundation, { t: "drop", piece: { ...ref("header", "branding"), id: "search" }, target: { kind: "cell", slot: ref("header", "info"), cell: { c: 1, w: 2, r: 1, h: 1 } } })).toMatch(/Place freely/);
+    const lined = ok(foundation, { t: "lineUp", slot: ref("header", "info") }).spec as Spec;
+    expect(no(lined, { t: "drop", piece: { ...ref("header", "branding"), id: "search" }, target: { kind: "cell", slot: ref("header", "info"), cell: { c: 1, w: 2, r: 1, h: 1 } } })).toMatch(/Place freely/);
     expect(no(hero, { t: "drop", piece: { ...ref("header", "plate"), id: "search" }, target: { kind: "insert", slot: ref("header", "hero"), index: 0 } })).toMatch(/cells/);
     expect(no(foundation, { t: "drop", piece: { ...ref("header", "branding"), id: "nope" }, target: { kind: "insert", slot: ref("header", "info"), index: 0 } })).toMatch(/not in this spot/);
   });
-  it("covering taken cells sends those pieces to Waiting", () => {
+  it("a drop over taken cells overlaps, the newcomer one layer above", () => {
     const r = ok(hero, { t: "drop", piece: { ...ref("header", "plate"), id: "search" }, target: { kind: "cell", slot: ref("header", "hero"), cell: { c: 5, w: 2, r: 1, h: 1 } } });
     const h = slot(r.spec as Spec, "header", "hero");
-    expect(shownPieces(h).map((p) => [p.id, p.cell])).toEqual([["search", { c: 5, w: 2, r: 1, h: 1 }]]);
-    expect(hiddenPieces(h).map((p) => p.id)).toEqual(["namepanel"]);
-    expect(r.notes).toHaveLength(1);
-    expect(r.notes[0]).toMatch(/went to Waiting$/);
+    expect(shownPieces(h).map((p) => [p.id, p.layer])).toEqual([["namepanel", undefined], ["search", 1]]);
+    expect(hiddenPieces(h)).toEqual([]);
+    expect(r.notes).toEqual([]);
     expect(no(hero, { t: "drop", piece: { ...ref("header", "plate"), id: "search" }, target: { kind: "cell", slot: ref("header", "hero"), cell: { c: 11, w: 4, r: 1, h: 1 } } })).toMatch(/outside/);
   });
 });
@@ -85,68 +85,107 @@ describe("add", () => {
 });
 
 describe("grid edits", () => {
-  const free = ok(foundation, { t: "freeOn", slot: ref("header", "branding") }).spec as Spec;
-  it("freeOn: a column spot stacks full-width rows, a row spot shares one row", () => {
-    expect(slot(free, "header", "branding").pieces.map((p) => p.cell)).toEqual([
-      { c: 1, w: 12, r: 1, h: 1 },
-      { c: 1, w: 12, r: 2, h: 1 },
-      { c: 1, w: 12, r: 3, h: 1 },
-    ]);
-    const foot = ok(foundation, { t: "freeOn", slot: ref("postRow", "foot") }).spec as Spec;
-    expect(lib.parts["postRow.foundation"]!.slots.foot!.axis).toBe("row");
-    expect(slot(foot, "postRow", "foot").pieces.map((p) => p.cell)).toEqual([1, 4, 7, 10].map((c) => ({ c, w: 3, r: 1, h: 1, x: "start", y: "center" })));
-    expect(no(free, { t: "freeOn", slot: ref("header", "branding") })).toMatch(/already/);
+  const branding = () => lib.parts["header.foundation"]!.slots.branding!;
+  const free = ok(foundation, { t: "freeUp", slot: ref("header", "branding") }).spec as Spec;
+  const lined = ok(foundation, { t: "lineUp", slot: ref("header", "branding") }).spec as Spec;
+  const search = { ...ref("header", "branding"), id: "search" };
+  it("freeUp starts from the library's layout, in the slot's own order", () => {
+    const cells = branding().layout!.cells;
+    expect(slot(free, "header", "branding").pieces.map((p) => [p.id, p.cell])).toEqual(["boardname", "tagline", "search"].map((id) => [id, cells[id]]));
+    expect(no(free, { t: "freeUp", slot: ref("header", "branding") })).toMatch(/already/);
   });
-  it("freeOn on a part's own grid uses its authored cells", () => {
-    const off = ok(hero, { t: "freeOff", slot: ref("header", "hero") }).spec as Spec;
+  it("freeUp on a reordered flow lays it out along the slot's axis", () => {
+    const moved = ok(foundation, { t: "drop", piece: search, target: { kind: "insert", slot: ref("header", "branding"), index: 0 } }).spec as Spec;
+    const f = ok(moved, { t: "freeUp", slot: ref("header", "branding") }).spec as Spec;
+    expect(slot(f, "header", "branding").pieces.map((p) => [p.id, p.cell!.r])).toEqual([["search", 1], ["boardname", 2], ["tagline", 3]]);
+  });
+  it("freeUp on a part's own grid uses its authored cells, lineUp then freeUp comes back", () => {
+    const off = ok(hero, { t: "lineUp", slot: ref("header", "hero") }).spec as Spec;
     expect(slot(off, "header", "hero").grid).toBeUndefined();
-    const on = ok(off, { t: "freeOn", slot: ref("header", "hero") }).spec as Spec;
+    expect(slot(off, "header", "hero").lined).toBe(true);
+    const on = ok(off, { t: "freeUp", slot: ref("header", "hero") }).spec as Spec;
     expect(on).toEqual(hero);
   });
-  it("resize grows into free cells only", () => {
-    const r = ok(free, { t: "resize", piece: { ...ref("header", "branding"), id: "search" }, w: 6, h: 2 });
-    expect(slot(r.spec as Spec, "header", "branding").pieces[2]!.cell).toEqual({ c: 1, w: 6, r: 3, h: 2 });
-    const small = ok(free, { t: "resize", piece: { ...ref("header", "branding"), id: "boardname" }, w: 4, h: 1 }).spec as Spec;
-    expect(no(small, { t: "resize", piece: { ...ref("header", "branding"), id: "boardname" }, w: 4, h: 2 })).toMatch(/free room/);
-    expect(no(free, { t: "resize", piece: { ...ref("header", "branding"), id: "search" }, w: 13, h: 1 })).toMatch(/fit/);
-    expect(no(foundation, { t: "resize", piece: { ...ref("header", "branding"), id: "search" }, w: 2, h: 1 })).toMatch(/placed freely/);
+  it("the first cell drop into an unlined flow makes its starting grid, a lined flow refuses", () => {
+    const r = ok(foundation, { t: "drop", piece: search, target: { kind: "cell", slot: ref("header", "branding"), cell: { c: 7, w: 6, r: 1, h: 1 } } }).spec as Spec;
+    const a = slot(r, "header", "branding");
+    expect(a.grid?.cols).toBe(12);
+    expect(a.pieces.find((p) => p.id === "search")!.cell).toEqual({ c: 7, w: 6, r: 1, h: 1 });
+    expect(a.pieces.find((p) => p.id === "boardname")!.cell).toEqual(branding().layout!.cells.boardname);
+    expect(no(lined, { t: "drop", piece: search, target: { kind: "cell", slot: ref("header", "branding"), cell: { c: 1, w: 2, r: 1, h: 1 } } })).toMatch(/Place freely/);
+  });
+  it("a drop over other pieces overlaps them, one layer above", () => {
+    const r = ok(free, { t: "drop", piece: search, target: { kind: "cell", slot: ref("header", "branding"), cell: { c: 1, w: 4, r: 1, h: 1 } } });
+    const a = slot(r.spec as Spec, "header", "branding");
+    expect(a.pieces.find((p) => p.id === "search")).toMatchObject({ cell: { c: 1, w: 4, r: 1, h: 1 }, layer: 1 });
+    expect(a.pieces.find((p) => p.id === "boardname")!.layer).toBeUndefined();
+    expect(r.notes).toEqual([]);
+  });
+  it("resize may overlap, and stays inside the grid", () => {
+    const r = ok(free, { t: "resize", piece: search, w: 6, h: 2 });
+    expect(slot(r.spec as Spec, "header", "branding").pieces.find((p) => p.id === "search")!.cell).toMatchObject({ w: 6, h: 2 });
+    expect(no(free, { t: "resize", piece: search, w: 13, h: 1 })).toMatch(/fit/);
+    expect(ok(foundation, { t: "resize", piece: search, w: 4, h: 1 }).spec.layout).toBeDefined();
+    expect(no(lined, { t: "resize", piece: search, w: 2, h: 1 })).toMatch(/Place freely/);
   });
   it("align sets and clears line-up", () => {
-    const a = ok(free, { t: "align", piece: { ...ref("header", "branding"), id: "search" }, x: "end", y: "center" }).spec as Spec;
-    expect(slot(a, "header", "branding").pieces[2]!.cell).toEqual({ c: 1, w: 12, r: 3, h: 1, x: "end", y: "center" });
-    const b = ok(a, { t: "align", piece: { ...ref("header", "branding"), id: "search" }, x: undefined }).spec as Spec;
-    expect(slot(b, "header", "branding").pieces[2]!.cell).toEqual({ c: 1, w: 12, r: 3, h: 1, y: "center" });
+    const a = ok(free, { t: "align", piece: search, x: "end", y: "center" }).spec as Spec;
+    expect(slot(a, "header", "branding").pieces[2]!.cell).toMatchObject({ x: "end", y: "center" });
+    const b = ok(a, { t: "align", piece: search, x: undefined }).spec as Spec;
+    expect(slot(b, "header", "branding").pieces[2]!.cell!.x).toBeUndefined();
   });
-  it("remove sends a grid piece to Waiting, unhold places it again", () => {
+  it("remove takes a piece out, in a grid and in a flow", () => {
     const r = ok(free, { t: "remove", piece: { ...ref("header", "branding"), id: "tagline" } });
-    expect(r.notes).toHaveLength(1);
-    expect(r.notes[0]).toMatch(/went to Waiting$/);
-    const a = slot(r.spec as Spec, "header", "branding");
-    expect(hiddenPieces(a).map((p) => p.id)).toEqual(["tagline"]);
-    expect(no(r.spec as Spec, { t: "unhold", piece: { ...ref("header", "branding"), id: "search" }, cell: { c: 1, w: 1, r: 5, h: 1 } })).toMatch(/not waiting/);
-    const u = ok(r.spec as Spec, { t: "unhold", piece: { ...ref("header", "branding"), id: "tagline" }, cell: { c: 1, w: 12, r: 2, h: 1 } }).spec as Spec;
-    expect(u).toEqual(free);
+    expect(ids(r.spec as Spec, "header", "branding")).toEqual(["boardname", "search"]);
+    const f = ok(foundation, { t: "remove", piece: { ...ref("header", "info"), id: "staff" } });
+    expect(ids(f.spec as Spec, "header", "info")).toEqual(["quicklinks"]);
   });
-  it("remove in a flow spot takes the piece out", () => {
-    const r = ok(foundation, { t: "remove", piece: { ...ref("header", "info"), id: "staff" } });
-    expect(ids(r.spec as Spec, "header", "info")).toEqual(["quicklinks"]);
+  it("hide keeps a piece's cell, show brings it back where it was", () => {
+    const tag = { ...ref("header", "branding"), id: "tagline" };
+    const h = ok(free, { t: "hide", piece: tag }).spec as Spec;
+    expect(hiddenPieces(slot(h, "header", "branding")).map((p) => p.id)).toEqual(["tagline"]);
+    expect(no(h, { t: "hide", piece: tag })).toMatch(/hidden already/);
+    expect(ok(h, { t: "show", piece: tag }).spec).toEqual(free);
+    const fh = ok(foundation, { t: "hide", piece: tag }).spec as Spec;
+    expect(shownPieces(slot(fh, "header", "branding")).map((p) => p.id)).toEqual(["boardname", "search"]);
+    expect(ok(fh, { t: "show", piece: tag }).spec).toEqual(foundation);
   });
-  it("freeOff keeps reading order, own waiting pieces go back to Add pieces, typed ones stay", () => {
+  it("layer moves a grid piece forward and back, within range", () => {
+    const f = ok(free, { t: "layer", piece: search, to: "forward" }).spec as Spec;
+    expect(slot(f, "header", "branding").pieces[2]!.layer).toBe(1);
+    const b = ok(f, { t: "layer", piece: search, to: "backward" }).spec as Spec;
+    expect(b).toEqual(free);
+    const back = ok(free, { t: "layer", piece: search, to: "back" }).spec as Spec;
+    expect(slot(back, "header", "branding").pieces[2]!.layer).toBe(-1);
+    expect(no(f, { t: "layer", piece: search, to: "front" })).toMatch(/on top/);
+    expect(no(foundation, { t: "layer", piece: search, to: "forward" })).toMatch(/placed freely/);
+  });
+  it("finer doubles the columns and keeps every piece where it was", () => {
+    const f = ok(free, { t: "finer", slot: ref("header", "branding") }).spec as Spec;
+    const a = slot(f, "header", "branding");
+    expect(a.grid!.cols).toBe(24);
+    const before = slot(free, "header", "branding").pieces;
+    expect(a.pieces.map((p) => p.cell)).toEqual(before.map((p) => ({ ...p.cell!, c: p.cell!.c * 2 - 1, w: p.cell!.w * 2 })));
+    expect(no(f, { t: "finer", slot: ref("header", "branding") })).toMatch(/fine/);
+    expect(no(foundation, { t: "finer", slot: ref("header", "branding") })).toMatch(/Place freely/);
+  });
+  it("lineUp keeps reading order, hidden pieces last, and marks the spot lined", () => {
     let s = ok(free, { t: "add", entry: { kind: "text", text: "Hello" }, target: { kind: "cell", slot: ref("header", "branding"), cell: { c: 1, w: 3, r: 4, h: 1 } } }).spec as Spec;
-    s = ok(s, { t: "remove", piece: { ...ref("header", "branding"), id: "c1" } }).spec as Spec;
-    s = ok(s, { t: "remove", piece: { ...ref("header", "branding"), id: "tagline" } }).spec as Spec;
-    const r = ok(s, { t: "freeOff", slot: ref("header", "branding") });
-    expect(slot(r.spec as Spec, "header", "branding")).toEqual({ pieces: [{ id: "boardname", entry: "boardname" }, { id: "search", entry: "search" }, { id: "c1", entry: { kind: "text", text: "Hello" } }] });
-    expect(r.notes.length).toBe(1);
-    expect(no(foundation, { t: "freeOff", slot: ref("header", "branding") })).toMatch(/already/);
+    s = ok(s, { t: "hide", piece: { ...ref("header", "branding"), id: "tagline" } }).spec as Spec;
+    const r = ok(s, { t: "lineUp", slot: ref("header", "branding") });
+    expect(slot(r.spec as Spec, "header", "branding")).toEqual({
+      pieces: [{ id: "boardname", entry: "boardname" }, { id: "search", entry: "search" }, { id: "c1", entry: { kind: "text", text: "Hello" } }, { id: "tagline", entry: "tagline", hidden: true }],
+      lined: true,
+    });
+    expect(no(lined, { t: "lineUp", slot: ref("header", "branding") })).toMatch(/already/);
   });
   it("box changes settings, rescales columns and refuses out of range", () => {
     const r = ok(free, { t: "box", slot: ref("header", "branding"), box: { cols: 6, gapX: 20 } }).spec as Spec;
     const a = slot(r, "header", "branding");
-    expect(a.grid).toEqual({ cols: 6, gapX: 20, gapY: 6, rowMin: 0 });
-    expect(a.pieces.map((p) => p.cell)).toEqual([1, 2, 3].map((r) => ({ c: 1, w: 6, r, h: 1 })));
-    expect(no(free, { t: "box", slot: ref("header", "branding"), box: { cols: 13 } })).toMatch(/range/);
-    expect(no(foundation, { t: "box", slot: ref("header", "branding"), box: { gapX: 4 } })).toMatch(/Place freely/);
+    expect(a.grid).toMatchObject({ cols: 6, gapX: 20 });
+    for (const p of a.pieces) expect(p.cell!.c + p.cell!.w - 1).toBeLessThanOrEqual(6);
+    expect(no(free, { t: "box", slot: ref("header", "branding"), box: { cols: 25 } })).toMatch(/range/);
+    expect(no(lined, { t: "box", slot: ref("header", "branding"), box: { gapX: 4 } })).toMatch(/Place freely/);
   });
 });
 
@@ -231,9 +270,9 @@ function randomEdit(spec: Spec, r: () => number): Edit {
     case 6:
       return { t: "remove", piece: pref };
     case 7:
-      return { t: "unhold", piece: { ...from.ref, id: hiddenPieces(from.a)[0]?.id ?? pref.id }, cell: cell() };
+      return r() < 0.5 ? { t: "hide", piece: pref } : r() < 0.5 ? { t: "show", piece: { ...from.ref, id: hiddenPieces(from.a)[0]?.id ?? pref.id } } : { t: "layer", piece: pref, to: pick(["front", "back", "forward", "backward"] as const) };
     case 8:
-      return r() < 0.5 ? { t: "freeOn", slot: from.ref } : { t: "freeOff", slot: from.ref };
+      return r() < 0.4 ? { t: "freeUp", slot: from.ref } : r() < 0.6 ? { t: "finer", slot: from.ref } : { t: "lineUp", slot: from.ref };
     case 9:
       return r() < 0.5 ? { t: "split", piece: pref } : { t: "settings", piece: pref, settings: r() < 0.5 ? null : { hide: ["age"], labels: { pronouns: "Words" } } };
     case 10:

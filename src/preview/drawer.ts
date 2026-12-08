@@ -1,11 +1,11 @@
 // The Add pieces drawer (editor rebuild M6). It lies over the top of the preview and lists, for
 // each component on the sample page:
-// 1. pieces waiting to be placed (a grid's covered or taken-out pieces),
+// 1. hidden pieces, to drag back onto the page,
 // 2. the layout's own pieces the component doesn't show, and
 // 3. the buyer's own pieces (link, fact, words) where the component takes them. These open a
 //    short form first, since they need the buyer's words.
 // Dragging a chip sends armAdd to the frame, then every pointer position in frame pixels. The
-// frame draws the target as for any drag and answers `add` (a new piece) or `drop` (a waiting
+// frame draws the target as for any drag and answers `add` (a new piece) or `drop` (a hidden
 // one). Desktop and Tablet only.
 
 import { BLOCK_KINDS, CUSTOM_KINDS, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, type LayoutSection, type SlotEntry } from "../spec/sections";
@@ -33,7 +33,7 @@ export interface DrawerHost {
   phone(): boolean;
   stage(): Stage;
   componentName(key: string, section: LayoutSection): string;
-  // A chip picked up: the new piece the frame's `add` answer places (null for a waiting piece,
+  // A chip picked up: the new piece the frame's `add` answer places (null for a hidden piece,
   // which the frame moves with `drop`).
   arm(entry: SlotEntry | null): void;
 }
@@ -90,7 +90,7 @@ export class Drawer {
       if (!here.length) continue;
       const section = here[0]!.section;
       const group = h("div", { class: "pv-drawer-group" }, h("h3", {}, this.host.componentName(key, section)));
-      // 1. Waiting pieces first.
+      // 1. Hidden pieces first.
       for (const p of here)
         for (const piece of hiddenPieces(p.arrangement)) {
           const chip = this.chip(`↩ ${pieceName(piece)}`, "pv-chip pv-chip-back");

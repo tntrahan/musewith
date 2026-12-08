@@ -363,9 +363,10 @@ export interface SlotLayout {
 // ---------- Placement grids (Tracey, 2026-12-07) ----------
 // A slot can be a grid: the box is cut into columns and rows, and each piece fills a rectangle
 // of cells (src/render/grid.ts). Rows grow with their content, so longer words push things
-// down instead of overlapping. Phones stack the pieces in reading order. A piece dropped on
-// another sends that one to the holding list, to be placed again. A layout setting.
-export const GRID_COLS_MAX = 12;
+// down. Phones stack the pieces in reading order. Pieces may overlap: the one with the higher
+// layer draws on top (free placement F3). A layout setting.
+export const GRID_COLS_MAX = 24; // 12 to start, "Finer grid" doubles it
+export const LAYER_MAX = 10; // layers run from -LAYER_MAX to LAYER_MAX, default 0
 export const GRID_ROWS_MAX = 24;
 export const GRID_GAP_MAX = 64;
 export const GRID_ROW_MIN_MAX = 400;

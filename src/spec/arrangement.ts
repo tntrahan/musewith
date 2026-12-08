@@ -15,8 +15,9 @@
 //
 // Runs in the browser: no zod, no Node imports.
 
-import { CUSTOM_KINDS, GRID_COLS_MAX, GRID_GAP_MAX, GRID_ROW_MIN_MAX, GRID_ROWS_MAX, LAYOUT_SECTIONS, SLOT_MAX, type CellAlign, type GridCell, type LayoutSection, type PieceSettings, type SlotEntry } from "./sections";
-import { cleanCell, overlaps, type GridInfo } from "../render/grid";
+import { CUSTOM_KINDS, GRID_COLS_MAX, LAYER_MAX, GRID_GAP_MAX, GRID_ROW_MIN_MAX, GRID_ROWS_MAX, LAYOUT_SECTIONS, SLOT_MAX, type CellAlign, type GridCell, type LayoutSection, type PieceSettings, type SlotEntry } from "./sections";
+import { cleanCell, overlaps, PLAIN_GRID, type GridInfo } from "../render/grid";
+import { axisLayout, type SlotLayout } from "./layouts";
 
 export type { CellAlign, GridCell, PieceSettings };
 
@@ -29,6 +30,7 @@ export interface Piece {
   entry: SlotEntry;
   settings?: PieceSettings;
   cell?: GridCell; // grid mode only
+  layer?: number; // grid mode: higher draws on top, -LAYER_MAX to LAYER_MAX, default 0 (F3)
   hidden?: true; // prints nothing, stays in the box (version 2's Waiting)
 }
 
@@ -43,6 +45,7 @@ export interface GridBox {
 export interface SlotArrangement {
   pieces: Piece[]; // reading order, which is the order phones stack in. Hidden ones last.
   grid?: GridBox; // present: grid mode
+  lined?: true; // the buyer chose Line up: drops insert in a line instead of making a grid (F3)
 }
 export type BoxArrangement = SlotArrangement;
 
@@ -86,6 +89,7 @@ export interface SlotDef {
   default: string[];
   axis: "row" | "column";
   grid?: GridInfo; // authored default cells
+  layout?: SlotLayout; // the starting grid, from library/layouts.json (F3)
 }
 
 export interface PartDef {
@@ -148,6 +152,25 @@ export function placeCells(pieces: Piece[], cols: number, place: Record<string, 
     placed.push({ ...p, cell: { c: 1, w: cols, r, h: 1 } });
   }
   return placed.sort((a, b) => readingOrder(a.cell!, b.cell!));
+}
+
+// The starting grid of a flow box (R1): the library's measured layout (library/layouts.json),
+// so the page looks the same right after the first drop. When the buyer reordered the flow, or
+// a kind has no measured cell, the slot's axis lays the pieces out instead. Hidden pieces stay
+// hidden, with no cell. A slot with authored cells (part.json "grid") uses them.
+export function startGrid(a: SlotArrangement, def: SlotDef): SlotArrangement {
+  const seen = shownPieces(a).map(({ cell: _c, layer: _l, ...p }) => p);
+  const hidden = hiddenPieces(a).map(({ cell: _c, layer: _l, ...p }) => p);
+  if (def.grid) return { pieces: [...placeCells(seen, def.grid.cols, def.grid.place, () => undefined), ...hidden], grid: boxOf(def.grid) };
+  const layout = def.layout ?? axisLayout(def.default, def.axis);
+  const own = seen.filter((p) => isOwn(p.entry)).map((p) => p.id);
+  const order = def.default.filter((k) => own.includes(k));
+  const measured = own.every((k, i) => k === order[i] && layout.cells[k]);
+  const use = measured ? layout : axisLayout(seen.map((p) => p.id), def.axis, layout.cols);
+  let bottom = seen.reduce((m, p) => (use.cells[p.id] ? Math.max(m, use.cells[p.id]!.r + use.cells[p.id]!.h - 1) : m), 0);
+  const placed = seen.map((p) => ({ ...p, cell: { ...(use.cells[p.id] ?? { c: 1, w: layout.cols, r: ++bottom, h: 1 }) } }));
+  placed.sort((x, y) => readingOrder(x.cell, y.cell));
+  return { pieces: [...placed, ...hidden], grid: { ...boxOf(PLAIN_GRID), cols: layout.cols } };
 }
 
 // The slot as the part draws it when the buyer has not touched it.
@@ -312,14 +335,13 @@ export function checkComponent(key: string, places: SlotPlace[]): string[] {
       if (box.rows !== undefined && !(box.rows >= 1 && box.rows <= GRID_ROWS_MAX)) errors.push(`${where}: ${box.rows} rows`);
       if (!(box.gapX >= 0 && box.gapX <= GRID_GAP_MAX && box.gapY >= 0 && box.gapY <= GRID_GAP_MAX)) errors.push(`${where}: gaps out of range`);
       if (!(box.rowMin >= 0 && box.rowMin <= GRID_ROW_MIN_MAX)) errors.push(`${where}: row height out of range`);
+      if (a.lined) errors.push(`${where}: a grid cannot be lined up`);
       const seen = shownPieces(a);
+      // Pieces may overlap (F3): their layers decide which draws on top.
       seen.forEach((p, i) => {
         const c = p.cell;
         if (!c) return errors.push(`${where}: "${p.id}" has no cell`);
         if (c.c < 1 || c.w < 1 || c.c + c.w - 1 > box.cols || c.r < 1 || c.h < 1 || c.r + c.h - 1 > GRID_ROWS_MAX) errors.push(`${where}: "${p.id}" sits outside the grid`);
-        seen.slice(0, i).forEach((q) => {
-          if (q.cell && overlaps(q.cell, c)) errors.push(`${where}: "${q.id}" and "${p.id}" overlap`);
-        });
         const prev = seen[i - 1]?.cell;
         if (prev && readingOrder(prev, c) > 0) errors.push(`${where}: pieces are not in reading order`);
       });
@@ -328,10 +350,12 @@ export function checkComponent(key: string, places: SlotPlace[]): string[] {
         const c = p.cell;
         if (c && (c.c < 1 || c.w < 1 || c.c + c.w - 1 > box.cols || c.r < 1 || c.h < 1 || c.r + c.h - 1 > GRID_ROWS_MAX)) errors.push(`${where}: "${p.id}" sits outside the grid`);
       }
+      for (const p of a.pieces) if (p.layer !== undefined && !(Number.isInteger(p.layer) && Math.abs(p.layer) <= LAYER_MAX)) errors.push(`${where}: "${p.id}" has layer ${p.layer}`);
       const firstHidden = a.pieces.findIndex((p) => p.hidden);
       if (firstHidden >= 0 && a.pieces.slice(firstHidden).some((p) => !p.hidden)) errors.push(`${where}: hidden pieces come last`);
     } else {
       for (const p of a.pieces) if (p.cell) errors.push(`${where}: "${p.id}" has a cell in a flow spot`);
+      for (const p of a.pieces) if (p.layer !== undefined) errors.push(`${where}: "${p.id}" has a layer in a flow spot`);
     }
   }
   // Rule 3: an own kind at most once per component (or as often as the defaults show it).

@@ -1155,7 +1155,17 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
   // picked in the preview. Every change is one Edit through ctx.dispatch.
   function slotEditor(parent: HTMLElement, section: LayoutSection, name: string, slot: NonNullable<PartEntry["slots"]>[string], focus?: string): void {
     const ref = focus !== undefined ? { section, slot: name, id: focus } : { section, slot: name };
-    arrangementCard(parent, ref, { spec: ctx.spec, dispatch: (e) => ctx.dispatch(e) }, ctx.lib, { label: slot.label, ...(slot.facts ? { facts: slot.facts } : {}) });
+    arrangementCard(parent, ref, { spec: ctx.spec, dispatch: (e) => ctx.dispatch(e) }, ctx.lib, {
+      label: slot.label,
+      ...(slot.facts ? { facts: slot.facts } : {}),
+      // A shade behind words over a picture: a panel-colored box with a little room (plan 5.7).
+      shade: (address) =>
+        ctx.change((spec) => {
+          const all = (spec.tokens.elements ??= {});
+          all[address] = { ...all[address], background: "surface", padX: 8, padY: 4, radius: 4 };
+        }),
+      shaded: (address) => !!ctx.spec().tokens.elements?.[address]?.background,
+    });
   }
 
   // The skin's colors for the theme on screen, offered in every color picker for reuse.

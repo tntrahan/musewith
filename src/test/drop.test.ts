@@ -112,6 +112,17 @@ describe("grid", () => {
     expect(target).toEqual({ kind: "cell", slot: heroGrid.slot, cell: { c: 1, w: 4, r: 1, h: 1 } });
     expect(covered(heroGrid, (target as { cell: { c: number; w: number; r: number; h: number } }).cell)).toEqual(["namepanel", "c1"]);
   });
+  it("an unlined flow with its starting grid snaps like a grid (rule 2)", () => {
+    const start: SlotScene = { ...mini, xs: Array.from({ length: 12 }, (_v, i) => [i * 16, i * 16 + 12] as [number, number]), ys: [100, 200, 300, 400, 500, 560].map((t) => [t, t + 90] as [number, number]), cells: ["portrait", "fields", "links", "stats"].map((id, i) => ({ id, cell: { c: 1, w: 12, r: i + 1, h: 1 } })) };
+    expect(resolveDrop([start], { x: 100, y: 120 }, { kind: "name", own: true })).toMatchObject({ kind: "cell", slot: mini.slot, cell: { r: 1 } });
+    // A lined flow (no starting grid) still inserts.
+    expect(resolveDrop([mini], { x: 100, y: 505 }, { kind: "name", own: true })).toEqual({ kind: "insert", slot: mini.slot, index: 4 });
+  });
+  it("an empty box's 48 px drop area takes a drop (rule 6)", () => {
+    const empty: SlotScene = { ...mini, slot: ref("postRow", "side"), rect: R(0, 600, 160, 648), pieces: [], empty: true, xs: Array.from({ length: 12 }, (_v, i) => [i * 13, i * 13 + 10] as [number, number]), ys: [[600, 648]], cells: [] };
+    expect(resolveDrop([empty], { x: 20, y: 640 }, { kind: "name", own: true })).toMatchObject({ kind: "cell", slot: empty.slot, cell: { c: 2, r: 1 } });
+    expect(resolveDrop([empty], { x: 20, y: 700 }, { kind: "name", own: true })).toBeNull();
+  });
 });
 
 describe("nesting, ownership and components", () => {
@@ -138,10 +149,10 @@ describe("nesting, ownership and components", () => {
     const profile: SlotScene = { ...mini, slot: ref("profile", "facts"), component: "profile:profile" };
     expect(resolveDrop([profile], { x: 100, y: 300 }, { piece: { ...mini.slot, id: "fields" }, component: mini.component, kind: "fields", own: true })).toBeNull();
   });
-  it("an empty slot, a thin rect, still catches within the 32 px minimum", () => {
+  it("an empty slot, a thin rect, still catches within the 24 px minimum", () => {
     const empty: SlotScene = { ...menu, slot: ref("header", "links"), rect: R(100, 200, 400, 200), pieces: [] };
-    expect(resolveDrop([empty], { x: 200, y: 214 }, link)).toEqual({ kind: "insert", slot: empty.slot, index: 0 });
-    expect(resolveDrop([empty], { x: 200, y: 218 }, link)).toBeNull();
+    expect(resolveDrop([empty], { x: 200, y: 210 }, link)).toEqual({ kind: "insert", slot: empty.slot, index: 0 });
+    expect(resolveDrop([empty], { x: 200, y: 214 }, link)).toBeNull();
   });
   it("the pointer outside every slot gives null", () => {
     expect(resolveDrop([menu, mini, heroGrid], { x: 900, y: 900 }, link)).toBeNull();

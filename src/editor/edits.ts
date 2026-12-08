@@ -5,11 +5,12 @@
 // component it touched. Any break refuses the whole edit, and the input stays as it was.
 // A slot that ends up equal to the part's default is left out again, so library updates reach it.
 // Boxes live in spec.layout.boxes (spec version 3). Pieces taken off the page stay in their box
-// with hidden: true, last, until F3 retires Waiting from the panel.
+// with hidden: true (Hide and Show). Pieces may overlap in a grid: layers decide which draws on
+// top (free placement F3).
 //
 // Runs in the browser: no zod, no Node imports.
 
-import { BLOCK_KINDS, CELL_ALIGNS, GRID_COLS_MAX, GRID_GAP_MAX, GRID_ROW_MIN_MAX, GRID_ROWS_MAX, SPLITS, isSafeHref, isSafeLabel, isSafeText, type CellAlign, type GridCell, type LayoutSection, type PieceSettings, type SlotEntry } from "../spec/sections";
+import { BLOCK_KINDS, CELL_ALIGNS, GRID_COLS_MAX, LAYER_MAX, GRID_GAP_MAX, GRID_ROW_MIN_MAX, GRID_ROWS_MAX, SPLITS, isSafeHref, isSafeLabel, isSafeText, type CellAlign, type GridCell, type LayoutSection, type PieceSettings, type SlotEntry } from "../spec/sections";
 import { cleanCell, overlaps, PLAIN_GRID } from "../render/grid";
 import {
   allPieces,
@@ -25,6 +26,7 @@ import {
   placeCells,
   readingOrder,
   slotKey,
+  startGrid,
   storeBox,
   type GridBox,
   type LayoutSpec,
@@ -51,9 +53,12 @@ export type Edit =
   | { t: "resize"; piece: PieceRef; w: number; h: number; c?: number; r?: number }
   | { t: "align"; piece: PieceRef; x?: CellAlign; y?: CellAlign }
   | { t: "remove"; piece: PieceRef }
-  | { t: "unhold"; piece: PieceRef; cell: GridCell }
-  | { t: "freeOn"; slot: SlotRef }
-  | { t: "freeOff"; slot: SlotRef }
+  | { t: "hide"; piece: PieceRef }
+  | { t: "show"; piece: PieceRef }
+  | { t: "layer"; piece: PieceRef; to: "front" | "back" | "forward" | "backward" }
+  | { t: "freeUp"; slot: SlotRef }
+  | { t: "lineUp"; slot: SlotRef }
+  | { t: "finer"; slot: SlotRef }
   | { t: "split"; piece: PieceRef }
   | { t: "settings"; piece: PieceRef; settings: PieceSettings | null }
   | { t: "box"; slot: SlotRef; box: Partial<GridBox> }
@@ -67,7 +72,7 @@ const refuse = (reason: string): never => {
   throw new Refused(reason);
 };
 
-// A piece's name in plain words, for notes ("Search went to Waiting").
+// A piece's name in plain words, for notes and the panel ("Link \"Rules\"").
 export function pieceName(p: { entry: SlotEntry }): string {
   const e = p.entry;
   if (typeof e === "string") return (BLOCK_KINDS as Record<string, string>)[e] ?? e;
@@ -111,25 +116,27 @@ function open(spec: EditableSpec, ref: SlotRef, lib: LibraryIndex, touched: Set<
   return { spec, ref, pick, def, a: structuredClone(arrangementOf(spec, ref.section, def, ref.slot)), component };
 }
 
-// Visible pieces in reading order, hidden ones last. In a grid each hidden piece gets a
-// full-width row below the others while rows last.
+// A grid: visible pieces in reading order, hidden ones last (they keep their cell, so Show puts
+// them back where they were). A flow keeps its order, hidden pieces where they stood.
 function save(s: Open): void {
   const a = s.a;
-  const seen = a.pieces.filter((p) => !p.hidden);
-  const hidden: Piece[] = a.pieces.filter((p) => p.hidden).map(({ cell: _c, ...p }) => p);
   if (a.grid) {
-    seen.sort((x, y) => readingOrder(x.cell!, y.cell!));
-    let r = seen.reduce((m, p) => Math.max(m, p.cell!.r + p.cell!.h - 1), 0);
-    for (const p of hidden) if (r < GRID_ROWS_MAX) p.cell = { c: 1, w: a.grid.cols, r: ++r, h: 1 };
+    const seen = a.pieces.filter((p) => !p.hidden).sort((x, y) => readingOrder(x.cell!, y.cell!));
+    a.pieces = [...seen, ...a.pieces.filter((p) => p.hidden)];
   }
-  a.pieces = [...seen, ...hidden];
+  for (const p of a.pieces) if (p.layer === 0) delete p.layer;
   storeBox(s.spec, slotKey(s.pick.part, s.ref.slot), JSON.stringify(a) === JSON.stringify(defaultArrangement(s.def)) ? null : a);
 }
 
-const hide = (p: Piece): Piece => {
-  const { cell: _c, ...rest } = p;
-  return { ...rest, hidden: true };
-};
+// The first drop or resize in a flow box that is not lined turns it into a grid from the
+// library's layout (R1), as part of the same edit, so one Undo brings the flow back.
+function ensureGrid(s: Open): void {
+  if (s.a.grid) return;
+  if (s.a.lined) refuse("This spot keeps its pieces in a line. Turn on Place freely first.");
+  s.a = startGrid(s.a, s.def);
+}
+
+const bottomOf = (pieces: Piece[]) => pieces.reduce((m, p) => (p.cell && !p.hidden ? Math.max(m, p.cell.r + p.cell.h - 1) : m), 0);
 
 const sameSlot = (a: SlotRef, b: SlotRef) => a.section === b.section && a.slot === b.slot;
 
@@ -143,33 +150,37 @@ function find(s: Open, id: PieceId): { list: "pieces" | "held"; i: number; piece
 function take(s: Open, id: PieceId): Piece {
   const at = find(s, id);
   s.a.pieces.splice(at.i, 1);
-  const { cell: _cell, hidden: _h, ...piece } = at.piece;
+  const { cell: _cell, hidden: _h, layer: _l, ...piece } = at.piece;
   return piece;
 }
 
-// Puts a piece at a target. Grid: pieces under its cells go to Waiting.
-function put(s: Open, piece: Piece, target: DropTarget, notes: string[]): void {
+// Puts a piece at a target. Insert: in a flow, before the index-th piece on the page. Cell: in a
+// grid (a flow becomes one first). Pieces under it stay, and it draws on top of them.
+function put(s: Open, piece: Piece, target: DropTarget): void {
   if (s.a.pieces.some((p) => p.id === piece.id)) refuse(`${pieceName(piece)} is already in this spot`);
   if (!s.def.kinds.includes(kindOf(piece.entry))) refuse(`This spot does not take ${pieceName(piece)}`);
   if (target.kind === "insert") {
     if (s.a.grid) refuse("This spot places pieces freely. Drop it on the cells.");
-    const index = Math.max(0, Math.min(s.a.pieces.filter((p) => !p.hidden).length, Math.round(target.index)));
-    s.a.pieces.splice(index, 0, piece);
+    const seen = s.a.pieces.filter((p) => !p.hidden);
+    const index = Math.max(0, Math.min(seen.length, Math.round(target.index)));
+    const at = index < seen.length ? s.a.pieces.indexOf(seen[index]!) : s.a.pieces.length;
+    s.a.pieces.splice(at, 0, piece);
     return;
   }
-  if (!s.a.grid) refuse("This spot keeps its pieces in order. Turn on Place freely first.");
+  ensureGrid(s);
   const cell = cleanCell(target.cell, s.a.grid!.cols);
   const t = target.cell;
   if (!cell || cell.c !== t.c || cell.w !== t.w || cell.r !== t.r || cell.h !== t.h || cell.r + cell.h - 1 > GRID_ROWS_MAX) return refuse("That place is outside the grid");
-  cover(s, cell, notes);
-  s.a.pieces.push({ ...piece, cell });
+  const layer = coverLayer(s.a.pieces, cell);
+  s.a.pieces.push({ ...piece, cell, ...(layer ? { layer } : {}) });
 }
 
-function cover(s: Open, cell: GridCell, notes: string[]): void {
-  const under = s.a.pieces.filter((p) => !p.hidden && p.cell && overlaps(p.cell, cell));
-  if (!under.length) return;
-  s.a.pieces = s.a.pieces.map((p) => (under.includes(p) ? hide(p) : p));
-  for (const p of under) notes.push(`${pieceName(p)} went to Waiting`);
+// A newcomer over other pieces draws one layer above the highest it covers (at most LAYER_MAX).
+// Over nothing it keeps the default layer.
+export function coverLayer(pieces: Piece[], cell: GridCell): number {
+  const under = pieces.filter((p) => !p.hidden && p.cell && overlaps(p.cell, cell));
+  if (!under.length) return 0;
+  return Math.min(LAYER_MAX, Math.max(...under.map((p) => p.layer ?? 0)) + 1);
 }
 
 // Shares `cols` columns among n pieces: the same width each, the leftover to the last.
@@ -196,7 +207,7 @@ function run(spec: EditableSpec, edit: Edit, lib: LibraryIndex, notes: string[],
       const to = same ? from : open(spec, edit.target.slot, lib, touched);
       if (to.component !== from.component) refuse("Pieces stay in their own part of the skin");
       const piece = take(from, edit.piece.id);
-      put(to, piece, edit.target, notes);
+      put(to, piece, edit.target);
       save(from);
       if (!same) save(to);
       return;
@@ -210,30 +221,29 @@ function run(spec: EditableSpec, edit: Edit, lib: LibraryIndex, notes: string[],
       }
       const places = componentSlots(spec, lib).get(to.component) ?? [];
       const id = isOwn(entry) ? entry : nextCustomId(allPieces(places));
-      put(to, { id, entry }, edit.target, notes);
+      put(to, { id, entry }, edit.target);
       save(to);
       return;
     }
     case "resize": {
       const s = open(spec, edit.piece, lib, touched);
-      if (!s.a.grid) return refuse("Only pieces placed freely change size");
+      ensureGrid(s);
       const at = find(s, edit.piece.id);
-      if (at.list !== "pieces") refuse("Place it first");
+      if (at.list !== "pieces") refuse("Show it first");
       const old = at.piece.cell!;
       // A handle on the top or left edge moves that side, so the cell's start moves too.
       const cell: GridCell = { ...old, c: Math.round(edit.c ?? old.c), r: Math.round(edit.r ?? old.r), w: Math.round(edit.w), h: Math.round(edit.h) };
       if (cell.c < 1 || cell.r < 1) refuse("It does not fit there");
       if (cell.w < 1 || cell.h < 1 || cell.c + cell.w - 1 > s.a.grid!.cols || cell.r + cell.h - 1 > GRID_ROWS_MAX) refuse("It does not fit there");
-      if (s.a.pieces.some((p) => !p.hidden && p.id !== at.piece.id && overlaps(p.cell!, cell))) refuse("Not enough free room");
       at.piece.cell = cell;
       save(s);
       return;
     }
     case "align": {
       const s = open(spec, edit.piece, lib, touched);
-      if (!s.a.grid) return refuse("Only pieces placed freely line up in their cells");
+      ensureGrid(s);
       const at = find(s, edit.piece.id);
-      if (at.list !== "pieces") refuse("Place it first");
+      if (at.list !== "pieces") refuse("Show it first");
       const cell = { ...at.piece.cell! };
       for (const k of ["x", "y"] as const) {
         if (!(k in edit)) continue;
@@ -248,58 +258,72 @@ function run(spec: EditableSpec, edit: Edit, lib: LibraryIndex, notes: string[],
     }
     case "remove": {
       const s = open(spec, edit.piece, lib, touched);
-      const at = find(s, edit.piece.id);
-      if (s.a.grid && at.list === "pieces") {
-        s.a.pieces[at.i] = hide(at.piece);
-        notes.push(`${pieceName(at.piece)} went to Waiting`);
-      } else take(s, edit.piece.id);
+      take(s, edit.piece.id);
       save(s);
       return;
     }
-    case "unhold": {
+    case "hide":
+    case "show": {
       const s = open(spec, edit.piece, lib, touched);
-      if (find(s, edit.piece.id).list !== "held") refuse("That piece is not waiting");
-      const piece = take(s, edit.piece.id);
-      put(s, piece, { kind: "cell", slot: edit.piece, cell: edit.cell }, notes);
+      const at = find(s, edit.piece.id);
+      if ((at.list === "held") === (edit.t === "hide")) return refuse(edit.t === "hide" ? "It is hidden already" : "It shows already");
+      const p = { ...at.piece };
+      if (edit.t === "hide") p.hidden = true;
+      else {
+        delete p.hidden;
+        // Shown again where it was, or in a new full-width row under the others.
+        if (s.a.grid && (!p.cell || p.cell.c + p.cell.w - 1 > s.a.grid.cols)) p.cell = { c: 1, w: s.a.grid.cols, r: Math.min(GRID_ROWS_MAX, bottomOf(s.a.pieces) + 1), h: 1 };
+      }
+      s.a.pieces[at.i] = p;
       save(s);
       return;
     }
-    case "freeOn": {
+    case "layer": {
+      const s = open(spec, edit.piece, lib, touched);
+      if (!s.a.grid) return refuse("Only pieces placed freely stack");
+      const at = find(s, edit.piece.id);
+      if (at.list !== "pieces") refuse("Show it first");
+      const now = at.piece.layer ?? 0;
+      const others = s.a.pieces.filter((p) => p !== at.piece && !p.hidden).map((p) => p.layer ?? 0);
+      const to = { front: Math.max(now, ...others.map((l) => l + 1)), back: Math.min(now, ...others.map((l) => l - 1)), forward: now + 1, backward: now - 1 }[edit.to];
+      const layer = Math.max(-LAYER_MAX, Math.min(LAYER_MAX, to));
+      if (layer === now) return refuse(edit.to === "front" || edit.to === "forward" ? "It is on top already" : "It is at the back already");
+      at.piece.layer = layer;
+      save(s);
+      return;
+    }
+    case "freeUp": {
       const s = open(spec, edit.slot, lib, touched);
       if (s.a.grid) return refuse("This spot already places pieces freely");
-      const pieces = s.a.pieces;
-      if (s.def.grid) {
-        s.a = { pieces: placeCells(pieces, s.def.grid.cols, s.def.grid.place, () => undefined), grid: boxOf(s.def.grid) };
-      } else {
-        const box = boxOf(PLAIN_GRID);
-        const placed: Piece[] = [];
-        if (s.def.axis === "column") pieces.forEach((p, i) => placed.push({ ...p, cell: { c: 1, w: box.cols, r: i + 1, h: 1 } }));
-        else
-          for (let start = 0, r = 1; start < pieces.length; start += box.cols, r++) {
-            const chunk = pieces.slice(start, start + box.cols);
-            share(chunk.length, box.cols, r, "start", "center").forEach((cell, i) => placed.push({ ...chunk[i]!, cell }));
-          }
-        s.a = { pieces: placed, grid: box };
-      }
+      const { lined: _l, ...a } = s.a;
+      s.a = startGrid(a, s.def);
       save(s);
       return;
     }
-    case "freeOff": {
+    case "lineUp": {
       const s = open(spec, edit.slot, lib, touched);
-      if (!s.a.grid) return refuse("This spot already keeps its pieces in order");
-      const pieces = s.a.pieces.filter((p) => !p.hidden).map(({ cell: _c, ...p }) => p);
-      for (const { cell: _c, hidden: _h, ...p } of s.a.pieces.filter((q) => q.hidden)) {
-        if (isOwn(p.entry)) notes.push(`${pieceName(p)} went back to Add pieces`);
-        else pieces.push(p);
-      }
-      s.a = { pieces };
+      if (!s.a.grid && s.a.lined) return refuse("This spot already keeps its pieces in a line");
+      // Pieces keep the order phones stack them in. Hidden ones stay hidden, after them.
+      const strip = ({ cell: _c, layer: _l, ...p }: Piece): Piece => p;
+      const seen = s.a.pieces.filter((p) => !p.hidden);
+      if (s.a.grid) seen.sort((x, y) => readingOrder(x.cell!, y.cell!));
+      s.a = { pieces: [...seen.map(strip), ...s.a.pieces.filter((p) => p.hidden).map(strip)], lined: true };
+      save(s);
+      return;
+    }
+    case "finer": {
+      const s = open(spec, edit.slot, lib, touched);
+      if (!s.a.grid) return refuse("Turn on Place freely first");
+      if (s.a.grid.cols * 2 > GRID_COLS_MAX) return refuse("The grid is as fine as it goes");
+      s.a.grid = { ...s.a.grid, cols: s.a.grid.cols * 2 };
+      for (const p of s.a.pieces) if (p.cell) p.cell = { ...p.cell, c: p.cell.c * 2 - 1, w: p.cell.w * 2 };
       save(s);
       return;
     }
     case "split": {
       const s = open(spec, edit.piece, lib, touched);
       const at = find(s, edit.piece.id);
-      if (at.list !== "pieces") refuse("Place it first");
+      if (at.list !== "pieces") refuse("Show it first");
       const kind = kindOf(at.piece.entry);
       const parts = (SPLITS as Record<string, string[]>)[kind];
       if (!parts) return refuse(`${pieceName(at.piece)} does not split`);
@@ -355,7 +379,8 @@ function run(spec: EditableSpec, edit: Edit, lib: LibraryIndex, notes: string[],
           return { ...cell, c, w };
         };
         box.cols = to;
-        s.a.pieces = [...placeCells(s.a.pieces.filter((p) => !p.hidden), to, {}, (p) => scaled(p.cell!)), ...s.a.pieces.filter((p) => p.hidden)];
+        // Pieces keep their share of the width. Overlap is fine, so nothing moves to a new row.
+        for (const p of s.a.pieces) if (p.cell) p.cell = scaled(p.cell);
       }
       s.a.grid = box;
       save(s);

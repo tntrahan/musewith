@@ -9,7 +9,7 @@
 // toolbar and the handles stay until another element is selected, Escape steps out, or a click
 // lands on empty page. Before F5, an inner element's move and delete act on its piece.
 
-import type { ChainItem, FrameBoot, FromFrame } from "../protocol";
+import type { ChainItem, FrameBoot, FromFrame, SlotMeta } from "../protocol";
 import type { PieceRef } from "../edits";
 import { readToFrame } from "../protocol";
 import { CUSTOM_ID } from "../../spec/arrangement";
@@ -128,6 +128,7 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
       move: editing && !!root && !!moveGrab(root, r.left, r.top),
       remove: editing && !!root,
       handles: editing && isRoot && !!resizeGrab(root, "se"),
+      layers: editing && !!root && !!gridOf(root),
       ...(notes.length ? { note: notes.join(" · ") } : {}),
       others,
       ref: refKey(selected),
@@ -135,6 +136,13 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
   }
 
   // ---------- What a press drags ----------
+  // The tracks a piece sits on: its grid, or the starting grid laid over its unlined flow.
+  const sceneOf = (el: Element, piece: PieceRef, meta: SlotMeta) => {
+    const key = `${piece.section}/${piece.slot}`;
+    const box = gridOf(el);
+    if (box) return gridScene(box as HTMLElement, key, meta, boot);
+    return buildScene(doc, boot).find((s) => s.xs && `${s.slot.section}/${s.slot.slot}` === key && s.pieces.some((p) => p.id === piece.id)) ?? null;
+  };
   const moveGrab = (el: Element, x: number, y: number): Grab | null => {
     const piece = pieceOfAttr(el.getAttribute("data-mw-piece"));
     const meta = piece && boot.slots[`${piece.section}/${piece.slot}`];
@@ -143,9 +151,8 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
     const rect = rectOf(el);
     const info: Grab & { kind: "move" } = { kind: "move", piece, info: { piece, component: meta.component, kind, own: !CUSTOM_ID.test(piece.id), ...(rect ? { self: [rect] } : {}) } };
     const cell = meta.cells?.find((c) => c.id === piece.id)?.cell;
-    const box = gridOf(el);
-    const scene = cell && box && gridScene(box as HTMLElement, `${piece.section}/${piece.slot}`, meta, boot);
-    if (cell && scene) {
+    const scene = cell && sceneOf(el, piece, meta);
+    if (cell && scene?.xs && scene.ys) {
       info.info.size = { w: cell.w, h: cell.h };
       info.info.grab = [Math.max(0, Math.min(cell.w - 1, trackAt(scene.xs!, x) - cell.c)), Math.max(0, Math.min(cell.h - 1, trackAt(scene.ys!, y) - cell.r))];
     }
@@ -155,9 +162,8 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
     const piece = pieceOfAttr(el.getAttribute("data-mw-piece"));
     const meta = piece && boot.slots[`${piece.section}/${piece.slot}`];
     const cell = meta?.cells?.find((c) => c.id === piece!.id)?.cell;
-    const box = gridOf(el);
-    const scene = piece && meta && cell && box && gridScene(box as HTMLElement, `${piece.section}/${piece.slot}`, meta, boot);
-    return scene ? { kind: "resize", piece: piece!, cell: cell!, edge, xs: scene.xs!, ys: scene.ys!.slice(0, -1) } : null;
+    const scene = piece && meta && cell && sceneOf(el, piece, meta);
+    return scene && scene.xs && scene.ys ? { kind: "resize", piece: piece!, cell: cell!, edge, xs: scene.xs!, ys: scene.ys!.slice(0, -1) } : null;
   };
 
   const startDrag = (e: PointerEvent, g: Grab | null, capture: Element | null): boolean => {
@@ -194,6 +200,12 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
       });
     for (const b of [move, ...Object.values(handles)]) b.addEventListener("lostpointercapture", (e) => machine.lost(e.pointerId));
     trash.addEventListener("click", () => remove());
+    const layer = (to: "forward" | "backward") => {
+      const piece = pieceOfAttr(pieceRoot(selEl)?.getAttribute("data-mw-piece") ?? null);
+      if (piece) send({ t: "layer", piece, to });
+    };
+    overlay.tools.forward.addEventListener("click", () => layer("forward"));
+    overlay.tools.backward.addEventListener("click", () => layer("backward"));
 
     // A press on the page: the selection's body drags the selection, even over its children.
     // Anywhere else drags the deepest piece under the pointer, which is selected once it moves.
@@ -309,7 +321,7 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
 
   // ---------- Messages from the page ----------
   let armed: { kind: string; own: boolean; piece?: PieceRef } | null = null;
-  // A chip from the drawer: a new piece, or a waiting one that moves like any piece.
+  // A chip from the drawer: a new piece, or a hidden one that moves like any piece.
   const chipGrab = (a: { kind: string; own: boolean; piece?: PieceRef }): Grab | null => {
     if (!a.piece) return { kind: "add", info: { kind: a.kind, own: a.own } };
     const meta = boot.slots[`${a.piece.section}/${a.piece.slot}`];

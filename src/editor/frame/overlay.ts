@@ -7,7 +7,6 @@ import type { Rect } from "../drop";
 import type { Feedback } from "./drag";
 
 const PINK = "#c2185b";
-const ORANGE = "#e65100";
 
 const CSS = `
 :host{all:initial}
@@ -35,8 +34,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:1px}
 #tag{position:fixed;display:none;padding:2px 8px;border-radius:6px;background:${PINK};color:#fff;font:600 12px/1.5 system-ui,sans-serif;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 #bar{position:fixed;display:none;background:${PINK};border-radius:2px;box-shadow:0 0 0 1px #fff}
 #box{position:fixed;display:none;border:2px solid ${PINK};background:rgba(194,24,91,.14);border-radius:4px}
-#box[data-warn]{border-color:${ORANGE};background:rgba(230,81,0,.16)}
-#warn{position:fixed;display:none;padding:2px 8px;border-radius:6px;background:${ORANGE};color:#fff;font:600 12px/1.5 system-ui,sans-serif;white-space:nowrap}
+#grid>div{position:fixed;border-left:1px dashed rgba(194,24,91,.35);border-right:1px dashed rgba(194,24,91,.35);background:rgba(194,24,91,.04)}
 #note{position:fixed;display:none;left:50%;transform:translateX(-50%);max-width:min(92vw,420px);padding:12px 16px;border-radius:8px;background:#1f2a2e;color:#fff;font:15px/1.45 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)}
 #spots>div{position:fixed;border:2px dashed rgba(194,24,91,.7);border-radius:4px;background:rgba(194,24,91,.06)}
 `;
@@ -53,6 +51,8 @@ export interface Tools {
   parent: HTMLButtonElement; // selects the box around it
   settings: HTMLButtonElement; // opens its card in the panel
   trash: HTMLButtonElement; // takes it out
+  forward: HTMLButtonElement; // one layer up (grid pieces)
+  backward: HTMLButtonElement; // one layer down
   menu: HTMLElement; // the chain menu: one button per level, outermost last
   handles: Record<Edge, HTMLButtonElement>;
 }
@@ -63,6 +63,7 @@ export interface SelectionView {
   move: boolean;
   remove: boolean;
   handles: boolean;
+  layers?: boolean; // Bring forward and Send back
   note?: string; // "Moves the Name panel", "Changes every one (4)"
   others: Rect[]; // the other copies of a repeated element
   ref: string; // what is selected (select.ts refKey), for the acceptance scenarios
@@ -87,7 +88,7 @@ export class Overlay {
   private view: SelectionView | null = null;
   private bar: HTMLElement;
   private box: HTMLElement;
-  private warn: HTMLElement;
+  private grid: HTMLElement;
   private spots: HTMLElement;
   private noteEl: HTMLElement;
   private noteTimer: ReturnType<typeof setTimeout> | undefined;
@@ -109,9 +110,9 @@ export class Overlay {
     this.root.appendChild(style);
     const fb = mk("div", "fb", this.root);
     this.spots = mk("div", "spots", fb);
+    this.grid = mk("div", "grid", fb);
     this.box = mk("div", "box", fb);
     this.bar = mk("div", "bar", fb);
-    this.warn = mk("div", "warn", fb);
     const tools = mk("div", "tools", this.root);
     this.ghosts = mk("div", "ghosts", tools);
     this.sel = mk("div", "sel", tools);
@@ -132,6 +133,8 @@ export class Overlay {
       name: mk("button", "name", bar),
       parent: mk("button", "parent", bar, "⤴"),
       settings: mk("button", "settings", bar, "⚙"),
+      forward: mk("button", "forward", bar, "⬆"),
+      backward: mk("button", "backward", bar, "⬇"),
       trash: mk("button", "trash", bar, "🗑"),
       menu: mk("div", "menu", tools),
       handles,
@@ -142,6 +145,8 @@ export class Overlay {
     this.tools.parent.title = "Select the box around it";
     this.tools.settings.title = "Its settings";
     this.tools.trash.title = "Take it out";
+    this.tools.forward.title = "Bring forward";
+    this.tools.backward.title = "Send back";
     this.tag = mk("div", "tag", this.root);
     this.noteEl = mk("div", "note", this.root);
     this.noteEl.setAttribute("role", "status");
@@ -176,6 +181,7 @@ export class Overlay {
     this.tools.parent.disabled = !view.chain.length;
     move.hidden = !view.move;
     trash.hidden = !view.remove;
+    this.tools.forward.hidden = this.tools.backward.hidden = !view.layers;
     this.tbnote.textContent = view.note ?? "";
     this.tbnote.style.display = view.note ? "block" : "none";
     bar.style.display = "flex";
@@ -258,26 +264,22 @@ export class Overlay {
   draw(fb: Feedback | null): void {
     this.bar.style.display = "none";
     this.box.style.display = "none";
-    this.warn.style.display = "none";
-    this.box.removeAttribute("data-warn");
     this.spots.replaceChildren();
+    this.grid.replaceChildren();
     if (!fb) return;
     const doc = this.host.ownerDocument;
     for (const r of fb.spots) {
       const d = doc.createElement("div");
+      d.dataset.slot = r.key;
       place(d, r);
       this.spots.appendChild(d);
     }
-    if (fb.bar) place(this.bar, fb.bar);
-    if (fb.box) {
-      place(this.box, fb.box);
-      if (fb.warn) {
-        this.box.setAttribute("data-warn", "");
-        this.warn.textContent = fb.warn === 1 ? "1 piece goes to Waiting" : `${fb.warn} pieces go to Waiting`;
-        this.warn.style.display = "block";
-        this.warn.style.left = `${fb.box.left}px`;
-        this.warn.style.top = `${Math.max(2, fb.box.top - 24)}px`;
-      }
+    for (const r of fb.grid ?? []) {
+      const d = doc.createElement("div");
+      place(d, r);
+      this.grid.appendChild(d);
     }
+    if (fb.bar) place(this.bar, fb.bar);
+    if (fb.box) place(this.box, fb.box);
   }
 }

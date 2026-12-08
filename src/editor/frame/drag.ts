@@ -9,7 +9,7 @@
 //   forwards in frame pixels.
 // The machine never touches the page: the host builds the scene, sends messages and draws.
 
-import { covered, resolveDropAt, type DragInfo, type Rect, type SlotScene } from "../drop";
+import { resolveDropAt, type DragInfo, type Rect, type SlotScene } from "../drop";
 import type { DropTarget, PieceRef } from "../edits";
 import type { GridCell } from "../../spec/sections";
 
@@ -27,8 +27,8 @@ export interface Feedback {
   target: DropTarget | null;
   bar?: Rect; // flow: where the piece goes in
   box?: Rect; // grid: the snapped cells. Flow into an empty spot: the spot.
-  warn?: number; // pieces the drop sends to Waiting
-  spots: Rect[]; // empty spots that take the kind
+  grid?: Rect[]; // a flow's starting grid, drawn faintly: the drop turns the flow into it
+  spots: (Rect & { key: string })[]; // empty boxes' drop areas that take the kind, with their "section/slot"
   size?: GridCell; // resize: the new cell
 }
 
@@ -69,11 +69,19 @@ const sameSlot = (a: { section: string; slot: string }, b: { section: string; sl
 
 // Where to draw a target in the scene entry it landed in.
 export function feedbackFor(scene: SlotScene[], at: SlotScene | null, target: DropTarget | null, info: DragInfo): Feedback {
-  const spots = scene.filter((s) => !s.pieces.length && s.mode === "flow" && s.takes.includes(info.kind)).map((s) => s.rect);
+  const spots = scene.filter((s) => s.empty && s.takes.includes(info.kind)).map((s) => ({ ...s.rect, key: `${s.slot.section}/${s.slot.slot}` }));
   if (!target || !at) return { target: null, spots };
   if (target.kind === "cell") {
-    const self = info.piece && sameSlot(info.piece, at.slot) ? info.piece.id : undefined;
-    return { target, spots, box: cellRect(at.xs ?? [[at.rect.left, at.rect.right]], at.ys ?? [[at.rect.top, at.rect.bottom]], target.cell), warn: covered(at, target.cell, self).length };
+    const xs = at.xs ?? [[at.rect.left, at.rect.right]];
+    const ys = at.ys ?? [[at.rect.top, at.rect.bottom]];
+    const fb: Feedback = { target, spots, box: cellRect(xs, ys, target.cell) };
+    // A flow about to become a grid: its columns, faintly, over the rows it has now.
+    if (at.mode === "flow") {
+      const top = ys[0]![0];
+      const bottom = ys[Math.max(0, ys.length - 3)]![1];
+      fb.grid = xs.map(([l, r]) => ({ left: l, right: r, top, bottom: Math.max(bottom, top + 24) }));
+    }
+    return fb;
   }
   const self = info.piece && sameSlot(info.piece, at.slot) ? info.piece.id : undefined;
   const list = at.pieces.filter((p) => p.id !== self);

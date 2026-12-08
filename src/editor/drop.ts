@@ -1,19 +1,25 @@
-// Where a dragged piece lands (editor rebuild, plan section 3 "Drop rules"). Pure: the frame
-// builds the scene from the page, calls resolveDrop on every pointer move to draw the insertion
-// bar or the snapped cells, and sends the same target on release. Nothing else decides a drop.
+// Where a dragged piece lands (free placement F3, plan section 5.4). Pure: the frame builds the
+// scene from the page, calls resolveDrop on every pointer move to draw the insertion bar or the
+// snapped cells, and sends the same target on release. Nothing else decides a drop.
 //
 // The only rules:
-// 1. A slot is a candidate when its rect, grown by 12 px and at least 32 px tall, holds the
-//    pointer, it takes the kind, an own kind does not already sit elsewhere in the component
-//    (unless this is that same piece moving), it does not lie inside the dragged piece, and it is
-//    in the dragged piece's component (header and navigation share one).
-// 2. The deepest candidate wins. A tie goes to the smaller area.
-// 3. Flow: the index counts the pieces that come before the pointer along the slot's axis,
-//    leaving out the dragged piece itself.
-// 4. Grid: snap with the piece's size and grab cell. A piece from elsewhere takes the part's
+// 1. Candidates. A box is a candidate when its rect, grown by 12 px and at least 24 px each way,
+//    holds the pointer, it takes the kind, an own kind does not already sit elsewhere in the
+//    component (unless this is that same piece moving), it does not lie inside the dragged
+//    piece, and it is in the dragged piece's component (header and navigation share one).
+//    Empty boxes count, with the 48 px drop area the scene gives them (rule 6).
+// 2. Deepest wins. A tie goes to the smaller area.
+// 3. Grid box. Snap with the piece's size and grab cell. A piece from elsewhere takes the part's
 //    size for its kind, else 4 by 1, and shrinks to fit when the pointer sits on a free cell.
-//    Over taken cells it keeps its size and covers them.
-// 5. Nothing matches: null. Release cancels.
+//    Over taken cells it keeps its size. Pieces under it stay. (applyEdit gives it the layer
+//    above the highest piece it covers.)
+// 4. Flow box, not lined. The scene carries its starting grid (library/layouts.json), and the
+//    drop snaps to it as in rule 3. applyEdit turns the flow into that grid and places the
+//    piece, as one edit.
+// 5. Lined box. The index counts the pieces before the pointer along the box's axis, leaving out
+//    the dragged piece itself.
+// 6. Empty boxes. The scene gives each a 48 px drop area at its marker. The page never moves.
+// 7. Nothing matches: null. Release cancels.
 //
 // Runs in the browser: no zod, no Node imports.
 
@@ -38,10 +44,13 @@ export interface SlotScene {
   mode: "flow" | "grid";
   axis: "row" | "column";
   pieces: { id: PieceId; rect: Rect }[]; // visible pieces only
-  xs?: [number, number][]; // grid column tracks
-  ys?: [number, number][]; // grid row tracks, plus 2 spare rows
+  // Grid boxes: the tracks and cells. Flow boxes that are not lined: their starting grid (rule
+  // 4). A flow box without them keeps its line (rule 5).
+  xs?: [number, number][]; // column tracks
+  ys?: [number, number][]; // row tracks, plus 2 spare rows
   cells?: { id: PieceId; cell: GridCell }[];
   sizes?: Record<string, { w: number; h: number }>; // the part's own size per kind (grid.place)
+  empty?: true; // an empty box: its rect is the 48 px drop area (rule 6)
 }
 
 export interface DragInfo {
@@ -55,7 +64,8 @@ export interface DragInfo {
 }
 
 export const GROW = 12;
-export const MIN_HEIGHT = 32;
+export const MIN_SIZE = 24; // thin boxes grow to this, each way
+export const DROP_AREA = 48; // an empty box's drop area (rule 6)
 export const DEFAULT_SIZE = { w: 4, h: 1 };
 
 const sameSlot = (a: SlotRef, b: SlotRef) => a.section === b.section && a.slot === b.slot;
@@ -64,11 +74,15 @@ const inside = (a: Rect, b: Rect) => a.left >= b.left - 1 && a.right <= b.right 
 
 export function catchRect(r: Rect): Rect {
   const g = { left: r.left - GROW, top: r.top - GROW, right: r.right + GROW, bottom: r.bottom + GROW };
-  const h = g.bottom - g.top;
-  if (h < MIN_HEIGHT) {
+  if (g.bottom - g.top < MIN_SIZE) {
     const mid = (g.top + g.bottom) / 2;
-    g.top = mid - MIN_HEIGHT / 2;
-    g.bottom = mid + MIN_HEIGHT / 2;
+    g.top = mid - MIN_SIZE / 2;
+    g.bottom = mid + MIN_SIZE / 2;
+  }
+  if (g.right - g.left < MIN_SIZE) {
+    const mid = (g.left + g.right) / 2;
+    g.left = mid - MIN_SIZE / 2;
+    g.right = mid + MIN_SIZE / 2;
   }
   return g;
 }
@@ -100,7 +114,7 @@ export function resolveDropAt(scene: SlotScene[], p: { x: number; y: number }, d
   if (!found.length) return null;
   found.sort((a, b) => b.depth - a.depth || area(a.rect) - area(b.rect));
   const s = found[0]!;
-  return { target: s.mode === "grid" ? gridTarget(s, p, drag) : flowTarget(s, p, drag), at: s };
+  return { target: s.mode === "grid" || s.xs ? gridTarget(s, p, drag) : flowTarget(s, p, drag), at: s };
 }
 
 // ---------- Flow ----------
@@ -138,7 +152,7 @@ function track(tracks: [number, number][], v: number): number {
 
 const overlaps = (a: GridCell, b: GridCell) => a.c < b.c + b.w && b.c < a.c + a.w && a.r < b.r + b.h && b.r < a.r + a.h;
 
-// The pieces a cell would send to Waiting (for the orange ghost).
+// The pieces a cell would sit over (it draws on top of them).
 export function covered(s: SlotScene, cell: GridCell, self?: PieceId): PieceId[] {
   return (s.cells ?? []).filter((x) => x.id !== self && overlaps(x.cell, cell)).map((x) => x.id);
 }

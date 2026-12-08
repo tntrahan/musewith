@@ -164,10 +164,12 @@ describe("edge cases", () => {
 describe("checkLayout", () => {
   const base = () => up(read("hand-grid-held.json")).spec;
   const HERO = "slot:header.hero/hero";
-  it("catches overlaps, bad ids, reading order and kinds a slot does not take", () => {
+  it("allows overlaps, catches layers out of range, bad ids, reading order and kinds a slot does not take", () => {
     const s = base();
-    box(s, HERO).pieces[2]!.cell = { c: 2, w: 3, r: 1, h: 1 };
-    expect(checkLayout(lay(s), lib).join("\n")).toMatch(/overlap/);
+    box(s, HERO).pieces[1]!.cell = { ...box(s, HERO).pieces[0]!.cell! };
+    expect(checkLayout(lay(s), lib)).toEqual([]);
+    box(s, HERO).pieces[1]!.layer = 11;
+    expect(checkLayout(lay(s), lib).join("\n")).toMatch(/layer/);
     const t = base();
     box(t, HERO).pieces[0]!.id = "c2";
     expect(checkLayout(lay(t), lib).join("\n")).toMatch(/used twice/);

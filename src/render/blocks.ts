@@ -68,8 +68,8 @@ function onRoot(html: string, attrs: string): string {
 }
 
 // One slot's pieces, printed. A flow prints them in order, as the part's own CSS lays them out.
-// A grid prints them in reading order, each placed in its cells (src/render/grid.ts). Waiting
-// pieces never print. mark ("<section>/<slot>", preview only) adds data-mw-piece for the editor,
+// A grid prints them in reading order, each placed in its cells (src/render/grid.ts). Hidden
+// pieces never print (renderPick leaves them out). Where pieces overlap, a higher layer draws on top. mark ("<section>/<slot>", preview only) adds data-mw-piece for the editor,
 // comments around a flow's pieces, and a <mw-drop> marker where a spot is empty. The paid skin
 // never marks.
 function arrange(info: SlotInfo, a: SlotArrangement, html: (p: Piece) => string, mark?: string): string {
@@ -88,7 +88,7 @@ function arrange(info: SlotInfo, a: SlotArrangement, html: (p: Piece) => string,
     const view = { cols: box.cols, rows: Math.max(box.rows ?? 1, bottom(cells)), fill: !!own.fill && !!info.grid, gapX: box.gapX, gapY: box.gapY, rowMin: box.rowMin, cells };
     const pieces = a.pieces.map((p) =>
       piece(p, (h) => {
-        const { attrs, style } = cellAttrs(p.cell!);
+        const { attrs, style } = cellAttrs(p.cell!, p.layer);
         return onRootStyle(h, attrs, style);
       }),
     );
@@ -334,7 +334,7 @@ export function pickSlots(html: string, manifest: PartManifest, pick: Pick, mark
 }
 
 // The stylesheet a part brings: its own CSS, then the CSS of each block the buyer uses,
-// each once, in a fixed order so the paid skin and the preview match. Waiting pieces bring none.
+// each once, in a fixed order so the paid skin and the preview match. Hidden pieces bring none.
 export function partCss(manifest: PartManifest, css: string, pick: Pick, blockCss: (id: string) => string): string {
   if (!manifest.slots) return css;
   const arrangement = slotArrangement(manifest, pick);

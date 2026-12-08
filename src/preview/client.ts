@@ -25,7 +25,7 @@ import type { FieldInfo } from "../render/frame";
 import { BLOCK_KINDS, LAYOUT_SECTIONS, SPLITS, type BlockKind, type LayoutSection } from "../spec/sections";
 import { protect } from "./frame-script";
 import { migrate, MigrateError } from "../spec/migrate";
-import { allPieces, arrangementOf, renderPick, componentOf, componentSlots, isOwn, kindOf, type LibraryIndex } from "../spec/arrangement";
+import { allPieces, arrangementOf, renderPick, startGrid, componentOf, componentSlots, isOwn, kindOf, type LibraryIndex } from "../spec/arrangement";
 import { EditorSession, type ChangeWhy } from "../editor/session";
 import type { PieceRef } from "../editor/edits";
 import type { FrameBoot, FromFrame, ScrollAnchor, SelectRef, SlotMeta } from "../editor/protocol";
@@ -172,6 +172,9 @@ function fromFrame(m: FromFrame): void {
       if (state.selected?.piece?.startsWith(refText(m.piece))) unselect();
       layoutEdit({ t: "remove", piece: m.piece });
       return;
+    case "layer":
+      layoutEdit({ t: "layer", piece: m.piece, to: m.to });
+      return;
     case "key":
       historyKeyFn({ key: m.key, ctrlKey: m.ctrl, metaKey: m.meta, shiftKey: m.shift });
       return;
@@ -202,8 +205,6 @@ function layoutEdit(edit: Parameters<EditorSession["dispatch"]>[0]): void {
   if (!r.ok) saveStatus(r.reason);
   else if (r.notes.length) {
     saveStatus(r.notes.join(". ") + ".");
-    // Pieces a drop covered wait in the drawer, listed first.
-    if (r.notes.some((n) => n.endsWith("went to Waiting"))) drawer?.toggle(true);
   }
 }
 
@@ -454,10 +455,16 @@ function frameBoot(spec: ThemeSpec, gen: number): FrameBoot {
     own[key] = [...new Set(allPieces(places).filter((p) => isOwn(p.entry)).map((p) => kindOf(p.entry)))];
     for (const { section, slot, def, arrangement: a } of places) {
       const meta: SlotMeta = { component: componentOf(section, def.template), takes: def.kinds, mode: a.grid ? "grid" : "flow", axis: def.axis };
-      if (a.grid) {
-        meta.cols = a.grid.cols;
-        meta.cells = a.pieces.filter((p) => !p.hidden).map((p) => ({ id: p.id, cell: p.cell! }));
-        const place = def.grid?.place ?? {};
+      if (a.lined) meta.lined = true;
+      // A flow that is not lined sends its starting grid: the first drop snaps to it (F3 rule 4).
+      const g = a.grid || a.lined ? a : startGrid(a, def);
+      if (g.grid) {
+        meta.cols = g.grid.cols;
+        const seen = g.pieces.filter((p) => !p.hidden);
+        meta.cells = seen.map((p) => ({ id: p.id, cell: p.cell! }));
+        const layers = Object.fromEntries(seen.filter((p) => p.layer).map((p) => [p.id, p.layer!]));
+        if (Object.keys(layers).length) meta.layers = layers;
+        const place = def.grid?.place ?? def.layout?.cells ?? {};
         meta.sizes = Object.fromEntries(Object.entries(place).map(([k, c]) => [k, { w: c.w, h: c.h }]));
       }
       slots[`${section}/${slot}`] = meta;

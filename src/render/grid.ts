@@ -1,12 +1,13 @@
 // Placement grids (Tracey, 2026-12-07; editor rebuild 2026-12-08, docs/editor-rebuild-plan.md).
 //
-// A slot in grid mode (spec version 2, src/spec/arrangement.ts) cuts its box into columns (up to
-// 12) and rows, and each piece fills a rectangle of cells. A part.json slot with "grid" starts
+// A slot in grid mode (spec version 3, src/spec/arrangement.ts) cuts its box into columns (12,
+// or 24 after Finer grid) and rows, and each piece fills a rectangle of cells. Cells may overlap:
+// the piece's layer decides which draws on top. A part.json slot with "grid" starts
 // in grid mode, with its own box and a place per kind:
 //   "grid": { "cols": 12, "rows": 3, "fill": true, "place": { "<kind>": { "c": 1, "w": 12, "r": 1, "h": 1 } } }
 // "fill" makes the rows share the box's height (a header with a set height), so a piece can sit
 // in a corner. Otherwise rows fit their content. Any other slot becomes a grid when the buyer
-// turns on "Place freely" (applyEdit "freeOn" in src/editor/edits.ts) and prints as PLAIN_GRID.
+// drops a piece into it or turns on "Place freely" (startGrid, src/spec/arrangement.ts) and prints as PLAIN_GRID.
 //
 // This file holds the pure geometry and the HTML. Changes go through applyEdit only.
 // Phones stack the pieces in reading order (row, then column).
@@ -88,9 +89,10 @@ function emptyRows(view: GridView): string {
   }
   return any ? `;--mw-trows:${tracks.join(" ")}` : "";
 }
-export function cellAttrs(cell: GridCell): { attrs: string; style: string } {
+// layer: where pieces overlap, higher draws on top (free placement F3). 0 prints nothing.
+export function cellAttrs(cell: GridCell, layer = 0): { attrs: string; style: string } {
   return {
     attrs: `data-mw-cell${cell.x ? ` data-mw-x="${cell.x}"` : ""}${cell.y ? ` data-mw-y="${cell.y}"` : ""}`,
-    style: `--mw-c:${cell.c};--mw-w:${cell.w};--mw-r:${cell.r};--mw-h:${cell.h}`,
+    style: `--mw-c:${cell.c};--mw-w:${cell.w};--mw-r:${cell.r};--mw-h:${cell.h}${layer ? `;z-index:${Math.round(layer)}` : ""}`,
   };
 }

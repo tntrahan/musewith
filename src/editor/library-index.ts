@@ -4,6 +4,7 @@
 import type { LayoutSection } from "../spec/sections";
 import type { GridInfo } from "../render/grid";
 import type { LibraryIndex, Migration, SlotDef } from "../spec/arrangement";
+import { layoutKey, type Layouts, type SlotLayout } from "../spec/layouts";
 
 export interface ManifestLike {
   id: string;
@@ -14,16 +15,17 @@ export interface ManifestLike {
 type SlotLike = NonNullable<ManifestLike["slots"]>[string];
 
 // One part.json slot as the editor sees it.
-export function slotDefOf(s: SlotLike): SlotDef {
+// layout: the slot's starting grid from library/layouts.json (F3).
+export function slotDefOf(s: SlotLike, layout?: SlotLayout): SlotDef {
   const blocks = Object.fromEntries(Object.entries(s.blocks).filter((e): e is [string, string] => typeof e[1] === "string"));
-  return { label: s.label, template: s.template, kinds: Object.keys(blocks), blocks, default: [...s.default], axis: s.axis ?? "column", ...(s.grid ? { grid: s.grid } : {}) };
+  return { label: s.label, template: s.template, kinds: Object.keys(blocks), blocks, default: [...s.default], axis: s.axis ?? "column", ...(s.grid ? { grid: s.grid } : {}), ...(layout ? { layout } : {}) };
 }
 
-export function buildLibraryIndex(manifests: ManifestLike[], migrations: Migration[]): LibraryIndex {
+export function buildLibraryIndex(manifests: ManifestLike[], migrations: Migration[], layouts: Layouts = {}): LibraryIndex {
   const parts: LibraryIndex["parts"] = {};
   for (const m of manifests) {
     const slots: Record<string, SlotDef> = {};
-    for (const [name, s] of Object.entries(m.slots ?? {})) slots[name] = slotDefOf(s);
+    for (const [name, s] of Object.entries(m.slots ?? {})) slots[name] = slotDefOf(s, layouts[layoutKey(m.id, name)]);
     parts[m.id] = { section: m.section, slots };
   }
   const version = migrations.reduce((v, m) => Math.max(v, m.version), 2);

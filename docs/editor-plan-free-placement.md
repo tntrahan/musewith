@@ -318,6 +318,8 @@ Edge cases: dropping into a flow box inside a grid box (deepest wins), a grid at
 
 **Checkpoint 1:** Tracey can feel the handles and the Arched window. Follow section 8 rule 10.
 
+**Done (2026-12-08).** As planned, plus: a flow's starting grid rows follow where its pieces sit on the page (equal rows put a drop on the wrong row), and empty boxes that print at one point (the Arched window's two side boxes) share the drop area's width in page order. `library/layouts.json` has 217 slots: 10 partly measured, 22 on the axis fallback because the sample pages never show them (listed by `scripts/slot-layout.ts`). The shade behind words is a panel-colored box in the element's look (background, padding, corners) until F7's style set. The e2e script split into `scripts/e2e/` to stay under 600 lines.
+
 ### F4. Scope and copies. Checkpoint 2
 
 - `library/jcink/meanings.json` and `scripts/build-scope.ts` writing `library/scope.json` (5.3). `src/test/scope.test.ts`: up to date, plus fixed answers: the forum title fits only `forum_row`, the category title only `cat_head`, the forum row's last post only `forum_row`, the login link and the viewer's avatar fit the wrapper, the poster's name fits `post_row` and `mini_profile`.
