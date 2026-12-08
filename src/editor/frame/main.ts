@@ -5,6 +5,7 @@
 // any with another gen. It never saves a measurement and never moves a real page node.
 
 import type { FrameBoot, FromFrame } from "../protocol";
+import type { PieceRef } from "../edits";
 import { readToFrame } from "../protocol";
 import { CUSTOM_ID } from "../../spec/arrangement";
 import { DragMachine, trackAt, type Grab } from "./drag";
@@ -126,19 +127,28 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
   doc.addEventListener("pointermove", (e) => picker.hover(e.target, e.clientX, e.clientY), true);
 
   // ---------- Messages from the page ----------
-  let armed: { kind: string; own: boolean } | null = null;
+  let armed: { kind: string; own: boolean; piece?: PieceRef } | null = null;
+  // A chip from the drawer: a new piece, or a waiting one that moves like any piece.
+  const chipGrab = (a: { kind: string; own: boolean; piece?: PieceRef }): Grab | null => {
+    if (!a.piece) return { kind: "add", info: { kind: a.kind, own: a.own } };
+    const meta = boot.slots[`${a.piece.section}/${a.piece.slot}`];
+    return meta ? { kind: "move", piece: a.piece, info: { piece: a.piece, component: meta.component, kind: a.kind, own: a.own } } : null;
+  };
   win.addEventListener("message", (e) => {
     if (e.source !== win.parent) return;
     const m = readToFrame(e.data, boot.gen);
     if (!m) return;
     if (m.t === "select") picker.select(m.address);
     else if (m.t === "find") send({ t: "found", count: findColor(doc, m.hex, m.kind) });
-    else if (m.t === "armAdd") armed = boot.mode === "edit" ? { kind: m.kind, own: m.own } : null;
+    else if (m.t === "armAdd") armed = boot.mode === "edit" ? { kind: m.kind, own: m.own, ...(m.piece ? { piece: m.piece } : {}) } : null;
     else if (m.t === "pointer") {
       if (m.phase === "cancel") {
         armed = null;
         machine.cancel();
-      } else if (machine.state === "idle" && armed && m.phase === "move") machine.press(PAGE_POINTER, m.x, m.y, { kind: "add", info: { kind: armed.kind, own: armed.own } }, true);
+      } else if (machine.state === "idle" && armed && m.phase === "move") {
+        const g = chipGrab(armed);
+        if (g) machine.press(PAGE_POINTER, m.x, m.y, g, true);
+      }
       else if (m.phase === "move") machine.move(PAGE_POINTER, m.x, m.y);
       else {
         armed = null;

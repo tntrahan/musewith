@@ -102,6 +102,7 @@
             <span class="pv-label">Edit</span>
             <button type="button" class="pv-btn" id="pv-undo" disabled aria-keyshortcuts="Control+Z">Undo</button>
             <button type="button" class="pv-btn" id="pv-redo" disabled aria-keyshortcuts="Control+Shift+Z">Redo</button>
+            <button type="button" class="pv-btn" id="pv-add" aria-pressed="false" aria-controls="pv-drawer">Add pieces</button>
             <span class="small" id="pv-style-note">Click anything in the preview to change it.</span>
           </div>
         </div>
@@ -112,6 +113,7 @@
           <button type="button" class="pv-btn" id="pv-tips-ok">Got it</button>
         </div>
         <div class="pv-canvas">
+          <div class="pv-drawer" id="pv-drawer" hidden></div>
           <div class="pv-fit" id="pv-fit">
             <iframe id="pv-frame" title="Skin preview" sandbox="allow-scripts"></iframe>
           </div>

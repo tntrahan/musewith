@@ -7,11 +7,12 @@
 // change, free after purchase (CLAUDE.md section 8). The panel says which is which.
 
 import type { ButtonSetting, ColorRoles, ElementStyle, Gradient, LayoutSection, ThemeSpec } from "../spec/schema";
-import { arrangementOf, checkArrangement, type LibraryIndex } from "../spec/arrangement";
-import type { Edit, EditResult, PieceRef } from "../editor/edits";
+import { checkArrangement, type LibraryIndex } from "../spec/arrangement";
+import { arrangementCard } from "../editor/panel/arrangement";
+import type { Edit, EditResult } from "../editor/edits";
 
 const WEIGHT_WORDS: Record<number, string> = { 300: "Light", 400: "Regular", 500: "Medium", 600: "Semibold", 700: "Bold", 800: "Extra bold", 900: "Black" };
-import { GRADIENT_STOPS_MAX, ELEMENT_COLORS, ELEMENT_CASES, ELEMENT_ALIGNS, ELEMENT_BORDERS, ELEMENT_SHADOWS, ELEMENT_TEXT_SHADOWS, ELEMENT_STROKE_MAX, MENU_ICON_SHOWS, MENU_ICON_TILES, MENU_ICON_SIZE, ELEMENT_EDGES, ELEMENT_EDGE_SIDES, ELEMENT_EDGE_SIZE, ELEMENT_TEXTURES, ELEMENT_SIDES, ELEMENT_SIZE, ELEMENT_RATIOS, ELEMENT_WIDTH, ELEMENT_FOCUS, ELEMENT_PAD_MAX, ELEMENT_BORDER_MAX, ELEMENT_RADIUS_MAX, COVER_FILL_LABELS, COVER_LABELS, COVER_PARTS, HEADER_COVER_FILLS, COVER_FILLS, type CoverSpot, type CoverFill, AVATAR_FOCUS, BLOCK_KINDS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isSafeLabel, isToggleFace, isButtonEmoji, BUTTONS, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, type ButtonId, type ButtonShow, FACT_STYLES, LINK_STYLES, type PieceSettings, type SlotEntry, type AvatarSpot, type BlockKind, type BoxKind, type FontSpot } from "../spec/sections";
+import { GRADIENT_STOPS_MAX, ELEMENT_COLORS, ELEMENT_CASES, ELEMENT_ALIGNS, ELEMENT_BORDERS, ELEMENT_SHADOWS, ELEMENT_TEXT_SHADOWS, ELEMENT_STROKE_MAX, MENU_ICON_SHOWS, MENU_ICON_TILES, MENU_ICON_SIZE, ELEMENT_EDGES, ELEMENT_EDGE_SIDES, ELEMENT_EDGE_SIZE, ELEMENT_TEXTURES, ELEMENT_SIDES, ELEMENT_SIZE, ELEMENT_RATIOS, ELEMENT_WIDTH, ELEMENT_FOCUS, ELEMENT_PAD_MAX, ELEMENT_BORDER_MAX, ELEMENT_RADIUS_MAX, COVER_FILL_LABELS, COVER_LABELS, COVER_PARTS, HEADER_COVER_FILLS, COVER_FILLS, type CoverSpot, type CoverFill, AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isToggleFace, isButtonEmoji, BUTTONS, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, type ButtonId, type ButtonShow, type AvatarSpot, type BoxKind, type FontSpot } from "../spec/sections";
 import type { FieldInfo, ModifierInfo } from "../render/frame";
 import { briefFields, matchFields, shortLabel } from "./fields";
 import { fieldSheetHtml, fieldSheetRows } from "../render/fieldsheet";
@@ -1145,62 +1146,11 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     parent.append(box);
   }
 
-  // A spot's pieces (editor rebuild M4, a stopgap until M6's arrangement card): the pieces in
-  // reading order, with Up, Down and Remove, and Reset. Every change is one Edit through
-  // ctx.dispatch, so the rules in src/editor/edits.ts hold. A refused change says why here.
-  // focus: the piece (by id) the buyer picked in the preview. The card then shows that one.
-  const pieceLabel = (e: SlotEntry) =>
-    typeof e === "string"
-      ? (BLOCK_KINDS[e as BlockKind] ?? words(e))
-      : e.kind === "text"
-        ? `Your words: ${e.text.length > 28 ? e.text.slice(0, 28).trimEnd() + "…" : e.text}`
-        : (e.kind === "fact" ? `Fact: ${e.label} (field ${e.field})` : `Link: ${e.label}`) + (e.style ? `, ${(e.kind === "fact" ? FACT_STYLES : LINK_STYLES)[e.style as never]}` : "");
+  // A spot's arrangement card (src/editor/panel/arrangement.ts). focus: the piece the buyer
+  // picked in the preview. Every change is one Edit through ctx.dispatch.
   function slotEditor(parent: HTMLElement, section: LayoutSection, name: string, slot: NonNullable<PartEntry["slots"]>[string], focus?: string): void {
-    const pick = ctx.spec().parts[section];
-    const def = ctx.lib.parts[pick.part]?.slots[name];
-    if (!def) return;
-    const a = arrangementOf(pick, def, name);
-    const ref = { section, slot: name };
-    const wrap = el("div", { class: a.grid ? "tune-slot tune-grid" : "tune-slot" });
-    const msg = el("p", { class: "tune-note tune-slot-error", role: "alert" });
-    const send = (edit: Edit) => {
-      const r = ctx.dispatch(edit);
-      if (!r.ok) msg.textContent = r.reason;
-    };
-    const only = focus !== undefined;
-    if (!only) wrap.append(el("p", { class: "tune-slot-title" }, `${slot.label}: ${a.grid ? "pieces placed freely" : "pieces in order"}`));
-    // A grid keeps its pieces in reading order (checkArrangement), the order phones stack in.
-    const pieces = a.pieces;
-    const ol = el("ol", { class: "tune-slot-list" });
-    pieces.forEach((piece, i) => {
-      if (only && piece.id !== focus) return;
-      const li = el("li");
-      li.append(el("span", { class: "tune-slot-name" }, pieceLabel(piece.entry)));
-      const tools = el("div", { class: "tune-piece-tools" });
-      const me = { ...ref, id: piece.id };
-      // Up and Down move a piece along a spot that keeps its pieces in order.
-      if (!a.grid) {
-        tools.append(iconButton("arrow-up", `Move ${pieceLabel(piece.entry)} up`, i === 0, () => send({ t: "drop", piece: me, target: { kind: "insert", slot: ref, index: i - 1 } })));
-        tools.append(iconButton("arrow-down", `Move ${pieceLabel(piece.entry)} down`, i === pieces.length - 1, () => send({ t: "drop", piece: me, target: { kind: "insert", slot: ref, index: i + 1 } })));
-      }
-      tools.append(iconButton("trash", `Remove ${pieceLabel(piece.entry)}`, false, () => send({ t: "remove", piece: me })));
-      li.append(tools);
-      const facts = typeof piece.entry === "string" ? slot.facts?.[piece.entry] : undefined;
-      if (facts) li.append(factSettings(me, piece.settings ?? {}, facts, send));
-      ol.append(li);
-    });
-    wrap.append(ol);
-    if (!only) {
-      if (!pieces.length) wrap.append(el("p", { class: "tune-note" }, "This spot is empty."));
-      if (a.held?.length) wrap.append(el("p", { class: "tune-note" }, `Waiting to be placed: ${a.held.map((h) => pieceLabel(h.entry)).join(", ")}.`));
-      if (pick.slots?.[name]) {
-        const reset = el("button", { type: "button", class: "tune-slot-reset" }, "Back to the layout's own pieces");
-        reset.addEventListener("click", () => send({ t: "reset", slot: ref }));
-        wrap.append(reset);
-      }
-    }
-    wrap.append(msg);
-    parent.append(wrap);
+    const ref = focus !== undefined ? { section, slot: name, id: focus } : { section, slot: name };
+    arrangementCard(parent, ref, { spec: ctx.spec, dispatch: (e) => ctx.dispatch(e) }, ctx.lib, { label: slot.label, ...(slot.facts ? { facts: slot.facts } : {}) });
   }
 
   // The skin's colors for the theme on screen, offered in every color picker for reuse.
@@ -1210,53 +1160,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     return [...REQUIRED_ROLES, ...OPTIONAL_ROLES].flatMap((r) => (roles[r] ? [{ label: ROLE_LABELS[r], hex: roles[r]! }] : []));
   }
 
-  // Which facts a piece shows and the words beside each (Tracey, 2026-12-05). A look the
-  // buyer can see change at once, so the panel stays open while they type. Each change is one
-  // settings Edit.
-  function factSettings(piece: PieceRef, now: PieceSettings, facts: { role: string; label: string }[], send: (edit: Edit) => void): HTMLElement {
-    const box = fold("tune-slot-piece", "Which facts show, and their words", false);
-    const msg = el("p", { class: "tune-note tune-slot-error", role: "alert" });
-    const edit = (fn: (set: PieceSettings) => void) => {
-      const set: PieceSettings = structuredClone(now);
-      fn(set);
-      if (set.hide && !set.hide.length) delete set.hide;
-      if (set.labels && !Object.keys(set.labels).length) delete set.labels;
-      send({ t: "settings", piece, settings: set.hide || set.labels ? set : null });
-    };
-    for (const f of facts) {
-      const line = el("div", { class: "tune-slot-fact" });
-      const show = checkbox(!now.hide?.includes(f.role), () => {});
-      show.setAttribute("aria-label", `Show ${f.label}`);
-      show.addEventListener("change", () => {
-        const hidden = new Set(now.hide ?? []);
-        if (show.checked) hidden.delete(f.role);
-        else hidden.add(f.role);
-        if (facts.every((x) => hidden.has(x.role))) {
-          show.checked = true;
-          return void (msg.textContent = "Keep at least one fact. To show none, remove the piece.");
-        }
-        msg.textContent = "";
-        edit((set) => (set.hide = facts.map((x) => x.role).filter((r) => hidden.has(r))));
-      });
-      const words = el("input", { type: "text", maxlength: "40", placeholder: f.label, "aria-label": `Words for ${f.label}` });
-      words.value = now.labels?.[f.role] ?? "";
-      words.addEventListener("change", () => {
-        const v = words.value.trim();
-        if (v && !isSafeLabel(v)) return void (msg.textContent = "Type 1 to 40 characters, with no < or >.");
-        msg.textContent = "";
-        edit((set) => {
-          const labels = { ...(set.labels ?? {}) };
-          if (v && v !== f.label) labels[f.role] = v;
-          else delete labels[f.role];
-          set.labels = labels;
-        });
-      });
-      line.append(show, words);
-      box.append(line);
-    }
-    box.append(msg, el("p", { class: "tune-note" }, "Leave the words blank to keep the layout's own."));
-    return box;
-  }
+
 
   // The light and dark switch: where it sits and what it shows (Tracey, 2026-12-05).
   function toggleControls(parent: HTMLElement): void {

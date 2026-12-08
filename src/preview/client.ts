@@ -31,6 +31,7 @@ import type { PieceRef } from "../editor/edits";
 import type { FrameBoot, FromFrame, ScrollAnchor, SlotMeta } from "../editor/protocol";
 import type { SlotEntry } from "../spec/sections";
 import { Stage } from "./stage";
+import { Drawer } from "./drawer";
 
 // The frame runtime (src/editor/frame/), bundled by scripts/build-preview.ts.
 declare const __MW_FRAME__: string;
@@ -129,8 +130,9 @@ function upgrade(raw: unknown, notes: string[] = []): ThemeSpec | null {
 // The two preview frames (src/preview/stage.ts). Only the shown page's messages with its gen
 // arrive here, already checked.
 let stage!: Stage;
-// A chip from Add pieces being dragged onto the page (the drawer returns in M6).
+// A chip from Add pieces being dragged onto the page (src/preview/drawer.ts).
 let adding: SlotEntry | null = null;
+let drawer: Drawer | null = null;
 let historyKeyFn: (e: { key: string; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }) => boolean = () => false;
 const refText = (r: PieceRef) => `${r.section}/${r.slot}/${r.id}`;
 
@@ -192,7 +194,11 @@ function layoutEdit(edit: Parameters<EditorSession["dispatch"]>[0]): void {
   finding = null;
   const r = session().dispatch(edit);
   if (!r.ok) saveStatus(r.reason);
-  else if (r.notes.length) saveStatus(r.notes.join(". ") + ".");
+  else if (r.notes.length) {
+    saveStatus(r.notes.join(". ") + ".");
+    // Pieces a drop covered wait in the drawer, listed first.
+    if (r.notes.some((n) => n.endsWith("went to Waiting"))) drawer?.toggle(true);
+  }
 }
 
 // ---------- Saving (src/preview/saved.ts) ----------
@@ -509,6 +515,7 @@ async function render(): Promise<void> {
     console.error(e);
     status.textContent = "The preview didn't load. Please refresh the page and try again.";
   }
+  drawer?.draw();
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-page]")) b.setAttribute("aria-pressed", String(b.dataset.page === state.page));
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-theme-pick]")) b.setAttribute("aria-pressed", String(b.dataset.themePick === state.theme));
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-viewer]")) b.setAttribute("aria-pressed", String(b.dataset.viewer === state.viewer));
@@ -647,6 +654,15 @@ async function start(): Promise<void> {
     },
   });
   tunerRedraw = () => tuner.redraw();
+  drawer = new Drawer($<HTMLButtonElement>("pv-add"), $("pv-drawer"), {
+    spec: current,
+    lib: () => library,
+    page: () => state.page,
+    phone: () => state.width === "phone" || onPhone.matches,
+    stage: () => stage,
+    componentName: (key, section) => (key === "wrapper" ? "Header and menu" : (TEMPLATE_WORDS[key.split(":")[1] ?? ""] ?? SECTION_LABELS[section])),
+    arm: (entry) => (adding = entry),
+  });
   // Back to saved, or Start over: the saved version or the base skin. Undo brings the changes back.
   tunerCtxReset = () => {
     const base = saved.spec ?? (original.find((x) => x.id === state.spec) ?? original[0]!).spec;

@@ -29,7 +29,8 @@ export interface ScrollAnchor {
 }
 
 export type ToFrame =
-  | { t: "armAdd"; gen: number; kind: string; own: boolean }
+  // piece: a waiting piece from the drawer. It moves (the frame answers drop), never a second copy.
+  | { t: "armAdd"; gen: number; kind: string; own: boolean; piece?: PieceRef }
   | { t: "pointer"; gen: number; phase: "move" | "up" | "cancel"; x: number; y: number }
   | { t: "find"; gen: number; hex: string; kind: "text" | "fill" | "line" }
   | { t: "select"; gen: number; address: string | null };
@@ -174,8 +175,11 @@ export function readToFrame(x: unknown, gen: number): ToFrame | null {
     const o = rec(x);
     if (o.gen !== gen) return null;
     switch (o.t) {
-      case "armAdd":
-        return { t: "armAdd", gen, kind: str(o.kind, 40, /^[\w-]+$/), own: bool(o.own) };
+      case "armAdd": {
+        const m: ToFrame = { t: "armAdd", gen, kind: str(o.kind, 40, /^[\w-]+$/), own: bool(o.own) };
+        if (o.piece !== undefined) m.piece = pieceRef(o.piece);
+        return m;
+      }
       case "pointer":
         return { t: "pointer", gen, phase: oneOf(o.phase, ["move", "up", "cancel"] as const), x: num(o.x), y: num(o.y) };
       case "find":

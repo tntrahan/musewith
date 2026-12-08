@@ -85,7 +85,8 @@ class Builder {
   // A piece's box in page pixels, scrolled into view first.
   async rectOf(address: string): Promise<{ x: number; y: number; w: number; h: number }> {
     const r = await (await this.frame()).frame.evaluate((a) => {
-      const el = [...document.querySelectorAll("[data-mw-piece]")].find((e) => e.getAttribute("data-mw-piece") === a);
+      const [attr, v] = a.startsWith("grid:") ? ["data-mw-grid", a.slice(5)] : ["data-mw-piece", a];
+      const el = [...document.querySelectorAll(`[${attr}]`)].find((e) => e.getAttribute(attr) === v);
       if (!el) return null;
       const now = el.getBoundingClientRect();
       if (now.top < 0 || now.bottom > innerHeight) el.scrollIntoView({ block: "center" });
@@ -97,7 +98,8 @@ class Builder {
     // Scrolling inside the frame can scroll the builder page too, so measure the frame again.
     const { frame, x, y, scale } = await this.frame();
     const again = await frame.evaluate((a) => {
-      const el = [...document.querySelectorAll("[data-mw-piece]")].find((e) => e.getAttribute("data-mw-piece") === a)!;
+      const [attr, v] = a.startsWith("grid:") ? ["data-mw-grid", a.slice(5)] : ["data-mw-piece", a];
+      const el = [...document.querySelectorAll(`[${attr}]`)].find((e) => e.getAttribute(attr) === v)!;
       const b = el.getBoundingClientRect();
       return { x: b.left, y: b.top, w: b.width, h: b.height };
     }, address);
@@ -127,6 +129,24 @@ class Builder {
     await this.page.mouse.up();
   }
 
+  // Click a piece in the preview: its card opens in the panel.
+  async pick(address: string): Promise<void> {
+    const r = await this.rectOf(address);
+    await this.page.mouse.click(r.x + r.w / 2, r.y + r.h / 2);
+    await this.page.waitForSelector(".tune-inspect-place .tune-slot");
+  }
+
+  // A control in the picked piece's arrangement card, then wait for the new frame.
+  async card(selector: string): Promise<void> {
+    await this.page.click(`.tune-inspect-place ${selector}`);
+    await this.settle();
+  }
+
+  async draft(): Promise<string | null> {
+    await this.page.waitForTimeout(500);
+    return this.page.evaluate(() => localStorage.getItem("musewith-preview-draft"));
+  }
+
   // The draft the builder keeps 400 ms after a change.
   async spec(): Promise<Spec> {
     await this.page.waitForTimeout(500);
@@ -149,12 +169,34 @@ function expectEqual(what: string, got: unknown, want: unknown): void {
 
 // ---------- Scenarios ----------
 
+// S1, second half: with Place freely on in branding, Staff team shares the search bar's row.
+async function s1Free(b: Builder): Promise<void> {
+  await b.pick("header/branding/search");
+  await b.card(".tune-slot-free input");
+  for (let i = 0; i < 6; i++) await b.card('button[aria-label="Width down"]');
+  // The right half of the search bar's row.
+  const grid = await b.rectOf("grid:header/branding");
+  await b.dragPiece("header/info/staff", (r) => ({ x: grid.x + grid.w * 0.8, y: r.y + r.h / 2 }), "header/branding/search");
+  const s = await b.spec();
+  const cells = s.parts.header!.slots!.branding!.pieces;
+  const search = cells.find((p) => p.id === "search")?.cell;
+  const staff = cells.find((p) => p.id === "staff")?.cell;
+  if (!search || !staff) throw new Error(`branding holds ${JSON.stringify(cells.map((p) => p.id))}`);
+  expectEqual("same row", staff.r, search.r);
+  expectEqual("staff after search", staff.c > search.c + search.w - 1, true);
+  expectEqual("info", ids(s, "header", "info"), ["quicklinks"]);
+  await b.undo();
+  const back = await b.spec();
+  expectEqual("after Undo, info", ids(back, "header", "info") ?? ["quicklinks", "staff"], ["quicklinks", "staff"]);
+  expectEqual("after Undo, branding", ids(back, "header", "branding"), ["boardname", "tagline", "search"]);
+}
+
 type Scenario = { id: string; name: string; run: (b: Builder) => Promise<void> };
 
 const SCENARIOS: Scenario[] = [
   {
     id: "S1",
-    name: "Foundation header: Staff team beside the search bar",
+    name: "Foundation header: Staff team beside the search bar, in order and placed freely",
     async run(b) {
       await b.dragPiece("header/info/staff", (r) => ({ x: r.x + r.w / 2, y: r.y + r.h * 0.8 }), "header/branding/search");
       const s = await b.spec();
@@ -164,6 +206,7 @@ const SCENARIOS: Scenario[] = [
       const back = await b.spec();
       expectEqual("after Undo, branding", ids(back, "header", "branding") ?? ["boardname", "tagline", "search"], ["boardname", "tagline", "search"]);
       expectEqual("after Undo, info", ids(back, "header", "info") ?? ["quicklinks", "staff"], ["quicklinks", "staff"]);
+      await s1Free(b);
     },
   },
   {
@@ -178,6 +221,17 @@ const SCENARIOS: Scenario[] = [
       const back = await b.spec();
       expectEqual("after Undo, branding", ids(back, "header", "branding") ?? ["boardname", "tagline", "search"], ["boardname", "tagline", "search"]);
       expectEqual("after Undo, info", ids(back, "header", "info") ?? ["quicklinks", "staff"], ["quicklinks", "staff"]);
+    },
+  },
+  {
+    id: "S8",
+    name: "Release a piece over empty page background",
+    async run(b) {
+      // The far left edge of the page, beside the forum list: no spot there.
+      const fit = (await b.page.locator("#pv-fit").boundingBox())!;
+      await b.dragPiece("header/info/staff", () => ({ x: fit.x + 3, y: fit.y + fit.height - 20 }), "header/info/staff");
+      expectEqual("draft", await b.draft(), null);
+      expectEqual("Undo disabled", await b.page.isDisabled("#pv-undo"), true);
     },
   },
 ];
