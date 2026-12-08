@@ -1,0 +1,62 @@
+<div class="mwpf mwpa mw-box-profile">
+  <header class="mwpf-head">
+    {{slot:picture}}
+    <div class="mwpf-id">
+      {{slot:id}}
+      {{slot:tags}}
+    </div>
+  </header>
+  <div class="mwpa-wrap">
+    <nav class="mwpa-contents" aria-label="Profile sections" hidden>
+      <ol class="mwpa-list"></ol>
+    </nav>
+    <div class="mwpa-body">
+      <section class="mwpa-part" data-mw-empty-group>
+        <h2 class="mwpa-title">Character</h2>
+        <span class="mw-orn" aria-hidden="true"></span>
+        {{slot:character}}
+      </section>
+      <div class="mwpa-story">
+        {{slot:story}}
+      </div>
+      <section class="mwpa-part">
+        <h2 class="mwpa-title">The writer</h2>
+        <span class="mw-orn" aria-hidden="true"></span>
+        {{slot:writerpanel}}
+      </section>
+    </div>
+  </div>
+</div>
+<script>
+  // Application profile: a contents list that jumps to each section. Built once the page
+  // has loaded, so sections hidden for empty fields are left out.
+  (function () {
+    function build() {
+      var navs = document.querySelectorAll(".mwpa-contents");
+      for (var n = 0; n < navs.length; n++) {
+        var card = navs[n].closest(".mwpa");
+        var list = navs[n].querySelector(".mwpa-list");
+        if (!card || !list || list.children.length) continue;
+        var heads = card.querySelectorAll(".mwpa-body h2.mwpa-title, .mwpa-story .mwpf-section > h2");
+        var count = 0;
+        for (var h = 0; h < heads.length; h++) {
+          if (heads[h].closest("[hidden]")) continue;
+          count++;
+          if (!heads[h].id) heads[h].id = "mwpa-s" + count;
+          var item = document.createElement("li");
+          var link = document.createElement("a");
+          link.href = "#" + heads[h].id;
+          link.textContent = heads[h].textContent.trim();
+          item.appendChild(link);
+          list.appendChild(item);
+        }
+        if (count > 1) {
+          navs[n].hidden = false;
+          card.classList.add("mwpa-listed");
+        }
+      }
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", build);
+    else build();
+  })();
+</script>

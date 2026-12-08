@@ -1,0 +1,244 @@
+{
+  "id": "profile.application",
+  "section": "profile",
+  "name": "Application",
+  "source": "MuseWith library",
+  "modifiers": {
+    "header": {
+      "label": "Profile header",
+      "values": [
+        "portrait",
+        "banner"
+      ],
+      "default": "portrait"
+    },
+    "contents": {
+      "label": "Contents list",
+      "values": [
+        "none",
+        "top",
+        "side"
+      ],
+      "default": "side"
+    },
+    "numbers": {
+      "label": "Section numbers",
+      "values": [
+        "numbered",
+        "plain"
+      ],
+      "default": "numbered"
+    }
+  },
+  "templates": [
+    "profile"
+  ],
+  "fields": {},
+  "slots": {
+    "picture": {
+      "label": "Profile picture",
+      "template": "profile",
+      "blocks": {
+        "portrait": "pfh-portrait",
+        "name": "pfh-name",
+        "divider": "pfh-divider",
+        "quoteline": "pfh-quote",
+        "group": "pfh-group",
+        "status": "pfh-status",
+        "stats": "pfh-posts",
+        "pm": "pfh-pm",
+        "fact": "mwpf-fact",
+        "link": "mwpf-link",
+        "fields": "mwpf-fields",
+        "about": "mwpf-about",
+        "history": "mwpf-history",
+        "iclabel": "pfo-iclabel",
+        "ooclabel": "pfo-ooclabel",
+        "accountfacts": "pfo-account",
+        "oocnotes": "pfo-notes",
+        "linked": "pfo-linked",
+        "allposts": "mwpf-posts",
+        "playedby": "ac-playedby",
+        "joined": "ac-joined",
+        "lastactive": "ac-active"
+      },
+      "default": [
+        "portrait"
+      ],
+      "axis": "column"
+    },
+    "id": {
+      "label": "Name and quote",
+      "template": "profile",
+      "blocks": {
+        "portrait": "pfh-portrait",
+        "name": "pfh-name",
+        "divider": "pfh-divider",
+        "quoteline": "pfh-quote",
+        "group": "pfh-group",
+        "status": "pfh-status",
+        "stats": "pfh-posts",
+        "pm": "pfh-pm",
+        "fact": "mwpf-fact",
+        "link": "mwpf-link",
+        "fields": "mwpf-fields",
+        "about": "mwpf-about",
+        "history": "mwpf-history",
+        "iclabel": "pfo-iclabel",
+        "ooclabel": "pfo-ooclabel",
+        "accountfacts": "pfo-account",
+        "oocnotes": "pfo-notes",
+        "linked": "pfo-linked",
+        "allposts": "mwpf-posts",
+        "playedby": "ac-playedby",
+        "joined": "ac-joined",
+        "lastactive": "ac-active"
+      },
+      "default": [
+        "name",
+        "divider",
+        "quoteline"
+      ],
+      "axis": "column"
+    },
+    "tags": {
+      "label": "Tags",
+      "template": "profile",
+      "wrap": [
+        "<div class=\"mwpf-tags\">",
+        "</div>"
+      ],
+      "blocks": {
+        "portrait": "pfh-portrait",
+        "name": "pfh-name",
+        "divider": "pfh-divider",
+        "quoteline": "pfh-quote",
+        "group": "pfh-group",
+        "status": "pfh-status",
+        "stats": "pfh-posts",
+        "pm": "pfh-pm",
+        "fact": "mwpf-fact",
+        "link": "mwpf-link",
+        "fields": "mwpf-fields",
+        "about": "mwpf-about",
+        "history": "mwpf-history",
+        "iclabel": "pfo-iclabel",
+        "ooclabel": "pfo-ooclabel",
+        "accountfacts": "pfo-account",
+        "oocnotes": "pfo-notes",
+        "linked": "pfo-linked",
+        "allposts": "mwpf-posts",
+        "playedby": "ac-playedby",
+        "joined": "ac-joined",
+        "lastactive": "ac-active"
+      },
+      "default": [
+        "group",
+        "status",
+        "stats",
+        "pm"
+      ],
+      "axis": "row"
+    },
+    "character": {
+      "label": "Character section",
+      "template": "profile",
+      "blocks": {
+        "portrait": "pfh-portrait",
+        "name": "pfh-name",
+        "divider": "pfh-divider",
+        "quoteline": "pfh-quote",
+        "group": "pfh-group",
+        "status": "pfh-status",
+        "stats": "pfh-posts",
+        "pm": "pfh-pm",
+        "fact": "mwpf-fact",
+        "link": "mwpf-link",
+        "fields": "mwpf-fields",
+        "about": "mwpf-about",
+        "history": "mwpf-history",
+        "iclabel": "pfo-iclabel",
+        "ooclabel": "pfo-ooclabel",
+        "accountfacts": "pfo-account",
+        "oocnotes": "pfo-notes",
+        "linked": "pfo-linked",
+        "allposts": "mwpf-posts",
+        "playedby": "ac-playedby",
+        "joined": "ac-joined",
+        "lastactive": "ac-active"
+      },
+      "default": [
+        "fields"
+      ],
+      "axis": "column"
+    },
+    "story": {
+      "label": "Story sections",
+      "template": "profile",
+      "blocks": {
+        "portrait": "pfh-portrait",
+        "name": "pfh-name",
+        "divider": "pfh-divider",
+        "quoteline": "pfh-quote",
+        "group": "pfh-group",
+        "status": "pfh-status",
+        "stats": "pfh-posts",
+        "pm": "pfh-pm",
+        "fact": "mwpf-fact",
+        "link": "mwpf-link",
+        "fields": "mwpf-fields",
+        "about": "mwpf-about",
+        "history": "mwpf-history",
+        "iclabel": "pfo-iclabel",
+        "ooclabel": "pfo-ooclabel",
+        "accountfacts": "pfo-account",
+        "oocnotes": "pfo-notes",
+        "linked": "pfo-linked",
+        "allposts": "mwpf-posts",
+        "playedby": "ac-playedby",
+        "joined": "ac-joined",
+        "lastactive": "ac-active"
+      },
+      "default": [
+        "about",
+        "history"
+      ],
+      "axis": "column"
+    },
+    "writerpanel": {
+      "label": "The writer section",
+      "template": "profile",
+      "blocks": {
+        "portrait": "pfh-portrait",
+        "name": "pfh-name",
+        "divider": "pfh-divider",
+        "quoteline": "pfh-quote",
+        "group": "pfh-group",
+        "status": "pfh-status",
+        "stats": "pfh-posts",
+        "pm": "pfh-pm",
+        "fact": "mwpf-fact",
+        "link": "mwpf-link",
+        "fields": "mwpf-fields",
+        "about": "mwpf-about",
+        "history": "mwpf-history",
+        "iclabel": "pfo-iclabel",
+        "ooclabel": "pfo-ooclabel",
+        "accountfacts": "pfo-account",
+        "oocnotes": "pfo-notes",
+        "linked": "pfo-linked",
+        "allposts": "mwpf-posts",
+        "playedby": "ac-playedby",
+        "joined": "ac-joined",
+        "lastactive": "ac-active"
+      },
+      "default": [
+        "accountfacts",
+        "oocnotes",
+        "linked",
+        "allposts"
+      ],
+      "axis": "column"
+    }
+  }
+}
