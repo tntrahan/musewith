@@ -301,10 +301,13 @@
    CSS variables on the piece: --mw-c (first column), --mw-w (columns), --mw-r (first row),
    --mw-h (rows). data-mw-x and data-mw-y place a piece inside its cells. Rows grow with their
    content, so longer words push things down instead of overlapping. In a box with a set
-   height (.mw-grid-fill) the rows share that height. Phones stack the pieces in reading order. */
+   height (.mw-grid-fill) the rows share that height. Phones stack the pieces in reading order.
+   Pieces may overlap: the higher layer (z-index on the piece) draws on top. isolation keeps a
+   grid's layers inside it, never over anything outside it. */
 .mw-grid {
   /* Each grid sets its own empty rows, so a grid inside another never takes the outer one's. */
   --mw-trows: none;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   gap: var(--mw-gy, 8px);
