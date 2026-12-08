@@ -3674,6 +3674,132 @@
    }
   }
  },
+ "profile.application/character": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {
+   "fields": {
+    "c": 1,
+    "w": 12,
+    "r": 1,
+    "h": 1
+   }
+  }
+ },
+ "profile.application/id": {
+  "cols": 12,
+  "rows": 3,
+  "cells": {
+   "name": {
+    "c": 1,
+    "w": 12,
+    "r": 1,
+    "h": 1
+   },
+   "divider": {
+    "c": 1,
+    "w": 1,
+    "r": 2,
+    "h": 1
+   },
+   "quoteline": {
+    "c": 1,
+    "w": 12,
+    "r": 3,
+    "h": 1
+   }
+  }
+ },
+ "profile.application/picture": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {
+   "portrait": {
+    "c": 1,
+    "w": 12,
+    "r": 1,
+    "h": 1
+   }
+  }
+ },
+ "profile.application/story": {
+  "cols": 12,
+  "rows": 2,
+  "cells": {
+   "about": {
+    "c": 1,
+    "w": 12,
+    "r": 1,
+    "h": 1
+   },
+   "history": {
+    "c": 1,
+    "w": 12,
+    "r": 2,
+    "h": 1
+   }
+  }
+ },
+ "profile.application/tags": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {
+   "group": {
+    "c": 1,
+    "w": 1,
+    "r": 1,
+    "h": 1
+   },
+   "status": {
+    "c": 2,
+    "w": 1,
+    "r": 1,
+    "h": 1
+   },
+   "stats": {
+    "c": 3,
+    "w": 2,
+    "r": 1,
+    "h": 1
+   },
+   "pm": {
+    "c": 5,
+    "w": 1,
+    "r": 1,
+    "h": 1
+   }
+  }
+ },
+ "profile.application/writerpanel": {
+  "cols": 12,
+  "rows": 4,
+  "cells": {
+   "accountfacts": {
+    "c": 1,
+    "w": 12,
+    "r": 1,
+    "h": 1
+   },
+   "linked": {
+    "c": 1,
+    "w": 12,
+    "r": 2,
+    "h": 1
+   },
+   "allposts": {
+    "c": 1,
+    "w": 12,
+    "r": 3,
+    "h": 1
+   },
+   "oocnotes": {
+    "c": 1,
+    "w": 12,
+    "r": 4,
+    "h": 1
+   }
+  }
+ },
  "profile.cover/aside": {
   "cols": 12,
   "rows": 2,

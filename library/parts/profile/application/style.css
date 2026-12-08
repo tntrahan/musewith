@@ -1,0 +1,377 @@
+/* Application profile: the character's sheet as numbered sections (Character, About,
+   History, The writer), all on one page. Options: a contents list on top or at the side,
+   and section numbers on or off. Sections hidden for empty fields drop out of the list. */
+
+/* ---- Profile card ---- */
+
+.mwpf {
+  overflow: hidden;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-card-bg-alt);
+  box-shadow: var(--shadow-small);
+  color: var(--color-text);
+  text-align: left;
+}
+
+/* ---- Header. Option "header": portrait (portrait beside the name) or banner
+   (the portrait sharp over a blurred copy of itself, name centered below). ---- */
+
+.mwpf-head {
+  display: grid;
+  grid-template-columns: minmax(160px, 240px) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--spacing-lg);
+  padding: var(--spacing-lg);
+  border-bottom: 2px solid var(--color-border-dark);
+  background: var(--color-card-bg);
+}
+
+.mwpf-portrait img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-sm);
+}
+
+.mwpf-blur {
+  display: none;
+}
+
+.mw-profile-header-banner .mwpf-head {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  padding: 0 0 var(--spacing-lg);
+  text-align: center;
+}
+
+.mw-profile-header-banner .mwpf-portrait {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  height: 320px;
+  padding: var(--spacing-lg) 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.mw-profile-header-banner .mwpf-blur {
+  display: block;
+  position: absolute;
+  inset: -40px;
+  z-index: -1;
+}
+
+.mw-profile-header-banner .mwpf-blur img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0;
+  filter: blur(24px) saturate(1.1) var(--bg-filter);
+}
+
+.mw-profile-header-banner .mwpf-portrait > img {
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  object-fit: cover;
+  box-shadow: var(--shadow-large);
+}
+
+.mw-profile-header-banner .mwpf-id {
+  padding: 0 var(--spacing-lg);
+}
+
+.mw-profile-header-banner .mwpf-tags {
+  justify-content: center;
+}
+
+.mwpf-name {
+  margin: 0;
+  font: 3rem var(--font-decorative);
+  line-height: 1.05;
+  color: var(--color-secondary);
+  overflow-wrap: break-word;
+}
+
+.mwpf-quote {
+  margin: var(--spacing-sm) 0 0;
+  font-style: italic;
+  color: var(--color-text);
+}
+
+.mwpf-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+  margin-top: var(--spacing-md);
+}
+
+.mwpf-tag,
+a.mwpf-tag:link,
+a.mwpf-tag:visited {
+  padding: 3px var(--spacing-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-white);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.04em;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+a.mwpf-tag-link:link,
+a.mwpf-tag-link:visited {
+  border-color: var(--color-primary);
+  color: var(--color-secondary);
+}
+
+a.mwpf-tag-link:hover,
+a.mwpf-tag-link:focus-visible {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+/* ---- Body ---- */
+
+.mwpf-body,
+.mwpf-ic,
+.mwpf-oc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  padding: var(--spacing-lg);
+}
+
+.mwpf-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+  gap: var(--spacing-sm) var(--spacing-md);
+  margin: 0;
+}
+
+.mwpf-item {
+  padding-bottom: var(--spacing-xs);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.mwpf-item dt {
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.mwpf-item dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* "Played by" shows only on a character linked to an OOC account. */
+.mwpf-parent-0 {
+  display: none;
+}
+
+.mwpf-section h2,
+.mwpf-accounts h2,
+.mwpf-accounts h3,
+.mwpf-sub h3 {
+  margin: 0 0 var(--spacing-sm);
+  font: bold var(--font-size-large) var(--font-display);
+  color: var(--color-secondary);
+}
+
+.mwpf-section > h2 {
+  padding-bottom: var(--spacing-xs);
+  border-bottom: 2px solid var(--color-border-dark);
+  font-family: var(--font-decorative);
+  font-weight: 400;
+  font-size: 1.8rem;
+}
+
+.mwpf-text {
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.mwpf-ooc,
+.mwpf-sub,
+.mwpf-accounts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.mwpf-accounts select {
+  max-width: 100%;
+}
+
+.mwpf-posts {
+  margin: 0;
+}
+
+.mwpf-btn,
+.mwpf-btn:link,
+.mwpf-btn:visited {
+  display: inline-block;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--radius-lg);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+.mwpf-btn:hover,
+.mwpf-btn:focus-visible {
+  opacity: 0.85;
+}
+
+@media (max-width: 600px),
+       (max-device-width: 600px) {
+  .mwpf-head {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
+  }
+
+  .mwpf-portrait {
+    max-width: 200px;
+  }
+
+  .mw-profile-header-banner .mwpf-portrait {
+    max-width: none;
+    height: 260px;
+  }
+
+  .mwpf-tags {
+    justify-content: center;
+  }
+
+  .mwpf-name {
+    font-size: 2.4rem;
+  }
+}
+
+/* ---- Sections ---- */
+
+.mwpa-wrap {
+  padding: var(--spacing-lg);
+}
+
+.mwpa-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xl);
+  min-width: 0;
+  counter-reset: mwpa;
+}
+
+.mwpa-part,
+.mwpa-story {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.mwpa-story {
+  gap: var(--spacing-xl);
+}
+
+.mwpa-story:empty {
+  display: none;
+}
+
+.mwpa .mwpa-title,
+.mwpa .mwpa-story .mwpf-section > h2 {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-sm);
+  margin: 0;
+  padding-bottom: var(--spacing-xs);
+  border-bottom: 2px solid var(--color-border-dark);
+  color: var(--color-secondary);
+  font-family: var(--font-decorative);
+  font-weight: 400;
+  font-size: 1.8rem;
+  scroll-margin-top: var(--spacing-lg);
+}
+
+/* Section numbers. Hidden sections take no number. */
+.mw-profile-numbers-numbered .mwpa-title::before,
+.mw-profile-numbers-numbered .mwpa-story .mwpf-section > h2::before {
+  counter-increment: mwpa;
+  content: counter(mwpa, decimal-leading-zero);
+  color: var(--color-text-light);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.08em;
+}
+
+/* ---- Contents list. Option "contents": none, top or side. ---- */
+
+.mw-profile-contents-none .mwpa-contents {
+  display: none;
+}
+
+.mwpa-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs) var(--spacing-md);
+  margin: 0 0 var(--spacing-lg);
+  padding: 0 0 var(--spacing-sm);
+  border-bottom: 1px solid var(--color-border);
+  list-style: none;
+  counter-reset: mwpa-list;
+}
+
+.mwpa-list a,
+.mwpa-list a:link,
+.mwpa-list a:visited {
+  color: var(--color-secondary);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+.mwpa-list a:hover {
+  text-decoration: underline;
+}
+
+.mwpa-list a:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.mw-profile-numbers-numbered .mwpa-list li::before {
+  counter-increment: mwpa-list;
+  content: counter(mwpa-list, decimal-leading-zero) " ";
+  color: var(--color-text-light);
+  font: 600 var(--font-size-small) var(--font-display);
+}
+
+@media (min-width: 801px) and (min-device-width: 601px) {
+  .mw-profile-contents-side .mwpa-listed .mwpa-wrap {
+    display: grid;
+    grid-template-columns: 180px minmax(0, 1fr);
+    align-items: start;
+    gap: var(--spacing-lg);
+  }
+
+  .mw-profile-contents-side .mwpa-contents {
+    position: sticky;
+    top: var(--spacing-lg);
+  }
+
+  .mw-profile-contents-side .mwpa-list {
+    flex-direction: column;
+    margin: 0;
+    padding: 0 var(--spacing-md) 0 0;
+    border-right: 1px solid var(--color-border);
+    border-bottom: 0;
+  }
+}

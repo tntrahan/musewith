@@ -130,6 +130,26 @@
     "why": "the portrait marks its card"
   },
   {
+    "selector": ".mwpa",
+    "root": null,
+    "why": "the application profile card"
+  },
+  {
+    "selector": ".mwpa-body h2.mwpa-title, .mwpa-story .mwpf-section > h2",
+    "root": ".mwpa",
+    "why": "the section headings inside the card"
+  },
+  {
+    "selector": ".mwpa-contents",
+    "root": null,
+    "why": "the application profile contents list, found anywhere on the page"
+  },
+  {
+    "selector": ".mwpa-list",
+    "root": ".mwpa",
+    "why": "the list inside its contents box"
+  },
+  {
     "selector": ".mwpf-tablist",
     "root": null,
     "why": "found anywhere on the page"
@@ -203,6 +223,11 @@
     "selector": "[data-mw-toggle-spot=\"",
     "root": null,
     "why": "found anywhere on the page"
+  },
+  {
+    "selector": "[hidden]",
+    "root": null,
+    "why": "any hidden ancestor, so a hidden section stays out of the list"
   },
   {
     "selector": "[role=tab]",
