@@ -1,7 +1,7 @@
 // Placement grids (src/render/grid.ts): cells, the held list and the pilot parts.
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
-import { addToGrid, alignInGrid, carryCells, gridState, gridView, moveInGrid, placeHeld, rescale, resizeInGrid, writeGrid, type GridInfo } from "../render/grid";
+import { gridOpen, addToGrid, alignInGrid, carryCells, gridState, gridView, moveInGrid, placeHeld, rescale, resizeInGrid, writeGrid, type GridInfo } from "../render/grid";
 import { setSlotRows, slotRows, upgradePick } from "../render/blocks";
 import { loadPart } from "../render/jcink";
 import { renderJcinkSkin } from "../render/jcink";
@@ -20,6 +20,12 @@ describe("placement grids", () => {
       ["c", 3, 12],
       ["d", 4, 12],
     ]);
+  });
+
+  it("keeps the height of empty rows above a dropped piece, and adds nothing otherwise", () => {
+    const far = gridView(info, ["a", "b"], { cells: [{ c: 1, w: 12, r: 1, h: 1 }, { c: 7, w: 6, r: 4, h: 1 }] });
+    expect(gridOpen(far)).toContain(";--mw-trows:minmax(var(--mw-rmin, 0px), auto) 40px 40px minmax(var(--mw-rmin, 0px), auto)");
+    expect(gridOpen(gridView(info, ["a", "b"], undefined))).not.toContain("--mw-trows");
   });
 
   it("never lets two pieces share a cell, even from a stale spec", () => {

@@ -397,9 +397,10 @@ function applyGridMove(id: string, grid: string, cell: unknown, init?: unknown):
   const [gsec, gslot] = grid.split(".");
   if (!section || !slot || !gsec || !gslot) return false;
   if (!(LAYOUT_SECTIONS as readonly string[]).includes(gsec)) return false;
-  // A spot without a grid became one in the frame on the first drag: init holds the cells the
-  // frame measured for its pieces, in list order. Store them first, then move.
-  if (Array.isArray(init) && section === gsec && slot === gslot) {
+  // A spot without a grid became one in the frame when the drag began (the dragged piece's own
+  // spot, or another spot of the same component): init holds the cells the frame measured for
+  // its pieces, in list order. Store them first, then move.
+  if (Array.isArray(init)) {
     const ip = current().parts[gsec as LayoutSection];
     const iinfo = slotInfo(gsec as LayoutSection, gslot);
     const list = iinfo ? ((ip.slots?.[gslot] ?? iinfo.default) as SlotEntry[]) : [];
