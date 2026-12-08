@@ -353,8 +353,11 @@ const pieceSettingsSchema = z
   .strict();
 export const pieceSchema = z
   .object({
-    id: z.string().regex(/^([a-z][a-z0-9-]{0,31}|c\d+)$/),
+    // An own piece ("search"), a copy of one ("search~2", F4) or a buyer-made one ("c3").
+    id: z.string().regex(/^([a-z][a-z0-9-]{0,31}(~([2-9]|1[0-9]))?|c\d+)$/),
     entry: slotEntrySchema,
+    // The block it prints with when its box's part has another or none for its kind (F4).
+    block: z.string().regex(/^[\w-]{1,64}$/).optional(),
     settings: pieceSettingsSchema.optional(),
     cell: gridCellSchema.optional(),
     // Higher draws on top where pieces overlap in a grid (free placement F3).

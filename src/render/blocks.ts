@@ -19,7 +19,7 @@ import { BLOCK_KINDS, CUSTOM_KINDS, FACT_STYLES, FIELD_NUMBER_MAX, LINK_STYLES, 
 import { escapeHtml } from "./template";
 import { markIcon } from "./menu-icons";
 import { bottom, cellAttrs, gridOpen, PLAIN_GRID, type GridInfo } from "./grid";
-import { defaultArrangement, type Piece, type SlotArrangement } from "../spec/arrangement";
+import { COPY_ID, defaultArrangement, type Piece, type SlotArrangement } from "../spec/arrangement";
 import { slotDefOf } from "../editor/library-index";
 import type { MacroScope } from "../checks/macros";
 import type { FieldInfo, PartManifest } from "./frame";
@@ -161,8 +161,23 @@ export function blockFor(info: SlotInfo, e: SlotEntry): string {
   const kind = entryKind(e);
   return styleOf(e) ? STYLED[kind]! : info.blocks[kind as BlockKind]!;
 }
-// The preview pack marks each choice; a styled piece's shared block gets its own mark.
-const choiceKey = (e: SlotEntry): string => (styleOf(e) ? `${entryKind(e)}-styled` : entryKind(e));
+// The block a piece prints with: its own (Piece.block, F4) or the slot's for its kind.
+export const pieceBlockId = (info: SlotInfo, p: Piece): string => p.block ?? blockFor(info, p.entry);
+// The preview pack marks each choice; a styled piece's shared block gets its own mark, and a
+// block from another part (F4) is marked by its id.
+const choiceKey = (p: Piece): string => (p.block ? `b:${p.block}` : styleOf(p.entry) ? `${entryKind(p.entry)}-styled` : entryKind(p.entry));
+
+// A copy ("search~2") of a block: its element addresses become "<block>~2@n", and every id it
+// sets, with each for, aria reference and in-page link to one, gets "-2", so ids stay unique.
+export function copyHtml(html: string, block: string, id: string): string {
+  const n = COPY_ID.exec(id)?.[2];
+  if (!n) return html;
+  return html
+    .replaceAll(`data-mw-el="${block}@`, `data-mw-el="${block}~${n}@`)
+    .replace(/(\s(?:id|for))="([^"]+)"/g, (_m, a: string, v: string) => `${a}="${v}-${n}"`)
+    .replace(/(\saria-(?:labelledby|describedby|controls|owns))="([^"]+)"/g, (_m, a: string, v: string) => `${a}="${v.split(/\s+/).map((x) => `${x}-${n}`).join(" ")}"`)
+    .replace(/(\shref)="#([^"]+)"/g, (_m, a: string, v: string) => `${a}="#${v}-${n}"`);
+}
 
 function checkCustom(e: SlotEntry): void {
   if (typeof e === "string") throw new Error(`"${e}" needs its settings`);
@@ -224,14 +239,15 @@ export function slotArrangement(manifest: PartManifest, pick: Pick): Record<stri
     for (const p of a.pieces) {
       const kind = entryKind(p.entry);
       if (!(kind in BLOCK_KINDS)) throw new Error(`Unknown piece "${kind}"`);
-      if (!info.blocks[kind as BlockKind]) throw new Error(`${manifest.id} slot "${name}" cannot hold "${kind}"`);
+      if (!p.block && !info.blocks[kind as BlockKind]) throw new Error(`${manifest.id} slot "${name}" cannot hold "${kind}"`);
+      if (p.block && !/^[\w-]+$/.test(p.block)) throw new Error(`Bad block id ${p.block}`);
       if (isCustom(kind)) {
         checkCustom(p.entry);
         continue;
       }
       if (typeof p.entry !== "string") throw new Error(`"${kind}" takes no settings`);
-      if (seen.has(kind)) throw new Error(`${manifest.id} slot "${name}" holds "${kind}" twice`);
-      seen.add(kind);
+      if (seen.has(p.id)) throw new Error(`${manifest.id} slot "${name}" holds "${p.id}" twice`);
+      seen.add(p.id);
     }
     if (a.grid) for (const p of a.pieces) if (!p.cell) throw new Error(`${manifest.id} slot "${name}": "${p.id}" has no cell`);
     out[name] = a;
@@ -281,7 +297,8 @@ export function expandSlots(source: string, template: string, manifest: PartMani
       info,
       arrangement[name]!,
       (p) => {
-        const html = blockHtml(blockFor(info, p.entry));
+        const block = pieceBlockId(info, p);
+        const html = copyHtml(blockHtml(block), block, p.id);
         if (typeof p.entry !== "string") return customHtml(html, p.entry, (n) => `<!-- |field_${n}| -->`);
         if (p.settings) checkPiece(`${manifest.id} slot "${name}" ${p.entry}`, blockFacts(html), p.settings);
         return applyPiece(html, p.settings);
@@ -292,12 +309,14 @@ export function expandSlots(source: string, template: string, manifest: PartMani
 }
 
 // Preview pack: keeps every block a slot allows, each marked with its kind.
-export function slotChoices(source: string, template: string, manifest: PartManifest, blockHtml: (id: string) => string): string {
+// extra: blocks from other parts that fit this template by scope (F4), marked by id.
+export function slotChoices(source: string, template: string, manifest: PartManifest, blockHtml: (id: string) => string, extra: string[] = []): string {
   return source.replace(SLOT, (_m, name: string) => {
     const info = slotFor(manifest, name, template);
     const mark = (key: string, id: string) => `<mw-b k="${key}">${markFacts(blockHtml(id)).replace(/\{\{custom:(\w+)\}\}/g, '<mw-cv k="$1"></mw-cv>')}</mw-b>`;
     const choices = Object.entries(info.blocks).map(([kind, id]) => mark(kind, id!));
     for (const kind of CUSTOM_KINDS) if (info.blocks[kind] && STYLED[kind]) choices.push(mark(`${kind}-styled`, STYLED[kind]));
+    for (const id of extra) choices.push(mark(`b:${id}`, id));
     // A slot that takes facts carries the sample board's field values, filled in by the pack.
     const vals = info.blocks.fact ? FIELD_VALUES : "";
     return `<mw-slotset n="${name}">${choices.join("")}${vals}</mw-slotset>`;
@@ -308,12 +327,14 @@ export function slotChoices(source: string, template: string, manifest: PartMani
 
 // Browser: keeps the buyer's blocks from each marked slot, in their order. Blocks never hold
 // slots, so a slot's markers do not nest.
-export function pickSlots(html: string, manifest: PartManifest, pick: Pick, mark = false): string {
+// free: a block that prints no macros, from the pack's shared list (F4), for blocks the slot
+// set does not carry.
+export function pickSlots(html: string, manifest: PartManifest, pick: Pick, mark = false, free: (id: string) => string | undefined = () => undefined): string {
   if (!html.includes("<mw-slotset")) return html;
   const arrangement = slotArrangement(manifest, pick);
   return html.replace(/<mw-slotset n="([\w-]+)">([\s\S]*?)<\/mw-slotset>/g, (_m, name: string, body: string) => {
     const found = new Map<string, string>();
-    for (const b of body.matchAll(/<mw-b k="([\w-]+)">([\s\S]*?)<\/mw-b>/g)) found.set(b[1]!, b[2]!);
+    for (const b of body.matchAll(/<mw-b k="([\w:-]+)">([\s\S]*?)<\/mw-b>/g)) found.set(b[1]!, b[2]!);
     const json = /<mw-fieldvals>([\s\S]*?)<\/mw-fieldvals>/.exec(body)?.[1];
     const vals = (json ? JSON.parse(json) : {}) as Record<string, string>;
     const a = arrangement[name];
@@ -323,7 +344,8 @@ export function pickSlots(html: string, manifest: PartManifest, pick: Pick, mark
       info,
       a,
       (p) => {
-        const block = found.get(choiceKey(p.entry)) ?? "";
+        const id = pieceBlockId(info, p);
+        const block = copyHtml(found.get(choiceKey(p)) ?? (p.block ? free(p.block) : undefined) ?? "", id, p.id);
         if (typeof p.entry !== "string") return customHtml(block, p.entry, (n) => vals[n] ?? "");
         if (p.settings) checkPiece(`${manifest.id} slot "${name}" ${p.entry}`, [...block.matchAll(/<mw-f k="(\w+)">/g)].map((m) => ({ role: m[1]!, label: "" })), p.settings);
         return pickFacts(block, p.settings);
@@ -339,7 +361,7 @@ export function partCss(manifest: PartManifest, css: string, pick: Pick, blockCs
   if (!manifest.slots) return css;
   const arrangement = slotArrangement(manifest, pick);
   const ids = new Set<string>();
-  for (const [name, a] of Object.entries(arrangement)) for (const p of a.pieces) ids.add(blockFor(manifest.slots[name]!, p.entry));
+  for (const [name, a] of Object.entries(arrangement)) for (const p of a.pieces) ids.add(pieceBlockId(manifest.slots[name]!, p));
   const extra = [...ids].sort().map(blockCss).filter((c) => c.trim());
   return extra.length ? [css, ...extra].join("\n") : css;
 }
@@ -354,7 +376,7 @@ export function partFields(manifest: PartManifest, pick: Pick, blockFields: (id:
       const e = p.entry;
       // A fact the buyer hid in this piece needs no field, unless another piece shows it.
       const set = typeof e === "string" ? p.settings : undefined;
-      for (const [role, info] of Object.entries(blockFields(blockFor(manifest.slots[name]!, e)) ?? {})) {
+      for (const [role, info] of Object.entries(blockFields(pieceBlockId(manifest.slots[name]!, p)) ?? {})) {
         if (set?.hide?.includes(role)) continue;
         out[role] = set?.labels?.[role] ? { ...info, label: set.labels[role]! } : info;
       }

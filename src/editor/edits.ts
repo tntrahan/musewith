@@ -6,7 +6,8 @@
 // A slot that ends up equal to the part's default is left out again, so library updates reach it.
 // Boxes live in spec.layout.boxes (spec version 3). Pieces taken off the page stay in their box
 // with hidden: true (Hide and Show). Pieces may overlap in a grid: layers decide which draws on
-// top (free placement F3).
+// top (free placement F3). A piece may move to any box whose template its block fits, and be
+// copied (F4, plan 5.3): checkLayout holds the scope rules, scope-words.ts says why not.
 //
 // Runs in the browser: no zod, no Node imports.
 
@@ -23,6 +24,8 @@ import {
   isOwn,
   kindOf,
   nextCustomId,
+  nextOwnId,
+  pieceBlock,
   placeCells,
   readingOrder,
   slotKey,
@@ -37,6 +40,7 @@ import {
   type SlotArrangement,
   type SlotDef,
 } from "../spec/arrangement";
+import { refusal } from "./scope-words";
 
 export interface SlotRef {
   section: LayoutSection;
@@ -49,7 +53,8 @@ export type DropTarget = { kind: "insert"; slot: SlotRef; index: number } | { ki
 
 export type Edit =
   | { t: "drop"; piece: PieceRef; target: DropTarget }
-  | { t: "add"; entry: SlotEntry; target: DropTarget }
+  | { t: "add"; entry: SlotEntry; block?: string; target: DropTarget }
+  | { t: "copy"; piece: PieceRef }
   | { t: "resize"; piece: PieceRef; w: number; h: number; c?: number; r?: number }
   | { t: "align"; piece: PieceRef; x?: CellAlign; y?: CellAlign }
   | { t: "remove"; piece: PieceRef }
@@ -105,6 +110,7 @@ interface Open {
   def: SlotDef;
   a: SlotArrangement;
   component: string;
+  lib: LibraryIndex;
 }
 
 function open(spec: EditableSpec, ref: SlotRef, lib: LibraryIndex, touched: Set<string>): Open {
@@ -113,7 +119,7 @@ function open(spec: EditableSpec, ref: SlotRef, lib: LibraryIndex, touched: Set<
   if (!pick || !def) return refuse(`There is no spot "${ref.slot}" here`);
   const component = componentOf(ref.section, def.template);
   touched.add(component);
-  return { spec, ref, pick, def, a: structuredClone(arrangementOf(spec, ref.section, def, ref.slot)), component };
+  return { spec, ref, pick, def, a: structuredClone(arrangementOf(spec, ref.section, def, ref.slot)), component, lib };
 }
 
 // A grid: visible pieces in reading order, hidden ones last (they keep their cell, so Show puts
@@ -158,7 +164,8 @@ function take(s: Open, id: PieceId): Piece {
 // grid (a flow becomes one first). Pieces under it stay, and it draws on top of them.
 function put(s: Open, piece: Piece, target: DropTarget): void {
   if (s.a.pieces.some((p) => p.id === piece.id)) refuse(`${pieceName(piece)} is already in this spot`);
-  if (!s.def.kinds.includes(kindOf(piece.entry))) refuse(`This spot does not take ${pieceName(piece)}`);
+  const why = refusal(s.lib, s.def, piece);
+  if (why) refuse(why);
   if (target.kind === "insert") {
     if (s.a.grid) refuse("This spot places pieces freely. Drop it on the cells.");
     const seen = s.a.pieces.filter((p) => !p.hidden);
@@ -173,6 +180,42 @@ function put(s: Open, piece: Piece, target: DropTarget): void {
   if (!cell || cell.c !== t.c || cell.w !== t.w || cell.r !== t.r || cell.h !== t.h || cell.r + cell.h - 1 > GRID_ROWS_MAX) return refuse("That place is outside the grid");
   const layer = coverLayer(s.a.pieces, cell);
   s.a.pieces.push({ ...piece, cell, ...(layer ? { layer } : {}) });
+}
+
+// The pieces of a component as the spec holds them now, less one piece being moved.
+function componentPieces(s: Open, except?: { slot: SlotRef; id: PieceId }): Piece[] {
+  const places = componentSlots(s.spec, s.lib).get(s.component) ?? [];
+  return places.flatMap((p) => p.arrangement.pieces.filter((x) => !(except && sameSlot(p, except.slot) && x.id === except.id)));
+}
+
+// A piece moving from one slot to another. It prints with the target part's block for its kind
+// when there is one, else it keeps the block it had. A new block resets its settings. Its id
+// changes when the target component already has one like it (a copy id, or the next c<n>).
+function rehome(piece: Piece, from: Open, to: Open, ref: PieceRef, notes: string[]): Piece {
+  const kind = kindOf(piece.entry);
+  const had = pieceBlock(from.def, piece);
+  const { block: _b, ...p } = piece;
+  const next: Piece = to.def.blocks[kind] ? p : { ...p, ...(had ? { block: had } : {}) };
+  if (pieceBlock(to.def, next) !== had && next.settings) {
+    delete next.settings;
+    notes.push(`${pieceName(next)} takes this spot's look, so its settings start fresh`);
+  }
+  const others = componentPieces(to, { slot: ref, id: ref.id });
+  if (others.some((x) => x.id === next.id)) {
+    const id = isOwn(next.entry) ? nextOwnId(others, kind) : nextCustomId(others);
+    if (!id) return refuse(`This part of the skin has ${pieceName(next)} as many times as it can`);
+    next.id = id;
+  }
+  return next;
+}
+
+// The first free place for a copy of a cell: beside it on its row, else a new row below all.
+function freeCellBeside(a: SlotArrangement, cell: GridCell): GridCell {
+  const cols = a.grid!.cols;
+  const seen = a.pieces.filter((p) => !p.hidden && p.cell).map((p) => p.cell!);
+  const right = { ...cell, c: cell.c + cell.w };
+  if (right.c + right.w - 1 <= cols && !seen.some((c) => overlaps(c, right))) return right;
+  return { ...cell, r: Math.min(GRID_ROWS_MAX - cell.h + 1, bottomOf(a.pieces) + 1) };
 }
 
 // A newcomer over other pieces draws one layer above the highest it covers (at most LAYER_MAX).
@@ -205,8 +248,8 @@ function run(spec: EditableSpec, edit: Edit, lib: LibraryIndex, notes: string[],
       const from = open(spec, edit.piece, lib, touched);
       const same = sameSlot(edit.piece, edit.target.slot);
       const to = same ? from : open(spec, edit.target.slot, lib, touched);
-      if (to.component !== from.component) refuse("Pieces stay in their own part of the skin");
-      const piece = take(from, edit.piece.id);
+      const taken = take(from, edit.piece.id);
+      const piece = same ? taken : rehome(taken, from, to, edit.piece, notes);
       put(to, piece, edit.target);
       save(from);
       if (!same) save(to);
@@ -220,9 +263,32 @@ function run(spec: EditableSpec, edit: Edit, lib: LibraryIndex, notes: string[],
         if (!ok) refuse("That piece needs its words checked");
       }
       const places = componentSlots(spec, lib).get(to.component) ?? [];
-      const id = isOwn(entry) ? entry : nextCustomId(allPieces(places));
-      put(to, { id, entry }, edit.target);
+      const kind = kindOf(entry);
+      const id = isOwn(entry) ? nextOwnId(allPieces(places), kind) : nextCustomId(allPieces(places));
+      if (!id) return refuse(`This part of the skin has ${pieceName({ entry })} as many times as it can`);
+      const block = edit.block && edit.block !== to.def.blocks[kind] ? { block: edit.block } : {};
+      put(to, { id, entry, ...block }, edit.target);
       save(to);
+      return;
+    }
+    case "copy": {
+      const s = open(spec, edit.piece, lib, touched);
+      const at = find(s, edit.piece.id);
+      if (at.list !== "pieces") refuse("Show it first");
+      const block = pieceBlock(s.def, at.piece);
+      if (block && lib.scope?.[block]?.copyable === false) refuse(`${pieceName(at.piece)} holds a spot of its own, so it can't be copied`);
+      const others = componentPieces(s);
+      const id = isOwn(at.piece.entry) ? nextOwnId(others, kindOf(at.piece.entry)) : nextCustomId(others);
+      if (!id) return refuse(`This part of the skin has ${pieceName(at.piece)} as many times as it can`);
+      const { cell, layer: _l, hidden: _h, ...rest } = structuredClone(at.piece);
+      const copy: Piece = { ...rest, id };
+      if (s.a.grid && cell) {
+        const place = freeCellBeside(s.a, cell);
+        const layer = coverLayer(s.a.pieces, place);
+        s.a.pieces.push({ ...copy, cell: place, ...(layer ? { layer } : {}) });
+      } else s.a.pieces.splice(at.i + 1, 0, copy);
+      notes.push(`${pieceName(copy)} copied`);
+      save(s);
       return;
     }
     case "resize": {

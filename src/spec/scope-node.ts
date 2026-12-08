@@ -29,9 +29,9 @@ export function buildScope(root = "library"): Scope {
   for (const id of fs.readdirSync(dir).sort()) {
     const json = path.join(dir, id, "block.json");
     if (!fs.existsSync(json)) continue;
-    const manifest = JSON.parse(fs.readFileSync(json, "utf8")) as { templates: string[] };
+    const manifest = JSON.parse(fs.readFileSync(json, "utf8")) as { kind: string; templates: string[] };
     const html = fs.readFileSync(path.join(dir, id, "block.html"), "utf8");
-    out[id] = scopeOf(html, manifest.templates, catalog, meanings);
+    out[id] = scopeOf(manifest.kind, html, manifest.templates, catalog, meanings);
   }
   return out;
 }

@@ -35,6 +35,6 @@ describe("slot axis", () => {
     const manifests = fs.readdirSync(dir).map((f) => (JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")) as { manifest: ManifestLike }).manifest);
     const lib = loadLibraryIndex();
     const layouts = JSON.parse(fs.readFileSync("library/layouts.json", "utf8"));
-    expect(buildLibraryIndex(manifests, lib.migrations, layouts)).toEqual(lib);
+    expect(buildLibraryIndex(manifests, lib.migrations, layouts, lib.scope)).toEqual(lib);
   });
 });

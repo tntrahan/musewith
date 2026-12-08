@@ -54,23 +54,23 @@ describe("scopeOf", () => {
   const catalog = loadCatalog();
   const meanings = loadMeanings();
   it("a macro outside every meaning keeps the piece home", () => {
-    expect(scopeOf("<i><!-- |pid| --></i>", ["post_row"], catalog, meanings).fits).toEqual(["post_row"]);
+    expect(scopeOf("x", "<i><!-- |pid| --></i>", ["post_row"], catalog, meanings).fits).toEqual(["post_row"]);
   });
   it("a board tag fits the wrapper only, a skin macro anywhere", () => {
-    expect(scopeOf("<% BOARD %>", ["wrapper"], catalog, meanings).fits).toEqual(["wrapper"]);
-    expect(scopeOf("<{EDIT_BUTTON}>", ["post_row"], catalog, meanings).fits).toEqual([...SCOPE_TEMPLATES]);
+    expect(scopeOf("x", "<% BOARD %>", ["wrapper"], catalog, meanings).fits).toEqual(["wrapper"]);
+    expect(scopeOf("x", "<{EDIT_BUTTON}>", ["post_row"], catalog, meanings).fits).toEqual([...SCOPE_TEMPLATES]);
   });
   it("a field needs a template where Jcink resolves fields", () => {
-    const s = scopeOf("{{field:age}}", ["mini_profile"], catalog, meanings);
+    const s = scopeOf("x", "{{field:age}}", ["mini_profile"], catalog, meanings);
     expect(s.fits).toEqual(["mini_profile", "post_row"]);
     expect(s.fields).toEqual(["age"]);
   });
   it("an unknown macro is listed and keeps the piece home", () => {
-    const s = scopeOf("<!-- |not_a_macro| -->", ["post_row"], catalog, meanings);
+    const s = scopeOf("x", "<!-- |not_a_macro| -->", ["post_row"], catalog, meanings);
     expect(s.unknown).toEqual(["not_a_macro"]);
     expect(s.fits).toEqual(["post_row"]);
   });
   it("a block with a spot of its own stays home and is not copied", () => {
-    expect(scopeOf("<div>{{slot:links}}</div>", ["wrapper"], catalog, meanings)).toMatchObject({ fits: ["wrapper"], copyable: false });
+    expect(scopeOf("x", "<div>{{slot:links}}</div>", ["wrapper"], catalog, meanings)).toMatchObject({ fits: ["wrapper"], copyable: false });
   });
 });

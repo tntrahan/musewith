@@ -1,5 +1,6 @@
 {
  "ac-active": {
+  "kind": "lastactive",
   "fits": [
    "profile",
    "memberlist_row"
@@ -12,6 +13,7 @@
   "unknown": []
  },
  "ac-joined": {
+  "kind": "joined",
   "fits": [
    "profile",
    "memberlist_row"
@@ -24,6 +26,7 @@
   "unknown": []
  },
  "ac-playedby": {
+  "kind": "playedby",
   "fits": [
    "profile"
   ],
@@ -36,6 +39,7 @@
   "unknown": []
  },
  "alias": {
+  "kind": "alias",
   "fits": [
    "mini_profile",
    "post_row"
@@ -51,6 +55,7 @@
   "unknown": []
  },
  "avatar-small": {
+  "kind": "portrait",
   "fits": [
    "mini_profile",
    "post_row"
@@ -63,6 +68,7 @@
   "unknown": []
  },
  "date": {
+  "kind": "date",
   "fits": [
    "post_row"
   ],
@@ -75,6 +81,7 @@
   "unknown": []
  },
  "dossier-names": {
+  "kind": "name",
   "fits": [
    "mini_profile",
    "post_row"
@@ -91,6 +98,7 @@
   "unknown": []
  },
  "dossier-stamp": {
+  "kind": "group",
   "fits": [
    "mini_profile",
    "post_row"
@@ -104,6 +112,7 @@
   "unknown": []
  },
  "editorial-byline": {
+  "kind": "date",
   "fits": [
    "post_row"
   ],
@@ -119,6 +128,7 @@
   "unknown": []
  },
  "editorial-kicker": {
+  "kind": "group",
   "fits": [
    "mini_profile",
    "post_row"
@@ -132,6 +142,7 @@
   "unknown": []
  },
  "editorial-name": {
+  "kind": "name",
   "fits": [
    "mini_profile",
    "post_row"
@@ -145,6 +156,7 @@
   "unknown": []
  },
  "fact": {
+  "kind": "fact",
   "fits": [
    "wrapper",
    "cat_head",
@@ -166,6 +178,7 @@
   "unknown": []
  },
  "fc-cattitle": {
+  "kind": "cattitle",
   "fits": [
    "cat_head"
   ],
@@ -177,6 +190,7 @@
   "unknown": []
  },
  "fc-divider": {
+  "kind": "divider",
   "fits": [
    "wrapper",
    "cat_head",
@@ -198,6 +212,7 @@
   "unknown": []
  },
  "ff-description": {
+  "kind": "description",
   "fits": [
    "forum_row"
   ],
@@ -209,6 +224,7 @@
   "unknown": []
  },
  "ff-forumstats": {
+  "kind": "forumstats",
   "fits": [
    "forum_row"
   ],
@@ -222,6 +238,7 @@
   "unknown": []
  },
  "ff-forumtitle": {
+  "kind": "forumtitle",
   "fits": [
    "forum_row"
   ],
@@ -234,6 +251,7 @@
   "unknown": []
  },
  "ff-image": {
+  "kind": "forumimage",
   "fits": [
    "wrapper",
    "cat_head",
@@ -255,6 +273,7 @@
   "unknown": []
  },
  "ff-lastpost": {
+  "kind": "lastpost",
   "fits": [
    "forum_row"
   ],
@@ -271,6 +290,7 @@
   "unknown": []
  },
  "ff-subforums": {
+  "kind": "subforums",
   "fits": [
    "forum_row"
   ],
@@ -282,6 +302,7 @@
   "unknown": []
  },
  "fh-name": {
+  "kind": "boardname",
   "fits": [
    "wrapper",
    "cat_head",
@@ -303,6 +324,7 @@
   "unknown": []
  },
  "fh-quicklinks": {
+  "kind": "quicklinks",
   "fits": [
    "wrapper"
   ],
@@ -312,6 +334,7 @@
   "unknown": []
  },
  "fh-search": {
+  "kind": "search",
   "fits": [
    "wrapper",
    "cat_head",
@@ -333,6 +356,7 @@
   "unknown": []
  },
  "fh-staff": {
+  "kind": "staff",
   "fits": [
    "wrapper",
    "cat_head",
@@ -354,6 +378,7 @@
   "unknown": []
  },
  "fh-tagline": {
+  "kind": "tagline",
   "fits": [
    "wrapper",
    "cat_head",
@@ -375,6 +400,7 @@
   "unknown": []
  },
  "fir-desc": {
+  "kind": "description",
   "fits": [
    "redirect_row"
   ],
@@ -386,6 +412,7 @@
   "unknown": []
  },
  "fir-hits": {
+  "kind": "hits",
   "fits": [
    "redirect_row"
   ],
@@ -397,6 +424,7 @@
   "unknown": []
  },
  "fir-name": {
+  "kind": "forumtitle",
   "fits": [
    "redirect_row"
   ],
@@ -409,6 +437,7 @@
   "unknown": []
  },
  "fmc-avatar": {
+  "kind": "portrait",
   "fits": [
    "memberlist_row"
   ],
@@ -420,6 +449,7 @@
   "unknown": []
  },
  "fmc-fields": {
+  "kind": "fields",
   "fits": [
    "memberlist_row"
   ],
@@ -435,6 +465,7 @@
   "unknown": []
  },
  "fmc-group": {
+  "kind": "group",
   "fits": [
    "memberlist_row"
   ],
@@ -446,6 +477,7 @@
   "unknown": []
  },
  "fmc-meta": {
+  "kind": "stats",
   "fits": [
    "memberlist_row"
   ],
@@ -458,6 +490,7 @@
   "unknown": []
  },
  "fmc-name": {
+  "kind": "name",
   "fits": [
    "memberlist_row"
   ],
@@ -470,6 +503,7 @@
   "unknown": []
  },
  "fmc-posts": {
+  "kind": "allposts",
   "fits": [
    "memberlist_row"
   ],
@@ -481,6 +515,7 @@
   "unknown": []
  },
  "fmlh-divider": {
+  "kind": "divider",
   "fits": [
    "wrapper",
    "cat_head",
@@ -502,6 +537,7 @@
   "unknown": []
  },
  "fmlh-search": {
+  "kind": "mlsearch",
   "fits": [
    "memberlist_head"
   ],
@@ -513,6 +549,7 @@
   "unknown": []
  },
  "fmlh-title": {
+  "kind": "mltitle",
   "fits": [
    "wrapper",
    "cat_head",
@@ -534,6 +571,7 @@
   "unknown": []
  },
  "foundation-fact": {
+  "kind": "fact",
   "fits": [
    "wrapper",
    "cat_head",
@@ -555,6 +593,7 @@
   "unknown": []
  },
  "foundation-fields": {
+  "kind": "fields",
   "fits": [
    "mini_profile",
    "post_row"
@@ -571,6 +610,7 @@
   "unknown": []
  },
  "foundation-head-avatar": {
+  "kind": "portrait",
   "fits": [
    "mini_profile",
    "post_row"
@@ -583,6 +623,7 @@
   "unknown": []
  },
  "foundation-head-names": {
+  "kind": "name",
   "fits": [
    "mini_profile",
    "post_row"
@@ -600,6 +641,7 @@
   "unknown": []
  },
  "foundation-link": {
+  "kind": "link",
   "fits": [
    "wrapper",
    "cat_head",
@@ -621,6 +663,7 @@
   "unknown": []
  },
  "foundation-links": {
+  "kind": "links",
   "fits": [
    "mini_profile"
   ],
@@ -636,6 +679,7 @@
   "unknown": []
  },
  "foundation-portrait": {
+  "kind": "portrait",
   "fits": [
    "mini_profile",
    "post_row"
@@ -648,6 +692,7 @@
   "unknown": []
  },
  "foundation-stats": {
+  "kind": "stats",
   "fits": [
    "mini_profile",
    "post_row"
@@ -661,6 +706,7 @@
   "unknown": []
  },
  "fp-about": {
+  "kind": "about",
   "fits": [
    "profile"
   ],
@@ -674,6 +720,7 @@
   "unknown": []
  },
  "fp-history": {
+  "kind": "history",
   "fits": [
    "profile"
   ],
@@ -687,6 +734,7 @@
   "unknown": []
  },
  "fp-ooc": {
+  "kind": "writer",
   "fits": [
    "profile"
   ],
@@ -700,6 +748,7 @@
   "unknown": []
  },
  "fp-posts": {
+  "kind": "allposts",
   "fits": [
    "profile"
   ],
@@ -712,6 +761,7 @@
   "unknown": []
  },
  "fph-avatar": {
+  "kind": "portrait",
   "fits": [
    "profile"
   ],
@@ -723,6 +773,7 @@
   "unknown": []
  },
  "fph-group": {
+  "kind": "group",
   "fits": [
    "profile"
   ],
@@ -734,6 +785,7 @@
   "unknown": []
  },
  "fph-name": {
+  "kind": "name",
   "fits": [
    "profile"
   ],
@@ -746,6 +798,7 @@
   "unknown": []
  },
  "fph-pm": {
+  "kind": "pm",
   "fits": [
    "profile"
   ],
@@ -758,6 +811,7 @@
   "unknown": []
  },
  "fph-posts": {
+  "kind": "stats",
   "fits": [
    "profile"
   ],
@@ -769,6 +823,7 @@
   "unknown": []
  },
  "fph-quote": {
+  "kind": "quoteline",
   "fits": [
    "profile"
   ],
@@ -782,6 +837,7 @@
   "unknown": []
  },
  "fph-stats": {
+  "kind": "fields",
   "fits": [
    "profile"
   ],
@@ -800,6 +856,7 @@
   "unknown": []
  },
  "fph-status": {
+  "kind": "status",
   "fits": [
    "profile"
   ],
@@ -811,6 +868,7 @@
   "unknown": []
  },
  "fr-posts": {
+  "kind": "forumposts",
   "fits": [
    "forum_row"
   ],
@@ -822,6 +880,7 @@
   "unknown": []
  },
  "fr-topics": {
+  "kind": "topiccount",
   "fits": [
    "forum_row"
   ],
@@ -833,6 +892,7 @@
   "unknown": []
  },
  "fr-viewing": {
+  "kind": "viewing",
   "fits": [
    "forum_row"
   ],
@@ -844,6 +904,7 @@
   "unknown": []
  },
  "fs-activity": {
+  "kind": "activity",
   "fits": [
    "board_stats"
   ],
@@ -858,6 +919,7 @@
   "unknown": []
  },
  "fs-divider": {
+  "kind": "divider",
   "fits": [
    "wrapper",
    "cat_head",
@@ -879,6 +941,7 @@
   "unknown": []
  },
  "fs-onlinelist": {
+  "kind": "onlinelist",
   "fits": [
    "board_stats"
   ],
@@ -891,6 +954,7 @@
   "unknown": []
  },
  "fs-onlinetoday": {
+  "kind": "onlinetoday",
   "fits": [
    "board_stats"
   ],
@@ -902,6 +966,7 @@
   "unknown": []
  },
  "fs-statlinks": {
+  "kind": "statlinks",
   "fits": [
    "wrapper",
    "cat_head",
@@ -923,6 +988,7 @@
   "unknown": []
  },
  "fs-title": {
+  "kind": "statstitle",
   "fits": [
    "wrapper",
    "cat_head",
@@ -944,6 +1010,7 @@
   "unknown": []
  },
  "fth-active": {
+  "kind": "activeusers",
   "fits": [
    "topic_list_head"
   ],
@@ -955,6 +1022,7 @@
   "unknown": []
  },
  "fth-divider": {
+  "kind": "divider",
   "fits": [
    "wrapper",
    "cat_head",
@@ -976,6 +1044,7 @@
   "unknown": []
  },
  "fth-sort": {
+  "kind": "sort",
   "fits": [
    "topic_list_head"
   ],
@@ -987,6 +1056,7 @@
   "unknown": []
  },
  "fth-title": {
+  "kind": "listtitle",
   "fits": [
    "topic_list_head"
   ],
@@ -998,6 +1068,7 @@
   "unknown": []
  },
  "ftr-lastpost": {
+  "kind": "lastpost",
   "fits": [
    "topic_row"
   ],
@@ -1012,6 +1083,7 @@
   "unknown": []
  },
  "ftr-modbox": {
+  "kind": "modbox",
   "fits": [
    "topic_row"
   ],
@@ -1023,6 +1095,7 @@
   "unknown": []
  },
  "ftr-pages": {
+  "kind": "pages",
   "fits": [
    "topic_row"
   ],
@@ -1034,6 +1107,7 @@
   "unknown": []
  },
  "ftr-starter": {
+  "kind": "starter",
   "fits": [
    "topic_row"
   ],
@@ -1047,6 +1121,7 @@
   "unknown": []
  },
  "ftr-topicdesc": {
+  "kind": "topicdesc",
   "fits": [
    "topic_row"
   ],
@@ -1058,6 +1133,7 @@
   "unknown": []
  },
  "ftr-topicstats": {
+  "kind": "topicstats",
   "fits": [
    "topic_row"
   ],
@@ -1070,6 +1146,7 @@
   "unknown": []
  },
  "ftr-topictitle": {
+  "kind": "topictitle",
   "fits": [
    "topic_row"
   ],
@@ -1083,6 +1160,7 @@
   "unknown": []
  },
  "fub-active": {
+  "kind": "active",
   "fits": [
    "wrapper",
    "cat_head",
@@ -1104,6 +1182,7 @@
   "unknown": []
  },
  "fub-admincp": {
+  "kind": "admincp",
   "fits": [
    "wrapper"
   ],
@@ -1115,6 +1194,7 @@
   "unknown": []
  },
  "fub-boardname": {
+  "kind": "boardname",
   "fits": [
    "wrapper",
    "cat_head",
@@ -1136,6 +1216,7 @@
   "unknown": []
  },
  "fub-help": {
+  "kind": "help",
   "fits": [
    "wrapper",
    "cat_head",
@@ -1157,6 +1238,7 @@
   "unknown": []
  },
  "fub-home": {
+  "kind": "home",
   "fits": [
    "wrapper",
    "cat_head",
@@ -1178,6 +1260,7 @@
   "unknown": []
  },
  "fub-login": {
+  "kind": "login",
   "fits": [
    "wrapper",
    "cat_head",
@@ -1199,6 +1282,7 @@
   "unknown": []
  },
  "fub-logout": {
+  "kind": "logout",
   "fits": [
    "wrapper",
    "cat_head",
@@ -1220,6 +1304,7 @@
   "unknown": []
  },
  "fub-members": {
+  "kind": "members",
   "fits": [
    "wrapper",
    "cat_head",
@@ -1241,6 +1326,7 @@
   "unknown": []
  },
  "fub-messages": {
+  "kind": "messages",
   "fits": [
    "wrapper"
   ],
@@ -1252,6 +1338,7 @@
   "unknown": []
  },
  "fub-modcp": {
+  "kind": "modcp",
   "fits": [
    "wrapper"
   ],
@@ -1263,6 +1350,7 @@
   "unknown": []
  },
  "fub-newposts": {
+  "kind": "newposts",
   "fits": [
    "wrapper",
    "cat_head",
@@ -1284,6 +1372,7 @@
   "unknown": []
  },
  "fub-register": {
+  "kind": "register",
   "fits": [
    "wrapper",
    "cat_head",
@@ -1305,6 +1394,7 @@
   "unknown": []
  },
  "fub-searchlink": {
+  "kind": "searchlink",
   "fits": [
    "wrapper",
    "cat_head",
@@ -1326,6 +1416,7 @@
   "unknown": []
  },
  "fub-settings": {
+  "kind": "settings",
   "fits": [
    "wrapper",
    "cat_head",
@@ -1347,6 +1438,7 @@
   "unknown": []
  },
  "fub-switcher": {
+  "kind": "switcher",
   "fits": [
    "wrapper",
    "cat_head",
@@ -1368,6 +1460,7 @@
   "unknown": []
  },
  "fub-welcome": {
+  "kind": "welcome",
   "fits": [
    "wrapper"
   ],
@@ -1381,6 +1474,7 @@
   "unknown": []
  },
  "group": {
+  "kind": "group",
   "fits": [
    "memberlist_row",
    "mini_profile",
@@ -1395,6 +1489,7 @@
   "unknown": []
  },
  "hd-divider": {
+  "kind": "divider",
   "fits": [
    "wrapper",
    "cat_head",
@@ -1416,6 +1511,7 @@
   "unknown": []
  },
  "hd-image": {
+  "kind": "image",
   "fits": [
    "wrapper",
    "cat_head",
@@ -1437,6 +1533,7 @@
   "unknown": []
  },
  "hd-name": {
+  "kind": "boardname",
   "fits": [
    "wrapper",
    "cat_head",
@@ -1458,6 +1555,7 @@
   "unknown": []
  },
  "hd-quicklinks": {
+  "kind": "quicklinks",
   "fits": [
    "wrapper",
    "cat_head",
@@ -1479,6 +1577,7 @@
   "unknown": []
  },
  "hd-search": {
+  "kind": "search",
   "fits": [
    "wrapper",
    "cat_head",
@@ -1500,6 +1599,7 @@
   "unknown": []
  },
  "hd-tagline": {
+  "kind": "tagline",
   "fits": [
    "wrapper",
    "cat_head",
@@ -1521,6 +1621,7 @@
   "unknown": []
  },
  "hd-text": {
+  "kind": "text",
   "fits": [
    "wrapper",
    "cat_head",
@@ -1542,6 +1643,7 @@
   "unknown": []
  },
  "hd-toggle": {
+  "kind": "toggle",
   "fits": [
    "wrapper",
    "cat_head",
@@ -1563,6 +1665,7 @@
   "unknown": []
  },
  "header-link": {
+  "kind": "link",
   "fits": [
    "wrapper",
    "cat_head",
@@ -1584,6 +1687,7 @@
   "unknown": []
  },
  "link": {
+  "kind": "link",
   "fits": [
    "wrapper",
    "cat_head",
@@ -1605,6 +1709,7 @@
   "unknown": []
  },
  "lp-avatar": {
+  "kind": "lastavatar",
   "fits": [
    "forum_row",
    "topic_row"
@@ -1617,6 +1722,7 @@
   "unknown": []
  },
  "lp-by": {
+  "kind": "lastby",
   "fits": [
    "forum_row",
    "topic_row"
@@ -1629,6 +1735,7 @@
   "unknown": []
  },
  "lp-date": {
+  "kind": "lastdate",
   "fits": [
    "forum_row"
   ],
@@ -1640,6 +1747,7 @@
   "unknown": []
  },
  "lp-topic": {
+  "kind": "lasttopic",
   "fits": [
    "forum_row"
   ],
@@ -1652,6 +1760,7 @@
   "unknown": []
  },
  "mbs-active": {
+  "kind": "active",
   "fits": [
    "wrapper",
    "cat_head",
@@ -1673,6 +1782,7 @@
   "unknown": []
  },
  "mbs-birthdays": {
+  "kind": "birthdays",
   "fits": [
    "board_stats"
   ],
@@ -1684,6 +1794,7 @@
   "unknown": []
  },
  "mbs-divider": {
+  "kind": "divider",
   "fits": [
    "wrapper",
    "cat_head",
@@ -1705,6 +1816,7 @@
   "unknown": []
  },
  "mbs-listlinks": {
+  "kind": "listlinks",
   "fits": [
    "board_stats"
   ],
@@ -1716,6 +1828,7 @@
   "unknown": []
  },
  "mbs-members": {
+  "kind": "members",
   "fits": [
    "wrapper",
    "cat_head",
@@ -1737,6 +1850,7 @@
   "unknown": []
  },
  "mbs-newest": {
+  "kind": "newest",
   "fits": [
    "board_stats"
   ],
@@ -1748,6 +1862,7 @@
   "unknown": []
  },
  "mbs-onlinecount": {
+  "kind": "onlinecount",
   "fits": [
    "board_stats"
   ],
@@ -1759,6 +1874,7 @@
   "unknown": []
  },
  "mbs-onlinelist": {
+  "kind": "onlinelist",
   "fits": [
    "board_stats"
   ],
@@ -1770,6 +1886,7 @@
   "unknown": []
  },
  "mbs-onlinetoday": {
+  "kind": "onlinetoday",
   "fits": [
    "board_stats"
   ],
@@ -1781,6 +1898,7 @@
   "unknown": []
  },
  "mbs-recordonline": {
+  "kind": "recordonline",
   "fits": [
    "board_stats"
   ],
@@ -1792,6 +1910,7 @@
   "unknown": []
  },
  "mbs-staff": {
+  "kind": "stafflink",
   "fits": [
    "wrapper",
    "cat_head",
@@ -1813,6 +1932,7 @@
   "unknown": []
  },
  "mbs-statstitle": {
+  "kind": "statstitle",
   "fits": [
    "wrapper",
    "cat_head",
@@ -1834,6 +1954,7 @@
   "unknown": []
  },
  "mbs-totalmembers": {
+  "kind": "totalmembers",
   "fits": [
    "board_stats"
   ],
@@ -1845,6 +1966,7 @@
   "unknown": []
  },
  "mbs-totalposts": {
+  "kind": "totalposts",
   "fits": [
    "board_stats"
   ],
@@ -1856,6 +1978,7 @@
   "unknown": []
  },
  "mbs-totaltopics": {
+  "kind": "totaltopics",
   "fits": [
    "board_stats"
   ],
@@ -1867,6 +1990,7 @@
   "unknown": []
  },
  "mh-search": {
+  "kind": "search",
   "fits": [
    "wrapper",
    "cat_head",
@@ -1888,6 +2012,7 @@
   "unknown": []
  },
  "mh-toggle": {
+  "kind": "toggle",
   "fits": [
    "wrapper",
    "cat_head",
@@ -1909,6 +2034,7 @@
   "unknown": []
  },
  "mha-window": {
+  "kind": "image",
   "fits": [
    "wrapper",
    "cat_head",
@@ -1930,6 +2056,7 @@
   "unknown": []
  },
  "mhh-name": {
+  "kind": "boardname",
   "fits": [
    "wrapper",
    "cat_head",
@@ -1951,6 +2078,7 @@
   "unknown": []
  },
  "mhh-panel": {
+  "kind": "namepanel",
   "fits": [
    "wrapper"
   ],
@@ -1960,6 +2088,7 @@
   "unknown": []
  },
  "mhh-tagline": {
+  "kind": "tagline",
   "fits": [
    "wrapper",
    "cat_head",
@@ -1981,6 +2110,7 @@
   "unknown": []
  },
  "mhp-image": {
+  "kind": "image",
   "fits": [
    "wrapper",
    "cat_head",
@@ -2002,6 +2132,7 @@
   "unknown": []
  },
  "mhs-name": {
+  "kind": "boardname",
   "fits": [
    "wrapper",
    "cat_head",
@@ -2023,6 +2154,7 @@
   "unknown": []
  },
  "mhs-strip": {
+  "kind": "image",
   "fits": [
    "wrapper",
    "cat_head",
@@ -2044,6 +2176,7 @@
   "unknown": []
  },
  "mhs-tagline": {
+  "kind": "tagline",
   "fits": [
    "wrapper",
    "cat_head",
@@ -2065,6 +2198,7 @@
   "unknown": []
  },
  "mi-description": {
+  "kind": "description",
   "fits": [
    "forum_row"
   ],
@@ -2076,6 +2210,7 @@
   "unknown": []
  },
  "mi-forumstats": {
+  "kind": "forumstats",
   "fits": [
    "forum_row"
   ],
@@ -2088,6 +2223,7 @@
   "unknown": []
  },
  "mi-forumstats2": {
+  "kind": "forumstats",
   "fits": [
    "forum_row"
   ],
@@ -2100,6 +2236,7 @@
   "unknown": []
  },
  "mi-forumstats3": {
+  "kind": "forumstats",
   "fits": [
    "forum_row"
   ],
@@ -2112,6 +2249,7 @@
   "unknown": []
  },
  "mi-forumtitle": {
+  "kind": "forumtitle",
   "fits": [
    "forum_row"
   ],
@@ -2124,6 +2262,7 @@
   "unknown": []
  },
  "mi-forumtitle2": {
+  "kind": "forumtitle",
   "fits": [
    "forum_row"
   ],
@@ -2136,6 +2275,7 @@
   "unknown": []
  },
  "mi-lastpost": {
+  "kind": "lastpost",
   "fits": [
    "forum_row"
   ],
@@ -2151,6 +2291,7 @@
   "unknown": []
  },
  "mi-lastpost2": {
+  "kind": "lastpost",
   "fits": [
    "forum_row"
   ],
@@ -2166,6 +2307,7 @@
   "unknown": []
  },
  "mi-leader": {
+  "kind": "leader",
   "fits": [
    "wrapper",
    "cat_head",
@@ -2187,6 +2329,7 @@
   "unknown": []
  },
  "mi-subforums": {
+  "kind": "subforums",
   "fits": [
    "forum_row"
   ],
@@ -2198,6 +2341,7 @@
   "unknown": []
  },
  "mic-cattitle": {
+  "kind": "cattitle",
   "fits": [
    "cat_head"
   ],
@@ -2209,6 +2353,7 @@
   "unknown": []
  },
  "mic-divider": {
+  "kind": "divider",
   "fits": [
    "wrapper",
    "cat_head",
@@ -2230,6 +2375,7 @@
   "unknown": []
  },
  "mir-desc": {
+  "kind": "description",
   "fits": [
    "redirect_row"
   ],
@@ -2241,6 +2387,7 @@
   "unknown": []
  },
  "mir-hits": {
+  "kind": "hits",
   "fits": [
    "redirect_row"
   ],
@@ -2252,6 +2399,7 @@
   "unknown": []
  },
  "mir-name": {
+  "kind": "forumtitle",
   "fits": [
    "redirect_row"
   ],
@@ -2264,6 +2412,7 @@
   "unknown": []
  },
  "mis-divider": {
+  "kind": "divider",
   "fits": [
    "wrapper",
    "cat_head",
@@ -2285,6 +2434,7 @@
   "unknown": []
  },
  "mis-title": {
+  "kind": "subtitle",
   "fits": [
    "wrapper",
    "cat_head",
@@ -2306,6 +2456,7 @@
   "unknown": []
  },
  "mml-details": {
+  "kind": "fields",
   "fits": [
    "memberlist_row"
   ],
@@ -2321,6 +2472,7 @@
   "unknown": []
  },
  "mml-fact": {
+  "kind": "fact",
   "fits": [
    "wrapper",
    "cat_head",
@@ -2342,6 +2494,7 @@
   "unknown": []
  },
  "mml-group": {
+  "kind": "group",
   "fits": [
    "memberlist_row"
   ],
@@ -2353,6 +2506,7 @@
   "unknown": []
  },
  "mml-name": {
+  "kind": "name",
   "fits": [
    "memberlist_row"
   ],
@@ -2365,6 +2519,7 @@
   "unknown": []
  },
  "mmlh-divider": {
+  "kind": "divider",
   "fits": [
    "wrapper",
    "cat_head",
@@ -2386,6 +2541,7 @@
   "unknown": []
  },
  "mmlh-pages": {
+  "kind": "pagestop",
   "fits": [
    "memberlist_head"
   ],
@@ -2397,6 +2553,7 @@
   "unknown": []
  },
  "mmlh-pages2": {
+  "kind": "pagesbottom",
   "fits": [
    "memberlist_head"
   ],
@@ -2408,6 +2565,7 @@
   "unknown": []
  },
  "mmlh-search": {
+  "kind": "mlsearch",
   "fits": [
    "memberlist_head"
   ],
@@ -2423,6 +2581,7 @@
   "unknown": []
  },
  "mmlh-title": {
+  "kind": "mltitle",
   "fits": [
    "wrapper",
    "cat_head",
@@ -2444,6 +2603,7 @@
   "unknown": []
  },
  "mmp-line": {
+  "kind": "name",
   "fits": [
    "memberlist_row"
   ],
@@ -2457,6 +2617,7 @@
   "unknown": []
  },
  "mmp-meta": {
+  "kind": "stats",
   "fits": [
    "memberlist_row"
   ],
@@ -2470,6 +2631,7 @@
   "unknown": []
  },
  "mmp-photo": {
+  "kind": "portrait",
   "fits": [
    "memberlist_row"
   ],
@@ -2481,6 +2643,7 @@
   "unknown": []
  },
  "mmw-photo": {
+  "kind": "portrait",
   "fits": [
    "memberlist_row"
   ],
@@ -2492,6 +2655,7 @@
   "unknown": []
  },
  "mmw-stats": {
+  "kind": "stats",
   "fits": [
    "memberlist_row"
   ],
@@ -2504,6 +2668,7 @@
   "unknown": []
  },
  "mnb-account": {
+  "kind": "account",
   "fits": [
    "wrapper"
   ],
@@ -2515,6 +2680,7 @@
   "unknown": []
  },
  "mnb-active": {
+  "kind": "active",
   "fits": [
    "wrapper",
    "cat_head",
@@ -2536,6 +2702,7 @@
   "unknown": []
  },
  "mnb-admincp": {
+  "kind": "admincp",
   "fits": [
    "wrapper"
   ],
@@ -2547,6 +2714,7 @@
   "unknown": []
  },
  "mnb-boardname": {
+  "kind": "boardname",
   "fits": [
    "wrapper",
    "cat_head",
@@ -2568,6 +2736,7 @@
   "unknown": []
  },
  "mnb-help": {
+  "kind": "help",
   "fits": [
    "wrapper",
    "cat_head",
@@ -2589,6 +2758,7 @@
   "unknown": []
  },
  "mnb-home": {
+  "kind": "home",
   "fits": [
    "wrapper",
    "cat_head",
@@ -2610,6 +2780,7 @@
   "unknown": []
  },
  "mnb-link": {
+  "kind": "link",
   "fits": [
    "wrapper",
    "cat_head",
@@ -2631,6 +2802,7 @@
   "unknown": []
  },
  "mnb-login": {
+  "kind": "login",
   "fits": [
    "wrapper",
    "cat_head",
@@ -2652,6 +2824,7 @@
   "unknown": []
  },
  "mnb-logout": {
+  "kind": "logout",
   "fits": [
    "wrapper",
    "cat_head",
@@ -2673,6 +2846,7 @@
   "unknown": []
  },
  "mnb-members": {
+  "kind": "members",
   "fits": [
    "wrapper",
    "cat_head",
@@ -2694,6 +2868,7 @@
   "unknown": []
  },
  "mnb-messages": {
+  "kind": "messages",
   "fits": [
    "wrapper"
   ],
@@ -2705,6 +2880,7 @@
   "unknown": []
  },
  "mnb-modcp": {
+  "kind": "modcp",
   "fits": [
    "wrapper"
   ],
@@ -2716,6 +2892,7 @@
   "unknown": []
  },
  "mnb-newposts": {
+  "kind": "newposts",
   "fits": [
    "wrapper",
    "cat_head",
@@ -2737,6 +2914,7 @@
   "unknown": []
  },
  "mnb-register": {
+  "kind": "register",
   "fits": [
    "wrapper",
    "cat_head",
@@ -2758,6 +2936,7 @@
   "unknown": []
  },
  "mnb-searchlink": {
+  "kind": "searchlink",
   "fits": [
    "wrapper",
    "cat_head",
@@ -2779,6 +2958,7 @@
   "unknown": []
  },
  "mnb-settings": {
+  "kind": "settings",
   "fits": [
    "wrapper",
    "cat_head",
@@ -2800,6 +2980,7 @@
   "unknown": []
  },
  "mnb-stats": {
+  "kind": "statslink",
   "fits": [
    "wrapper",
    "cat_head",
@@ -2821,6 +3002,7 @@
   "unknown": []
  },
  "mnb-switcher": {
+  "kind": "switcher",
   "fits": [
    "wrapper",
    "cat_head",
@@ -2842,6 +3024,7 @@
   "unknown": []
  },
  "mnb-toggle": {
+  "kind": "toggle",
   "fits": [
    "wrapper",
    "cat_head",
@@ -2863,6 +3046,7 @@
   "unknown": []
  },
  "mnb-welcome": {
+  "kind": "welcome",
   "fits": [
    "wrapper"
   ],
@@ -2876,6 +3060,7 @@
   "unknown": []
  },
  "mnc-account": {
+  "kind": "account",
   "fits": [
    "wrapper"
   ],
@@ -2888,6 +3073,7 @@
   "unknown": []
  },
  "mnc-active": {
+  "kind": "active",
   "fits": [
    "wrapper",
    "cat_head",
@@ -2909,6 +3095,7 @@
   "unknown": []
  },
  "mnc-admincp": {
+  "kind": "admincp",
   "fits": [
    "wrapper"
   ],
@@ -2920,6 +3107,7 @@
   "unknown": []
  },
  "mnc-boardname": {
+  "kind": "boardname",
   "fits": [
    "wrapper",
    "cat_head",
@@ -2941,6 +3129,7 @@
   "unknown": []
  },
  "mnc-help": {
+  "kind": "help",
   "fits": [
    "wrapper",
    "cat_head",
@@ -2962,6 +3151,7 @@
   "unknown": []
  },
  "mnc-home": {
+  "kind": "home",
   "fits": [
    "wrapper",
    "cat_head",
@@ -2983,6 +3173,7 @@
   "unknown": []
  },
  "mnc-link": {
+  "kind": "link",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3004,6 +3195,7 @@
   "unknown": []
  },
  "mnc-login": {
+  "kind": "login",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3025,6 +3217,7 @@
   "unknown": []
  },
  "mnc-logout": {
+  "kind": "logout",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3046,6 +3239,7 @@
   "unknown": []
  },
  "mnc-members": {
+  "kind": "members",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3067,6 +3261,7 @@
   "unknown": []
  },
  "mnc-messages": {
+  "kind": "messages",
   "fits": [
    "wrapper"
   ],
@@ -3078,6 +3273,7 @@
   "unknown": []
  },
  "mnc-modcp": {
+  "kind": "modcp",
   "fits": [
    "wrapper"
   ],
@@ -3089,6 +3285,7 @@
   "unknown": []
  },
  "mnc-newposts": {
+  "kind": "newposts",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3110,6 +3307,7 @@
   "unknown": []
  },
  "mnc-register": {
+  "kind": "register",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3131,6 +3329,7 @@
   "unknown": []
  },
  "mnc-search": {
+  "kind": "search",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3152,6 +3351,7 @@
   "unknown": []
  },
  "mnc-settings": {
+  "kind": "settings",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3173,6 +3373,7 @@
   "unknown": []
  },
  "mnc-switcher": {
+  "kind": "switcher",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3194,6 +3395,7 @@
   "unknown": []
  },
  "mnc-toggle": {
+  "kind": "toggle",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3215,6 +3417,7 @@
   "unknown": []
  },
  "mnc-welcome": {
+  "kind": "welcome",
   "fits": [
    "wrapper"
   ],
@@ -3227,6 +3430,7 @@
   "unknown": []
  },
  "mnn-admincp": {
+  "kind": "admincp",
   "fits": [
    "wrapper"
   ],
@@ -3238,6 +3442,7 @@
   "unknown": []
  },
  "mnn-login": {
+  "kind": "login",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3259,6 +3464,7 @@
   "unknown": []
  },
  "mnn-logout": {
+  "kind": "logout",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3280,6 +3486,7 @@
   "unknown": []
  },
  "mnn-messages": {
+  "kind": "messages",
   "fits": [
    "wrapper"
   ],
@@ -3291,6 +3498,7 @@
   "unknown": []
  },
  "mnn-modcp": {
+  "kind": "modcp",
   "fits": [
    "wrapper"
   ],
@@ -3302,6 +3510,7 @@
   "unknown": []
  },
  "mnn-register": {
+  "kind": "register",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3323,6 +3532,7 @@
   "unknown": []
  },
  "mnn-settings": {
+  "kind": "settings",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3344,6 +3554,7 @@
   "unknown": []
  },
  "mnn-switcher": {
+  "kind": "switcher",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3365,6 +3576,7 @@
   "unknown": []
  },
  "mnn-toggle": {
+  "kind": "toggle",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3386,6 +3598,7 @@
   "unknown": []
  },
  "mnr-account": {
+  "kind": "account",
   "fits": [
    "wrapper"
   ],
@@ -3397,6 +3610,7 @@
   "unknown": []
  },
  "mnr-active": {
+  "kind": "active",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3418,6 +3632,7 @@
   "unknown": []
  },
  "mnr-admincp": {
+  "kind": "admincp",
   "fits": [
    "wrapper"
   ],
@@ -3429,6 +3644,7 @@
   "unknown": []
  },
  "mnr-boardname": {
+  "kind": "boardname",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3450,6 +3666,7 @@
   "unknown": []
  },
  "mnr-help": {
+  "kind": "help",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3471,6 +3688,7 @@
   "unknown": []
  },
  "mnr-home": {
+  "kind": "home",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3492,6 +3710,7 @@
   "unknown": []
  },
  "mnr-link": {
+  "kind": "link",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3513,6 +3732,7 @@
   "unknown": []
  },
  "mnr-login": {
+  "kind": "login",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3534,6 +3754,7 @@
   "unknown": []
  },
  "mnr-logout": {
+  "kind": "logout",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3555,6 +3776,7 @@
   "unknown": []
  },
  "mnr-members": {
+  "kind": "members",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3576,6 +3798,7 @@
   "unknown": []
  },
  "mnr-messages": {
+  "kind": "messages",
   "fits": [
    "wrapper"
   ],
@@ -3587,6 +3810,7 @@
   "unknown": []
  },
  "mnr-modcp": {
+  "kind": "modcp",
   "fits": [
    "wrapper"
   ],
@@ -3598,6 +3822,7 @@
   "unknown": []
  },
  "mnr-newposts": {
+  "kind": "newposts",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3619,6 +3844,7 @@
   "unknown": []
  },
  "mnr-register": {
+  "kind": "register",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3640,6 +3866,7 @@
   "unknown": []
  },
  "mnr-searchlink": {
+  "kind": "searchlink",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3661,6 +3888,7 @@
   "unknown": []
  },
  "mnr-settings": {
+  "kind": "settings",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3682,6 +3910,7 @@
   "unknown": []
  },
  "mnr-stats": {
+  "kind": "statslink",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3703,6 +3932,7 @@
   "unknown": []
  },
  "mnr-switcher": {
+  "kind": "switcher",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3724,6 +3954,7 @@
   "unknown": []
  },
  "mnr-toggle": {
+  "kind": "toggle",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3745,6 +3976,7 @@
   "unknown": []
  },
  "mnr-welcome": {
+  "kind": "welcome",
   "fits": [
    "wrapper"
   ],
@@ -3758,6 +3990,7 @@
   "unknown": []
  },
  "mnt-account": {
+  "kind": "account",
   "fits": [
    "wrapper"
   ],
@@ -3770,6 +4003,7 @@
   "unknown": []
  },
  "mnt-active": {
+  "kind": "active",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3791,6 +4025,7 @@
   "unknown": []
  },
  "mnt-admincp": {
+  "kind": "admincp",
   "fits": [
    "wrapper"
   ],
@@ -3802,6 +4037,7 @@
   "unknown": []
  },
  "mnt-boardname": {
+  "kind": "boardname",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3823,6 +4059,7 @@
   "unknown": []
  },
  "mnt-help": {
+  "kind": "help",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3844,6 +4081,7 @@
   "unknown": []
  },
  "mnt-home": {
+  "kind": "home",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3865,6 +4103,7 @@
   "unknown": []
  },
  "mnt-link": {
+  "kind": "link",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3886,6 +4125,7 @@
   "unknown": []
  },
  "mnt-login": {
+  "kind": "login",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3907,6 +4147,7 @@
   "unknown": []
  },
  "mnt-logout": {
+  "kind": "logout",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3928,6 +4169,7 @@
   "unknown": []
  },
  "mnt-members": {
+  "kind": "members",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3949,6 +4191,7 @@
   "unknown": []
  },
  "mnt-messages": {
+  "kind": "messages",
   "fits": [
    "wrapper"
   ],
@@ -3960,6 +4203,7 @@
   "unknown": []
  },
  "mnt-modcp": {
+  "kind": "modcp",
   "fits": [
    "wrapper"
   ],
@@ -3971,6 +4215,7 @@
   "unknown": []
  },
  "mnt-newposts": {
+  "kind": "newposts",
   "fits": [
    "wrapper",
    "cat_head",
@@ -3992,6 +4237,7 @@
   "unknown": []
  },
  "mnt-register": {
+  "kind": "register",
   "fits": [
    "wrapper",
    "cat_head",
@@ -4013,6 +4259,7 @@
   "unknown": []
  },
  "mnt-settings": {
+  "kind": "settings",
   "fits": [
    "wrapper",
    "cat_head",
@@ -4034,6 +4281,7 @@
   "unknown": []
  },
  "mnt-stats": {
+  "kind": "statslink",
   "fits": [
    "wrapper",
    "cat_head",
@@ -4055,6 +4303,7 @@
   "unknown": []
  },
  "mnt-switcher": {
+  "kind": "switcher",
   "fits": [
    "wrapper",
    "cat_head",
@@ -4076,6 +4325,7 @@
   "unknown": []
  },
  "mnt-toggle": {
+  "kind": "toggle",
   "fits": [
    "wrapper",
    "cat_head",
@@ -4097,6 +4347,7 @@
   "unknown": []
  },
  "mnt-welcome": {
+  "kind": "welcome",
   "fits": [
    "wrapper"
   ],
@@ -4109,6 +4360,7 @@
   "unknown": []
  },
  "msb-active": {
+  "kind": "active",
   "fits": [
    "wrapper",
    "cat_head",
@@ -4130,6 +4382,7 @@
   "unknown": []
  },
  "msb-admincp": {
+  "kind": "admincp",
   "fits": [
    "wrapper"
   ],
@@ -4141,6 +4394,7 @@
   "unknown": []
  },
  "msb-boardname": {
+  "kind": "boardname",
   "fits": [
    "wrapper",
    "cat_head",
@@ -4162,6 +4416,7 @@
   "unknown": []
  },
  "msb-heading": {
+  "kind": "heading",
   "fits": [
    "wrapper",
    "cat_head",
@@ -4183,6 +4438,7 @@
   "unknown": []
  },
  "msb-heading2": {
+  "kind": "heading",
   "fits": [
    "wrapper",
    "cat_head",
@@ -4204,6 +4460,7 @@
   "unknown": []
  },
  "msb-help": {
+  "kind": "help",
   "fits": [
    "wrapper",
    "cat_head",
@@ -4225,6 +4482,7 @@
   "unknown": []
  },
  "msb-home": {
+  "kind": "home",
   "fits": [
    "wrapper",
    "cat_head",
@@ -4246,6 +4504,7 @@
   "unknown": []
  },
  "msb-logout": {
+  "kind": "logout",
   "fits": [
    "wrapper",
    "cat_head",
@@ -4267,6 +4526,7 @@
   "unknown": []
  },
  "msb-members": {
+  "kind": "members",
   "fits": [
    "wrapper",
    "cat_head",
@@ -4288,6 +4548,7 @@
   "unknown": []
  },
  "msb-messages": {
+  "kind": "messages",
   "fits": [
    "wrapper"
   ],
@@ -4299,6 +4560,7 @@
   "unknown": []
  },
  "msb-modcp": {
+  "kind": "modcp",
   "fits": [
    "wrapper"
   ],
@@ -4310,6 +4572,7 @@
   "unknown": []
  },
  "msb-newposts": {
+  "kind": "newposts",
   "fits": [
    "wrapper",
    "cat_head",
@@ -4331,6 +4594,7 @@
   "unknown": []
  },
  "msb-search": {
+  "kind": "search",
   "fits": [
    "wrapper",
    "cat_head",
@@ -4352,6 +4616,7 @@
   "unknown": []
  },
  "msb-settings": {
+  "kind": "settings",
   "fits": [
    "wrapper",
    "cat_head",
@@ -4373,6 +4638,7 @@
   "unknown": []
  },
  "msb-stats": {
+  "kind": "statslink",
   "fits": [
    "wrapper",
    "cat_head",
@@ -4394,6 +4660,7 @@
   "unknown": []
  },
  "msb-switcher": {
+  "kind": "switcher",
   "fits": [
    "wrapper",
    "cat_head",
@@ -4415,6 +4682,7 @@
   "unknown": []
  },
  "msb-welcome": {
+  "kind": "welcome",
   "fits": [
    "wrapper"
   ],
@@ -4428,6 +4696,7 @@
   "unknown": []
  },
  "mtc-lastpost": {
+  "kind": "lastpost",
   "fits": [
    "topic_row"
   ],
@@ -4441,6 +4710,7 @@
   "unknown": []
  },
  "mtc-modbox": {
+  "kind": "modbox",
   "fits": [
    "topic_row"
   ],
@@ -4452,6 +4722,7 @@
   "unknown": []
  },
  "mtc-newmark": {
+  "kind": "newmark",
   "fits": [
    "wrapper",
    "cat_head",
@@ -4473,6 +4744,7 @@
   "unknown": []
  },
  "mtc-pages": {
+  "kind": "pages",
   "fits": [
    "topic_row"
   ],
@@ -4484,6 +4756,7 @@
   "unknown": []
  },
  "mtc-prefix": {
+  "kind": "prefix",
   "fits": [
    "topic_row"
   ],
@@ -4495,6 +4768,7 @@
   "unknown": []
  },
  "mtc-replies": {
+  "kind": "replies",
   "fits": [
    "topic_row"
   ],
@@ -4506,6 +4780,7 @@
   "unknown": []
  },
  "mtc-starter": {
+  "kind": "starter",
   "fits": [
    "topic_row"
   ],
@@ -4519,6 +4794,7 @@
   "unknown": []
  },
  "mtc-topicdesc": {
+  "kind": "topicdesc",
   "fits": [
    "topic_row"
   ],
@@ -4530,6 +4806,7 @@
   "unknown": []
  },
  "mtc-topictitle": {
+  "kind": "topictitle",
   "fits": [
    "topic_row"
   ],
@@ -4542,6 +4819,7 @@
   "unknown": []
  },
  "mtc-views": {
+  "kind": "views",
   "fits": [
    "topic_row"
   ],
@@ -4553,6 +4831,7 @@
   "unknown": []
  },
  "mtl-lastpost": {
+  "kind": "lastpost",
   "fits": [
    "topic_row"
   ],
@@ -4566,6 +4845,7 @@
   "unknown": []
  },
  "mtl-modbox": {
+  "kind": "modbox",
   "fits": [
    "topic_row"
   ],
@@ -4577,6 +4857,7 @@
   "unknown": []
  },
  "mtl-newmark": {
+  "kind": "newmark",
   "fits": [
    "wrapper",
    "cat_head",
@@ -4598,6 +4879,7 @@
   "unknown": []
  },
  "mtl-pages": {
+  "kind": "pages",
   "fits": [
    "topic_row"
   ],
@@ -4609,6 +4891,7 @@
   "unknown": []
  },
  "mtl-prefix": {
+  "kind": "prefix",
   "fits": [
    "topic_row"
   ],
@@ -4620,6 +4903,7 @@
   "unknown": []
  },
  "mtl-replies": {
+  "kind": "replies",
   "fits": [
    "topic_row"
   ],
@@ -4631,6 +4915,7 @@
   "unknown": []
  },
  "mtl-starter": {
+  "kind": "starter",
   "fits": [
    "topic_row"
   ],
@@ -4642,6 +4927,7 @@
   "unknown": []
  },
  "mtl-topicdesc": {
+  "kind": "topicdesc",
   "fits": [
    "topic_row"
   ],
@@ -4653,6 +4939,7 @@
   "unknown": []
  },
  "mtl-topictitle": {
+  "kind": "topictitle",
   "fits": [
    "topic_row"
   ],
@@ -4665,6 +4952,7 @@
   "unknown": []
  },
  "mtlh-active": {
+  "kind": "activeusers",
   "fits": [
    "topic_list_head"
   ],
@@ -4676,6 +4964,7 @@
   "unknown": []
  },
  "mtlh-divider": {
+  "kind": "divider",
   "fits": [
    "wrapper",
    "cat_head",
@@ -4697,6 +4986,7 @@
   "unknown": []
  },
  "mtlh-sort": {
+  "kind": "sort",
   "fits": [
    "topic_list_head"
   ],
@@ -4708,6 +4998,7 @@
   "unknown": []
  },
  "mtlh-title": {
+  "kind": "listtitle",
   "fits": [
    "topic_list_head"
   ],
@@ -4719,6 +5010,7 @@
   "unknown": []
  },
  "mtt-lastpost": {
+  "kind": "lastpost",
   "fits": [
    "topic_row"
   ],
@@ -4732,6 +5024,7 @@
   "unknown": []
  },
  "mtt-newmark": {
+  "kind": "newmark",
   "fits": [
    "wrapper",
    "cat_head",
@@ -4753,6 +5046,7 @@
   "unknown": []
  },
  "mtt-pages": {
+  "kind": "pages",
   "fits": [
    "topic_row"
   ],
@@ -4764,6 +5058,7 @@
   "unknown": []
  },
  "mtt-prefix": {
+  "kind": "prefix",
   "fits": [
    "topic_row"
   ],
@@ -4775,6 +5070,7 @@
   "unknown": []
  },
  "mtt-replies": {
+  "kind": "replies",
   "fits": [
    "topic_row"
   ],
@@ -4786,6 +5082,7 @@
   "unknown": []
  },
  "mtt-starter": {
+  "kind": "starter",
   "fits": [
    "topic_row"
   ],
@@ -4797,6 +5094,7 @@
   "unknown": []
  },
  "mtt-topicdesc": {
+  "kind": "topicdesc",
   "fits": [
    "topic_row"
   ],
@@ -4808,6 +5106,7 @@
   "unknown": []
  },
  "mtt-topictitle": {
+  "kind": "topictitle",
   "fits": [
    "topic_row"
   ],
@@ -4820,6 +5119,7 @@
   "unknown": []
  },
  "mwd-entrytab": {
+  "kind": "entrytab",
   "fits": [
    "post_row"
   ],
@@ -4831,6 +5131,7 @@
   "unknown": []
  },
  "mwd-photo": {
+  "kind": "portrait",
   "fits": [
    "mini_profile",
    "post_row"
@@ -4843,6 +5144,7 @@
   "unknown": []
  },
  "mwe-portrait": {
+  "kind": "portrait",
   "fits": [
    "mini_profile",
    "post_row"
@@ -4855,6 +5157,7 @@
   "unknown": []
  },
  "mwm-fact": {
+  "kind": "fact",
   "fits": [
    "wrapper",
    "cat_head",
@@ -4876,6 +5179,7 @@
   "unknown": []
  },
  "mwm-fields": {
+  "kind": "fields",
   "fits": [
    "mini_profile",
    "post_row"
@@ -4895,6 +5199,7 @@
   "unknown": []
  },
  "mwm-group": {
+  "kind": "group",
   "fits": [
    "mini_profile",
    "post_row"
@@ -4908,6 +5213,7 @@
   "unknown": []
  },
  "mwm-link": {
+  "kind": "link",
   "fits": [
    "wrapper",
    "cat_head",
@@ -4929,6 +5235,7 @@
   "unknown": []
  },
  "mwm-links": {
+  "kind": "links",
   "fits": [
    "mini_profile"
   ],
@@ -4944,6 +5251,7 @@
   "unknown": []
  },
  "mwm-portrait": {
+  "kind": "portrait",
   "fits": [
    "mini_profile",
    "post_row"
@@ -4960,6 +5268,7 @@
   "unknown": []
  },
  "mwm-stats": {
+  "kind": "stats",
   "fits": [
    "mini_profile",
    "post_row"
@@ -4972,6 +5281,7 @@
   "unknown": []
  },
  "mwp-date": {
+  "kind": "date",
   "fits": [
    "post_row"
   ],
@@ -4984,6 +5294,7 @@
   "unknown": []
  },
  "mwp-icon": {
+  "kind": "portrait",
   "fits": [
    "mini_profile",
    "post_row"
@@ -4996,6 +5307,7 @@
   "unknown": []
  },
  "mwp-names": {
+  "kind": "name",
   "fits": [
    "mini_profile",
    "post_row"
@@ -5013,6 +5325,7 @@
   "unknown": []
  },
  "mwpf-about": {
+  "kind": "about",
   "fits": [
    "profile"
   ],
@@ -5026,6 +5339,7 @@
   "unknown": []
  },
  "mwpf-fact": {
+  "kind": "fact",
   "fits": [
    "wrapper",
    "cat_head",
@@ -5047,6 +5361,7 @@
   "unknown": []
  },
  "mwpf-fields": {
+  "kind": "fields",
   "fits": [
    "profile"
   ],
@@ -5065,6 +5380,7 @@
   "unknown": []
  },
  "mwpf-history": {
+  "kind": "history",
   "fits": [
    "profile"
   ],
@@ -5078,6 +5394,7 @@
   "unknown": []
  },
  "mwpf-link": {
+  "kind": "link",
   "fits": [
    "wrapper",
    "cat_head",
@@ -5099,6 +5416,7 @@
   "unknown": []
  },
  "mwpf-posts": {
+  "kind": "allposts",
   "fits": [
    "profile"
   ],
@@ -5111,6 +5429,7 @@
   "unknown": []
  },
  "mwpf-writer": {
+  "kind": "writer",
   "fits": [
    "profile"
   ],
@@ -5130,6 +5449,7 @@
   "unknown": []
  },
  "name": {
+  "kind": "name",
   "fits": [
    "mini_profile",
    "post_row"
@@ -5143,6 +5463,7 @@
   "unknown": []
  },
  "nav-link": {
+  "kind": "link",
   "fits": [
    "wrapper",
    "cat_head",
@@ -5164,6 +5485,7 @@
   "unknown": []
  },
  "pb-delete": {
+  "kind": "delete",
   "fits": [
    "post_row"
   ],
@@ -5175,6 +5497,7 @@
   "unknown": []
  },
  "pb-edit": {
+  "kind": "edit",
   "fits": [
    "post_row"
   ],
@@ -5186,6 +5509,7 @@
   "unknown": []
  },
  "pb-quote": {
+  "kind": "quote",
   "fits": [
    "post_row"
   ],
@@ -5197,6 +5521,7 @@
   "unknown": []
  },
  "pb-report": {
+  "kind": "report",
   "fits": [
    "post_row"
   ],
@@ -5208,6 +5533,7 @@
   "unknown": []
  },
  "pfc-kicker": {
+  "kind": "group",
   "fits": [
    "profile"
   ],
@@ -5219,6 +5545,7 @@
   "unknown": []
  },
  "pfd-photo": {
+  "kind": "portrait",
   "fits": [
    "profile"
   ],
@@ -5230,6 +5557,7 @@
   "unknown": []
  },
  "pfd-stamp": {
+  "kind": "group",
   "fits": [
    "profile"
   ],
@@ -5242,6 +5570,7 @@
   "unknown": []
  },
  "pfd-tab": {
+  "kind": "filetab",
   "fits": [
    "profile"
   ],
@@ -5254,6 +5583,7 @@
   "unknown": []
  },
  "pfh-divider": {
+  "kind": "divider",
   "fits": [
    "wrapper",
    "cat_head",
@@ -5275,6 +5605,7 @@
   "unknown": []
  },
  "pfh-group": {
+  "kind": "group",
   "fits": [
    "profile"
   ],
@@ -5286,6 +5617,7 @@
   "unknown": []
  },
  "pfh-name": {
+  "kind": "name",
   "fits": [
    "profile"
   ],
@@ -5298,6 +5630,7 @@
   "unknown": []
  },
  "pfh-pm": {
+  "kind": "pm",
   "fits": [
    "profile"
   ],
@@ -5309,6 +5642,7 @@
   "unknown": []
  },
  "pfh-portrait": {
+  "kind": "portrait",
   "fits": [
    "profile"
   ],
@@ -5324,6 +5658,7 @@
   "unknown": []
  },
  "pfh-posts": {
+  "kind": "stats",
   "fits": [
    "profile"
   ],
@@ -5335,6 +5670,7 @@
   "unknown": []
  },
  "pfh-quote": {
+  "kind": "quoteline",
   "fits": [
    "profile"
   ],
@@ -5348,6 +5684,7 @@
   "unknown": []
  },
  "pfh-status": {
+  "kind": "status",
   "fits": [
    "profile"
   ],
@@ -5359,6 +5696,7 @@
   "unknown": []
  },
  "pfo-account": {
+  "kind": "accountfacts",
   "fits": [
    "profile"
   ],
@@ -5376,6 +5714,7 @@
   "unknown": []
  },
  "pfo-iclabel": {
+  "kind": "iclabel",
   "fits": [
    "wrapper",
    "cat_head",
@@ -5397,6 +5736,7 @@
   "unknown": []
  },
  "pfo-linked": {
+  "kind": "linked",
   "fits": [
    "profile"
   ],
@@ -5408,6 +5748,7 @@
   "unknown": []
  },
  "pfo-notes": {
+  "kind": "oocnotes",
   "fits": [
    "profile"
   ],
@@ -5421,6 +5762,7 @@
   "unknown": []
  },
  "pfo-ooclabel": {
+  "kind": "ooclabel",
   "fits": [
    "wrapper",
    "cat_head",
@@ -5442,6 +5784,7 @@
   "unknown": []
  },
  "pft-notes": {
+  "kind": "oocnotes",
   "fits": [
    "profile"
   ],
@@ -5455,6 +5798,7 @@
   "unknown": []
  },
  "st-avatar": {
+  "kind": "starteravatar",
   "fits": [
    "topic_row"
   ],
@@ -5466,6 +5810,7 @@
   "unknown": []
  },
  "st-by": {
+  "kind": "startername",
   "fits": [
    "topic_row"
   ],
@@ -5477,6 +5822,7 @@
   "unknown": []
  },
  "st-date": {
+  "kind": "startdate",
   "fits": [
    "topic_row"
   ],
@@ -5488,6 +5834,7 @@
   "unknown": []
  },
  "stats": {
+  "kind": "stats",
   "fits": [
    "memberlist_row",
    "mini_profile",
@@ -5501,6 +5848,7 @@
   "unknown": []
  },
  "tl-date": {
+  "kind": "lastdate",
   "fits": [
    "topic_row"
   ],
@@ -5513,6 +5861,7 @@
   "unknown": []
  },
  "wl-avatar": {
+  "kind": "myavatar",
   "fits": [
    "wrapper"
   ],
@@ -5525,6 +5874,7 @@
   "unknown": []
  },
  "wl-name": {
+  "kind": "myname",
   "fits": [
    "wrapper"
   ],

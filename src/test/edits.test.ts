@@ -51,9 +51,10 @@ describe("drop", () => {
     expect(back.spec.layout).toBeUndefined();
     expect(back.spec).toEqual(foundation);
   });
-  it("refuses another component, a spot that does not take the kind, and the wrong kind of target", () => {
-    expect(no(foundation, { t: "drop", piece: { ...ref("postRow", "mini"), id: "portrait" }, target: { kind: "insert", slot: ref("profile", "picture"), index: 0 } })).toMatch(/own part/);
-    expect(no(foundation, { t: "drop", piece: { ...ref("header", "branding"), id: "search" }, target: { kind: "insert", slot: ref("navigation", "menu"), index: 0 } })).toMatch(/does not take/);
+  it("refuses a template the piece's macros do not reach, and the wrong kind of target", () => {
+    const stats = { kind: "insert" as const, slot: ref("boardStats", "blocks"), index: 0 };
+    expect(no(foundation, { t: "drop", piece: { ...ref("index", "row"), id: "forumtitle" }, target: stats })).toBe("Can't go here. This piece shows forum details.");
+    expect(no(foundation, { t: "drop", piece: { ...ref("index", "head"), id: "cattitle" }, target: { kind: "insert", slot: ref("index", "row"), index: 0 } })).toBe("Can't go here. This piece shows category details.");
     const lined = ok(foundation, { t: "lineUp", slot: ref("header", "info") }).spec as Spec;
     expect(no(lined, { t: "drop", piece: { ...ref("header", "branding"), id: "search" }, target: { kind: "cell", slot: ref("header", "info"), cell: { c: 1, w: 2, r: 1, h: 1 } } })).toMatch(/Place freely/);
     expect(no(hero, { t: "drop", piece: { ...ref("header", "plate"), id: "search" }, target: { kind: "insert", slot: ref("header", "hero"), index: 0 } })).toMatch(/cells/);
@@ -69,6 +70,61 @@ describe("drop", () => {
   });
 });
 
+describe("scope and copies (F4)", () => {
+  const at = (section: LayoutSection, s: string, index = 0): DropTarget => ({ kind: "insert", slot: ref(section, s), index });
+  it("a piece moves into a part that has no block for it and keeps its own block", () => {
+    const r = ok(foundation, { t: "drop", piece: { ...ref("navigation", "guest"), id: "login" }, target: at("header", "branding") });
+    expect(slot(r.spec as Spec, "header", "branding").pieces[0]).toEqual({ id: "login", entry: "login", block: "fub-login" });
+    // Back home it takes its part's block again, so the block is not stored.
+    const back = ok(r.spec as Spec, { t: "drop", piece: { ...ref("header", "branding"), id: "login" }, target: at("navigation", "guest") });
+    expect(back.spec).toEqual(foundation);
+  });
+  it("the login link sits in the header, the top bar and the left zone at once (S21)", () => {
+    let spec = foundation;
+    spec = ok(spec, { t: "add", entry: "login", block: "fub-login", target: at("header", "branding") }).spec as Spec;
+    spec = ok(spec, { t: "add", entry: "login", block: "fub-login", target: at("header", "left") }).spec as Spec;
+    expect(ids(spec, "header", "branding")[0]).toBe("login~2");
+    expect(ids(spec, "header", "left")).toEqual(["login~3"]);
+    expect(ids(spec, "navigation", "guest")).toEqual(["login", "register"]);
+  });
+  it("the poster's name moves from the mini profile into the post header (S24)", () => {
+    const post = withPart(foundation, "postRow", "postRow.side");
+    const r = ok(post, { t: "add", entry: "name", target: at("postRow", "picture") });
+    const moved = ok(r.spec as Spec, { t: "drop", piece: { ...ref("postRow", "picture"), id: "name" }, target: at("postRow", "head") });
+    // The post header's part has its own name block, so the piece takes it. The post row
+    // already shows a name, so this one is a copy.
+    expect(slot(moved.spec as Spec, "postRow", "head").pieces[0]).toEqual({ id: "name~2", entry: "name" });
+  });
+  it("refuses a field piece outside the field templates and a piece with a spot of its own as a copy", () => {
+    expect(no(foundation, { t: "add", entry: "fields", block: "mwm-fields", target: at("index", "row") })).toMatch(/Profile fields only show/);
+    expect(no(foundation, { t: "copy", piece: { ...ref("header", "info"), id: "quicklinks" } })).toMatch(/can't be copied/);
+  });
+  it("copies next to the piece in a flow, beside it in a grid, up to 19", () => {
+    const flow = ok(foundation, { t: "copy", piece: { ...ref("header", "branding"), id: "tagline" } });
+    expect(ids(flow.spec as Spec, "header", "branding")).toEqual(["boardname", "tagline", "tagline~2", "search"]);
+    const free = ok(foundation, { t: "freeUp", slot: ref("header", "branding") }).spec as Spec;
+    const grid = ok(free, { t: "copy", piece: { ...ref("header", "branding"), id: "search" } });
+    const plate = slot(grid.spec as Spec, "header", "branding").pieces;
+    const src = plate.find((p) => p.id === "search")!.cell!;
+    const copy = plate.find((p) => p.id === "search~2")!.cell!;
+    expect(copy.w).toBe(src.w);
+    expect(copy.c === src.c + src.w || copy.r > src.r).toBe(true);
+    let spec = foundation;
+    for (let n = 2; n <= 19; n++) spec = ok(spec, { t: "copy", piece: { ...ref("header", "branding"), id: "tagline" } }).spec as Spec;
+    expect(no(spec, { t: "copy", piece: { ...ref("header", "branding"), id: "tagline" } })).toMatch(/as many times/);
+  });
+  it("copies print unique ids in the paid skin", async () => {
+    const { renderJcinkSkin } = await import("../render/jcink");
+    let spec = foundation;
+    spec = ok(spec, { t: "copy", piece: { ...ref("header", "branding"), id: "search" } }).spec as Spec;
+    spec = ok(spec, { t: "add", entry: "login", block: "fub-login", target: at("header", "left") }).spec as Spec;
+    const r = renderJcinkSkin(themeSpecSchema.parse(spec));
+    expect(r.issues.filter((i) => i.severity === "hard")).toEqual([]);
+    const ids = [...r.skin.wrapper.matchAll(/\sid="([^"<]+)"/g)].map((m) => m[1]!);
+    expect(ids.filter((x, i) => ids.indexOf(x) !== i)).toEqual([]);
+  });
+});
+
 describe("add", () => {
   it("gives buyer-made pieces c1, c2 across the component", () => {
     const a = ok(foundation, { t: "add", entry: link("One"), target: { kind: "insert", slot: ref("header", "links"), index: 0 } });
@@ -76,9 +132,11 @@ describe("add", () => {
     expect(ids(b.spec as Spec, "header", "links")).toEqual(["c1"]);
     expect(ids(b.spec as Spec, "navigation", "links")).toEqual(["c2"]);
   });
-  it("refuses an own kind the component already shows, and unsafe words", () => {
-    expect(no(foundation, { t: "add", entry: "search", target: { kind: "insert", slot: ref("header", "info"), index: 0 } })).toMatch(/"search" shows 2 times/);
-    expect(no(foundation, { t: "add", entry: "search", target: { kind: "insert", slot: ref("header", "branding"), index: 0 } })).toMatch(/already in this spot/);
+  it("an own kind the component already shows comes in as a copy, and unsafe words are refused", () => {
+    const a = ok(foundation, { t: "add", entry: "search", target: { kind: "insert", slot: ref("header", "info"), index: 0 } });
+    expect(ids(a.spec as Spec, "header", "info")).toEqual(["search~2", "quicklinks", "staff"]);
+    const b = ok(a.spec as Spec, { t: "add", entry: "search", target: { kind: "insert", slot: ref("header", "branding"), index: 0 } });
+    expect(ids(b.spec as Spec, "header", "branding")).toEqual(["search~3", "boardname", "tagline", "search"]);
     expect(no(foundation, { t: "add", entry: { kind: "link", label: "<b>", href: "https://x.com" }, target: { kind: "insert", slot: ref("header", "links"), index: 0 } })).toMatch(/words/);
     expect(no(foundation, { t: "add", entry: { kind: "link", label: "Hi", href: "javascript:x" }, target: { kind: "insert", slot: ref("header", "links"), index: 0 } })).toMatch(/words/);
   });

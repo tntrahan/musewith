@@ -45,6 +45,7 @@ export interface MeaningGroup {
 export type Catalog = Record<string, string[]>;
 
 export interface BlockScope {
+  kind: string; // the block's kind (block.json), what a piece of it is called
   fits: ScopeTemplate[];
   macros: string[]; // |x| macros (field_N as field_#), <% X %> tags, <{X}> skin macros, sorted
   fields: string[]; // custom field roles it prints
@@ -60,7 +61,7 @@ const SKIN = /<\{([A-Za-z_]+)\}>/g;
 const FIELD = /\{\{(?:#if |#unless )?(?:field|fieldlink):([\w|:]+)\}\}/g;
 
 // What one block prints and where it fits.
-export function scopeOf(html: string, home: string[], catalog: Catalog, meanings: MeaningGroup[]): BlockScope {
+export function scopeOf(kind: string, html: string, home: string[], catalog: Catalog, meanings: MeaningGroup[]): BlockScope {
   const macros = new Set<string>();
   for (const m of html.matchAll(MACRO)) macros.add(/^field_\d+$/.test(m[1]!) ? "field_#" : m[1]!);
   const tags = new Set([...html.matchAll(TAG)].map((m) => m[1]!));
@@ -86,6 +87,7 @@ export function scopeOf(html: string, home: string[], catalog: Catalog, meanings
     return homes.some((h) => printed.every((m) => meanings.some((g) => g.templates.includes(h) && g.templates.includes(t) && g.macros.includes(m))));
   });
   return {
+    kind,
     fits,
     macros: [...printed.filter((m, i) => printed.indexOf(m) === i), ...[...tags].map((t) => `<% ${t} %>`), ...[...skin].map((s) => `<{${s}}>`)].sort(),
     fields: [...fields].sort(),

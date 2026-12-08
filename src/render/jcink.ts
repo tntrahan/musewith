@@ -12,6 +12,8 @@ import { CUSTOM_KINDS } from "../spec/sections";
 import { fillTemplate } from "./template";
 import { keepMarks, markElements } from "./elements";
 import { usedElements } from "./element-style";
+import { checkLayout } from "../spec/arrangement";
+import { loadLibraryIndex } from "../editor/library-index-node";
 import { expandSlots, partCss, partFields, slotBlockIds, STYLED, usesCoverField, type BlockManifest, type LoadedBlock } from "./blocks";
 import { buildSkinXml, jcinkDate, type SkinXml } from "../jcink/xml";
 import { checkCssBraces, checkHtmlComments, type CheckIssue } from "../checks/balance";
@@ -138,10 +140,23 @@ export function loadBase(libraryDir: string): BaseFiles {
   };
 }
 
+// A block by id: the part's own, or any library block a moved piece prints with (F4).
+const blockCache = new Map<string, LoadedBlock>();
+function anyBlock(lib: string, part: LoadedPart, id: string): LoadedBlock {
+  const own = part.blocks[id];
+  if (own) return own;
+  const key = `${lib}\0${id}`;
+  let b = blockCache.get(key);
+  if (!b) blockCache.set(key, (b = loadBlock(lib, id)));
+  return b;
+}
+
 export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): RenderResult {
   const spec = parseThemeSpec(input);
   const lib = options.libraryDir ?? "library";
   const issues: CheckIssue[] = [];
+  // Every piece must fit its box by scope (free placement plan 5.3), or the skin does not ship.
+  for (const message of checkLayout(spec, loadLibraryIndex(lib))) issues.push({ check: "layout", severity: "hard", message });
 
   const parts = {} as Record<LayoutSection, LoadedPart>;
   for (const section of LAYOUT_SECTIONS) {
@@ -161,7 +176,7 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
     for (const [name, html] of Object.entries(part.templates) as [JcinkTemplate, string][]) {
       if (templates[name]) throw new Error(`Two parts both provide ${name}`);
       const pick = renderPick(spec, part.manifest.section);
-      const expanded = expandSlots(html, name, part.manifest, pick, (id) => part.blocks[id]!.html);
+      const expanded = expandSlots(html, name, part.manifest, pick, (id) => anyBlock(lib, part, id).html);
       templates[name] = keepMarks(fillTemplate(expanded, spec), used);
     }
   }
@@ -170,7 +185,7 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
   // Wrapper: the base frame with the header and navigation parts in their slots.
   const slot = (s: "header" | "navigation") => {
     const p = Object.values(parts).find((x) => x.manifest.slot === s);
-    return p?.wrapper ? fillTemplate(expandSlots(p.wrapper, "wrapper", p.manifest, renderPick(spec, p.manifest.section), (id) => p.blocks[id]!.html), spec) : "";
+    return p?.wrapper ? fillTemplate(expandSlots(p.wrapper, "wrapper", p.manifest, renderPick(spec, p.manifest.section), (id) => anyBlock(lib, p, id).html), spec) : "";
   };
   const crumbs = Object.values(parts)
     .map((p) => (p.crumbs ? fillTemplate(p.crumbs, spec) : ""))
@@ -179,7 +194,7 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
   const styled = Object.fromEntries(
     LAYOUT_SECTIONS.map((s) => {
       const p = parts[s];
-      return [s, { manifest: p.manifest, css: partCss(p.manifest, p.css, renderPick(spec, s), (id) => p.blocks[id]!.css) }];
+      return [s, { manifest: p.manifest, css: partCss(p.manifest, p.css, renderPick(spec, s), (id) => anyBlock(lib, p, id).css) }];
     }),
   ) as Record<LayoutSection, { manifest: PartManifest; css: string }>;
   const frame = skinFrame(spec, styled, base);
@@ -220,7 +235,7 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
   const fieldRoles: Record<string, FieldInfo> = {};
   for (const s of LAYOUT_SECTIONS) {
     const p = parts[s];
-    Object.assign(fieldRoles, partFields(p.manifest, renderPick(spec, s), (id) => p.blocks[id]!.manifest.fields));
+    Object.assign(fieldRoles, partFields(p.manifest, renderPick(spec, s), (id) => anyBlock(lib, p, id).manifest.fields));
   }
   // The cover picture field is asked for only when a cover reads it.
   if (!usesCoverField(spec.tokens)) delete fieldRoles.cover;

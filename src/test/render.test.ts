@@ -777,6 +777,21 @@ describe("light and dark switch", () => {
 
 // Spec version 2 arrangements from plain piece lists: a kind is its own id, a buyer-made
 // piece gets c1, c2 and so on.
+// Like arrangements, with ids unique across all the slots (one component): repeats become
+// copies, and a piece that holds a spot of its own (not copyable) shows once.
+function uniqueArrangements(slots: Record<string, SlotEntry[]>, once: Set<string>): Record<string, SlotArrangement> {
+  let n = 0;
+  const seen = new Map<string, number>();
+  const id = (entry: SlotEntry) => {
+    if (typeof entry !== "string") return `c${++n}`;
+    const k = (seen.get(entry) ?? 0) + 1;
+    seen.set(entry, k);
+    return k === 1 ? entry : once.has(entry) ? null : `${entry}~${k}`;
+  };
+  return Object.fromEntries(
+    Object.entries(slots).map(([name, entries]) => [name, { pieces: entries.flatMap((entry) => { const i = id(entry); return i ? [{ id: i, entry }] : []; }) }]),
+  );
+}
 function arrangements(slots: Record<string, SlotEntry[]>): Record<string, SlotArrangement> {
   return Object.fromEntries(
     Object.entries(slots).map(([name, entries]) => {
@@ -948,7 +963,9 @@ describe("slots and blocks", () => {
         const own = (k: string) => (k === "fact" ? { kind: "fact" as const, field: 15, label: "Eyes" } : k === "link" ? { kind: "link" as const, label: "Claims", href: "https://example.com" } : k === "text" ? { kind: "text" as const, text: "Our own words & more" } : k);
         const slots = Object.fromEntries(Object.entries(manifest.slots as Record<string, { blocks: object }>).map(([n, i]) => [n, [...Object.keys(i.blocks).map(own), ...Object.keys(i.blocks).filter((k) => k === "fact" || k === "link").map((k) => ({ ...(own(k) as object), style: k === "fact" ? "box" : "button" }) as SlotEntry)]]));
         const spec = foundation();
-        pickWith(spec, section as keyof ThemeSpec["parts"], manifest.id, arrangements(slots));
+        const scope = JSON.parse(fs.readFileSync("library/scope.json", "utf8")) as Record<string, { copyable: boolean }>;
+        const once = new Set(Object.values(manifest.slots as Record<string, { blocks: Record<string, string> }>).flatMap((i) => Object.entries(i.blocks).filter(([, b]) => scope[b]?.copyable === false).map(([k]) => k)));
+        pickWith(spec, section as keyof ThemeSpec["parts"], manifest.id, uniqueArrangements(slots, once));
         const r = renderJcinkSkin(spec);
         expect(r.issues.filter((i) => i.severity === "hard"), manifest.id).toEqual([]);
         for (const [t, html] of r.skin.templates) expect(html, `${manifest.id} ${t}`).not.toMatch(/\{\{|mw-slotset|<mw-b/);

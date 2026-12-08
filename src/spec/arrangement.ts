@@ -6,28 +6,37 @@
 // stores position. A box left out uses the part's default, so library updates still reach it.
 // A hidden piece prints nothing and stays in the box (it replaces version 2's Waiting list).
 //
-// Ids: a piece of the layout's own has its kind as its id ("search"). A buyer-made piece
-// (fact, link, words) gets c1, c2 and so on. Ids never depend on position.
+// Ids: a piece of the layout's own has its kind as its id ("search"), a copy of it "search~2"
+// (2 to 19). A buyer-made piece (fact, link, words) gets c1, c2 and so on. Ids never depend on
+// position. Ids are unique in a component (one Jcink template of one part; header and
+// navigation share the wrapper), so a copy's element ids never clash on the page.
 //
-// Components: pieces trade places only inside one component. A component is one Jcink template
-// of one part, since macros only resolve in their own template. Header and navigation share
-// the wrapper, so their wrapper slots form one component.
+// Scope (F4, plan 5.3): a piece may sit in any box whose template its block fits, by
+// library/scope.json, built from the macros the block prints. A piece prints with its box
+// part's block for its kind, or its own block (Piece.block) when that part has none.
 //
 // Runs in the browser: no zod, no Node imports.
 
 import { CUSTOM_KINDS, GRID_COLS_MAX, LAYER_MAX, GRID_GAP_MAX, GRID_ROW_MIN_MAX, GRID_ROWS_MAX, LAYOUT_SECTIONS, SLOT_MAX, type CellAlign, type GridCell, type LayoutSection, type PieceSettings, type SlotEntry } from "./sections";
 import { cleanCell, overlaps, PLAIN_GRID, type GridInfo } from "../render/grid";
 import { axisLayout, type SlotLayout } from "./layouts";
+import { fits, type Scope } from "./scope";
 
 export type { CellAlign, GridCell, PieceSettings };
 
 export type PieceId = string;
 export const OWN_ID = /^[a-z][a-z0-9-]{0,31}$/;
 export const CUSTOM_ID = /^c\d+$/;
+export const COPY_MAX = 19;
+// "search~2": a copy of the piece "search".
+export const COPY_ID = /^([a-z][a-z0-9-]{0,31})~([2-9]|1[0-9])$/;
+// The kind an own piece's id names: "search" for "search" and "search~2".
+export const baseId = (id: PieceId): string => COPY_ID.exec(id)?.[1] ?? id;
 
 export interface Piece {
   id: PieceId;
   entry: SlotEntry;
+  block?: string; // the block it prints with, when its box's part has another or none for its kind (F4)
   settings?: PieceSettings;
   cell?: GridCell; // grid mode only
   layer?: number; // grid mode: higher draws on top, -LAYER_MAX to LAYER_MAX, default 0 (F3)
@@ -112,11 +121,28 @@ export interface LibraryIndex {
   version: number;
   parts: Record<string, PartDef>;
   migrations: Migration[];
+  scope?: Scope; // library/scope.json. Without it, a slot's own kind list decides (old rule).
 }
 
 export const kindOf = (e: SlotEntry): string => (typeof e === "string" ? e : e.kind);
 export const isOwn = (e: SlotEntry): e is string => typeof e === "string";
 const isCustomKind = (k: string) => (CUSTOM_KINDS as readonly string[]).includes(k);
+
+// The block a piece prints with in a slot, or undefined when there is none.
+export const pieceBlock = (def: SlotDef, p: Piece): string | undefined => p.block ?? def.blocks[kindOf(p.entry)];
+
+// Why a piece cannot sit in a slot, or null when it can.
+export function misfit(lib: LibraryIndex, def: SlotDef, p: Piece): string | null {
+  const kind = kindOf(p.entry);
+  const block = pieceBlock(def, p);
+  if (!block) return `does not take "${kind}"`;
+  if (!lib.scope) return def.kinds.includes(kind) && !p.block ? null : `does not take "${kind}"`;
+  const s = lib.scope[block];
+  if (!s) return `has no block "${block}"`;
+  if (s.kind !== kind) return `block "${block}" is not a ${kind}`;
+  if (!fits(lib.scope, block, def.template)) return `"${kind}" cannot go in ${def.template}`;
+  return null;
+}
 
 export function componentOf(section: LayoutSection, template: string): string {
   return template === "wrapper" && (section === "header" || section === "navigation") ? "wrapper" : `${section}:${template}`;
@@ -249,8 +275,8 @@ export function componentSlots(spec: LayoutSpec, lib: LibraryIndex): Map<string,
   return out;
 }
 
-// How many times an own kind may appear in a component: once, or as often as the parts'
-// defaults already show it (the sidebar menu's two headings).
+// How many times an own id may appear in a component: once, or as often as the parts' defaults
+// already show it (the sidebar menu's two headings). Copies have ids of their own.
 function allowance(places: SlotPlace[]): Map<string, number> {
   const n = new Map<string, number>();
   for (const p of places) for (const k of p.def.default) n.set(k, (n.get(k) ?? 0) + 1);
@@ -266,12 +292,20 @@ export function nextCustomId(pieces: Piece[]): PieceId {
   return `c${max + 1}`;
 }
 
+// The next free id for one more piece of a kind in a component: the kind itself, then kind~2
+// up to kind~19. Null when every one is taken.
+export function nextOwnId(pieces: Piece[], kind: string): PieceId | null {
+  const taken = new Set(pieces.map((p) => p.id));
+  if (!taken.has(kind)) return kind;
+  for (let n = 2; n <= COPY_MAX; n++) if (!taken.has(`${kind}~${n}`)) return `${kind}~${n}`;
+  return null;
+}
+
 export const allPieces = (places: SlotPlace[]): Piece[] => places.flatMap((p) => p.arrangement.pieces);
 
 // ---------- The rules every arrangement keeps ----------
 
-// Empty when every rule holds for every component. Each message names the spot. Until F3 and F4
-// change them, the kind lists, the once rule and no overlap hold as in version 2.
+// Empty when every rule holds for every component. Each message names the spot.
 export function checkLayout(spec: LayoutSpec, lib: LibraryIndex, only?: Set<string>): string[] {
   const errors: string[] = [];
   const picked = new Map<string, LayoutSection>();
@@ -294,12 +328,12 @@ export function checkLayout(spec: LayoutSpec, lib: LibraryIndex, only?: Set<stri
   }
   for (const [key, places] of componentSlots(spec, lib)) {
     if (only && !only.has(key)) continue;
-    errors.push(...checkComponent(key, places));
+    errors.push(...checkComponent(key, places, lib));
   }
   return errors;
 }
 
-export function checkComponent(key: string, places: SlotPlace[]): string[] {
+export function checkComponent(key: string, places: SlotPlace[], lib: LibraryIndex): string[] {
   const errors: string[] = [];
   const allowed = allowance(places);
   const ownCount = new Map<string, number>();
@@ -311,13 +345,16 @@ export function checkComponent(key: string, places: SlotPlace[]): string[] {
     const ids = new Set<string>();
     for (const p of all) {
       const kind = kindOf(p.entry);
-      // Rule 1: the slot takes the kind.
-      if (!def.kinds.includes(kind)) errors.push(`${where}: does not take "${kind}"`);
+      // Rule 1: the piece fits the slot's template (scope), and prints with a block.
+      const bad = misfit(lib, def, p);
+      if (bad) errors.push(`${where}: ${bad}`);
+      if (p.block && p.block === def.blocks[kind]) errors.push(`${where}: "${p.id}" names the block it has anyway`);
       // Rule 6: ids.
       if (isOwn(p.entry)) {
         if (isCustomKind(kind)) errors.push(`${where}: "${kind}" needs its settings`);
-        if (p.id !== kind || !OWN_ID.test(p.id)) errors.push(`${where}: piece "${kind}" has id "${p.id}"`);
-        ownCount.set(kind, (ownCount.get(kind) ?? 0) + 1);
+        if (baseId(p.id) !== kind || !(OWN_ID.test(p.id) || COPY_ID.test(p.id))) errors.push(`${where}: piece "${kind}" has id "${p.id}"`);
+        if (p.id !== kind && lib.scope?.[pieceBlock(def, p) ?? ""]?.copyable === false) errors.push(`${where}: "${kind}" cannot be copied`);
+        ownCount.set(p.id, (ownCount.get(p.id) ?? 0) + 1);
       } else {
         if (!CUSTOM_ID.test(p.id)) errors.push(`${where}: buyer-made piece has id "${p.id}"`);
         if (customIds.has(p.id)) errors.push(`${key}: id "${p.id}" is used twice`);
@@ -358,7 +395,7 @@ export function checkComponent(key: string, places: SlotPlace[]): string[] {
       for (const p of a.pieces) if (p.layer !== undefined) errors.push(`${where}: "${p.id}" has a layer in a flow spot`);
     }
   }
-  // Rule 3: an own kind at most once per component (or as often as the defaults show it).
-  for (const [kind, n] of ownCount) if (n > Math.max(1, allowed.get(kind) ?? 0)) errors.push(`${key}: "${kind}" shows ${n} times`);
+  // Rule 3: an own id at most once per component (or as often as the defaults show it).
+  for (const [id, n] of ownCount) if (n > Math.max(1, allowed.get(id) ?? 0)) errors.push(`${key}: "${id}" shows ${n} times`);
   return errors;
 }
