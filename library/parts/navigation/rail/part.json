@@ -52,7 +52,8 @@
       },
       "default": [
         "boardname"
-      ]
+      ],
+      "axis": "column"
     },
     "menu": {
       "label": "Links",
@@ -78,7 +79,8 @@
         "statslink",
         "help",
         "searchlink"
-      ]
+      ],
+      "axis": "column"
     },
     "bottom": {
       "label": "Bottom of the rail",
@@ -99,7 +101,8 @@
       "default": [
         "account",
         "toggle"
-      ]
+      ],
+      "axis": "column"
     },
     "acctmember": {
       "label": "Account menu, members",
@@ -126,7 +129,8 @@
         "modcp",
         "switcher",
         "logout"
-      ]
+      ],
+      "axis": "column"
     },
     "acctguest": {
       "label": "Account menu, guests",
@@ -148,7 +152,8 @@
       "default": [
         "login",
         "register"
-      ]
+      ],
+      "axis": "column"
     }
   }
 }

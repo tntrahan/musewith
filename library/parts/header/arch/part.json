@@ -42,7 +42,8 @@
         "tagline",
         "search",
         "toggle"
-      ]
+      ],
+      "axis": "column"
     },
     "sidestart": {
       "label": "Header, left of the panel",
@@ -62,7 +63,8 @@
         "quicklinks": "hd-quicklinks",
         "image": "mha-window"
       },
-      "default": []
+      "default": [],
+      "axis": "column"
     },
     "sideend": {
       "label": "Header, right of the panel",
@@ -82,7 +84,8 @@
         "quicklinks": "hd-quicklinks",
         "image": "mha-window"
       },
-      "default": []
+      "default": [],
+      "axis": "column"
     }
   },
   "retired": {

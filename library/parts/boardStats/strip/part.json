@@ -31,7 +31,8 @@
       "default": [
         "statstitle",
         "divider"
-      ]
+      ],
+      "axis": "column"
     },
     "numbers": {
       "label": "Numbers",
@@ -59,7 +60,8 @@
         "totalmembers",
         "onlinecount",
         "recordonline"
-      ]
+      ],
+      "axis": "row"
     },
     "rows": {
       "label": "Lists",
@@ -86,7 +88,8 @@
         "onlinetoday",
         "birthdays",
         "newest"
-      ]
+      ],
+      "axis": "column"
     },
     "foot": {
       "label": "Links",
@@ -113,7 +116,8 @@
         "active",
         "stafflink",
         "listlinks"
-      ]
+      ],
+      "axis": "row"
     }
   }
 }

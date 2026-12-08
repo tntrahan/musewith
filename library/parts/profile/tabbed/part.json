@@ -49,7 +49,8 @@
       },
       "default": [
         "portrait"
-      ]
+      ],
+      "axis": "column"
     },
     "id": {
       "label": "Name and quote",
@@ -79,7 +80,8 @@
         "name",
         "divider",
         "quoteline"
-      ]
+      ],
+      "axis": "column"
     },
     "tags": {
       "label": "Tags",
@@ -114,7 +116,8 @@
         "status",
         "stats",
         "pm"
-      ]
+      ],
+      "axis": "row"
     },
     "character": {
       "label": "Character tab",
@@ -143,7 +146,8 @@
       "default": [
         "fields",
         "about"
-      ]
+      ],
+      "axis": "column"
     },
     "writerpanel": {
       "label": "The writer tab",
@@ -174,7 +178,8 @@
         "oocnotes",
         "linked",
         "allposts"
-      ]
+      ],
+      "axis": "column"
     }
   }
 }

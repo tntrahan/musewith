@@ -31,7 +31,8 @@
       "default": [
         "portrait",
         "name"
-      ]
+      ],
+      "axis": "column"
     },
     "mini": {
       "label": "Mini profile",
@@ -52,7 +53,8 @@
         "fields",
         "links",
         "stats"
-      ]
+      ],
+      "axis": "column"
     },
     "foot": {
       "label": "Post buttons",
@@ -68,7 +70,8 @@
         "delete",
         "edit",
         "quote"
-      ]
+      ],
+      "axis": "row"
     }
   }
 }

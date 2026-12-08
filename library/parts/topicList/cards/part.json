@@ -60,7 +60,8 @@
         "prefix",
         "newmark",
         "modbox"
-      ]
+      ],
+      "axis": "row"
     },
     "body": {
       "label": "Card body",
@@ -87,7 +88,8 @@
         "topictitle",
         "topicdesc",
         "starter"
-      ]
+      ],
+      "axis": "column"
     },
     "foot": {
       "label": "Card footer",
@@ -114,7 +116,8 @@
         "replies",
         "views",
         "lastpost"
-      ]
+      ],
+      "axis": "row"
     },
     "end": {
       "label": "After the footer",
@@ -139,7 +142,8 @@
       },
       "default": [
         "pages"
-      ]
+      ],
+      "axis": "column"
     },
     "listhead": {
       "label": "Above the topics",
@@ -153,7 +157,8 @@
       "default": [
         "listtitle",
         "divider"
-      ]
+      ],
+      "axis": "column"
     },
     "listfoot": {
       "label": "Under the topics",
@@ -168,6 +173,7 @@
         "activeusers",
         "sort"
       ],
+      "axis": "column",
       "wrap": [
         "<div class=\"mtl-foot\">",
         "</div>"

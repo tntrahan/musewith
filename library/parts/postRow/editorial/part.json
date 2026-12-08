@@ -70,7 +70,8 @@
         "group",
         "name",
         "date"
-      ]
+      ],
+      "axis": "column"
     },
     "details": {
       "label": "Mini profile details",
@@ -90,7 +91,8 @@
         "fields",
         "stats",
         "links"
-      ]
+      ],
+      "axis": "column"
     },
     "foot": {
       "label": "Post buttons",
@@ -114,7 +116,8 @@
         "delete",
         "edit",
         "quote"
-      ]
+      ],
+      "axis": "row"
     },
     "picture": {
       "label": "Portrait",
@@ -132,7 +135,8 @@
       },
       "default": [
         "portrait"
-      ]
+      ],
+      "axis": "column"
     }
   }
 }

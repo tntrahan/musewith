@@ -38,6 +38,7 @@
       "default": [
         "namepanel"
       ],
+      "axis": "column",
       "grid": {
         "cols": 12,
         "rows": 3,
@@ -80,7 +81,8 @@
         "tagline",
         "search",
         "toggle"
-      ]
+      ],
+      "axis": "column"
     }
   },
   "retired": {

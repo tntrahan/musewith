@@ -286,8 +286,8 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [ ] ▶ NOW: **Editor rebuild** (approved 2026-12-08, plan in `docs/editor-rebuild-plan.md`). One milestone at a time. New editor features are parked until M7 passes (D6).
   - [x] M0. Golden fingerprints for every spec, version 1 fixtures, decisions D1 to D6 recorded (2026-12-08)
   - [x] M1. Version 2 model and the one-time upgrade of saved skins (2026-12-08)
-  - [ ] ▶ M2. Slot axis data, one edit function, undo history
-  - [ ] M3. Messages between page and preview, drop rules with scene tests
+  - [x] M2. Slot axis data, one edit function, undo history (2026-12-08)
+  - [ ] ▶ M3. Messages between page and preview, drop rules with scene tests
   - [ ] M4. Engine moves to version 2, old placement code deleted. Drag is off on `dev` until M5.
   - [ ] M5. New preview runtime and double-buffered stage. Drag returns.
   - [ ] M6. The arrangement card in the settings panel

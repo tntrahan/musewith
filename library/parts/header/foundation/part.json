@@ -25,7 +25,8 @@
         "boardname",
         "tagline",
         "search"
-      ]
+      ],
+      "axis": "column"
     },
     "info": {
       "label": "Right column",
@@ -44,7 +45,8 @@
       "default": [
         "quicklinks",
         "staff"
-      ]
+      ],
+      "axis": "column"
     },
     "links": {
       "label": "Your quick links (inside Quick Links)",
@@ -52,7 +54,8 @@
       "blocks": {
         "link": "nav-link"
       },
-      "default": []
+      "default": [],
+      "axis": "column"
     }
   }
 }
