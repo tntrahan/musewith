@@ -285,8 +285,8 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Style options from skins buyers love, all off until picked (2026-12-08): text effects (gradient letters, outline, text shadow), shaped edges and textures, menu icons with the message badge on the icon.
 - [ ] ▶ NOW: **Editor rebuild** (approved 2026-12-08, plan in `docs/editor-rebuild-plan.md`). One milestone at a time. New editor features are parked until M7 passes (D6).
   - [x] M0. Golden fingerprints for every spec, version 1 fixtures, decisions D1 to D6 recorded (2026-12-08)
-  - [ ] ▶ M1. Version 2 model and the one-time upgrade of saved skins
-  - [ ] M2. Slot axis data, one edit function, undo history
+  - [x] M1. Version 2 model and the one-time upgrade of saved skins (2026-12-08)
+  - [ ] ▶ M2. Slot axis data, one edit function, undo history
   - [ ] M3. Messages between page and preview, drop rules with scene tests
   - [ ] M4. Engine moves to version 2, old placement code deleted. Drag is off on `dev` until M5.
   - [ ] M5. New preview runtime and double-buffered stage. Drag returns.

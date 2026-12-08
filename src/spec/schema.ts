@@ -458,3 +458,52 @@ export type ThemeSpec = z.infer<typeof themeSpecSchema>;
 export function parseThemeSpec(input: unknown): ThemeSpec {
   return themeSpecSchema.parse(input);
 }
+
+// ---------- Spec version 2 (editor rebuild, docs/editor-rebuild-plan.md) ----------
+// One `slots` field of arrangements replaces slots, layout, grid and pieces. No moves and no
+// movable box positions (decision D1). src/spec/migrate.ts upgrades version 1 specs.
+// Nothing uses this yet: the engine moves over in M4.
+export const SPEC_VERSION_2 = 2;
+const pieceSettingsSchema = z
+  .object({ hide: z.array(z.string().regex(/^\w+$/)).max(20).optional(), labels: z.record(z.string().regex(/^\w+$/), customLabel).optional() })
+  .strict();
+const pieceSchema = z
+  .object({
+    id: z.string().regex(/^([a-z][a-z0-9-]{0,31}|c\d+)$/),
+    entry: slotEntrySchema,
+    settings: pieceSettingsSchema.optional(),
+    cell: gridCellSchema.optional(),
+  })
+  .strict();
+export const gridBoxSchema = z
+  .object({
+    cols: z.number().int().min(1).max(GRID_COLS_MAX),
+    rows: z.number().int().min(1).max(GRID_ROWS_MAX).optional(),
+    gapX: z.number().int().min(0).max(GRID_GAP_MAX),
+    gapY: z.number().int().min(0).max(GRID_GAP_MAX),
+    rowMin: z.number().int().min(0).max(GRID_ROW_MIN_MAX),
+  })
+  .strict();
+export const slotArrangementSchema = z
+  .object({
+    pieces: z.array(pieceSchema).max(SLOT_MAX),
+    grid: gridBoxSchema.optional(),
+    held: z.array(pieceSchema).max(SLOT_MAX).optional(),
+  })
+  .strict();
+export const partPickSchemaV2 = z
+  .object({
+    part: z.string().min(1),
+    modifiers: z.record(z.string(), modifierValue),
+    slots: z.record(z.string(), slotArrangementSchema).optional(),
+  })
+  .strict();
+export const themeSpecSchemaV2 = themeSpecSchema
+  .omit({ specVersion: true, moves: true, tokens: true, parts: true })
+  .extend({
+    specVersion: z.literal(SPEC_VERSION_2),
+    libraryVersion: z.number().int().min(SPEC_VERSION_2),
+    tokens: tokensSchema.omit({ positions: true }),
+    parts: z.object(Object.fromEntries(LAYOUT_SECTIONS.map((s) => [s, partPickSchemaV2])) as Record<LayoutSection, typeof partPickSchemaV2>),
+  });
+export type ThemeSpecV2 = z.infer<typeof themeSpecSchemaV2>;

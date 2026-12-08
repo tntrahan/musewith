@@ -174,8 +174,10 @@ export interface PartPick {
 `checkArrangement(section, pick, lib): string[]` returns an empty list when all of these hold:
 
 1. Every piece's kind is one the slot takes (`blocks` in `part.json`).
-2. Ids are unique across every slot and held list of one component. Header and navigation count as one component, since they share the wrapper.
-3. A kind of the layout's own appears at most once per component.
+2. Ids are unique within each slot and its held list. Buyer-made ids (`c1`, `c2`) are unique across the whole component. A component is one Jcink template of one part. Header and navigation count as one component, since they share the wrapper.
+3. A kind of the layout's own appears at most once per component, or as often as the parts' defaults already show it.
+
+Amended in M1 (2026-12-08): the library's own defaults show some kinds twice in one component (Foundation's header and navigation both show the board name, a post row's head and mini profile both show the portrait, the sidebar menu has two headings). Rules 2 and 3 as first written would have refused the untouched library. Own ids stay equal to their kind, so they repeat across slots, and a `PieceRef` (section, slot, id) still names exactly one piece. Also added: `LibraryIndex.migrations`, `libraryVersion` on version 2 specs, and `oldDefaults` in `library/migrations.json` (the old slots' default pieces, needed to merge renamed slots as today's `from` does).
 4. Grid mode: every piece has a cell. Cells sit inside `cols`. No two cells overlap. `pieces` is sorted by row, then column. Flow mode: no cells and no held list.
 5. At most `SLOT_MAX` pieces per slot, held pieces included.
 6. An own piece's id equals its kind. A buyer-made id matches `^c\d+$`.
