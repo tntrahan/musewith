@@ -291,8 +291,8 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
     - [x] F5b. The renderer moves elements with their look, in the paid skin and the preview (2026-12-08)
     - [x] F5c. The editor moves and hides elements, and the Layers list (2026-12-08)
   - [x] F6. Page regions: header, menu, breadcrumb and your own boxes in top, under, left, right or bottom, with width and alignment. Checkpoint 3. (S30 to S32, 2026-12-08)
-  - [ ] ▶ F7. Full style set: borders per side, each corner, shadows with direction, background layers. (S33)
-  - [ ] F8. Jcink Default base skin. (S34)
+  - [x] F7. Full style set: borders per side, each corner, shadows with direction, background layers. (S33, 2026-12-08)
+  - [ ] ▶ F8. Jcink Default base skin. (S34)
   - [ ] F9. Phone editing: styles, Layers, hide on phones, safe edits. (S35)
   - [ ] F10. Everything green, docs, test list. Checkpoint 4: you approve the merge.
   - **Tracey, meanwhile**

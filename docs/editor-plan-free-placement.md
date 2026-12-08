@@ -412,6 +412,8 @@ Edge cases: a header in the left region with a sidebar navigation also on the le
 
 **Proof:** `src/test/element-style.test.ts` (every field to CSS, the old fields migrated give the same CSS), e2e S33, the whole suite.
 
+**F7 done 2026-12-08.** `src/spec/style-v4.ts` moves version 3 element styles to version 4. The old shadow presets became shadows that print the same CSS, and a fill under a gradient was dropped, since the gradient always covered it. The 46 library specs are stored at version 4 (none uses element styles, so the golden output is unchanged). The box size field is `box`, because `size` is the font size. The Style card's box groups live in `src/editor/panel/style-box.ts`. A picture layer can fade toward the fill color (`strength`). Element ad guard: `checkElementGuard` in `src/checks/adsafety.ts` (hard), and the editor preview prints marks around the copyright too, so the card greys out what would hide, fade, blur, tilt or cut it. Today no element around the ad or copyright carries an address in the paid skin, so the guard is a safety net.
+
 ### F8. Jcink Default base
 
 - `library/parts/<section>/jcink/` for header, navigation, index, topicList, postRow, profile, memberList and boardStats. Templates follow `reference/jcink-default/default-templates-1.0.1.xml`: its structure and class names. Jcink publishes no profile template, so the profile part is a plain one in the same style, said in its `part.json` `_about`. Header and navigation follow the default wrapper in `reference/jcink-wiki/jfb-skinning-board-wrappers.txt`.

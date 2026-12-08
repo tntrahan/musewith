@@ -20,13 +20,6 @@ function colorFor(c: ColorRef, theme: "light" | "dark"): string {
   return typeof c === "string" ? ELEMENT_COLORS[c as ElementColorRole].css : c[theme];
 }
 
-const SHADOW: Record<string, string> = {
-  none: "none",
-  soft: "0 2px 8px rgba(0, 0, 0, 0.12)",
-  strong: "0 6px 18px rgba(0, 0, 0, 0.3)",
-  glow: "0 0 12px color-mix(in srgb, var(--color-primary) 60%, transparent)",
-  inset: "inset 0 2px 6px rgba(0, 0, 0, 0.25)",
-};
 // Text shadows. Over gradient letters a text shadow would paint over the gradient, so those
 // use a drop-shadow filter instead, which sits behind the letters.
 const TEXT_SHADOW: Record<string, string> = {
@@ -70,24 +63,95 @@ function fixed(s: ElementStyle): string[] {
   if (s.spacing !== undefined) out.push(`letter-spacing: ${px(s.spacing)}`);
   if (s.lineHeight !== undefined) out.push(`line-height: ${s.lineHeight}`);
   if (s.align) out.push(`text-align: ${s.align}`);
-  if (s.padX !== undefined) out.push(`padding-left: ${px(s.padX)}`, `padding-right: ${px(s.padX)}`);
-  if (s.padY !== undefined) out.push(`padding-top: ${px(s.padY)}`, `padding-bottom: ${px(s.padY)}`);
-  if (s.radius !== undefined) out.push(`border-radius: ${px(s.radius)}`);
-  if (s.shadow) out.push(`box-shadow: ${SHADOW[s.shadow]}`);
+  out.push(...sides("padding", s.padding, PAD_SIDES));
+  out.push(...sides("margin", s.margin, PAD_SIDES));
+  out.push(...corners(s.corners));
+  if (s.shadows && !shadowsThemed(s.shadows)) out.push(`box-shadow: ${shadowCss(s.shadows, "light")}`);
   if (s.opacity !== undefined) out.push(`opacity: ${s.opacity}`);
-  if (s.textShadow) out.push(s.textGradient ? `filter: ${DROP[s.textShadow]}` : `text-shadow: ${TEXT_SHADOW[s.textShadow]}`);
-  // Pictures: the box takes the shape and width, and a background picture keeps the focus.
-  if (s.width !== undefined) out.push(`width: ${px(s.width)}`, "max-width: 100%");
+  const filters = effectFilters(s.effects);
+  if (s.textShadow && s.textGradient) filters.unshift(DROP[s.textShadow]!);
+  else if (s.textShadow) out.push(`text-shadow: ${TEXT_SHADOW[s.textShadow]}`);
+  if (filters.length) out.push(`filter: ${filters.join(" ")}`);
+  if (s.effects?.backdropBlur) out.push(`backdrop-filter: blur(${px(s.effects.backdropBlur)})`, `-webkit-backdrop-filter: blur(${px(s.effects.backdropBlur)})`);
+  if (s.effects?.rotate) out.push(`rotate: ${s.effects.rotate}deg`);
+  // Pictures: the box takes the shape and size, and a background picture keeps the focus.
+  out.push(...boxCss(s.box));
   if (s.ratio && s.ratio !== "free") out.push(`aspect-ratio: ${RATIO[s.ratio]}`, "height: auto", "overflow: hidden", "object-fit: cover");
   if (s.ratio === "free") out.push("aspect-ratio: auto", "height: auto");
   // A shape sets the corners too: round for a circle, square otherwise, unless the buyer set
   // Corners themselves (Tracey, 2026-12-07: Square left a round picture round).
   if (s.ratio === "circle") out.push("border-radius: 50%");
-  else if (s.ratio && s.radius === undefined) out.push("border-radius: 0");
+  else if (s.ratio && !s.corners) out.push("border-radius: 0");
   if (s.focus) out.push(`object-position: ${s.focus}`, `background-position: ${s.focus}`);
   out.push(...edgeCss(s));
   return out;
 }
+
+// Spacing, corners and size (spec version 4). "all" prints first, then each side over it.
+const PAD_SIDES = [["all", ""], ["l", "-left"], ["r", "-right"], ["t", "-top"], ["b", "-bottom"]] as const;
+function sides(prop: string, v: Partial<Record<string, number>> | undefined, keys: typeof PAD_SIDES): string[] {
+  if (!v) return [];
+  return keys.flatMap(([k, suffix]) => (v[k] !== undefined ? [`${prop}${suffix}: ${px(v[k]!)}`] : []));
+}
+const CORNER_PROPS = [["all", "border-radius"], ["tl", "border-top-left-radius"], ["tr", "border-top-right-radius"], ["br", "border-bottom-right-radius"], ["bl", "border-bottom-left-radius"]] as const;
+function corners(c: ElementStyle["corners"]): string[] {
+  if (!c) return [];
+  return CORNER_PROPS.flatMap(([k, prop]) => (c[k] !== undefined ? [`${prop}: ${px(c[k]!)}`] : []));
+}
+const BORDER_SIDES = ["all", "top", "right", "bottom", "left"] as const;
+function boxCss(b: ElementStyle["box"]): string[] {
+  if (!b) return [];
+  const out: string[] = [];
+  if (b.w === "auto") out.push("width: auto");
+  else if (b.w && "px" in b.w) out.push(`width: ${px(b.w.px)}`, b.maxW === undefined ? "max-width: 100%" : `max-width: min(${px(b.maxW)}, 100%)`);
+  else if (b.w) out.push(`width: ${b.w.pct}%`);
+  if (b.maxW !== undefined && !(b.w && b.w !== "auto" && "px" in b.w)) out.push(`max-width: min(${px(b.maxW)}, 100%)`);
+  if (b.h === "auto") out.push("height: auto");
+  else if (b.h) out.push(`height: ${px(b.h.px)}`);
+  if (b.minH !== undefined) out.push(`min-height: ${px(b.minH)}`);
+  return out;
+}
+
+// Effects that go in one filter, in a fixed order.
+function effectFilters(e: ElementStyle["effects"]): string[] {
+  if (!e) return [];
+  const out: string[] = [];
+  if (e.blur) out.push(`blur(${px(e.blur)})`);
+  for (const k of ["brightness", "contrast", "saturate", "grayscale", "sepia"] as const) if (e[k] !== undefined) out.push(`${k}(${e[k]}%)`);
+  return out;
+}
+
+// Shadows: where each falls (0 right, 90 down), how far, how soft, how wide, the color and how
+// strong. A shadow in a skin color, or the same color in both themes, prints once for every theme.
+type Shadow = NonNullable<ElementStyle["shadows"]>[number];
+const len = (n: number) => {
+  const r = Math.round(n * 100) / 100;
+  return r === 0 ? "0" : `${r}px`;
+};
+const shadowsThemed = (list: Shadow[]) => list.some((x) => typeof x.color !== "string" && x.color.light.toLowerCase() !== x.color.dark.toLowerCase());
+function shadowColor(c: Shadow["color"], strength: number, theme: "light" | "dark"): string {
+  const pct = Math.round(strength * 100);
+  if (typeof c === "string") return c === "transparent" ? "transparent" : `color-mix(in srgb, ${ELEMENT_COLORS[c as ElementColorRole].css} ${pct}%, transparent)`;
+  const hex = c[theme].replace("#", "");
+  const full = hex.length === 3 ? [...hex].map((h) => h + h).join("") : hex.slice(0, 6);
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16));
+  return `rgba(${r}, ${g}, ${b}, ${Math.round(strength * 100) / 100})`;
+}
+export function shadowCss(list: Shadow[], theme: "light" | "dark"): string {
+  if (!list.length) return "none";
+  return list
+    .map((x) => {
+      const a = (x.angle * Math.PI) / 180;
+      const parts = [len(Math.cos(a) * x.distance), len(Math.sin(a) * x.distance), len(x.blur)];
+      if (x.spread) parts.push(len(x.spread));
+      return `${x.inset ? "inset " : ""}${parts.join(" ")} ${shadowColor(x.color, x.strength, theme)}`;
+    })
+    .join(", ");
+}
+
+const REPEAT: Record<string, string> = { none: "no-repeat", both: "repeat", x: "repeat-x", y: "repeat-y" };
+// The schema already refuses quotes and brackets in an address. Escape anyway.
+const imageUrl = (u: string) => `url("${u.replace(/[\\"]/g, (c) => `\\${c}`).replace(/[\n\r]/g, "")}")`;
 
 const RATIO: Record<string, string> = { square: "1 / 1", portrait: "3 / 4", tall: "2 / 3", landscape: "4 / 3", wide: "16 / 9", banner: "3 / 1", circle: "1 / 1" };
 
@@ -95,7 +159,7 @@ const RATIO: Record<string, string> = { square: "1 / 1", portrait: "3 / 4", tall
 function pictureInside(s: ElementStyle): string[] {
   const out: string[] = [];
   if (s.ratio && s.ratio !== "free") out.push("width: 100%", "height: 100%", "max-width: none", "object-fit: cover");
-  else if (s.ratio === "free" || s.width !== undefined) out.push("width: 100%", "height: auto", "max-width: none");
+  else if (s.ratio === "free" || (s.box?.w !== undefined && s.box.w !== "auto")) out.push("width: 100%", "height: auto", "max-width: none");
   // The picture follows the box's corners, whatever round corners its layout gave it.
   if (s.ratio) out.push("border-radius: inherit");
   if (s.focus) out.push(`object-position: ${s.focus}`);
@@ -110,11 +174,24 @@ function themed(s: ElementStyle, theme: "light" | "dark", g?: (x: Gradient) => s
   const out: string[] = [];
   if (s.color) out.push(`color: ${colorFor(s.color, theme)}`);
   const draw = g ?? gradientCss;
-  const solid = !s.gradient && s.background ? colorFor(s.background, theme) : undefined;
-  const layers: { image: string; size: string; clip: string }[] = [];
+  const solid = s.fill?.color ? colorFor(s.fill.color, theme) : undefined;
+  type Layer = { image: string; size: string; clip: string; position?: string; repeat?: string; attach?: string };
+  const layers: Layer[] = [];
   if (s.textGradient) layers.push({ image: draw(s.textGradient), size: "auto", clip: "text" });
   if (s.texture) for (const [image, size] of textureLayers(s.texture, theme)) layers.push({ image, size, clip: "padding-box" });
-  if (s.gradient) layers.push({ image: draw(s.gradient), size: "auto", clip: "padding-box" });
+  for (const l of s.fill?.layers ?? []) {
+    if (l.kind === "gradient") {
+      layers.push({ image: draw(l.gradient), size: "auto", clip: "padding-box" });
+      continue;
+    }
+    // A faded picture: the fill's color (or the panels') laid over it, as strong as the fade.
+    if (l.strength !== undefined && l.strength < 1) {
+      const c = `color-mix(in srgb, ${solid ?? ELEMENT_COLORS.surface.css} ${Math.round((1 - l.strength) * 100)}%, transparent)`;
+      layers.push({ image: `linear-gradient(${c}, ${c})`, size: "auto", clip: "padding-box" });
+    }
+    const size = typeof l.size === "string" ? l.size : `${l.size.pct}%`;
+    layers.push({ image: imageUrl(l.url), size, clip: "padding-box", position: `${l.x}% ${l.y}%`, repeat: REPEAT[l.repeat], attach: l.fixed ? "fixed" : "scroll" });
+  }
   if (!layers.length) {
     if (solid) out.push(`background: ${solid}`);
   } else {
@@ -122,7 +199,12 @@ function themed(s: ElementStyle, theme: "light" | "dark", g?: (x: Gradient) => s
     if (layers[layers.length - 1]!.clip === "text") layers.push({ image: "linear-gradient(transparent, transparent)", size: "auto", clip: "padding-box" });
     if (solid) out.push(`background-color: ${solid}`);
     out.push(`background-image: ${layers.map((l) => l.image).join(", ")}`);
-    out.push(`background-size: ${layers.map((l) => l.size).join(", ")}`, "background-repeat: repeat", "background-position: 0 0");
+    out.push(`background-size: ${layers.map((l) => l.size).join(", ")}`);
+    // Pictures place and repeat each layer. Without one, every layer tiles from the corner.
+    if (layers.some((l) => l.position)) {
+      out.push(`background-repeat: ${layers.map((l) => l.repeat ?? "repeat").join(", ")}`, `background-position: ${layers.map((l) => l.position ?? "0 0").join(", ")}`);
+      if (layers.some((l) => l.attach === "fixed")) out.push(`background-attachment: ${layers.map((l) => l.attach ?? "scroll").join(", ")}`);
+    } else out.push("background-repeat: repeat", "background-position: 0 0");
     if (s.textGradient) {
       const clips = layers.map((l) => l.clip).join(", ");
       out.push(`-webkit-background-clip: ${clips}`, `background-clip: ${clips}`);
@@ -130,11 +212,12 @@ function themed(s: ElementStyle, theme: "light" | "dark", g?: (x: Gradient) => s
     }
   }
   if (s.stroke) out.push(`-webkit-text-stroke: ${px(s.stroke.width * 2)} ${colorFor(s.stroke.color, theme)}`, "paint-order: stroke fill");
-  if (s.border) {
-    const b = s.border;
-    const value = `${px(b.width)} ${b.style} ${colorFor(b.color, theme)}`;
-    out.push(b.sides === "all" ? `border: ${value}` : `border-${b.sides}: ${value}`);
+  for (const side of BORDER_SIDES) {
+    const b = s.borders?.[side];
+    if (b) out.push(`${side === "all" ? "border" : `border-${side}`}: ${px(b.width)} ${b.style} ${colorFor(b.color, theme)}`);
   }
+  if (s.outline) out.push(`outline: ${px(s.outline.width)} ${s.outline.style} ${colorFor(s.outline.color, theme)}`, `outline-offset: ${px(s.outline.offset)}`);
+  if (s.shadows && shadowsThemed(s.shadows)) out.push(`box-shadow: ${shadowCss(s.shadows, theme)}`);
   return out;
 }
 
@@ -195,9 +278,9 @@ function edgeCss(s: ElementStyle): string[] {
   const mask = e.side === "bottom" ? [bottom, body("top", h - 1)] : e.side === "top" ? [top, body("bottom", h - 1)] : [top, bottom, body("center", 2 * h - 2)];
   const out = [`-webkit-mask: ${mask.join(", ")}`, `mask: ${mask.join(", ")}`];
   // Room for the shape, so it never cuts into the words.
-  const pad = (s.padY ?? 6) + h;
-  if (e.side !== "top") out.push(`padding-bottom: ${px(pad)}`);
-  if (e.side !== "bottom") out.push(`padding-top: ${px(pad)}`);
+  const pad = (k: "t" | "b") => (s.padding?.[k] ?? s.padding?.all ?? 6) + h;
+  if (e.side !== "top") out.push(`padding-bottom: ${px(pad("b"))}`);
+  if (e.side !== "bottom") out.push(`padding-top: ${px(pad("t"))}`);
   return out;
 }
 

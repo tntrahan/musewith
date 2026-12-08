@@ -4,7 +4,7 @@ import { dropUnpicked, slotKey, storeBox, type LayoutSpec, type SlotArrangement 
 // A valid sample spec for tests. Not a real skin.
 export function sampleSpec(): ThemeSpec {
   return {
-    specVersion: 3,
+    specVersion: 4,
     libraryVersion: 2,
     skinName: "Sample",
     board: { name: "Sample Board", tagline: "A test board" },

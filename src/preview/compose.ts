@@ -70,6 +70,8 @@ export function composePreview(spec: ThemeSpec, data: ComposeInput, pageId: Prev
   if (options.markPieces) {
     const mk = (k: string) => `<mw-mark data-k="${k}" style="display:block;height:0;margin:0"></mw-mark>`;
     cores["core-BOARD_HEADER"] = `${mk("ad")}${cores["core-BOARD_HEADER"] ?? ""}${mk("adend")}`;
+    // The copyright too, so the Style card can keep it readable (F7 ad guard).
+    if (cores["core-COPYRIGHT"] !== undefined) cores["core-COPYRIGHT"] = `${mk("cr")}${cores["core-COPYRIGHT"]}${mk("crend")}`;
   }
   // Header and navigation share the wrapper, so elements move between them (F5).
   const boxes = spec.layout?.boxes ?? {};

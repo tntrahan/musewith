@@ -28,3 +28,45 @@ export function checkAdSafety(wrapper: string, css: string): CheckIssue[] {
   }
   return out;
 }
+
+// The ad and copyright guard (F7): an element that holds Jcink's ad or copyright may take any
+// look, but nothing that could hide, fade, blur, tilt, cut or shrink what it holds. The paid
+// wrapper keeps a styled element's address, so the elements around each tag are known.
+const VOID_TAGS = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
+export function guardedElements(wrapper: string): Set<string> {
+  const out = new Set<string>();
+  const stack: { tag: string; address?: string }[] = [];
+  const html = wrapper.replace(/<!--[\s\S]*?-->/g, "");
+  for (const m of html.matchAll(/<% (BOARD HEADER|COPYRIGHT) %>|<(\/?)([a-zA-Z][\w-]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/g)) {
+    if (m[1]) {
+      for (const s of stack) if (s.address) out.add(s.address);
+      continue;
+    }
+    const tag = m[3]!.toLowerCase();
+    if (m[2]) {
+      const at = stack.map((s) => s.tag).lastIndexOf(tag);
+      if (at >= 0) stack.length = at;
+    } else if (!VOID_TAGS.has(tag) && !/\/\s*$/.test(m[4]!)) stack.push({ tag, address: /data-mw-el="([^"]+)"/.exec(m[4]!)?.[1] });
+  }
+  return out;
+}
+
+type Guarded = { hide?: boolean; opacity?: number; effects?: { blur?: number; rotate?: number }; edge?: unknown; ratio?: string; box?: { h?: unknown } };
+export function checkElementGuard(wrapper: string, elements: Record<string, Guarded> | undefined): CheckIssue[] {
+  const out: CheckIssue[] = [];
+  for (const a of guardedElements(wrapper)) {
+    const s = elements?.[a];
+    if (!s) continue;
+    const bad = [
+      s.hide && "hidden",
+      s.opacity !== undefined && s.opacity < 1 && "faded",
+      s.effects?.blur && "blurred",
+      s.effects?.rotate && "tilted",
+      s.edge && "given a shaped edge",
+      s.ratio && "given a picture shape",
+      s.box?.h !== undefined && s.box.h !== "auto" && "given a fixed height",
+    ].filter(Boolean);
+    if (bad.length) out.push({ check: "ad-safety", severity: "hard", message: `${a} holds Jcink's ad or copyright, so it can't be ${bad.join(", ")}` });
+  }
+  return out;
+}

@@ -248,8 +248,8 @@ export const FREE: Scenario[] = [
       await b.page.waitForSelector(".tune-inspect-place .tune-slot-advice");
       await b.card('.tune-slot-advice button[aria-label="Add a shade behind the words"]');
       s = await b.spec();
-      const el = (s as unknown as { tokens: { elements?: Record<string, { background?: string }> } }).tokens.elements ?? {};
-      expectEqual("a shade behind the words", Object.values(el).some((x) => x.background === "surface"), true);
+      const el = (s as unknown as { tokens: { elements?: Record<string, { fill?: { color?: string } }> } }).tokens.elements ?? {};
+      expectEqual("a shade behind the words", Object.values(el).some((x) => x.fill?.color === "surface"), true);
       await b.undoAll(6);
     },
   },

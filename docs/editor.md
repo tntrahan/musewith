@@ -48,6 +48,13 @@ How the Skin Builder's editor works today. The history of how it got here, and e
 - A buyer box is a slot of the header pick, `slot:<header part>/box-c<n>`. `boxSource` prints it at the end of the header's wrapper, `pageSlots` lifts it into its region, and `withBuyerBoxes` (editor) and `withBoxSlots` (render) add it to the part's slots. It takes any piece that fits the wrapper.
 - In the frame (`src/editor/frame/page.ts`), the editor preview prints two empty marks around the ad (`<mw-mark data-k="ad">`). A container drag finds its region from the board (`#innerwrapper`) and those marks, shows an insertion bar, and says why when a region refuses it. Side handles set the width in 10 px steps, the bottom handle the minimum height, with the size shown as it changes. The toolbar adds Full width, the three alignments and Add a box.
 
+## Style set (F7)
+
+- An element's look is `tokens.elements[address]` (spec version 4, `elementStyleSchema` in `src/spec/schema.ts`): words, `fill` (a color under up to 3 layers, gradients or https pictures), `borders` (all or each side), `corners` (all or each corner), up to 4 `shadows` (angle, distance, blur, spread, color, strength, inset), `padding`, `margin`, `box` (width, height, least height, most width), `outline` and `effects` (blur, blur behind, tilt, brightness, contrast, color strength, gray, sepia).
+- `src/render/element-style.ts` prints it. "all" prints first, then each side over it. A shadow in a skin color, or the same color in both themes, prints once. Version 3 styles move over in `src/spec/style-v4.ts` and print the same CSS (`src/test/elements.test.ts` runs the old tests through it).
+- The Style card's box groups are `src/editor/panel/style-box.ts`: Fill, Border, Corners, Shadow (with a dial), Spacing, Size, Effects. The switches "Same on every side" and "Same on every corner" remember a split per element.
+- Ad guard: an element that holds Jcink's ad or copyright can't be hidden, faded, blurred, tilted, shaped or given a fixed height. The card greys those out (the editor preview marks the copyright like the ad), and `checkElementGuard` fails the paid skin.
+
 ## Drops
 
 `resolveDrop` in `src/editor/drop.ts` decides every drop. The frame calls it on each pointer move to draw the target and sends the same target on release.

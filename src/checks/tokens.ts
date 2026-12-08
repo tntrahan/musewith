@@ -119,8 +119,13 @@ export function elementColor(spec: ThemeSpec, c: ElementStyle["color"], theme: "
 export function elementReading(spec: ThemeSpec, address: string, theme: "light" | "dark", seen?: { color?: string; behind?: string }): ElementReading | null {
   const s = spec.tokens.elements?.[address];
   if (!s || s.hide || !spec.tokens.themes[theme]) return null;
-  if (!s.color && !s.background && !s.gradient && !s.textGradient) return null;
-  const fill = s.gradient ? gradientStops(s.gradient).map((x) => x.color) : s.background ? [elementColor(spec, s.background, theme)] : [];
+  // The fill: its gradient layers when it has any, else its color. An image is unknown, so the
+  // color measured behind it in the page counts instead.
+  const layers = s.fill?.layers ?? [];
+  const grads = layers.flatMap((l) => (l.kind === "gradient" ? [l.gradient] : []));
+  const image = layers.some((l) => l.kind === "image");
+  if (!s.color && !s.fill?.color && !grads.length && !s.textGradient) return null;
+  const fill = image ? [] : grads.length ? grads.flatMap((g) => gradientStops(g).map((x) => x.color)) : s.fill?.color ? [elementColor(spec, s.fill.color, theme)] : [];
   const bgs = (fill.length && fill.every(Boolean) ? fill : seen?.behind ? [seen.behind] : []) as string[];
   if (!bgs.length) return null;
   // Gradient letters: every color of the gradient is a text color, the hardest one counts.

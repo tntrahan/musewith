@@ -423,7 +423,9 @@ export const ELEMENT_COLORS = {
 export type ElementColorRole = keyof typeof ELEMENT_COLORS;
 export const ELEMENT_CASES = { none: "As written", upper: "CAPITALS", lower: "lower case", title: "Each Word Capped", small: "Small capitals" } as const;
 export const ELEMENT_ALIGNS = { left: "Left", center: "Center", right: "Right", justify: "Both edges" } as const;
-export const ELEMENT_BORDERS = { solid: "Solid", dashed: "Dashed", dotted: "Dotted", double: "Double" } as const;
+// Every CSS border style (R6, F7). "none" takes away a border the layout has.
+export const ELEMENT_BORDERS = { solid: "Solid", dashed: "Dashed", dotted: "Dotted", double: "Double", groove: "Grooved", ridge: "Ridged", inset: "Pressed in", outset: "Raised", none: "No border" } as const;
+// Version 3's shadow presets, kept to read old skins (src/spec/migrate.ts turns them into shadows).
 export const ELEMENT_SHADOWS = { none: "None", soft: "Soft", strong: "Strong", glow: "Glow", inset: "Pressed in" } as const;
 // Text effects (Tracey, 2026-12-08: an option on any title, never forced). Each is a look
 // setting on tokens.elements: a gradient through the letters, an outline and a shadow.
@@ -445,5 +447,27 @@ export const ELEMENT_RATIOS = { square: "Square", portrait: "Tall (3 by 4)", tal
 export const ELEMENT_WIDTH = [24, 1200] as const;
 export const ELEMENT_FOCUS = { top: "Top", center: "Middle", bottom: "Bottom", left: "Left", right: "Right" } as const;
 export const ELEMENT_PAD_MAX = 80;
-export const ELEMENT_BORDER_MAX = 12;
+export const ELEMENT_BORDER_MAX = 20;
+// The full style set (free placement plan 5.7, spec version 4).
+export const ELEMENT_SHADOWS_MAX = 4;
+export const ELEMENT_LAYERS_MAX = 3;
+export const ELEMENT_MARGIN_MAX = 80;
+export const ELEMENT_BOX_MAX = 2000;
+export const ELEMENT_IMAGE_SIZES = { cover: "Fill the box", contain: "Show it whole", auto: "Its own size" } as const;
+export const ELEMENT_REPEATS = { none: "Once", both: "Tiled", x: "Across", y: "Down" } as const;
+export const ELEMENT_EFFECTS = {
+  blur: { label: "Blur", min: 0, max: 20, unit: "px" },
+  backdropBlur: { label: "Blur behind it", min: 0, max: 30, unit: "px" },
+  rotate: { label: "Tilt", min: -15, max: 15, unit: "°" },
+  brightness: { label: "Brightness", min: 50, max: 150, unit: "%" },
+  contrast: { label: "Contrast", min: 50, max: 150, unit: "%" },
+  saturate: { label: "Color strength", min: 0, max: 200, unit: "%" },
+  grayscale: { label: "Gray", min: 0, max: 100, unit: "%" },
+  sepia: { label: "Sepia", min: 0, max: 100, unit: "%" },
+} as const;
+export type ElementEffect = keyof typeof ELEMENT_EFFECTS;
+// An image layer's address: https only.
+export function isSafeImageUrl(v: string): boolean {
+  return v.length <= 500 && /^https:\/\/[^\s]+$/.test(v) && !/["'<>\\`()]/.test(v);
+}
 export const ELEMENT_RADIUS_MAX = 200;

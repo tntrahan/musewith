@@ -94,6 +94,9 @@ export function chainOf(win: Window, el: Element): ChainItem[] {
     background: cs.backgroundColor,
     width: Math.round(at.getBoundingClientRect().width),
     pic: at.tagName === "IMG" || at.querySelector("img") || cs.backgroundImage.includes("url(") ? 1 : 0,
+    // It holds Jcink's ad or copyright (the editor's markers around them): the Style card
+    // greys out what could hide, fade, blur, tilt or cut them.
+    guard: at.querySelector('mw-mark[data-k="ad"], mw-mark[data-k="cr"]') ? 1 : 0,
   };
   return chain;
 }

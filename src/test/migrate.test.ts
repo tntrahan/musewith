@@ -1,4 +1,4 @@
-// Every saved spec upgrades once, at the door, to version 3 (editor rebuild M1, free placement F2).
+// Every saved spec upgrades once, at the door, to version 4 (editor rebuild M1, free placement F2 and F7).
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 import { loadLibraryIndex } from "../editor/library-index-node";
@@ -29,7 +29,7 @@ describe("every version 1 fixture upgrades", () => {
       const parsed = themeSpecSchema.safeParse(spec);
       expect(parsed.success, parsed.success ? "" : JSON.stringify(parsed.error.issues.slice(0, 3))).toBe(true);
       expect(checkLayout(lay(spec), lib)).toEqual([]);
-      expect(spec.specVersion).toBe(3);
+      expect(spec.specVersion).toBe(4);
       expect(spec).not.toHaveProperty("moves");
       expect(spec.tokens).not.toHaveProperty("positions");
       // Upgrading twice gives the same result as once.
@@ -144,7 +144,7 @@ describe("edge cases", () => {
   });
 
   it("a newer version is refused, never guessed at", () => {
-    expect(() => up({ ...read("foundation.json"), specVersion: 4 })).toThrow(/newer MuseWith/);
+    expect(() => up({ ...read("foundation.json"), specVersion: 5 })).toThrow(/newer MuseWith/);
     expect(() => up({ ...read("foundation.json"), specVersion: "x" })).toThrow(MigrateError);
     expect(() => up("nope")).toThrow(MigrateError);
   });
@@ -227,7 +227,7 @@ describe("version 2 to 3", () => {
       const { spec, notes } = up(raw);
       expect(JSON.stringify(raw)).toBe(before);
       expect(notes).toEqual([]);
-      expect(spec.specVersion).toBe(3);
+      expect(spec.specVersion).toBe(4);
       const parsed = themeSpecSchema.safeParse(spec);
       expect(parsed.success, parsed.success ? "" : JSON.stringify(parsed.error.issues.slice(0, 3))).toBe(true);
       expect(checkLayout(lay(spec), lib)).toEqual([]);
@@ -252,5 +252,35 @@ describe("version 2 to 3", () => {
     lay(spec).parts.header = { part: "header.foundation", modifiers: {} };
     const out = up(spec).spec;
     expect(out).not.toHaveProperty("layout");
+  });
+});
+
+describe("version 3 to 4", () => {
+  const base = JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8"));
+  const v3 = (elements: Record<string, unknown>) => ({ ...base, specVersion: 3, tokens: { ...base.tokens, elements } });
+  it("moves the old box fields to the full style set", () => {
+    const { spec } = up(
+      v3({
+        "a@0": { background: "surface", padX: 8, padY: 4, radius: 6, width: 200, shadow: "glow", border: { width: 2, style: "dashed", color: "border", sides: "left" } },
+        "b@0": { background: "surface", gradient: { from: "#112233", to: "#445566", angle: 90, shape: "linear" } },
+        "c@0": { shadow: "none", size: 20 },
+      }),
+    );
+    expect(spec.specVersion).toBe(4);
+    const els = (spec.tokens as { elements: Record<string, unknown> }).elements;
+    expect(els["a@0"]).toEqual({
+      fill: { color: "surface" },
+      padding: { l: 8, r: 8, t: 4, b: 4 },
+      corners: { all: 6 },
+      box: { w: { px: 200 } },
+      shadows: [{ angle: 0, distance: 0, blur: 12, spread: 0, color: "accent", strength: 0.6 }],
+      borders: { left: { width: 2, style: "dashed", color: "border" } },
+    });
+    // A gradient always covered the plain fill, so only the gradient stays.
+    expect(els["b@0"]).toEqual({ fill: { layers: [{ kind: "gradient", gradient: { from: "#112233", to: "#445566", angle: 90, shape: "linear" } }] } });
+    expect(els["c@0"]).toEqual({ shadows: [], size: 20 });
+    expect(themeSpecSchema.safeParse(spec).success).toBe(true);
+    // Version 4 stays as it is.
+    expect(up(spec).spec).toEqual(spec);
   });
 });
