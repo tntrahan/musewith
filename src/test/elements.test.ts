@@ -108,6 +108,32 @@ describe("element styles and moves", () => {
     expect(() => parseThemeSpec({ ...s, tokens: { ...s.tokens, elements: { "a@0": { width: 5 } } } })).toThrow();
   });
 
+  it("offers gradient letters, an outline and a text shadow, off until set", () => {
+    const s = foundation();
+    const g = { from: "#aa3366", to: "#eeddcc", angle: 90, shape: "linear" as const };
+    s.tokens.elements = {
+      "a@0": { textGradient: g, textShadow: "glow" },
+      "b@0": { textGradient: g, background: { light: "#fff8f0", dark: "#101010" } },
+      "c@0": { stroke: { width: 1.5, color: "accent" }, textShadow: "offset" },
+    };
+    const css = tokensToCss(parseThemeSpec(s));
+    expect(css).toContain("-webkit-background-clip: text !important;");
+    expect(css).toContain("-webkit-text-fill-color: transparent !important;");
+    // A text shadow would paint over gradient letters, so they take a drop shadow.
+    expect(css).toMatch(/\[data-mw-el="a@0"\] \{[^}]*filter: drop-shadow/);
+    // A box fill sits under the gradient letters as a second layer.
+    expect(css).toContain("background-clip: text, padding-box !important;");
+    expect(css).toContain("linear-gradient(#fff8f0, #fff8f0)");
+    expect(css).toContain("-webkit-text-stroke: 3px var(--color-primary) !important;");
+    expect(css).toContain("text-shadow: 2px 2px 0 var(--color-primary) !important;");
+    expect(tokensToCss(parseThemeSpec(foundation()))).not.toContain("background-clip: text");
+    expect(() => parseThemeSpec({ ...s, tokens: { ...s.tokens, elements: { "a@0": { stroke: { width: 9, color: "text" } } } } })).toThrow();
+    // Gradient letters: the hardest gradient color counts for readability.
+    const r = elementReading(parseThemeSpec(s), "b@0", "light")!;
+    expect(r.letters).toBe(true);
+    expect(r.fg).toBe("#eeddcc");
+  });
+
   it("refuses bad values", () => {
     const bad = (e: unknown) => () => parseThemeSpec({ ...foundation(), tokens: { ...foundation().tokens, elements: e } });
     expect(bad({ "x@0": { size: 8 } })).toThrow();

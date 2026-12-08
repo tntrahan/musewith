@@ -33,6 +33,21 @@ const SHADOW: Record<string, string> = {
   glow: "0 0 12px color-mix(in srgb, var(--color-primary) 60%, transparent)",
   inset: "inset 0 2px 6px rgba(0, 0, 0, 0.25)",
 };
+// Text shadows. Over gradient letters a text shadow would paint over the gradient, so those
+// use a drop-shadow filter instead, which sits behind the letters.
+const TEXT_SHADOW: Record<string, string> = {
+  soft: "0 1px 3px rgba(0, 0, 0, 0.35)",
+  glow: "0 0 8px color-mix(in srgb, var(--color-primary) 70%, transparent)",
+  offset: "2px 2px 0 var(--color-primary)",
+  lift: "0 3px 0 rgba(0, 0, 0, 0.2), 0 6px 12px rgba(0, 0, 0, 0.2)",
+};
+const DROP: Record<string, string> = {
+  soft: "drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35))",
+  glow: "drop-shadow(0 0 6px color-mix(in srgb, var(--color-primary) 70%, transparent))",
+  offset: "drop-shadow(2px 2px 0 var(--color-primary))",
+  lift: "drop-shadow(0 3px 0 rgba(0, 0, 0, 0.2)) drop-shadow(0 6px 8px rgba(0, 0, 0, 0.2))",
+};
+
 const CASE: Record<string, [string, string]> = {
   none: ["text-transform", "none"],
   upper: ["text-transform", "uppercase"],
@@ -66,6 +81,7 @@ function fixed(s: ElementStyle): string[] {
   if (s.radius !== undefined) out.push(`border-radius: ${px(s.radius)}`);
   if (s.shadow) out.push(`box-shadow: ${SHADOW[s.shadow]}`);
   if (s.opacity !== undefined) out.push(`opacity: ${s.opacity}`);
+  if (s.textShadow) out.push(s.textGradient ? `filter: ${DROP[s.textShadow]}` : `text-shadow: ${TEXT_SHADOW[s.textShadow]}`);
   // Pictures: the box takes the shape and width, and a background picture keeps the focus.
   if (s.width !== undefined) out.push(`width: ${px(s.width)}`, "max-width: 100%");
   if (s.ratio && s.ratio !== "free") out.push(`aspect-ratio: ${RATIO[s.ratio]}`, "height: auto", "overflow: hidden", "object-fit: cover");
@@ -95,8 +111,17 @@ function pictureInside(s: ElementStyle): string[] {
 function themed(s: ElementStyle, theme: "light" | "dark", g?: (x: Gradient) => string): string[] {
   const out: string[] = [];
   if (s.color) out.push(`color: ${colorFor(s.color, theme)}`);
-  if (s.gradient) out.push(`background: ${(g ?? gradientCss)(s.gradient)}`);
-  else if (s.background) out.push(`background: ${colorFor(s.background, theme)}`);
+  const draw = g ?? gradientCss;
+  // The box's own fill, as an image layer so it can sit under gradient letters.
+  const fill = s.gradient ? draw(s.gradient) : s.background ? colorFor(s.background, theme) : undefined;
+  if (s.textGradient) {
+    // Gradient letters: the gradient is clipped to the text, and a box fill sits under it.
+    const box = fill === undefined ? "" : s.gradient ? `, ${fill}` : `, linear-gradient(${fill}, ${fill})`;
+    out.push(`background: none`, `background-image: ${draw(s.textGradient)}${box}`);
+    out.push(`-webkit-background-clip: text${box ? ", padding-box" : ""}`, `background-clip: text${box ? ", padding-box" : ""}`);
+    out.push("-webkit-text-fill-color: transparent", "color: transparent");
+  } else if (fill !== undefined) out.push(`background: ${fill}`);
+  if (s.stroke) out.push(`-webkit-text-stroke: ${px(s.stroke.width * 2)} ${colorFor(s.stroke.color, theme)}`, "paint-order: stroke fill");
   if (s.border) {
     const b = s.border;
     const value = `${px(b.width)} ${b.style} ${colorFor(b.color, theme)}`;

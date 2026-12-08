@@ -416,6 +416,10 @@ export const ELEMENT_CASES = { none: "As written", upper: "CAPITALS", lower: "lo
 export const ELEMENT_ALIGNS = { left: "Left", center: "Center", right: "Right", justify: "Both edges" } as const;
 export const ELEMENT_BORDERS = { solid: "Solid", dashed: "Dashed", dotted: "Dotted", double: "Double" } as const;
 export const ELEMENT_SHADOWS = { none: "None", soft: "Soft", strong: "Strong", glow: "Glow", inset: "Pressed in" } as const;
+// Text effects (Tracey, 2026-12-08: an option on any title, never forced). Each is a look
+// setting on tokens.elements: a gradient through the letters, an outline and a shadow.
+export const ELEMENT_TEXT_SHADOWS = { soft: "Soft", glow: "Glow", offset: "Offset in the accent color", lift: "Lifted" } as const;
+export const ELEMENT_STROKE_MAX = 4;
 export const ELEMENT_SIDES = ["all", "top", "right", "bottom", "left"] as const;
 export const ELEMENT_SIZE = [12, 120] as const;
 // Pictures (Tracey, 2026-12-07: "edit the shape and size of images"). Any element that shows a
