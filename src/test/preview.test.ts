@@ -12,6 +12,8 @@ import { buildPack, PREVIEW_PAGES, SAMPLE_FIELDS, type PreviewPage } from "../pr
 import { composePreview } from "../preview/compose";
 import { compactStyles, scrambleClasses } from "../preview/scramble";
 import { protect } from "../preview/frame-script";
+import { buildFrame } from "../../scripts/frame-bundle";
+import type { FrameBoot } from "../editor/protocol";
 import { parseThemeSpec, type ThemeSpec } from "../spec/schema";
 
 const quiet = new VirtualConsole();
@@ -146,22 +148,22 @@ describe("every part and option works in the preview", () => {
   }
 });
 
-// The script the preview adds to each page is built as text. A slip in it (like a lost
-// backslash) breaks every link and the copy block with no visible error, so parse it here.
+// The frame runtime is bundled TypeScript (src/editor/frame/), baked into each page after its
+// boot data. A slip in how it is put in the page breaks every link and the copy block with no
+// visible error, so parse both scripts here.
 describe("preview frame script", () => {
-  it("is valid JavaScript", () => {
-    const html = protect("<html><head></head><body></body></html>", { path: [1, 0], top: 40 });
+  it("is valid JavaScript with its boot data", async () => {
+    const code = await buildFrame();
+    const boot: FrameBoot = { gen: 3, mode: "edit", slots: {}, own: {}, names: { search: "Search </script>" }, picked: null, scroll: null };
+    const html = protect("<html><head></head><body></body></html>", boot, code);
     const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]!);
-    expect(scripts.length).toBe(1);
-    for (const code of scripts) expect(() => new Function(code)).not.toThrow();
+    expect(scripts.length).toBe(2);
+    for (const c of scripts) expect(() => new Function(c)).not.toThrow();
+    const w: { __MW?: FrameBoot } = {};
+    new Function("window", scripts[0]!)(w);
+    expect(w.__MW).toEqual(boot);
     expect(html).toContain(encodeURIComponent("MuseWith preview"));
-    // Pick mode adds its script to the same block, and it must parse too. The old drag
-    // scripts are gone until the new frame runtime (editor rebuild M5).
-    const out = protect("<html><head></head><body></body></html>", null, "pick");
-    const code = [...out.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]!);
-    expect(code.length).toBe(1);
-    expect(() => new Function(code[0]!)).not.toThrow();
-    expect(code[0]).toContain("mwPick");
-    for (const gone of ["mwMove", "mwPiece", "mwGrid", "mwAdd", "mwRemove"]) expect(code[0]).not.toContain(gone);
+    // The old string scripts and their messages are gone.
+    for (const gone of ["mwPick", "mwMove", "mwPiece", "mwGrid", "mwAdd", "mwRemove", "mwScroll"]) expect(scripts[1]).not.toContain(gone);
   });
 });

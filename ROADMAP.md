@@ -7,7 +7,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 > - Test on the live builder: https://musewith.app/skin-builder/preview/. Test list: https://claude.ai/artifact/7mnoU8MRDV4xWfxqTqVSia. (The old review gallery is retired, 2026-12-05.)
 > - Test skins: you test in the live builder now. The old test skin files were removed 2026-12-05 (still in git history). `samples/foundation-port.xml` stays for the capture workflow. To get a fresh file for the test board, ask for one: `npm run build:skin -- <spec> samples/<name>.xml --test`.
 > - Free templates: a separate session builds them in `templates/`. Its starting prompt is `reference/handoffs/free-templates-session.md`. Round 1 is done: 15 templates, listed in `templates/README.md`. Each folder has a `preview.png`.
-> - Editor rebuild in progress (2026-12-08). The live builder on `main` stays as it is until M8. On `dev`, drag stops working from M4 until M5. Nothing merges into `main` until you approve after M8.
+> - Editor rebuild in progress (2026-12-08). The live builder on `main` stays as it is until M8. On `dev`, drag works again since M5 (2026-12-08), on the new frame runtime. Nothing merges into `main` until you approve after M8.
 > - Waiting on you: nothing blocks Claude. Keep testing look settings on the live builder. Editor test notes become scenarios, not patches.
 
 **How to use this file**
@@ -289,8 +289,8 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - [x] M2. Slot axis data, one edit function, undo history (2026-12-08)
   - [x] M3. Messages between page and preview, drop rules with scene tests (2026-12-08)
   - [x] M4. Engine moves to version 2, old placement code deleted (2026-12-08). Drag is off on `dev` until M5.
-  - [ ] ▶ M5. New preview runtime and double-buffered stage. Drag returns.
-  - [ ] M6. The arrangement card in the settings panel
+  - [x] M5. New preview runtime and double-buffered stage. Drag returns. (2026-12-08)
+  - [ ] ▶ M6. The arrangement card in the settings panel
   - [ ] M7. Acceptance scenarios S1 to S12 from your test notes, running in CI
   - [ ] M8. Cleanup, address lock, editor docs out of CLAUDE.md, then you test and approve the merge
   - Open editor items when the rebuild started, and where each went:

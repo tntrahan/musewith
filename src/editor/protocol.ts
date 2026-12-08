@@ -143,3 +143,50 @@ export function readFromFrame(x: unknown): FromFrame | null {
     throw e;
   }
 }
+
+// ---------- What the page bakes into each frame (window.__MW) ----------
+
+// One slot as the frame needs it to build its scene: everything but the page measurements.
+export interface SlotMeta {
+  component: string;
+  takes: string[];
+  mode: "flow" | "grid";
+  axis: "row" | "column";
+  cols?: number; // grid mode
+  sizes?: Record<string, { w: number; h: number }>; // the part's own size per kind (grid.place)
+  cells?: { id: string; cell: GridCell }[]; // grid mode
+}
+
+export interface FrameBoot {
+  gen: number;
+  // "edit": grips, drag and pick (desktop and tablet). "pick": a click picks, nothing drags (phones).
+  mode: "edit" | "pick";
+  slots: Record<string, SlotMeta>; // "<section>/<slot>"
+  own: Record<string, string[]>; // own kinds already in each component
+  names: Record<string, string>; // kind to its plain name, for the hover tag
+  picked: string | null; // element address to outline
+  scroll: ScrollAnchor | null;
+}
+
+// The frame's check on what the page sends. Anything else, or an old gen, is dropped.
+export function readToFrame(x: unknown, gen: number): ToFrame | null {
+  try {
+    const o = rec(x);
+    if (o.gen !== gen) return null;
+    switch (o.t) {
+      case "armAdd":
+        return { t: "armAdd", gen, kind: str(o.kind, 40, /^[\w-]+$/), own: bool(o.own) };
+      case "pointer":
+        return { t: "pointer", gen, phase: oneOf(o.phase, ["move", "up", "cancel"] as const), x: num(o.x), y: num(o.y) };
+      case "find":
+        return { t: "find", gen, hex: str(o.hex, 7, /^#[0-9a-fA-F]{6}$/), kind: oneOf(o.kind, ["text", "fill", "line"] as const) };
+      case "select":
+        return { t: "select", gen, address: o.address === null ? null : str(o.address, 200, ELEMENT_ADDRESS) };
+      default:
+        return null;
+    }
+  } catch (e) {
+    if (e instanceof Bad) return null;
+    throw e;
+  }
+}

@@ -90,11 +90,17 @@ function candidate(s: SlotScene, p: { x: number; y: number }, drag: DragInfo): b
 }
 
 export function resolveDrop(scene: SlotScene[], p: { x: number; y: number }, drag: DragInfo): DropTarget | null {
+  return resolveDropAt(scene, p, drag)?.target ?? null;
+}
+
+// The same, with the scene entry it landed in, so the frame draws the bar or cells in the right
+// copy of a spot that repeats (every post).
+export function resolveDropAt(scene: SlotScene[], p: { x: number; y: number }, drag: DragInfo): { target: DropTarget; at: SlotScene } | null {
   const found = scene.filter((s) => candidate(s, p, drag));
   if (!found.length) return null;
   found.sort((a, b) => b.depth - a.depth || area(a.rect) - area(b.rect));
   const s = found[0]!;
-  return s.mode === "grid" ? gridTarget(s, p, drag) : flowTarget(s, p, drag);
+  return { target: s.mode === "grid" ? gridTarget(s, p, drag) : flowTarget(s, p, drag), at: s };
 }
 
 // ---------- Flow ----------

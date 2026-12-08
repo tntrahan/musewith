@@ -8,7 +8,8 @@
 //   pack/parts.json           every part's id, section, name and options, for the fine-tune menus
 //   pack/fonts.json           the fonts buyers can pick (library/fonts.json)
 //   pack/library.json         the library index (every slot, the migrations) for migrate
-//   preview.js                the page's script (src/preview/client.ts), bundled
+//   preview.js                the page's script (src/preview/client.ts), bundled, with the frame
+//                             runtime (src/editor/frame/) inside it as __MW_FRAME__
 // Also writes site/skin-builder/brief/brief.js, the brief page's script (src/brief/client.ts).
 // The page itself comes from scripts/site-pages/preview.html (scripts/build-site.ts).
 // Rerun after any library or capture change. src/test/preview.test.ts proves the preview
@@ -21,6 +22,7 @@ import type { PartManifest } from "../src/render/frame.ts";
 import { parseThemeSpec } from "../src/spec/schema.ts";
 import { migrate } from "../src/spec/migrate.ts";
 import { loadLibraryIndex } from "../src/editor/library-index-node.ts";
+import { buildFrame } from "./frame-bundle.ts";
 
 const out = path.join("site", "skin-builder", "preview");
 const packDir = path.join(out, "pack");
@@ -67,8 +69,11 @@ write(
   }),
 );
 
+// The frame runtime first (src/editor/frame/), handed to the page bundle as text.
+const frame = await buildFrame();
 await build({
   entryPoints: ["src/preview/client.ts"],
+  define: { __MW_FRAME__: JSON.stringify(frame) },
   bundle: true,
   minify: true,
   format: "iife",

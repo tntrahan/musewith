@@ -23,11 +23,17 @@ const onPhone = matchMedia(PHONE_QUERY);
 import { partFields, usesCoverField } from "../render/blocks";
 import type { FieldInfo } from "../render/frame";
 import { BLOCK_KINDS, LAYOUT_SECTIONS, SPLITS, type BlockKind, type LayoutSection } from "../spec/sections";
-import { protect, type ScrollMark } from "./frame-script";
+import { protect } from "./frame-script";
 import { migrate, MigrateError } from "../spec/migrate";
-import { arrangementOf, type LibraryIndex } from "../spec/arrangement";
+import { allPieces, arrangementOf, componentOf, componentSlots, isOwn, kindOf, type LibraryIndex } from "../spec/arrangement";
 import { EditorSession, type ChangeWhy } from "../editor/session";
 import type { PieceRef } from "../editor/edits";
+import type { FrameBoot, FromFrame, ScrollAnchor, SlotMeta } from "../editor/protocol";
+import type { SlotEntry } from "../spec/sections";
+import { Stage } from "./stage";
+
+// The frame runtime (src/editor/frame/), bundled by scripts/build-preview.ts.
+declare const __MW_FRAME__: string;
 import { clearDraft, deleteSkin, getSkin, hasDevicePicture, listSkins, loggedIn, readDraft, saveSkin, writeDraft, type SkinSummary } from "./saved";
 
 interface SpecEntry {
@@ -62,7 +68,7 @@ const state = {
   width: (matchMedia("(max-width: 699px)").matches ? "phone" : "desktop") as View,
   // Zoom in: show a shrunk view at full size, with scrolling.
   zoom: false,
-  scroll: null as ScrollMark | null,
+  scroll: null as ScrollAnchor | null,
   // Clicking any element in the preview opens its settings (picked).
   picked: null as PickedElement | null,
 };
@@ -120,38 +126,74 @@ function upgrade(raw: unknown, notes: string[] = []): ThemeSpec | null {
   }
 }
 
-addEventListener("message", (e) => {
-  const frame = $<HTMLIFrameElement>("pv-frame");
-  if (e.source !== frame.contentWindow) return;
-  if (typeof e.data?.mwScroll?.top === "number") state.scroll = e.data.mwScroll;
-  // Escape in the preview: put the picked element down.
-  if (e.data?.mwUnpick && state.picked) {
-    state.picked = null;
-    tunerRedraw?.();
-  }
-  // An element the buyer picked in the preview, and the piece around it ("<section>/<slot>/<id>").
-  const pk = e.data?.mwPick;
-  if (Array.isArray(pk?.chain) && pk.chain.length && typeof pk.chain[0].a === "string") {
-    state.picked = pickedFrom(pk.chain, typeof pk.piece === "string" && /^\w+\/[\w-]+\/[\w-]+$/.test(pk.piece) ? pk.piece : undefined);
-    onPicked?.();
-  }
-  // Where a color is used: none on this page, so try the next sample page.
-  if (typeof e.data?.mwFound === "number" && finding) {
-    const next = e.data.mwFound === 0 ? finding.pages.shift() : undefined;
-    if (next) {
-      state.page = next;
+// The two preview frames (src/preview/stage.ts). Only the shown page's messages with its gen
+// arrive here, already checked.
+let stage!: Stage;
+// A chip from Add pieces being dragged onto the page (the drawer returns in M6).
+let adding: SlotEntry | null = null;
+let historyKeyFn: (e: { key: string; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }) => boolean = () => false;
+const refText = (r: PieceRef) => `${r.section}/${r.slot}/${r.id}`;
+
+function fromFrame(m: FromFrame): void {
+  switch (m.t) {
+    case "scroll":
+      state.scroll = m.anchor;
+      return;
+    case "pick":
+      state.picked = pickedFrom(m.chain, m.piece ? refText(m.piece) : undefined);
+      onPicked?.();
+      return;
+    case "drop":
+      layoutEdit({ t: "drop", piece: m.piece, target: m.target });
+      return;
+    case "add":
+      if (adding && m.target) layoutEdit({ t: "add", entry: adding, target: m.target });
+      adding = null;
+      return;
+    case "resize":
+      layoutEdit({ t: "resize", piece: m.piece, w: m.w, h: m.h });
+      return;
+    case "remove":
+      if (state.picked?.piece?.startsWith(refText(m.piece))) state.picked = null;
+      layoutEdit({ t: "remove", piece: m.piece });
+      return;
+    case "key":
+      // Escape in the preview: put the picked element down.
+      if (m.key === "Escape") {
+        if (state.picked) {
+          state.picked = null;
+          stage.post({ t: "select", address: null });
+          tunerRedraw?.();
+        }
+      } else historyKeyFn({ key: m.key, ctrlKey: m.ctrl, metaKey: m.meta, shiftKey: m.shift });
+      return;
+    case "found": {
+      // Where a color is used: none on this page, so try the next sample page.
+      if (!finding) return;
+      const next = m.count === 0 ? finding.pages.shift() : undefined;
+      if (next) {
+        state.page = next;
+        state.scroll = null;
+        void render();
+      } else finding = null;
+      return;
+    }
+    case "go":
+      // A sample link inside the preview: show that sample page.
+      state.page = m.page;
       state.scroll = null;
       void render();
-    } else finding = null;
+      return;
   }
-  // A sample link inside the preview: show that sample page.
-  const go = e.data?.mwGo;
-  if (go === "index" || go === "forum" || go === "topic" || go === "profile" || go === "members") {
-    state.page = go;
-    state.scroll = null;
-    void render();
-  }
-});
+}
+
+// A layout change from the frame. A refused one says why in the status line and changes nothing.
+function layoutEdit(edit: Parameters<EditorSession["dispatch"]>[0]): void {
+  finding = null;
+  const r = session().dispatch(edit);
+  if (!r.ok) saveStatus(r.reason);
+  else if (r.notes.length) saveStatus(r.notes.join(". ") + ".");
+}
 
 // ---------- Saving (src/preview/saved.ts) ----------
 
@@ -247,14 +289,12 @@ async function save(asNew: boolean): Promise<void> {
 // A color the buyer opened in the panel, while the preview looks for where it shows.
 let finding: { hex: string; kind: "text" | "fill" | "line"; pages: PreviewPage[] } | null = null;
 function sendFind(): void {
-  if (finding) $<HTMLIFrameElement>("pv-frame").contentWindow?.postMessage({ mwFind: { hex: finding.hex, kind: finding.kind } }, "*");
+  if (finding) stage.post({ t: "find", hex: finding.hex, kind: finding.kind });
 }
 
 let onPicked: (() => void) | undefined;
 // The kind of each block the loaded parts use, by block id, to name a picked element.
 const blockKinds = new Map<string, string>();
-
-const frameWin = () => $<HTMLIFrameElement>("pv-frame").contentWindow;
 
 // A picked piece's address, "<section>/<slot>/<id>", as a PieceRef.
 function pieceRef(address: string): PieceRef | null {
@@ -365,7 +405,7 @@ function composite(layers: unknown): string {
   for (let i = list.length - 2; i >= 0; i--) out = mix(out, list[i]!.hex, Math.min(1, list[i]!.alpha));
   return out;
 }
-type ChainItem = { a: string; tag: string; text?: string; fg?: string; bg?: string[]; theme?: string; now?: Record<string, unknown>; kids?: number[]; me?: number };
+type ChainItem = { a: string; tag: string; text?: string; fg?: string; bg?: string[]; theme?: string; now?: Record<string, unknown> };
 function seenOf(x: ChainItem, theme: string | undefined): Seen | undefined {
   const color = toHex(String(x.fg ?? ""));
   const behind = composite(x.bg);
@@ -381,13 +421,43 @@ function pickedFrom(chain: ChainItem[], piece?: string): PickedElement {
     parents: chain.slice(1).map((c) => ({ address: c.a, name: nameOf(c), seen: seenOf(c, first.theme) })),
     seen: seenOf(first, first.theme),
     now: { size: num("size"), weight: num("weight"), spacing: num("spacing"), lineHeight: Math.round(num("lineHeight") * 20) / 20, padX: num("padX"), padY: num("padY"), radius: num("radius"), opacity: num("opacity"), color: toHex(String(now.color ?? "")), background: toHex(String(now.background ?? "")), width: num("width"), pic: now.pic === 1 },
-    ...(Array.isArray(first.kids) && typeof first.me === "number" ? { kids: first.kids.filter((n) => Number.isInteger(n)), me: first.me } : {}),
     phone: state.width === "phone",
     ...(piece ? { piece } : {}),
   };
 }
 
 let drawing = 0;
+let frameGen = 0;
+
+// What the frame needs about every slot to find drop targets (src/editor/frame/scene.ts):
+// which component it is in, the kinds it takes, flow or grid, and the cells it holds.
+function frameBoot(spec: ThemeSpec, gen: number): FrameBoot {
+  const slots: Record<string, SlotMeta> = {};
+  const own: Record<string, string[]> = {};
+  for (const [key, places] of componentSlots(spec.parts, library)) {
+    own[key] = [...new Set(allPieces(places).filter((p) => isOwn(p.entry)).map((p) => kindOf(p.entry)))];
+    for (const { section, slot, def, arrangement: a } of places) {
+      const meta: SlotMeta = { component: componentOf(section, def.template), takes: def.kinds, mode: a.grid ? "grid" : "flow", axis: def.axis };
+      if (a.grid) {
+        meta.cols = a.grid.cols;
+        meta.cells = a.pieces.map((p) => ({ id: p.id, cell: p.cell! }));
+        const place = def.grid?.place ?? {};
+        meta.sizes = Object.fromEntries(Object.entries(place).map(([k, c]) => [k, { w: c.w, h: c.h }]));
+      }
+      slots[`${section}/${slot}`] = meta;
+    }
+  }
+  return {
+    gen,
+    // Phones pick only (Tracey, 2026-12-05: arranging is for Desktop and Tablet).
+    mode: state.width === "phone" || onPhone.matches ? "pick" : "edit",
+    slots,
+    own,
+    names: BLOCK_KINDS as Record<string, string>,
+    picked: state.picked?.address ?? null,
+    scroll: state.scroll,
+  };
+}
 let fieldRoles: Record<string, FieldInfo> = {};
 let tunerRedraw: (() => void) | null = null;
 async function render(): Promise<void> {
@@ -427,10 +497,12 @@ async function render(): Promise<void> {
       b.hidden = t === "dark" ? !hasDark : !hasLight;
     }
 
-    // Every element picks on a click. Pieces carry their address, so a pick opens its spot.
+    // Every element picks on a click. Pieces carry their address, so a pick opens its spot,
+    // and on Desktop and Tablet a grip drags them.
     const composed = composePreview(spec, { base, page, parts }, state.page, { theme: state.theme, markPieces: true, inspect: true }).html;
     const html = state.viewer === "member" ? asMember(composed) : composed;
-    $<HTMLIFrameElement>("pv-frame").srcdoc = protect(compactStyles(scrambleClasses(html).html), state.scroll, "pick", state.picked?.address ?? null);
+    const gen = ++frameGen;
+    stage.show(protect(compactStyles(scrambleClasses(html).html), frameBoot(spec, gen), __MW_FRAME__), gen);
     fit();
     status.textContent = "";
   } catch (e) {
@@ -452,18 +524,19 @@ const VIEW_WIDTH: Record<View, number> = { desktop: 1280, tablet: 768, phone: 37
 // screen, and shows more of the page the more it shrinks.
 function fit(): void {
   const box = $("pv-fit");
-  const frame = $<HTMLIFrameElement>("pv-frame");
   const zoom = $<HTMLButtonElement>("pv-zoom");
-  const stage = box.parentElement!;
-  const pad = parseFloat(getComputedStyle(stage).paddingLeft) + parseFloat(getComputedStyle(stage).paddingRight);
-  const avail = Math.max(200, stage.clientWidth - pad);
+  const holder = box.parentElement!;
+  const pad = parseFloat(getComputedStyle(holder).paddingLeft) + parseFloat(getComputedStyle(holder).paddingRight);
+  const avail = Math.max(200, holder.clientWidth - pad);
   const width = state.width === "desktop" ? Math.max(avail, VIEW_WIDTH.desktop) : VIEW_WIDTH[state.width];
   const shrunk = avail < width;
   const scale = shrunk && !state.zoom ? avail / width : 1;
   const tall = Math.round(innerHeight * (onPhone.matches ? 0.42 : 0.8));
-  frame.style.width = `${width}px`;
-  frame.style.height = `${Math.round(tall / scale)}px`;
-  frame.style.transform = scale < 1 ? `scale(${scale})` : "";
+  for (const frame of stage.all()) {
+    frame.style.width = `${width}px`;
+    frame.style.height = `${Math.round(tall / scale)}px`;
+    frame.style.transform = scale < 1 ? `scale(${scale})` : "";
+  }
   box.style.width = `${Math.min(avail, width * scale)}px`;
   box.style.height = `${tall}px`;
   box.classList.toggle("pv-zoomed", shrunk && state.zoom);
@@ -483,8 +556,8 @@ async function start(): Promise<void> {
   const [specs, partList, fonts, lib] = await Promise.all([load<SpecEntry[]>("specs.json"), load<PartEntry[]>("parts.json"), load<{ groups: FontGroup[] }>("fonts.json"), load<LibraryIndex>("library.json")]);
   library = lib;
   original = specs;
-  // A color search that moved to another sample page carries on once that page loads.
-  $<HTMLIFrameElement>("pv-frame").addEventListener("load", sendFind);
+  // A color search that moved to another sample page carries on once that page shows.
+  stage = new Stage($("pv-fit"), $<HTMLIFrameElement>("pv-frame"), fromFrame, sendFind);
   const select = $<HTMLSelectElement>("pv-spec");
   for (const s of specs) select.append(Object.assign(document.createElement("option"), { value: s.id, textContent: s.name }));
   // One base skin: show its name, not a menu with one choice.
@@ -538,7 +611,7 @@ async function start(): Promise<void> {
     pick(address) {
       if (!address) {
         state.picked = null;
-        $<HTMLIFrameElement>("pv-frame").contentWindow?.postMessage({ mwSelect: null }, "*");
+        stage.post({ t: "select", address: null });
         tuner.redraw();
         return;
       }
@@ -555,7 +628,7 @@ async function start(): Promise<void> {
         // An element named by a readability warning: pick it fresh.
         state.picked = { address, name: sourceWords(address), parents: [], now: { size: 0, weight: 0, spacing: 0, lineHeight: 0, padX: 0, padY: 0, radius: 0, opacity: 0, color: "", background: "", width: 0 }, phone: state.width === "phone" };
       }
-      $<HTMLIFrameElement>("pv-frame").contentWindow?.postMessage({ mwSelect: address }, "*");
+      stage.post({ t: "select", address });
       tuner.redraw();
     },
     showColor(hex, kind) {
@@ -586,7 +659,7 @@ async function start(): Promise<void> {
     if (e.key !== "Escape") return;
     if (state.picked && !(e.target as HTMLElement | null)?.closest?.("input, textarea, wa-select, wa-dialog, .cp-panel")) {
       state.picked = null;
-      frameWin()?.postMessage({ mwSelect: null }, "*");
+      stage.post({ t: "select", address: null });
       tuner.redraw();
     }
   });
@@ -728,9 +801,7 @@ async function start(): Promise<void> {
     if (t && (t.closest("input, textarea, [contenteditable]") || t.tagName === "WA-INPUT")) return;
     if (historyKey(e)) e.preventDefault();
   });
-  addEventListener("message", (e) => {
-    if (e.source === $<HTMLIFrameElement>("pv-frame").contentWindow && e.data?.mwKey) historyKey(e.data.mwKey);
-  });
+  historyKeyFn = historyKey;
   drawHistory();
   onPicked = () => {
     tuner.redraw();
