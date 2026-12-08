@@ -3,7 +3,7 @@
 // a release over nothing sends nothing. Also the scene the frame builds from marked HTML.
 import { describe, expect, it } from "vitest";
 import { JSDOM, type DOMWindow } from "jsdom";
-import { DragMachine, THRESHOLD, type Feedback, type Grab, type Sent } from "../editor/frame/drag";
+import { DragMachine, THRESHOLD, resizeCell, type Feedback, type Grab, type Sent } from "../editor/frame/drag";
 import { buildScene } from "../editor/frame/scene";
 import type { SlotScene } from "../editor/drop";
 import type { FrameBoot } from "../editor/protocol";
@@ -141,19 +141,28 @@ describe("drag state machine", () => {
     expect(sent).toEqual([{ t: "add", target: { kind: "insert", slot, index: 1 } }]);
   });
 
+  it("resizes from any edge: the opposite sides stay put", () => {
+    const c = { c: 3, w: 2, r: 2, h: 2 };
+    expect(resizeCell(c, "w", 1, 1, 12, 6)).toEqual({ c: 1, w: 4, r: 2, h: 2 });
+    expect(resizeCell(c, "n", 1, 1, 12, 6)).toEqual({ c: 3, w: 2, r: 1, h: 3 });
+    expect(resizeCell(c, "nw", 9, 9, 12, 6)).toEqual({ c: 4, w: 1, r: 3, h: 1 });
+    expect(resizeCell(c, "se", 20, 20, 12, 6)).toEqual({ c: 3, w: 10, r: 2, h: 5 });
+    expect(resizeCell(c, "e", 1, 1, 12, 6)).toEqual({ c: 3, w: 1, r: 2, h: 2 });
+  });
+
   it("resizes by cells and sends only a real change", () => {
     const xs: [number, number][] = [0, 1, 2, 3].map((i) => [i * 50, i * 50 + 40]);
     const ys: [number, number][] = [
       [0, 30],
       [40, 70],
     ];
-    const grab: Grab = { kind: "resize", piece: { ...slot, id: "name" }, cell: { c: 1, w: 1, r: 1, h: 1 }, xs, ys };
+    const grab: Grab = { kind: "resize", piece: { ...slot, id: "name" }, cell: { c: 1, w: 1, r: 1, h: 1 }, edge: "se", xs, ys };
     const { m, sent, drawn } = rig();
     m.press(1, 40, 30, grab);
     m.move(1, 145, 60);
-    expect(drawn.at(-1)?.size).toEqual({ w: 3, h: 2 });
+    expect(drawn.at(-1)?.size).toEqual({ c: 1, r: 1, w: 3, h: 2 });
     m.release(1, 145, 60);
-    expect(sent).toEqual([{ t: "resize", piece: { ...slot, id: "name" }, w: 3, h: 2 }]);
+    expect(sent).toEqual([{ t: "resize", piece: { ...slot, id: "name" }, c: 1, r: 1, w: 3, h: 2 }]);
     m.press(1, 40, 30, grab);
     m.move(1, 30, 20);
     m.release(1, 30, 20);
@@ -171,7 +180,7 @@ describe("frame scene", () => {
     },
     own: { wrapper: ["name", "search", "staff"] },
     names: {},
-    picked: null,
+    selected: null,
     scroll: null,
   };
   it("gives one entry per marked spot copy and skips pieces with no size", () => {

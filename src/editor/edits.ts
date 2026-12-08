@@ -43,7 +43,7 @@ export type DropTarget = { kind: "insert"; slot: SlotRef; index: number } | { ki
 export type Edit =
   | { t: "drop"; piece: PieceRef; target: DropTarget }
   | { t: "add"; entry: SlotEntry; target: DropTarget }
-  | { t: "resize"; piece: PieceRef; w: number; h: number }
+  | { t: "resize"; piece: PieceRef; w: number; h: number; c?: number; r?: number }
   | { t: "align"; piece: PieceRef; x?: CellAlign; y?: CellAlign }
   | { t: "remove"; piece: PieceRef }
   | { t: "unhold"; piece: PieceRef; cell: GridCell }
@@ -208,7 +208,9 @@ function run(spec: EditableSpec, edit: Edit, lib: LibraryIndex, notes: string[],
       const at = find(s, edit.piece.id);
       if (at.list !== "pieces") refuse("Place it first");
       const old = at.piece.cell!;
-      const cell: GridCell = { c: old.c, r: old.r, w: Math.round(edit.w), h: Math.round(edit.h) };
+      // A handle on the top or left edge moves that side, so the cell's start moves too.
+      const cell: GridCell = { ...old, c: Math.round(edit.c ?? old.c), r: Math.round(edit.r ?? old.r), w: Math.round(edit.w), h: Math.round(edit.h) };
+      if (cell.c < 1 || cell.r < 1) refuse("It does not fit there");
       if (cell.w < 1 || cell.h < 1 || cell.c + cell.w - 1 > s.a.grid!.cols || cell.r + cell.h - 1 > GRID_ROWS_MAX) refuse("It does not fit there");
       if (s.a.pieces.some((p) => p.id !== at.piece.id && overlaps(p.cell!, cell))) refuse("Not enough free room");
       at.piece.cell = cell;

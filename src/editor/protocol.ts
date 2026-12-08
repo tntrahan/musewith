@@ -8,6 +8,9 @@
 import { CELL_ALIGNS, GRID_COLS_MAX, GRID_ROWS_MAX, LAYOUT_SECTIONS, SLOT_MAX, ELEMENT_ADDRESS, type GridCell, type LayoutSection } from "../spec/sections";
 import { CUSTOM_ID, OWN_ID } from "../spec/arrangement";
 import type { DropTarget, PieceRef, SlotRef } from "./edits";
+import type { SelectRef } from "./frame/select";
+
+export type { SelectRef };
 
 export const PREVIEW_PAGE_IDS = ["index", "forum", "topic", "profile", "members"] as const;
 export type PreviewPageId = (typeof PREVIEW_PAGE_IDS)[number];
@@ -33,15 +36,20 @@ export type ToFrame =
   | { t: "armAdd"; gen: number; kind: string; own: boolean; piece?: PieceRef }
   | { t: "pointer"; gen: number; phase: "move" | "up" | "cancel"; x: number; y: number }
   | { t: "find"; gen: number; hex: string; kind: "text" | "fill" | "line" }
-  | { t: "select"; gen: number; address: string | null };
+  // The page selects something (the panel stepping out to a parent), or a key pressed on the
+  // page that steps the selection (Escape steps out).
+  | { t: "select"; gen: number; ref: SelectRef | null }
+  | { t: "step"; gen: number; key: "Escape" };
 
 export type FromFrame =
   | { t: "ready"; gen: number }
   | { t: "drop"; gen: number; piece: PieceRef; target: DropTarget }
   | { t: "add"; gen: number; target: DropTarget | null }
-  | { t: "resize"; gen: number; piece: PieceRef; w: number; h: number }
+  | { t: "resize"; gen: number; piece: PieceRef; c: number; r: number; w: number; h: number }
   | { t: "remove"; gen: number; piece: PieceRef }
-  | { t: "pick"; gen: number; chain: ChainItem[]; piece?: PieceRef }
+  // The selection changed. chain is empty and ref null when it cleared. piece: the piece the
+  // selected element sits in. open: the buyer asked for its settings.
+  | { t: "select"; gen: number; ref: SelectRef | null; chain: ChainItem[]; piece?: PieceRef; open?: true }
   | { t: "scroll"; gen: number; anchor: ScrollAnchor }
   | { t: "key"; gen: number; key: string; ctrl: boolean; meta: boolean; shift: boolean }
   | { t: "found"; gen: number; count: number }
@@ -70,6 +78,12 @@ function pieceRef(v: unknown): PieceRef {
   const id = str(o.id, 40);
   if (!OWN_ID.test(id) && !CUSTOM_ID.test(id)) bad();
   return { ...slotRef(o), id };
+}
+
+function selectRef(v: unknown): SelectRef {
+  const o = rec(v);
+  if (o.piece !== undefined) return { piece: pieceRef(o.piece) };
+  return { address: str(o.address, 200, ELEMENT_ADDRESS) };
 }
 
 function cell(v: unknown): GridCell {
@@ -117,13 +131,15 @@ export function readFromFrame(x: unknown): FromFrame | null {
       case "add":
         return { t: "add", gen, target: o.target === null ? null : target(o.target) };
       case "resize":
-        return { t: "resize", gen, piece: pieceRef(o.piece), w: int(o.w, 1, GRID_COLS_MAX), h: int(o.h, 1, GRID_ROWS_MAX) };
+        return { t: "resize", gen, piece: pieceRef(o.piece), c: int(o.c, 1, GRID_COLS_MAX), r: int(o.r, 1, GRID_ROWS_MAX), w: int(o.w, 1, GRID_COLS_MAX), h: int(o.h, 1, GRID_ROWS_MAX) };
       case "remove":
         return { t: "remove", gen, piece: pieceRef(o.piece) };
-      case "pick": {
-        if (!Array.isArray(o.chain) || !o.chain.length || o.chain.length > 13) return bad();
-        const msg: FromFrame = { t: "pick", gen, chain: o.chain.map(chainItem) };
+      case "select": {
+        const ref = o.ref === null ? null : selectRef(o.ref);
+        if (!Array.isArray(o.chain) || o.chain.length > 13 || (ref && !o.chain.length) || (!ref && o.chain.length)) return bad();
+        const msg: FromFrame = { t: "select", gen, ref, chain: o.chain.map(chainItem) };
         if (o.piece !== undefined && o.piece !== null) msg.piece = pieceRef(o.piece);
+        if (o.open === true) msg.open = true;
         return msg;
       }
       case "scroll": {
@@ -165,7 +181,7 @@ export interface FrameBoot {
   slots: Record<string, SlotMeta>; // "<section>/<slot>"
   own: Record<string, string[]>; // own kinds already in each component
   names: Record<string, string>; // kind to its plain name, for the hover tag
-  picked: string | null; // element address to outline
+  selected: SelectRef | null; // drawn before ready, cleared (and said so) when it is gone
   scroll: ScrollAnchor | null;
 }
 
@@ -185,7 +201,9 @@ export function readToFrame(x: unknown, gen: number): ToFrame | null {
       case "find":
         return { t: "find", gen, hex: str(o.hex, 7, /^#[0-9a-fA-F]{6}$/), kind: oneOf(o.kind, ["text", "fill", "line"] as const) };
       case "select":
-        return { t: "select", gen, address: o.address === null ? null : str(o.address, 200, ELEMENT_ADDRESS) };
+        return { t: "select", gen, ref: o.ref === null ? null : selectRef(o.ref) };
+      case "step":
+        return { t: "step", gen, key: oneOf(o.key, ["Escape"] as const) };
       default:
         return null;
     }

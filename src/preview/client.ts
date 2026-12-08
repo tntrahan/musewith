@@ -28,7 +28,7 @@ import { migrate, MigrateError } from "../spec/migrate";
 import { allPieces, arrangementOf, componentOf, componentSlots, isOwn, kindOf, type LibraryIndex } from "../spec/arrangement";
 import { EditorSession, type ChangeWhy } from "../editor/session";
 import type { PieceRef } from "../editor/edits";
-import type { FrameBoot, FromFrame, ScrollAnchor, SlotMeta } from "../editor/protocol";
+import type { FrameBoot, FromFrame, ScrollAnchor, SelectRef, SlotMeta } from "../editor/protocol";
 import type { SlotEntry } from "../spec/sections";
 import { Stage } from "./stage";
 import { Drawer } from "./drawer";
@@ -70,8 +70,10 @@ const state = {
   // Zoom in: show a shrunk view at full size, with scrolling.
   zoom: false,
   scroll: null as ScrollAnchor | null,
-  // Clicking any element in the preview opens its settings (picked).
-  picked: null as PickedElement | null,
+  // Clicking any element in the preview selects it and opens its settings (R7). selectedRef is
+  // what the frame selected (a piece or an element), baked into the next frame.
+  selected: null as PickedElement | null,
+  selectedRef: null as SelectRef | null,
 };
 // One editor session per base skin, kept while the buyer switches between them. Every change
 // goes through it (src/editor/session.ts): layout changes as Edits, look changes through look().
@@ -107,7 +109,7 @@ function onChange(_spec: ThemeSpec, why: ChangeWhy): void {
   if (why !== "load") keepDraft();
   drawHistory();
   if (why !== "look") {
-    if (why !== "edit") state.picked = null;
+    if (why !== "edit") unselect();
     tunerRedraw?.();
     void render();
   }
@@ -141,33 +143,37 @@ function fromFrame(m: FromFrame): void {
     case "scroll":
       state.scroll = m.anchor;
       return;
-    case "pick":
-      state.picked = pickedFrom(m.chain, m.piece ? refText(m.piece) : undefined);
+    case "select":
+      if (!m.ref) {
+        if (!state.selected) return;
+        unselect();
+        tunerRedraw?.();
+        return;
+      }
+      state.selected = pickedFrom(m.chain, m.piece ? refText(m.piece) : undefined);
+      state.selectedRef = m.ref;
       onPicked?.();
       return;
-    case "drop":
+    case "drop": {
+      // After the drop, the moved piece stays selected, in its new box.
+      const ref = state.selectedRef;
+      if (ref && "piece" in ref && refText(ref.piece) === refText(m.piece)) state.selectedRef = { piece: { ...m.target.slot, id: m.piece.id } };
       layoutEdit({ t: "drop", piece: m.piece, target: m.target });
       return;
+    }
     case "add":
       if (adding && m.target) layoutEdit({ t: "add", entry: adding, target: m.target });
       adding = null;
       return;
     case "resize":
-      layoutEdit({ t: "resize", piece: m.piece, w: m.w, h: m.h });
+      layoutEdit({ t: "resize", piece: m.piece, c: m.c, r: m.r, w: m.w, h: m.h });
       return;
     case "remove":
-      if (state.picked?.piece?.startsWith(refText(m.piece))) state.picked = null;
+      if (state.selected?.piece?.startsWith(refText(m.piece))) unselect();
       layoutEdit({ t: "remove", piece: m.piece });
       return;
     case "key":
-      // Escape in the preview: put the picked element down.
-      if (m.key === "Escape") {
-        if (state.picked) {
-          state.picked = null;
-          stage.post({ t: "select", address: null });
-          tunerRedraw?.();
-        }
-      } else historyKeyFn({ key: m.key, ctrlKey: m.ctrl, metaKey: m.meta, shiftKey: m.shift });
+      historyKeyFn({ key: m.key, ctrlKey: m.ctrl, metaKey: m.meta, shiftKey: m.shift });
       return;
     case "found": {
       // Where a color is used: none on this page, so try the next sample page.
@@ -299,6 +305,10 @@ function sendFind(): void {
 }
 
 let onPicked: (() => void) | undefined;
+function unselect(): void {
+  state.selected = null;
+  state.selectedRef = null;
+}
 // The kind of each block the loaded parts use, by block id, to name a picked element.
 const blockKinds = new Map<string, string>();
 
@@ -460,7 +470,7 @@ function frameBoot(spec: ThemeSpec, gen: number): FrameBoot {
     slots,
     own,
     names: BLOCK_KINDS as Record<string, string>,
-    picked: state.picked?.address ?? null,
+    selected: state.selectedRef ?? (state.selected ? { address: state.selected.address } : null),
     scroll: state.scroll,
   };
 }
@@ -602,13 +612,13 @@ async function start(): Promise<void> {
       renderSoon();
     },
     fieldRoles: () => fieldRoles,
-    picked: () => state.picked,
+    picked: () => state.selected,
     splitParts: (id: string) => splitParts(id).map((k) => BLOCK_KINDS[k]),
     splitPiece: (id: string) => {
       const piece = pieceRef(id);
       if (!piece) return;
       // The picked piece is gone once it splits, so the card closes.
-      state.picked = null;
+      unselect();
       const r = session().dispatch({ t: "split", piece });
       if (!r.ok) {
         saveStatus(r.reason);
@@ -617,25 +627,26 @@ async function start(): Promise<void> {
     },
     pick(address) {
       if (!address) {
-        state.picked = null;
-        stage.post({ t: "select", address: null });
+        unselect();
+        stage.post({ t: "select", ref: null });
         tuner.redraw();
         return;
       }
       // Stepping out to a box around the picked element. Sliders start from the layout's
       // usual values, since the frame measured only the element first picked.
-      const p = state.picked;
+      const p = state.selected;
       if (p?.address === address) {
         tuner.redraw();
         return;
       }
       const at = p ? p.parents.findIndex((x) => x.address === address) : -1;
-      if (p && at >= 0) state.picked = { address, name: p.parents[at]!.name, parents: p.parents.slice(at + 1), now: { ...p.now, padX: 0, padY: 0, radius: 0, color: "", background: "" }, seen: p.parents[at]!.seen, phone: p.phone };
+      if (p && at >= 0) state.selected = { address, name: p.parents[at]!.name, parents: p.parents.slice(at + 1), now: { ...p.now, padX: 0, padY: 0, radius: 0, color: "", background: "" }, seen: p.parents[at]!.seen, phone: p.phone };
       else {
         // An element named by a readability warning: pick it fresh.
-        state.picked = { address, name: sourceWords(address), parents: [], now: { size: 0, weight: 0, spacing: 0, lineHeight: 0, padX: 0, padY: 0, radius: 0, opacity: 0, color: "", background: "", width: 0 }, phone: state.width === "phone" };
+        state.selected = { address, name: sourceWords(address), parents: [], now: { size: 0, weight: 0, spacing: 0, lineHeight: 0, padX: 0, padY: 0, radius: 0, opacity: 0, color: "", background: "", width: 0 }, phone: state.width === "phone" };
       }
-      stage.post({ t: "select", address });
+      state.selectedRef = { address };
+      stage.post({ t: "select", ref: { address } });
       tuner.redraw();
     },
     showColor(hex, kind) {
@@ -673,11 +684,8 @@ async function start(): Promise<void> {
 
   addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
-    if (state.picked && !(e.target as HTMLElement | null)?.closest?.("input, textarea, wa-select, wa-dialog, .cp-panel")) {
-      state.picked = null;
-      stage.post({ t: "select", address: null });
-      tuner.redraw();
-    }
+    // Escape on the page steps the selection out, as it does in the preview. The frame answers.
+    if (state.selected && !(e.target as HTMLElement | null)?.closest?.("input, textarea, wa-select, wa-dialog, .cp-panel")) stage.post({ t: "step", key: "Escape" });
   });
 
   // Saving: members see the save tools, visitors a login link. A draft in this browser

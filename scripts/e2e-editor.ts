@@ -60,11 +60,19 @@ const HERO: Spec = (() => {
   return s;
 })();
 
+// The same skin with the Arched window header (S13).
+const ARCH: Spec = (() => {
+  const s = structuredClone(BASE.spec);
+  s.parts.header = { part: "header.arch", modifiers: { frame: "arch" } } as Spec["parts"][string];
+  return s;
+})();
+
 // JSON with sorted keys, so two specs compare by content.
 const canon = (x: unknown): string =>
   JSON.stringify(x, (_k, v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v));
 
-type Tool = "grip" | "tab" | "resize";
+// The selection's controls (free placement plan 5.5): the toolbar's buttons and the 8 handles.
+type Tool = "move" | "name" | "parent" | "settings" | "trash" | `h-${"n" | "ne" | "e" | "se" | "s" | "sw" | "w" | "nw"}`;
 
 // ---------- Helpers ----------
 
@@ -134,26 +142,53 @@ class Builder {
     return frame.evaluate((p) => [...new Set([...document.querySelectorAll("[data-mw-piece]")].map((e) => e.getAttribute("data-mw-piece")!).filter((a) => a.startsWith(p)))], prefix);
   }
 
-  // Hover `hover` at `at` (its center by default), then press one of the overlay's tools.
-  // Returns where the pointer is, in page pixels. The caller moves and releases.
-  async grab(hover: string, tool: Tool = "grip", at?: (r: { x: number; y: number; w: number; h: number }) => { x: number; y: number }): Promise<{ x: number; y: number }> {
-    const r = await this.rectOf(hover);
-    const p = at ? at(r) : { x: r.x + r.w / 2, y: r.y + r.h / 2 };
-    await this.page.mouse.move(p.x, p.y);
-    await this.page.mouse.move(p.x + 1, p.y + 1);
-    await this.page.waitForTimeout(100);
+  // What the frame has selected: "p:<section>/<slot>/<id>" for a piece, "a:<address>" for an
+  // element, "" for nothing.
+  async selRef(): Promise<string> {
+    const { frame } = await this.frame();
+    return frame.evaluate(() => {
+      const s = document.querySelector("mw-overlay")?.shadowRoot?.getElementById("sel");
+      return s && getComputedStyle(s).display !== "none" ? (s.dataset.ref ?? "") : "";
+    });
+  }
+
+  // Click a piece, then step out with Escape until the piece itself is selected (a click lands
+  // on the deepest thing under the pointer, often an element inside the piece).
+  async select(address: string, at?: (r: { x: number; y: number; w: number; h: number }) => { x: number; y: number }): Promise<void> {
+    const r = await this.rectOf(address);
+    const p = at ? at(r) : { x: r.x + r.w / 2, y: r.y + Math.min(r.h / 2, 12) };
+    await this.page.mouse.click(p.x, p.y);
+    for (let i = 0; i < 8; i++) {
+      await this.page.waitForTimeout(80);
+      const now = await this.selRef();
+      if (now === `p:${address}`) return;
+      if (!now) break;
+      await this.page.keyboard.press("Escape");
+    }
+    throw new Error(`could not select ${address} (selected: ${await this.selRef()})`);
+  }
+
+  // The center of one of the selection's controls, in page pixels, or null when hidden.
+  async tool(id: Tool): Promise<{ x: number; y: number } | null> {
     const { frame, x, y, scale } = await this.frame();
-    const g = await frame.evaluate((id) => {
-      const b = document.querySelector("mw-overlay")?.shadowRoot?.getElementById(id);
-      if (!b || getComputedStyle(b).display === "none") return null;
+    const g = await frame.evaluate((i) => {
+      const b = document.querySelector("mw-overlay")?.shadowRoot?.getElementById(i);
+      if (!b || !b.getClientRects().length) return null;
       const r = b.getBoundingClientRect();
       return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-    }, tool);
-    if (!g) throw new Error(`no ${tool} on ${hover}`);
-    const at2 = { x: x + g.x * scale, y: y + g.y * scale };
-    await this.page.mouse.move(at2.x, at2.y);
+    }, id);
+    return g && { x: x + g.x * scale, y: y + g.y * scale };
+  }
+
+  // Select `hover`, then press one of its controls. Returns where the pointer is, in page
+  // pixels. The caller moves and releases.
+  async grab(hover: string, tool: Tool = "move"): Promise<{ x: number; y: number }> {
+    await this.select(hover);
+    const at = await this.tool(tool);
+    if (!at) throw new Error(`no ${tool} on ${hover}`);
+    await this.page.mouse.move(at.x, at.y);
     await this.page.mouse.down();
-    return at2;
+    return at;
   }
 
   // A grid's columns and rows in page pixels (rows as drawn, before a drag adds spare ones).
@@ -219,24 +254,18 @@ class Builder {
     return { x: x + again.x * scale, y: y + again.y * scale, w: again.w * scale, h: again.h * scale };
   }
 
-  // Hover the piece, take its grip and move in 12 steps to `to` (page pixels from the target
-  // piece's box), then release.
+  // Select the piece, press its toolbar's move button and move in 12 steps to `to` (page
+  // pixels from the target piece's box), then release.
   async dragPiece(address: string, to: (r: { x: number; y: number; w: number; h: number }) => { x: number; y: number }, toPiece: string): Promise<void> {
     // Measure the target first: bringing it into view may scroll.
     await this.rectOf(toPiece);
-    const r = await this.rectOf(address);
-    await this.page.mouse.move(r.x + r.w / 2, r.y + Math.min(r.h / 2, 12));
-    await this.page.waitForTimeout(100);
-    const { frame, x, y, scale } = await this.frame();
-    const grip = await frame.evaluate(() => {
-      const b = document.querySelector("mw-overlay")?.shadowRoot?.getElementById("grip");
-      if (!b || getComputedStyle(b).display === "none") return null;
-      const g = b.getBoundingClientRect();
-      return { x: g.left + g.width / 2, y: g.top + g.height / 2 };
-    });
-    if (!grip) throw new Error(`no grip on ${address}`);
+    await this.select(address);
+    const move = await this.tool("move");
+    if (!move) throw new Error(`no move button on ${address}`);
     const target = to(await this.rectOf(toPiece));
-    await this.page.mouse.move(x + grip.x * scale, y + grip.y * scale);
+    // Bringing the target into view may have scrolled: the toolbar follows, so measure again.
+    const now = (await this.tool("move")) ?? move;
+    await this.page.mouse.move(now.x, now.y);
     await this.page.mouse.down();
     await this.page.mouse.move(target.x, target.y, { steps: 12 });
     await this.page.mouse.up();
@@ -368,8 +397,8 @@ const SCENARIOS: Scenario[] = [
       for (const [to, want] of [[1, "left"], [7, "right"]] as const) {
         const g = await b.grid("header/hero");
         const before = await b.cellNow("header/hero", "namepanel");
-        // The tab on the panel's top edge moves it: the pieces inside cover it.
-        const at = await b.grab("header/plate/boardname", "tab");
+        // The pieces inside cover the panel: select it (Escape steps out), then its move button.
+        const at = await b.grab("header/hero/namepanel");
         const col = Math.floor((at.x - g.x) / g.col) + 1; // the column under the pointer
         const x = g.x + (col - 1 + (to - before.c) + 0.5) * g.col;
         await b.page.mouse.move(x, g.rows[0]!, { steps: 12 });
@@ -394,7 +423,7 @@ const SCENARIOS: Scenario[] = [
       if (!added) throw new Error("the image was not added");
       const wide = (await b.rectOf("header/hero/image")).w;
       const g2 = await b.grid("header/hero");
-      const at = await b.grab("header/hero/image", "resize");
+      const at = await b.grab("header/hero/image", "h-e");
       await b.page.mouse.move(at.x + 2 * g2.col, at.y, { steps: 12 });
       await b.page.mouse.up();
       await b.settle();
@@ -495,15 +524,14 @@ const SCENARIOS: Scenario[] = [
       // second drag go out at once, the way quick hands send them: the second drop reaches the
       // frame while the first one's preview is still building.
       const m = b.page.mouse;
-      await m.move(staff.x + staff.w / 2, staff.y + Math.min(staff.h / 2, 12));
-      await b.page.waitForTimeout(100);
+      // A press on a piece's body drags it once the pointer moves 4 px (R7).
       await m.move(staff.x + 14 * scale, staff.y + 14 * scale);
       await m.down();
       await m.move(search.x + search.w / 2, search.y + search.h * 0.8, { steps: 12 });
       const sent: Promise<void>[] = [m.up()];
       const first = Date.now();
       const to = { x: tag.x + tag.w / 2, y: tag.y + tag.h * 0.8 };
-      sent.push(m.move(ql.x + ql.w / 2, ql.y + Math.min(ql.h / 2, 12)), m.move(ql.x + 14 * scale, ql.y + 14 * scale), m.down());
+      sent.push(m.move(ql.x + 14 * scale, ql.y + 14 * scale), m.down());
       for (let i = 1; i <= 6; i++) sent.push(m.move(ql.x + 14 * scale + ((to.x - ql.x - 14 * scale) * i) / 6, ql.y + 14 * scale + ((to.y - ql.y - 14 * scale) * i) / 6));
       sent.push(m.up());
       const second = Date.now();
@@ -541,7 +569,7 @@ const SCENARIOS: Scenario[] = [
   },
   {
     id: "S11",
-    name: "Phone view: no grips, a desktop grid stacks in reading order",
+    name: "Phone view: no controls, a desktop grid stacks in reading order",
     async run(b) {
       await s1Layout(b);
       const order = ids(await b.spec(), "header", "branding")!;
@@ -553,11 +581,12 @@ const SCENARIOS: Scenario[] = [
       await b.page.waitForTimeout(150);
       const { frame } = await b.frame();
       const seen = await frame.evaluate(() => {
-        const tools = [...(document.querySelector("mw-overlay")?.shadowRoot?.querySelectorAll("#tools > *") ?? [])];
+        const tools = [...(document.querySelector("mw-overlay")?.shadowRoot?.querySelectorAll("#tools button, #sel, #tb") ?? [])];
         const grid = [...document.querySelectorAll("[data-mw-grid]")].find((e) => e.getAttribute("data-mw-grid") === "header/branding")!;
         return {
           width: innerWidth,
-          tools: tools.filter((t) => getComputedStyle(t).display !== "none").map((t) => t.id),
+          // A button in a hidden toolbar keeps its own display, so ask for boxes on screen.
+          tools: tools.filter((t) => t.getClientRects().length > 0).map((t) => t.id),
           stack: [...grid.children].filter((c) => c.hasAttribute("data-mw-piece")).map((c) => ({ id: c.getAttribute("data-mw-piece")!.split("/")[2]!, top: c.getBoundingClientRect().top, bottom: c.getBoundingClientRect().bottom })),
         };
       });
@@ -587,6 +616,120 @@ const SCENARIOS: Scenario[] = [
       expectEqual("version", back.specVersion, 2);
       expectEqual("same layout", canon(back), canon(moved));
       expectEqual("search shows in info", (await b.pieces("header/info/")).includes("header/info/search"), true);
+    },
+  },
+  {
+    id: "S13",
+    name: "Arched window: the frame's toolbar stays put while the pointer crosses the header, then moves it",
+    seed: ARCH,
+    async run(b) {
+      await b.select("header/plate/image");
+      const move = await b.tool("move");
+      if (!move) throw new Error("no move button on the frame");
+      // Slowly across the name panel and the header, then onto the move button.
+      const name = await b.rectOf("header/plate/boardname");
+      const path = [
+        { x: name.x + name.w / 2, y: name.y + name.h / 2 },
+        { x: name.x + name.w + 80, y: name.y + name.h / 2 },
+        { x: name.x - 80, y: name.y },
+        { x: move.x, y: move.y + 30 },
+        move,
+      ];
+      for (const at of path) {
+        await b.page.mouse.move(at.x, at.y, { steps: 8 });
+        await b.page.waitForTimeout(120);
+        const now = await b.tool("move");
+        if (!now || Math.abs(now.x - move.x) > 0.5 || Math.abs(now.y - move.y) > 0.5) throw new Error(`the toolbar moved to ${JSON.stringify(now)} with the pointer at ${JSON.stringify(at)}`);
+        expectEqual("still selected", await b.selRef(), "p:header/plate/image");
+      }
+      // Press, drag below the board name, drop: the frame moved.
+      await b.page.mouse.down();
+      await b.page.mouse.move(name.x + name.w / 2, name.y + name.h + 2, { steps: 12 });
+      await b.page.mouse.up();
+      const s = await b.spec();
+      const plate = ids(s, "header", "plate")!;
+      if (!(plate.indexOf("image") > plate.indexOf("boardname"))) throw new Error(`the plate holds ${JSON.stringify(plate)}`);
+      expectEqual("the moved piece stays selected", await b.selRef(), "p:header/plate/image");
+      await b.undoAll(1);
+    },
+  },
+  {
+    id: "S14",
+    name: "A forum title: click selects it, Escape steps out a level at a time, a click on empty page clears",
+    async run(b) {
+      const r = await b.rectOf("index/row/forumtitle");
+      await b.page.mouse.click(r.x + Math.min(r.w / 2, 30), r.y + r.h / 2);
+      await b.page.waitForTimeout(120);
+      const first = await b.selRef();
+      if (!first) throw new Error("nothing selected");
+      // The chain menu names every level around it.
+      const name = await b.tool("name");
+      await b.page.mouse.click(name!.x, name!.y);
+      const { frame } = await b.frame();
+      const levels = await frame.evaluate(() => [...(document.querySelector("mw-overlay")?.shadowRoot?.querySelectorAll("#menu button") ?? [])].map((x) => x.textContent ?? ""));
+      if (levels.length < 2 || levels.some((x) => !x.trim())) throw new Error(`the chain menu reads ${JSON.stringify(levels)}`);
+      await b.page.mouse.click(name!.x, name!.y);
+      // Escape twice: each step selects a box around the one before.
+      const seen = [first];
+      for (let i = 0; i < 2; i++) {
+        await b.page.keyboard.press("Escape");
+        await b.page.waitForTimeout(120);
+        const now = await b.selRef();
+        if (!now || seen.includes(now)) throw new Error(`Escape ${i + 1} selected ${JSON.stringify(now)} after ${JSON.stringify(seen)}`);
+        // (No named functions inside evaluate: tsx wraps them in a helper the page lacks.)
+        const inside = await frame.evaluate((refs) => {
+          const [o, n] = refs.map((ref) =>
+            ref.startsWith("p:") ? [...document.querySelectorAll("[data-mw-piece]")].find((e) => e.getAttribute("data-mw-piece") === ref.slice(2)) : [...document.querySelectorAll("[data-mw-el]")].find((e) => e.getAttribute("data-mw-el") === ref.slice(2) && !e.hasAttribute("data-mw-piece")),
+          );
+          return !!o && !!n && o !== n && o.contains(n);
+        }, [now, seen[seen.length - 1]!]);
+        if (!inside) throw new Error(`${now} is not around ${seen[seen.length - 1]}`);
+        seen.push(now);
+      }
+      // A click where no element is: the page background.
+      // Only the part of the frame the builder shows on screen counts.
+      const f = await b.frame();
+      const fit = (await b.page.locator("#pv-fit").boundingBox())!;
+      const lim = { top: Math.max(0, (fit.y - f.y) / f.scale), bottom: (Math.min(fit.y + fit.height, 900) - f.y) / f.scale - 4 };
+      const spot = await frame.evaluate((l) => {
+        for (let y = Math.ceil(l.top) + 4; y < Math.min(l.bottom, innerHeight); y += 12)
+          for (let x = 2; x < innerWidth; x += 12) {
+            const e = document.elementFromPoint(x, y);
+            if (e && !e.closest("[data-mw-el],[data-mw-piece]") && e.tagName !== "MW-OVERLAY") return { x, y };
+          }
+        return null;
+      }, lim);
+      if (!spot) throw new Error("no empty page to click");
+      await b.page.mouse.click(f.x + spot.x * f.scale, f.y + spot.y * f.scale);
+      await b.page.waitForTimeout(120);
+      expectEqual("after a click on empty page", await b.selRef(), "");
+      expectEqual("draft", await b.draft(), null);
+    },
+  },
+  {
+    id: "S15",
+    name: "The board name stays selected, with its controls, after the accent color changes",
+    async run(b) {
+      await b.select("header/branding/boardname");
+      const before = await b.tool("move");
+      // The Accent color's hex box, in the Whole skin colors.
+      await b.page.click('wa-tab[panel="skin"]');
+      await b.page.waitForSelector('button.cp-button[aria-label^="Accent:"]', { state: "attached" });
+      await b.settle();
+      await b.page.evaluate(() => {
+        const btn = document.querySelector<HTMLButtonElement>('button.cp-button[aria-label^="Accent:"]');
+        if (!btn) throw new Error("no Accent color");
+        btn.click();
+        const hex = btn.closest(".cp")!.querySelector<HTMLInputElement>(".cp-hex")!;
+        hex.value = "#7a1f5c";
+        hex.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      const s = (await b.spec()) as unknown as { tokens: { themes: { light: { accent: string } } } };
+      expectEqual("accent", s.tokens.themes.light.accent, "#7a1f5c");
+      expectEqual("still selected after the redraw", await b.selRef(), "p:header/branding/boardname");
+      const after = await b.tool("move");
+      if (!before || !after) throw new Error("the toolbar is gone after the redraw");
+      if (Math.abs(after.y - before.y) > 2) throw new Error(`the toolbar moved from ${before.y} to ${after.y}`);
     },
   },
 ];

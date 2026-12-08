@@ -18,7 +18,10 @@ export const THRESHOLD = 4;
 export type Grab =
   | { kind: "move"; piece: PieceRef; info: DragInfo }
   | { kind: "add"; info: DragInfo }
-  | { kind: "resize"; piece: PieceRef; cell: GridCell; xs: [number, number][]; ys: [number, number][] };
+  | { kind: "resize"; piece: PieceRef; cell: GridCell; edge: Edge; xs: [number, number][]; ys: [number, number][] };
+
+// Which sides of a cell a resize handle moves.
+export type Edge = "n" | "ne" | "e" | "se" | "s" | "sw" | "w" | "nw";
 
 export interface Feedback {
   target: DropTarget | null;
@@ -26,13 +29,13 @@ export interface Feedback {
   box?: Rect; // grid: the snapped cells. Flow into an empty spot: the spot.
   warn?: number; // pieces the drop sends to Waiting
   spots: Rect[]; // empty spots that take the kind
-  size?: { w: number; h: number }; // resize: the new size in cells
+  size?: GridCell; // resize: the new cell
 }
 
 export type Sent =
   | { t: "drop"; piece: PieceRef; target: DropTarget }
   | { t: "add"; target: DropTarget }
-  | { t: "resize"; piece: PieceRef; w: number; h: number };
+  | { t: "resize"; piece: PieceRef; c: number; r: number; w: number; h: number };
 
 export interface DragHost {
   scene(): SlotScene[];
@@ -88,6 +91,20 @@ export function feedbackFor(scene: SlotScene[], at: SlotScene | null, target: Dr
   return { target, spots, bar: { left: x - 2, right: x + 2, top: r.top, bottom: r.bottom } };
 }
 
+// The cell a handle on `edge` gives when the pointer is over column `col` and row `row`. The
+// opposite sides stay put. Never smaller than one cell or past the grid.
+export function resizeCell(c: GridCell, edge: Edge, col: number, row: number, cols: number, rows: number): GridCell {
+  let { c: x0, r: y0 } = c;
+  let x1 = c.c + c.w - 1;
+  let y1 = c.r + c.h - 1;
+  if (edge.includes("e")) x1 = Math.max(x0, Math.min(cols, col));
+  if (edge.includes("w")) x0 = Math.min(x1, Math.max(1, col));
+  if (edge.includes("s")) y1 = Math.max(y0, Math.min(rows, row));
+  if (edge.includes("n")) y0 = Math.min(y1, Math.max(1, row));
+  const out: GridCell = { ...c, c: x0, r: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+  return out;
+}
+
 export class DragMachine {
   state: "idle" | "pressed" | "dragging" = "idle";
   private pointer = -1;
@@ -128,7 +145,8 @@ export class DragMachine {
     this.end();
     if (!dragging || !fb) return;
     if (grab.kind === "resize") {
-      if (fb.size && (fb.size.w !== grab.cell.w || fb.size.h !== grab.cell.h)) this.host.send({ t: "resize", piece: grab.piece, ...fb.size });
+      const s = fb.size;
+      if (s && (s.c !== grab.cell.c || s.r !== grab.cell.r || s.w !== grab.cell.w || s.h !== grab.cell.h)) this.host.send({ t: "resize", piece: grab.piece, c: s.c, r: s.r, w: s.w, h: s.h });
       return;
     }
     if (!fb.target) return;
@@ -177,10 +195,8 @@ export class DragMachine {
   private track(x: number, y: number): void {
     const grab = this.grab!;
     if (grab.kind === "resize") {
-      const c = grab.cell;
-      const w = Math.max(1, Math.min(grab.xs.length - c.c + 1, trackAt(grab.xs, x) - c.c + 1));
-      const h = Math.max(1, Math.min(grab.ys.length - c.r + 1, trackAt(grab.ys, y) - c.r + 1));
-      this.now = { target: null, spots: [], box: cellRect(grab.xs, grab.ys, { ...c, w, h }), size: { w, h } };
+      const size = resizeCell(grab.cell, grab.edge, trackAt(grab.xs, x), trackAt(grab.ys, y), grab.xs.length, grab.ys.length);
+      this.now = { target: null, spots: [], box: cellRect(grab.xs, grab.ys, size), size };
     } else {
       const hit = resolveDropAt(this.scene, { x, y }, grab.info);
       this.now = feedbackFor(this.scene, hit?.at ?? null, hit?.target ?? null, grab.info);

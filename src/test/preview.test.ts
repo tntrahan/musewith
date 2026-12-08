@@ -154,7 +154,7 @@ describe("every part and option works in the preview", () => {
 describe("preview frame script", () => {
   it("is valid JavaScript with its boot data", async () => {
     const code = await buildFrame();
-    const boot: FrameBoot = { gen: 3, mode: "edit", slots: {}, own: {}, names: { search: "Search </script>" }, picked: null, scroll: null };
+    const boot: FrameBoot = { gen: 3, mode: "edit", slots: {}, own: {}, names: { search: "Search </script>" }, selected: null, scroll: null };
     const html = protect("<html><head></head><body></body></html>", boot, code);
     const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]!);
     expect(scripts.length).toBe(2);
