@@ -35,15 +35,15 @@ function addSource(out: AddressLock, html: string, source: string): void {
   });
 }
 
-// Every address the library gives an element, with its fingerprint. Same sources and same
-// trimming as loadBlock and loadPart in src/render/jcink.ts.
-export function libraryAddresses(libraryDir: string): AddressLock {
-  const out: AddressLock = {};
+// Every library source the editor addresses: blocks, part templates, wrappers and crumbs, and
+// the zones wrapper. Same sources and same trimming as loadBlock and loadPart in src/render/jcink.ts.
+export function librarySources(libraryDir: string): { source: string; html: string }[] {
+  const out: { source: string; html: string }[] = [];
   const read = (f: string) => fs.readFileSync(f, "utf8");
   const blocks = path.join(libraryDir, "blocks");
   for (const id of fs.readdirSync(blocks).sort()) {
     const file = path.join(blocks, id, "block.html");
-    if (fs.existsSync(file)) addSource(out, read(file).trim(), id);
+    if (fs.existsSync(file)) out.push({ source: id, html: read(file).trim() });
   }
   const parts = path.join(libraryDir, "parts");
   for (const section of fs.readdirSync(parts).sort()) {
@@ -52,14 +52,21 @@ export function libraryAddresses(libraryDir: string): AddressLock {
       const manifestFile = path.join(dir, "part.json");
       if (!fs.existsSync(manifestFile)) continue;
       const { id, templates } = JSON.parse(read(manifestFile)) as { id: string; templates: string[] };
-      for (const t of templates) addSource(out, read(path.join(dir, `${t}.html`)), `${id}/${t}`);
+      for (const t of templates) out.push({ source: `${id}/${t}`, html: read(path.join(dir, `${t}.html`)) });
       for (const extra of ["wrapper", "crumbs"]) {
         const file = path.join(dir, `${extra}.html`);
-        if (fs.existsSync(file)) addSource(out, read(file), `${id}/${extra}`);
+        if (fs.existsSync(file)) out.push({ source: `${id}/${extra}`, html: read(file) });
       }
     }
   }
-  addSource(out, read(path.join(libraryDir, "base", "zones", "wrapper.html")), "zones/wrapper");
+  out.push({ source: "zones/wrapper", html: read(path.join(libraryDir, "base", "zones", "wrapper.html")) });
+  return out;
+}
+
+// Every address the library gives an element, with its fingerprint.
+export function libraryAddresses(libraryDir: string): AddressLock {
+  const out: AddressLock = {};
+  for (const { source, html } of librarySources(libraryDir)) addSource(out, html, source);
   return Object.fromEntries(Object.entries(out).sort(([a], [b]) => (a < b ? -1 : 1)));
 }
 
