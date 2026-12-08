@@ -348,17 +348,6 @@ export const COVER_PARTS: Record<CoverSpot, { section: "postRow" | "profile" | "
 };
 // The header has no portrait or member, so it takes these only.
 export const HEADER_COVER_FILLS: CoverFill[] = ["image", "color", "gradient"];
-// Rows and nudges inside a slot (Tracey, 2026-12-05: every piece moves up, down and side to
-// side). Pieces sit in rows. A row lines its pieces up at the start, center, end, or spread out.
-// A nudge moves one piece a few pixels, on wide screens only. Phones keep the plain stack.
-export const ROW_ALIGNS = { start: "Left", center: "Center", end: "Right", between: "Spread out" } as const;
-export type RowAlign = keyof typeof ROW_ALIGNS;
-export const NUDGE_MAX = 80;
-export interface SlotLayout {
-  row?: number[]; // row number of each piece, in order: 0, then the same or one more each step
-  align?: Record<string, RowAlign>; // by row number
-  nudge?: Record<string, [number, number]>; // by piece number: x and y in px
-}
 
 // ---------- Placement grids (Tracey, 2026-12-07) ----------
 // A slot can be a grid: the box is cut into columns and rows, and each piece fills a rectangle
@@ -383,21 +372,6 @@ export interface GridCell {
   h: number; // rows it spans
   x?: CellAlign; // where it sits across its cells; left out, it fills them
   y?: CellAlign; // where it sits up and down; left out, it fills them
-}
-export interface HeldPiece {
-  entry: SlotEntry;
-  // The cells the piece that pushed it out came from, when it fits there ("Put it where ... was").
-  spot?: GridCell;
-  by?: string; // the kind of that piece, to name the button
-}
-export interface GridLayout {
-  cols?: number;
-  rows?: number; // at least this many rows
-  gapX?: number;
-  gapY?: number;
-  rowMin?: number; // px
-  cells?: (GridCell | null)[]; // one per piece in the slot's list, in order
-  held?: HeldPiece[];
 }
 
 // ---------- Every element, styled (Tracey, 2026-12-06) ----------
@@ -427,8 +401,6 @@ export const ELEMENT_CASES = { none: "As written", upper: "CAPITALS", lower: "lo
 export const ELEMENT_ALIGNS = { left: "Left", center: "Center", right: "Right", justify: "Both edges" } as const;
 // Every CSS border style (R6, F7). "none" takes away a border the layout has.
 export const ELEMENT_BORDERS = { solid: "Solid", dashed: "Dashed", dotted: "Dotted", double: "Double", groove: "Grooved", ridge: "Ridged", inset: "Pressed in", outset: "Raised", none: "No border" } as const;
-// Version 3's shadow presets, kept to read old skins (src/spec/migrate.ts turns them into shadows).
-export const ELEMENT_SHADOWS = { none: "None", soft: "Soft", strong: "Strong", glow: "Glow", inset: "Pressed in" } as const;
 // Text effects (Tracey, 2026-12-08: an option on any title, never forced). Each is a look
 // setting on tokens.elements: a gradient through the letters, an outline and a shadow.
 export const ELEMENT_TEXT_SHADOWS = { soft: "Soft", glow: "Glow", offset: "Offset in the accent color", lift: "Lifted" } as const;

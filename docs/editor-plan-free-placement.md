@@ -445,6 +445,8 @@ Edge cases: a header in the left region with a sidebar navigation also on the le
 - The MuseWith Test List artifact gets a "Free placement" group with the scenarios in plain words. Keep item ids stable.
 - Ask Tracey to test and approve the merge into `main`.
 
+**F10 done 2026-12-08.** S1 to S35 pass locally and in CI. `compareSpecs` compares each section by its part, options and boxes: slot boxes, `el:` boxes and, when either skin has a page plan, container places (`layoutOf`), with the weights unchanged (`src/test/uniqueness-layout.test.ts`). Removed what nothing reads: the rows and nudges types (`ROW_ALIGNS`, `NUDGE_MAX`, `SlotLayout`), the Waiting types (`HeldPiece`, `GridLayout`), version 3's shadow preset list and the version 2 schema aliases. The address lock is unchanged (1375 addresses). `docs/editor.md` describes the finished model. The test list has a "Free placement" group (fp1 to fp10). `src/editor/edits.ts` is 615 lines, near the limit: the next edit type goes in its own module.
+
 ## 7. Acceptance scenarios
 
 Each is an e2e scenario in `scripts/e2e-editor.ts`, written before the code that makes it pass.
