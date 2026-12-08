@@ -2,6 +2,7 @@
 // It picks one library part per section, fills the placeholders, builds the stylesheet
 // from the tokens, packs everything in Jcink's exact XML format and runs every check.
 
+import { checkAdSafety } from "../checks/adsafety";
 import { renderPick } from "../spec/arrangement";
 import { stripIcons } from "./menu-icons";
 import fs from "node:fs";
@@ -22,7 +23,7 @@ import { checkContrast, checkFontFloor, checkMaturePrefix } from "../checks/toke
 import { checkTemplate, JCINK_TEMPLATES, type JcinkTemplate } from "../checks/macros";
 import { checkScripts } from "../checks/scripts";
 import { backdropKind } from "./tokens";
-import { modifierClasses, navigationSlots, splitZones, skinFrame, type BaseFiles, type FieldInfo, type ModifierInfo, type PartManifest } from "./frame";
+import { modifierClasses, pageSlots, skinFrame, type BaseFiles, type FieldInfo, type ModifierInfo, type PartManifest } from "./frame";
 import { skinMacros } from "./buttons";
 
 export { modifierClasses };
@@ -210,9 +211,7 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
   const themes = spec.tokens.themes;
   const raw = {
     ...frame.raw,
-    ...navigationSlots(spec, parts.navigation.manifest, slot("navigation")),
-    ...splitZones(slot("header")),
-    crumbs,
+    ...pageSlots(spec, parts.navigation.manifest, { header: slot("header"), navigation: slot("navigation"), crumbs }),
     "license-comment": options.buyerId ? `\n          <!-- Musewith license ${options.buyerId.replace(/[^\w-]/g, "")} -->` : "",
   };
   const filled = keepMarks(fillTemplate(base.wrapper, spec, raw), used);
@@ -222,6 +221,7 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
 
   // Checks. Hard issues block release, soft ones go to the QA queue.
   issues.push(...issueFor("stylesheet", checkCssBraces(css)));
+  issues.push(...checkAdSafety(wrapper, css));
   issues.push(...issueFor("wrapper", [...checkHtmlComments(wrapper), ...checkTemplate("wrapper", wrapper), ...checkScripts(wrapper)]));
   for (const t of JCINK_TEMPLATES) {
     const html = templates[t];

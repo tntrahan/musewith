@@ -9,7 +9,7 @@ import { renderPick } from "../spec/arrangement";
 import { stripIcons } from "../render/menu-icons";
 import { LAYOUT_SECTIONS, type LayoutSection } from "../spec/sections";
 import type { ThemeSpec } from "../spec/schema";
-import { navigationSlots, splitZones, skinFrame } from "../render/frame";
+import { pageSlots, skinFrame } from "../render/frame";
 import { fillTemplate } from "../render/template";
 import { expandSlots, partCss, pickSlots } from "../render/blocks";
 import { swapButtons } from "../render/buttons";
@@ -61,6 +61,11 @@ export function composePreview(spec: ThemeSpec, data: ComposeInput, pageId: Prev
     ...data.page.cores,
     "core-CSS": `<style>\n${frame.css}\n</style>`,
   };
+  // The editor finds the ad by two empty markers around it, so page regions split there (F6).
+  if (options.markPieces) {
+    const mk = (k: string) => `<mw-mark data-k="${k}" style="display:block;height:0;margin:0"></mw-mark>`;
+    cores["core-BOARD_HEADER"] = `${mk("ad")}${cores["core-BOARD_HEADER"] ?? ""}${mk("adend")}`;
+  }
   // Header and navigation share the wrapper, so elements move between them (F5).
   const boxes = spec.layout?.boxes ?? {};
   const wrappers: Record<string, string> = {};
@@ -90,9 +95,7 @@ export function composePreview(spec: ThemeSpec, data: ComposeInput, pageId: Prev
     ...frame.raw,
     ...cores,
     "core-BOARD": board,
-    ...splitZones(slot("header")),
-    ...navigationSlots(spec, chosen.navigation.manifest, slot("navigation")),
-    crumbs,
+    ...pageSlots(spec, chosen.navigation.manifest, { header: slot("header"), navigation: slot("navigation"), crumbs }, options.markPieces),
     "license-comment": "",
   });
   html = keepMarks(html, options.inspect ? "all" : usedElements(spec));

@@ -235,7 +235,9 @@ function toV3(spec: Record<string, unknown>): void {
     }
     delete pick.slots;
   }
-  if (Object.keys(boxes).length) spec.layout = { boxes };
+  // A page plan (F6) carries over untouched.
+  const page = obj(spec.layout) ? spec.layout.page : undefined;
+  if (Object.keys(boxes).length || page) spec.layout = { boxes, ...(page ? { page } : {}) };
   else delete spec.layout;
   spec.specVersion = SPEC_VERSION_3;
 }
@@ -253,7 +255,10 @@ function toV2(spec: Record<string, unknown>): void {
       (pick.slots ??= {})[k.slice(head.length)] = { ...a, pieces: a.pieces.filter((p) => !p.hidden), ...(held.length ? { held } : {}) };
     }
   }
-  delete spec.layout;
+  // Only the page plan stays, for toV3 to put back.
+  const page = obj(spec.layout) ? spec.layout.page : undefined;
+  if (page) spec.layout = { boxes: {}, page };
+  else delete spec.layout;
   spec.specVersion = SPEC_VERSION_2;
 }
 

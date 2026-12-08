@@ -4,6 +4,7 @@
 // Tokens hold the look. Parts hold the layout. They are stored separately so the
 // edit rules in CLAUDE.md section 8 can tell a free look change from a paid layout change.
 
+import { CONTAINERS, MIN_HEIGHT_MAX, REGIONS, SIDE_MAX, SIDE_MIN, WIDTH_MAX, WIDTH_MIN, type Region } from "./page";
 import { z } from "zod";
 
 export const SPEC_VERSION = 3;
@@ -396,9 +397,27 @@ export const partPickSchema = z
 
 // Every arrangement the buyer changed, by box (src/spec/arrangement.ts). A part's slot is
 // "slot:<part id>/<slot>". A box left out keeps the part's own arrangement. A layout setting.
+// Page regions and container sizes (F6, src/spec/page.ts). Left out: the plan the parts imply.
+const containerIdSchema = z.enum(CONTAINERS);
+const containerSizeSchema = z
+  .object({
+    width: z.union([z.literal("full"), z.object({ px: z.number().int().min(WIDTH_MIN).max(WIDTH_MAX) }).strict()]).optional(),
+    align: z.enum(["start", "center", "end"]).optional(),
+    minHeight: z.number().int().min(0).max(MIN_HEIGHT_MAX).optional(),
+  })
+  .strict();
+export const pagePlanSchema = z
+  .object({
+    regions: z.object(Object.fromEntries(REGIONS.map((r) => [r, z.array(containerIdSchema).max(CONTAINERS.length)])) as Record<Region, z.ZodArray<typeof containerIdSchema>>).strict(),
+    sideWidth: z.object({ left: z.number().int().min(SIDE_MIN).max(SIDE_MAX).optional(), right: z.number().int().min(SIDE_MIN).max(SIDE_MAX).optional() }).strict().optional(),
+    sizes: z.partialRecord(containerIdSchema, containerSizeSchema).optional(),
+  })
+  .strict();
+
 export const layoutSchema = z
   .object({
     boxes: z.record(z.string().regex(/^(slot:[a-zA-Z]+\.[\w-]+\/[\w-]+|el:[\w.-]+(?:\/[\w-]+)?(?:~\d{1,2})?@\d{1,3}(?:\.\d{1,3}){0,15})$/), boxArrangementSchema),
+    page: pagePlanSchema.optional(),
   })
   .strict();
 export type PartPick = z.infer<typeof partPickSchema>;

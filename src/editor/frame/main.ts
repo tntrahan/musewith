@@ -10,6 +10,8 @@
 // lands on empty page. From F5, a library element moves and hides on its own (library/elements.json
 // says which may and where to); one inside a buyer's piece still acts on the piece.
 
+import { CONTAINER_NAMES } from "../../spec/page";
+import { containerGrab, containerOf, sizeButton, sizeGrab } from "./page";
 import type { ChainItem, FrameBoot, FromFrame, SlotMeta } from "../protocol";
 import type { PieceRef } from "../edits";
 import { readToFrame } from "../protocol";
@@ -140,6 +142,13 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
       overlay.showSelection(null);
       return;
     }
+    const box = containerOf(selEl);
+    if (box) {
+      // A page container (F6): it moves between regions and sizes by its sides and bottom.
+      const can = editing && !!boot.page;
+      overlay.showSelection(r, { name: CONTAINER_NAMES[box].replace(/^The /, ""), chain: [], move: can, remove: false, handles: can, edges: ["e", "w", "s"], sizing: can, layers: false, copy: false, others: [], ref: refKey(selected) });
+      return;
+    }
     const root = pieceRoot(selEl);
     const isRoot = root === selEl;
     const elAddr = isRoot ? null : elementOf(selEl);
@@ -198,6 +207,11 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
     return scene && scene.xs && scene.ys ? { kind: "resize", piece: piece!, cell: cell!, edge, xs: scene.xs!, ys: scene.ys!.slice(0, -1) } : null;
   };
 
+  // The selected page container drags to another region (F6).
+  const boxGrab = (capture: Element | null, e: PointerEvent): boolean => {
+    const box = containerOf(selEl);
+    return !!box && !!boot.page && startDrag(e, containerGrab(doc, box, boot.page, boot.nav ?? "bar"), capture);
+  };
   const startDrag = (e: PointerEvent, g: Grab | null, capture: Element | null): boolean => {
     if (!g || !machine.press(e.pointerId, e.clientX, e.clientY, g)) return false;
     e.preventDefault();
@@ -232,16 +246,27 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
       const root = pieceRoot(selEl);
       if (e.button !== 0) return;
       if (stuck(selEl)) return;
+      if (boxGrab(move, e)) return;
       if (selEl && elementOf(selEl)) startDrag(e, elGrab(selEl), move);
       else if (root) startDrag(e, moveGrab(root, e.clientX, e.clientY), move);
     });
     for (const edge of EDGES)
       handles[edge].addEventListener("pointerdown", (e) => {
         const root = pieceRoot(selEl);
-        if (e.button === 0 && root && root === selEl) startDrag(e, resizeGrab(root, edge), handles[edge]);
+        const box = containerOf(selEl);
+        if (e.button === 0 && box && boot.page && (edge === "e" || edge === "w" || edge === "s")) startDrag(e, sizeGrab(doc, box, edge, boot.page), handles[edge]);
+        else if (e.button === 0 && root && root === selEl) startDrag(e, resizeGrab(root, edge), handles[edge]);
       });
     for (const b of [move, ...Object.values(handles)]) b.addEventListener("lostpointercapture", (e) => machine.lost(e.pointerId));
     trash.addEventListener("click", () => remove());
+    const sizeTool = (b: "full" | "start" | "center" | "end") => {
+      const box = containerOf(selEl);
+      if (box && boot.page) send({ t: "page", edit: sizeButton(boot.page, box, b) });
+    };
+    overlay.tools.full.addEventListener("click", () => sizeTool("full"));
+    overlay.tools.alStart.addEventListener("click", () => sizeTool("start"));
+    overlay.tools.alCenter.addEventListener("click", () => sizeTool("center"));
+    overlay.tools.alEnd.addEventListener("click", () => sizeTool("end"));
     const layer = (to: "forward" | "backward") => {
       const piece = pieceOfAttr(pieceRoot(selEl)?.getAttribute("data-mw-piece") ?? null);
       if (piece) send({ t: "layer", piece, to });
@@ -261,6 +286,10 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
         const inSel = selEl && (selEl === at || selEl.contains(at));
         // The selected element drags itself when it may move on its own (F5c).
         if (inSel && stuck(selEl)) return;
+        if (selEl === at && boxGrab(null, e)) {
+          pending = null;
+          return;
+        }
         if (inSel && elementOf(selEl)) {
           pending = null;
           startDrag(e, elGrab(selEl!), null);

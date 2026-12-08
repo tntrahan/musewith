@@ -11,6 +11,7 @@ import { fillTemplate } from "./template";
 import { googleFontsHref, tokensToCss } from "./tokens";
 import { buildOrnaments, checkOrnamentSvg, ornamentPlaceClasses, ornamentPlaces, svgDataUrl } from "./ornaments";
 import type { JcinkTemplate } from "../checks/macros";
+import { markContainer, navKindOf, pageCss, type ContainerId, type PagePlan } from "../spec/page";
 
 export interface FieldInfo {
   label: string;
@@ -99,6 +100,50 @@ export function splitZones(html: string): { header: string } & ZoneSpots {
   return { header, ...zones };
 }
 
+// Every container spot of the base wrapper (docs/page-regions.md): the navigation outside
+// #wrapper, the zones, the header's #logo box, the breadcrumb. With no page plan the spots are
+// exactly what they always were. With one, each region prints its containers in order, and
+// the region's own box (its zone) stays where the zone always sat.
+export type PageSpots = ZoneSpots & { navigation: string; "navigation-below": string; logo: string; crumbs: string };
+// mark (the preview's editor only): each container's root says which it is, and the header's
+// #logo box, which has no address of its own, gets one so the editor can select it.
+export function pageSlots(spec: ThemeSpec, nav: PartManifest, given: { header: string; navigation: string; crumbs: string }, mark = false): PageSpots {
+  // The root gets an address too when it has none, so the editor's tree can select it.
+  const tag = (html: string, c: ContainerId) =>
+    mark ? html.replace(/<([a-zA-Z][\w-]*)([^>]*)>/, (_m, t: string, rest: string) => `<${t} data-mw-container="${c}"${/\sdata-mw-el=/.test(rest) ? "" : ` data-mw-el="page.${c}@0"`}${rest}>`) : html;
+  const parts = { ...given, navigation: tag(given.navigation, "navigation"), crumbs: tag(given.crumbs, "crumbs") };
+  const zones = splitZones(parts.header);
+  const logo = (h: string) => `      <div id="logo"${mark ? ' data-mw-container="header" data-mw-el="page.header@0"' : ""}>\n${h}\n      </div>`;
+  const plan = spec.layout?.page;
+  if (!plan) return { ...zones, ...navigationSlots(spec, nav, parts.navigation), logo: logo(zones.header), crumbs: parts.crumbs };
+  const kind = navKindOf(nav.modifiers);
+  const html: Record<ContainerId, string> = {
+    header: markContainer(logo(zones.header), "header"),
+    navigation: markContainer(parts.navigation, "navigation"),
+    crumbs: markContainer(parts.crumbs, "crumbs"),
+  };
+  const join = (ids: ContainerId[]) => ids.map((c) => html[c]).join("\n");
+  const spots: PageSpots = { ...zones, navigation: "", "navigation-below": "", logo: "", crumbs: "" };
+  // A side column always prints in #mw-shell: its part's CSS lays the shell out by its side.
+  const top = [...plan.regions.top];
+  if (kind === "side") spots.navigation = html.navigation;
+  else if (top[0] === "navigation") spots.navigation = html[top.shift()!];
+  spots.logo = join(top);
+  spots.crumbs = join(plan.regions.under);
+  // Left and right: inside the side's own box, so the board's grid lays them out (zones.css).
+  for (const side of ["left", "right"] as const) {
+    const ids = plan.regions[side].filter((c) => !(c === "navigation" && kind === "side"));
+    if (!ids.length) continue;
+    const key = `zone-${side}` as const;
+    const open = `<aside class="mwz mwz-side mwz-${side}" aria-label="${side === "left" ? "Left" : "Right"} side">`;
+    // The side's box may already hold pieces: the containers go first inside it.
+    const had = spots[key] && /<aside\b[^>]*>/.exec(spots[key]);
+    spots[key] = had ? spots[key].replace(had[0], `${had[0]}${join(ids)}`) : `${open}${join(ids)}</aside>`;
+  }
+  if (plan.regions.bottom.length) spots["zone-footer"] = `${join(plan.regions.bottom)}${spots["zone-footer"]}`;
+  return spots;
+}
+
 // The light and dark switch settings for base.js, as the inside of a double-quoted JS string
 // holding JSON. "<" is escaped so the value can never close the script tag.
 export function toggleConfig(spec: ThemeSpec): string {
@@ -174,6 +219,8 @@ export function skinFrame(
     base.css.stock,
     ornamentCss + base.css.ornament,
     ...LAYOUT_SECTIONS.map((s) => parts[s].css),
+    // Container sizes and side widths (F6). Nothing with no page plan.
+    ...(spec.layout?.page ? [pageCss(spec.layout.page)] : []),
   ].join("\n");
 
   return { css, bodyClasses, raw, issues };

@@ -11,6 +11,7 @@
 //
 // Runs in the browser: no zod, no Node imports.
 
+import { isPageRefusal, runPage, type PageEdit } from "./page-edits";
 import { BLOCK_KINDS, CELL_ALIGNS, GRID_COLS_MAX, LAYER_MAX, GRID_GAP_MAX, GRID_ROW_MIN_MAX, GRID_ROWS_MAX, SPLITS, isSafeHref, isSafeLabel, isSafeText, type CellAlign, type GridCell, type LayoutSection, type PieceSettings, type SlotEntry } from "../spec/sections";
 import { cleanCell, overlaps, PLAIN_GRID } from "../render/grid";
 import {
@@ -76,7 +77,9 @@ export type Edit =
   // A library element (F5c): moved into a spot, hidden where it sits, or shown again.
   | { t: "dropEl"; el: string; target: DropTarget }
   | { t: "hideEl"; el: string }
-  | { t: "showEl"; el: string };
+  | { t: "showEl"; el: string }
+  // The page (F6): src/editor/page-edits.ts.
+  | PageEdit;
 
 export type EditableSpec = LayoutSpec;
 export type EditResult<S extends EditableSpec = EditableSpec> = { ok: true; spec: S; notes: string[] } | { ok: false; reason: string };
@@ -102,7 +105,7 @@ export function applyEdit<S extends EditableSpec>(spec: S, edit: Edit, lib: Libr
   try {
     run(next, edit, lib, notes, touched);
   } catch (e) {
-    if (e instanceof Refused) return { ok: false, reason: e.message };
+    if (e instanceof Refused || isPageRefusal(e)) return { ok: false, reason: e.message };
     throw e;
   }
   const errors = checkLayout(next, lib, touched);
@@ -287,6 +290,10 @@ function share(n: number, cols: number, r: number, x?: CellAlign, y?: CellAlign)
 
 function run(spec: EditableSpec, edit: Edit, lib: LibraryIndex, notes: string[], touched: Set<string>): void {
   switch (edit.t) {
+    case "region":
+    case "size":
+    case "sideWidth":
+      return runPage(spec, edit, lib, notes);
     case "drop": {
       const from = open(spec, edit.piece, lib, touched);
       const same = sameSlot(edit.piece, edit.target.slot);

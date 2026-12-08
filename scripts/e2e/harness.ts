@@ -81,7 +81,7 @@ export const canon = (x: unknown): string =>
   JSON.stringify(x, (_k, v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v));
 
 // The selection's controls (free placement plan 5.5): the toolbar's buttons and the 8 handles.
-export type Tool = "move" | "name" | "parent" | "settings" | "trash" | "forward" | "backward" | `h-${"n" | "ne" | "e" | "se" | "s" | "sw" | "w" | "nw"}`;
+export type Tool = "move" | "name" | "parent" | "settings" | "trash" | "forward" | "backward" | "full" | "al-start" | "al-center" | "al-end" | `h-${"n" | "ne" | "e" | "se" | "s" | "sw" | "w" | "nw"}`;
 
 // ---------- Helpers ----------
 

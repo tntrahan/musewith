@@ -10,6 +10,8 @@
 // as a speed bump. It never blocks dev tools. The frame runs without the site's origin, so
 // skin scripts can't read the visitor's MuseWith login.
 
+import { pageOf } from "../editor/page-edits";
+import { pageNavKind } from "../spec/arrangement";
 import { mix } from "../color/color";
 import "./wa";
 import type { ThemeSpec } from "../spec/schema";
@@ -176,6 +178,9 @@ function fromFrame(m: FromFrame): void {
       return;
     case "dropEl":
       layoutEdit({ t: "dropEl", el: m.el, target: m.target });
+      return;
+    case "page":
+      layoutEdit(m.edit);
       return;
     case "hideEl":
       unselect();
@@ -491,6 +496,8 @@ function frameBoot(spec: ThemeSpec, gen: number, html = ""): FrameBoot {
     slots,
     scope: scopeBriefs(),
     ...(library.elements ? { elements: elementsOn(html) } : {}),
+    page: pageOf(spec, library),
+    nav: pageNavKind(spec, library),
     names: BLOCK_KINDS as Record<string, string>,
     selected: state.selectedRef ?? (state.selected ? { address: state.selected.address } : null),
     scroll: state.scroll,

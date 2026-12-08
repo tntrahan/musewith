@@ -17,6 +17,7 @@
 //
 // Runs in the browser: no zod, no Node imports.
 
+import { checkPage, defaultPage, type NavKind, type PagePlan } from "./page";
 import { CUSTOM_KINDS, GRID_COLS_MAX, LAYER_MAX, GRID_GAP_MAX, GRID_ROW_MIN_MAX, GRID_ROWS_MAX, LAYOUT_SECTIONS, SLOT_MAX, type CellAlign, type GridCell, type LayoutSection, type PieceSettings, type SlotEntry } from "./sections";
 import { cleanCell, overlaps, PLAIN_GRID, type GridInfo } from "../render/grid";
 import { axisLayout, type SlotLayout } from "./layouts";
@@ -72,6 +73,7 @@ export interface PartPick {
 }
 export interface Layout {
   boxes: Record<BoxKey, BoxArrangement>; // only boxes the buyer changed
+  page?: PagePlan; // regions and container sizes (F6). Left out: the plan the parts imply.
 }
 // What the layout code reads from a spec.
 export interface LayoutSpec {
@@ -108,6 +110,7 @@ export interface SlotDef {
 export interface PartDef {
   section: LayoutSection;
   slots: Record<string, SlotDef>;
+  options?: string[]; // its option names ("side" makes a navigation part a side column, F6)
 }
 
 export interface Migration {
@@ -254,7 +257,7 @@ export function storeBox(spec: LayoutSpec, key: BoxKey, a: SlotArrangement | nul
   }
   if (!spec.layout) return;
   delete spec.layout.boxes[key];
-  if (!Object.keys(spec.layout.boxes).length) delete spec.layout;
+  if (!Object.keys(spec.layout.boxes).length && !spec.layout.page) delete spec.layout;
 }
 
 // Boxes of parts that are not picked go (the part edit and loading do this).
@@ -420,7 +423,25 @@ export function checkLayout(spec: LayoutSpec, lib: LibraryIndex, only?: Set<stri
       if (!m && !p.hidden) errors.push(`${key}: elements only rest hidden here`);
     }
   }
+  // The page plan (F6) fits the navigation part's kind.
+  const page = spec.layout?.page;
+  if (page) errors.push(...checkPage(page, pageNavKind(spec, lib)));
   return errors;
+}
+
+// A side column (Sidebar, Icon rail) or a top bar, from the navigation part's options (F6).
+export function pageNavKind(spec: LayoutSpec, lib: LibraryIndex): NavKind {
+  const pick = spec.parts.navigation;
+  return pick && lib.parts[pick.part]?.options?.includes("side") ? "side" : "bar";
+}
+
+// A part switch can leave the page plan wrong for the new navigation (a top bar's regions for
+// a sidebar). The plan then starts again from the parts, keeping its sizes.
+export function fitPage(spec: LayoutSpec, lib: LibraryIndex): void {
+  const page = spec.layout?.page;
+  if (!page || !checkPage(page, pageNavKind(spec, lib)).length) return;
+  const mods = spec.parts.navigation?.modifiers ?? {};
+  page.regions = defaultPage(pageNavKind(spec, lib), { place: mods.place, side: mods.side }).regions;
 }
 
 export function checkComponent(key: string, places: SlotPlace[], lib: LibraryIndex): string[] {

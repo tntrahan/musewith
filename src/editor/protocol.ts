@@ -5,6 +5,8 @@
 // readFromFrame checks every field and returns a clean copy, or null on anything else.
 // Runs in the browser: no zod, no Node imports.
 
+import type { PageEdit } from "./page-edits";
+import { CONTAINERS, MIN_HEIGHT_MAX, REGIONS, WIDTH_MAX, WIDTH_MIN, type ContainerSize, type NavKind, type PagePlan } from "../spec/page";
 import { CELL_ALIGNS, GRID_COLS_MAX, GRID_ROWS_MAX, LAYOUT_SECTIONS, SLOT_MAX, ELEMENT_ADDRESS, type GridCell, type LayoutSection } from "../spec/sections";
 import { COPY_ID, CUSTOM_ID, EL_ADDRESS, isElId, OWN_ID, type ElementFacts } from "../spec/arrangement";
 import type { DropTarget, PieceRef, SlotRef } from "./edits";
@@ -47,6 +49,7 @@ export type FromFrame =
   | { t: "drop"; gen: number; piece: PieceRef; target: DropTarget }
   | { t: "dropEl"; gen: number; el: string; target: DropTarget } // a library element leaves its place (F5c)
   | { t: "hideEl"; gen: number; el: string }
+  | { t: "page"; gen: number; edit: PageEdit } // a container moved or sized (F6)
   | { t: "add"; gen: number; target: DropTarget | null }
   | { t: "resize"; gen: number; piece: PieceRef; c: number; r: number; w: number; h: number }
   | { t: "remove"; gen: number; piece: PieceRef }
@@ -106,6 +109,26 @@ function target(v: unknown): DropTarget {
   return bad();
 }
 
+// A page edit from the frame, every field checked (F6). The edit itself checks the rules.
+function pageEdit(v: unknown): PageEdit {
+  const o = rec(v);
+  const container = oneOf(o.container, CONTAINERS);
+  switch (o.t) {
+    case "region":
+      return { t: "region", container, region: oneOf(o.region, REGIONS), index: int(o.index, 0, CONTAINERS.length) };
+    case "size": {
+      if (o.size === null) return { t: "size", container, size: null };
+      const s = rec(o.size);
+      const size: ContainerSize = {};
+      if (s.width !== undefined) size.width = s.width === "full" ? "full" : { px: int(rec(s.width).px, WIDTH_MIN, WIDTH_MAX) };
+      if (s.align !== undefined) size.align = oneOf(s.align, ["start", "center", "end"] as const);
+      if (s.minHeight !== undefined) size.minHeight = int(s.minHeight, 0, MIN_HEIGHT_MAX);
+      return { t: "size", container, size };
+    }
+  }
+  return bad();
+}
+
 function chainItem(v: unknown): ChainItem {
   const o = rec(v);
   const item: ChainItem = { a: str(o.a, 200, ELEMENT_ADDRESS), tag: str(o.tag, 20, /^[a-z][a-z0-9-]*$/) };
@@ -139,6 +162,8 @@ export function readFromFrame(x: unknown): FromFrame | null {
         return { t: "dropEl", gen, el: str(o.el, 200, EL_ADDRESS), target: target(o.target) };
       case "hideEl":
         return { t: "hideEl", gen, el: str(o.el, 200, EL_ADDRESS) };
+      case "page":
+        return { t: "page", gen, edit: pageEdit(o.edit) };
       case "resize":
         return { t: "resize", gen, piece: pieceRef(o.piece), c: int(o.c, 1, GRID_COLS_MAX), r: int(o.r, 1, GRID_ROWS_MAX), w: int(o.w, 1, GRID_COLS_MAX), h: int(o.h, 1, GRID_ROWS_MAX) };
       case "remove":
@@ -204,6 +229,8 @@ export interface FrameBoot {
   names: Record<string, string>; // kind to its plain name, for the hover tag
   selected: SelectRef | null; // drawn before ready, cleared (and said so) when it is gone
   scroll: ScrollAnchor | null;
+  page?: PagePlan; // the page plan in force (F6)
+  nav?: NavKind; // a top bar or a side column
 }
 
 // The frame's check on what the page sends. Anything else, or an old gen, is dropped.

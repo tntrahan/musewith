@@ -9,6 +9,7 @@
 //   forwards in frame pixels.
 // The machine never touches the page: the host builds the scene, sends messages and draws.
 
+import type { PageEdit } from "../page-edits";
 import { refusalAt, refusalUnder, resolveDropAt, type DragInfo, type Rect, type SlotScene } from "../drop";
 import type { ScopeBriefs } from "../scope-words";
 import type { DropTarget, PieceRef } from "../edits";
@@ -19,7 +20,9 @@ export const THRESHOLD = 4;
 export type Grab =
   | { kind: "move"; piece: PieceRef | null; el?: string; info: DragInfo } // el: a library element at home (F5c)
   | { kind: "add"; info: DragInfo }
-  | { kind: "resize"; piece: PieceRef; cell: GridCell; edge: Edge; xs: [number, number][]; ys: [number, number][] };
+  | { kind: "resize"; piece: PieceRef; cell: GridCell; edge: Edge; xs: [number, number][]; ys: [number, number][] }
+  // A page container (F6): the frame works out the feedback and the edit for each point.
+  | { kind: "page"; track: (x: number, y: number) => { fb: Feedback; edit: PageEdit | null } };
 
 // Which sides of a cell a resize handle moves.
 export type Edge = "n" | "ne" | "e" | "se" | "s" | "sw" | "w" | "nw";
@@ -31,6 +34,7 @@ export interface Feedback {
   grid?: Rect[]; // a flow's starting grid, drawn faintly: the drop turns the flow into it
   spots: (Rect & { key: string })[]; // empty boxes' drop areas that take the kind, with their "section/slot"
   size?: GridCell; // resize: the new cell
+  label?: string; // words beside the box (a container's new size)
   refused?: Rect & { reason: string }; // no target: the box under the pointer that can't take it, and why (F4)
 }
 
@@ -38,7 +42,8 @@ export type Sent =
   | { t: "drop"; piece: PieceRef; target: DropTarget }
   | { t: "dropEl"; el: string; target: DropTarget }
   | { t: "add"; target: DropTarget }
-  | { t: "resize"; piece: PieceRef; c: number; r: number; w: number; h: number };
+  | { t: "resize"; piece: PieceRef; c: number; r: number; w: number; h: number }
+  | { t: "page"; edit: PageEdit };
 
 export interface DragHost {
   scene(): SlotScene[];
@@ -127,6 +132,7 @@ export class DragMachine {
   private grab: Grab | null = null;
   private scene: SlotScene[] = [];
   private now: Feedback | null = null;
+  private pageEdit: PageEdit | null = null;
 
   constructor(private host: DragHost) {}
 
@@ -157,8 +163,13 @@ export class DragMachine {
     if (dragging) this.track(x, y);
     const fb = this.now;
     const grab = this.grab!;
+    const pageEdit = this.pageEdit; // end() clears it
     this.end();
     if (!dragging || !fb) return;
+    if (grab.kind === "page") {
+      if (pageEdit) this.host.send({ t: "page", edit: pageEdit });
+      return;
+    }
     if (grab.kind === "resize") {
       const s = fb.size;
       if (s && (s.c !== grab.cell.c || s.r !== grab.cell.r || s.w !== grab.cell.w || s.h !== grab.cell.h)) this.host.send({ t: "resize", piece: grab.piece, c: s.c, r: s.r, w: s.w, h: s.h });
@@ -209,7 +220,11 @@ export class DragMachine {
 
   private track(x: number, y: number): void {
     const grab = this.grab!;
-    if (grab.kind === "resize") {
+    if (grab.kind === "page") {
+      const r = grab.track(x, y);
+      this.now = r.fb;
+      this.pageEdit = r.edit;
+    } else if (grab.kind === "resize") {
       const size = resizeCell(grab.cell, grab.edge, trackAt(grab.xs, x), trackAt(grab.ys, y), grab.xs.length, grab.ys.length);
       this.now = { target: null, spots: [], box: cellRect(grab.xs, grab.ys, size), size };
     } else {
@@ -225,6 +240,7 @@ export class DragMachine {
     this.pointer = -1;
     this.grab = null;
     this.now = null;
+    this.pageEdit = null;
     this.scene = [];
     this.host.draw(null);
   }

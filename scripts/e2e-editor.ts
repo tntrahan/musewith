@@ -15,8 +15,9 @@ import { REBUILD } from "./e2e/scenarios-rebuild";
 import { FREE } from "./e2e/scenarios-free";
 import { SCOPE } from "./e2e/scenarios-scope";
 import { ELEMENTS } from "./e2e/scenarios-elements";
+import { PAGE } from "./e2e/scenarios-page";
 
-const SCENARIOS: Scenario[] = [...REBUILD, ...FREE, ...SCOPE, ...ELEMENTS];
+const SCENARIOS: Scenario[] = [...REBUILD, ...FREE, ...SCOPE, ...ELEMENTS, ...PAGE];
 
 async function main(): Promise<void> {
   const only = process.argv.includes("--only") ? new Set(process.argv[process.argv.indexOf("--only") + 1]!.split(",")) : null;

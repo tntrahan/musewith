@@ -7,7 +7,7 @@
 // change, free after purchase (CLAUDE.md section 8). The panel says which is which.
 
 import type { ButtonSetting, ColorRoles, ElementStyle, Gradient, LayoutSection, ThemeSpec } from "../spec/schema";
-import { checkLayout, componentOf, dropUnpicked, slotKey, type LibraryIndex } from "../spec/arrangement";
+import { checkLayout, componentOf, dropUnpicked, fitPage, slotKey, type LibraryIndex } from "../spec/arrangement";
 import type { PieceRef } from "../editor/edits";
 import { arrangementCard } from "../editor/panel/arrangement";
 import { layersList } from "../editor/panel/layers";
@@ -1137,8 +1137,9 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
                 carried.push(slotKey(v, slot));
               }
               dropUnpicked(s);
+              fitPage(s, ctx.lib);
               if (carried.length && checkLayout(s, ctx.lib).length) for (const k of carried) delete s.layout?.boxes[k];
-              if (s.layout && !Object.keys(s.layout.boxes).length) delete s.layout;
+              if (s.layout && !Object.keys(s.layout.boxes).length && !s.layout.page) delete s.layout;
             }, true),
         ),
       );

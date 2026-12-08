@@ -37,6 +37,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:1px}
 #grid>div{position:fixed;border-left:1px dashed rgba(194,24,91,.35);border-right:1px dashed rgba(194,24,91,.35);background:rgba(194,24,91,.04)}
 #note{position:fixed;display:none;left:50%;transform:translateX(-50%);max-width:min(92vw,420px);padding:12px 16px;border-radius:8px;background:#1f2a2e;color:#fff;font:15px/1.45 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)}
 #spots>div{position:fixed;border:2px dashed rgba(194,24,91,.7);border-radius:4px;background:rgba(194,24,91,.06)}
+#box span{position:absolute;left:0;top:-26px;padding:2px 8px;border-radius:6px;background:${PINK};color:#fff;font:600 12px/1.5 system-ui,sans-serif;white-space:nowrap}
 #refused{position:fixed;display:none;border:2px solid #b71c1c;background:rgba(183,28,28,.08);border-radius:4px}
 #refused span{position:absolute;left:0;top:-26px;max-width:320px;padding:2px 8px;border-radius:6px;background:#b71c1c;color:#fff;font:600 12px/1.5 system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 `;
@@ -56,6 +57,11 @@ export interface Tools {
   forward: HTMLButtonElement; // one layer up (grid pieces)
   backward: HTMLButtonElement; // one layer down
   copy: HTMLButtonElement; // one more of it, beside it (F4)
+  // A page container (F6): full width and the three alignments.
+  full: HTMLButtonElement;
+  alStart: HTMLButtonElement;
+  alCenter: HTMLButtonElement;
+  alEnd: HTMLButtonElement;
   menu: HTMLElement; // the chain menu: one button per level, outermost last
   handles: Record<Edge, HTMLButtonElement>;
 }
@@ -68,6 +74,8 @@ export interface SelectionView {
   handles: boolean;
   layers?: boolean; // Bring forward and Send back
   copy?: boolean; // Copy
+  edges?: Edge[]; // only these handles (a container: its sides and bottom)
+  sizing?: boolean; // Full width and the alignments (a container)
   note?: string; // "Moves the Name panel", "Changes every one (4)"
   others: Rect[]; // the other copies of a repeated element
   ref: string; // what is selected (select.ts refKey), for the acceptance scenarios
@@ -94,6 +102,7 @@ export class Overlay {
   private box: HTMLElement;
   private grid: HTMLElement;
   private spots: HTMLElement;
+  private boxWords: HTMLElement;
   private refused: HTMLElement;
   private refusedWords: HTMLElement;
   private noteEl: HTMLElement;
@@ -118,6 +127,7 @@ export class Overlay {
     this.spots = mk("div", "spots", fb);
     this.grid = mk("div", "grid", fb);
     this.box = mk("div", "box", fb);
+    this.boxWords = mk("span", "boxwords", this.box);
     this.bar = mk("div", "bar", fb);
     this.refused = mk("div", "refused", fb);
     this.refusedWords = mk("span", "refusedwords", this.refused);
@@ -144,6 +154,10 @@ export class Overlay {
       forward: mk("button", "forward", bar, "⬆"),
       backward: mk("button", "backward", bar, "⬇"),
       copy: mk("button", "copy", bar, "⧉"),
+      full: mk("button", "full", bar, "↔"),
+      alStart: mk("button", "al-start", bar, "⇤"),
+      alCenter: mk("button", "al-center", bar, "↹"),
+      alEnd: mk("button", "al-end", bar, "⇥"),
       trash: mk("button", "trash", bar, "🗑"),
       menu: mk("div", "menu", tools),
       handles,
@@ -157,6 +171,10 @@ export class Overlay {
     this.tools.forward.title = "Bring forward";
     this.tools.backward.title = "Send back";
     this.tools.copy.title = "Copy (Ctrl+D)";
+    this.tools.full.title = "Full width";
+    this.tools.alStart.title = "Line up on the left";
+    this.tools.alCenter.title = "Center it";
+    this.tools.alEnd.title = "Line up on the right";
     this.tag = mk("div", "tag", this.root);
     this.noteEl = mk("div", "note", this.root);
     this.noteEl.setAttribute("role", "status");
@@ -193,6 +211,7 @@ export class Overlay {
     trash.hidden = !view.remove;
     this.tools.forward.hidden = this.tools.backward.hidden = !view.layers;
     this.tools.copy.hidden = !view.copy;
+    for (const b of [this.tools.full, this.tools.alStart, this.tools.alCenter, this.tools.alEnd]) b.hidden = !view.sizing;
     this.tbnote.textContent = view.note ?? "";
     this.tbnote.style.display = view.note ? "block" : "none";
     bar.style.display = "flex";
@@ -209,7 +228,7 @@ export class Overlay {
     const out = rect.right - rect.left < 40 || rect.bottom - rect.top < 40 ? hs / 2 : 0;
     const xs = { w: rect.left - out, c: (rect.left + rect.right) / 2, e: rect.right + out };
     const ys = { n: rect.top - out, c: (rect.top + rect.bottom) / 2, s: rect.bottom + out };
-    for (const e of EDGES) {
+    for (const e of view.edges ?? EDGES) {
       const x = e.includes("w") ? xs.w : e.includes("e") ? xs.e : xs.c;
       const yy = e.includes("n") ? ys.n : e.includes("s") ? ys.s : ys.c;
       const b = handles[e];
@@ -293,6 +312,8 @@ export class Overlay {
     }
     if (fb.bar) place(this.bar, fb.bar);
     if (fb.box) place(this.box, fb.box);
+    this.boxWords.textContent = fb.label ?? "";
+    this.boxWords.style.display = fb.label ? "" : "none";
     if (fb.refused) {
       place(this.refused, fb.refused);
       this.refusedWords.textContent = fb.refused.reason;

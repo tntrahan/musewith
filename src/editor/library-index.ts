@@ -10,6 +10,7 @@ import type { Scope } from "../spec/scope";
 export interface ManifestLike {
   id: string;
   section: LayoutSection;
+  modifiers?: Record<string, unknown>;
   slots?: Record<string, { label: string; template: string; blocks: Record<string, string | undefined>; default: readonly string[]; grid?: GridInfo; axis?: "row" | "column" }>;
 }
 
@@ -27,7 +28,7 @@ export function buildLibraryIndex(manifests: ManifestLike[], migrations: Migrati
   for (const m of manifests) {
     const slots: Record<string, SlotDef> = {};
     for (const [name, s] of Object.entries(m.slots ?? {})) slots[name] = slotDefOf(s, layouts[layoutKey(m.id, name)]);
-    parts[m.id] = { section: m.section, slots };
+    parts[m.id] = { section: m.section, slots, ...(m.modifiers && Object.keys(m.modifiers).length ? { options: Object.keys(m.modifiers) } : {}) };
   }
   const version = migrations.reduce((v, m) => Math.max(v, m.version), 2);
   return { version, parts, migrations: [...migrations].sort((a, b) => a.version - b.version), ...(scope ? { scope } : {}), ...(elements ? { elements } : {}) };
