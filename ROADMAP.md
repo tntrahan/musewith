@@ -99,8 +99,9 @@ Each part gets tested on the test board: both themes, phone and desktop, ads on 
 - [x] Tracey's test of the JS layer, logged in (passed 2026-12-01): on a forum with 2+ pages, check the page numbers. Check Reply, New Topic and New Poll, Track/Email/Print, the forum search, "Mark this forum as read", and the account switcher in the top bar (desktop) and the phone menu. The switcher and multi-page markup are built from a live board's class names, not our captures, so this test matters.
 - [x] Scroll to top and bottom buttons in every skin, stacked above the light and dark switch (Tracey's suggestion, 2026-11-29). Extra space at the page bottom on narrow screens keeps Jcink's copyright clear of them.
 - [x] Stock page styles: User CP, private messages (inbox and reading), search results. Every bar and row uses the skin's colors. User CP stacks on phones. Captures from Tracey, 2026-11-29 (security key and email scrubbed).
-  - Calendar: done (capture from Tracey, 2026-11-29). Day cells, today outlined, events as chips, short day names on phones. Event markup not seen yet (no events on the test board), so add an event sometime and check it.
-  - Shop: Tracey is setting one up in the ACP. Styles wait for that capture.
+  - Calendar: done (capture from Tracey, 2026-11-29). Day cells, today outlined, events as chips, short day names on phones.
+  - [ ] Calendar events: event markup not seen yet. Tracey adds an event on the test board and captures the calendar. Claude checks the event chips against it.
+  - [ ] Shop: Tracey sets one up in the ACP and captures it. Claude styles it in `library/base/stock.css` with the skin's colors, then a gallery shot and a test board check.
 - [x] Forum images (decided 2026-11-29): fixed frames so no image ever scrolls. Styles none, thumbnail, banner, square tile. Shapes wide, landscape, square. Keep-in-view top, center, bottom. The JS layer moves the first description image into the frame and hides broken ones. Free to change after purchase. Foundation's scrolling index fixed the same way. Built: shared frames in `library/base/frames.css`, JS step 7 in `native.js`, settings in `tokens.forumImages`. Test skins: index-rows (square thumbnail), index-cards (wide banner), index-grid (landscape tile, top in view).
 - [x] Tracey's test of forum images (passed 2026-12-01): in the gallery first, then on the board. Paste an image into a forum's description (any size), and try a broken image link. Round 1 (2026-11-29): Foundation's index on phones had description text spilling over the counts. My image change removed its scrolling but left an 80px height cap. Fixed. Its category heading also ran off the screen. Fixed.
 - [x] Page numbers (Tracey, 2026-12-01): they wrapped after 2 or 3 boxes because Jcink puts them in a cell only 20% wide. Now the page bar is one flexible row on desktop, and on phones the "Pages" label sits on its own line, so 6 boxes fit per row. Tested with 12 pages in both themes at 375, 768 and 1280px.
@@ -174,7 +175,7 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 
 ## Phase 3: The Skin Builder
 
-- [ ] Idea to scope (Tracey, 2026-11-29): drag and drop on the live preview. The buyer drags parts around a mock Jcink board: move the sidebar to the other side, drop a different header or post style into place, drag a forum image style onto the index. Each drop swaps a part pick or option, so every result is still built from tested library parts and passes the checks. Builds on the preview and fine-tune controls, so it comes after them.
+- [x] Idea to scope (Tracey, 2026-11-29), done by the block editor and the editor rebuild (2026-12-08): drag and drop on the live preview. The buyer drags parts around a mock Jcink board: move the sidebar to the other side, drop a different header or post style into place, drag a forum image style onto the index. Each drop swaps a part pick or option, so every result is still built from tested library parts and passes the checks. Builds on the preview and fine-tune controls, so it comes after them.
 - [x] Live preview, first version (2026-12-04, on `dev`): musewith.app/skin-builder/preview/ once merged. Not linked from the menu yet. Pick any of the 37 example skins, then a page (index, forum, topic, profile, member list), light or dark, desktop or phone. It is built by the paid skin's own code, and a test proves every page matches the paid skin. Watermarked, class names scrambled fresh on each view, right-click and copy blocked. The page script is 17 KB.
 - [x] Owner tools (2026-12-04, live). Owner login fixed by Tracey (2026-12-05): a Members page (musewith.app/admin/) to search members, ban or unban, and give a discount by percent, permanent or with an end date. Discounts show on the member's account page and apply at checkout once it exists. Owner links (Members, Template numbers, Skin preview) show only on your account page. Footer now sits at the bottom of short pages. Template credits now read "designed by Parrish", linked to musewith.app, in all 19 templates, their READMEs and the RPG-Directory forms.
 - [x] Skin Builder notes 1 to 6 merged to `main` (2026-12-04).
@@ -184,14 +185,13 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Fine-tune controls, first version (2026-12-04, on `dev`): a panel beside the preview (under it on phones). Board name and tagline, every layout part and its options, colors for the theme on screen with live readability warnings and a Fix button, fonts from a list of 68 Google Fonts, text size, corners, borders, shadows, spacing, ornament style, detail and spots, forum images. Undo all changes. Changes stay in your browser only. Saving comes with accounts in the builder.
 - [x] Preview links (2026-12-04, on `dev`): sample links in the preview now open the matching sample page (index, forum, topic, profile, member list). Any other link shows a short note: "This link works on your real board."
 - [x] Account lists (2026-12-04, on `dev`): pick boxes, Remove selected and Clear all on Saved for later and Templates you copied. Removing a copied template only hides it. Copy counts stay.
-- [ ] Install guide (Phase 4): show exactly where in the wrapper and stylesheet a buyer pastes a free template (post, face claim and the rest) to make it the default for their skin.
-- [ ] Commissions page: custom template requests, $10, 48 hour turnaround.
+- Install guide and the Commissions page moved to Phase 4 (2026-12-08 review), so each lives in one place.
 - Skin Builder notes from Tracey (2026-12-04), worked one at a time in this order:
   - [x] 1. Only base skins in the Skin menu (`library/bases.json`). Foundation is the only base for now, so its name shows instead of a menu.
   - [x] 2. Fonts per section: 9 spots (board name, navigation, category headers, forum titles, topic titles, names on posts, post text, profile names, member list names), each with "Keep the skin's font" or any font from the list.
   - [x] 3. Roundness per corner: pick a kind of box (10 kinds), then four corner sliders. Corners left alone keep the skin's roundness. A button puts a box back to the skin's corners.
   - [x] 4. Drag and drop, first case: "Move things" in the preview drags the hero header's board name box anywhere in the header (or use the Positions sliders). Desktop only. Phones stack it as usual.
-  - [ ] 4b. More movable boxes, part by part. Tracey picks which ones next.
+  - [x] 4b. More movable boxes: retired 2026-12-08 (decision D1). Grid cells and Place freely replace movable boxes in every spot.
   - [x] 5. At least 2 more ways to show subforums on the index. Done: tags (small rounded labels) and tiles (a box per subforum with its description). Every index layout offers both, Foundation too.
   - [x] 6. Readability problems become recommendations, not blocks. Fix opens a few choices instead of auto-fixing. Done: the panel says a fix is recommended, not required. Fix shows darker or lighter text, extra clear text, or a changed background, each with a small sample. "Keep my colors" closes it.
   - [ ] 6b. Checkout (Phase 4): list any readability advice and ask the buyer to confirm once.
@@ -297,23 +297,42 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
     - Picture settings, See it as and the new style options (text effects, edges, textures, menu icons): look settings and views, not frozen. Test them on the live builder as before.
     - Words over a picture and two pieces stacked in one cell: still priority before release, after M8.
     - A buyer's pick of icon per link: Parked ideas (already there).
+- [ ] Library breadth from the design space table (CLAUDE.md section 13). Still missing: page shell boxed or full width, headers with a tiny image, image with words over it, and words only, dropdown menus and tabbed menu panels, tabbed categories on the index, a mini profile that opens on a toggle or collapses, a sectioned application profile, a board stats sidebar widget, and extra themes beyond light and dark. Plan: one part per round, each with a gallery skin and a test board check, worked in the order you pick.
+- [ ] Font size toggle for readers (CLAUDE.md, Extras). The spec has the switch (`extras.fontSizeToggle`), but no part draws it yet. Plan: a small control in the base wrapper beside the light and dark switch, saved in the reader's browser, keeping the 12px floor.
+- [ ] Copyright notice check on every order (CLAUDE.md section 14, a hard check). Today `<% COPYRIGHT %>` must be in the wrapper, but nothing checks it stays readable with the buyer's colors and element styles. Plan: a check in `src/checks/` that works out the notice's text and background colors and size for each theme and fails below 4.5:1 or 12px, plus a guard so no element style can hide, shrink or cover it.
+- [ ] Soft flags for Tracey's QA queue: text over an uploaded image, and a visual diff against the last good render in CI (CLAUDE.md section 14). Plan: the visual diff compares gallery shots with the last passing run's download. The image flag waits for real uploads.
+- [ ] Fix or turn off Cloudflare's build for `dev` (found 2026-12-08). It has failed on every `dev` push for weeks, so there is no preview link to test `dev` before a merge. Plan: Tracey opens the failed build log in the Cloudflare dashboard and sends the error. Claude sets the branch build to upload a preview version, so `dev` gets its own test link.
+- [ ] Tidy CLAUDE.md's code map (found 2026-12-08): the live preview paragraph still describes Move things, `MOVE_JS` and `tokens.positions`, retired by decision D1. Point it at `docs/editor.md`.
 - [ ] Download package pieces that need nothing from you: full XML, templates-only XML, field sheet, image size guide and install guide, built from the skin's own parts. Checkout wires them up later.
 - [ ] AI brief reader (Sonnet builds, Haiku tweaks), image palette extraction with local fallback
+  - Plain-language tweaks with Haiku ("make it moodier"), changing look settings only.
+  - Guardrails (CLAUDE.md section 6): verified email, a daily cap on AI builds, a cap on free full builds, then extra builds at $3 each, credited toward the purchase. Fine-tune controls never call the AI.
+  - Anti-repeat rule: track how often each part is used. When two parts fit a brief equally, the less used one wins.
+  - Saving briefs to accounts.
 - [ ] ACP screenshot field reader
-- [ ] Uniqueness check in the flow. Waits for checkout: it compares against sold skins, and the archive of sold skins comes with checkout.
+- [ ] Uniqueness check in the flow. Waits for checkout: it compares against sold skins, and the archive of sold skins comes with checkout. Scores each skin before preview and again after any paid layout edit. Under 40% re-picks secondary parts or tokens. Checkout states the promise: at least about 40% different from every other skin we made.
 
 **Tracey, meanwhile**
 - [ ] Try the builder on your phone and desktop, note anything confusing
 - [ ] Set final prices: tiers, layout-change fee, add-ons
 - [x] Builder look: Web Awesome (picked 2026-12-05). Samples: https://claude.ai/artifact/Ph4uyVr63SJ3tVvKasUjZn
 - [ ] Write the license, refund and AI disclosure wording (Claude can draft structure, the words are yours)
+- [ ] Decide whether you want a separate tool for your own commissions beyond the order form (CLAUDE.md section 18)
+- [ ] Write the standard rules list for the Complete tier rules page (yours alone, never AI written)
 
 ## Phase 4: The site
 
 - [x] Quiet landing page and waitlist (Kit), "how we use AI" note. Live 2026-11-29: logo, Afacad Flux and Inter, signup box posting to Kit, Tracey's AI note, thanks page at /thanks.
 - [x] Accounts (verified email): done in Phase 2.5
-- [ ] Checkout with Stripe Managed Payments, downloads unlock on payment. The better color picker (Phase 3) comes first.
+- [ ] Checkout with Stripe Managed Payments, downloads unlock on payment.
+  - Reads the member's discount from `/api/me`.
+  - Lists any readability advice and asks the buyer to confirm once (note 6b).
+  - Ages: 13 or older to join, and under 18 needs a parent for purchases (matches Jcink's Terms of Sale).
+  - Privacy policy gains purchases, the sold skin archive and, once the AI reader runs, briefs sent to Anthropic. Check Anthropic's current API data-use wording first.
+- [ ] Terms of service page: the license, the refund terms and the AI disclosure. The AI note also shows on sign-up, the home page and the Skin Builder (CLAUDE.md section 5). Your words (Tracey, meanwhile list).
+- [ ] License credit in every paid skin: the small footer credit, with the buyer's account ID in a comment (CLAUDE.md section 9).
 - [ ] Download package: full XML, templates-only XML, install guide PDF, field sheet, image size guide
+  - Install guide: where in the skin's wrapper and stylesheet a buyer pastes a free template (post, face claim and the rest) to make it its default (Tracey, 2026-12-04).
   - Install guide (Tracey, 2026-11-29): short, clear directions, separate from the XML, for every image spot on the board: where to paste it, in what form (HTML, BBCode, plain address, [dohtml] or not), and the exact upload size for the buyer's chosen frame. Built from the image spots each part declares.
 - [ ] Skin library: re-downloads, edits (free look changes, paid layout changes), update notices
 - [ ] QA queue for soft flags
@@ -322,7 +341,9 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Tracey: pick which templates go live. All 19 (2026-12-04).
 - [x] Cloudflare Web Analytics (2026-12-04): Cloudflare set it up automatically and adds its own script to every page, so no token or snippet is needed. Visits show in the Cloudflare dashboard.
 - [x] Separate Kit form for the templates pages: dropped (Tracey, 2026-12-04). One waitlist form until accounts open at launch.
-- [ ] Commissions order form
+- [ ] Commissions page and order form: custom post template requests at $10 with a 48 hour turnaround (Tracey, 2026-12-04), then skin commissions.
+- [ ] Install add-ons (CLAUDE.md section 8): install chat support (about 30 minutes), basic install, full setup. Access through a temporary admin account the buyer deletes afterward. A weekly cap on install slots. Prices set by Tracey.
+- [ ] Email: send as hello@musewith.app before launch, and a way to email members about the beta and launch (joining is the waitlist). Plan: a member email export on the Members page first, sent from the business Gmail. A sending service only if you approve its cost.
 - [ ] Core + Posting tier: posting templates
 - [ ] Genre template sets, sold on MuseWith after Stripe checkout works (Tracey, 2026-12-08). This reverses selling them on Ko-fi. Three genres: modern, supernatural and fantasy. Six matching templates each: post, wanted ad, face claim list, member directory, guidebook and rules. Paid, so the code stays out of the repo and out of the public `site/` files.
   - [x] Modern set, first draft (city transit look, 2026-12-07). The master copy is the private review page, which holds the full code of all six: https://claude.ai/artifact/D8Tnxj2zbBSWYk6HR2EziH
@@ -341,21 +362,35 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [ ] 5 to 10 real boards, each imported into the test board
 - [ ] Fix the library, not the outputs
 - [ ] Up to 3 beta skins released free on RPG-Directory and Tumblr (check RPG-Directory's rules first)
-- [ ] Promotion begins
+- [ ] Promotion begins. Keep the waitlist warm with regular updates and early beta invites.
+- [ ] Test whether Haiku can take over more of the AI work (CLAUDE.md section 6).
+- [ ] Early signal: about 50 signups means the AI note isn't scaring people off. The launch goal is about 250, enough to fill the 25 founding spots.
 - [ ] Post "we've moved" on the old template board, then set it private
 
 ## Phase 6: Launch
 
 - [ ] Launch with Core and Core + Posting
-- [ ] Founding-buyer offer live
+- [ ] Founding-buyer offer live. Details still to set (CLAUDE.md section 18): the earlier idea was $59 Core for the first 25 buyers, whose boards become the public gallery. Revisit against the price ramp.
 
 ## Phase 7: After launch
 
-- [ ] Complete tier: webpages (guidebook, rules, claims, member directory), specialty templates, stat/rank system
-- [ ] MyBB renderer (free for past buyers)
+- [ ] Complete tier: webpages (guidebook, rules, claims, member directory), specialty templates, stat/rank system. About 4 weeks after launch. The standard rules list is yours to write (CLAUDE.md section 5).
+- [ ] MyBB renderer (free for past buyers). First check whether themes built on MyBB's default templates fall under the LGPL. Build MyBB templates from our own spec.
+- [ ] The library grows on a schedule, and owners get new parts through updates.
+- [ ] A one-time lawyer review of the license and refund terms once there is revenue.
 - [ ] Project Two: the PBP forum platform
 
 ---
+
+## Standing jobs
+
+Things that repeat. Claude raises each one when it comes due.
+
+- [ ] Log in to the test board at least monthly, so Jcink's 60-day inactivity rule never applies (Tracey).
+- [ ] Re-read Jcink's terms before every library release and at least every 3 months. Last read 2026-11-28, so next by 2027-02-28 (Claude, then a note to Tracey).
+- [ ] Read Jcink's Community Forum Guide by hand before posting or promoting on Jcink's own forum (Tracey).
+- [ ] Recapture the sample pages whenever the test board's sample content changes (Tracey runs the capture, Claude rebuilds the preview).
+- [ ] Set aside about 5% of each sale for library fixes once sales start.
 
 ## Foundation bugs found during the port
 
@@ -400,7 +435,7 @@ Ideas that came up mid-task. Reviewed between phases.
 
 - Our own emoji list for buttons (2026-12-05): CLAUDE.md allows emoji from the buyer or our own list. The panel takes the buyer's emoji only for now. If you want suggestions, write the list yourself (the AI must not pick them).
 - Review gallery artifact is full (2026-12-05): the gallery now makes 582 pictures and an artifact holds 511 files. The Dec 5 publish leaves out the four ornament family skins (unchanged, still in each GitHub check download). Next time, teach `scripts/gallery.ts` to write a trimmed artifact page on its own, or split it into two artifacts.
-- Custom field labels (Age, Species, Face Claim and so on) are fixed English text in the parts. Buyers may want their own labels from their field setup. Consider in Phase 3 with field mapping.
+- [x] Custom field labels: done 2026-12-05 with settings per piece ("Which facts show, and their words"). Still open: fill a fact's words from the buyer's field names on the brief page in one tap.
 - Collapsible categories on the index. Needs Jcink's exact cat_head markup for its collapse script (`catcollapse.js`). Capture Jcink's default cat_head from a fresh board, or Tracey's own working example.
 - Index detail pass (Tracey: the index parts feel dry and basic). Once ornament families exist: ornament dividers on category heads, icons on stats, a full-width image top on cards, hover details. Small details make a skin feel unique.
 - Banner height choice for forum images (Tracey, 2026-12-01): let buyers pick short, medium or tall banners (for example 4:1, 3:1, 2:1) on top of the shape options. Free look setting.
