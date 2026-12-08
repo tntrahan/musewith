@@ -28,7 +28,8 @@
         "stats",
         "fields",
         "allposts"
-      ]
+      ],
+      "axis": "column"
     },
     "listhead": {
       "label": "Above the members",
@@ -42,7 +43,8 @@
         "mltitle",
         "divider",
         "mlsearch"
-      ]
+      ],
+      "axis": "row"
     },
     "head": {
       "label": "Card top",
@@ -63,7 +65,8 @@
         "portrait",
         "name",
         "group"
-      ]
+      ],
+      "axis": "column"
     }
   }
 }

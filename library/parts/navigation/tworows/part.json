@@ -60,7 +60,8 @@
         "boardname",
         "toggle",
         "account"
-      ]
+      ],
+      "axis": "row"
     },
     "strip": {
       "label": "Link strip",
@@ -84,7 +85,8 @@
         "members",
         "statslink",
         "help"
-      ]
+      ],
+      "axis": "row"
     },
     "acctmember": {
       "label": "Account menu, members",
@@ -111,7 +113,8 @@
         "modcp",
         "switcher",
         "logout"
-      ]
+      ],
+      "axis": "column"
     },
     "acctguest": {
       "label": "Account menu, guests",
@@ -133,7 +136,8 @@
       "default": [
         "login",
         "register"
-      ]
+      ],
+      "axis": "column"
     }
   }
 }

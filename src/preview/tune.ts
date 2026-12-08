@@ -6,16 +6,18 @@
 // Layout picks (parts and their options) are layout changes. Everything else is a look
 // change, free after purchase (CLAUDE.md section 8). The panel says which is which.
 
-import type { ButtonSetting, ColorRoles, ElementMove, ElementStyle, Gradient, LayoutSection, PartPick, ThemeSpec } from "../spec/schema";
+import type { ButtonSetting, ColorRoles, ElementStyle, Gradient, LayoutSection, ThemeSpec } from "../spec/schema";
+import { checkArrangement, type LibraryIndex } from "../spec/arrangement";
+import { arrangementCard } from "../editor/panel/arrangement";
+import type { Edit, EditResult } from "../editor/edits";
 
 const WEIGHT_WORDS: Record<number, string> = { 300: "Light", 400: "Regular", 500: "Medium", 600: "Semibold", 700: "Bold", 800: "Extra bold", 900: "Black" };
-import { GRADIENT_STOPS_MAX, ELEMENT_COLORS, ELEMENT_CASES, ELEMENT_ALIGNS, ELEMENT_BORDERS, ELEMENT_SHADOWS, ELEMENT_TEXT_SHADOWS, ELEMENT_STROKE_MAX, MENU_ICON_SHOWS, MENU_ICON_TILES, MENU_ICON_SIZE, ELEMENT_EDGES, ELEMENT_EDGE_SIDES, ELEMENT_EDGE_SIZE, ELEMENT_TEXTURES, ELEMENT_SIDES, ELEMENT_SIZE, ELEMENT_RATIOS, ELEMENT_WIDTH, ELEMENT_FOCUS, ELEMENT_PAD_MAX, ELEMENT_BORDER_MAX, ELEMENT_RADIUS_MAX, COVER_FILL_LABELS, COVER_LABELS, COVER_PARTS, HEADER_COVER_FILLS, COVER_FILLS, type CoverSpot, type CoverFill, AVATAR_FOCUS, BLOCK_KINDS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, type CustomKind, isToggleFace, isButtonEmoji, ROW_ALIGNS, NUDGE_MAX, type RowAlign, CELL_X, CELL_Y, type CellAlign, GRID_COLS_MAX, GRID_ROWS_MAX, GRID_GAP_MAX, GRID_ROW_MIN_MAX, BUTTONS, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, type ButtonId, type ButtonShow, CUSTOM_KINDS, FIELD_NUMBER_MAX, FACT_STYLES, LINK_STYLES, type FactStyle, type LinkStyle, type PieceSettings, LAYOUT_SECTIONS, type SlotEntry, type GridCell, type AvatarSpot, type BlockKind, type BoxKind, type FontSpot } from "../spec/sections";
+import { GRADIENT_STOPS_MAX, ELEMENT_COLORS, ELEMENT_CASES, ELEMENT_ALIGNS, ELEMENT_BORDERS, ELEMENT_SHADOWS, ELEMENT_TEXT_SHADOWS, ELEMENT_STROKE_MAX, MENU_ICON_SHOWS, MENU_ICON_TILES, MENU_ICON_SIZE, ELEMENT_EDGES, ELEMENT_EDGE_SIDES, ELEMENT_EDGE_SIZE, ELEMENT_TEXTURES, ELEMENT_SIDES, ELEMENT_SIZE, ELEMENT_RATIOS, ELEMENT_WIDTH, ELEMENT_FOCUS, ELEMENT_PAD_MAX, ELEMENT_BORDER_MAX, ELEMENT_RADIUS_MAX, COVER_FILL_LABELS, COVER_LABELS, COVER_PARTS, HEADER_COVER_FILLS, COVER_FILLS, type CoverSpot, type CoverFill, AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isToggleFace, isButtonEmoji, BUTTONS, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, type ButtonId, type ButtonShow, type AvatarSpot, type BoxKind, type FontSpot } from "../spec/sections";
 import type { FieldInfo, ModifierInfo } from "../render/frame";
 import { briefFields, matchFields, shortLabel } from "./fields";
 import { fieldSheetHtml, fieldSheetRows } from "../render/fieldsheet";
 import { ORNAMENT_FAMILIES, CORNER_CARDS, ornamentPlaces } from "../render/ornaments";
-import { movePiece, moveToSlot as moveBetween, setSlotRows, slotRows, type LayoutRow } from "../render/blocks";
-import { addToGrid, alignInGrid, dropHeld, gridInfoOf, gridState, gridView, moveInGrid, placeHeld, removeFromGrid, rescale, resizeInGrid, writeGrid, type GridInfo, type GridState } from "../render/grid";
+import type { GridInfo } from "../render/grid";
 import { backdropKind, gradientCss, gradientStops } from "../render/tokens";
 import { checkContrast, checkFontFloor, elementColor, elementReading, MIN_BODY_CONTRAST, shownRoles, TEXT_PAIRS } from "../checks/tokens";
 import { contrastRatio, nudgeToward } from "../color/color";
@@ -27,12 +29,11 @@ export interface PartEntry {
   section: LayoutSection;
   name: string;
   modifiers?: Record<string, ModifierInfo>;
-  movable?: Record<string, string>;
   // Page zones: the slots are zones, and pieces move between them.
   zones?: boolean;
   // Block editor slots: label, the pieces each allows (BLOCK_KINDS) and the part's own order.
   // facts: per kind of piece, the facts it offers settings for (which show, their words).
-  slots?: Record<string, { label: string; kinds: string[]; default: string[]; facts?: Record<string, { role: string; label: string }[]>; grid?: GridInfo; from?: Record<string, string[]> }>;
+  slots?: Record<string, { label: string; kinds: string[]; default: string[]; facts?: Record<string, { role: string; label: string }[]>; grid?: GridInfo }>;
 }
 export interface FontGroup {
   label: string;
@@ -40,6 +41,10 @@ export interface FontGroup {
 }
 export interface TunerContext {
   parts: PartEntry[];
+  // The library index (src/editor/library-index.ts): every slot's own pieces and rules.
+  lib: LibraryIndex;
+  // A layout change: one Edit through the editor session (src/editor/session.ts).
+  dispatch(edit: Edit): EditResult<ThemeSpec>;
   fonts: FontGroup[];
   spec(): ThemeSpec;
   // The theme the buyer is looking at. Colors edit this theme.
@@ -414,7 +419,7 @@ function gradientEditor(parent: HTMLElement, g: Gradient, edit: (fn: (x: Gradien
   parent.append(box);
 }
 
-export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): void; redraw(): void; customPiece(form: HTMLElement, kind: CustomKind, done: (e: SlotEntry) => void, cancel: () => void): void } {
+export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): void; redraw(): void } {
   // Which groups are open survives a redraw.
   // Layout starts open beside the preview on wide screens. On phones everything starts closed.
   // Themes the buyer took out on this visit, so putting one back restores its colors.
@@ -553,7 +558,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     return bar;
   }
 
-  // ---------- Style things: one element's look (tokens.elements) and place (spec.moves) ----------
+  // ---------- Style things: one element's look (tokens.elements) ----------
   function inspector(parent: HTMLElement, p: PickedElement): void {
     const outer = el("section", { class: "tune-inspect", "aria-label": "The element you picked" });
     let box: HTMLElement = outer;
@@ -617,13 +622,13 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     // One card per pick (Tracey, 2026-12-07: a piece had two settings boxes). Its place comes
     // first, then its look in folding groups, then the bigger box and the reset.
     if (!p.phone && p.piece) {
-      const [sec, slotName, num] = p.piece.split(".") as [LayoutSection, string, string];
+      const [sec, slotName, id] = p.piece.split("/") as [LayoutSection, string, string];
       const part = ctx.parts.find((x) => x.id === ctx.spec().parts[sec]?.part);
       const slot = part?.slots?.[slotName];
       if (slot) {
         const place = el("div", { class: "tune-inspect-place" });
         place.append(el("p", { class: "tune-inspect-sub" }, `Where it sits in ${slot.label.replace(/^The /, "the ")}`));
-        slotEditor(place, sec, slotName, slot, part?.zones ? part.slots : undefined, Number(num));
+        slotEditor(place, sec, slotName, slot, id);
         const all = el("button", { type: "button", class: "tune-link" }, `Every piece in ${slot.label.replace(/^The /, "the ")}`);
         all.addEventListener("click", () => {
           const to = SECTION_AREA[sec];
@@ -922,46 +927,6 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       if (now.opacity === undefined) r.classList.add("tune-unset");
     }
 
-    // Where it sits. Moving is a layout change, for tablets and computers.
-    if (!p.phone) {
-      const move = ctx.spec().moves?.[addr];
-      const nudge = move?.nudge ?? [0, 0];
-      const setMove = (fn: (m: ElementMove) => void, rebuild = false) =>
-        ctx.change((spec) => {
-          const all = (spec.moves ??= {});
-          const m = (all[addr] ??= {});
-          fn(m);
-          if (m.nudge && !m.nudge[0] && !m.nudge[1]) delete m.nudge;
-          if (!Object.keys(m).length) delete all[addr];
-          if (!Object.keys(all).length) delete spec.moves;
-        }, rebuild);
-      group("Nudge it a little", false, panes.layout);
-      box.append(el("p", { class: "tune-note" }, "A layout change. Nudges show on screens wider than a phone."));
-      row(box, "Nudge left or right", slider(-NUDGE_MAX, NUDGE_MAX, 1, nudge[0], (v) => `${v} px`, (v) => setMove((m) => (m.nudge = [v, m.nudge?.[1] ?? 0]))));
-      row(box, "Nudge up or down", slider(-NUDGE_MAX, NUDGE_MAX, 1, nudge[1], (v) => `${v} px`, (v) => setMove((m) => (m.nudge = [m.nudge?.[0] ?? 0, v]))));
-      const kids = p.kids ?? [];
-      const at = p.me === undefined ? -1 : kids.indexOf(p.me);
-      if (kids.length > 1 && at >= 0 && p.parents[0]) {
-        const parentAddr = p.parents[0].address;
-        const r = el("div", { class: "tune-row tune-order" });
-        r.append(el("span", {}, `Place ${at + 1} of ${kids.length} in the box around it`));
-        const shift = (by: number) =>
-          ctx.change((spec) => {
-            const to = at + by;
-            if (to < 0 || to >= kids.length) return;
-            const order = [...kids];
-            [order[at], order[to]] = [order[to]!, order[at]!];
-            const all = (spec.moves ??= {});
-            const m = (all[parentAddr] ??= {});
-            if (order.every((v, i) => i === 0 || v > order[i - 1]!)) delete m.order;
-            else m.order = order;
-            if (!Object.keys(m).length) delete all[parentAddr];
-            if (!Object.keys(all).length) delete spec.moves;
-          }, true);
-        r.append(iconButton("arrow-up", "Move earlier", at === 0, () => shift(-1)), iconButton("arrow-down", "Move later", at === kids.length - 1, () => shift(1)));
-        box.append(r);
-      }
-    }
     const foot = el("div", { class: "tune-inspect-foot" });
     if (p.parents.length)
       row(
@@ -976,13 +941,11 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     panes.layout.append(foot);
     outer.append(el("p", { class: "tune-note" }, "Settings here apply everywhere this shows, like every post's date."));
     const reset = el("button", { type: "button", class: "pv-btn tune-fix" }, "Use the layout's own look for this element");
-    reset.disabled = !ctx.spec().tokens.elements?.[addr] && !ctx.spec().moves?.[addr];
+    reset.disabled = !ctx.spec().tokens.elements?.[addr];
     reset.addEventListener("click", () =>
       ctx.change((spec) => {
         delete spec.tokens.elements?.[addr];
-        delete spec.moves?.[addr];
         if (spec.tokens.elements && !Object.keys(spec.tokens.elements).length) delete spec.tokens.elements;
-        if (spec.moves && !Object.keys(spec.moves).length) delete spec.moves;
       }, true),
     );
     outer.append(reset);
@@ -1146,27 +1109,18 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
             ctx.change((s) => {
               const next = ctx.parts.find((p) => p.id === v)?.modifiers ?? {};
               const kept = Object.fromEntries(Object.entries(s.parts[section].modifiers).filter(([k, val]) => next[k]?.values.includes(val as string | boolean)));
-              // A slot arrangement carries over only to a slot of the same name that allows every piece in it.
-              const nextSlots = ctx.parts.find((p) => p.id === v)?.slots ?? {};
-              const slots = Object.fromEntries(
-                Object.entries(s.parts[section].slots ?? {}).filter(([n, list]) => nextSlots[n] && list.every((k) => nextSlots[n]!.kinds.includes(typeof k === "string" ? k : k.kind))),
-              );
-              // Piece settings carry over for facts the new part's piece also has.
-              const pieces: NonNullable<PartPick["pieces"]> = {};
-              for (const [n, kinds] of Object.entries(s.parts[section].pieces ?? {})) {
-                for (const [kind, set] of Object.entries(kinds)) {
-                  const roles = nextSlots[n]?.facts?.[kind]?.map((f) => f.role) ?? [];
-                  const hide = set.hide?.filter((r) => roles.includes(r)) ?? [];
-                  const labels = Object.fromEntries(Object.entries(set.labels ?? {}).filter(([r]) => roles.includes(r)));
-                  if (!roles.length || roles.every((r) => hide.includes(r))) continue;
-                  if (!hide.length && !Object.keys(labels).length) continue;
-                  ((pieces[n] ??= {})[kind] = { ...(hide.length ? { hide } : {}), ...(Object.keys(labels).length ? { labels } : {}) });
+              // A spot's arrangement carries over when the new part has that spot and the result
+              // keeps every rule (src/spec/arrangement.ts). Otherwise the new part starts fresh.
+              const slots = s.parts[section].slots;
+              s.parts[section] = { part: v, modifiers: kept };
+              if (slots) {
+                const nextSlots = ctx.lib.parts[v]?.slots ?? {};
+                const carried = Object.fromEntries(Object.entries(slots).filter(([n]) => n in nextSlots));
+                if (Object.keys(carried).length) {
+                  s.parts[section].slots = carried;
+                  if (checkArrangement(s.parts, ctx.lib).length) delete s.parts[section].slots;
                 }
               }
-              // Rows and nudges go along with an arrangement that carries over.
-              const nextSlotNames = new Set(Object.keys(nextSlots));
-              const layout = Object.fromEntries(Object.entries(s.parts[section].layout ?? {}).filter(([n]) => nextSlotNames.has(n) && n in slots));
-              s.parts[section] = { part: v, modifiers: kept, ...(Object.keys(slots).length ? { slots } : {}), ...(Object.keys(pieces).length ? { pieces } : {}), ...(Object.keys(layout).length ? { layout } : {}) };
             }, true),
         ),
       );
@@ -1188,353 +1142,15 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         ),
       ).classList.add("tune-sub");
     }
-    for (const [name, slot] of Object.entries(info?.slots ?? {})) slotEditor(box, section, name, slot, info?.zones ? info.slots : undefined);
+    for (const [name, slot] of Object.entries(info?.slots ?? {})) slotEditor(box, section, name, slot);
     parent.append(box);
   }
 
-  // Block editor (Tracey, 2026-12-05): the part is the starting point. Each slot's pieces sit
-  // in rows. A piece moves a row up or down, or a place left or right, with the buttons here or
-  // by dragging it in the preview's move mode. Each row lines up its pieces. A nudge moves one
-  // piece a few pixels on wide screens. Phones keep the plain stack.
-  function moveToSlot(pick: ThemeSpec["parts"][LayoutSection], from: string, i: number, to: string, zones: NonNullable<PartEntry["slots"]>): void {
-    moveBetween(pick, from, zones[from]!.default as SlotEntry[], i, to, zones[to]!.default as SlotEntry[]);
-  }
-
-  // zones: for a part whose slots are zones of the page, every zone, so a piece can move to
-  // another one and each piece of the layout's own sits in one zone only.
-  // focus: the piece (by its number in the slot) to mark, when the buyer picked it in the preview.
-  function slotEditor(parent: HTMLElement, section: LayoutSection, name: string, slot: NonNullable<PartEntry["slots"]>[string], zones?: NonNullable<PartEntry["slots"]>, focus?: number): void {
-    const gi = gridInfoOf(slot, ctx.spec().parts[section].grid?.[name]);
-    if (gi) return gridEditor(parent, section, name, slot, gi, focus);
-    const pick = ctx.spec().parts[section];
-    const list: SlotEntry[] = pick.slots?.[name] ?? slot.default;
-    const rows = slotRows(list, pick.layout?.[name]);
-    const commit = (next: LayoutRow[], redraw = true) => ctx.change((s) => setSlotRows(s.parts[section], name, next, slot.default), redraw);
-    // Buyer-made pieces show their own words: "Fact: Hometown (field 7)", "Link: Discord".
-    const label = (e: SlotEntry) =>
-      typeof e === "string"
-        ? (BLOCK_KINDS[e as BlockKind] ?? words(e))
-        : e.kind === "text"
-          ? `Your words: ${e.text.length > 28 ? e.text.slice(0, 28).trimEnd() + "…" : e.text}`
-          : (e.kind === "fact" ? `Fact: ${e.label} (field ${e.field})` : `Link: ${e.label}`) + (e.style ? `, ${(e.kind === "fact" ? FACT_STYLES : LINK_STYLES)[e.style as never]}` : "");
-    const wrap = el("div", { class: "tune-slot" });
-    // focus: the inspector shows that one piece only, in the same card as its look (Tracey,
-    // 2026-12-07: one piece had two settings boxes). The whole spot stays under its area.
-    const only = focus !== undefined;
-    if (!only) wrap.append(el("p", { class: "tune-slot-title" }, `${slot.label}: pieces in rows, top to bottom`));
-    // Every spot can become a placement grid (Tracey, 2026-12-07): each row becomes a grid row,
-    // its pieces sharing the 12 columns. Dragging a piece by its grip in the preview does the same.
-    if (list.length > 1 && !only && !slot.grid) {
-      const free = el("button", { type: "button", class: "tune-slot-free" }, "Place pieces freely");
-      free.addEventListener("click", () =>
-        ctx.change((sp) => {
-          const cells: GridCell[] = [];
-          rows.forEach((rw, r) => {
-            const n = Math.min(rw.items.length, 12);
-            rw.items.forEach((_x, c) => {
-              const w = Math.max(1, Math.floor(12 / n));
-              cells.push(c < 12 ? { c: c * w + 1, w, r: r + 1, h: 1 } : { c: 1, w: 12, r: rows.length + c - 11, h: 1 });
-            });
-          });
-          writeGrid(sp.parts[section], name, { list: rows.flatMap((rw) => rw.items.map((x) => x.entry)), cells, held: [] });
-        }, true),
-      );
-      wrap.append(free, el("p", { class: "tune-note" }, "Places each piece on a grid you can drag pieces across and resize them on. Dragging a piece by its grip in the preview does this too."));
-    }
-    if (list.length && focus === undefined) wrap.append(el("p", { class: "tune-note" }, "The arrows move a piece between rows or along its row. Pieces in one row sit side by side when they fit, and stack on phones. In the preview you can also drag a piece by its grip: drop it on another piece to sit beside it, or on empty room in its box to line it up left, center or right."));
-    const form = el("div", { class: "tune-slot-form" });
-    form.hidden = true;
-    rows.forEach((rowData, r) => {
-      if (only && !rowData.items.some((_x, c) => rows.slice(0, r).reduce((n, x) => n + x.items.length, 0) + c === focus)) return;
-      const box = el("div", { class: "tune-slot-row", role: "group", "aria-label": `Row ${r + 1}` });
-      const head = el("div", { class: "tune-slot-rowhead" });
-      head.append(el("span", {}, `Row ${r + 1}`));
-      const align = select(
-        // "The layout's own" keeps the part's look. Every other pick is drawn as asked, so
-        // Left means left even in a header that centers its pieces (Tracey, 2026-12-06).
-        [{ value: "", label: "The layout's own" }, ...(Object.keys(ROW_ALIGNS) as RowAlign[]).map((v) => ({ value: v, label: ROW_ALIGNS[v] }))],
-        rowData.align ?? "",
-        (v) => {
-          const next = rows.map((x, k) => (k === r ? { ...x, align: v === "" ? undefined : (v as RowAlign) } : x));
-          commit(next);
-        },
-      );
-      align.setAttribute("aria-label", `Line up row ${r + 1}`);
-      head.append(align);
-      box.append(head);
-      const ol = el("ol", { class: "tune-slot-list" });
-      rowData.items.forEach((it, c) => {
-        const entry = it.entry;
-        const li = el("li");
-        if (only && rows.slice(0, r).reduce((n, x) => n + x.items.length, 0) + c !== focus) return;
-        li.append(el("span", { class: "tune-slot-name" }, label(entry)));
-        // Small icon buttons in one strip: arrows, Remove, Edit.
-        const tools = el("div", { class: "tune-piece-tools" });
-        const ICONS: Record<string, string> = { "↑": "arrow-up", "↓": "arrow-down", "←": "arrow-left", "→": "arrow-right", Remove: "trash", Edit: "pencil" };
-        const btn = (text: string, aria: string, disabled: boolean, act: () => void) => tools.append(iconButton(ICONS[text] ?? "ellipsis", `${aria} ${label(entry)}`, disabled, act));
-        const alone = rowData.items.length === 1;
-        btn("↑", "Move up", r === 0 && alone, () => commit(movePiece(rows, r, c, "up")));
-        btn("↓", "Move down", r === rows.length - 1 && alone, () => commit(movePiece(rows, r, c, "down")));
-        btn("←", "Move left", c === 0, () => commit(movePiece(rows, r, c, "left")));
-        btn("→", "Move right", c === rowData.items.length - 1, () => commit(movePiece(rows, r, c, "right")));
-        btn("Remove", "Remove", false, () => commit(rows.map((x, k) => (k === r ? { ...x, items: x.items.filter((_y, j) => j !== c) } : x))));
-        // Settings per piece: a buyer's own piece reopens its form, a piece of the layout's own
-        // lists its facts (which show, their words).
-        if (typeof entry !== "string")
-          btn("Edit", "Edit", false, () =>
-            customForm(
-              form,
-              entry.kind,
-              (e) => commit(rows.map((x, k) => (k === r ? { ...x, items: x.items.map((y, j) => (j === c ? { ...y, entry: e } : y)) } : x))),
-              () => {},
-              entry,
-            ),
-          );
-        li.append(tools);
-        // Page zones: move the piece to another zone, where it starts a new last row.
-        if (zones) {
-          const others = Object.entries(zones).filter(([z, info]) => z !== name && info.kinds.includes(typeof entry === "string" ? entry : entry.kind));
-          if (others.length) {
-            const index = rows.slice(0, r).reduce((n, x) => n + x.items.length, 0) + c;
-            const to = select(
-              [{ value: "", label: "Move to…" }, ...others.map(([z, info]) => ({ value: z, label: info.label }))],
-              "",
-              (z) => z && ctx.change((sp) => moveToSlot(sp.parts[section], name, index, z, zones), true),
-            );
-            to.setAttribute("aria-label", `Move ${label(entry)} to another zone`);
-            li.append(to);
-          }
-        }
-        const facts = typeof entry === "string" ? slot.facts?.[entry] : undefined;
-        if (facts && typeof entry === "string") li.append(factSettings(section, name, entry, facts));
-        // In the settings card the element's own "Nudge it a little" does this, so one nudge shows.
-        if (!only) li.append(nudgeControls(it, rows, commit, label(entry)));
-        ol.append(li);
-      });
-      box.append(ol);
-      wrap.append(box);
-    });
-    if (only) {
-      wrap.append(form);
-      parent.append(wrap);
-      return;
-    }
-    if (!list.length) wrap.append(el("p", { class: "tune-note" }, "This spot is empty. Add a piece below."));
-    const custom = (CUSTOM_KINDS as readonly string[]).filter((k) => slot.kinds.includes(k));
-    // In page zones, a piece of the layout's own already in another zone is moved, not added.
-    const usedElsewhere = zones ? Object.entries(zones).flatMap(([z, info]) => (z === name ? [] : (ctx.spec().parts[section].slots?.[z] ?? info.default))) : [];
-    const missing = slot.kinds.filter((k) => !custom.includes(k) && !list.includes(k) && !usedElsewhere.includes(k));
-    const full = list.length >= 12;
-    const addPiece = (e: SlotEntry) => commit([...rows, { items: [{ entry: e }] }]);
-    if (!full && (missing.length || custom.length)) {
-      const options = [{ value: "", label: "Add a piece…" }, ...missing.map((k) => ({ value: k, label: label(k) }))];
-      if (custom.includes("fact")) options.push({ value: "fact", label: "Your own fact (any custom field)…" });
-      if (custom.includes("link")) options.push({ value: "link", label: "Your own link…" });
-      if (custom.includes("text")) options.push({ value: "text", label: "Your own words…" });
-      const add = select(options, "", (v) => {
-        if (v === "fact" || v === "link" || v === "text") customForm(form, v, addPiece, () => (add.value = ""));
-        else if (v) addPiece(v);
-      });
-      row(wrap, "Add", add);
-    }
-    if (full) wrap.append(el("p", { class: "tune-note" }, "This spot holds 12 pieces, the most it can take."));
-    wrap.append(form);
-    if (pick.slots?.[name] || pick.layout?.[name]) {
-      const reset = el("button", { type: "button", class: "tune-slot-reset" }, "Back to the layout's own pieces");
-      reset.addEventListener("click", () => commit(slotRows(slot.default, undefined)));
-      wrap.append(reset);
-    }
-    parent.append(wrap);
-  }
-
-  // A placement grid (src/render/grid.ts): the box's settings, then each piece with where it
-  // sits (columns and rows) and how it lines up inside its cells, then the pieces waiting to be
-  // placed. Every change here also works by dragging in the preview.
-  function gridEditor(parent: HTMLElement, section: LayoutSection, name: string, slot: NonNullable<PartEntry["slots"]>[string], info: GridInfo, focus?: number): void {
-    const pick = ctx.spec().parts[section];
-    const list: SlotEntry[] = pick.slots?.[name] ?? slot.default;
-    const layout = pick.grid?.[name];
-    const view = gridView(info, list, layout);
-    const state = gridState(info, list, layout);
-    const commit = (next: GridState, box?: Parameters<typeof writeGrid>[3], redraw = true) =>
-      ctx.change((sp) => writeGrid(sp.parts[section], name, next, box), redraw);
-    const label = (e: SlotEntry) =>
-      typeof e === "string"
-        ? (BLOCK_KINDS[e as BlockKind] ?? words(e))
-        : e.kind === "text"
-          ? `Your words: ${e.text.length > 28 ? e.text.slice(0, 28).trimEnd() + "…" : e.text}`
-          : e.kind === "fact"
-            ? `Fact: ${e.label} (field ${e.field})`
-            : `Link: ${e.label}`;
-    const wrap = el("div", { class: "tune-slot tune-grid" });
-    const only = focus !== undefined;
-    if (!only) wrap.append(el("p", { class: "tune-slot-title" }, `${slot.label}: a grid of ${view.cols} columns`));
-    if (!only)
-      wrap.append(el("p", { class: "tune-note" }, "Each piece fills a block of cells. In the preview, drag a piece by its grip to any cells, or drag its corner handle to make it bigger or smaller. A piece dropped on another sends that one to Waiting to be placed. Phones stack the pieces from top left to bottom right."));
-    // The box's own settings.
-    const box = fold("tune-grid-box", "Grid settings", open.has(`grid:${section}.${name}`), (o) => (o ? open.add(`grid:${section}.${name}`) : open.delete(`grid:${section}.${name}`)));
-    row(box, "Columns", slider(1, GRID_COLS_MAX, 1, view.cols, (v) => String(v), (v) => commit(rescale(state, view.cols, v), { cols: v }, false)));
-    row(box, "Space between columns", slider(0, GRID_GAP_MAX, 2, view.gapX, (v) => `${v}px`, (v) => commit(state, { gapX: v }, false)));
-    row(box, "Space between rows", slider(0, GRID_GAP_MAX, 2, view.gapY, (v) => `${v}px`, (v) => commit(state, { gapY: v }, false)));
-    row(box, "Shortest row", slider(0, GRID_ROW_MIN_MAX, 4, view.rowMin, (v) => `${v}px`, (v) => commit(state, { rowMin: v }, false)));
-    if (info.fill) {
-      box.append(el("p", { class: "tune-note" }, "The rows share the height of the box, so a piece can sit in a corner."));
-      row(box, "Rows at least", slider(1, 8, 1, Math.max(1, layout?.rows ?? info.rows ?? 1), (v) => String(v), (v) => commit(state, { rows: v }, false)));
-    }
-    if (!only) wrap.append(box);
-    // A number with − and + buttons.
-    const stepper = (what: string, value: number, min: number, max: number, set: (v: number) => void) => {
-      const s2 = el("span", { class: "tune-step", role: "group", "aria-label": what });
-      s2.append(el("span", { class: "tune-step-label" }, what));
-      s2.append(iconButton("minus", `Less ${what.toLowerCase()}`, value <= min, () => set(value - 1)));
-      s2.append(el("output", {}, String(value)));
-      s2.append(iconButton("plus", `More ${what.toLowerCase()}`, value >= max, () => set(value + 1)));
-      return s2;
-    };
-    const form = el("div", { class: "tune-slot-form" });
-    form.hidden = true;
-    const ol = el("ol", { class: "tune-slot-list" });
-    view.items.forEach((it, k) => {
-      const c = it.cell;
-      if (only && it.index !== focus) return;
-      const li = el("li");
-      if (!only) li.append(el("span", { class: "tune-slot-name" }, label(it.entry)));
-      li.append(el("span", { class: "tune-grid-where" }, `${c.w === 1 ? `Column ${c.c}` : `Columns ${c.c} to ${c.c + c.w - 1}`}, ${c.h === 1 ? `row ${c.r}` : `rows ${c.r} to ${c.r + c.h - 1}`}`));
-      const tools = el("div", { class: "tune-piece-tools" });
-      tools.append(iconButton("trash", `Remove ${label(it.entry)}`, false, () => commit(removeFromGrid(state, k))));
-      if (typeof it.entry !== "string") {
-        const entry = it.entry;
-        tools.append(
-          iconButton("pencil", `Edit ${label(entry)}`, false, () =>
-            customForm(form, entry.kind, (e) => commit({ ...state, list: state.list.map((x, j) => (j === k ? e : x)) }), () => {}, entry),
-          ),
-        );
-      }
-      li.append(tools);
-      const steps = el("div", { class: "tune-grid-steps" });
-      steps.append(stepper("Column", c.c, 1, view.cols - c.w + 1, (v) => commit(moveInGrid(state, k, { ...c, c: v }, view.cols))));
-      steps.append(stepper("Width", c.w, 1, view.cols - c.c + 1, (v) => commit(resizeInGrid(state, k, v, c.h, view.cols))));
-      steps.append(stepper("Row", c.r, 1, GRID_ROWS_MAX, (v) => commit(moveInGrid(state, k, { ...c, r: v }, view.cols))));
-      steps.append(stepper("Height", c.h, 1, GRID_ROWS_MAX - c.r + 1, (v) => commit(resizeInGrid(state, k, c.w, v, view.cols))));
-      li.append(steps);
-      const across = select(
-        [{ value: "", label: "Fill the cells" }, ...(Object.keys(CELL_X) as CellAlign[]).map((v) => ({ value: v, label: CELL_X[v] }))],
-        c.x ?? "",
-        (v) => commit(alignInGrid(state, k, (v || undefined) as CellAlign | undefined, c.y)),
-      );
-      across.setAttribute("aria-label", `${label(it.entry)}: across its cells`);
-      const down = select(
-        [{ value: "", label: "Fill the cells" }, ...(Object.keys(CELL_Y) as CellAlign[]).map((v) => ({ value: v, label: CELL_Y[v] }))],
-        c.y ?? "",
-        (v) => commit(alignInGrid(state, k, c.x, (v || undefined) as CellAlign | undefined)),
-      );
-      down.setAttribute("aria-label", `${label(it.entry)}: up and down in its cells`);
-      const lines = el("div", { class: "tune-grid-align" });
-      row(lines, "Across", across);
-      row(lines, "Up and down", down);
-      li.append(lines);
-      const facts = typeof it.entry === "string" ? slot.facts?.[it.entry] : undefined;
-      if (facts && typeof it.entry === "string") li.append(factSettings(section, name, it.entry, facts));
-      ol.append(li);
-    });
-    wrap.append(ol);
-    if (only) {
-      wrap.append(form);
-      parent.append(wrap);
-      return;
-    }
-    if (!view.items.length) wrap.append(el("p", { class: "tune-note" }, "This box is empty. Add a piece below."));
-    // Pieces waiting to be placed.
-    if (view.held.length) {
-      const w = el("div", { class: "tune-held", role: "group", "aria-label": "Waiting to be placed" });
-      w.append(el("p", { class: "tune-slot-title" }, "Waiting to be placed"));
-      w.append(el("p", { class: "tune-note" }, "These pieces don't show in the skin until you place them. Drag them from Add pieces above the preview, or use a button here."));
-      const bottomRow = view.items.reduce((m, x) => Math.max(m, x.cell.r + x.cell.h - 1), 0) + 1;
-      view.held.forEach((h, i) => {
-        const d = el("div", { class: "tune-held-item" });
-        d.append(el("span", { class: "tune-slot-name" }, label(h.entry)));
-        if (h.spot) {
-          const b = el("button", { type: "button", class: "pv-btn" }, `Put it where ${(BLOCK_KINDS[h.by as BlockKind] ?? "the other piece").toLowerCase()} was`);
-          b.addEventListener("click", () => commit(placeHeld(state, i, h.spot!, view.cols)));
-          d.append(b);
-        }
-        const nb = el("button", { type: "button", class: "pv-btn" }, "Put it in a new row");
-        nb.addEventListener("click", () => commit(placeHeld(state, i, { c: 1, w: view.cols, r: Math.min(GRID_ROWS_MAX, bottomRow), h: 1 }, view.cols)));
-        d.append(nb);
-        d.append(iconButton("trash", `Remove ${label(h.entry)}`, false, () => commit(dropHeld(state, i))));
-        w.append(d);
-      });
-      wrap.append(w);
-    }
-    // Add a piece: it starts in a new row at the bottom.
-    const custom = (CUSTOM_KINDS as readonly string[]).filter((k) => slot.kinds.includes(k));
-    const used = new Set([...state.list, ...state.held.map((h) => h.entry)].filter((e): e is string => typeof e === "string"));
-    const others = Object.entries(ctx.parts.find((x) => x.id === ctx.spec().parts[section].part)?.slots ?? {}).flatMap(([n, i]) => (n === name ? [] : ((ctx.spec().parts[section].slots?.[n] ?? i.default) as SlotEntry[])));
-    const missing = slot.kinds.filter((k) => !custom.includes(k) && !used.has(k) && !others.includes(k));
-    const bottom = view.items.reduce((m, x) => Math.max(m, x.cell.r + x.cell.h - 1), 0) + 1;
-    const addPiece = (e: SlotEntry) => commit(addToGrid(state, e, { c: 1, w: view.cols, r: Math.min(GRID_ROWS_MAX, bottom), h: 1 }, view.cols));
-    if (state.list.length < 12 && (missing.length || custom.length)) {
-      const options = [{ value: "", label: "Add a piece…" }, ...missing.map((k) => ({ value: k, label: label(k) }))];
-      if (custom.includes("fact")) options.push({ value: "fact", label: "Your own fact (any custom field)…" });
-      if (custom.includes("link")) options.push({ value: "link", label: "Your own link…" });
-      if (custom.includes("text")) options.push({ value: "text", label: "Your own words…" });
-      const add = select(options, "", (v) => {
-        if (v === "fact" || v === "link" || v === "text") customForm(form, v, addPiece, () => (add.value = ""));
-        else if (v) addPiece(v);
-      });
-      row(wrap, "Add", add);
-    }
-    wrap.append(form);
-    // A spot that became a grid (its layout has none of its own) can go back to rows.
-    if (!only && !slot.grid && pick.grid?.[name]) {
-      const back = el("button", { type: "button", class: "tune-slot-free" }, "Back to rows");
-      back.addEventListener("click", () =>
-        ctx.change((sp) => {
-          const p2 = sp.parts[section];
-          delete p2.grid?.[name];
-          if (p2.grid && !Object.keys(p2.grid).length) delete p2.grid;
-        }, true),
-      );
-      wrap.append(back);
-    }
-    if (pick.slots?.[name] || pick.grid?.[name]) {
-      const reset = el("button", { type: "button", class: "tune-slot-reset" }, "Back to the layout's own pieces");
-      reset.addEventListener("click", () =>
-        ctx.change((sp) => {
-          const p2 = sp.parts[section];
-          delete p2.slots?.[name];
-          delete p2.grid?.[name];
-          if (p2.slots && !Object.keys(p2.slots).length) delete p2.slots;
-          if (p2.grid && !Object.keys(p2.grid).length) delete p2.grid;
-        }, true),
-      );
-      wrap.append(reset);
-    }
-    parent.append(wrap);
-  }
-
-  // Nudge: two sliders that move one piece a few pixels, wide screens only. The sliders change
-  // the preview live without redrawing the panel, so a finger or the keys stay on them.
-  function nudgeControls(it: LayoutRow["items"][number], rows: LayoutRow[], commit: (next: LayoutRow[], redraw?: boolean) => void, name: string): HTMLElement {
-    const d = fold("tune-nudge", it.nudge ? `Nudged ${it.nudge[0]}, ${it.nudge[1]}` : "Nudge", false);
-    d.setAttribute("aria-label", `Nudge ${name}`);
-    const set = (axis: 0 | 1, v: number) => {
-      const n: [number, number] = [...(it.nudge ?? [0, 0])] as [number, number];
-      n[axis] = v;
-      if (n[0] || n[1]) it.nudge = n;
-      else delete it.nudge;
-      commit(rows, false);
-    };
-    const px = (v: number) => (v ? `${v > 0 ? "+" : ""}${v}px` : "0");
-    row(d, "Left and right", slider(-NUDGE_MAX, NUDGE_MAX, 1, it.nudge?.[0] ?? 0, px, (v) => set(0, v))).classList.add("tune-sub");
-    row(d, "Up and down", slider(-NUDGE_MAX, NUDGE_MAX, 1, it.nudge?.[1] ?? 0, px, (v) => set(1, v))).classList.add("tune-sub");
-    const back = el("button", { type: "button", class: "pv-btn tune-small" }, "No nudge");
-    back.addEventListener("click", () => {
-      delete it.nudge;
-      commit(rows);
-    });
-    d.append(back, el("p", { class: "tune-note" }, "Nudges show on wide screens. Turn on Move things to drag pieces in the preview."));
-    return d;
+  // A spot's arrangement card (src/editor/panel/arrangement.ts). focus: the piece the buyer
+  // picked in the preview. Every change is one Edit through ctx.dispatch.
+  function slotEditor(parent: HTMLElement, section: LayoutSection, name: string, slot: NonNullable<PartEntry["slots"]>[string], focus?: string): void {
+    const ref = focus !== undefined ? { section, slot: name, id: focus } : { section, slot: name };
+    arrangementCard(parent, ref, { spec: ctx.spec, dispatch: (e) => ctx.dispatch(e) }, ctx.lib, { label: slot.label, ...(slot.facts ? { facts: slot.facts } : {}) });
   }
 
   // The skin's colors for the theme on screen, offered in every color picker for reuse.
@@ -1544,149 +1160,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     return [...REQUIRED_ROLES, ...OPTIONAL_ROLES].flatMap((r) => (roles[r] ? [{ label: ROLE_LABELS[r], hex: roles[r]! }] : []));
   }
 
-  // Drops empty piece settings, so an untouched skin keeps no trace of them.
-  function tidyPieces(pick: PartPick): void {
-    for (const [n, kinds] of Object.entries(pick.pieces ?? {})) {
-      for (const [k, set] of Object.entries(kinds)) {
-        if (set.hide && !set.hide.length) delete set.hide;
-        if (set.labels && !Object.keys(set.labels).length) delete set.labels;
-        if (!set.hide && !set.labels) delete kinds[k];
-      }
-      if (!Object.keys(kinds).length) delete pick.pieces![n];
-    }
-    if (pick.pieces && !Object.keys(pick.pieces).length) delete pick.pieces;
-  }
 
-  // Which facts a piece shows and the words beside each (Tracey, 2026-12-05). A look the
-  // buyer can see change at once, so the panel stays open while they type.
-  function factSettings(section: LayoutSection, slotName: string, kind: string, facts: { role: string; label: string }[]): HTMLElement {
-    const box = fold("tune-slot-piece", "Which facts show, and their words", false);
-    const msg = el("p", { class: "tune-note tune-slot-error", role: "alert" });
-    const now = () => ctx.spec().parts[section].pieces?.[slotName]?.[kind] ?? {};
-    const edit = (fn: (set: PieceSettings) => void) =>
-      ctx.change((s) => {
-        const pick = s.parts[section];
-        fn((((pick.pieces ??= {})[slotName] ??= {})[kind] ??= {}));
-        tidyPieces(pick);
-      });
-    for (const f of facts) {
-      const line = el("div", { class: "tune-slot-fact" });
-      const show = checkbox(!now().hide?.includes(f.role), () => {});
-      show.setAttribute("aria-label", `Show ${f.label}`);
-      show.addEventListener("change", () => {
-        const hidden = new Set(now().hide ?? []);
-        if (show.checked) hidden.delete(f.role);
-        else hidden.add(f.role);
-        if (facts.every((x) => hidden.has(x.role))) {
-          show.checked = true;
-          return void (msg.textContent = "Keep at least one fact. To show none, remove the piece.");
-        }
-        msg.textContent = "";
-        edit((set) => (set.hide = facts.map((x) => x.role).filter((r) => hidden.has(r))));
-      });
-      const words = el("input", { type: "text", maxlength: "40", placeholder: f.label, "aria-label": `Words for ${f.label}` });
-      words.value = now().labels?.[f.role] ?? "";
-      words.addEventListener("change", () => {
-        const v = words.value.trim();
-        if (v && !isSafeLabel(v)) return void (msg.textContent = "Type 1 to 40 characters, with no < or >.");
-        msg.textContent = "";
-        edit((set) => {
-          const labels = { ...(set.labels ?? {}) };
-          if (v && v !== f.label) labels[f.role] = v;
-          else delete labels[f.role];
-          set.labels = labels;
-        });
-      });
-      line.append(show, words);
-      box.append(line);
-    }
-    box.append(msg, el("p", { class: "tune-note" }, "Leave the words blank to keep the layout's own."));
-    return box;
-  }
-
-  // The small form for a buyer-made piece. A fact asks for the field number from the buyer's
-  // Admin CP and the words to show beside it. A link asks for its words and its address.
-  function customForm(form: HTMLElement, kind: CustomKind, done: (e: SlotEntry) => void, cancel: () => void, was?: Exclude<SlotEntry, string>): void {
-    form.replaceChildren();
-    form.hidden = false;
-    if (kind === "text") return textForm(form, done, cancel, was?.kind === "text" ? was : undefined);
-    if (was?.kind === "text") return;
-    const labelIn = el("input", { type: "text", maxlength: "40", placeholder: kind === "fact" ? "Hometown" : "Discord" });
-    if (was) labelIn.value = was.label;
-    const second =
-      kind === "fact"
-        ? el("input", { type: "number", min: "1", max: String(FIELD_NUMBER_MAX), step: "1", inputmode: "numeric", placeholder: "7" })
-        : el("input", { type: "url", maxlength: "300", spellcheck: "false", placeholder: "https://" });
-    if (was) second.value = was.kind === "fact" ? String(was.field) : was.href;
-    if (kind === "fact") {
-      row(form, "Field number", second);
-      form.append(el("p", { class: "tune-note" }, "The number Jcink gives the field in Admin CP, Custom Profile Fields."));
-    }
-    row(form, kind === "fact" ? "Show it as" : "Link words", labelIn);
-    if (kind === "link") {
-      row(form, "Goes to", second);
-      form.append(el("p", { class: "tune-note" }, "A full https:// address, or a board page starting with / or index.php."));
-    }
-    // The layout's own look, or a shared pill, box, button or plain style (Tracey, 2026-12-05).
-    const styles: Record<string, string> = kind === "fact" ? FACT_STYLES : LINK_STYLES;
-    let style: string = was?.style ?? "";
-    row(
-      form,
-      "Looks like",
-      select([{ value: "", label: "The layout's own style" }, ...Object.entries(styles).map(([value, label]) => ({ value, label }))], style, (v) => (style = v)),
-    );
-    const msg = el("p", { class: "tune-note tune-slot-error", role: "alert" });
-    const ok = el("button", { type: "button" }, was ? "Save" : kind === "fact" ? "Add fact" : "Add link");
-    const no = el("button", { type: "button" }, "Cancel");
-    const close = () => {
-      form.hidden = true;
-      form.replaceChildren();
-      cancel();
-    };
-    ok.addEventListener("click", () => {
-      const words = labelIn.value.trim();
-      if (!isSafeLabel(words)) return void (msg.textContent = "Type 1 to 40 characters, with no < or >.");
-      if (kind === "fact") {
-        const n = Number(second.value);
-        if (!(Number.isInteger(n) && n >= 1 && n <= FIELD_NUMBER_MAX)) return void (msg.textContent = `Type a field number from 1 to ${FIELD_NUMBER_MAX}.`);
-        done({ kind, field: n, label: words, ...(style ? { style: style as FactStyle } : {}) });
-      } else {
-        const href = second.value.trim();
-        if (!isSafeHref(href)) return void (msg.textContent = "Start the address with https://, / or index.php, with no spaces or quotes.");
-        done({ kind, label: words, href, ...(style ? { style: style as LinkStyle } : {}) });
-      }
-    });
-    no.addEventListener("click", close);
-    const buttons = el("div", { class: "tune-slot-formbuttons" });
-    buttons.append(ok, no);
-    form.append(msg, buttons);
-    labelIn.focus();
-  }
-
-  // The buyer's own words, like a blurb beside the header image. Plain text only. The AI never
-  // writes these (CLAUDE.md section 5).
-  function textForm(form: HTMLElement, done: (e: SlotEntry) => void, cancel: () => void, was?: { kind: "text"; text: string }): void {
-    const area = el("textarea", { rows: "4", maxlength: String(TEXT_MAX), placeholder: "A line or two about your board" }) as HTMLTextAreaElement;
-    if (was) area.value = was.text;
-    row(form, "Your words", area);
-    const msg = el("p", { class: "tune-note tune-slot-error", role: "alert" });
-    const ok = el("button", { type: "button" }, was ? "Save" : "Add words");
-    const no = el("button", { type: "button" }, "Cancel");
-    ok.addEventListener("click", () => {
-      const text = area.value.replace(/\r\n/g, "\n").trim();
-      if (!isSafeText(text)) return void (msg.textContent = `Type 1 to ${TEXT_MAX} characters, with no < or >.`);
-      done({ kind: "text", text });
-    });
-    no.addEventListener("click", () => {
-      form.hidden = true;
-      form.replaceChildren();
-      cancel();
-    });
-    const buttons = el("div", { class: "tune-slot-formbuttons" });
-    buttons.append(ok, no);
-    form.append(msg, buttons);
-    area.focus();
-  }
 
   // The light and dark switch: where it sits and what it shows (Tracey, 2026-12-05).
   function toggleControls(parent: HTMLElement): void {
@@ -2823,5 +2297,5 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     if (page) ctx.showPage?.(page);
   }
 
-  return { refresh, redraw, customPiece: (form, kind, done, cancel) => customForm(form, kind, done, cancel) };
+  return { refresh, redraw };
 }

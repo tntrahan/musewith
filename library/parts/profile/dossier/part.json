@@ -55,7 +55,8 @@
         "portrait",
         "group",
         "fields"
-      ]
+      ],
+      "axis": "column"
     },
     "tags": {
       "label": "Tags",
@@ -89,7 +90,8 @@
         "status",
         "stats",
         "pm"
-      ]
+      ],
+      "axis": "row"
     },
     "id": {
       "label": "File heading",
@@ -120,7 +122,8 @@
         "name",
         "divider",
         "quoteline"
-      ]
+      ],
+      "axis": "column"
     },
     "body": {
       "label": "File sections",
@@ -151,7 +154,8 @@
         "history",
         "writer",
         "allposts"
-      ]
+      ],
+      "axis": "column"
     }
   }
 }

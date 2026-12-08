@@ -6,7 +6,7 @@
 
 import { z } from "zod";
 
-export const SPEC_VERSION = 1;
+export const SPEC_VERSION = 2;
 
 import { AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_MAX_PX, FONT_SPOTS, isToggleFace, isButtonEmoji, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, TOGGLE_LOOKS, TOGGLE_SPOTS, LAYOUT_SECTIONS, SLOT_MAX, FIELD_NUMBER_MAX, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, GRADIENT_STOPS_MAX, ELEMENT_ADDRESS, ELEMENTS_MAX, ELEMENT_COLORS, ELEMENT_CASES, ELEMENT_ALIGNS, ELEMENT_BORDERS, ELEMENT_SHADOWS, ELEMENT_TEXT_SHADOWS, MENU_ICON_SHOWS, MENU_ICON_TILES, MENU_ICON_SIZE, ELEMENT_STROKE_MAX, ELEMENT_EDGES, ELEMENT_EDGE_SIDES, ELEMENT_EDGE_SIZE, ELEMENT_TEXTURES, ELEMENT_SIDES, ELEMENT_SIZE, ELEMENT_RATIOS, ELEMENT_WIDTH, ELEMENT_FOCUS, ELEMENT_PAD_MAX, ELEMENT_BORDER_MAX, ELEMENT_RADIUS_MAX, COVER_SPOTS, COVER_FILLS, FACT_STYLES, LINK_STYLES, ROW_ALIGNS, NUDGE_MAX, GRID_COLS_MAX, GRID_ROWS_MAX, GRID_GAP_MAX, GRID_ROW_MIN_MAX, CELL_ALIGNS, type RowAlign, type FactStyle, type LinkStyle, type FontSpot, type LayoutSection, type ButtonId as ButtonIdT } from "./sections";
 export { FONT_SPOTS, LAYOUT_SECTIONS, type FontSpot, type LayoutSection } from "./sections";
@@ -196,15 +196,6 @@ export const elementsSchema = z
   .record(z.string().regex(ELEMENT_ADDRESS), elementStyleSchema)
   .refine((r) => Object.keys(r).length <= ELEMENTS_MAX, { message: `At most ${ELEMENTS_MAX} styled elements` });
 
-// Where an element sits inside its parent (a layout setting, the paid kind of change).
-// nudge: px, wide screens only. order: the parent's element children in the buyer's order,
-// by their place in the library's own order.
-export const moveSchema = z.object({
-  nudge: z.tuple([z.number().int().min(-NUDGE_MAX).max(NUDGE_MAX), z.number().int().min(-NUDGE_MAX).max(NUDGE_MAX)]).optional(),
-  order: z.array(z.number().int().min(0).max(99)).max(100).optional(),
-});
-export type ElementMove = z.infer<typeof moveSchema>;
-
 export const coverSchema = z.object({
   fill: z.enum(COVER_FILLS),
   image: z.string().regex(/^https:\/\/[^\s"'<>()]+$/).optional(),
@@ -272,10 +263,6 @@ export const avatarStyleSchema = z.object({
 export type AvatarStyle = z.infer<typeof avatarStyleSchema>;
 
 export const tokensSchema = z.object({
-  // Where the buyer dragged movable things (part.json "movable"), keyed "<part id>:<name>".
-  // x and y run 0 to 1 across the area it moves in: 0 is the left or top edge, 1 the right or
-  // bottom. Wide screens only. On phones everything stacks in its usual place.
-  positions: z.record(z.string().regex(/^[\w-]+\.[\w-]+:[\w-]+$/), z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) })).optional(),
   themes: themesSchema,
   typography: typographySchema,
   shape: shapeSchema,
@@ -346,17 +333,7 @@ export const slotEntrySchema = z.union([
   z.object({ kind: z.literal("text"), text: z.string().refine(isSafeText, `Your words need 1 to ${TEXT_MAX} characters, with no < or >`) }).strict(),
 ]);
 
-// Rows and nudges per slot (see SlotLayout in sections.ts). A layout setting.
-const nudgePx = z.number().int().min(-NUDGE_MAX).max(NUDGE_MAX);
-export const slotLayoutSchema = z
-  .object({
-    row: z.array(z.number().int().min(0).max(SLOT_MAX)).max(SLOT_MAX).optional(),
-    align: z.record(z.string().regex(/^\d{1,2}$/), z.enum(Object.keys(ROW_ALIGNS) as [RowAlign, ...RowAlign[]])).optional(),
-    nudge: z.record(z.string().regex(/^\d{1,2}$/), z.tuple([nudgePx, nudgePx])).optional(),
-  })
-  .strict();
-
-// Placement grids per slot (see GridLayout in sections.ts). A layout setting.
+// Placement grid cells (see GridCell in sections.ts). A layout setting.
 const cellAlign = z.enum(CELL_ALIGNS);
 export const gridCellSchema = z
   .object({
@@ -368,44 +345,46 @@ export const gridCellSchema = z
     y: cellAlign.optional(),
   })
   .strict();
-export const gridLayoutSchema = z
+
+// One slot's arrangement (src/spec/arrangement.ts). Settings per piece: which facts show and
+// their words. src/render/blocks.ts checks every piece against the part.
+const pieceSettingsSchema = z
+  .object({ hide: z.array(z.string().regex(/^\w+$/)).max(20).optional(), labels: z.record(z.string().regex(/^\w+$/), customLabel).optional() })
+  .strict();
+export const pieceSchema = z
   .object({
-    cols: z.number().int().min(1).max(GRID_COLS_MAX).optional(),
+    id: z.string().regex(/^([a-z][a-z0-9-]{0,31}|c\d+)$/),
+    entry: slotEntrySchema,
+    settings: pieceSettingsSchema.optional(),
+    cell: gridCellSchema.optional(),
+  })
+  .strict();
+export const gridBoxSchema = z
+  .object({
+    cols: z.number().int().min(1).max(GRID_COLS_MAX),
     rows: z.number().int().min(1).max(GRID_ROWS_MAX).optional(),
-    gapX: z.number().int().min(0).max(GRID_GAP_MAX).optional(),
-    gapY: z.number().int().min(0).max(GRID_GAP_MAX).optional(),
-    rowMin: z.number().int().min(0).max(GRID_ROW_MIN_MAX).optional(),
-    cells: z.array(gridCellSchema.nullable()).max(SLOT_MAX).optional(),
-    held: z.array(z.object({ entry: slotEntrySchema, spot: gridCellSchema.optional(), by: z.string().regex(/^\w+$/).optional() }).strict()).max(SLOT_MAX).optional(),
+    gapX: z.number().int().min(0).max(GRID_GAP_MAX),
+    gapY: z.number().int().min(0).max(GRID_GAP_MAX),
+    rowMin: z.number().int().min(0).max(GRID_ROW_MIN_MAX),
+  })
+  .strict();
+export const slotArrangementSchema = z
+  .object({
+    pieces: z.array(pieceSchema).max(SLOT_MAX),
+    grid: gridBoxSchema.optional(),
+    held: z.array(pieceSchema).max(SLOT_MAX).optional(),
   })
   .strict();
 
-export const partPickSchema = z.object({
-  // Id of a part in the component library, for example "postRow.portrait-left".
-  part: z.string().min(1),
-  modifiers: z.record(z.string(), modifierValue),
-  // Block editor: the pieces in each of the part's slots, in order, by kind (BLOCK_KINDS).
-  // Left out, a slot keeps the part's own arrangement. src/render/blocks.ts checks it
-  // against the part, since only the library knows what each slot allows.
-  // A piece the buyer made (a fact from any custom field, or a link) carries its settings.
-  slots: z.record(z.string(), z.array(slotEntrySchema).max(SLOT_MAX)).optional(),
-  // Settings per piece, by slot, then by kind: which facts show and their words.
-  // src/render/blocks.ts checks them against the piece's block.
-  pieces: z
-    .record(
-      z.string(),
-      z.record(
-        z.string(),
-        z.object({ hide: z.array(z.string().regex(/^\w+$/)).max(20).optional(), labels: z.record(z.string().regex(/^\w+$/), customLabel).optional() }).strict(),
-      ),
-    )
-    .optional(),
-  // Rows, row alignment and nudges per slot. src/render/blocks.ts reads them.
-  layout: z.record(z.string(), slotLayoutSchema).optional(),
-  // Placement grids per slot: where each piece sits, the box's settings and pieces waiting to
-  // be placed. src/render/grid.ts reads them.
-  grid: z.record(z.string(), gridLayoutSchema).optional(),
-});
+export const partPickSchema = z
+  .object({
+    // Id of a part in the component library, for example "postRow.portrait-left".
+    part: z.string().min(1),
+    modifiers: z.record(z.string(), modifierValue),
+    // Block editor: each slot's arrangement. Left out, a slot keeps the part's own.
+    slots: z.record(z.string(), slotArrangementSchema).optional(),
+  })
+  .strict();
 export type PartPick = z.infer<typeof partPickSchema>;
 
 export const partsSchema = z.object(
@@ -439,6 +418,8 @@ export const fieldsSchema = z.record(z.string(), z.number().int().positive());
 
 export const themeSpecSchema = z.object({
   specVersion: z.literal(SPEC_VERSION),
+  // The library migrations already applied (library/migrations.json, src/spec/migrate.ts).
+  libraryVersion: z.number().int().min(SPEC_VERSION),
   skinName: z.string().min(1),
   board: boardSchema,
   images: imagesSchema.default({}),
@@ -447,14 +428,15 @@ export const themeSpecSchema = z.object({
   boardPremium: z.boolean(),
   tokens: tokensSchema,
   parts: partsSchema,
-  // Elements moved inside their parent, by address (src/render/elements.ts). A layout setting.
-  moves: z
-    .record(z.string().regex(ELEMENT_ADDRESS), moveSchema)
-    .refine((r) => Object.keys(r).length <= ELEMENTS_MAX, { message: `At most ${ELEMENTS_MAX} moved elements` })
-    .optional(),
 });
 export type ThemeSpec = z.infer<typeof themeSpecSchema>;
 
 export function parseThemeSpec(input: unknown): ThemeSpec {
   return themeSpecSchema.parse(input);
 }
+
+// Spec version 2 names, kept as aliases for the code written during the rebuild.
+export const SPEC_VERSION_2 = SPEC_VERSION;
+export const partPickSchemaV2 = partPickSchema;
+export const themeSpecSchemaV2 = themeSpecSchema;
+export type ThemeSpecV2 = ThemeSpec;

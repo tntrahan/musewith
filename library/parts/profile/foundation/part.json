@@ -32,7 +32,8 @@
       },
       "default": [
         "portrait"
-      ]
+      ],
+      "axis": "column"
     },
     "id": {
       "label": "Name and quote",
@@ -59,7 +60,8 @@
       "default": [
         "name",
         "quoteline"
-      ]
+      ],
+      "axis": "column"
     },
     "tags": {
       "label": "Tags",
@@ -92,7 +94,8 @@
         "status",
         "stats",
         "pm"
-      ]
+      ],
+      "axis": "row"
     },
     "facts": {
       "label": "Character facts",
@@ -118,7 +121,8 @@
       },
       "default": [
         "fields"
-      ]
+      ],
+      "axis": "column"
     },
     "sections": {
       "label": "Profile sections",
@@ -147,7 +151,8 @@
         "history",
         "writer",
         "allposts"
-      ]
+      ],
+      "axis": "column"
     }
   }
 }

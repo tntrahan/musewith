@@ -30,7 +30,9 @@ export async function loggedIn(): Promise<boolean> {
   }
 }
 export const listSkins = () => call<{ skins: SkinSummary[]; max: number }>("/api/skins");
-export const getSkin = (id: string) => call<SkinSummary & { spec: ThemeSpec }>(`/api/skins/${encodeURIComponent(id)}`);
+// The spec comes back as stored, moved to the current version by the server when it can. The
+// page runs migrate on it again (it changes nothing twice) and shows the notes once.
+export const getSkin = (id: string) => call<SkinSummary & { spec: unknown; notes?: string[] }>(`/api/skins/${encodeURIComponent(id)}`);
 export const saveSkin = (name: string, spec: ThemeSpec, id?: string) =>
   call<SkinSummary>("/api/skins", { method: "POST", body: JSON.stringify({ ...(id ? { id } : {}), name, spec: forSaving(spec) }) });
 export const deleteSkin = (id: string) => call<{ ok: true }>(`/api/skins/${encodeURIComponent(id)}`, { method: "DELETE" });
@@ -49,11 +51,13 @@ export function forSaving(spec: ThemeSpec): ThemeSpec {
 
 // The draft: what is on screen, kept in this browser only.
 const DRAFT = "musewith-preview-draft";
-export interface Draft {
+// spec: the page always writes the current version. A draft from an older page may hold an
+// older one, so the page runs migrate on what it reads.
+export interface Draft<S = unknown> {
   base: string;
   savedId?: string;
   name: string;
-  spec: ThemeSpec;
+  spec: S;
 }
 export function readDraft(): Draft | null {
   try {
@@ -63,7 +67,7 @@ export function readDraft(): Draft | null {
     return null;
   }
 }
-export function writeDraft(d: Draft): void {
+export function writeDraft(d: Draft<ThemeSpec>): void {
   try {
     localStorage.setItem(DRAFT, JSON.stringify({ ...d, spec: forSaving(d.spec) }));
   } catch {}

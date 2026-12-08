@@ -31,7 +31,8 @@
         "quicklinks",
         "search",
         "toggle"
-      ]
+      ],
+      "axis": "column"
     }
   }
 }

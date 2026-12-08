@@ -52,7 +52,8 @@
       },
       "default": [
         "boardname"
-      ]
+      ],
+      "axis": "column"
     },
     "menu": {
       "label": "Board links",
@@ -86,7 +87,8 @@
         "members",
         "statslink",
         "help"
-      ]
+      ],
+      "axis": "column"
     },
     "account": {
       "label": "Account links",
@@ -120,7 +122,8 @@
         "admincp",
         "modcp",
         "logout"
-      ]
+      ],
+      "axis": "column"
     },
     "who": {
       "label": "Welcome",
@@ -148,7 +151,8 @@
       },
       "default": [
         "welcome"
-      ]
+      ],
+      "axis": "column"
     },
     "find": {
       "label": "Search",
@@ -176,7 +180,8 @@
       },
       "default": [
         "search"
-      ]
+      ],
+      "axis": "column"
     }
   }
 }

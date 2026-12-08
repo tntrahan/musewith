@@ -60,7 +60,8 @@
         "home",
         "active",
         "newposts"
-      ]
+      ],
+      "axis": "row"
     },
     "middle": {
       "label": "Middle",
@@ -78,7 +79,8 @@
       },
       "default": [
         "boardname"
-      ]
+      ],
+      "axis": "column"
     },
     "right": {
       "label": "Right side",
@@ -99,7 +101,8 @@
         "help",
         "toggle",
         "account"
-      ]
+      ],
+      "axis": "row"
     },
     "acctmember": {
       "label": "Account menu, members",
@@ -127,7 +130,8 @@
         "modcp",
         "switcher",
         "logout"
-      ]
+      ],
+      "axis": "column"
     },
     "acctguest": {
       "label": "Account menu, guests",
@@ -150,7 +154,8 @@
       "default": [
         "login",
         "register"
-      ]
+      ],
+      "axis": "column"
     },
     "acctend": {
       "label": "Account menu, bottom",
@@ -172,7 +177,8 @@
       },
       "default": [
         "search"
-      ]
+      ],
+      "axis": "column"
     }
   }
 }

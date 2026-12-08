@@ -47,7 +47,8 @@
       },
       "default": [
         "portrait"
-      ]
+      ],
+      "axis": "column"
     },
     "id": {
       "label": "Name and quote",
@@ -80,7 +81,8 @@
         "name",
         "divider",
         "quoteline"
-      ]
+      ],
+      "axis": "column"
     },
     "tags": {
       "label": "Tags",
@@ -118,7 +120,8 @@
         "status",
         "stats",
         "pm"
-      ]
+      ],
+      "axis": "row"
     },
     "ic": {
       "label": "In character column",
@@ -152,7 +155,8 @@
         "fields",
         "about",
         "history"
-      ]
+      ],
+      "axis": "column"
     },
     "oc": {
       "label": "Out of character side",
@@ -187,7 +191,8 @@
         "oocnotes",
         "linked",
         "allposts"
-      ]
+      ],
+      "axis": "column"
     }
   }
 }

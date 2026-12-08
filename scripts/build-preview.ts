@@ -7,7 +7,9 @@
 //   pack/specs.json           the base skins buyers start from (library/bases.json)
 //   pack/parts.json           every part's id, section, name and options, for the fine-tune menus
 //   pack/fonts.json           the fonts buyers can pick (library/fonts.json)
-//   preview.js                the page's script (src/preview/client.ts), bundled
+//   pack/library.json         the library index (every slot, the migrations) for migrate
+//   preview.js                the page's script (src/preview/client.ts), bundled, with the frame
+//                             runtime (src/editor/frame/) inside it as __MW_FRAME__
 // Also writes site/skin-builder/brief/brief.js, the brief page's script (src/brief/client.ts).
 // The page itself comes from scripts/site-pages/preview.html (scripts/build-site.ts).
 // Rerun after any library or capture change. src/test/preview.test.ts proves the preview
@@ -18,6 +20,9 @@ import { build } from "esbuild";
 import { buildPack } from "../src/preview/pack.ts";
 import type { PartManifest } from "../src/render/frame.ts";
 import { parseThemeSpec } from "../src/spec/schema.ts";
+import { migrate } from "../src/spec/migrate.ts";
+import { loadLibraryIndex } from "../src/editor/library-index-node.ts";
+import { buildFrame } from "./frame-bundle.ts";
 
 const out = path.join("site", "skin-builder", "preview");
 const packDir = path.join(out, "pack");
@@ -42,25 +47,33 @@ for (const [id, part] of Object.entries(pack.parts)) write(`parts/${id}.json`, p
 write(
   "parts.json",
   Object.values(pack.parts)
-    .map(({ manifest: m, blocks }) => ({ id: m.id, section: m.section, name: m.name, ...(m.modifiers ? { modifiers: m.modifiers } : {}), ...(m.movable ? { movable: m.movable } : {}), ...(m.zones ? { zones: true } : {}), ...(m.slots ? { slots: slotEntries(m.slots, blocks) } : {}) }))
+    .map(({ manifest: m, blocks }) => ({ id: m.id, section: m.section, name: m.name, ...(m.modifiers ? { modifiers: m.modifiers } : {}), ...(m.zones ? { zones: true } : {}), ...(m.slots ? { slots: slotEntries(m.slots, blocks) } : {}) }))
     .sort((a, b) => (a.id.endsWith(".foundation") ? -1 : b.id.endsWith(".foundation") ? 1 : a.name.localeCompare(b.name))),
 );
 const fonts = JSON.parse(fs.readFileSync("library/fonts.json", "utf8"));
 write("fonts.json", { groups: fonts.groups });
+
+// The library index: every part's slots and the migrations. The browser and the Worker run
+// migrate with it on every spec they read (src/spec/migrate.ts).
+const library = loadLibraryIndex();
+write("library.json", library);
 
 // Base skins buyers start from (library/bases.json). Test skins in library/specs/ stay out.
 const bases = JSON.parse(fs.readFileSync("library/bases.json", "utf8")).bases as { spec: string; name: string }[];
 write(
   "specs.json",
   bases.map(({ spec: id, name }) => {
-    // Parsed here so the browser never needs the schema library.
-    const spec = parseThemeSpec(JSON.parse(fs.readFileSync(path.join("library/specs", `${id}.json`), "utf8")));
+    // Upgraded and parsed here so the browser never needs the schema library.
+    const spec = parseThemeSpec(migrate(JSON.parse(fs.readFileSync(path.join("library/specs", `${id}.json`), "utf8")), library).spec);
     return { id, name, spec };
   }),
 );
 
+// The frame runtime first (src/editor/frame/), handed to the page bundle as text.
+const frame = await buildFrame();
 await build({
   entryPoints: ["src/preview/client.ts"],
+  define: { __MW_FRAME__: JSON.stringify(frame) },
   bundle: true,
   minify: true,
   format: "iife",

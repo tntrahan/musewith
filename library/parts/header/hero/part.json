@@ -38,6 +38,7 @@
       "default": [
         "namepanel"
       ],
+      "axis": "column",
       "grid": {
         "cols": 12,
         "rows": 3,
@@ -54,10 +55,6 @@
             "y": "center"
           }
         }
-      },
-      "from": {
-        "sidestart": [],
-        "sideend": []
       }
     },
     "plate": {
@@ -80,10 +77,8 @@
         "tagline",
         "search",
         "toggle"
-      ]
+      ],
+      "axis": "column"
     }
-  },
-  "retired": {
-    "search": "search"
   }
 }

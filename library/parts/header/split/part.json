@@ -44,7 +44,8 @@
       },
       "default": [
         "image"
-      ]
+      ],
+      "axis": "column"
     },
     "plate": {
       "label": "The name panel",
@@ -66,10 +67,8 @@
         "tagline",
         "search",
         "toggle"
-      ]
+      ],
+      "axis": "column"
     }
-  },
-  "retired": {
-    "search": "search"
   }
 }

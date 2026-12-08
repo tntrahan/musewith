@@ -47,7 +47,8 @@
         "group",
         "fields",
         "stats"
-      ]
+      ],
+      "axis": "column"
     },
     "listhead": {
       "label": "Above the members",
@@ -64,7 +65,8 @@
         "divider",
         "mlsearch",
         "pagestop"
-      ]
+      ],
+      "axis": "column"
     },
     "listfoot": {
       "label": "Under the members",
@@ -78,7 +80,8 @@
       },
       "default": [
         "pagesbottom"
-      ]
+      ],
+      "axis": "column"
     },
     "picture": {
       "label": "Portrait",
@@ -96,7 +99,8 @@
       },
       "default": [
         "portrait"
-      ]
+      ],
+      "axis": "column"
     }
   }
 }

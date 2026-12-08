@@ -76,20 +76,6 @@
   margin-top: calc(var(--spacing-lg) - var(--spacing-xs));
 }
 
-/* Beside other pieces in one row, the window keeps its size and lines up with them. */
-.mha .mw-row:has(> .mha-window) {
-  align-items: center;
-  gap: var(--spacing-lg);
-}
-
-.mha .mw-row > .mha-window {
-  flex: none;
-}
-
-.mha-text:has(> .mw-row > .mha-window) {
-  width: 100%;
-}
-
 /* Pieces dropped beside the panel. From 601px the panel and the sides sit in one row,
    centered as a group, so the name can sit left of the window or right of it. */
 .mha-side {

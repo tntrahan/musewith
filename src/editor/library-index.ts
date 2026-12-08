@@ -1,0 +1,31 @@
+// The library as the editor needs it (editor rebuild, section 3): each part's section and its
+// slots, plus the migrations that upgrade saved skins. Built from the preview pack in the
+// browser, or from library/ in Node (src/editor/library-index-node.ts). No zod, no Node imports.
+import type { LayoutSection } from "../spec/sections";
+import type { GridInfo } from "../render/grid";
+import type { LibraryIndex, Migration, SlotDef } from "../spec/arrangement";
+
+export interface ManifestLike {
+  id: string;
+  section: LayoutSection;
+  slots?: Record<string, { label: string; template: string; blocks: Record<string, string | undefined>; default: readonly string[]; grid?: GridInfo; axis?: "row" | "column" }>;
+}
+
+type SlotLike = NonNullable<ManifestLike["slots"]>[string];
+
+// One part.json slot as the editor sees it.
+export function slotDefOf(s: SlotLike): SlotDef {
+  const blocks = Object.fromEntries(Object.entries(s.blocks).filter((e): e is [string, string] => typeof e[1] === "string"));
+  return { label: s.label, template: s.template, kinds: Object.keys(blocks), blocks, default: [...s.default], axis: s.axis ?? "column", ...(s.grid ? { grid: s.grid } : {}) };
+}
+
+export function buildLibraryIndex(manifests: ManifestLike[], migrations: Migration[]): LibraryIndex {
+  const parts: LibraryIndex["parts"] = {};
+  for (const m of manifests) {
+    const slots: Record<string, SlotDef> = {};
+    for (const [name, s] of Object.entries(m.slots ?? {})) slots[name] = slotDefOf(s);
+    parts[m.id] = { section: m.section, slots };
+  }
+  const version = migrations.reduce((v, m) => Math.max(v, m.version), 2);
+  return { version, parts, migrations: [...migrations].sort((a, b) => a.version - b.version) };
+}

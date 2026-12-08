@@ -31,7 +31,8 @@
         "onlinelist",
         "onlinetoday",
         "statlinks"
-      ]
+      ],
+      "axis": "row"
     },
     "head": {
       "label": "Above the stats",
@@ -54,7 +55,8 @@
       "default": [
         "statstitle",
         "divider"
-      ]
+      ],
+      "axis": "row"
     }
   }
 }

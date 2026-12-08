@@ -1,0 +1,196 @@
+// Messages between the builder page and the preview frame (editor rebuild, plan section 3).
+// The page bakes { gen, mode, slots, picked, scroll } into each frame as window.__MW, never by
+// message. `gen` goes up by one on every render, and the page ignores any message whose gen is
+// not the shown frame's, so a message from an old page can never move the wrong piece.
+// readFromFrame checks every field and returns a clean copy, or null on anything else.
+// Runs in the browser: no zod, no Node imports.
+
+import { CELL_ALIGNS, GRID_COLS_MAX, GRID_ROWS_MAX, LAYOUT_SECTIONS, SLOT_MAX, ELEMENT_ADDRESS, type GridCell, type LayoutSection } from "../spec/sections";
+import { CUSTOM_ID, OWN_ID } from "../spec/arrangement";
+import type { DropTarget, PieceRef, SlotRef } from "./edits";
+
+export const PREVIEW_PAGE_IDS = ["index", "forum", "topic", "profile", "members"] as const;
+export type PreviewPageId = (typeof PREVIEW_PAGE_IDS)[number];
+
+export interface ChainItem {
+  a: string; // element address
+  tag: string;
+  text?: string;
+  fg?: string;
+  bg?: string[];
+  theme?: "light" | "dark";
+  now?: Record<string, number | string>;
+}
+
+export interface ScrollAnchor {
+  value: string | null; // data-mw-piece or data-mw-el nearest the top
+  offset: number;
+  top: number;
+}
+
+export type ToFrame =
+  // piece: a waiting piece from the drawer. It moves (the frame answers drop), never a second copy.
+  | { t: "armAdd"; gen: number; kind: string; own: boolean; piece?: PieceRef }
+  | { t: "pointer"; gen: number; phase: "move" | "up" | "cancel"; x: number; y: number }
+  | { t: "find"; gen: number; hex: string; kind: "text" | "fill" | "line" }
+  | { t: "select"; gen: number; address: string | null };
+
+export type FromFrame =
+  | { t: "ready"; gen: number }
+  | { t: "drop"; gen: number; piece: PieceRef; target: DropTarget }
+  | { t: "add"; gen: number; target: DropTarget | null }
+  | { t: "resize"; gen: number; piece: PieceRef; w: number; h: number }
+  | { t: "remove"; gen: number; piece: PieceRef }
+  | { t: "pick"; gen: number; chain: ChainItem[]; piece?: PieceRef }
+  | { t: "scroll"; gen: number; anchor: ScrollAnchor }
+  | { t: "key"; gen: number; key: string; ctrl: boolean; meta: boolean; shift: boolean }
+  | { t: "found"; gen: number; count: number }
+  | { t: "go"; gen: number; page: PreviewPageId };
+
+// ---------- Field checks ----------
+
+class Bad extends Error {}
+const bad = (): never => {
+  throw new Bad();
+};
+const rec = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : bad());
+const int = (v: unknown, lo: number, hi: number): number => (typeof v === "number" && Number.isInteger(v) && v >= lo && v <= hi ? v : bad());
+const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : bad());
+const bool = (v: unknown): boolean => (typeof v === "boolean" ? v : bad());
+const str = (v: unknown, max: number, re?: RegExp): string => (typeof v === "string" && v.length <= max && (!re || re.test(v)) ? v : bad());
+const oneOf = <T extends string>(v: unknown, list: readonly T[]): T => (list.includes(v as T) ? (v as T) : bad());
+
+function slotRef(v: unknown): SlotRef {
+  const o = rec(v);
+  return { section: oneOf(o.section, LAYOUT_SECTIONS as readonly LayoutSection[]), slot: str(o.slot, 40, /^[\w-]+$/) };
+}
+
+function pieceRef(v: unknown): PieceRef {
+  const o = rec(v);
+  const id = str(o.id, 40);
+  if (!OWN_ID.test(id) && !CUSTOM_ID.test(id)) bad();
+  return { ...slotRef(o), id };
+}
+
+function cell(v: unknown): GridCell {
+  const o = rec(v);
+  const c: GridCell = { c: int(o.c, 1, GRID_COLS_MAX), w: int(o.w, 1, GRID_COLS_MAX), r: int(o.r, 1, GRID_ROWS_MAX), h: int(o.h, 1, GRID_ROWS_MAX) };
+  if (o.x !== undefined) c.x = oneOf(o.x, CELL_ALIGNS);
+  if (o.y !== undefined) c.y = oneOf(o.y, CELL_ALIGNS);
+  return c;
+}
+
+function target(v: unknown): DropTarget {
+  const o = rec(v);
+  if (o.kind === "insert") return { kind: "insert", slot: slotRef(o.slot), index: int(o.index, 0, SLOT_MAX) };
+  if (o.kind === "cell") return { kind: "cell", slot: slotRef(o.slot), cell: cell(o.cell) };
+  return bad();
+}
+
+function chainItem(v: unknown): ChainItem {
+  const o = rec(v);
+  const item: ChainItem = { a: str(o.a, 200, ELEMENT_ADDRESS), tag: str(o.tag, 20, /^[a-z][a-z0-9-]*$/) };
+  if (o.text !== undefined) item.text = str(o.text, 200);
+  if (o.fg !== undefined) item.fg = str(o.fg, 80);
+  if (o.bg !== undefined) {
+    if (!Array.isArray(o.bg) || o.bg.length > 40) bad();
+    item.bg = (o.bg as unknown[]).map((b) => str(b, 200));
+  }
+  if (o.theme !== undefined) item.theme = oneOf(o.theme, ["light", "dark"] as const);
+  if (o.now !== undefined) {
+    const now = rec(o.now);
+    if (Object.keys(now).length > 30) bad();
+    item.now = Object.fromEntries(Object.entries(now).map(([k, x]) => [str(k, 30, /^\w+$/), typeof x === "number" ? num(x) : str(x, 80)]));
+  }
+  return item;
+}
+
+export function readFromFrame(x: unknown): FromFrame | null {
+  try {
+    const o = rec(x);
+    const gen = int(o.gen, 0, Number.MAX_SAFE_INTEGER);
+    switch (o.t) {
+      case "ready":
+        return { t: "ready", gen };
+      case "drop":
+        return { t: "drop", gen, piece: pieceRef(o.piece), target: target(o.target) };
+      case "add":
+        return { t: "add", gen, target: o.target === null ? null : target(o.target) };
+      case "resize":
+        return { t: "resize", gen, piece: pieceRef(o.piece), w: int(o.w, 1, GRID_COLS_MAX), h: int(o.h, 1, GRID_ROWS_MAX) };
+      case "remove":
+        return { t: "remove", gen, piece: pieceRef(o.piece) };
+      case "pick": {
+        if (!Array.isArray(o.chain) || !o.chain.length || o.chain.length > 13) return bad();
+        const msg: FromFrame = { t: "pick", gen, chain: o.chain.map(chainItem) };
+        if (o.piece !== undefined && o.piece !== null) msg.piece = pieceRef(o.piece);
+        return msg;
+      }
+      case "scroll": {
+        const a = rec(o.anchor);
+        return { t: "scroll", gen, anchor: { value: a.value === null ? null : str(a.value, 200), offset: num(a.offset), top: num(a.top) } };
+      }
+      case "key":
+        return { t: "key", gen, key: str(o.key, 20), ctrl: bool(o.ctrl), meta: bool(o.meta), shift: bool(o.shift) };
+      case "found":
+        return { t: "found", gen, count: int(o.count, 0, 1e6) };
+      case "go":
+        return { t: "go", gen, page: oneOf(o.page, PREVIEW_PAGE_IDS) };
+      default:
+        return null;
+    }
+  } catch (e) {
+    if (e instanceof Bad) return null;
+    throw e;
+  }
+}
+
+// ---------- What the page bakes into each frame (window.__MW) ----------
+
+// One slot as the frame needs it to build its scene: everything but the page measurements.
+export interface SlotMeta {
+  component: string;
+  takes: string[];
+  mode: "flow" | "grid";
+  axis: "row" | "column";
+  cols?: number; // grid mode
+  sizes?: Record<string, { w: number; h: number }>; // the part's own size per kind (grid.place)
+  cells?: { id: string; cell: GridCell }[]; // grid mode
+}
+
+export interface FrameBoot {
+  gen: number;
+  // "edit": grips, drag and pick (desktop and tablet). "pick": a click picks, nothing drags (phones).
+  mode: "edit" | "pick";
+  slots: Record<string, SlotMeta>; // "<section>/<slot>"
+  own: Record<string, string[]>; // own kinds already in each component
+  names: Record<string, string>; // kind to its plain name, for the hover tag
+  picked: string | null; // element address to outline
+  scroll: ScrollAnchor | null;
+}
+
+// The frame's check on what the page sends. Anything else, or an old gen, is dropped.
+export function readToFrame(x: unknown, gen: number): ToFrame | null {
+  try {
+    const o = rec(x);
+    if (o.gen !== gen) return null;
+    switch (o.t) {
+      case "armAdd": {
+        const m: ToFrame = { t: "armAdd", gen, kind: str(o.kind, 40, /^[\w-]+$/), own: bool(o.own) };
+        if (o.piece !== undefined) m.piece = pieceRef(o.piece);
+        return m;
+      }
+      case "pointer":
+        return { t: "pointer", gen, phase: oneOf(o.phase, ["move", "up", "cancel"] as const), x: num(o.x), y: num(o.y) };
+      case "find":
+        return { t: "find", gen, hex: str(o.hex, 7, /^#[0-9a-fA-F]{6}$/), kind: oneOf(o.kind, ["text", "fill", "line"] as const) };
+      case "select":
+        return { t: "select", gen, address: o.address === null ? null : str(o.address, 200, ELEMENT_ADDRESS) };
+      default:
+        return null;
+    }
+  } catch (e) {
+    if (e instanceof Bad) return null;
+    throw e;
+  }
+}

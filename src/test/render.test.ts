@@ -4,7 +4,8 @@ import { renderJcinkSkin } from "../render/jcink";
 import { partFields } from "../render/blocks";
 import { parseSkinXml } from "../jcink/xml";
 import { parseThemeSpec, type ThemeSpec } from "../spec/schema";
-import { AVATAR_SPOTS, COVER_PARTS, BOX_KINDS, FONT_SPOTS, FONT_SPOT_SELECTORS, type SlotEntry } from "../spec/sections";
+import { AVATAR_SPOTS, COVER_PARTS, BOX_KINDS, FONT_SPOTS, FONT_SPOT_SELECTORS, type PieceSettings, type SlotEntry } from "../spec/sections";
+import type { SlotArrangement } from "../spec/arrangement";
 import { googleFontsHref, tokensToCss } from "../render/tokens";
 import { toggleConfig } from "../render/frame";
 
@@ -164,12 +165,6 @@ describe("header parts", () => {
     expect(w).toContain("mw-header-align-left");
   });
 
-  it("turns a saved search: false (a retired option) into taking the search piece out", () => {
-    const w = renderJcinkSkin(withHeader("header.hero", { align: "left", search: false })).skin.wrapper;
-    expect(w).not.toContain("mh-search");
-    expect(w).not.toContain("search-false");
-    expect(renderJcinkSkin(withHeader("header.hero", { search: true })).skin.wrapper).toContain("mh-search");
-  });
 });
 
 describe("index parts", () => {
@@ -553,32 +548,18 @@ describe("box corners", () => {
   });
 });
 
-// Boxes the buyer drags (part.json "movable", tokens.positions, Tracey 2026-12-04).
-describe("moved boxes", () => {
-  const base = JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8"));
-  const withPositions = (positions: unknown) => ({ ...base, tokens: { ...base.tokens, positions } });
-
-  it("every movable a part lists is marked in its template", () => {
+// Movable boxes retired with the editor rebuild (decision D1): grid cells place things now.
+describe("no movable boxes", () => {
+  it("no part lists movable boxes and no template marks one", () => {
     for (const sec of fs.readdirSync("library/parts")) {
       for (const part of fs.readdirSync(`library/parts/${sec}`)) {
         const dir = `library/parts/${sec}/${part}`;
         const manifest = JSON.parse(fs.readFileSync(`${dir}/part.json`, "utf8"));
+        expect(manifest, manifest.id).not.toHaveProperty("movable");
         const html = fs.readdirSync(dir).filter((f) => f.endsWith(".html")).map((f) => fs.readFileSync(`${dir}/${f}`, "utf8")).join("\n");
-        for (const name of Object.keys(manifest.movable ?? {})) expect(html, `${manifest.id}:${name}`).toContain(`data-mw-move="${manifest.id}:${name}"`);
+        expect(html, manifest.id).not.toContain("data-mw-move");
       }
     }
-  });
-
-  it("places a moved box on wide screens only", () => {
-    const css = tokensToCss(parseThemeSpec(withPositions({ "header.hero:plate": { x: 0.25, y: 1 } })));
-    expect(css).toContain("@media (min-width: 601px) and (min-device-width: 601px)");
-    expect(css).toContain('[data-mw-move="header.hero:plate"]');
-    expect(css).toContain("left: calc(16px + (100% - 32px) * 0.25);");
-    expect(css).toContain("transform: translate(-25%, -100%);");
-  });
-
-  it("refuses places outside the area", () => {
-    expect(() => parseThemeSpec(withPositions({ "header.hero:plate": { x: 1.5, y: 0 } }))).toThrow();
   });
 });
 
@@ -792,13 +773,31 @@ describe("light and dark switch", () => {
   });
 });
 
+// Spec version 2 arrangements from plain piece lists: a kind is its own id, a buyer-made
+// piece gets c1, c2 and so on.
+function arrangements(slots: Record<string, SlotEntry[]>): Record<string, SlotArrangement> {
+  return Object.fromEntries(
+    Object.entries(slots).map(([name, entries]) => {
+      let n = 0;
+      return [name, { pieces: entries.map((entry) => ({ id: typeof entry === "string" ? entry : `c${++n}`, entry })) }];
+    }),
+  );
+}
+// postRow.side with its own default pieces, one of them carrying settings.
+function withSettings(slot: string, kind: string, settings: PieceSettings): Record<string, SlotArrangement> {
+  const manifest = JSON.parse(fs.readFileSync("library/parts/postRow/side/part.json", "utf8"));
+  const a = arrangements({ [slot]: [...manifest.slots[slot].default, ...(manifest.slots[slot].default.includes(kind) ? [] : [kind])] });
+  for (const p of a[slot]!.pieces) if (p.id === kind) p.settings = settings;
+  return a;
+}
+
 // Block editor (Tracey, 2026-12-05): parts are layout starting points, slots hold pieces the
 // buyer reorders, adds and removes. src/render/blocks.ts.
 describe("slots and blocks", () => {
   const mini = (spec: ThemeSpec) => renderJcinkSkin(spec).skin.templates.find(([n]) => n === "mini_profile")![1];
-  const withSlots = (part: string, slots: NonNullable<ThemeSpec["parts"]["postRow"]["slots"]>) => {
+  const withSlots = (part: string, slots: Record<string, SlotEntry[]>) => {
     const spec = foundation();
-    spec.parts.postRow = { part, modifiers: {}, slots };
+    spec.parts.postRow = { part, modifiers: {}, slots: arrangements(slots) };
     return spec;
   };
 
@@ -824,7 +823,7 @@ describe("slots and blocks", () => {
 
   it("arranges profile sections", () => {
     const spec = foundation();
-    spec.parts.profile = { part: "profile.single", modifiers: {}, slots: { body: ["history", "fields"] } };
+    spec.parts.profile = { part: "profile.single", modifiers: {}, slots: arrangements({ body: ["history", "fields"] }) };
     const html = renderJcinkSkin(spec).skin.templates.find(([n]) => n === "profile")![1];
     expect(html.indexOf("<h2>History</h2>")).toBeLessThan(html.indexOf("mwpf-facts"));
     expect(html).not.toContain("<h2>About</h2>");
@@ -890,7 +889,7 @@ describe("slots and blocks", () => {
 
   it("styles a buyer's link in a header or menu", () => {
     const spec = foundation();
-    spec.parts.navigation = { part: "navigation.foundation", modifiers: {}, slots: { links: [{ kind: "link", label: "Claims", href: "/claims", style: "pill" }] } };
+    spec.parts.navigation = { part: "navigation.foundation", modifiers: {}, slots: arrangements({ links: [{ kind: "link", label: "Claims", href: "/claims", style: "pill" }] }) };
     const r = renderJcinkSkin(spec);
     expect(r.skin.wrapper).toContain('<a class="mwb-link mwb-s-pill" href="/claims">Claims</a>');
   });
@@ -898,7 +897,7 @@ describe("slots and blocks", () => {
   it("hides facts and changes their words per piece", () => {
     const spec = foundation();
     spec.fields = { ...spec.fields, pronouns: 3, age: 4, species: 5 };
-    spec.parts.postRow = { part: "postRow.side", modifiers: {}, pieces: { details: { fields: { hide: ["age"], labels: { pronouns: "Pronoun & more" } } } } };
+    spec.parts.postRow = { part: "postRow.side", modifiers: {}, slots: withSettings("details", "fields", { hide: ["age"], labels: { pronouns: "Pronoun & more" } }) };
     const r = renderJcinkSkin(spec);
     const html = r.skin.templates.find(([n]) => n === "mini_profile")![1];
     expect(html).toContain("<dt>Pronoun &amp; more</dt>");
@@ -914,16 +913,15 @@ describe("slots and blocks", () => {
   });
 
   it("refuses piece settings that do not fit", () => {
-    const bad = (pieces: unknown) => () => {
+    const bad = (kind: string, settings: unknown) => () => {
       const spec = foundation();
-      spec.parts.postRow = { part: "postRow.side", modifiers: {}, pieces: pieces as never };
-      return renderJcinkSkin(spec);
+      spec.parts.postRow = { part: "postRow.side", modifiers: {}, slots: withSettings("details", kind, settings as PieceSettings) };
+      return renderJcinkSkin(parseThemeSpec(spec));
     };
-    expect(bad({ details: { fields: { hide: ["nope"] } } })).toThrow();
-    expect(bad({ details: { portrait: { hide: ["age"] } } })).toThrow();
-    expect(bad({ nowhere: { fields: { hide: ["age"] } } })).toThrow();
-    expect(bad({ details: { fields: { hide: ["pronouns", "age", "species", "occupation", "location", "faceClaim"] } } })).toThrow();
-    expect(bad({ details: { fields: { labels: { age: "<b>" } } } })).toThrow();
+    expect(bad("fields", { hide: ["nope"] })).toThrow();
+    expect(bad("portrait", { hide: ["age"] })).toThrow();
+    expect(bad("fields", { hide: ["pronouns", "age", "species", "occupation", "location", "faceClaim"] })).toThrow();
+    expect(bad("fields", { labels: { age: "<b>" } })).toThrow();
   });
 
   it("refuses unsafe or broken buyer pieces", () => {
@@ -937,7 +935,7 @@ describe("slots and blocks", () => {
     expect(bad({ kind: "name", label: "x" })).toThrow();
     expect(bad({ kind: "fact", field: 3, label: "x", style: "button" })).toThrow();
     expect(bad({ kind: "link", label: "x", href: "/a", style: '" onclick="x' })).toThrow();
-    expect(() => parseThemeSpec({ ...foundation(), parts: { ...foundation().parts, postRow: { part: "postRow.side", modifiers: {}, slots: { details: [{ kind: "link", label: "x", href: "data:text/html,hi" }] } } } })).toThrow();
+    expect(() => parseThemeSpec({ ...foundation(), parts: { ...foundation().parts, postRow: { part: "postRow.side", modifiers: {}, slots: arrangements({ details: [{ kind: "link", label: "x", href: "data:text/html,hi" }] }) } } })).toThrow();
   });
 
   it("every part with slots passes the checks with every piece in", () => {
@@ -948,7 +946,7 @@ describe("slots and blocks", () => {
         const own = (k: string) => (k === "fact" ? { kind: "fact" as const, field: 15, label: "Eyes" } : k === "link" ? { kind: "link" as const, label: "Claims", href: "https://example.com" } : k === "text" ? { kind: "text" as const, text: "Our own words & more" } : k);
         const slots = Object.fromEntries(Object.entries(manifest.slots as Record<string, { blocks: object }>).map(([n, i]) => [n, [...Object.keys(i.blocks).map(own), ...Object.keys(i.blocks).filter((k) => k === "fact" || k === "link").map((k) => ({ ...(own(k) as object), style: k === "fact" ? "box" : "button" }) as SlotEntry)]]));
         const spec = foundation();
-        spec.parts[section as keyof ThemeSpec["parts"]] = { part: manifest.id, modifiers: {}, slots };
+        spec.parts[section as keyof ThemeSpec["parts"]] = { part: manifest.id, modifiers: {}, slots: arrangements(slots) };
         const r = renderJcinkSkin(spec);
         expect(r.issues.filter((i) => i.severity === "hard"), manifest.id).toEqual([]);
         for (const [t, html] of r.skin.templates) expect(html, `${manifest.id} ${t}`).not.toMatch(/\{\{|mw-slotset|<mw-b/);

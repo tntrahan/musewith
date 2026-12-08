@@ -30,7 +30,8 @@
       },
       "default": [
         "image"
-      ]
+      ],
+      "axis": "column"
     },
     "brand": {
       "label": "Name and tagline",
@@ -49,7 +50,8 @@
       "default": [
         "boardname",
         "tagline"
-      ]
+      ],
+      "axis": "row"
     },
     "bar": {
       "label": "The rest of the banner",
@@ -69,10 +71,8 @@
         "divider",
         "search",
         "toggle"
-      ]
+      ],
+      "axis": "row"
     }
-  },
-  "retired": {
-    "search": "search"
   }
 }

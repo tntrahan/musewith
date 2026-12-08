@@ -57,7 +57,8 @@
       },
       "default": [
         "lastpost"
-      ]
+      ],
+      "axis": "column"
     },
     "title": {
       "label": "Title line",
@@ -83,7 +84,8 @@
         "topictitle",
         "newmark",
         "pages"
-      ]
+      ],
+      "axis": "row"
     },
     "sub": {
       "label": "Under the title",
@@ -108,7 +110,8 @@
         "topicdesc",
         "starter",
         "replies"
-      ]
+      ],
+      "axis": "row"
     },
     "listhead": {
       "label": "Above the topics",
@@ -122,7 +125,8 @@
       "default": [
         "listtitle",
         "divider"
-      ]
+      ],
+      "axis": "column"
     },
     "listfoot": {
       "label": "Under the topics",
@@ -137,6 +141,7 @@
         "activeusers",
         "sort"
       ],
+      "axis": "column",
       "wrap": [
         "<div class=\"mtl-foot\">",
         "</div>"

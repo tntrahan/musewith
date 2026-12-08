@@ -1,6 +1,7 @@
 # Library checks: runs when the skin library or the engine changes on dev.
 # Type check, unit tests, then the review gallery (scripts/gallery.ts): every test skin in
 # library/specs/ on the captured pages, desktop and phone, light and dark, with the mock ad.
+# Then the editor scenarios (scripts/e2e-editor.ts).
 # The run fails when contrast or the ad check fails. The gallery is saved as a download
 # on the run's page (Actions tab, open the run, "review-gallery").
 name: Library checks
@@ -58,6 +59,13 @@ jobs:
 
       - name: Review gallery and rendered checks
         run: npx tsx scripts/gallery.ts --out gallery
+
+      # The drag and drop editor's acceptance scenarios (S1 to S12, docs/editor-rebuild-plan.md
+      # M7): the builder in a real browser, checked by the saved spec, each ending with Undo.
+      - name: Editor scenarios
+        run: |
+          npm run build:site
+          npx tsx scripts/e2e-editor.ts
 
       - name: Save the gallery
         if: always()

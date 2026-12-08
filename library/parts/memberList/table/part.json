@@ -37,7 +37,8 @@
         "divider",
         "mlsearch",
         "pagestop"
-      ]
+      ],
+      "axis": "column"
     },
     "listfoot": {
       "label": "Under the members",
@@ -51,7 +52,8 @@
       },
       "default": [
         "pagesbottom"
-      ]
+      ],
+      "axis": "column"
     }
   }
 }

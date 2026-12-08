@@ -397,9 +397,9 @@ export interface GridLayout {
   held?: HeldPiece[];
 }
 
-// ---------- Every element, styled and moved (Tracey, 2026-12-06) ----------
+// ---------- Every element, styled (Tracey, 2026-12-06) ----------
 // Elements are addressed by src/render/elements.ts. tokens.elements holds each element's look
-// (free to change after purchase). spec.moves holds where it sits (a layout setting).
+// (free to change after purchase). Moving elements retired with the editor rebuild (D1).
 export const ELEMENT_ADDRESS = /^[\w.-]+(\/[\w-]+)?@\d+(\.\d+)*$/;
 export const ELEMENTS_MAX = 600;
 // Skin colors an element can use, so it follows the theme. Or a color of its own per theme.

@@ -34,7 +34,8 @@
       },
       "default": [
         "toggle"
-      ]
+      ],
+      "axis": "column"
     },
     "member": {
       "label": "Account links for members",
@@ -58,7 +59,8 @@
         "modcp",
         "switcher",
         "logout"
-      ]
+      ],
+      "axis": "row"
     },
     "guest": {
       "label": "Account links for guests",
@@ -78,7 +80,8 @@
       "default": [
         "login",
         "register"
-      ]
+      ],
+      "axis": "row"
     },
     "links": {
       "label": "Your links",
@@ -86,7 +89,8 @@
       "blocks": {
         "link": "nav-link"
       },
-      "default": []
+      "default": [],
+      "axis": "column"
     }
   }
 }

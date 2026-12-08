@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { JSDOM, VirtualConsole } from "jsdom";
-import { applyOrders, keepMarks, markElements, walkElements } from "../render/elements";
+import { keepMarks, markElements, walkElements } from "../render/elements";
 import { renderJcinkSkin } from "../render/jcink";
 import { tokensToCss } from "../render/tokens";
 import { assemblePage } from "../mock/assemble";
@@ -57,23 +57,15 @@ describe("element addresses", () => {
       expect(new Set(all).size, f).toBe(all.length);
     }
   });
-
-  it("puts children in the buyer's order, with text between them kept in place", () => {
-    const html = `<ul data-mw-el="l@0"> <li data-mw-el="l@0.0">a</li>, <li data-mw-el="l@0.1">b<i data-mw-el="l@0.1.0">!</i></li>, <li data-mw-el="l@0.2">c</li> </ul>`;
-    expect(applyOrders(html, { "l@0": [2, 0] })).toBe(`<ul data-mw-el="l@0"> <li data-mw-el="l@0.2">c</li>, <li data-mw-el="l@0.0">a</li>, <li data-mw-el="l@0.1">b<i data-mw-el="l@0.1.0">!</i></li> </ul>`);
-    // Two copies of the parent (every post) both change.
-    expect(applyOrders(html + html, { "l@0": [1] }).match(/l@0\.1">b/g)!.length).toBe(2);
-  });
 });
 
-describe("element styles and moves", () => {
+describe("element styles", () => {
   const styled = (): ThemeSpec => {
     const s = foundation();
     s.tokens.elements = {
       "ff-forumtitle@0.0": { size: 30, color: "accent", case: "upper", border: { width: 2, style: "dashed", color: { light: "#112233", dark: "#ddeeff" }, sides: "bottom" } },
       "index.foundation/cat_head@0.0": { background: { light: "#ffeedd", dark: "#221100" }, padY: 6 },
     };
-    s.moves = { "ff-forumtitle@0.0": { nudge: [10, -4] } };
     return s;
   };
 
@@ -83,7 +75,6 @@ describe("element styles and moves", () => {
     expect(css).toContain("color: var(--color-primary) !important;");
     expect(css).toContain("border-bottom: 2px dashed #112233 !important;");
     expect(css).toContain(':root[data-theme="dark"] [data-mw-el="ff-forumtitle@0.0"] {\n  color: var(--color-primary) !important;\n  border-bottom: 2px dashed #ddeeff !important;');
-    expect(css).toMatch(/@media \(min-width: 601px\)[^}]*\[data-mw-el="ff-forumtitle@0\.0"\] \{\n    translate: 10px -4px !important;/);
     expect(tokensToCss(parseThemeSpec(foundation()))).not.toContain("data-mw-el");
   });
 
@@ -180,8 +171,6 @@ describe("element styles and moves", () => {
     };
     const pack = buildPack();
     const spec = styled();
-    // Move the forum row's details (Foundation's forum row: top, main, meta) around too.
-    spec.moves!["index.foundation/forum_row@0"] = { order: [1, 0] };
     const mapped = { ...spec, fields: Object.fromEntries(Object.keys(spec.fields ?? {}).map((r) => [r, SAMPLE_FIELDS[r] ?? 99])) } as ThemeSpec;
     const skin = renderJcinkSkin(mapped).skin;
     for (const page of ["index", "topic"] as PreviewPage[]) {

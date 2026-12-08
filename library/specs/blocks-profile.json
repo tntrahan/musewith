@@ -1,5 +1,6 @@
 {
-  "specVersion": 1,
+  "specVersion": 2,
+  "libraryVersion": 2,
   "skinName": "Blocks Profile",
   "board": {
     "name": "Parrish Repository",
@@ -125,14 +126,30 @@
       "part": "profile.cover",
       "modifiers": {},
       "slots": {
-        "main": [
-          "history",
-          "about",
-          "allposts"
-        ],
-        "aside": [
-          "writer"
-        ]
+        "main": {
+          "pieces": [
+            {
+              "id": "history",
+              "entry": "history"
+            },
+            {
+              "id": "about",
+              "entry": "about"
+            },
+            {
+              "id": "allposts",
+              "entry": "allposts"
+            }
+          ]
+        },
+        "aside": {
+          "pieces": [
+            {
+              "id": "writer",
+              "entry": "writer"
+            }
+          ]
+        }
       }
     },
     "topicList": {

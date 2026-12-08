@@ -1,0 +1,50 @@
+[
+  {
+    "version": 2,
+    "slotRenames": {
+      "header.hero": {
+        "sidestart": "hero",
+        "sideend": "hero"
+      },
+      "index.foundation": {
+        "top": "row",
+        "main": "row",
+        "meta": "row"
+      }
+    },
+    "oldDefaults": {
+      "header.hero": {
+        "sidestart": [],
+        "sideend": []
+      },
+      "index.foundation": {
+        "top": [
+          "forumtitle"
+        ],
+        "main": [
+          "description"
+        ],
+        "meta": [
+          "subforums",
+          "forumstats",
+          "lastpost"
+        ]
+      }
+    },
+    "retired": {
+      "header.arch": {
+        "search": "search"
+      },
+      "header.hero": {
+        "search": "search"
+      },
+      "header.slim": {
+        "search": "search"
+      },
+      "header.split": {
+        "search": "search"
+      }
+    },
+    "addressRenames": {}
+  }
+]

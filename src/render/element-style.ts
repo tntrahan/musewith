@@ -1,23 +1,17 @@
-// The CSS for every element the buyer styled or moved (tokens.elements and spec.moves,
-// CLAUDE.md section 13, "Every element"). Elements are addressed by src/render/elements.ts.
+// The CSS for every element the buyer styled (tokens.elements, CLAUDE.md section 13,
+// "Every element"). Elements are addressed by src/render/elements.ts.
 // Rules use !important because each part styles its elements with more specific selectors,
 // and a rule here only exists when the buyer asked for it. No zod: the browser runs this.
 
 import { ELEMENT_COLORS, type ElementColorRole } from "../spec/sections";
-import type { ElementMove, ElementStyle, Gradient, ThemeSpec } from "../spec/schema";
+import type { ElementStyle, Gradient, ThemeSpec } from "../spec/schema";
 import { gradientCss } from "./tokens";
 
 type ColorRef = NonNullable<ElementStyle["color"]>;
 
-// Every address the skin's markup must keep: styled and moved elements, and the parent of
-// every element whose children were reordered.
-export function usedElements(spec: Pick<ThemeSpec, "tokens" | "moves">): Set<string> {
-  return new Set([...Object.keys(spec.tokens.elements ?? {}), ...Object.keys(spec.moves ?? {})]);
-}
-
-// The reordered elements: parent address to the order of its children.
-export function elementOrders(spec: Pick<ThemeSpec, "moves">): Record<string, number[]> {
-  return Object.fromEntries(Object.entries(spec.moves ?? {}).flatMap(([a, m]) => (m.order?.length ? [[a, m.order]] : [])));
+// Every address the skin's markup must keep: the styled elements.
+export function usedElements(spec: Pick<ThemeSpec, "tokens">): Set<string> {
+  return new Set(Object.keys(spec.tokens.elements ?? {}));
 }
 
 const sel = (address: string) => `[data-mw-el="${address}"]`;
@@ -223,11 +217,6 @@ export function elementCss(spec: ThemeSpec): string[] {
       const b = themed(s, other);
       if (b.join() !== a) out.push(rule(`:root[data-theme="${other}"] ${sel(address)}`, b));
     }
-  }
-  // Nudges move an element without moving its neighbors. Wide screens only, like piece nudges.
-  const nudged = Object.entries(spec.moves ?? {}).filter((e): e is [string, ElementMove & { nudge: [number, number] }] => !!e[1].nudge && (e[1].nudge[0] !== 0 || e[1].nudge[1] !== 0));
-  if (nudged.length) {
-    out.push(`@media (min-width: 601px) and (min-device-width: 601px) {\n${nudged.map(([a, m]) => `  ${sel(a)} {\n    translate: ${m.nudge[0]}px ${m.nudge[1]}px !important;\n  }`).join("\n")}\n}`);
   }
   return out.filter(Boolean);
 }

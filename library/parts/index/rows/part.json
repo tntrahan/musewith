@@ -56,7 +56,8 @@
         "forumtitle",
         "description",
         "subforums"
-      ]
+      ],
+      "axis": "column"
     },
     "side": {
       "label": "Beside the details",
@@ -78,7 +79,8 @@
       "default": [
         "forumstats",
         "lastpost"
-      ]
+      ],
+      "axis": "row"
     },
     "head": {
       "label": "Category heading",
@@ -90,7 +92,8 @@
       "default": [
         "cattitle",
         "divider"
-      ]
+      ],
+      "axis": "column"
     },
     "rmain": {
       "label": "Redirect forum",
@@ -103,7 +106,8 @@
       "default": [
         "forumtitle",
         "description"
-      ]
+      ],
+      "axis": "column"
     },
     "rside": {
       "label": "Redirect forum, side",
@@ -115,7 +119,8 @@
       },
       "default": [
         "hits"
-      ]
+      ],
+      "axis": "column"
     },
     "subhead": {
       "label": "Subforums heading",
@@ -127,7 +132,8 @@
       "default": [
         "subtitle",
         "divider"
-      ]
+      ],
+      "axis": "column"
     }
   }
 }

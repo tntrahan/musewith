@@ -1,5 +1,6 @@
 {
-  "specVersion": 1,
+  "specVersion": 2,
+  "libraryVersion": 2,
   "skinName": "Blocks custom",
   "board": {
     "name": "Parrish Repository",
@@ -127,43 +128,62 @@
       "part": "header.foundation",
       "modifiers": {},
       "slots": {
-        "links": [
-          {
-            "kind": "link",
-            "label": "Guidebook",
-            "href": "index.php?act=Pages&pid=1"
-          },
-          {
-            "kind": "link",
-            "label": "Rules",
-            "href": "index.php?act=Pages&pid=2",
-            "style": "button"
-          }
-        ]
+        "links": {
+          "pieces": [
+            {
+              "id": "c1",
+              "entry": {
+                "kind": "link",
+                "label": "Guidebook",
+                "href": "index.php?act=Pages&pid=1"
+              }
+            },
+            {
+              "id": "c2",
+              "entry": {
+                "kind": "link",
+                "label": "Rules",
+                "href": "index.php?act=Pages&pid=2",
+                "style": "button"
+              }
+            }
+          ]
+        }
       }
     },
     "navigation": {
       "part": "navigation.foundation",
       "modifiers": {},
       "slots": {
-        "links": [
-          {
-            "kind": "link",
-            "label": "Guidebook",
-            "href": "index.php?act=Pages&pid=1"
-          },
-          {
-            "kind": "link",
-            "label": "Discord",
-            "href": "https://discord.com"
-          },
-          {
-            "kind": "link",
-            "label": "Claims",
-            "href": "index.php?act=Pages&pid=3",
-            "style": "pill"
-          }
-        ]
+        "links": {
+          "pieces": [
+            {
+              "id": "c3",
+              "entry": {
+                "kind": "link",
+                "label": "Guidebook",
+                "href": "index.php?act=Pages&pid=1"
+              }
+            },
+            {
+              "id": "c4",
+              "entry": {
+                "kind": "link",
+                "label": "Discord",
+                "href": "https://discord.com"
+              }
+            },
+            {
+              "id": "c5",
+              "entry": {
+                "kind": "link",
+                "label": "Claims",
+                "href": "index.php?act=Pages&pid=3",
+                "style": "pill"
+              }
+            }
+          ]
+        }
       }
     },
     "index": {
@@ -174,96 +194,179 @@
       "part": "postRow.side",
       "modifiers": {},
       "slots": {
-        "details": [
-          "name",
-          {
-            "kind": "fact",
-            "field": 15,
-            "label": "Eyes"
-          },
-          {
-            "kind": "fact",
-            "field": 15,
-            "label": "Eyes pill",
-            "style": "pill"
-          },
-          {
-            "kind": "fact",
-            "field": 15,
-            "label": "Eyes box",
-            "style": "box"
-          },
-          "fields",
-          {
-            "kind": "fact",
-            "field": 4,
-            "label": "Blank on purpose"
-          },
-          {
-            "kind": "link",
-            "label": "Discord",
-            "href": "https://discord.com"
-          },
-          "links",
-          {
-            "kind": "link",
-            "label": "Threads",
-            "href": "index.php?act=Search",
-            "style": "button"
-          }
-        ],
-        "head": [
-          "portrait",
-          "name",
-          {
-            "kind": "link",
-            "label": "Plot page",
-            "href": "index.php?showforum=2"
-          },
-          {
-            "kind": "link",
-            "label": "Ask",
-            "href": "index.php?act=Msg",
-            "style": "pill"
-          },
-          "date"
-        ]
-      },
-      "pieces": {
         "details": {
-          "fields": {
-            "hide": [
-              "age"
-            ],
-            "labels": {
-              "pronouns": "Pronoun"
+          "pieces": [
+            {
+              "id": "name",
+              "entry": "name",
+              "cell": {
+                "c": 1,
+                "w": 12,
+                "r": 1,
+                "h": 1
+              }
+            },
+            {
+              "id": "c1",
+              "entry": {
+                "kind": "fact",
+                "field": 15,
+                "label": "Eyes"
+              },
+              "cell": {
+                "c": 1,
+                "w": 4,
+                "r": 2,
+                "h": 1,
+                "x": "center"
+              }
+            },
+            {
+              "id": "c2",
+              "entry": {
+                "kind": "fact",
+                "field": 15,
+                "label": "Eyes pill",
+                "style": "pill"
+              },
+              "cell": {
+                "c": 5,
+                "w": 4,
+                "r": 2,
+                "h": 1,
+                "x": "center"
+              }
+            },
+            {
+              "id": "c3",
+              "entry": {
+                "kind": "fact",
+                "field": 15,
+                "label": "Eyes box",
+                "style": "box"
+              },
+              "cell": {
+                "c": 9,
+                "w": 4,
+                "r": 2,
+                "h": 1,
+                "x": "center"
+              }
+            },
+            {
+              "id": "fields",
+              "entry": "fields",
+              "settings": {
+                "hide": [
+                  "age"
+                ],
+                "labels": {
+                  "pronouns": "Pronoun"
+                }
+              },
+              "cell": {
+                "c": 1,
+                "w": 12,
+                "r": 3,
+                "h": 1
+              }
+            },
+            {
+              "id": "c4",
+              "entry": {
+                "kind": "fact",
+                "field": 4,
+                "label": "Blank on purpose"
+              },
+              "cell": {
+                "c": 1,
+                "w": 12,
+                "r": 4,
+                "h": 1
+              }
+            },
+            {
+              "id": "c5",
+              "entry": {
+                "kind": "link",
+                "label": "Discord",
+                "href": "https://discord.com"
+              },
+              "cell": {
+                "c": 1,
+                "w": 4,
+                "r": 5,
+                "h": 1,
+                "x": "start"
+              }
+            },
+            {
+              "id": "links",
+              "entry": "links",
+              "cell": {
+                "c": 5,
+                "w": 4,
+                "r": 5,
+                "h": 1,
+                "x": "center"
+              }
+            },
+            {
+              "id": "c6",
+              "entry": {
+                "kind": "link",
+                "label": "Threads",
+                "href": "index.php?act=Search",
+                "style": "button"
+              },
+              "cell": {
+                "c": 9,
+                "w": 4,
+                "r": 5,
+                "h": 1,
+                "x": "end"
+              }
             }
-          }
-        }
-      },
-      "layout": {
-        "details": {
-          "row": [
-            0,
-            1,
-            1,
-            1,
-            2,
-            3,
-            4,
-            4,
-            4
           ],
-          "align": {
-            "1": "center",
-            "4": "between"
-          },
-          "nudge": {
-            "0": [
-              4,
-              0
-            ]
+          "grid": {
+            "cols": 12,
+            "gapX": 8,
+            "gapY": 6,
+            "rowMin": 0
           }
+        },
+        "head": {
+          "pieces": [
+            {
+              "id": "portrait",
+              "entry": "portrait"
+            },
+            {
+              "id": "name",
+              "entry": "name"
+            },
+            {
+              "id": "c1",
+              "entry": {
+                "kind": "link",
+                "label": "Plot page",
+                "href": "index.php?showforum=2"
+              }
+            },
+            {
+              "id": "c2",
+              "entry": {
+                "kind": "link",
+                "label": "Ask",
+                "href": "index.php?act=Msg",
+                "style": "pill"
+              }
+            },
+            {
+              "id": "date",
+              "entry": "date"
+            }
+          ]
         }
       }
     },
@@ -271,57 +374,102 @@
       "part": "profile.single",
       "modifiers": {},
       "slots": {
-        "body": [
-          {
-            "kind": "fact",
-            "field": 15,
-            "label": "Eyes"
-          },
-          {
-            "kind": "fact",
-            "field": 15,
-            "label": "Eyes line",
-            "style": "line"
-          },
-          "fields",
-          {
-            "kind": "link",
-            "label": "Wanted ads",
-            "href": "/index.php?showforum=3"
-          },
-          {
-            "kind": "link",
-            "label": "Plotter",
-            "href": "index.php?showforum=4",
-            "style": "text"
-          },
-          "about"
-        ]
-      },
-      "pieces": {
         "body": {
-          "fields": {
-            "hide": [
-              "location"
-            ],
-            "labels": {
-              "species": "Kind"
+          "pieces": [
+            {
+              "id": "c1",
+              "entry": {
+                "kind": "fact",
+                "field": 15,
+                "label": "Eyes"
+              },
+              "cell": {
+                "c": 1,
+                "w": 12,
+                "r": 1,
+                "h": 1
+              }
+            },
+            {
+              "id": "c2",
+              "entry": {
+                "kind": "fact",
+                "field": 15,
+                "label": "Eyes line",
+                "style": "line"
+              },
+              "cell": {
+                "c": 1,
+                "w": 12,
+                "r": 2,
+                "h": 1
+              }
+            },
+            {
+              "id": "fields",
+              "entry": "fields",
+              "settings": {
+                "hide": [
+                  "location"
+                ],
+                "labels": {
+                  "species": "Kind"
+                }
+              },
+              "cell": {
+                "c": 1,
+                "w": 12,
+                "r": 3,
+                "h": 1
+              }
+            },
+            {
+              "id": "c3",
+              "entry": {
+                "kind": "link",
+                "label": "Wanted ads",
+                "href": "/index.php?showforum=3"
+              },
+              "cell": {
+                "c": 1,
+                "w": 6,
+                "r": 4,
+                "h": 1,
+                "x": "end"
+              }
+            },
+            {
+              "id": "c4",
+              "entry": {
+                "kind": "link",
+                "label": "Plotter",
+                "href": "index.php?showforum=4",
+                "style": "text"
+              },
+              "cell": {
+                "c": 7,
+                "w": 6,
+                "r": 4,
+                "h": 1,
+                "x": "end"
+              }
+            },
+            {
+              "id": "about",
+              "entry": "about",
+              "cell": {
+                "c": 1,
+                "w": 12,
+                "r": 5,
+                "h": 1
+              }
             }
-          }
-        }
-      },
-      "layout": {
-        "body": {
-          "row": [
-            0,
-            1,
-            2,
-            3,
-            3,
-            4
           ],
-          "align": {
-            "3": "end"
+          "grid": {
+            "cols": 12,
+            "gapX": 8,
+            "gapY": 6,
+            "rowMin": 0
           }
         }
       }
@@ -334,32 +482,52 @@
       "part": "memberList.portraits",
       "modifiers": {},
       "slots": {
-        "plate": [
-          "name",
-          {
-            "kind": "fact",
-            "field": 15,
-            "label": "Eyes"
-          },
-          {
-            "kind": "fact",
-            "field": 15,
-            "label": "Eyes",
-            "style": "pill"
-          },
-          "group",
-          {
-            "kind": "link",
-            "label": "Claims",
-            "href": "https://example.com/claims"
-          },
-          {
-            "kind": "link",
-            "label": "Profile",
-            "href": "index.php?act=Members",
-            "style": "pill"
-          }
-        ]
+        "plate": {
+          "pieces": [
+            {
+              "id": "name",
+              "entry": "name"
+            },
+            {
+              "id": "c1",
+              "entry": {
+                "kind": "fact",
+                "field": 15,
+                "label": "Eyes"
+              }
+            },
+            {
+              "id": "c2",
+              "entry": {
+                "kind": "fact",
+                "field": 15,
+                "label": "Eyes",
+                "style": "pill"
+              }
+            },
+            {
+              "id": "group",
+              "entry": "group"
+            },
+            {
+              "id": "c3",
+              "entry": {
+                "kind": "link",
+                "label": "Claims",
+                "href": "https://example.com/claims"
+              }
+            },
+            {
+              "id": "c4",
+              "entry": {
+                "kind": "link",
+                "label": "Profile",
+                "href": "index.php?act=Members",
+                "style": "pill"
+              }
+            }
+          ]
+        }
       }
     },
     "boardStats": {

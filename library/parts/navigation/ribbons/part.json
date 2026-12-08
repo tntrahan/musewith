@@ -60,7 +60,8 @@
       },
       "default": [
         "boardname"
-      ]
+      ],
+      "axis": "column"
     },
     "ribbons": {
       "label": "Ribbons",
@@ -88,7 +89,8 @@
         "searchlink",
         "account",
         "toggle"
-      ]
+      ],
+      "axis": "row"
     },
     "acctmember": {
       "label": "Account menu, members",
@@ -115,7 +117,8 @@
         "modcp",
         "switcher",
         "logout"
-      ]
+      ],
+      "axis": "column"
     },
     "acctguest": {
       "label": "Account menu, guests",
@@ -137,7 +140,8 @@
       "default": [
         "login",
         "register"
-      ]
+      ],
+      "axis": "column"
     }
   }
 }

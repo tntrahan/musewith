@@ -12,7 +12,8 @@
     "build:capture-skin": "tsx scripts/build-capture-skin.ts samples/musewith-capture.xml samples/foundation-port.xml",
     "capture": "NODE_USE_ENV_PROXY=1 tsx scripts/capture-pages.ts",
     "screenshot": "tsx scripts/screenshot.ts",
-    "gallery": "tsx scripts/gallery.ts --out gallery"
+    "gallery": "tsx scripts/gallery.ts --out gallery",
+    "build:site": "tsx scripts/build-preview.ts && tsx scripts/build-site.ts"
   },
   "dependencies": {
     "zod": "^4.6.7"
@@ -22,6 +23,7 @@
     "@phosphor-icons/core": "^2.1.1",
     "@types/jsdom": "^30.0.0",
     "@types/node": "^22.20.7",
+    "esbuild": "0.28.2",
     "jsdom": "^31.0.1",
     "postcss": "^8.5.34",
     "tsx": "^4.23.15",
