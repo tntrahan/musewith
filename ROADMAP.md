@@ -291,8 +291,8 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - [x] M4. Engine moves to version 2, old placement code deleted (2026-12-08). Drag is off on `dev` until M5.
   - [x] M5. New preview runtime and double-buffered stage. Drag returns. (2026-12-08)
   - [x] M6. The arrangement card in the settings panel (2026-12-08)
-  - [ ] ▶ M7. Acceptance scenarios S1 to S12 from your test notes, running in CI
-  - [ ] M8. Cleanup, address lock, editor docs out of CLAUDE.md, then you test and approve the merge
+  - [x] M7. Acceptance scenarios S1 to S12 from your test notes, running in CI (2026-12-08). Two fixes it found: Escape mid-drag now reaches the preview, and the trash button no longer covers a narrow piece's grip.
+  - [ ] ▶ M8. Cleanup, address lock, editor docs out of CLAUDE.md, then you test and approve the merge
   - Open editor items when the rebuild started, and where each went:
     - Grids everywhere, drop into empty room, Staff team beside search, search under Quick Links: scenarios S1, S2, S3, S4 and S7 (D2, D3).
     - Last post in pieces and split bundles: scenario S5.

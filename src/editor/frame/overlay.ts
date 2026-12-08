@@ -106,7 +106,8 @@ export class Overlay {
       b.style.top = `${clampY(y, h)}px`;
     };
     at(grip, piece.left + 2, piece.top + 2, 24, 24);
-    at(trash, piece.right - 26, piece.top + 2, 24, 24);
+    // On a narrow piece the trash sits past the grip, never over it (S5: a 30px picture).
+    at(trash, Math.max(piece.right - 26, piece.left + 28), piece.top + 2, 24, 24);
     if (opt.grid) at(resize, piece.right - 20, piece.bottom - 20, 18, 18);
     if (opt.tab) {
       tab.textContent = `⠿ ${opt.tab.name}`;

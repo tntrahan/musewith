@@ -108,6 +108,9 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
         const g = make(e.clientX, e.clientY);
         if (!g || !machine.press(e.pointerId, e.clientX, e.clientY, g)) return;
         e.preventDefault();
+        // preventDefault keeps focus where it was, often the builder page. Take it, so Escape
+        // reaches this frame and cancels the drag (S10).
+        win.focus();
         try {
           b.setPointerCapture(e.pointerId);
         } catch {
