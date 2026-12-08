@@ -17,7 +17,7 @@ import type { GridCell } from "../../spec/sections";
 export const THRESHOLD = 4;
 
 export type Grab =
-  | { kind: "move"; piece: PieceRef; info: DragInfo }
+  | { kind: "move"; piece: PieceRef | null; el?: string; info: DragInfo } // el: a library element at home (F5c)
   | { kind: "add"; info: DragInfo }
   | { kind: "resize"; piece: PieceRef; cell: GridCell; edge: Edge; xs: [number, number][]; ys: [number, number][] };
 
@@ -36,6 +36,7 @@ export interface Feedback {
 
 export type Sent =
   | { t: "drop"; piece: PieceRef; target: DropTarget }
+  | { t: "dropEl"; el: string; target: DropTarget }
   | { t: "add"; target: DropTarget }
   | { t: "resize"; piece: PieceRef; c: number; r: number; w: number; h: number };
 
@@ -164,7 +165,7 @@ export class DragMachine {
       return;
     }
     if (!fb.target) return;
-    if (grab.kind === "move") this.host.send({ t: "drop", piece: grab.piece, target: fb.target });
+    if (grab.kind === "move") this.host.send(grab.el || !grab.piece ? { t: "dropEl", el: grab.el!, target: fb.target } : { t: "drop", piece: grab.piece, target: fb.target });
     else this.host.send({ t: "add", target: fb.target });
   }
 

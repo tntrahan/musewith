@@ -165,7 +165,7 @@ export class Builder {
   // on the deepest thing under the pointer, often an element inside the piece).
   async select(address: string, at?: (r: { x: number; y: number; w: number; h: number }) => { x: number; y: number }): Promise<void> {
     const r = await this.rectOf(address);
-    const p = at ? at(r) : { x: r.x + r.w / 2, y: r.y + Math.min(r.h / 2, 12) };
+    const p = at ? at(r) : await this.hitPoint(address);
     await this.page.mouse.click(p.x, p.y);
     for (let i = 0; i < 8; i++) {
       await this.page.waitForTimeout(80);
@@ -175,6 +175,65 @@ export class Builder {
       await this.page.keyboard.press("Escape");
     }
     throw new Error(`could not select ${address} (selected: ${await this.selRef()})`);
+  }
+
+  // A point on the element where a click lands inside it (something may lie over its middle),
+  // in page pixels. Falls back to the middle.
+  async hitPoint(address: string, tries = 2): Promise<{ x: number; y: number }> {
+    const r = await this.rectOf(address);
+    const { frame, x, y, scale } = await this.frame();
+    const p = await frame.evaluate(([a, last]) => {
+      const [attr, v] = a.startsWith("el:") ? ["data-mw-el", a.slice(3)] : ["data-mw-piece", a];
+      const el = [...document.querySelectorAll(`[${attr}]`)].filter((e) => e.getAttribute(attr) === v).find((e) => e.getBoundingClientRect().width > 0);
+      if (!el) return null;
+      const b = el.getBoundingClientRect();
+      // The usual click first: the middle, near the top.
+      const first = document.elementFromPoint(b.left + b.width / 2, b.top + Math.min(b.height / 2, 12));
+      if (first && el.contains(first)) return { x: b.left + b.width / 2, y: b.top + Math.min(b.height / 2, 12) };
+      for (const fy of [0.5, 0.25, 0.75, 0.1, 0.9]) for (const fx of [0.5, 0.2, 0.8, 0.05, 0.95]) {
+        const px = b.left + b.width * fx, py = b.top + b.height * fy;
+        const at = document.elementFromPoint(px, py);
+        if (at && el.contains(at)) return { x: px, y: py };
+      }
+      // Covered (a sticky bar over it): bring it to the middle and look again.
+      if (!last) el.scrollIntoView({ block: "center" });
+      return null;
+    }, [address, tries <= 1] as const);
+    if (!p && tries > 1) {
+      await this.page.waitForTimeout(150);
+      return this.hitPoint(address, tries - 1);
+    }
+    return p ? { x: x + p.x * scale, y: y + p.y * scale } : { x: r.x + r.w / 2, y: r.y + r.h / 2 };
+  }
+
+  // Click a library element (address "el:<address>" for rectOf), then step out with Escape until
+  // the element itself is selected (F5c).
+  async selectEl(address: string): Promise<void> {
+    const p = await this.hitPoint(`el:${address}`);
+    await this.page.mouse.click(p.x, p.y);
+    for (let i = 0; i < 8; i++) {
+      await this.page.waitForTimeout(80);
+      const now = await this.selRef();
+      if (now === `a:${address}`) return;
+      if (!now) break;
+      await this.page.keyboard.press("Escape");
+    }
+    throw new Error(`could not select ${address} (selected: ${await this.selRef()})`);
+  }
+
+  // Select a library element, press its move button and move in 12 steps to `to` (page pixels
+  // from the target piece's box), then release.
+  async dragEl(address: string, toPiece: string, to: (r: { x: number; y: number; w: number; h: number }) => { x: number; y: number }): Promise<void> {
+    await this.rectOf(toPiece);
+    await this.selectEl(address);
+    const move = await this.tool("move");
+    if (!move) throw new Error(`no move button on ${address}`);
+    const target = to(await this.rectOf(toPiece));
+    const now = (await this.tool("move")) ?? move;
+    await this.page.mouse.move(now.x, now.y);
+    await this.page.mouse.down();
+    await this.page.mouse.move(target.x, target.y, { steps: 12 });
+    await this.page.mouse.up();
   }
 
   // The center of one of the selection's controls, in page pixels, or null when hidden.
@@ -267,8 +326,10 @@ export class Builder {
   // A piece's box in page pixels, scrolled into view first.
   async rectOf(address: string): Promise<{ x: number; y: number; w: number; h: number }> {
     const r = await (await this.frame()).frame.evaluate((a) => {
-      const [attr, v] = a.startsWith("grid:") ? ["data-mw-grid", a.slice(5)] : ["data-mw-piece", a];
-      const el = [...document.querySelectorAll(`[${attr}]`)].find((e) => e.getAttribute(attr) === v);
+      const [attr, v] = a.startsWith("grid:") ? ["data-mw-grid", a.slice(5)] : a.startsWith("el:") ? ["data-mw-el", a.slice(3)] : ["data-mw-piece", a];
+      const all = [...document.querySelectorAll(`[${attr}]`)].filter((e) => e.getAttribute(attr) === v);
+      // The first one that shows (a forum with no description has an empty one).
+      const el = all.find((e) => e.getBoundingClientRect().width > 0) ?? all[0];
       if (!el) return null;
       const now = el.getBoundingClientRect();
       if (now.top < 0 || now.bottom > innerHeight) el.scrollIntoView({ block: "center" });
@@ -280,8 +341,9 @@ export class Builder {
     // Scrolling inside the frame can scroll the builder page too, so measure the frame again.
     const { frame, x, y, scale } = await this.frame();
     const again = await frame.evaluate((a) => {
-      const [attr, v] = a.startsWith("grid:") ? ["data-mw-grid", a.slice(5)] : ["data-mw-piece", a];
-      const el = [...document.querySelectorAll(`[${attr}]`)].find((e) => e.getAttribute(attr) === v)!;
+      const [attr, v] = a.startsWith("grid:") ? ["data-mw-grid", a.slice(5)] : a.startsWith("el:") ? ["data-mw-el", a.slice(3)] : ["data-mw-piece", a];
+      const all = [...document.querySelectorAll(`[${attr}]`)].filter((e) => e.getAttribute(attr) === v);
+      const el = all.find((e) => e.getBoundingClientRect().width > 0) ?? all[0]!;
       const b = el.getBoundingClientRect();
       return { x: b.left, y: b.top, w: b.width, h: b.height };
     }, address);

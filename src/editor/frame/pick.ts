@@ -40,7 +40,7 @@ export const marked = (t: EventTarget | null): Element | null => {
 
 export function pieceRefOf(el: Element | null): PieceRef | null {
   const a = el?.getAttribute("data-mw-piece");
-  const m = a && /^(\w+)\/([\w-]+)\/([\w-]+(?:~\d{1,2})?)$/.exec(a);
+  const m = a && /^(\w+)\/([\w-]+)\/(el:[\w.\/~@-]+|[\w-]+(?:~\d{1,2})?)$/.exec(a);
   return m ? { section: m[1] as LayoutSection, slot: m[2]!, id: m[3]! } : null;
 }
 

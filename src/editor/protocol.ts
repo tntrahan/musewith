@@ -6,7 +6,7 @@
 // Runs in the browser: no zod, no Node imports.
 
 import { CELL_ALIGNS, GRID_COLS_MAX, GRID_ROWS_MAX, LAYOUT_SECTIONS, SLOT_MAX, ELEMENT_ADDRESS, type GridCell, type LayoutSection } from "../spec/sections";
-import { COPY_ID, CUSTOM_ID, OWN_ID } from "../spec/arrangement";
+import { COPY_ID, CUSTOM_ID, EL_ADDRESS, isElId, OWN_ID, type ElementFacts } from "../spec/arrangement";
 import type { DropTarget, PieceRef, SlotRef } from "./edits";
 import type { SelectRef } from "./frame/select";
 import type { ScopeBriefs } from "./scope-words";
@@ -45,6 +45,8 @@ export type ToFrame =
 export type FromFrame =
   | { t: "ready"; gen: number }
   | { t: "drop"; gen: number; piece: PieceRef; target: DropTarget }
+  | { t: "dropEl"; gen: number; el: string; target: DropTarget } // a library element leaves its place (F5c)
+  | { t: "hideEl"; gen: number; el: string }
   | { t: "add"; gen: number; target: DropTarget | null }
   | { t: "resize"; gen: number; piece: PieceRef; c: number; r: number; w: number; h: number }
   | { t: "remove"; gen: number; piece: PieceRef }
@@ -78,8 +80,8 @@ function slotRef(v: unknown): SlotRef {
 
 function pieceRef(v: unknown): PieceRef {
   const o = rec(v);
-  const id = str(o.id, 40);
-  if (!OWN_ID.test(id) && !CUSTOM_ID.test(id) && !COPY_ID.test(id)) bad();
+  const id = str(o.id, 200);
+  if (!OWN_ID.test(id) && !CUSTOM_ID.test(id) && !COPY_ID.test(id) && !isElId(id)) bad();
   return { ...slotRef(o), id };
 }
 
@@ -133,6 +135,10 @@ export function readFromFrame(x: unknown): FromFrame | null {
         return { t: "drop", gen, piece: pieceRef(o.piece), target: target(o.target) };
       case "add":
         return { t: "add", gen, target: o.target === null ? null : target(o.target) };
+      case "dropEl":
+        return { t: "dropEl", gen, el: str(o.el, 200, EL_ADDRESS), target: target(o.target) };
+      case "hideEl":
+        return { t: "hideEl", gen, el: str(o.el, 200, EL_ADDRESS) };
       case "resize":
         return { t: "resize", gen, piece: pieceRef(o.piece), c: int(o.c, 1, GRID_COLS_MAX), r: int(o.r, 1, GRID_ROWS_MAX), w: int(o.w, 1, GRID_COLS_MAX), h: int(o.h, 1, GRID_ROWS_MAX) };
       case "remove":
@@ -175,6 +181,7 @@ export interface SlotMeta {
   component: string;
   takes: string[]; // kinds its part has a block for
   template: string; // the Jcink template it sits in (F4)
+  part?: string; // the part it belongs to (F5c: an element's slots inside it are "<part>/<slot>")
   pieceBlocks?: Record<string, string>; // each piece's block, by piece id (F4)
   mode: "flow" | "grid";
   axis: "row" | "column";
@@ -193,6 +200,7 @@ export interface FrameBoot {
   mode: "edit" | "pick";
   slots: Record<string, SlotMeta>; // "<section>/<slot>"
   scope: ScopeBriefs; // where each block fits (F4, src/editor/scope-words.ts)
+  elements?: Record<string, ElementFacts>; // what each library element may do (F5c, library/elements.json)
   names: Record<string, string>; // kind to its plain name, for the hover tag
   selected: SelectRef | null; // drawn before ready, cleared (and said so) when it is gone
   scroll: ScrollAnchor | null;

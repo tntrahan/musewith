@@ -58,9 +58,13 @@ export function buildElements(root = "library"): Record<string, ElementFacts> {
         }
       }
     }
-    for (const e of treeElements(parseTree(html, source))) {
+    const all = treeElements(parseTree(html, source));
+    // A text box moves as one: what sits inside it never moves on its own (S27).
+    const inBox = new Set<string>();
+    for (const e of all) if (e.locked === "text-box") for (const k of treeElements(e.kids)) if (k.addr) inBox.add(k.addr);
+    for (const e of all) {
       if (!e.addr) continue;
-      const movable = !e.locked || e.locked === "text-box";
+      const movable = (!e.locked || e.locked === "text-box") && !inBox.has(e.addr);
       const own = printTree([e]);
       const fits = scopeOf("el", own, isPart ? [home!] : blockTemplates, catalog, meanings).fits as string[];
       const cls = /\sclass=(["'])([^"'{<]*)/.exec(e.open)?.[2]?.trim().split(/\s+/)[0];

@@ -20,6 +20,9 @@ const good: FromFrame[] = [
   { t: "key", gen: 3, key: "z", ctrl: true, meta: false, shift: false },
   { t: "found", gen: 3, count: 4 },
   { t: "go", gen: 3, page: "profile" },
+  { t: "dropEl", gen: 3, el: "postRow.foundation/post_row@0.1.1.0", target: { kind: "insert", slot: { section: "postRow", slot: "mini" }, index: 0 } },
+  { t: "hideEl", gen: 3, el: "foundation-head-avatar@0" },
+  { t: "remove", gen: 3, piece: { section: "postRow", slot: "mini", id: "el:foundation-head-avatar@0" } },
 ];
 
 describe("readFromFrame", () => {
@@ -37,6 +40,8 @@ describe("readFromFrame", () => {
   });
 
   const wrong: [string, unknown][] = [
+    ["an element that is no address", { t: "hideEl", gen: 1, el: "<b>" }],
+    ["an element drop with no target", { t: "dropEl", gen: 1, el: "foundation-head-avatar@0" }],
     ["not an object", "ready"],
     ["an array", [1]],
     ["no kind", { gen: 1 }],

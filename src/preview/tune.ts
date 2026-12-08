@@ -7,8 +7,10 @@
 // change, free after purchase (CLAUDE.md section 8). The panel says which is which.
 
 import type { ButtonSetting, ColorRoles, ElementStyle, Gradient, LayoutSection, ThemeSpec } from "../spec/schema";
-import { checkLayout, dropUnpicked, slotKey, type LibraryIndex } from "../spec/arrangement";
+import { checkLayout, componentOf, dropUnpicked, slotKey, type LibraryIndex } from "../spec/arrangement";
+import type { PieceRef } from "../editor/edits";
 import { arrangementCard } from "../editor/panel/arrangement";
+import { layersList } from "../editor/panel/layers";
 import type { Edit, EditResult } from "../editor/edits";
 
 const WEIGHT_WORDS: Record<number, string> = { 300: "Light", 400: "Regular", 500: "Medium", 600: "Semibold", 700: "Bold", 800: "Extra bold", 900: "Black" };
@@ -63,6 +65,8 @@ export interface TunerContext {
   // Style things (Tracey, 2026-12-06): the element picked in the preview, and picking another.
   picked?(): PickedElement | null;
   pick?(address: string | null): void;
+  // The Layers list (F5c): select a piece in the preview.
+  selectPiece?(ref: PieceRef): void;
   // Bundles that split into pieces (Last post and the rest): the parts' names, and the split.
   splitParts?(piece: string): string[];
   splitPiece?(piece: string): void;
@@ -622,7 +626,9 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     // One card per pick (Tracey, 2026-12-07: a piece had two settings boxes). Its place comes
     // first, then its look in folding groups, then the bigger box and the reset.
     if (!p.phone && p.piece) {
-      const [sec, slotName, id] = p.piece.split("/") as [LayoutSection, string, string];
+      // An element piece's id may hold a slash (el:<address>), so the id is the rest.
+      const [sec, slotName, ...rest] = p.piece.split("/") as [LayoutSection, string, ...string[]];
+      const id = rest.join("/");
       const part = ctx.parts.find((x) => x.id === ctx.spec().parts[sec]?.part);
       const slot = part?.slots?.[slotName];
       if (slot) {
@@ -646,6 +652,13 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
           place.append(el("p", { class: "tune-note" }, `Split it into ${parts.join(", ")}, so each moves on its own.`), split);
         }
         panes.layout.append(place);
+        // Every box of this component, its pieces and hidden parts (F5c).
+        const tpl = ctx.lib.parts[ctx.spec().parts[sec]!.part]?.slots[slotName]?.template;
+        const comp = componentOf(sec, tpl ?? "");
+        const layers = el("details", { class: "tune-inspect-layers", open: "" });
+        layers.append(el("summary", {}, "Layers"));
+        layersList(layers, comp, { spec: ctx.spec, dispatch: (e) => ctx.dispatch(e), select: (ref) => ref && ctx.selectPiece?.(ref), selected: () => p.piece ?? null }, ctx.lib);
+        panes.layout.append(layers);
       }
     }
     const addr = p.address;

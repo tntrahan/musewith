@@ -29,6 +29,7 @@ import { allPieces, arrangementOf, renderPick, startGrid, componentOf, component
 import { briefOf, type ScopeBriefs } from "../editor/scope-words";
 import { EditorSession, type ChangeWhy } from "../editor/session";
 import type { PieceRef } from "../editor/edits";
+import type { ElementFacts } from "../spec/arrangement";
 import type { FrameBoot, FromFrame, ScrollAnchor, SelectRef, SlotMeta } from "../editor/protocol";
 import type { SlotEntry } from "../spec/sections";
 import { Stage } from "./stage";
@@ -172,6 +173,13 @@ function fromFrame(m: FromFrame): void {
     case "remove":
       if (state.selected?.piece?.startsWith(refText(m.piece))) unselect();
       layoutEdit({ t: "remove", piece: m.piece });
+      return;
+    case "dropEl":
+      layoutEdit({ t: "dropEl", el: m.el, target: m.target });
+      return;
+    case "hideEl":
+      unselect();
+      layoutEdit({ t: "hideEl", el: m.el });
       return;
     case "layer":
       layoutEdit({ t: "layer", piece: m.piece, to: m.to });
@@ -319,7 +327,8 @@ const blockKinds = new Map<string, string>();
 
 // A picked piece's address, "<section>/<slot>/<id>", as a PieceRef.
 function pieceRef(address: string): PieceRef | null {
-  const [section, slot, id] = address.split("/");
+  const [section, slot, ...rest] = address.split("/");
+  const id = rest.join("/"); // an element piece's id may hold a slash
   if (!section || !slot || !id || !(LAYOUT_SECTIONS as readonly string[]).includes(section)) return null;
   return { section: section as LayoutSection, slot, id };
 }
@@ -453,11 +462,11 @@ let frameGen = 0;
 
 // What the frame needs about every slot to find drop targets (src/editor/frame/scene.ts):
 // which component it is in, the kinds it takes, flow or grid, and the cells it holds.
-function frameBoot(spec: ThemeSpec, gen: number): FrameBoot {
+function frameBoot(spec: ThemeSpec, gen: number, html = ""): FrameBoot {
   const slots: Record<string, SlotMeta> = {};
   for (const [, places] of componentSlots(spec, library)) {
     for (const { section, slot, def, arrangement: a } of places) {
-      const meta: SlotMeta = { component: componentOf(section, def.template), takes: def.kinds, template: def.template, mode: a.grid ? "grid" : "flow", axis: def.axis };
+      const meta: SlotMeta = { component: componentOf(section, def.template), takes: def.kinds, template: def.template, mode: a.grid ? "grid" : "flow", axis: def.axis, part: spec.parts[section]?.part };
       const blocks = Object.fromEntries(a.pieces.flatMap((p) => { const b = pieceBlock(def, p); return b ? [[p.id, b]] : []; }));
       if (Object.keys(blocks).length) meta.pieceBlocks = blocks;
       if (a.lined) meta.lined = true;
@@ -481,10 +490,21 @@ function frameBoot(spec: ThemeSpec, gen: number): FrameBoot {
     mode: state.width === "phone" || onPhone.matches ? "pick" : "edit",
     slots,
     scope: scopeBriefs(),
+    ...(library.elements ? { elements: elementsOn(html) } : {}),
     names: BLOCK_KINDS as Record<string, string>,
     selected: state.selectedRef ?? (state.selected ? { address: state.selected.address } : null),
     scroll: state.scroll,
   };
+}
+// Element facts for the elements on this page only (F5c): the whole list is too big to send each time.
+function elementsOn(html: string): Record<string, ElementFacts> {
+  const out: Record<string, ElementFacts> = {};
+  for (const m of html.matchAll(/data-mw-el="([^"]+)"/g)) {
+    const a = m[1]!.replace(/~\d{1,2}@/, "@");
+    const f = library.elements?.[a];
+    if (f) out[a] = f;
+  }
+  return out;
 }
 // Where every block fits, as the frame needs it (F4). Built once.
 let briefs: ScopeBriefs | null = null;
@@ -535,7 +555,7 @@ async function render(): Promise<void> {
     const composed = composePreview(spec, { base, page, parts, blocks }, state.page, { theme: state.theme, markPieces: true, inspect: true }).html;
     const html = state.viewer === "member" ? asMember(composed) : composed;
     const gen = ++frameGen;
-    stage.show(protect(compactStyles(scrambleClasses(html).html), frameBoot(spec, gen), __MW_FRAME__), gen);
+    stage.show(protect(compactStyles(scrambleClasses(html).html), frameBoot(spec, gen, html), __MW_FRAME__), gen);
     fit();
     status.textContent = "";
   } catch (e) {
@@ -641,6 +661,9 @@ async function start(): Promise<void> {
         saveStatus(r.reason);
         tuner.redraw();
       }
+    },
+    selectPiece(ref) {
+      stage.post({ t: "select", ref: { piece: ref } });
     },
     pick(address) {
       if (!address) {

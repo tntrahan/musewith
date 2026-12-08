@@ -60,6 +60,7 @@ function base(key: string, meta: SlotMeta, boot: FrameBoot, rect: Rect, depth: n
     depth,
     takes: meta.takes,
     template: meta.template,
+    ...(meta.part ? { part: meta.part } : {}),
     mode: meta.mode,
     axis: meta.axis,
     pieces: [],

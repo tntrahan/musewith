@@ -25,7 +25,7 @@
 // Runs in the browser: no zod, no Node imports.
 
 import type { GridCell } from "../spec/sections";
-import type { PieceId } from "../spec/arrangement";
+import { familyOf, type PieceId } from "../spec/arrangement";
 import type { DropTarget, PieceRef, SlotRef } from "./edits";
 import { CANT, reasonFor, type ScopeBriefs } from "./scope-words";
 
@@ -43,6 +43,7 @@ export interface SlotScene {
   depth: number; // nesting level: deeper wins
   takes: string[]; // kinds its part has a block for
   template?: string; // the Jcink template it sits in (F4)
+  part?: string; // its part (F5c)
   mode: "flow" | "grid";
   axis: "row" | "column";
   pieces: { id: PieceId; rect: Rect }[]; // visible pieces only
@@ -64,6 +65,16 @@ export interface DragInfo {
   size?: { w: number; h: number }; // the piece's cell size in grid mode
   grab?: [number, number]; // which cell of the piece the pointer holds
   self?: Rect[]; // the dragged piece and everything inside it: never a target
+  el?: ElementDrag; // a library element leaving its place (F5c)
+}
+
+// What an element drag knows about where the element may go (library/elements.json).
+export interface ElementDrag {
+  address: string;
+  fits: string[]; // templates its macros work in
+  from: string | null; // the template it sits in now: it travels only within its family
+  inner?: string[]; // spots inside it ("<part>/<slot>")
+  stay?: string[]; // a script keeps it inside these spots
 }
 
 export const GROW = 12;
@@ -98,6 +109,16 @@ const under = (s: SlotScene, p: { x: number; y: number }) => {
 // Why the piece can't go in this box, or null when it can (rule 1). Without scope (old tests),
 // only the box part's own kinds fit.
 export function refusalAt(s: SlotScene, drag: DragInfo, scope?: ScopeBriefs): string | null {
+  const e = drag.el;
+  if (e) {
+    if (!s.template) return `${CANT} This spot does not take this piece.`;
+    if (!e.fits.includes(s.template)) return reasonFor({ fits: e.fits }, s.template);
+    if (e.from && !familyOf(e.from).includes(s.template)) return `${CANT} It stays with the rest of its template.`;
+    const key = `${s.part}/${s.slot.slot}`;
+    if (e.inner?.includes(key)) return `${CANT} That spot is inside it.`;
+    if (e.stay && !e.stay.includes(key)) return `${CANT} The skin's script looks for it where it is.`;
+    return null;
+  }
   if (s.takes.includes(drag.kind)) return null;
   if (!drag.block) return `${CANT} This spot does not take this piece.`;
   const brief = scope?.[drag.block];

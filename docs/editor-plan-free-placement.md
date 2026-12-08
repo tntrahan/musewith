@@ -383,6 +383,8 @@ Edge cases: moving an element out of a hidden piece, moving the only child out o
 
 **Proof:** e2e S25 to S29 and the whole suite.
 
+**F5c done 2026-12-08.** Element facts in `library/elements.json`, edits `dropEl`, `hideEl` and `showEl`, element drags in the frame (`src/editor/drop.ts` checks fits, family, the spots inside and script roots), the Layers list and e2e S25 to S29. Post row and mini profile moves work after all: the renderer handles the two as one family. Elements inside a text box never move on their own. Still to come, parked for F6 and F10: element boxes (`el:` keys) as drop targets in the frame (they work in the spec and the renderer), the live hook root check for blocks inside a part card, a flow slot inside a grid element box, and copy and resize of inner elements.
+
 ### F6. Page regions and containers. Checkpoint 3
 
 - First an inventory, `docs/page-regions.md`: every wrapper spot today, what each header and navigation part puts there (`navigationSlots` in `src/render/frame.ts`, the zone slots, `#mw-shell`), how each behaves on phones, and the default `PagePlan` for every part pair. Write it before code.

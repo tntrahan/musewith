@@ -7,7 +7,8 @@
 //
 // Hover only outlines and names (pick.ts). A click selects (select.ts): the outline, the
 // toolbar and the handles stay until another element is selected, Escape steps out, or a click
-// lands on empty page. Before F5, an inner element's move and delete act on its piece.
+// lands on empty page. From F5, a library element moves and hides on its own (library/elements.json
+// says which may and where to); one inside a buyer's piece still acts on the piece.
 
 import type { ChainItem, FrameBoot, FromFrame, SlotMeta } from "../protocol";
 import type { PieceRef } from "../edits";
@@ -76,6 +77,30 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
   const pieceRoot = (el: Element | null) => el?.closest("[data-mw-piece]") ?? null;
   const gridOf = (el: Element) => (el.parentElement?.hasAttribute("data-mw-grid") ? el.parentElement : null);
   const nameOf = (el: Element) => nameIt(el, boot.names);
+  const factsOf = (address: string) => boot.elements?.[address.replace(/~\d{1,2}@/, "@")];
+  // A library element that is not a piece root and may move on its own (F5c).
+  const elementOf = (el: Element | null): string | null => {
+    if (!el || el.hasAttribute("data-mw-piece")) return null;
+    const a = el.getAttribute("data-mw-el");
+    return a && factsOf(a)?.movable ? a : null;
+  };
+  // Inside a text box (words around it): it moves only with the box, so it has no move (S27).
+  const stuck = (el: Element | null): boolean => {
+    const a = el && !el.hasAttribute("data-mw-piece") ? el.getAttribute("data-mw-el") : null;
+    return !!a && factsOf(a)?.movable === false;
+  };
+  const elDrag = (address: string, from: string | null) => {
+    const f = factsOf(address)!;
+    return { address, fits: f.fits, from: f.home ?? from, ...(f.inner ? { inner: f.inner } : {}), ...(f.stay ? { stay: f.stay } : {}) };
+  };
+  const elGrab = (el: Element): Grab | null => {
+    const address = elementOf(el);
+    if (!address) return null;
+    const piece = pieceOfAttr(pieceRoot(el)?.getAttribute("data-mw-piece") ?? null);
+    const from = piece ? (boot.slots[`${piece.section}/${piece.slot}`]?.template ?? null) : null;
+    const rect = rectOf(el);
+    return { kind: "move", piece: null, el: address, info: { kind: "el", own: true, el: elDrag(address, from), ...(rect ? { self: [rect] } : {}) } };
+  };
 
   const tell = (open = false) => {
     if (!selected || !selEl) {
@@ -117,20 +142,23 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
     }
     const root = pieceRoot(selEl);
     const isRoot = root === selEl;
+    const elAddr = isRoot ? null : elementOf(selEl);
+    const fixed = !isRoot && stuck(selEl);
     const others = findAll(doc, refOf(selEl)).filter((x) => x !== selEl).map(boxOf).filter((b): b is NonNullable<typeof b> => !!b);
     const chain: string[] = [];
     for (let p = parentEl(selEl); p && chain.length < 12; p = parentEl(p)) if (!isLocked(p) && boxOf(p)) chain.push(nameOf(p));
     const notes: string[] = [];
-    if (root && !isRoot) notes.push(`Moves the ${nameOf(root)}`);
+    if (fixed) notes.push("Moves with the words around it");
+    else if (root && !isRoot && !elAddr) notes.push(`Moves the ${nameOf(root)}`);
     if (others.length) notes.push(`Changes every one (${others.length + 1})`);
     overlay.showSelection(r, {
       name: nameOf(selEl),
       chain,
-      move: editing && !!root && !!moveGrab(root, r.left, r.top),
-      remove: editing && !!root,
+      move: editing && !fixed && (elAddr ? !!elGrab(selEl) : !!root && !!moveGrab(root, r.left, r.top)),
+      remove: editing && !fixed && (!!elAddr || !!root),
       handles: editing && isRoot && !!resizeGrab(root, "se"),
-      layers: editing && !!root && !!gridOf(root),
-      copy: editing && !!root,
+      layers: editing && !elAddr && !!root && !!gridOf(root),
+      copy: editing && !elAddr && !!root,
       ...(notes.length ? { note: notes.join(" · ") } : {}),
       others,
       ref: refKey(selected),
@@ -152,6 +180,8 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
     const kind = el.getAttribute("data-mw-kind") ?? piece.id;
     const rect = rectOf(el);
     const info: Grab & { kind: "move" } = { kind: "move", piece, info: { piece, component: meta.component, kind, own: !CUSTOM_ID.test(piece.id), ...(meta.pieceBlocks?.[piece.id] ? { block: meta.pieceBlocks[piece.id] } : {}), ...(rect ? { self: [rect] } : {}) } };
+    // A library element already moved into a spot drags as a piece, by the element's rules (F5c).
+    if (piece.id.startsWith("el:") && factsOf(piece.id.slice(3))) info.info.el = elDrag(piece.id.slice(3), meta.template);
     const cell = meta.cells?.find((c) => c.id === piece.id)?.cell;
     const scene = cell && sceneOf(el, piece, meta);
     if (cell && scene?.xs && scene.ys) {
@@ -183,6 +213,13 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
   };
 
   const remove = () => {
+    if (stuck(selEl)) return;
+    const el = elementOf(selEl);
+    if (editing && el && pieceRoot(selEl) !== selEl) {
+      send({ t: "hideEl", el });
+      setSelection(null, false);
+      return;
+    }
     const piece = pieceOfAttr(pieceRoot(selEl)?.getAttribute("data-mw-piece") ?? null);
     if (!editing || !piece) return;
     send({ t: "remove", piece });
@@ -193,7 +230,10 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
     const { move, trash, handles } = overlay.tools;
     move.addEventListener("pointerdown", (e) => {
       const root = pieceRoot(selEl);
-      if (e.button === 0 && root) startDrag(e, moveGrab(root, e.clientX, e.clientY), move);
+      if (e.button !== 0) return;
+      if (stuck(selEl)) return;
+      if (selEl && elementOf(selEl)) startDrag(e, elGrab(selEl), move);
+      else if (root) startDrag(e, moveGrab(root, e.clientX, e.clientY), move);
     });
     for (const edge of EDGES)
       handles[edge].addEventListener("pointerdown", (e) => {
@@ -218,7 +258,15 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
         if (e.button !== 0 || e.target === overlay.host || machine.state !== "idle") return;
         const at = selectableOf(e.target);
         if (!at) return;
-        const own = selEl && (selEl === at || selEl.contains(at)) ? pieceRoot(selEl) : null;
+        const inSel = selEl && (selEl === at || selEl.contains(at));
+        // The selected element drags itself when it may move on its own (F5c).
+        if (inSel && stuck(selEl)) return;
+        if (inSel && elementOf(selEl)) {
+          pending = null;
+          startDrag(e, elGrab(selEl!), null);
+          return;
+        }
+        const own = inSel ? pieceRoot(selEl) : null;
         const root = own ?? pieceRoot(at);
         if (!root) return;
         pending = own ? null : root;
@@ -349,7 +397,8 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
     if (e.source !== win.parent) return;
     const m = readToFrame(e.data, boot.gen);
     if (!m) return;
-    if (m.t === "select") setSelection(m.ref ? pickCopy(win, findAll(doc, m.ref)) : null, false);
+    // A piece picked in the Layers list (F5c): the page hears back, so its card opens.
+    if (m.t === "select") setSelection(m.ref ? pickCopy(win, findAll(doc, m.ref)) : null, !!m.ref && "piece" in m.ref);
     else if (m.t === "step") apply({ t: "escape" });
     else if (m.t === "find") send({ t: "found", count: findColor(doc, m.hex, m.kind) });
     else if (m.t === "armAdd") armed = editing ? { kind: m.kind, own: m.own, ...(m.block ? { block: m.block } : {}), ...(m.piece ? { piece: m.piece } : {}) } : null;

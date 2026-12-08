@@ -169,3 +169,18 @@ describe("nesting, ownership and components", () => {
     expect(resolveDrop([big, menu], { x: 260, y: 25 }, link)?.slot).toEqual(menu.slot);
   });
 });
+
+describe("library elements (F5c)", () => {
+  const el = (over: Partial<NonNullable<DragInfo["el"]>> = {}): DragInfo => ({ kind: "el", own: true, el: { address: "postRow.foundation/post_row@0.1.1.0", fits: ["post_row", "mini_profile"], from: "post_row", ...over } });
+  const miniIn = { ...mini, part: "postRow.foundation" };
+  it("goes where its macros work, within its template's family", () => {
+    expect(refusalAt(miniIn, el())).toBeNull();
+    expect(refusalAt({ ...menu, part: "navigation.foundation" }, el())).toMatch(/Can't go here/);
+    expect(refusalAt(miniIn, el({ from: "topic_row", fits: ["topic_row", "mini_profile"] }))).toMatch(/stays with the rest/);
+  });
+  it("never into a spot inside itself, and stays where a script reads it", () => {
+    expect(refusalAt(miniIn, el({ inner: ["postRow.foundation/mini"] }))).toMatch(/inside it/);
+    expect(refusalAt(miniIn, el({ stay: ["postRow.foundation/head"] }))).toMatch(/script/);
+    expect(refusalAt(miniIn, el({ stay: ["postRow.foundation/mini"] }))).toBeNull();
+  });
+});
