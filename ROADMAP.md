@@ -169,11 +169,7 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Holiday Effects bundle (2026-12-07): Twinkling lights, Falling leaves, Rising hearts, Peeking ghost and New Year fireworks in one zip with a Start here guide. Kept out of the repo, since it's paid. Advertised on Tumblr, sold through Ko-fi.
 - [ ] Tracey: list the Holiday Effects bundle, Peeking reindeer and Fireflies on Ko-fi (terms are already on Ko-fi, and each guide points there).
 - [x] Peeking reindeer and Fireflies packaged for Ko-fi, sold one at a time (2026-12-07). The reindeer zip includes the Openclipart reindeer for the buyer to upload.
-- [ ] Genre template bundles for Ko-fi (Tracey, 2026-12-07): modern, supernatural and fantasy, six matching templates each (post, wanted ad, face claim list, member directory, guidebook, rules). Paid, so kept out of the repo like the effects. One genre first, then the other two after Tracey reviews it.
-  - [x] Modern set, first draft (city transit look). Review page: https://claude.ai/artifact/D8Tnxj2zbBSWYk6HR2EziH
-  - [ ] Tracey: review the modern set and name it
-  - [ ] READMEs, Start here guide and zip for the modern set
-  - [ ] Supernatural set, then fantasy set
+- [x] Genre template bundles moved to Phase 4 (Tracey, 2026-12-08): they sell through MuseWith with Stripe, not Ko-fi, and unlock in the Lite Editor. The modern draft is done.
 - [ ] Paid Custom Templates in the Skin Builder (Tracey, 2026-12-06). A "Custom Templates" button: pick a template type, then a free template as the base. The template shows in its spot in the preview (post templates in a post on the Topic page, page templates on a new sample Webpage Maker page in the skin's frame). Move, swap, add and delete pieces, plus frame shapes (shape changes stay paid). "Match my skin" fills colors and fonts from the skin. $5 as an add-on to a skin being built or already bought, $8 for the template code alone. Needs each template split into pieces, like the skin parts. Post templates first.
 
 ## Phase 3: The Skin Builder
@@ -327,6 +323,13 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Separate Kit form for the templates pages: dropped (Tracey, 2026-12-04). One waitlist form until accounts open at launch.
 - [ ] Commissions order form
 - [ ] Core + Posting tier: posting templates
+- [ ] Genre template sets, sold on MuseWith after Stripe checkout works (Tracey, 2026-12-08). This reverses selling them on Ko-fi. Three genres: modern, supernatural and fantasy. Six matching templates each: post, wanted ad, face claim list, member directory, guidebook and rules. Paid, so the code stays out of the repo and out of the public `site/` files.
+  - [x] Modern set, first draft (city transit look, 2026-12-07). The master copy is the private review page, which holds the full code of all six: https://claude.ai/artifact/D8Tnxj2zbBSWYk6HR2EziH
+  - [ ] Tracey: review the modern set and name it
+  - [ ] Purchases unlock the set on the buyer's MuseWith account. The Worker serves the paid code from private storage (R2 or D1) only to accounts that own it. Refunds turn access off from the Members page. The privacy policy gains a line about purchase records.
+  - [ ] Lite Editor for paid sets: opens for owners only, everyone else sees the buy button
+  - [ ] READMEs and a download for each set, so buyers also keep a copy
+  - [ ] Supernatural set, then fantasy set
 
 **Tracey, meanwhile**
 - [x] Move the free templates' text and images into the site (built from `templates/`, 2026-12-04)
