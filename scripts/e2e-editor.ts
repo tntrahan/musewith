@@ -4,7 +4,8 @@
 // steps, release. Each scenario checks the saved draft spec, not pixels, and ends with Undo,
 // which must put the spec back as it was.
 //
-// Run: npm run build:site, then npx tsx scripts/e2e-editor.ts [--only S1,S2]
+// Run: npm run build:site, then npx tsx scripts/e2e-editor.ts [--only S1,S2]. E2E_SLOW=4 slows
+// the page down 4 times, to catch timing slips before CI does.
 // Prints PASS or FAIL per scenario. Exits 1 on any failure.
 
 import http from "node:http";
@@ -82,15 +83,35 @@ class Builder {
     return { frame, x: box.x, y: box.y, scale: box.width / width };
   }
 
-  // Waits until the shown frame is a fresh one whose runtime is up.
+  // Waits until the shown frame holds the newest render (the stage builds the next one in a
+  // hidden frame, so the old frame stays on screen meanwhile) and nothing changes for 400 ms.
   async settle(): Promise<void> {
     await this.page.waitForTimeout(300);
-    for (let i = 0; i < 50; i++) {
-      const { frame } = await this.frame();
-      if (await frame.evaluate(() => !!document.querySelector("mw-overlay")).catch(() => false)) return;
+    let last = "";
+    let calm = 0;
+    for (let i = 0; i < 150; i++) {
+      const now = await this.gens().catch(() => "");
+      const [shown, newest] = now.split(" ");
+      if (now && shown === newest && now === last) calm++;
+      else calm = 0;
+      if (calm >= 4) return;
+      last = now;
       await this.page.waitForTimeout(100);
     }
-    throw new Error("the preview never showed");
+    throw new Error("the preview never settled");
+  }
+
+  // "<shown gen> <newest gen>", from both frames' boot data, once the shown one's runtime is up.
+  private async gens(): Promise<string> {
+    const { frame } = await this.frame();
+    const shown = await frame.evaluate(() => (document.querySelector("mw-overlay") ? ((window as unknown as { __MW?: { gen: number } }).__MW?.gen ?? -1) : -1));
+    if (shown < 0) return "";
+    let newest = shown;
+    for (const f of await this.page.$$(".pv-fit > iframe")) {
+      const g = await (await f.contentFrame())?.evaluate(() => (window as unknown as { __MW?: { gen: number } }).__MW?.gen ?? -1).catch(() => -1);
+      if (g !== undefined && g > newest) newest = g;
+    }
+    return `${shown} ${newest}`;
   }
 
   // The spec the scenario starts from: the base skin, or the draft it seeded.
@@ -240,11 +261,15 @@ class Builder {
   }
 
   // The draft the builder keeps 400 ms after a change.
+  // Waits for the preview to settle first, so the draft holds the last change.
   async spec(): Promise<Spec> {
-    await this.page.waitForTimeout(500);
-    const d = await this.page.evaluate(() => localStorage.getItem("musewith-preview-draft"));
-    if (!d) throw new Error("no draft saved");
-    return JSON.parse(d).spec as Spec;
+    await this.settle();
+    for (let i = 0; i < 30; i++) {
+      const d = await this.page.evaluate(() => localStorage.getItem("musewith-preview-draft"));
+      if (d) return JSON.parse(d).spec as Spec;
+      await this.page.waitForTimeout(100);
+    }
+    throw new Error("no draft saved");
   }
 
   // A grid piece's cell as the frame has it (the library's starting cells when the spec has none).
@@ -579,6 +604,8 @@ async function main(): Promise<void> {
     for (const sc of list) {
       const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
       const page = await ctx.newPage();
+      // E2E_SLOW=4 runs the page 4 times slower, like a busy CI machine.
+      if (process.env.E2E_SLOW) await (await ctx.newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: Number(process.env.E2E_SLOW) });
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
       try {
