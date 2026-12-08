@@ -11,14 +11,19 @@ export interface ManifestLike {
   slots?: Record<string, { label: string; template: string; blocks: Record<string, string | undefined>; default: readonly string[]; grid?: GridInfo; axis?: "row" | "column" }>;
 }
 
+type SlotLike = NonNullable<ManifestLike["slots"]>[string];
+
+// One part.json slot as the editor sees it.
+export function slotDefOf(s: SlotLike): SlotDef {
+  const blocks = Object.fromEntries(Object.entries(s.blocks).filter((e): e is [string, string] => typeof e[1] === "string"));
+  return { label: s.label, template: s.template, kinds: Object.keys(blocks), blocks, default: [...s.default], axis: s.axis ?? "column", ...(s.grid ? { grid: s.grid } : {}) };
+}
+
 export function buildLibraryIndex(manifests: ManifestLike[], migrations: Migration[]): LibraryIndex {
   const parts: LibraryIndex["parts"] = {};
   for (const m of manifests) {
     const slots: Record<string, SlotDef> = {};
-    for (const [name, s] of Object.entries(m.slots ?? {})) {
-      const blocks = Object.fromEntries(Object.entries(s.blocks).filter((e): e is [string, string] => typeof e[1] === "string"));
-      slots[name] = { label: s.label, template: s.template, kinds: Object.keys(blocks), blocks, default: [...s.default], axis: s.axis ?? "column", ...(s.grid ? { grid: s.grid } : {}) };
-    }
+    for (const [name, s] of Object.entries(m.slots ?? {})) slots[name] = slotDefOf(s);
     parts[m.id] = { section: m.section, slots };
   }
   const version = migrations.reduce((v, m) => Math.max(v, m.version), 2);

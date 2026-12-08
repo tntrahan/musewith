@@ -95,19 +95,6 @@
             "h": 1
           }
         }
-      },
-      "from": {
-        "top": [
-          "forumtitle"
-        ],
-        "main": [
-          "description"
-        ],
-        "meta": [
-          "subforums",
-          "forumstats",
-          "lastpost"
-        ]
       }
     },
     "head": {

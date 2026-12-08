@@ -132,7 +132,11 @@ describe("every part and option works in the preview", () => {
         const slots = Object.fromEntries(
           Object.entries(part.manifest.slots).map(([n, info]) => [n, [...Object.keys(info.blocks).reverse().map(own), ...Object.keys(info.blocks).filter((k) => k === "fact" || k === "link").map((k) => ({ ...(own(k) as object), style: "pill" }) as SlotEntry)]]),
         );
-        spec.parts[part.manifest.section] = { part: part.manifest.id, modifiers: {}, slots };
+        const ids = (entries: SlotEntry[]) => {
+          let n = 0;
+          return { pieces: entries.map((entry) => ({ id: typeof entry === "string" ? entry : `c${++n}`, entry })) };
+        };
+        spec.parts[part.manifest.section] = { part: part.manifest.id, modifiers: {}, slots: Object.fromEntries(Object.entries(slots).map(([n, e]) => [n, ids(e)])) };
         for (const page of Object.keys(PREVIEW_PAGES) as PreviewPage[]) {
           const { html } = composePreview(spec, { base: pack.base, page: pack.pages[page], parts: pack.parts }, page, { theme: "light" });
           expect(html).not.toMatch(/mw-slotset|<mw-b|<mw-cv|mw-fieldvals|\{\{custom:/);
@@ -151,15 +155,13 @@ describe("preview frame script", () => {
     expect(scripts.length).toBe(1);
     for (const code of scripts) expect(() => new Function(code)).not.toThrow();
     expect(html).toContain(encodeURIComponent("MuseWith preview"));
-    // Move mode adds its script to the same block, and it must parse too.
-    for (const [mode, word] of [["move", "mwMove"], ["handles", "mw-pv-grip"], ["edit", "mwPick"]] as const) {
-      const out = protect("<html><head></head><body></body></html>", null, mode);
-      const code = [...out.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]!);
-      expect(code.length).toBe(1);
-      expect(() => new Function(code[0]!)).not.toThrow();
-      expect(code[0]).toContain(word);
-      // The pieces drawer places new pieces in both drag modes.
-      expect(code[0]).toContain("mwAdd");
-    }
+    // Pick mode adds its script to the same block, and it must parse too. The old drag
+    // scripts are gone until the new frame runtime (editor rebuild M5).
+    const out = protect("<html><head></head><body></body></html>", null, "pick");
+    const code = [...out.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]!);
+    expect(code.length).toBe(1);
+    expect(() => new Function(code[0]!)).not.toThrow();
+    expect(code[0]).toContain("mwPick");
+    for (const gone of ["mwMove", "mwPiece", "mwGrid", "mwAdd", "mwRemove"]) expect(code[0]).not.toContain(gone);
   });
 });

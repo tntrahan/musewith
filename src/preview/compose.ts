@@ -12,8 +12,8 @@ import { navigationSlots, splitZones, skinFrame } from "../render/frame";
 import { fillTemplate } from "../render/template";
 import { expandSlots, partCss, pickSlots } from "../render/blocks";
 import { swapButtons } from "../render/buttons";
-import { applyOrders, keepMarks } from "../render/elements";
-import { elementOrders, usedElements } from "../render/element-style";
+import { keepMarks } from "../render/elements";
+import { usedElements } from "../render/element-style";
 import type { CheckIssue } from "../checks/balance";
 import type { Pack, PackPart, PreviewPage } from "./pack";
 
@@ -86,7 +86,7 @@ export function composePreview(spec: ThemeSpec, data: ComposeInput, pageId: Prev
     crumbs,
     "license-comment": "",
   });
-  html = keepMarks(applyOrders(html, elementOrders(spec)), options.inspect ? "all" : usedElements(spec));
+  html = keepMarks(html, options.inspect ? "all" : usedElements(spec));
   if (!spec.tokens.menuIcons) html = stripIcons(html);
   html = swapButtons(html, spec.tokens.buttons);
   if (options.theme) html = html.replace("<html", `<html data-theme="${options.theme}"`);

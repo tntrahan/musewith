@@ -1,5 +1,6 @@
 {
-  "specVersion": 1,
+  "specVersion": 2,
+  "libraryVersion": 2,
   "skinName": "Index Grid",
   "board": {
     "name": "Parrish Repository",

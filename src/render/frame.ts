@@ -33,12 +33,6 @@ export interface PartManifest {
   // Classes this part needs on <body>, for page shells that change the whole layout.
   bodyClass?: string;
   modifiers?: Record<string, ModifierInfo>;
-  // Things the buyer can drag inside the part, by name, with a label. The template marks each
-  // with data-mw-move="<part id>:<name>". Its nearest positioned parent is the area it moves in.
-  movable?: Record<string, string>;
-  // Options taken out of the part. Each names the piece kind that does the job now: a saved
-  // pick of false takes that piece out instead (upgradePick in blocks.ts).
-  retired?: Record<string, string>;
   // Page zones: the part's slots are zones of the page, and a piece moves between them. Each
   // piece of the layout's own (not the buyer's) sits in one zone at a time.
   zones?: boolean;
@@ -68,7 +62,6 @@ export interface BaseFiles {
 export function modifierClasses(section: LayoutSection, part: PartManifest, picked: Record<string, string | number | boolean>): string[] {
   const declared = part.modifiers ?? {};
   for (const key of Object.keys(picked)) {
-    if (part.retired && key in part.retired) continue;
     if (!(key in declared)) throw new Error(`${part.id} has no option "${key}"`);
   }
   const classes = part.bodyClass ? [part.bodyClass] : [];

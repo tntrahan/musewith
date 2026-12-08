@@ -87,8 +87,5 @@
       "default": [],
       "axis": "column"
     }
-  },
-  "retired": {
-    "search": "search"
   }
 }

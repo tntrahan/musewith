@@ -1,5 +1,6 @@
 {
-  "specVersion": 1,
+  "specVersion": 2,
+  "libraryVersion": 2,
   "skinName": "Blocks Foundation",
   "board": {
     "name": "Parrish Repository",
@@ -121,20 +122,54 @@
       "part": "postRow.foundation",
       "modifiers": {},
       "slots": {
-        "mini": [
-          "name",
-          "alias",
-          "portrait",
-          "group",
-          "stats",
-          "fields",
-          "links"
-        ],
-        "head": [
-          "name",
-          "stats",
-          "group"
-        ]
+        "mini": {
+          "pieces": [
+            {
+              "id": "name",
+              "entry": "name"
+            },
+            {
+              "id": "alias",
+              "entry": "alias"
+            },
+            {
+              "id": "portrait",
+              "entry": "portrait"
+            },
+            {
+              "id": "group",
+              "entry": "group"
+            },
+            {
+              "id": "stats",
+              "entry": "stats"
+            },
+            {
+              "id": "fields",
+              "entry": "fields"
+            },
+            {
+              "id": "links",
+              "entry": "links"
+            }
+          ]
+        },
+        "head": {
+          "pieces": [
+            {
+              "id": "name",
+              "entry": "name"
+            },
+            {
+              "id": "stats",
+              "entry": "stats"
+            },
+            {
+              "id": "group",
+              "entry": "group"
+            }
+          ]
+        }
       }
     },
     "profile": {

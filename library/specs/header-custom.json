@@ -1,5 +1,6 @@
 {
-  "specVersion": 1,
+  "specVersion": 2,
+  "libraryVersion": 2,
   "skinName": "Foundation",
   "board": {
     "name": "Parrish Repository",
@@ -109,78 +110,156 @@
       "part": "header.custom",
       "modifiers": {},
       "slots": {
-        "above": [
-          "boardname",
-          "tagline"
-        ],
-        "header": [
-          "image",
-          {
-            "kind": "text",
-            "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore."
-          },
-          {
-            "kind": "link",
-            "label": "Rules",
-            "href": "/index.php?act=Pages&pid=1"
-          },
-          {
-            "kind": "link",
-            "label": "Claims",
-            "href": "/index.php?act=Pages&pid=2"
-          },
-          {
-            "kind": "link",
-            "label": "Guide",
-            "href": "/index.php?act=Pages&pid=3"
-          },
-          "toggle"
-        ],
-        "under": [
-          "search"
-        ],
-        "right": [
-          {
-            "kind": "text",
-            "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut enim ad minim veniam, quis nostrud exercitation."
-          },
-          {
-            "kind": "link",
-            "label": "Wanted",
-            "href": "/index.php?act=Pages&pid=4"
-          }
-        ],
-        "footer": [
-          "quicklinks"
-        ]
-      },
-      "layout": {
         "above": {
-          "row": [
-            0,
-            1
+          "pieces": [
+            {
+              "id": "boardname",
+              "entry": "boardname"
+            },
+            {
+              "id": "tagline",
+              "entry": "tagline"
+            }
           ]
         },
         "header": {
-          "row": [
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
+          "pieces": [
+            {
+              "id": "image",
+              "entry": "image",
+              "cell": {
+                "c": 1,
+                "w": 2,
+                "r": 1,
+                "h": 1,
+                "x": "start"
+              }
+            },
+            {
+              "id": "c1",
+              "entry": {
+                "kind": "text",
+                "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore."
+              },
+              "cell": {
+                "c": 3,
+                "w": 2,
+                "r": 1,
+                "h": 1,
+                "x": "center"
+              }
+            },
+            {
+              "id": "c2",
+              "entry": {
+                "kind": "link",
+                "label": "Rules",
+                "href": "/index.php?act=Pages&pid=1"
+              },
+              "cell": {
+                "c": 5,
+                "w": 2,
+                "r": 1,
+                "h": 1,
+                "x": "center"
+              }
+            },
+            {
+              "id": "c3",
+              "entry": {
+                "kind": "link",
+                "label": "Claims",
+                "href": "/index.php?act=Pages&pid=2"
+              },
+              "cell": {
+                "c": 7,
+                "w": 2,
+                "r": 1,
+                "h": 1,
+                "x": "center"
+              }
+            },
+            {
+              "id": "c4",
+              "entry": {
+                "kind": "link",
+                "label": "Guide",
+                "href": "/index.php?act=Pages&pid=3"
+              },
+              "cell": {
+                "c": 9,
+                "w": 2,
+                "r": 1,
+                "h": 1,
+                "x": "center"
+              }
+            },
+            {
+              "id": "toggle",
+              "entry": "toggle",
+              "cell": {
+                "c": 11,
+                "w": 2,
+                "r": 1,
+                "h": 1,
+                "x": "end"
+              }
+            }
           ],
-          "align": {
-            "0": "between"
+          "grid": {
+            "cols": 12,
+            "gapX": 8,
+            "gapY": 6,
+            "rowMin": 0
           }
         },
         "under": {
-          "row": [
-            0
+          "pieces": [
+            {
+              "id": "search",
+              "entry": "search",
+              "cell": {
+                "c": 1,
+                "w": 12,
+                "r": 1,
+                "h": 1,
+                "x": "end"
+              }
+            }
           ],
-          "align": {
-            "0": "end"
+          "grid": {
+            "cols": 12,
+            "gapX": 8,
+            "gapY": 6,
+            "rowMin": 0
           }
+        },
+        "right": {
+          "pieces": [
+            {
+              "id": "c5",
+              "entry": {
+                "kind": "text",
+                "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut enim ad minim veniam, quis nostrud exercitation."
+              }
+            },
+            {
+              "id": "c6",
+              "entry": {
+                "kind": "link",
+                "label": "Wanted",
+                "href": "/index.php?act=Pages&pid=4"
+              }
+            }
+          ]
+        },
+        "footer": {
+          "pieces": [
+            {
+              "id": "quicklinks",
+              "entry": "quicklinks"
+            }
+          ]
         }
       }
     },

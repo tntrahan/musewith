@@ -1,5 +1,6 @@
 {
-  "specVersion": 1,
+  "specVersion": 2,
+  "libraryVersion": 2,
   "skinName": "Profile Cover",
   "board": {
     "name": "Parrish Repository",

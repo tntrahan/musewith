@@ -18,6 +18,11 @@
 // no separate setup step. Schema: SCHEMA below.
 
 import { themeSpecSchema } from "../src/spec/schema";
+import { migrate, MigrateError } from "../src/spec/migrate";
+import type { LibraryIndex } from "../src/spec/arrangement";
+// Written by scripts/build-preview.ts. Saved skins move to the current spec version with it.
+import libraryIndex from "../site/skin-builder/preview/pack/library.json";
+const LIBRARY = libraryIndex as unknown as LibraryIndex;
 
 export interface Env {
   DB: D1Database;
@@ -467,7 +472,16 @@ async function getSkin(req: Request, env: Env, id: string): Promise<Response> {
   if (!user) return json({ error: "Not logged in" }, 401);
   const row = await env.DB.prepare(`SELECT id, name, spec, updated_at FROM skins WHERE id = ? AND user_id = ?`).bind(id, user.id).first<{ id: string; name: string; spec: string; updated_at: string }>();
   if (!row) return json({ error: "No such skin" }, 404);
-  return json({ id: row.id, name: row.name, updated: row.updated_at, spec: JSON.parse(row.spec) });
+  // Skins saved by an older builder move to the current spec version on every read. The notes
+  // say what changed, and the page shows them once.
+  let spec: unknown = JSON.parse(row.spec);
+  let notes: string[] = [];
+  try {
+    ({ spec, notes } = migrate(spec, LIBRARY));
+  } catch {
+    // A spec this Worker can't read goes back as stored. The page says it can't open it.
+  }
+  return json({ id: row.id, name: row.name, updated: row.updated_at, spec, notes });
 }
 
 // Body: { name, spec, id? }. With an id, updates that skin (it must be the member's own).
@@ -485,7 +499,13 @@ async function saveSkin(req: Request, env: Env): Promise<Response> {
   }
   const name = cleanName(body.name);
   if (!name) return json({ error: "Give your skin a name" }, 400);
-  const parsed = themeSpecSchema.safeParse(body.spec);
+  let upgraded: unknown;
+  try {
+    upgraded = migrate(body.spec, LIBRARY).spec;
+  } catch (e) {
+    return json({ error: e instanceof MigrateError ? e.message : "This skin has a setting the builder can't save" }, 400);
+  }
+  const parsed = themeSpecSchema.safeParse(upgraded);
   if (!parsed.success) return json({ error: "This skin has a setting the builder can't save", detail: parsed.error.issues[0]?.path.join(".") ?? "" }, 400);
   const spec = JSON.stringify(parsed.data);
   const at = now();

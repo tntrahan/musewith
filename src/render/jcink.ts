@@ -9,8 +9,8 @@ import type { LayoutSection, ThemeSpec } from "../spec/schema";
 import { LAYOUT_SECTIONS, parseThemeSpec } from "../spec/schema";
 import { CUSTOM_KINDS } from "../spec/sections";
 import { fillTemplate } from "./template";
-import { applyOrders, keepMarks, markElements } from "./elements";
-import { elementOrders, usedElements } from "./element-style";
+import { keepMarks, markElements } from "./elements";
+import { usedElements } from "./element-style";
 import { expandSlots, partCss, partFields, slotBlockIds, STYLED, usesCoverField, type BlockManifest, type LoadedBlock } from "./blocks";
 import { buildSkinXml, jcinkDate, type SkinXml } from "../jcink/xml";
 import { checkCssBraces, checkHtmlComments, type CheckIssue } from "../checks/balance";
@@ -153,7 +153,6 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
 
   // Elements the buyer styled or moved keep their address (src/render/elements.ts).
   const used = usedElements(spec);
-  const orders = elementOrders(spec);
 
   // Templates: each of Jcink's 12 must come from exactly one part.
   const templates = {} as Record<JcinkTemplate, string>;
@@ -162,7 +161,7 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
       if (templates[name]) throw new Error(`Two parts both provide ${name}`);
       const pick = spec.parts[part.manifest.section];
       const expanded = expandSlots(html, name, part.manifest, pick, (id) => part.blocks[id]!.html);
-      templates[name] = keepMarks(applyOrders(fillTemplate(expanded, spec), orders), used);
+      templates[name] = keepMarks(fillTemplate(expanded, spec), used);
     }
   }
   for (const t of JCINK_TEMPLATES) if (!templates[t]) throw new Error(`No part provides the ${t} template`);
@@ -192,7 +191,7 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
     crumbs,
     "license-comment": options.buyerId ? `\n          <!-- Musewith license ${options.buyerId.replace(/[^\w-]/g, "")} -->` : "",
   };
-  const filled = keepMarks(applyOrders(fillTemplate(base.wrapper, spec, raw), orders), used);
+  const filled = keepMarks(fillTemplate(base.wrapper, spec, raw), used);
   // Menu icon marks stay only when the buyer turned menu icons on (src/render/menu-icons.ts).
   const wrapper = spec.tokens.menuIcons ? filled : stripIcons(filled);
   const css = frame.css;

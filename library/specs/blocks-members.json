@@ -1,5 +1,6 @@
 {
-  "specVersion": 1,
+  "specVersion": 2,
+  "libraryVersion": 2,
   "skinName": "Blocks Members",
   "board": {
     "name": "Parrish Repository",
@@ -133,11 +134,22 @@
       "part": "memberList.portraits",
       "modifiers": {},
       "slots": {
-        "plate": [
-          "name",
-          "fields",
-          "stats"
-        ]
+        "plate": {
+          "pieces": [
+            {
+              "id": "name",
+              "entry": "name"
+            },
+            {
+              "id": "fields",
+              "entry": "fields"
+            },
+            {
+              "id": "stats",
+              "entry": "stats"
+            }
+          ]
+        }
       }
     },
     "boardStats": {

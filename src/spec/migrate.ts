@@ -145,18 +145,21 @@ export function migrate(raw: unknown, lib: LibraryIndex): { spec: Record<string,
 
   for (const section of LAYOUT_SECTIONS) if (v2[section]) parts[section] = v2[section] as unknown as V1Pick;
 
-  const moves = spec.moves;
+  // Version 1 fields that retired (decision D1): element moves and movable box positions.
+  // migrate is the only code that still reads them, to say once what went.
+  const moves = spec["moves"];
   if (obj(moves)) {
     for (const m of Object.values(moves)) {
       if (obj(m) && Array.isArray(m.order)) notes.add(MIGRATE_NOTES.order);
       if (obj(m) && Array.isArray(m.nudge) && (m.nudge[0] || m.nudge[1])) notes.add(MIGRATE_NOTES.elementNudges);
     }
   }
-  delete spec.moves;
+  delete spec["moves"];
   const tokens = spec.tokens;
   if (obj(tokens) && "positions" in tokens) {
-    if (obj(tokens.positions) && Object.keys(tokens.positions).length) notes.add(MIGRATE_NOTES.positions);
-    delete tokens.positions;
+    const placed = tokens["positions"];
+    if (obj(placed) && Object.keys(placed).length) notes.add(MIGRATE_NOTES.positions);
+    delete tokens["positions"];
   }
   spec.specVersion = SPEC_VERSION_2;
   spec.libraryVersion = lib.version;

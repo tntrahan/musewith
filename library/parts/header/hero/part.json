@@ -55,10 +55,6 @@
             "y": "center"
           }
         }
-      },
-      "from": {
-        "sidestart": [],
-        "sideend": []
       }
     },
     "plate": {
@@ -84,8 +80,5 @@
       ],
       "axis": "column"
     }
-  },
-  "retired": {
-    "search": "search"
   }
 }

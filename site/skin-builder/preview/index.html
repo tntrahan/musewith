@@ -102,21 +102,16 @@
             <span class="pv-label">Edit</span>
             <button type="button" class="pv-btn" id="pv-undo" disabled aria-keyshortcuts="Control+Z">Undo</button>
             <button type="button" class="pv-btn" id="pv-redo" disabled aria-keyshortcuts="Control+Shift+Z">Redo</button>
-            <button type="button" class="pv-btn" id="pv-move" aria-pressed="false">Move things</button>
-            <button type="button" class="pv-btn" id="pv-add" aria-pressed="false" aria-controls="pv-drawer">Add pieces</button>
-            <span class="small" id="pv-move-note" hidden></span>
             <span class="small" id="pv-style-note">Click anything in the preview to change it.</span>
           </div>
         </div>
         <!-- First-visit tips (usability pass, 2026-12-07). Hidden for good once dismissed. -->
         <div class="pv-tips" id="pv-tips" hidden role="note">
-          <p class="pv-tips-wide"><strong>How it works:</strong> click anything in the preview to change it. Drag a piece by the grip in its corner to move it. The trash can takes a piece out. Press Add pieces for more. Undo takes back any change.</p>
+          <p class="pv-tips-wide"><strong>How it works:</strong> click anything in the preview to change it. A picked piece's card lists its spot, where you can move pieces up or down or take them out. Undo takes back any change.</p>
           <p class="pv-tips-phone"><strong>How it works:</strong> tap anything in the preview to change its colors, fonts and words. The settings sit under the preview. Moving pieces needs a tablet or computer. Undo takes back any change.</p>
           <button type="button" class="pv-btn" id="pv-tips-ok">Got it</button>
         </div>
-        <!-- Pieces drawer: pieces to drag onto the page (src/preview/client.ts, drawer). -->
         <div class="pv-canvas">
-          <div class="pv-drawer" id="pv-drawer" hidden></div>
           <div class="pv-fit" id="pv-fit">
             <iframe id="pv-frame" title="Skin preview" sandbox="allow-scripts"></iframe>
           </div>

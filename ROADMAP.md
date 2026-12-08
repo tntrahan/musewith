@@ -288,8 +288,8 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - [x] M1. Version 2 model and the one-time upgrade of saved skins (2026-12-08)
   - [x] M2. Slot axis data, one edit function, undo history (2026-12-08)
   - [x] M3. Messages between page and preview, drop rules with scene tests (2026-12-08)
-  - [ ] ▶ M4. Engine moves to version 2, old placement code deleted. Drag is off on `dev` until M5.
-  - [ ] M5. New preview runtime and double-buffered stage. Drag returns.
+  - [x] M4. Engine moves to version 2, old placement code deleted (2026-12-08). Drag is off on `dev` until M5.
+  - [ ] ▶ M5. New preview runtime and double-buffered stage. Drag returns.
   - [ ] M6. The arrangement card in the settings panel
   - [ ] M7. Acceptance scenarios S1 to S12 from your test notes, running in CI
   - [ ] M8. Cleanup, address lock, editor docs out of CLAUDE.md, then you test and approve the merge
