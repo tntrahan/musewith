@@ -1,0 +1,26 @@
+<section class="mbs mbsw mw-box-stats" data-mw-stats-widget>
+  
+{{slot:head}}
+
+  <div class="mbs-numbers">
+{{slot:numbers}}
+</div>
+  <div class="mbs-rows">
+{{slot:rows}}
+</div>
+  <div class="mbs-links">
+{{slot:foot}}
+</div>
+</section>
+<script>
+  // Sidebar widget: with "sidebar" picked and a side menu on the page, the stats move into
+  // the menu's stats spot. Without one they stay on the index as a narrow card.
+  (function () {
+    if (!document.body.classList.contains("mw-boardstats-place-sidebar")) return;
+    var widget = document.querySelector("[data-mw-stats-widget]");
+    var spot = document.querySelector("[data-mw-stats-spot]");
+    if (!widget || !spot || spot.contains(widget)) return;
+    spot.appendChild(widget);
+    widget.classList.add("mbsw-moved");
+  })();
+</script>

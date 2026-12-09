@@ -1,0 +1,143 @@
+/* Sidebar widget: the board stats as a narrow card. With "sidebar" picked and a side menu on
+   the page, the card moves into the menu. Otherwise it sits at the right or left of the index.
+   Numbers in two columns, then short rows that stack their label over the value. A row with
+   nothing in it hides. */
+
+.mbs {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 320px;
+  margin: var(--spacing-lg) 0 var(--spacing-lg) auto;
+  overflow: hidden;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-card-bg-alt);
+  color: var(--color-text);
+  text-align: left;
+}
+
+.mw-boardstats-place-left .mbs {
+  margin-right: auto;
+  margin-left: 0;
+}
+
+/* Inside a side menu the card fills the menu's width. */
+.mbs.mbsw-moved {
+  max-width: none;
+  margin: var(--spacing-md) 0 0;
+}
+
+.mbs-title {
+  margin: 0;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-bottom: 2px solid var(--color-border-dark);
+  background: var(--color-card-bg);
+  font: 1.35rem var(--font-decorative);
+  color: var(--color-secondary);
+}
+
+/* Two columns of numbers. Each box after the first row draws a line above it, and each box
+   in the left column a line to its right. */
+.mbs-numbers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-bottom: 1px solid var(--color-border);
+}
+
+.mbs-num {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: var(--spacing-sm) var(--spacing-xs);
+  border-top: 1px solid var(--color-border);
+  text-align: center;
+}
+
+.mbs-num:nth-child(-n + 2) {
+  border-top: none;
+}
+
+.mbs-num:nth-child(odd) {
+  border-right: 1px solid var(--color-border);
+}
+
+.mbs-num:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+  border-right: none;
+}
+
+.mbs-num strong {
+  font: bold 1.4rem var(--font-display);
+  line-height: 1.35;
+  color: var(--color-text);
+}
+
+.mbs-num span {
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.mbs-rows {
+  padding: var(--spacing-xs) var(--spacing-md);
+}
+
+.mbs-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.mbs-row:last-child {
+  border-bottom: none;
+}
+
+.mbs-row:has(.mbs-value:empty) {
+  display: none;
+}
+
+.mbs-label {
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.mbs-value {
+  overflow-wrap: anywhere;
+}
+
+.mbs-value a {
+  color: var(--color-secondary);
+}
+
+.mbs-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs) var(--spacing-md);
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--font-size-small);
+}
+
+.mbs-links a,
+.mbs-links a:link,
+.mbs-links a:visited {
+  color: var(--color-secondary);
+}
+
+.mbs-detail {
+  color: var(--color-text-light);
+}
+
+@media (max-width: 600px),
+       (max-device-width: 600px) {
+  .mbs {
+    max-width: none;
+  }
+}

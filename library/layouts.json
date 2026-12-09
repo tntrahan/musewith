@@ -479,6 +479,102 @@
    }
   }
  },
+ "boardStats.widget/foot": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {
+   "members": {
+    "c": 2,
+    "w": 2,
+    "r": 1,
+    "h": 1
+   },
+   "active": {
+    "c": 5,
+    "w": 3,
+    "r": 1,
+    "h": 1
+   },
+   "stafflink": {
+    "c": 8,
+    "w": 2,
+    "r": 1,
+    "h": 1
+   }
+  }
+ },
+ "boardStats.widget/head": {
+  "cols": 12,
+  "rows": 2,
+  "cells": {
+   "statstitle": {
+    "c": 1,
+    "w": 12,
+    "r": 1,
+    "h": 1
+   },
+   "divider": {
+    "c": 1,
+    "w": 1,
+    "r": 2,
+    "h": 1
+   }
+  }
+ },
+ "boardStats.widget/numbers": {
+  "cols": 12,
+  "rows": 2,
+  "cells": {
+   "totalposts": {
+    "c": 1,
+    "w": 6,
+    "r": 1,
+    "h": 1
+   },
+   "totaltopics": {
+    "c": 7,
+    "w": 6,
+    "r": 1,
+    "h": 1
+   },
+   "totalmembers": {
+    "c": 1,
+    "w": 6,
+    "r": 2,
+    "h": 1
+   },
+   "onlinecount": {
+    "c": 7,
+    "w": 6,
+    "r": 2,
+    "h": 1
+   }
+  }
+ },
+ "boardStats.widget/rows": {
+  "cols": 12,
+  "rows": 3,
+  "cells": {
+   "onlinelist": {
+    "c": 2,
+    "w": 10,
+    "r": 1,
+    "h": 1
+   },
+   "birthdays": {
+    "c": 2,
+    "w": 10,
+    "r": 2,
+    "h": 1
+   },
+   "newest": {
+    "c": 2,
+    "w": 10,
+    "r": 3,
+    "h": 1
+   }
+  }
+ },
  "header.arch/above": {
   "cols": 12,
   "rows": 1,
@@ -4463,7 +4559,7 @@
   "cells": {
    "portrait": {
     "c": 1,
-    "w": 12,
+    "w": 3,
     "r": 1,
     "h": 1
    }

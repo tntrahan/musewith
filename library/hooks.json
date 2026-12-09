@@ -215,6 +215,16 @@
     "why": "found anywhere on the page"
   },
   {
+    "selector": "[data-mw-stats-spot]",
+    "root": null,
+    "why": "the side menu spot the widget moves into"
+  },
+  {
+    "selector": "[data-mw-stats-widget]",
+    "root": null,
+    "why": "the board stats widget, found anywhere on the page"
+  },
+  {
     "selector": "[data-mw-switcher]",
     "root": null,
     "why": "found anywhere on the page"
