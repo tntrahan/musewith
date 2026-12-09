@@ -363,7 +363,7 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - Known failing on dev before the canvas (from the unfinished true drag work): S1, S4, S9, S13, S19, S23, S32, S34. S1, S4, S9, S13 and S19 test the old header slots, which the canvas replaces. K3 fixes or rewrites each.
   - After K2 (2026-12-09): every old scenario that drags a header piece fails, since header pieces are now `header/main/<id>`: S1 to S4, S7 to S13, S15 to S22, S27, S34, S36, S37. S23 (index) was failing before. K3 rewrites them for the canvas.
   - [x] K3: phones, the paid skin, pictures' shapes, pieces and elements from other boxes on the canvas. The old header scenarios rewritten for the canvas, S23 fixed, C1 to C11 run in CI with the rest (2026-12-09).
-  - [ ] K4: Tracey tests on the live builder after a merge she approves. Then the next canvas (post row).
+  - [ ] K4: merged into `main` 2026-12-09 with Tracey's yes. ▶ NOW: Tracey tests the Header canvas items (kc1 to kc10) on the live builder. Then the next canvas (post row).
 - [ ] Free template paste spots in the install guide (CLAUDE.md section 13, "Free templates in the install guide"), from the skin's own wrapper and CSS.
 - [ ] AI brief reader (Sonnet builds, Haiku tweaks), image palette extraction with local fallback
   - Plain-language tweaks with Haiku ("make it moodier"), changing look settings only.
