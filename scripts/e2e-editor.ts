@@ -20,10 +20,11 @@ import { STYLE } from "./e2e/scenarios-style";
 import { PHONE } from "./e2e/scenarios-phone";
 import { TRUE } from "./e2e/scenarios-true";
 import { CANVAS } from "./e2e/scenarios-canvas";
+import { PIECES } from "./e2e/scenarios-pieces";
 
 // The canvas scenarios (C1 to C11) run with the rest since K3 (2026-12-09). --canvas is still
 // accepted, so older notes that pass it keep working.
-const SCENARIOS: Scenario[] = [...REBUILD, ...FREE, ...SCOPE, ...ELEMENTS, ...PAGE, ...STYLE, ...PHONE, ...TRUE, ...CANVAS];
+const SCENARIOS: Scenario[] = [...REBUILD, ...FREE, ...SCOPE, ...ELEMENTS, ...PAGE, ...STYLE, ...PHONE, ...TRUE, ...CANVAS, ...PIECES];
 
 async function main(): Promise<void> {
   const only = process.argv.includes("--only") ? new Set(process.argv[process.argv.indexOf("--only") + 1]!.split(",")) : null;

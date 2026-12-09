@@ -2,6 +2,18 @@
 
 History, kept for reference. How the editor works today is in `docs/editor.md`. Where this log and that file disagree, `docs/editor.md` wins.
 
+## Canvas editor, Tracey's first live test (2026-12-09)
+
+Tracey tested the canvas header on the live builder (Build your own header). Each fix has a scenario in `scripts/e2e/scenarios-pieces.ts`.
+
+- **Borrowed pieces move on the canvas (C12).** The Welcome piece, borrowed from the menu's block `wl-name`, refused every drop in the header ("This spot does not take this piece"). The canvas never told the frame which block each piece came from. `canvasBoot` now sends `pieceBlocks`, so scope decides, as in any other box. Its CSS now prints too: `partCss` adds the blocks of canvas pieces.
+- **The Welcome shows a name.** The sample page is a guest's, so the name is empty. The member view fills an empty span right after "Welcome" with "Member Name", like the menu's own welcome. It is a word piece now (`WORD_KINDS`), so its rows grow to fit its words.
+- **Pieces start wide enough.** A piece dropped on a canvas from Add pieces or another box starts 12 of 48 columns wide (shapes 6), not 4. Its height still comes from its own.
+- **The ornament divider shows its motif (C13).** Add pieces borrowed the first divider it found, often a part's own plain line (`fc-divider`). `BORROW_BLOCKS` makes the divider always the plain motif `hd-divider`. A divider placed on a canvas always shows and fills its frame (`[data-mw-cp].mw-orn` in `library/base/ornament.css`), and builds the skin's motif even when no ornament spot is on. With no ornament style picked, only its side lines show, and the Style card says where to pick one. Its color is its Fill color.
+- **Plain shapes (C14).** Add pieces offers Box shape, Circle shape and Line (`SHAPE_BLOCKS`, blocks `sh-rect`, `sh-circle`, `sh-line`), wherever their block fits. They hold no Jcink macros, so their scope is every template. Fill, border, corners and shadow come from Style. A line is a 2 px stroke across the middle of its frame.
+- **No Words settings without words.** The Style card hides Words (with Text effects), Text color and the readability advice for an element with no text and nothing to type in: ornaments, pictures, shapes.
+- **Buttons that would change nothing dim (C15).** Bring forward dims when nothing the piece overlaps sits in front of it, Send back when nothing sits behind it, read from what the page paints (z-index, then page order). Panels count only panels.
+
 ## Canvas editor, K3 (2026-12-09)
 
 - **Old header scenarios moved onto the canvas.** S1 to S4, S7 to S13, S15, S16, S19 to S22, S27, S34, S36 and S37 now drag `header/main/<id>` and check frames. S3 and S4 test the Hero's name panel (moved to each edge, then 2 columns wider) in place of adding a header image. S16 moves the frame across the canvas in place of the old side box and zone under the ad, which were header slots. S20's hidden pieces show from the canvas card.

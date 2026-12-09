@@ -54,7 +54,7 @@ export const FIT_SLACK = 4;
 // Words measured into columns keep at least this many px spare, so a name a pixel from wrapping
 // on one screen never wraps on another.
 export const WORD_SPARE = 6;
-export const WORD_KINDS: readonly string[] = ["boardname", "tagline", "text", "link", "fact", "quicklinks", "staff"];
+export const WORD_KINDS: readonly string[] = ["boardname", "tagline", "text", "link", "fact", "quicklinks", "staff", "myname"];
 
 // Panels default to PANEL_LAYER, everything else to 0.
 export const layerOf = (p: CanvasPiece): number => p.layer ?? (isPanel(p) ? PANEL_LAYER : 0);

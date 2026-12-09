@@ -449,6 +449,8 @@ export function partCss(manifest: PartManifest, css: string, pick: Pick, blockCs
   const arrangement = slotArrangement(manifest, pick);
   const ids = new Set<string>();
   for (const [name, a] of Object.entries(arrangement)) for (const p of a.pieces) if (!isElId(p.id)) ids.add(pieceBlockId(manifest.slots[name]!, p));
+  // A canvas piece borrowed from another part's block (the Welcome, a shape) brings its CSS too.
+  for (const p of pick.canvas?.pieces ?? []) if (p.block && !p.hidden && /^[\w-]+$/.test(p.block)) ids.add(p.block);
   const extra = [...ids].sort().map(blockCss).filter((c) => c.trim());
   return extra.length ? [css, ...extra].join("\n") : css;
 }

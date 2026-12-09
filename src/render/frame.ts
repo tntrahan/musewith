@@ -238,7 +238,10 @@ export function skinFrame(
   // Ornaments: three SVG motifs as CSS variables, a body class for the family, and one body
   // class for each spot where the buyer wants ornaments (see ornamentPlaces).
   const ornament = spec.tokens.ornament;
-  const motifs = buildOrnaments(ornament);
+  // A divider the buyer placed on a canvas shows the skin's motif even when no ornament spot is
+  // on (Tracey, 2026-12-09: Celestial picked, the placed divider stayed empty).
+  const placed = Object.values(spec.layout?.canvases ?? {}).some((c) => c.pieces.some((p) => !p.hidden && (typeof p.entry === "string" ? p.entry : p.id) === "divider"));
+  const motifs = buildOrnaments(placed && ornament.amount <= 0 && !ornament.places ? { ...ornament, places: ornamentPlaces(ornament) } : ornament);
   if (motifs) bodyClasses.push(`mw-ornament-${ornament.family}`, ...ornamentPlaceClasses(ornamentPlaces(ornament)));
   for (const [name, markup] of Object.entries(motifs ?? {})) {
     const problem = checkOrnamentSvg(name, markup);

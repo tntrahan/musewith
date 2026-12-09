@@ -175,12 +175,35 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
       remove: editing && !fixed && (!!elAddr || !!root),
       handles: editing && isRoot && !!resizeGrab(root, "se"),
       layers: editing && !elAddr && !!root && (!!gridOf(root) || !!root.closest("[data-mw-canvas]")),
+      ...(root && isRoot ? { stack: stackOf(root) } : {}),
       copy: editing && !elAddr && !!root,
       ...(notes.length ? { note: notes.join(" · ") } : {}),
       others,
       ref: refKey(selected),
     });
   }
+
+  // What a piece overlaps in its box, in front and behind, as the page paints it: z-index first,
+  // then page order. Panels stack only with panels (their own band).
+  const stackOf = (el: Element): { up: boolean; down: boolean } => {
+    const box = el.parentElement;
+    const out = { up: false, down: false };
+    if (!box) return out;
+    const panel = (e: Element) => ["plate", "namepanel"].includes(e.getAttribute("data-mw-kind") ?? "");
+    const z = (e: Element) => parseInt(win.getComputedStyle(e).zIndex, 10) || 0;
+    const me = el.getBoundingClientRect();
+    const kids = [...box.children];
+    const at = kids.indexOf(el);
+    kids.forEach((o, i) => {
+      if (o === el || !o.hasAttribute("data-mw-piece") || panel(o) !== panel(el)) return;
+      const r = o.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0 || r.right <= me.left || r.left >= me.right || r.bottom <= me.top || r.top >= me.bottom) return;
+      const above = z(o) > z(el) || (z(o) === z(el) && i > at);
+      if (above) out.up = true;
+      else out.down = true;
+    });
+    return out;
+  };
 
   // ---------- What a press drags ----------
   // The tracks a piece sits on: its grid, or the starting grid laid over its unlined flow.

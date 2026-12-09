@@ -28,7 +28,7 @@ import { BLOCK_KINDS, LAYOUT_SECTIONS, SPLITS, type BlockKind, type LayoutSectio
 import { protect } from "./frame-script";
 import { migrate, MigrateError } from "../spec/migrate";
 import { canvasKey, isPanel, layerOf } from "../spec/canvas";
-import { CANVAS_COLS } from "../spec/sections";
+import { CANVAS_COLS, SHAPE_BLOCKS } from "../spec/sections";
 import { allPieces, arrangementOf, renderPick, startGrid, componentOf, componentSlots, isOwn, kindOf, pieceBlock, type LibraryIndex } from "../spec/arrangement";
 import { briefOf, type ScopeBriefs } from "../editor/scope-words";
 import { EditorSession, type ChangeWhy } from "../editor/session";
@@ -98,6 +98,8 @@ function asMember(html: string): string {
   const swap: Record<string, string> = { "m-2": "m-4", "g-2": "g-4", "acp-0": "acp-1", "mcp-0": "mcp-1", "group-2": "group-4" };
   // The guest's welcome has no name. Members see a sample one, like the sample staff names.
   html = html.replace(/(<span\b[^>]*\bclass="[\w-]*username\b[^"]*"[^>]*>)\s*(<\/span>)/g, "$1Member Name$2");
+  // The Welcome piece's name has no username class: an empty span right after "Welcome".
+  html = html.replace(/(\bWelcome(?: back)?,?\s*<span\b[^>]*>)\s*(<\/span>)/g, "$1Member Name$2");
   return html.replace(/\bclass=(["'])([^"']*)\1/g, (_m, q: string, v: string) => `class=${q}${v.split(/(\s+)/).map((t) => swap[t] ?? t).join("")}${q}`);
 }
 
@@ -487,7 +489,7 @@ function pickedFrom(chain: ChainItem[], piece?: string): PickedElement {
     name: nameOf(first),
     parents: chain.slice(1).map((c) => ({ address: c.a, name: nameOf(c), seen: seenOf(c, first.theme) })),
     seen: seenOf(first, first.theme),
-    now: { size: num("size"), weight: num("weight"), spacing: num("spacing"), lineHeight: Math.round(num("lineHeight") * 20) / 20, padX: num("padX"), padY: num("padY"), radius: num("radius"), opacity: num("opacity"), color: toHex(String(now.color ?? "")), background: toHex(String(now.background ?? "")), width: num("width"), pic: now.pic === 1, guard: now.guard === 1 },
+    now: { size: num("size"), weight: num("weight"), spacing: num("spacing"), lineHeight: Math.round(num("lineHeight") * 20) / 20, padX: num("padX"), padY: num("padY"), radius: num("radius"), opacity: num("opacity"), color: toHex(String(now.color ?? "")), background: toHex(String(now.background ?? "")), width: num("width"), pic: now.pic === 1, words: now.words !== 0, guard: now.guard === 1 },
     phone: state.width === "phone",
     ...(piece ? { piece } : {}),
   };
@@ -518,7 +520,13 @@ function canvasBoot(spec: ThemeSpec, slots: Record<string, SlotMeta>): void {
     cols: CANVAS_COLS,
     fine: true,
     cells: seen.map((p) => ({ id: p.id, cell: { c: p.frame.x + 1, r: p.frame.y + 1, w: p.frame.w, h: p.frame.h } })),
+    // A piece from Add pieces or another box starts this many columns wide on the canvas (its
+    // rows come from its height): wide enough for a line of words, shapes a little smaller.
+    sizes: Object.fromEntries(Object.keys(BLOCK_KINDS).map((k) => [k, { w: k in SHAPE_BLOCKS ? 6 : 12, h: 1 }])),
     ...(Object.keys(layers).length ? { layers } : {}),
+    // A piece borrowed from another part's block (the Welcome from the top bar) drags as that
+    // block, so the header takes it back by scope (Tracey, 2026-12-09).
+    ...(seen.some((p) => p.block) ? { pieceBlocks: Object.fromEntries(seen.flatMap((p) => (p.block ? [[p.id, p.block]] : []))) } : {}),
     canvas: { ...(spec.layout?.canvases?.[key!] ? {} : { pre: true as const }), panels: seen.filter(isPanel).map((p) => p.id) },
   };
 }

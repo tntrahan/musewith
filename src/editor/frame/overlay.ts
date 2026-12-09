@@ -75,6 +75,9 @@ export interface SelectionView {
   remove: boolean;
   handles: boolean;
   layers?: boolean; // Bring forward and Send back
+  // Whether a piece it overlaps sits in front of it (up) or behind it (down). A button that
+  // would change nothing on screen shows dimmed (Tracey, 2026-12-09).
+  stack?: { up: boolean; down: boolean };
   copy?: boolean; // Copy
   edges?: Edge[]; // only these handles (a container: its sides and bottom)
   sizing?: boolean; // Full width and the alignments (a container)
@@ -219,6 +222,11 @@ export class Overlay {
     move.hidden = !view.move;
     trash.hidden = !view.remove;
     this.tools.forward.hidden = this.tools.backward.hidden = !view.layers;
+    const { forward, backward } = this.tools;
+    forward.disabled = !!view.stack && !view.stack.up;
+    backward.disabled = !!view.stack && !view.stack.down;
+    forward.title = forward.disabled ? "Bring forward: nothing it overlaps is in front of it" : "Bring forward";
+    backward.title = backward.disabled ? "Send back: nothing it overlaps is behind it" : "Send back";
     this.tools.copy.hidden = !view.copy;
     for (const b of [this.tools.full, this.tools.alStart, this.tools.alCenter, this.tools.alEnd]) b.hidden = !view.sizing;
     this.tools.addBox.hidden = !view.addBox;

@@ -180,3 +180,21 @@
 .mw-orn-corners-stats .mbs-links {
   padding-right: calc(var(--spacing-lg) + var(--orn-corner-size));
 }
+
+/* A divider the buyer placed on a canvas (Add pieces, Ornament divider) always shows, and fills
+   its frame: the motif fitted to the middle, thin lines to both sides (Tracey, 2026-12-09: it
+   showed as an empty box). Its color is the piece's color in Style. With no ornament set, only
+   the lines show. */
+[data-mw-cp].mw-orn {
+  display: block;
+  min-height: 12px;
+  background: var(--color-border-dark);
+  -webkit-mask:
+    var(--orn-divider) center / contain no-repeat,
+    linear-gradient(to right, transparent, #000) left center / max(0px, calc(50% - 96px)) 1px no-repeat,
+    linear-gradient(to left, transparent, #000) right center / max(0px, calc(50% - 96px)) 1px no-repeat;
+  mask:
+    var(--orn-divider) center / contain no-repeat,
+    linear-gradient(to right, transparent, #000) left center / max(0px, calc(50% - 96px)) 1px no-repeat,
+    linear-gradient(to left, transparent, #000) right center / max(0px, calc(50% - 96px)) 1px no-repeat;
+}

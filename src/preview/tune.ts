@@ -91,7 +91,7 @@ export interface PickedElement {
   address: string;
   name: string;
   parents: { address: string; name: string; seen?: Seen }[];
-  now: { size: number; weight: number; spacing: number; lineHeight: number; padX: number; padY: number; radius: number; opacity: number; color: string; background: string; width?: number; pic?: boolean; guard?: boolean };
+  now: { size: number; weight: number; spacing: number; lineHeight: number; padX: number; padY: number; radius: number; opacity: number; color: string; background: string; width?: number; pic?: boolean; words?: boolean; guard?: boolean };
   // Its text color and the solid color behind it as the preview drew them, and the theme on
   // screen then, for the readability readout. Left out when the frame could not measure them.
   seen?: Seen;
@@ -742,8 +742,9 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         row(box, `${label}, ${theme} theme`, colorPicker({ label, value: value[theme], palette: skinColors, onInput: (hex) => set((x) => put(x, { ...value, [theme]: hex })) }));
     };
     group("Colors", false);
-    colorControl("Text color", now.color, p.now.color, (x, c) => (x.color = c));
-    box.append(el("p", { class: "tune-note" }, "The fill, its gradients and pictures are under Fill."));
+    if (p.now.words !== false) colorControl("Text color", now.color, p.now.color, (x, c) => (x.color = c));
+    // An ornament is a stencil: its Fill color is the color it shows in.
+    box.append(el("p", { class: "tune-note" }, /ornament/i.test(p.name) ? (ctx.spec().tokens.ornament.family === "none" ? "Pick an ornament style in Whole skin, Ornaments, and the motif shows here. It shows in its Fill color." : "The ornament shows in its Fill color. Pick it under Fill.") : "The fill, its gradients and pictures are under Fill."));
 
     // Readability of this element's own text and fill, in the theme on screen. Advice, like
     // the skin's other colors: the buyer picks a fix or keeps their colors (CLAUDE.md section 14).
@@ -752,6 +753,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     box.append(readBox);
     inspectRead = () => {
       readBox.textContent = "";
+      if (p.now.words === false) return;
       const spec = ctx.spec();
       const th = ctx.theme();
       const r = elementReading(spec, addr, th, p.seen?.theme === th ? p.seen : undefined);
@@ -809,7 +811,9 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     };
     inspectRead();
 
-    group("Words", !p.now.pic);
+    // No words in it (an ornament, a picture, a shape): its Words group stays out of sight
+    // (Tracey, 2026-12-09).
+    group("Words", !p.now.pic).hidden = p.now.words === false;
     panes.style.prepend(box);
     // The words toolbar (Tracey, 2026-12-07): a font menu in each font's own face, then B, I,
     // U, letter case, line up and size steppers in one strip. Each press sets one look setting.

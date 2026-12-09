@@ -51,7 +51,7 @@ function what(el: Element): string {
   if (/^h[1-6]$/.test(t)) return "Heading";
   if (t === "button") return "Button";
   if (t === "input" || t === "select" || t === "textarea") return "Box to type in";
-  if (["p", "span", "b", "i", "em", "strong"].includes(t)) return "Words";
+  if (["p", "span", "b", "i", "em", "strong"].includes(t)) return (el.textContent ?? "").trim() ? "Words" : "Box";
   if (t === "ul" || t === "ol") return "List";
   if (t === "li") return "List item";
   return "Box";
@@ -96,6 +96,8 @@ export function chainOf(win: Window, el: Element): ChainItem[] {
     pic: at.tagName === "IMG" || at.querySelector("img") || cs.backgroundImage.includes("url(") ? 1 : 0,
     // It holds Jcink's ad or copyright (the editor's markers around them): the Style card
     // greys out what could hide, fade, blur, tilt or cut them.
+    // It shows words (or takes typing): ornaments, pictures and shapes get no Words settings.
+    words: (at.textContent ?? "").trim() || at.matches("input, textarea, select") || at.querySelector("input, textarea, select") ? 1 : 0,
     guard: at.querySelector('mw-mark[data-k="ad"], mw-mark[data-k="cr"]') ? 1 : 0,
   };
   return chain;

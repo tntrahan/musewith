@@ -191,6 +191,10 @@ export const BLOCK_KINDS = {
   search: "Search bar",
   toggle: "Light and dark switch",
   divider: "Ornament divider",
+  // Plain shapes (Tracey, 2026-12-09): colored by Style, placed anywhere the wrapper reaches.
+  shaperect: "Box shape",
+  shapecircle: "Circle shape",
+  shapeline: "Line",
   cattitle: "Category name",
   staff: "Staff team",
   // Menu pieces (Tracey, 2026-12-06): every link and box of a navigation bar.
@@ -309,6 +313,12 @@ export type BlockKind = keyof typeof BLOCK_KINDS;
 // Pieces the buyer makes: a fact shows any custom field under the buyer's own label, a link
 // goes where the buyer says with the buyer's words. Each can sit in a slot more than once.
 // "text" is a short note in the buyer's own words (a blurb beside the header image, say).
+// Plain shapes in Add pieces (Tracey, 2026-12-09), each with its library block.
+export const SHAPE_BLOCKS: Readonly<Record<string, string>> = { shaperect: "sh-rect", shapecircle: "sh-circle", shapeline: "sh-line" };
+// A kind that Add pieces borrows from another part always comes as this block: the ornament
+// divider as the plain motif, never a part's own line (Tracey, 2026-12-09: it showed no ornament).
+export const BORROW_BLOCKS: Readonly<Record<string, string>> = { divider: "hd-divider" };
+
 export const CUSTOM_KINDS = ["fact", "link", "text"] as const;
 export type CustomKind = (typeof CUSTOM_KINDS)[number];
 // How a buyer's piece looks. Left out, it takes the layout's own style (the part's fact or
