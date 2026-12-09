@@ -110,6 +110,11 @@
     "why": "the mini profile box, found anywhere on the page"
   },
   {
+    "selector": ".mw-cat",
+    "root": null,
+    "why": "each category box on the index, for tabs or folding"
+  },
+  {
     "selector": ".mw-cover",
     "root": null,
     "why": "found anywhere on the page"
@@ -118,6 +123,11 @@
     "selector": ".mw-cover-src",
     "root": ".mw-cover",
     "why": "the cover picture is found from its source"
+  },
+  {
+    "selector": ".mw-f-category",
+    "root": ".mw-cat",
+    "why": "the category title that names its tab or holds its fold button"
   },
   {
     "selector": ".mw-link-src",

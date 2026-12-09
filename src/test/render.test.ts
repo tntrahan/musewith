@@ -615,6 +615,38 @@ describe("mini profile on a toggle (part 8)", () => {
   });
 });
 
+describe("tabbed or folding categories (part 7)", () => {
+  const dir = "library/parts/index";
+  const parts = fs.readdirSync(dir).filter((p) => fs.existsSync(`${dir}/${p}/part.json`));
+  const withCats = (value: string) => {
+    const s = foundation();
+    return { ...s, parts: { ...s.parts, index: { ...s.parts.index, modifiers: { ...s.parts.index.modifiers, categories: value } } } };
+  };
+
+  it("every index part offers it and marks its category box and forums", () => {
+    for (const p of parts) {
+      const manifest = JSON.parse(fs.readFileSync(`${dir}/${p}/part.json`, "utf8"));
+      expect(manifest.modifiers?.categories?.values, p).toEqual(["all", "tabs", "fold"]);
+      const head = fs.readFileSync(`${dir}/${p}/cat_head.html`, "utf8");
+      expect(head, p).toMatch(/class=["'][^"']*\bmw-cat\b/);
+      expect(head, p).toMatch(/class=["'][^"']*\bmw-cat-forums\b/);
+    }
+  });
+
+  it("prints its CSS only when picked", () => {
+    const plain = renderJcinkSkin(foundation()).skin.stylesheet;
+    expect(plain).not.toContain(".mw-cat-tab");
+    expect(plain).not.toContain(".mw-cat-fold");
+    const tabs = renderJcinkSkin(withCats("tabs"));
+    expect(tabs.skin.stylesheet).toContain(".mw-cat.mw-cat-off");
+    expect(tabs.skin.stylesheet).not.toContain(".mw-cat-fold");
+    expect(tabs.skin.wrapper).toContain("mw-index-categories-tabs");
+    const fold = renderJcinkSkin(withCats("fold"));
+    expect(fold.skin.stylesheet).toContain(".mw-cat.mw-cat-shut .mw-cat-forums");
+    expect(fold.skin.stylesheet).not.toContain(".mw-cat-tab");
+  });
+});
+
 describe("page width (part 1)", () => {
   it("keeps boxed as before and widens the page on request", () => {
     const css = (w?: string) => {

@@ -173,6 +173,104 @@
     }
   }
 
+  // Tabbed or folding categories on the index (index option "categories"). "tabs" shows one
+  // category at a time under a row of tabs named after each category. "fold" adds a button
+  // beside each category title that opens and shuts its forums. Both remember the visitor's
+  // choice in this browser. Without this script every category simply shows.
+  var catTabs = document.body.classList.contains("mw-index-categories-tabs");
+  var catFold = document.body.classList.contains("mw-index-categories-fold");
+  var cats = catTabs || catFold ? document.querySelectorAll(".mw-cat") : [];
+  function catName(cat, n) {
+    var t = cat.querySelector(".mw-f-category");
+    var words = t ? t.textContent.replace(/\s+/g, " ").trim() : "";
+    return words || "Category " + (n + 1);
+  }
+  function remember(key, value) {
+    try {
+      if (value === null) window.localStorage.removeItem(key);
+      else window.localStorage.setItem(key, value);
+    } catch (e) {}
+  }
+  function recall(key) {
+    try {
+      return window.localStorage.getItem(key);
+    } catch (e) {
+      return null;
+    }
+  }
+  if (catTabs && cats.length > 1) {
+    var bar = document.createElement("div");
+    bar.className = "mw-cat-tabs";
+    bar.setAttribute("role", "tablist");
+    bar.setAttribute("aria-label", "Categories");
+    var tabs = [];
+    function pick(i, focus) {
+      for (var k = 0; k < cats.length; k++) {
+        var on = k === i;
+        cats[k].classList.toggle("mw-cat-off", !on);
+        tabs[k].setAttribute("aria-selected", on ? "true" : "false");
+        tabs[k].tabIndex = on ? 0 : -1;
+      }
+      if (focus) tabs[i].focus();
+      remember("mw-cat-tab", tabs[i].textContent);
+    }
+    for (var ct = 0; ct < cats.length; ct++) {
+      (function (cat, i) {
+        if (!cat.id) cat.id = "mw-cat-" + (i + 1);
+        var tab = document.createElement("button");
+        tab.type = "button";
+        tab.className = "mw-cat-tab";
+        tab.id = cat.id + "-tab";
+        tab.setAttribute("role", "tab");
+        tab.setAttribute("aria-controls", cat.id);
+        tab.textContent = catName(cat, i);
+        cat.setAttribute("role", "tabpanel");
+        cat.setAttribute("aria-labelledby", tab.id);
+        tab.addEventListener("click", function () {
+          pick(i, false);
+        });
+        tab.addEventListener("keydown", function (e) {
+          var to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: cats.length - 1 }[e.key];
+          if (to === undefined) return;
+          e.preventDefault();
+          pick((to + cats.length) % cats.length, true);
+        });
+        tabs.push(tab);
+        bar.appendChild(tab);
+      })(cats[ct], ct);
+    }
+    cats[0].parentNode.insertBefore(bar, cats[0]);
+    var keep = recall("mw-cat-tab");
+    var first = 0;
+    for (var kt = 0; kt < tabs.length; kt++) if (tabs[kt].textContent === keep) first = kt;
+    pick(first, false);
+  }
+  if (catFold) {
+    for (var cf = 0; cf < cats.length; cf++) {
+      (function (cat, i) {
+        var name = catName(cat, i);
+        var key = "mw-cat-shut:" + name;
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "mw-cat-fold";
+        function show(open) {
+          cat.classList.toggle("mw-cat-shut", !open);
+          btn.setAttribute("aria-expanded", open ? "true" : "false");
+          btn.setAttribute("aria-label", (open ? "Hide " : "Show ") + name);
+        }
+        btn.addEventListener("click", function () {
+          var open = cat.classList.contains("mw-cat-shut");
+          show(open);
+          remember(key, open ? null : "1");
+        });
+        var title = cat.querySelector(".mw-f-category");
+        if (title) title.appendChild(btn);
+        else cat.insertBefore(btn, cat.firstChild);
+        show(recall(key) !== "1");
+      })(cats[cf], cf);
+    }
+  }
+
   // Scroll to top and bottom buttons. Some skins scroll inside the body instead of the
   // window, so this scrolls whichever one actually moves.
   var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
