@@ -358,8 +358,10 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - [x] Tracey: make a free Gemini API key in Google AI Studio and save it in the cloud environment.
   - [x] Council agrees on the plan (round 4, 2026-12-09, log in `docs/council/canvas.md`). Tracey's go: "come up with a plan ... and start rebuilding" (2026-12-09).
   - [x] K0: scenarios C1 to C11 written and failing (`scripts/e2e/scenarios-canvas.ts`, run with `npx tsx scripts/e2e-editor.ts --canvas`).
-  - [ ] K1: spec version 5, `migrate`, renderer, `library/canvases.json`.
-  - [ ] K2 to K4 (see the plan).
+  - [x] K1: spec version 5 (`src/spec/canvas.ts`), `migrate`, renderer (`src/render/canvas.ts`), `library/canvases.json` (`scripts/canvas-layout.ts`). Golden output unchanged, preview equals the paid skin for canvases.
+  - [ ] K2: the editor on a canvas: drag keeps size, resize from every handle, least widths, guides, panels, push down. C1 to C5, C8, C9 and C11 pass.
+  - Known failing on dev before the canvas (from the unfinished true drag work): S1, S4, S9, S13, S19, S23, S32, S34. S1, S4, S9, S13 and S19 test the old header slots, which the canvas replaces. K3 fixes or rewrites each.
+  - [ ] K3 and K4 (see the plan).
 - [ ] Free template paste spots in the install guide (CLAUDE.md section 13, "Free templates in the install guide"), from the skin's own wrapper and CSS.
 - [ ] AI brief reader (Sonnet builds, Haiku tweaks), image palette extraction with local fallback
   - Plain-language tweaks with Haiku ("make it moodier"), changing look settings only.

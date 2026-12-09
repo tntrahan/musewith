@@ -156,7 +156,7 @@ Each runs in the browser like S1 to S37, and Tracey tests C1 to C6 by hand befor
 
 - K0 (done 2026-12-09). Council agrees (round 4), Tracey says go. Scenarios C1 to C11 written and failing
   (`scripts/e2e/scenarios-canvas.ts`, `--canvas` until K3 turns them on for CI).
-- K1. Spec version 5, `migrate`, renderer, `library/canvases.json` for every header part.
+- K1 (done 2026-12-09). Spec version 5, `migrate`, renderer, `library/canvases.json` for every header part.
   Golden output unchanged for every saved skin.
 - K2. Frame side: one canvas scene per header, drag that keeps size, resize from every handle,
   least widths, guides, panels, live room. C1 to C5, C8, C9 and C11 pass.

@@ -283,7 +283,7 @@ export const REBUILD: Scenario[] = [
   },
   {
     id: "S12",
-    name: "Reload: the draft comes back as version 4 with the same layout",
+    name: "Reload: the draft comes back as version 5 with the same layout",
     async run(b) {
       await b.dragPiece("header/branding/search", (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 }), "header/info/staff");
       const moved = await b.spec();
@@ -294,7 +294,7 @@ export const REBUILD: Scenario[] = [
       await b.page.reload();
       await b.settle();
       const back = await b.spec();
-      expectEqual("version", back.specVersion, 4);
+      expectEqual("version", back.specVersion, 5);
       expectEqual("same layout", canon(back), canon(moved));
       expectEqual("search shows in info", (await b.pieces("header/info/")).includes("header/info/search"), true);
     },

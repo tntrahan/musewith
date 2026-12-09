@@ -383,6 +383,16 @@ export const PHONE_ORDER_MAX = 99;
 export const GRID_ROWS_MAX = 400;
 export const FINE_ROW = 8;
 export const GRID_GAP_MAX = 64;
+// Canvases (canvas plan, docs/editor-plan-canvas.md, 2026-12-09): one area of one template is one
+// canvas. Every piece has its own frame in CANVAS_COLS columns and CANVAS_ROW px rows, so its size
+// travels with it. Panels (decorative boxes) take layers below 0, other pieces 0 and up.
+export const CANVAS_COLS = 48;
+export const CANVAS_ROW = FINE_ROW;
+export const CANVAS_ROWS_MAX = GRID_ROWS_MAX;
+export const CANVAS_PIECES_MAX = 60;
+export const CANVAS_DESIGN_WIDTH = 1280;
+export const PANEL_LAYER = -1;
+export const LIVE_ROOM_MAX = 6;
 export const GRID_ROW_MIN_MAX = 400;
 export const CELL_ALIGNS = ["start", "center", "end"] as const;
 export type CellAlign = (typeof CELL_ALIGNS)[number];

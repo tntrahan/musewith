@@ -47,6 +47,8 @@ import { elementsToV4 } from "./style-v4";
 export const SPEC_VERSION_2 = 2;
 export const SPEC_VERSION_3 = 3;
 export const SPEC_VERSION_4 = 4;
+// Version 5 added canvases (docs/editor-plan-canvas.md). Older layouts stay as they are.
+export const SPEC_VERSION_5 = 5;
 
 export const MIGRATE_NOTES = {
   nudges: "Small nudges on pieces were removed. Pieces now line up on a grid instead.",
@@ -78,25 +80,29 @@ const align = (v: unknown): CellAlign | undefined => ((CELL_ALIGNS as readonly u
 export function migrate(raw: unknown, lib: LibraryIndex): { spec: Record<string, unknown>; notes: string[] } {
   if (!obj(raw)) throw new MigrateError("This is not a saved skin.");
   const version = raw.specVersion ?? 1;
-  if (version !== 1 && version !== 2 && version !== 3 && version !== 4) {
-    if (typeof version === "number" && version > SPEC_VERSION_4) throw new MigrateError(`This skin was saved by a newer MuseWith (version ${version}). Reload the page and try again.`);
+  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5) {
+    if (typeof version === "number" && version > SPEC_VERSION_5) throw new MigrateError(`This skin was saved by a newer MuseWith (version ${version}). Reload the page and try again.`);
     throw new MigrateError(`Unknown skin version: ${String(version)}`);
   }
   const spec = structuredClone(raw) as Record<string, unknown>;
   const notes = new Set<string>();
   const done = (out: Record<string, unknown>) => {
     // Version 4 changed only the element styles (style-v4.ts).
-    if (version !== 4) elementsToV4(out);
-    out.specVersion = SPEC_VERSION_4;
+    if (version !== 4 && version !== 5) elementsToV4(out);
+    out.specVersion = SPEC_VERSION_5;
     return { spec: out, notes: [...notes] };
   };
-  if (version === 3 || version === 4) {
+  if (version === 3 || version === 4 || version === 5) {
     // Later library migrations are written against version 2's slots: step down only when one
-    // is due, then back up.
+    // is due, then back up. Canvases stand aside meanwhile, since version 2 has none.
     if (laterDue(spec, lib)) {
+      const layout = obj(spec.layout) ? spec.layout : null;
+      const canvases = layout?.canvases;
+      if (layout) delete layout.canvases;
       toV2(spec);
       applyLaterMigrations(spec, lib, notes);
       toV3(spec);
+      if (canvases !== undefined && obj(spec.layout)) spec.layout.canvases = canvases;
     }
     dropUnpicked(spec as never);
     return done(spec);

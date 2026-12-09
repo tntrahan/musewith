@@ -21,6 +21,8 @@ import { markIcon } from "./menu-icons";
 import { bottom, gridOpen, phoneAttrs, pieceAttrs, PLAIN_GRID, rowsOfBox, type GridInfo } from "./grid";
 import { COPY_ID, defaultArrangement, isElId, type Piece, type SlotArrangement } from "../spec/arrangement";
 import { elPlaceholder } from "./boxes";
+import { canvasSource, printCanvas, type SlotChain } from "./canvas";
+import type { Canvas, CanvasPiece } from "../spec/canvas";
 import { slotDefOf } from "../editor/library-index";
 import type { MacroScope } from "../checks/macros";
 import type { FieldInfo, PartManifest } from "./frame";
@@ -59,7 +61,7 @@ export interface LoadedBlock {
 }
 
 
-type Pick = { part: string; slots?: Record<string, SlotArrangement> };
+type Pick = { part: string; slots?: Record<string, SlotArrangement>; canvas?: Canvas };
 
 const kindOf = (e: SlotEntry) => (typeof e === "string" ? e : e.kind);
 
@@ -289,6 +291,7 @@ function slotFor(manifest: PartManifest, name: string, template: string): SlotIn
 // Paid skin: swaps each {{slot:x}} in one template for the buyer's blocks, in order.
 // mark: the preview marks each piece for the editor (never in the paid skin).
 export function expandSlots(source: string, template: string, manifest: PartManifest, pick: Pick, blockHtml: (id: string) => string, mark = false): string {
+  if (template === "wrapper" && pick.canvas) return expandCanvas(source, manifest, pick.canvas, blockHtml, mark);
   const arrangement = slotArrangement(manifest, pick);
   // A wrapper piece may hold a slot of its own (Foundation's Quick Links box holds the buyer's
   // links), so slots expand until none are left. Each slot expands once.
@@ -319,6 +322,55 @@ export function expandSlots(source: string, template: string, manifest: PartMani
       mark ? `${manifest.section}/${name}` : undefined,
     );
   }
+}
+
+// A canvas (src/render/canvas.ts): the part's outer element holds every piece on one grid.
+// A piece prints with the block its home slot gives its kind (the slot whose default holds it,
+// else the first that takes it). A panel prints empty: the element that held a slot, by the
+// slot's name, or a block that holds one, with the slot taken out.
+function expandCanvas(source: string, manifest: PartManifest, canvas: Canvas, blockHtml: (id: string) => string, mark: boolean): string {
+  const slots = manifest.slots ?? {};
+  const blockSlots: { slot: string; holds: string; html: string }[] = [];
+  for (const [name, info] of Object.entries(slots))
+    for (const id of Object.values(info.blocks)) {
+      const html = blockHtml(id!);
+      const m = /\{\{slot:([\w-]+)\}\}/.exec(html);
+      if (m) blockSlots.push({ slot: name, holds: m[1]!, html });
+    }
+  const src = canvasSource(source, manifest.id, blockSlots);
+  const homeOf = (kind: string): string | undefined =>
+    Object.keys(slots).find((n) => slots[n]!.default.includes(kind as BlockKind)) ?? Object.keys(slots).find((n) => !!slots[n]!.blocks[kind as BlockKind]);
+  const seen = new Set<string>();
+  const print = (p: CanvasPiece): { html: string; chain: SlotChain } => {
+    if (seen.has(p.id)) throw new Error(`${manifest.id} canvas holds "${p.id}" twice`);
+    seen.add(p.id);
+    const kind = entryKind(p.entry);
+    // A panel named by the slot it held.
+    if (kind === p.id && slots[p.id] && src.chains.get(p.id)?.length) {
+      const chain = src.chains.get(p.id)!;
+      const el = chain[chain.length - 1]!;
+      return { html: `${el.open}${el.close || `</${el.tag}>`}`, chain: chain.slice(0, -1) };
+    }
+    if (isElId(p.id)) throw new Error(`${manifest.id} canvas: moved elements are not on canvases yet`);
+    if (!(kind in BLOCK_KINDS)) throw new Error(`Unknown piece "${kind}"`);
+    const name = p.block ? Object.keys(slots)[0] : homeOf(kind);
+    const info = name ? slots[name] : undefined;
+    if (!name || !info || (!p.block && !info.blocks[kind as BlockKind])) throw new Error(`${manifest.id} has no place for "${kind}"`);
+    if (p.block && !/^[\w-]+$/.test(p.block)) throw new Error(`Bad block id ${p.block}`);
+    const piece = p as unknown as Piece;
+    const block = pieceBlockId(info, piece);
+    let html = copyHtml(blockHtml(block), block, p.id).replace(/\s*\{\{slot:[\w-]+\}\}\s*/g, "");
+    if (isCustom(kind)) {
+      checkCustom(p.entry);
+      html = customHtml(html, p.entry, (n) => `<!-- |field_${n}| -->`);
+    } else {
+      if (typeof p.entry !== "string") throw new Error(`"${kind}" takes no settings`);
+      if (p.settings) checkPiece(`${manifest.id} canvas ${p.entry}`, blockFacts(html), p.settings);
+      html = applyPiece(html, p.settings);
+    }
+    return { html: markIcon(html, kind), chain: src.chains.get(name) ?? [] };
+  };
+  return printCanvas(src, canvas, print, mark ? `${manifest.section}/main` : undefined);
 }
 
 // Preview pack: keeps every block a slot allows, each marked with its kind.

@@ -29,7 +29,7 @@ describe("every version 1 fixture upgrades", () => {
       const parsed = themeSpecSchema.safeParse(spec);
       expect(parsed.success, parsed.success ? "" : JSON.stringify(parsed.error.issues.slice(0, 3))).toBe(true);
       expect(checkLayout(lay(spec), lib)).toEqual([]);
-      expect(spec.specVersion).toBe(4);
+      expect(spec.specVersion).toBe(5);
       expect(spec).not.toHaveProperty("moves");
       expect(spec.tokens).not.toHaveProperty("positions");
       // Upgrading twice gives the same result as once.
@@ -144,7 +144,7 @@ describe("edge cases", () => {
   });
 
   it("a newer version is refused, never guessed at", () => {
-    expect(() => up({ ...read("foundation.json"), specVersion: 5 })).toThrow(/newer MuseWith/);
+    expect(() => up({ ...read("foundation.json"), specVersion: 6 })).toThrow(/newer MuseWith/);
     expect(() => up({ ...read("foundation.json"), specVersion: "x" })).toThrow(MigrateError);
     expect(() => up("nope")).toThrow(MigrateError);
   });
@@ -227,7 +227,7 @@ describe("version 2 to 3", () => {
       const { spec, notes } = up(raw);
       expect(JSON.stringify(raw)).toBe(before);
       expect(notes).toEqual([]);
-      expect(spec.specVersion).toBe(4);
+      expect(spec.specVersion).toBe(5);
       const parsed = themeSpecSchema.safeParse(spec);
       expect(parsed.success, parsed.success ? "" : JSON.stringify(parsed.error.issues.slice(0, 3))).toBe(true);
       expect(checkLayout(lay(spec), lib)).toEqual([]);
@@ -266,7 +266,7 @@ describe("version 3 to 4", () => {
         "c@0": { shadow: "none", size: 20 },
       }),
     );
-    expect(spec.specVersion).toBe(4);
+    expect(spec.specVersion).toBe(5);
     const els = (spec.tokens as { elements: Record<string, unknown> }).elements;
     expect(els["a@0"]).toEqual({
       fill: { color: "surface" },

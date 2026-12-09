@@ -7,9 +7,9 @@
 import { BOX_ID, BOX_MAX, CONTAINERS, MIN_HEIGHT_MAX, REGIONS, SIDE_MAX, SIDE_MIN, WIDTH_MAX, WIDTH_MIN, type Region } from "./page";
 import { z } from "zod";
 
-export const SPEC_VERSION = 4;
+export const SPEC_VERSION = 5;
 
-import { COPYRIGHT_SIZES, EXTRA_THEMES_MAX, EXTRA_THEME_NAME_MAX, PAGE_WIDTHS, LAYER_MAX, PHONE_ORDER_MAX, AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_MAX_PX, FONT_SPOTS, isToggleFace, isButtonEmoji, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, TOGGLE_LOOKS, TOGGLE_SPOTS, LAYOUT_SECTIONS, SLOT_MAX, FIELD_NUMBER_MAX, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, GRADIENT_STOPS_MAX, ELEMENT_ADDRESS, ELEMENTS_MAX, ELEMENT_COLORS, ELEMENT_CASES, ELEMENT_ALIGNS, ELEMENT_BORDERS, ELEMENT_TEXT_SHADOWS, MENU_ICON_SHOWS, MENU_ICON_TILES, MENU_ICON_SIZE, ELEMENT_STROKE_MAX, ELEMENT_EDGES, ELEMENT_EDGE_SIDES, ELEMENT_EDGE_SIZE, ELEMENT_TEXTURES, ELEMENT_SIZE, ELEMENT_RATIOS, ELEMENT_WIDTH, ELEMENT_FOCUS, ELEMENT_PAD_MAX, ELEMENT_BORDER_MAX, ELEMENT_RADIUS_MAX, ELEMENT_SHADOWS_MAX, ELEMENT_LAYERS_MAX, ELEMENT_MARGIN_MAX, ELEMENT_BOX_MAX, ELEMENT_IMAGE_SIZES, ELEMENT_REPEATS, ELEMENT_EFFECTS, isSafeImageUrl, COVER_SPOTS, COVER_FILLS, FACT_STYLES, LINK_STYLES, GRID_COLS_MAX, GRID_ROWS_MAX, GRID_GAP_MAX, GRID_ROW_MIN_MAX, CELL_ALIGNS, type FactStyle, type LinkStyle, type FontSpot, type LayoutSection, type ButtonId as ButtonIdT } from "./sections";
+import { COPYRIGHT_SIZES, EXTRA_THEMES_MAX, EXTRA_THEME_NAME_MAX, PAGE_WIDTHS, LAYER_MAX, PHONE_ORDER_MAX, AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_MAX_PX, FONT_SPOTS, isToggleFace, isButtonEmoji, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, TOGGLE_LOOKS, TOGGLE_SPOTS, LAYOUT_SECTIONS, SLOT_MAX, FIELD_NUMBER_MAX, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, GRADIENT_STOPS_MAX, ELEMENT_ADDRESS, ELEMENTS_MAX, ELEMENT_COLORS, ELEMENT_CASES, ELEMENT_ALIGNS, ELEMENT_BORDERS, ELEMENT_TEXT_SHADOWS, MENU_ICON_SHOWS, MENU_ICON_TILES, MENU_ICON_SIZE, ELEMENT_STROKE_MAX, ELEMENT_EDGES, ELEMENT_EDGE_SIDES, ELEMENT_EDGE_SIZE, ELEMENT_TEXTURES, ELEMENT_SIZE, ELEMENT_RATIOS, ELEMENT_WIDTH, ELEMENT_FOCUS, ELEMENT_PAD_MAX, ELEMENT_BORDER_MAX, ELEMENT_RADIUS_MAX, ELEMENT_SHADOWS_MAX, ELEMENT_LAYERS_MAX, ELEMENT_MARGIN_MAX, ELEMENT_BOX_MAX, ELEMENT_IMAGE_SIZES, ELEMENT_REPEATS, ELEMENT_EFFECTS, isSafeImageUrl, COVER_SPOTS, COVER_FILLS, FACT_STYLES, LINK_STYLES, GRID_COLS_MAX, GRID_ROWS_MAX, GRID_GAP_MAX, GRID_ROW_MIN_MAX, CELL_ALIGNS, CANVAS_COLS, CANVAS_ROWS_MAX, CANVAS_PIECES_MAX, type FactStyle, type LinkStyle, type FontSpot, type LayoutSection, type ButtonId as ButtonIdT } from "./sections";
 export { FONT_SPOTS, LAYOUT_SECTIONS, type FontSpot, type LayoutSection } from "./sections";
 
 const hexColor = z
@@ -440,6 +440,38 @@ export const boxArrangementSchema = z
   .strict();
 export const slotArrangementSchema = boxArrangementSchema;
 
+// A canvas (spec version 5, src/spec/canvas.ts): every piece with its own frame, 0-based, in
+// CANVAS_COLS columns and 8 px rows. A layout setting.
+const canvasFrameSchema = z
+  .object({
+    x: z.number().int().min(0).max(CANVAS_COLS - 1),
+    y: z.number().int().min(0).max(CANVAS_ROWS_MAX - 1),
+    w: z.number().int().min(1).max(CANVAS_COLS),
+    h: z.number().int().min(1).max(CANVAS_ROWS_MAX),
+  })
+  .strict()
+  .refine((f) => f.x + f.w <= CANVAS_COLS && f.y + f.h <= CANVAS_ROWS_MAX, "A piece must stay on its canvas");
+export const canvasPieceSchema = z
+  .object({
+    id: pieceSchema.shape.id,
+    entry: slotEntrySchema,
+    block: z.string().regex(/^[\w-]{1,64}$/).optional(),
+    settings: pieceSettingsSchema.optional(),
+    frame: canvasFrameSchema,
+    ratio: z.number().min(0.1).max(10).optional(),
+    layer: z.number().int().min(-LAYER_MAX).max(LAYER_MAX).optional(),
+    hidden: z.literal(true).optional(),
+    phone: pieceSchema.shape.phone,
+  })
+  .strict();
+export const canvasSchema = z
+  .object({
+    pieces: z.array(canvasPieceSchema).max(CANVAS_PIECES_MAX),
+    height: z.number().int().min(1).max(CANVAS_ROWS_MAX).optional(),
+  })
+  .strict()
+  .refine((c) => new Set(c.pieces.map((p) => p.id)).size === c.pieces.length, "Two pieces on a canvas share an id");
+
 export const partPickSchema = z
   .object({
     // Id of a part in the component library, for example "postRow.portrait-left".
@@ -471,6 +503,7 @@ export const layoutSchema = z
   .object({
     boxes: z.record(z.string().regex(/^(slot:[a-zA-Z]+\.[\w-]+\/[\w-]+|el:[\w.-]+(?:\/[\w-]+)?(?:~\d{1,2})?@\d{1,3}(?:\.\d{1,3}){0,15})$/), boxArrangementSchema),
     page: pagePlanSchema.optional(),
+    canvases: z.record(z.string().regex(/^[a-zA-Z]+\.[\w-]+\/main$/), canvasSchema).optional(),
   })
   .strict();
 export type PartPick = z.infer<typeof partPickSchema>;

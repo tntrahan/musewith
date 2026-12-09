@@ -22,6 +22,7 @@ import { CUSTOM_KINDS, GRID_COLS_MAX, LAYER_MAX, PHONE_ORDER_MAX, GRID_GAP_MAX, 
 import { cleanCell, overlaps, PLAIN_GRID, type GridInfo } from "../render/grid";
 import { axisLayout, type SlotLayout } from "./layouts";
 import { fits, type Scope } from "./scope";
+import type { Canvas } from "./canvas";
 
 export type { CellAlign, GridCell, PieceSettings };
 
@@ -83,6 +84,7 @@ export interface PartPick {
 export interface Layout {
   boxes: Record<BoxKey, BoxArrangement>; // only boxes the buyer changed
   page?: PagePlan; // regions and container sizes (F6). Left out: the plan the parts imply.
+  canvases?: Record<string, Canvas>; // canvases the buyer changed (spec version 5, ./canvas.ts)
 }
 // What the layout code reads from a spec.
 export interface LayoutSpec {
@@ -251,10 +253,13 @@ export function storedSlots(spec: LayoutSpec, section: LayoutSection): Record<st
 }
 
 // The part pick as the renderer reads it: the stored slots, hidden pieces left out.
-export function renderPick(spec: LayoutSpec, section: LayoutSection): PartPick & { slots?: Record<string, SlotArrangement> } {
+export function renderPick(spec: LayoutSpec, section: LayoutSection): PartPick & { slots?: Record<string, SlotArrangement>; canvas?: Canvas } {
   const pick = spec.parts[section]!;
   const slots = Object.fromEntries(Object.entries(storedSlots(spec, section)).map(([k, a]) => [k, shown(a)]));
-  return Object.keys(slots).length ? { ...pick, slots } : pick;
+  // A canvas (spec version 5) replaces the part's slots where it has one.
+  const canvas = spec.layout?.canvases?.[`${pick.part}/main`];
+  const out = Object.keys(slots).length ? { ...pick, slots } : pick;
+  return canvas ? { ...out, canvas } : out;
 }
 
 // Stores a box, or leaves it out when it equals the part's default.
@@ -266,8 +271,11 @@ export function storeBox(spec: LayoutSpec, key: BoxKey, a: SlotArrangement | nul
   }
   if (!spec.layout) return;
   delete spec.layout.boxes[key];
-  if (!Object.keys(spec.layout.boxes).length && !spec.layout.page) delete spec.layout;
+  if (layoutEmpty(spec.layout)) delete spec.layout;
 }
+
+// A layout holding nothing the buyer changed.
+export const layoutEmpty = (l: Layout): boolean => !Object.keys(l.boxes).length && !l.page && !Object.keys(l.canvases ?? {}).length;
 
 // Boxes of parts that are not picked go (the part edit and loading do this).
 export function dropUnpicked(spec: LayoutSpec): void {
@@ -285,6 +293,13 @@ export function dropUnpicked(spec: LayoutSpec): void {
     }
     const a = spec.layout!.boxes[k]!;
     if (a.pieces.some((p) => isElId(p.id) && gone(p.id.slice(3)))) storeBox(spec, k, { ...a, pieces: a.pieces.filter((p) => !(isElId(p.id) && gone(p.id.slice(3)))) });
+  }
+  // A canvas goes with its part.
+  const canvases = spec.layout?.canvases;
+  if (canvases) {
+    for (const k of Object.keys(canvases)) if (!picked.has(k.slice(0, k.lastIndexOf("/")))) delete canvases[k];
+    if (!Object.keys(canvases).length) delete spec.layout!.canvases;
+    if (layoutEmpty(spec.layout!)) delete spec.layout;
   }
 }
 

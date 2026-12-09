@@ -55,6 +55,47 @@ describe("live preview matches the paid skin", () => {
     });
   }
 
+  // Canvases (docs/editor-plan-canvas.md): the Arched window with its panel, and the Hero with
+  // its name panel block, every piece at its own frame.
+  const CANVASES: Record<string, { file: string; pieces: unknown[] }> = {
+    arch: {
+      file: "header-arch.json",
+      pieces: [
+        { id: "plate", entry: "plate", frame: { x: 14, y: 2, w: 20, h: 22 } },
+        { id: "image", entry: "image", frame: { x: 2, y: 2, w: 8, h: 26 }, ratio: 0.8 },
+        { id: "boardname", entry: "boardname", frame: { x: 16, y: 4, w: 16, h: 6 } },
+        { id: "tagline", entry: "tagline", frame: { x: 16, y: 11, w: 16, h: 3 } },
+        { id: "search", entry: "search", frame: { x: 36, y: 20, w: 10, h: 5 }, layer: 2 },
+        { id: "toggle", entry: "toggle", frame: { x: 44, y: 2, w: 3, h: 4 }, phone: { hide: true } },
+      ],
+    },
+    hero: {
+      file: "hero-topbar.json",
+      pieces: [
+        { id: "namepanel", entry: "namepanel", frame: { x: 12, y: 4, w: 24, h: 24 } },
+        { id: "boardname", entry: "boardname", frame: { x: 14, y: 6, w: 20, h: 6 } },
+        { id: "tagline", entry: "tagline", frame: { x: 14, y: 14, w: 20, h: 3 } },
+        { id: "c1", entry: { kind: "text", text: "Open for applications" }, frame: { x: 2, y: 30, w: 12, h: 3 } },
+      ],
+    },
+  };
+  for (const [name, c] of Object.entries(CANVASES)) {
+    it(`a ${name} canvas matches too`, () => {
+      const spec = JSON.parse(fs.readFileSync(`library/specs/${c.file}`, "utf8")) as ThemeSpec;
+      spec.layout = { ...(spec.layout ?? { boxes: {} }), canvases: { [`${spec.parts.header.part}/main`]: { pieces: c.pieces } } } as ThemeSpec["layout"];
+      const parsed = parseThemeSpec(spec);
+      const out = renderJcinkSkin(parsed);
+      expect(out.issues.filter((i) => i.severity === "hard")).toEqual([]);
+      expect(out.skin.wrapper).toContain('class="mw-canvas"');
+      const capture = fs.readFileSync(`reference/captures/${PREVIEW_PAGES.index.capture}`, "utf8");
+      for (const theme of ["light", "dark"] as const) {
+        const paid = normal(assemblePage(capture, out.skin, { theme }));
+        const preview = normal(composePreview(parsed, { base: pack.base, page: pack.pages.index, parts: pack.parts, blocks: pack.blocks }, "index", { theme }).html);
+        expect(preview, `${name} ${theme}`).toBe(paid);
+      }
+    });
+  }
+
   it("moved and copied pieces match too (F4)", async () => {
     const { applyEdit } = await import("../editor/edits");
     const { loadLibraryIndex } = await import("../editor/library-index-node");
