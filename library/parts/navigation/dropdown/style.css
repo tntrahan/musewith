@@ -1,0 +1,286 @@
+/* Dropdown menus: the board name at the left, then menus that open on a tap or click (or
+   under the pointer, with option "open": hover). Board holds the board links, More holds the
+   buyer's own links and hides while empty, and the account menu sits at the end. In the page
+   flow, so it never covers Jcink's ad. Options "line" and "sticky" as the other top bars. */
+
+.mnc {
+  position: relative;
+  z-index: 20;
+  margin-bottom: var(--spacing-md);
+  background: var(--color-white);
+  box-shadow: var(--shadow-small);
+  font-family: var(--font-body);
+}
+.mw-navigation-line-thin .mnc {
+  border-bottom: 2px solid var(--color-primary);
+}
+.mw-navigation-line-double .mnc {
+  border-bottom: 4px double var(--color-primary);
+}
+.mw-navigation-sticky-true .mnc {
+  position: sticky;
+  top: 0;
+}
+
+
+.mnd-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm) var(--spacing-lg);
+  max-width: var(--width-wrapper);
+  margin: 0 auto;
+  padding: var(--spacing-sm) var(--spacing-lg);
+}
+
+.mnd-start,
+.mnd-menus {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs) var(--spacing-md);
+}
+
+.mnc-name,
+.mnc-name:link,
+.mnc-name:visited {
+  font: 2rem var(--font-decorative);
+  line-height: 1.1;
+  color: var(--color-secondary);
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.mnc-name:hover {
+  opacity: 0.8;
+}
+
+.mnc-link,
+.mnc-link:link,
+.mnc-link:visited {
+  color: var(--color-primary);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+.mnc-link:hover,
+.mnc-link:focus-visible {
+  color: var(--color-secondary);
+  text-decoration: underline;
+}
+
+/* Account menu: avatar and links for members, Log in and Register for guests, plus search. */
+
+.mnd-menu {
+  position: relative;
+}
+
+.mnd-more:not(:has(.mnd-panel *)) {
+  display: none;
+}
+
+.mnd-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  color: var(--color-secondary);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  list-style: none;
+  cursor: pointer;
+}
+
+.mnd-btn::-webkit-details-marker {
+  display: none;
+}
+
+.mnd-btn::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform var(--transition-speed, 0.2s) ease;
+}
+
+.mnd-menu[open] > .mnd-btn::after {
+  margin-top: 3px;
+  transform: rotate(-135deg);
+}
+
+.mnd-btn:hover,
+.mnd-menu[open] > .mnd-btn {
+  background: color-mix(in srgb, var(--color-text) 8%, var(--color-white));
+}
+
+.mnd-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.mnd-menu:not([open]) .mnd-panel {
+  display: none;
+}
+
+.mnd-panel {
+  right: 0;
+  left: auto;
+}
+
+/* Board links inside a panel stack as menu rows. */
+.mnd-panel a.mnc-link,
+.mnd-panel a.mnc-link:link,
+.mnd-panel a.mnc-link:visited {
+  display: flex;
+  padding: var(--spacing-sm);
+  border-radius: var(--radius-sm);
+  color: var(--color-secondary);
+  font: var(--font-size-medium) var(--font-display);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.mnc-account {
+  position: relative;
+}
+.mnc-account-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: 6px 12px;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  color: var(--color-primary);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  list-style: none;
+  cursor: pointer;
+}
+.mnc-account-btn::-webkit-details-marker {
+  display: none;
+}
+.mnc-account-btn:hover,
+.mnc-account[open] > .mnc-account-btn {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+.mnc-account-btn:focus-visible {
+  outline: 2px solid var(--color-secondary);
+  outline-offset: 2px;
+}
+.mnc-avatar {
+  display: block;
+  width: 24px;
+  height: 24px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+.mnc-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mnc-account:not([open]) .mnc-panel {
+  display: none;
+}
+.mnc-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  min-width: 230px;
+  padding: var(--spacing-sm);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+  box-shadow: var(--shadow-large);
+  text-align: left;
+}
+.mnc-panel a,
+.mnc-panel a:link,
+.mnc-panel a:visited {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: var(--spacing-sm);
+  border-radius: var(--radius-sm);
+  color: var(--color-secondary);
+  font: var(--font-size-medium) var(--font-display);
+  text-decoration: none;
+}
+.mnc-panel a:hover,
+.mnc-panel a:focus-visible {
+  background: color-mix(in srgb, var(--color-text) 8%, var(--color-white));
+}
+.mnc-panel a.acp-0,
+.mnc-panel a.mcp-0 {
+  display: none;
+}
+.mnc-user {
+  padding: var(--spacing-xs) var(--spacing-sm) var(--spacing-sm);
+  margin-bottom: var(--spacing-xs);
+  border-bottom: 1px solid var(--color-border);
+}
+.mnc-username {
+  font: 600 var(--font-size-medium) var(--font-display);
+  overflow-wrap: anywhere;
+}
+
+/* Breadcrumb, under Jcink's board header. */
+#mw-crumbs {
+  margin: var(--spacing-sm) 0;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+  box-shadow: var(--shadow-small);
+  color: var(--color-text);
+}
+#mw-crumbs #navstrip {
+  padding: 0;
+}
+#mw-crumbs br {
+  display: none;
+}
+
+@media (max-width: 900px),
+       (max-device-width: 900px) {
+  .mnd-inner {
+    position: relative;
+    justify-content: center;
+    padding: var(--spacing-sm);
+  }
+
+  .mnd-start {
+    justify-content: center;
+    width: 100%;
+  }
+
+  .mnd-menus {
+    justify-content: center;
+  }
+
+  .mnd-menu,
+  .mnc-account {
+    position: static;
+  }
+
+  .mnc-panel,
+  .mnd-panel {
+    right: var(--spacing-sm);
+    left: var(--spacing-sm);
+  }
+
+  .mnc-name {
+    font-size: 1.6rem;
+  }
+}
