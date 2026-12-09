@@ -26,20 +26,26 @@ function headers(): Record<string, string> {
   return h;
 }
 
+// A busy model (503) or a rate limit (429) gets three more tries, 20, 40 and 60 seconds apart.
 async function call(url: string, init?: RequestInit): Promise<unknown> {
-  const r = await fetch(url, { ...init, headers: headers() });
-  const text = await r.text();
-  if (!r.ok) throw new Error(`Gemini said ${r.status}: ${text.slice(0, 400)}`);
-  return JSON.parse(text);
+  for (let tries = 0; ; tries++) {
+    const r = await fetch(url, { ...init, headers: headers() });
+    const text = await r.text();
+    if (r.ok) return JSON.parse(text);
+    if ((r.status === 503 || r.status === 429) && tries < 3) {
+      console.error(`Gemini is busy (${r.status}). Trying again in ${20 * (tries + 1)} seconds.`);
+      await new Promise((ok) => setTimeout(ok, 20000 * (tries + 1)));
+      continue;
+    }
+    throw new Error(`Gemini said ${r.status}: ${text.slice(0, 400)}`);
+  }
 }
 
-// The newest Pro model the key can use, else the newest Flash.
+// Google's "latest" names follow its newest models: Pro first, Flash when Pro is out of reach.
 async function pickModel(): Promise<string> {
   const list = (await call(`${HOST}/models?pageSize=200`)) as { models?: { name: string; supportedGenerationMethods?: string[] }[] };
   const names = (list.models ?? []).filter((m) => m.supportedGenerationMethods?.includes("generateContent")).map((m) => m.name.replace(/^models\//, ""));
-  const version = (n: string) => parseFloat(/gemini-(\d+(?:\.\d+)?)/.exec(n)?.[1] ?? "0");
-  const plain = (kind: string) => names.filter((n) => new RegExp(`^gemini-[\\d.]+-${kind}$`).test(n)).sort((a, b) => version(b) - version(a));
-  const pick = plain("pro")[0] ?? plain("flash")[0] ?? names.find((n) => n.startsWith("gemini"));
+  const pick = ["gemini-pro-latest", "gemini-flash-latest"].find((n) => names.includes(n)) ?? names.find((n) => /^gemini-[\d.]+-flash$/.test(n));
   if (!pick) throw new Error(`no Gemini model found. The key sees: ${names.join(", ")}`);
   return pick;
 }
@@ -65,8 +71,8 @@ async function main(): Promise<void> {
     answer = await ask(model, question);
   } catch (e) {
     // A free key may not reach Pro: fall back to Flash once.
-    if (flag("--model") || !/429|403/.test(String(e))) throw e;
-    model = model.replace(/-pro$/, "-flash");
+    if (flag("--model") || model === "gemini-flash-latest" || !/429|403|404|503/.test(String(e))) throw e;
+    model = "gemini-flash-latest";
     answer = await ask(model, question);
   }
   console.log(`[${model}]\n${answer}`);

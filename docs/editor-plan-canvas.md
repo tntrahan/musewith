@@ -31,28 +31,57 @@ not places that own their children's size.
   2% of the width) and `{ y, h }` in 8 px rows. The frame belongs to the piece. Moving a piece
   changes `x` and `y` only. Its `w` and `h` travel with it. Resizing changes `w` and `h` with any
   handle, never limited by a box.
-- Height: a frame's `h` is the least height. A piece whose words need more grows, and the rows
-  under it grow with it (rows are `minmax(8px, auto)`, as fine rows do today). Pictures keep `w`
-  and `h` exactly, with object-fit cover, so they hold their size and shape.
-- Each kind has a least width (`minW` in its block: the board name never under 8 columns, a
-  search bar never under 10). Moving or resizing never goes below it, so words never stack one
-  letter per line.
-- The name panel and other decorative boxes become plain shape pieces (a "panel" kind: a box with
-  the part's own background, border and arch). The board name sits on the canvas and can sit over
-  the panel with a higher layer. Nothing is inside anything. A "Group" for moving pieces together
-  is later work, not part of this plan.
+- Height (council round 1): rows are a fixed 8 px, so a piece that grows never moves or
+  stretches pieces beside it. A text piece's `h` fits its words: the builder measures the piece
+  after every change to its words, font, size or width, at desktop and tablet width, and sets `h`
+  to the larger fit, as part of that same edit. The preview flags any piece whose words run past
+  its frame.
+- Words that come from the live board (council round 2): the board name is typed in the builder,
+  so it is measured. Words the builder can't know (the member's name in the welcome line, a
+  sub-account list, an announcement) go only in pieces whose block names them `live` with a
+  `room` in lines. Those pieces get `h` for `room` lines and clamp their words to it
+  (`-webkit-line-clamp` with an ellipsis, the full words in a `title`). So a long member name
+  never runs over the piece below. Fonts changed outside the builder are buyer edits (paid
+  support, section 8).
+- Pictures keep their shape at every width: a picture piece stores its ratio, its height follows
+  its width (`aspect-ratio`), and its frame's `h` is the height at the design width. The canvas is
+  never wider than its design width (1280 px) and centers beyond it, so a picture never grows
+  into the rows below.
+- Least width (council round 1): the builder measures a text piece's longest word in its own font
+  and never lets a resize go narrower than that plus its padding. Controls (search bar, buttons)
+  carry a least width in their block. Words never stack one letter per line.
+- Panels (council rounds 1 and 2): the name panel and other decorative boxes become "panel"
+  pieces: a box with the part's own background, border and arch, placed like any piece. Pieces
+  are never stored inside a panel. The rules:
+  - A click selects the topmost piece under the pointer. Words on a panel draw above it, so a
+    click on them selects them. A click on the panel's empty area selects the panel.
+  - Dragging a panel moves every piece whose frame lies wholly inside the panel's frame at the
+    press, by the same amount. Dragging a piece on a panel moves only that piece, anywhere on
+    the canvas.
+  - Resizing a panel never resizes the pieces on it. Its handles stop at the edges of what sits on
+    it, so it never shrinks past them. Moving those pieces off first lets it shrink further.
+  - Deleting a panel keeps the pieces on it where they are, and says so in the status line.
+    One Undo brings the panel back.
 - The canvas's height is the lowest frame's bottom plus the part's padding, or the part's set
   height when the part has one (a hero with a set height). Dragging below the bottom grows it.
 - Layers (-10 to 10) and the alignment guides (T3) and never-lost check (T4) carry over.
-- Phones: pieces stack in reading order (top, then left), full width, each picture keeping its
-  shape. Phone hide and phone order (R8) carry over.
+- Phones (council round 1): pieces stack full width, each picture keeping its shape. The default
+  order keeps panels with what sits on them: a panel, then the pieces wholly inside it in reading
+  order, then the next piece or panel by its top, then left. On phones a panel becomes the
+  background of its pieces' stack, not a separate block. Phone hide and phone order (R8) carry
+  over.
+- Tablet (768 px) uses the same frames: columns narrow, rows stay 8 px, pictures keep their shape,
+  text heights are measured at tablet width too. A separate tablet layout is later work, only if
+  testing shows it is needed.
 
 ## Rendering
 
 - The canvas prints as a CSS grid: `grid-template-columns: repeat(48, minmax(0, 1fr))`,
-  `grid-auto-rows: minmax(8px, auto)`, no gaps, each piece at `grid-area: y / x / span h / span w`.
-  No absolute positioning, so words that grow push the rows down instead of overlapping, and the
-  paid skin stays a normal grid that Jcink pages and old browsers handle.
+  `grid-auto-rows: 8px`, no gaps, each piece at `grid-area: y / x / span h / span w`, the canvas
+  `max-width` its design width. No absolute positioning, so the paid skin stays a normal grid that
+  Jcink pages and old browsers handle. Nothing on the canvas clips (no `overflow: hidden`). The
+  canvas sets `isolation: isolate` so its layers stay inside it, and menus that open (Jcink's
+  dropdowns, our account menu) sit on a layer above the canvas.
 - The paid skin and the preview use the same renderer (the fairness rule in section 7 stays).
 
 ## Spec
@@ -85,16 +114,32 @@ From Tracey's video, on the Arched window header, Desktop:
 - C5. Drop the frame anywhere in the header: every point in the header is a valid spot.
 - C6. Phone view: pieces stack, the frame keeps its shape, nothing runs off the screen.
 - C7. The paid skin from a changed header passes every hard check, and the preview equals it.
+- C8. Text beside a picture (council round 1). A words piece and a square picture sit side by
+  side, sharing rows. Lengthen the words until they wrap to four lines. Pass: the words piece's
+  `h` grows in the same edit, the picture keeps its frame and shape, nothing below moves except
+  pieces under the words. Fail: the picture stretches, or words run over the piece below.
+- C9. A panel carries its pieces (council rounds 1 and 2). On the Hero header, drag the name panel
+  60 px right and 40 px down. Pass: the board name and tagline on it move by the same amount and
+  stay on it. Then drag the board name off the panel: only the name moves. Then shrink the panel:
+  it stops at the tagline's edge. Fail: a piece stays behind, scales, or ends up outside.
+- C10. Pictures keep their shape (council round 1). Make the header picture square, then view the
+  preview at 800 px and on Phone. Pass: the picture measures square (within 1 px) at 1280, 800 and
+  phone width, and no piece overlaps it. Fail: it stretches, or another piece runs over it.
+- C11. Nothing clips a menu (council round 1). Place the account piece at the canvas's bottom
+  right and open its menu. Pass: the whole menu shows above the board, clickable, and the canvas
+  has no `overflow: hidden`. Then type a 40-letter member name into the live welcome sample:
+  it clamps to its `room` with an ellipsis, and its full words sit in its `title`. Fail: the menu
+  is cut off, or the name runs over another piece.
 Each runs in the browser like S1 to S37, and Tracey tests C1 to C6 by hand before anything merges.
 
 ## Milestones
 
-- K0. Council agrees, Tracey says go. Scenarios C1 to C7 written and failing.
+- K0. Council agrees, Tracey says go. Scenarios C1 to C11 written and failing.
 - K1. Spec version 5, `migrate`, renderer, `library/canvases.json` for every header part.
   Golden output unchanged for every saved skin.
 - K2. Frame side: one canvas scene per header, drag that keeps size, resize from every handle,
-  least widths, guides. C1 to C5 pass.
-- K3. Phones and the paid skin. C6 and C7 pass. Every older scenario passes or is rewritten for
+  least widths, guides, panels, live room. C1 to C5, C8, C9 and C11 pass.
+- K3. Phones and the paid skin. C6, C7 and C10 pass. Every older scenario passes or is rewritten for
   the canvas with a note in the decision log.
 - K4. Tracey tests on the live builder after a merge she approves. Then the next canvas (post row).
 
