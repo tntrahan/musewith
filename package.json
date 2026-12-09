@@ -13,7 +13,8 @@
     "capture": "NODE_USE_ENV_PROXY=1 tsx scripts/capture-pages.ts",
     "screenshot": "tsx scripts/screenshot.ts",
     "gallery": "tsx scripts/gallery.ts --out gallery",
-    "build:site": "tsx scripts/build-preview.ts && tsx scripts/build-site.ts"
+    "build:site": "tsx scripts/build-preview.ts && tsx scripts/build-site.ts",
+    "council": "NODE_USE_ENV_PROXY=1 NODE_NO_WARNINGS=1 tsx scripts/council.ts"
   },
   "dependencies": {
     "zod": "^4.6.7"

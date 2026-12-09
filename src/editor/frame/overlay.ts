@@ -35,6 +35,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:1px}
 #bar{position:fixed;display:none;background:${PINK};border-radius:2px;box-shadow:0 0 0 1px #fff}
 #box{position:fixed;display:none;border:2px solid ${PINK};background:rgba(194,24,91,.14);border-radius:4px}
 #grid>div{position:fixed;border-left:1px dashed rgba(194,24,91,.35);border-right:1px dashed rgba(194,24,91,.35);background:rgba(194,24,91,.04)}
+#grid>div.guide{border:0;background:#0a84c6;box-shadow:0 0 0 .5px #fff}
 #note{position:fixed;display:none;left:50%;transform:translateX(-50%);max-width:min(92vw,420px);padding:12px 16px;border-radius:8px;background:#1f2a2e;color:#fff;font:15px/1.45 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)}
 #spots>div{position:fixed;border:2px dashed rgba(194,24,91,.7);border-radius:4px;background:rgba(194,24,91,.06)}
 #box span{position:absolute;left:0;top:-26px;padding:2px 8px;border-radius:6px;background:${PINK};color:#fff;font:600 12px/1.5 system-ui,sans-serif;white-space:nowrap}
@@ -316,6 +317,12 @@ export class Overlay {
     }
     for (const r of fb.grid ?? []) {
       const d = doc.createElement("div");
+      place(d, r);
+      this.grid.appendChild(d);
+    }
+    for (const r of fb.guides ?? []) {
+      const d = doc.createElement("div");
+      d.className = "guide";
       place(d, r);
       this.grid.appendChild(d);
     }

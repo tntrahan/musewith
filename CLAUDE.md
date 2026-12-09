@@ -409,6 +409,7 @@ Tracey approved a free placement editor. The plan is `docs/editor-plan-free-plac
 - R6. Full style set: borders per side, corners one by one, shadows with direction and strength, background layers, spacing, size and effects. Built in F7 (2026-12-08): spec version 4, `src/spec/style-v4.ts` moves old styles with identical CSS, the Style card's box groups in `src/editor/panel/style-box.ts`, and a hard guard on elements that hold the ad or copyright. How it works: `docs/editor.md`, "Style set".
 - R7. A click selects. Outline, handles and toolbar stay until another element is selected. Hover only outlines.
 - R8. Phones style, view and do safe edits. No drag or resize on phones. Built in F9 (2026-12-08): Hide on phones and phone order per piece (`phone` on a piece, CSS under the phone breakpoint only), the Layers list in the phone panel. How it works: `docs/editor.md`, "Phones".
+- R10. True drag and drop (Tracey, 2026-12-09). The real piece follows the pointer (`src/editor/frame/lift.ts`), its center picks the box, and it lands where it shows, snapped to the grid. This reverses snapping the drop to the pointer. Fine rows (T2): a box a buyer drags in gets 8 px rows (`FINE_ROW`, `grid.fine`) that grow with their words, `GRID_ROWS_MAX` is 400. Alignment guides (T3) and the never-lost check (T4) are in `docs/editor.md`, "Drops". Plan T1 to T4: `docs/editor-plan-true-drag.md`.
 - R9. A Jcink Default base skin. Built in F8 (2026-12-08): `library/parts/<section>/jcink/`, `library/specs/jcink-default.json`, second in `library/bases.json`. Jcink's table structure and class names, light theme in Jcink's colors.
 - D6 now reads: no editor features beyond this plan until F10 passes (F10 passed and merged 2026-12-08). D5: `dev` merges into `main` only when Tracey says so. Library parts (Tracey, 2026-12-08): each new library part merges into `main` as soon as its proof passes, so she can test live. This changes D5 for library parts only.
 
@@ -427,7 +428,7 @@ How the editor works now: `docs/editor.md`. Its history and every reversal: `doc
 - The panel's arrangement card (`src/editor/panel/arrangement.ts`) and the Add pieces drawer (`src/preview/drawer.ts`) send the same edits.
 - Settings per piece (hidden facts, own labels), wrapper slots, nested slots (Foundation's Quick Links, the Hero's name panel), bundles that split into pieces (`SPLITS`), and kinds that fit anywhere their macros resolve all carry over.
 - Every element has an address (`src/render/elements.ts`), locked in `library/addresses.lock.json` (`src/test/addresses.test.ts`). Renames go in `library/migrations.json`.
-- Acceptance: `npm run build:site`, then `npx tsx scripts/e2e-editor.ts` (S1 to S35, also in CI). The harness is `scripts/e2e/harness.ts`, the scenarios `scripts/e2e/scenarios-*.ts`.
+- Acceptance: `npm run build:site`, then `npx tsx scripts/e2e-editor.ts` (S1 to S36, also in CI). The harness is `scripts/e2e/harness.ts`, the scenarios `scripts/e2e/scenarios-*.ts`.
 - Later, both priority before release: two pieces stacked in one cell, and words over a picture on purpose with a readability check.
 
 ### How PBP boards are set up (Tracey, 2026-11-29)

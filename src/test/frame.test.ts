@@ -3,7 +3,7 @@
 // a release over nothing sends nothing. Also the scene the frame builds from marked HTML.
 import { describe, expect, it } from "vitest";
 import { JSDOM, type DOMWindow } from "jsdom";
-import { DragMachine, THRESHOLD, resizeCell, type Feedback, type Grab, type Sent } from "../editor/frame/drag";
+import { DragMachine, THRESHOLD, resizeCell, type Feedback, type Grab, type Sent, guidesFor } from "../editor/frame/drag";
 import { buildScene } from "../editor/frame/scene";
 import type { SlotScene } from "../editor/drop";
 import type { FrameBoot } from "../editor/protocol";
@@ -203,5 +203,18 @@ describe("frame scene", () => {
     expect(scene[0]!.pieces.map((p) => p.id)).toEqual(["name"]);
     expect(scene[1]!.rect.top).not.toBe(scene[2]!.rect.top);
     expect(scene[0]!.template).toBe("wrapper");
+  });
+});
+
+describe("alignment guides (T3)", () => {
+  const R = (left: number, top: number, right: number, bottom: number) => ({ left, top, right, bottom });
+  it("a landing whose left and top line up with another piece shows both lines, nothing for a near miss", () => {
+    const g = guidesFor(R(100, 50, 200, 90), R(0, 0, 600, 300), [R(100, 50, 160, 70), R(305, 200, 400, 260)]);
+    expect(g.some((l) => l.right - l.left === 1 && l.left === 99.5)).toBe(true);
+    expect(g.some((l) => l.bottom - l.top === 1 && l.top === 49.5)).toBe(true);
+    expect(g.every((l) => l.left < 300)).toBe(true);
+  });
+  it("the box's middle counts", () => {
+    expect(guidesFor(R(250, 10, 350, 40), R(0, 0, 600, 300), [])).toEqual([R(299.5, 0, 300.5, 300)]);
   });
 });

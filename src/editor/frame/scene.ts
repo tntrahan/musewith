@@ -11,10 +11,44 @@
 
 import { DROP_AREA, type Rect, type SlotScene } from "../drop";
 import type { FrameBoot, SlotMeta } from "../protocol";
-import type { GridCell, LayoutSection } from "../../spec/sections";
+import { FINE_ROW, GRID_ROWS_MAX, type GridCell, type LayoutSection } from "../../spec/sections";
 
 export const EMPTY_SPOT = { w: 160, wMax: 480 }; // an empty box's drop area: at least, and at most, this wide
 export const SPARE_ROW = 40; // the height of each spare grid row (EMPTY_ROW_PX in the renderer)
+export const SPARE_FINE = 12; // spare fine rows under the last (96 px)
+
+// Fine rows (true drag and drop T2). Every box with tracks gets FINE_ROW px rows, so a piece can
+// land at any height. A box already fine keeps the rows the browser drew (they grow with words)
+// plus spare ones. Any other box is measured: where each piece's cells sit now becomes its fine
+// cell, sent with the drop (s.fine), so applyEdit turns the box fine and nothing jumps.
+// spare: how many of ys are spare rows now.
+function fineUp(s: SlotScene, meta: SlotMeta, spare: number): void {
+  if (!s.ys || !s.ys.length) return;
+  const real = s.ys.slice(0, s.ys.length - spare);
+  const T = s.ys[0]![0];
+  const end = (real[real.length - 1] ?? s.ys[0]!)[1];
+  const rows: [number, number][] = meta.fine ? real : [];
+  if (!meta.fine) {
+    const n = Math.max(1, Math.round((end - T) / FINE_ROW));
+    if (n + SPARE_FINE > GRID_ROWS_MAX) return; // too tall to measure: keeps its rows
+    for (let i = 0; i < n; i++) rows.push([T + i * FINE_ROW, T + (i + 1) * FINE_ROW]);
+    const cells = (s.cells ?? []).map(({ id, cell }) => {
+      const a = real[Math.min(real.length, cell.r) - 1] ?? s.ys![0]!;
+      const b = real[Math.min(real.length, cell.r + cell.h - 1) - 1] ?? a;
+      const r = Math.max(1, Math.min(n, Math.round((a[0] - T) / FINE_ROW) + 1));
+      const h = Math.max(1, Math.min(GRID_ROWS_MAX - r + 1, Math.round((b[1] - a[0]) / FINE_ROW)));
+      return { id, cell: { ...cell, r, h } };
+    });
+    s.cells = cells;
+    s.fine = { rows: n, cells };
+  }
+  const last = rows[rows.length - 1]![1];
+  for (let i = 0; i < SPARE_FINE; i++) rows.push([last + i * FINE_ROW, last + (i + 1) * FINE_ROW]);
+  s.ys = rows;
+  s.spare = SPARE_FINE;
+  s.fineRows = true;
+  s.rect = { ...s.rect, bottom: Math.max(s.rect.bottom, last + SPARE_FINE * FINE_ROW) };
+}
 
 const PIECE = "data-mw-piece";
 
@@ -101,10 +135,12 @@ export function gridScene(el: HTMLElement, key: string, meta: SlotMeta, boot: Fr
     ys.push([end + gapY, end + gapY + SPARE_ROW]);
   }
   const s = base(key, meta, boot, { ...rect, bottom: Math.max(rect.bottom, ys[ys.length - 1]![1]) }, depthOf(el));
+  s.base = rect;
   s.pieces = pieceList([...el.children], key).map(({ id, rect }) => ({ id, rect }));
   s.xs = xs;
   s.ys = ys;
   s.cells = meta.cells ?? [];
+  fineUp(s, meta, 2);
   return s;
 }
 
@@ -127,7 +163,11 @@ function startTracks(s: SlotScene, meta: SlotMeta): void {
     const end = s.ys[s.ys.length - 1]![1];
     s.ys.push([end + 6, end + 6 + SPARE_ROW]);
   }
+  // The box reaches over its spare rows, as a grid's does, so a piece can go below the others.
+  s.base = s.rect;
+  s.rect = { ...s.rect, bottom: Math.max(s.rect.bottom, s.ys[s.ys.length - 1]![1]) };
   s.cells = meta.cells;
+  fineUp(s, meta, 2);
 }
 
 function rowsOf(s: SlotScene, cells: { id: string; cell: GridCell }[], rows: number): [number, number][] {
@@ -198,6 +238,9 @@ export function buildScene(doc: Document, boot: FrameBoot): SlotScene[] {
       s.xs = equal(s.rect.left, s.rect.right, meta.cols, 8);
       s.ys = [[s.rect.top, s.rect.bottom]];
       s.cells = [];
+      const area = s.rect;
+      fineUp(s, meta, 0);
+      s.rect = area; // an empty box keeps its 48 px drop area
     }
     s.empty = true;
     out.push(s);

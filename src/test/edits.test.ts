@@ -441,3 +441,29 @@ describe("history", () => {
     expect(m.canRedo()).toBe(false);
   });
 });
+
+describe("fine rows (true drag and drop T2)", () => {
+  const search = { ...ref("header", "branding"), id: "search" };
+  const box = (s: Spec) => slot(s, "header", "branding");
+  it("the first drop turns the box fine with the measured cells, then places the piece, as one edit", () => {
+    const fine = { rows: 12, cells: [{ id: "boardname", cell: { c: 1, w: 6, r: 1, h: 6 } }, { id: "tagline", cell: { c: 1, w: 6, r: 7, h: 4 } }] };
+    const r = ok(foundation, { t: "drop", piece: search, target: { kind: "cell", slot: ref("header", "branding"), cell: { c: 7, w: 6, r: 9, h: 5 }, fine } });
+    const a = box(r.spec as Spec);
+    expect(a.grid).toMatchObject({ fine: true, rows: 12 });
+    expect(a.pieces.find((p) => p.id === "boardname")!.cell).toMatchObject({ r: 1, h: 6 });
+    expect(a.pieces.find((p) => p.id === "tagline")!.cell).toMatchObject({ r: 7, h: 4 });
+    expect(a.pieces.find((p) => p.id === "search")!.cell).toEqual({ c: 7, w: 6, r: 9, h: 5 });
+    expect(checkLayout(r.spec as Spec, lib)).toEqual([]);
+    expect(themeSpecSchema.safeParse(r.spec).success).toBe(true);
+    // A box already fine ignores a second measurement.
+    const again = ok(r.spec as Spec, { t: "resize", piece: search, w: 6, h: 9, fine: { rows: 3, cells: [{ id: "boardname", cell: { c: 1, w: 6, r: 2, h: 1 } }] } });
+    expect(box(again.spec as Spec).pieces.find((p) => p.id === "boardname")!.cell).toMatchObject({ r: 1, h: 6 });
+    expect(box(again.spec as Spec).grid!.rows).toBe(12);
+  });
+  it("a resize can carry the measurement too, and rows past the limit refuse", () => {
+    const fine = { rows: 10, cells: [{ id: "search", cell: { c: 7, w: 6, r: 1, h: 5 } }] };
+    const r = ok(foundation, { t: "resize", piece: search, w: 6, h: 8, fine });
+    expect(box(r.spec as Spec).grid!.fine).toBe(true);
+    expect(no(foundation, { t: "resize", piece: search, w: 6, h: 8, fine: { rows: 401, cells: [] } })).toMatch(/outside/);
+  });
+});

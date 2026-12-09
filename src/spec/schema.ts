@@ -427,6 +427,7 @@ export const gridBoxSchema = z
     gapX: z.number().int().min(0).max(GRID_GAP_MAX),
     gapY: z.number().int().min(0).max(GRID_GAP_MAX),
     rowMin: z.number().int().min(0).max(GRID_ROW_MIN_MAX),
+    fine: z.literal(true).optional(),
   })
   .strict();
 export const boxArrangementSchema = z

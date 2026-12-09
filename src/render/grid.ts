@@ -13,7 +13,7 @@
 // Phones stack the pieces in reading order (row, then column).
 // No zod and no Node imports here: the preview runs this code in the browser.
 
-import { GRID_ROWS_MAX, CELL_ALIGNS, type CellAlign, type GridCell } from "../spec/sections";
+import { FINE_ROW, GRID_ROWS_MAX, CELL_ALIGNS, type CellAlign, type GridCell } from "../spec/sections";
 
 export interface GridInfo {
   cols: number;
@@ -35,7 +35,13 @@ export interface GridView {
   gapX: number;
   gapY: number;
   rowMin: number;
+  fine?: boolean; // rows FINE_ROW px that grow with content: empty rows need no list
   cells: GridCell[]; // in reading order
+}
+
+// The view's row settings for a grid box: fine rows are FINE_ROW px with no gap.
+export function rowsOfBox(box: { gapY: number; rowMin: number; fine?: true }): { gapY: number; rowMin: number; fine?: boolean } {
+  return box.fine ? { gapY: 0, rowMin: FINE_ROW, fine: true } : { gapY: box.gapY, rowMin: box.rowMin };
 }
 
 const int = (v: unknown, lo: number, hi: number, dflt: number): number => {
@@ -107,7 +113,7 @@ export function gridOpen(view: GridView, mark?: string, plain = false): string {
 // empty rows between pieces print no row list.
 export const EMPTY_ROW_PX = 40;
 function emptyRows(view: GridView): string {
-  if (view.fill) return "";
+  if (view.fill || view.fine) return "";
   const last = bottom(view.cells);
   const used = new Set<number>();
   for (const cell of view.cells) for (let r = cell.r; r < cell.r + cell.h; r++) used.add(r);

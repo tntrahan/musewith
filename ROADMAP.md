@@ -347,7 +347,16 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - The notes above the builder are bold in a tinted box. A preview that fails shows a red box with a Refresh page button. A builder that fails to start says so the same way.
   - Version stamps: the page asks for `preview.js` and the pack files with a stamp of their contents, so a browser can't mix an old cached page with new builder files. That mix is what stopped the frame loading (the page still showed the retired Move things button).
   - Bring forward and Send back show two stacked squares with an arrow. The solid square is the selected piece, in front or behind. Plain up and down arrows read as nudges.
-- [ ] ▶ NOW Free template paste spots in the install guide (CLAUDE.md section 13, "Free templates in the install guide"), from the skin's own wrapper and CSS.
+- [x] True drag and drop (Tracey, 2026-12-09: a box dropped one spot lower vanished). Plan: `docs/editor-plan-true-drag.md`, from how Squarespace's Fluid Engine and Wix Studio work.
+  - [x] T1. The piece itself follows the pointer and lands where it shows. The grid's columns show while dragging.
+  - [x] T2. Fine 8px rows, so a piece can sit at any height, not only on another piece's row. The first drag in a box measures where everything sits, so nothing jumps.
+  - [x] T3. Alignment guides: a thin blue line shows when the landing lines up with another piece's edge or middle, or the box's middle.
+  - [x] T4. Never lost: a dropped piece comes to the front, and the builder checks it shows. If not, a note says so and Undo brings it back.
+- [ ] ▶ NOW Canvas editor: real free placement (Tracey, 2026-12-09: the frame shrank in a side box, the board name broke into one letter per line). Plan: `docs/editor-plan-canvas.md`. Gemini reviews it first through `npm run council` (`scripts/council.ts`), then Claude Code builds.
+  - [ ] Tracey: make a free Gemini API key in Google AI Studio and save it in the cloud environment (below).
+  - [ ] Council agrees on the plan. Tracey says go.
+  - [ ] K1 to K4 (see the plan).
+- [ ] Free template paste spots in the install guide (CLAUDE.md section 13, "Free templates in the install guide"), from the skin's own wrapper and CSS.
 - [ ] AI brief reader (Sonnet builds, Haiku tweaks), image palette extraction with local fallback
   - Plain-language tweaks with Haiku ("make it moodier"), changing look settings only.
   - Guardrails (CLAUDE.md section 6): verified email, a daily cap on AI builds, a cap on free full builds, then extra builds at $3 each, credited toward the purchase. Fine-tune controls never call the AI.

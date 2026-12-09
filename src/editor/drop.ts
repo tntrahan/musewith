@@ -26,7 +26,8 @@
 
 import type { GridCell } from "../spec/sections";
 import { familyOf, type PieceId } from "../spec/arrangement";
-import type { DropTarget, PieceRef, SlotRef } from "./edits";
+import type { DropTarget, Fine, PieceRef, SlotRef } from "./edits";
+import { FINE_ROW } from "../spec/sections";
 import { CANT, reasonFor, type ScopeBriefs } from "./scope-words";
 
 export interface Rect {
@@ -54,6 +55,14 @@ export interface SlotScene {
   cells?: { id: PieceId; cell: GridCell }[];
   sizes?: Record<string, { w: number; h: number }>; // the part's own size per kind (grid.place)
   empty?: true; // an empty box: its rect is the 48 px drop area (rule 6)
+  // Fine rows (T2): ys are FINE_ROW px rows. fine: the box is not fine yet, so a drop carries
+  // where every piece sits now in fine rows (cells holds the same), and applyEdit turns it fine.
+  fineRows?: true;
+  fine?: Fine;
+  spare?: number; // how many of ys are spare rows under the last (2 when absent)
+  // The box without its spare rows. Only a piece already in the box reaches the spare rows, so
+  // they never catch a drop meant for the box below (T2).
+  base?: Rect;
 }
 
 export interface DragInfo {
@@ -64,6 +73,12 @@ export interface DragInfo {
   block?: string; // the block the piece prints with now (F4): kept where the box's part has none
   size?: { w: number; h: number }; // the piece's cell size in grid mode
   grab?: [number, number]; // which cell of the piece the pointer holds
+  // Where the dragged piece's top left corner is now (it follows the pointer). In a grid the
+  // piece snaps from this corner, so it lands where it shows (Tracey, 2026-12-09).
+  corner?: { x: number; y: number };
+  // The piece's cells on the page when the drag started (a piece may sit centered inside
+  // them): their corner is what snaps.
+  cells?: Rect;
   self?: Rect[]; // the dragged piece and everything inside it: never a target
   el?: ElementDrag; // a library element leaving its place (F5c)
 }
@@ -101,8 +116,9 @@ export function catchRect(r: Rect): Rect {
   return g;
 }
 
-const under = (s: SlotScene, p: { x: number; y: number }) => {
-  const r = catchRect(s.rect);
+const under = (s: SlotScene, p: { x: number; y: number }, drag?: DragInfo) => {
+  const home = !!drag?.piece && sameSlot(drag.piece, s.slot);
+  const r = catchRect(home || !s.base ? s.rect : s.base);
   return p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom;
 };
 
@@ -127,7 +143,7 @@ export function refusalAt(s: SlotScene, drag: DragInfo, scope?: ScopeBriefs): st
 }
 
 function candidate(s: SlotScene, p: { x: number; y: number }, drag: DragInfo, scope?: ScopeBriefs): boolean {
-  if (!under(s, p)) return false;
+  if (!under(s, p, drag)) return false;
   if (refusalAt(s, drag, scope)) return false;
   if (drag.self?.some((x) => inside(s.rect, x))) return false;
   return true;
@@ -140,7 +156,7 @@ export function resolveDrop(scene: SlotScene[], p: { x: number; y: number }, dra
 // When nothing takes the drop: the deepest box under the pointer that refuses it, with why.
 export function refusalUnder(scene: SlotScene[], p: { x: number; y: number }, drag: DragInfo, scope?: ScopeBriefs): { at: SlotScene; reason: string } | null {
   const found = scene
-    .filter((s) => under(s, p) && !drag.self?.some((x) => inside(s.rect, x)))
+    .filter((s) => under(s, p, drag) && !drag.self?.some((x) => inside(s.rect, x)))
     .map((s) => ({ at: s, reason: refusalAt(s, drag, scope) }))
     .filter((x): x is { at: SlotScene; reason: string } => !!x.reason);
   found.sort((a, b) => b.at.depth - a.at.depth || area(a.at.rect) - area(b.at.rect));
@@ -154,7 +170,9 @@ export function resolveDropAt(scene: SlotScene[], p: { x: number; y: number }, d
   if (!found.length) return null;
   found.sort((a, b) => b.depth - a.depth || area(a.rect) - area(b.rect));
   const s = found[0]!;
-  return { target: s.mode === "grid" || s.xs ? gridTarget(s, p, drag) : flowTarget(s, p, drag), at: s };
+  const target = s.mode === "grid" || s.xs ? gridTarget(s, p, drag) : flowTarget(s, p, drag);
+  if (target.kind === "cell" && s.fine) target.fine = s.fine;
+  return { target, at: s };
 }
 
 // ---------- Flow ----------
@@ -190,6 +208,15 @@ function track(tracks: [number, number][], v: number): number {
   return best + 1;
 }
 
+// The track (1-based) whose start is nearest v.
+function nearestStart(tracks: [number, number][], v: number): number {
+  let best = 0;
+  tracks.forEach(([a], i) => {
+    if (Math.abs(a - v) < Math.abs(tracks[best]![0] - v)) best = i;
+  });
+  return best + 1;
+}
+
 const overlaps = (a: GridCell, b: GridCell) => a.c < b.c + b.w && b.c < a.c + a.w && a.r < b.r + b.h && b.r < a.r + a.h;
 
 // The pieces a cell would sit over (it draws on top of them).
@@ -204,23 +231,34 @@ function gridTarget(s: SlotScene, p: { x: number; y: number }, drag: DragInfo): 
   const rows = ys.length;
   const home = !!drag.piece && sameSlot(drag.piece, s.slot);
   const self = home ? drag.piece!.id : undefined;
-  const size = home && drag.size ? drag.size : (s.sizes?.[drag.kind] ?? DEFAULT_SIZE);
-  const grab = home && drag.grab ? drag.grab : [0, 0];
+  // In fine rows a piece from elsewhere keeps its height on the page (a chip: 40 px).
+  const tall = drag.self?.[0] ? drag.self[0].bottom - drag.self[0].top : 40;
+  const size0 = home && drag.size ? drag.size : (s.sizes?.[drag.kind] ?? DEFAULT_SIZE);
+  const size = s.fineRows && !home ? { w: size0.w, h: Math.max(1, Math.round(tall / FINE_ROW)) } : size0;
   let w = Math.max(1, Math.min(cols, size.w));
   let h = Math.max(1, Math.min(rows, size.h));
+  // From elsewhere the piece takes this box's size for it: those cells center on the point (the
+  // dragged piece's middle, or the pointer for a chip from Add pieces).
+  const grabOf = (w: number, h: number) => (home && drag.grab ? drag.grab : [Math.floor((w - 1) / 2), Math.floor((h - 1) / 2)]);
   const pc = track(xs, p.x);
   const pr = track(ys, p.y);
-  const at = (w: number, h: number): GridCell => ({
-    c: Math.max(1, Math.min(cols - w + 1, pc - Math.min(grab[0]!, w - 1))),
-    w,
-    r: Math.max(1, Math.min(rows - h + 1, pr - Math.min(grab[1]!, h - 1))),
-    h,
-  });
+  // Following the pointer: the track whose start is nearest the piece's corner.
+  const k = home ? drag.corner : undefined;
+  const at = (w: number, h: number): GridCell =>
+    k
+      ? { c: Math.max(1, Math.min(cols - w + 1, nearestStart(xs, k.x))), w, r: Math.max(1, Math.min(rows - h + 1, nearestStart(ys, k.y))), h }
+      : {
+          c: Math.max(1, Math.min(cols - w + 1, pc - Math.min(grabOf(w, h)[0]!, w - 1))),
+          w,
+          r: Math.max(1, Math.min(rows - h + 1, pr - Math.min(grabOf(w, h)[1]!, h - 1))),
+          h,
+        };
   let cell = at(w, h);
   if (!home && !covered(s, { c: pc, w: 1, r: pr, h: 1 }).length) {
     // On a free cell: shrink until it covers nothing.
     while (w > 1 && covered(s, (cell = at(w, h))).length) w--;
-    while (h > 1 && covered(s, (cell = at(w, h))).length) h--;
+    // Fine rows keep the piece's height: its words would grow the rows back anyway.
+    while (!s.fineRows && h > 1 && covered(s, (cell = at(w, h))).length) h--;
     cell = at(w, h);
   }
   return { kind: "cell", slot: s.slot, cell };

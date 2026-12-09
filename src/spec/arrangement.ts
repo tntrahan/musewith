@@ -61,6 +61,8 @@ export interface GridBox {
   gapX: number;
   gapY: number;
   rowMin: number;
+  // Fine rows (T2): rows FINE_ROW px tall that grow with their content, no gap between them.
+  fine?: true;
 }
 
 export interface SlotArrangement {

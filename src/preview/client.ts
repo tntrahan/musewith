@@ -166,7 +166,7 @@ function fromFrame(m: FromFrame): void {
       // After the drop, the moved piece stays selected, in its new box.
       const ref = state.selectedRef;
       if (ref && "piece" in ref && refText(ref.piece) === refText(m.piece)) state.selectedRef = { piece: { ...m.target.slot, id: m.piece.id } };
-      layoutEdit({ t: "drop", piece: m.piece, target: m.target });
+      if (layoutEdit({ t: "drop", piece: m.piece, target: m.target })) landing = { ...m.target.slot, id: m.piece.id };
       return;
     }
     case "add":
@@ -174,7 +174,7 @@ function fromFrame(m: FromFrame): void {
       adding = null;
       return;
     case "resize":
-      layoutEdit({ t: "resize", piece: m.piece, c: m.c, r: m.r, w: m.w, h: m.h });
+      layoutEdit({ t: "resize", piece: m.piece, c: m.c, r: m.r, w: m.w, h: m.h, ...(m.fine ? { fine: m.fine } : {}) });
       return;
     case "remove":
       if (state.selected?.piece?.startsWith(refText(m.piece))) unselect();
@@ -199,6 +199,10 @@ function fromFrame(m: FromFrame): void {
     case "key":
       historyKeyFn({ key: m.key, ctrlKey: m.ctrl, metaKey: m.meta, shiftKey: m.shift });
       return;
+    case "lost":
+      // Never lost (T4): a dropped piece that can't be seen says so, and Undo brings it back.
+      saveStatus("That piece landed where it can't be seen. Press Undo to bring it back.");
+      return;
     case "found": {
       // Where a color is used: none on this page, so try the next sample page.
       if (!finding) return;
@@ -220,14 +224,17 @@ function fromFrame(m: FromFrame): void {
 }
 
 // A layout change from the frame. A refused one says why in the status line and changes nothing.
-function layoutEdit(edit: Parameters<EditorSession["dispatch"]>[0]): void {
+function layoutEdit(edit: Parameters<EditorSession["dispatch"]>[0]): boolean {
   finding = null;
   const r = session().dispatch(edit);
   if (!r.ok) saveStatus(r.reason);
   else if (r.notes.length) {
     saveStatus(r.notes.join(". ") + ".");
   }
+  return r.ok;
 }
+// The piece just dropped, for the next frame to check (T4). Read once.
+let landing: PieceRef | null = null;
 
 // ---------- Saving (src/preview/saved.ts) ----------
 
@@ -483,6 +490,8 @@ let frameGen = 0;
 // What the frame needs about every slot to find drop targets (src/editor/frame/scene.ts):
 // which component it is in, the kinds it takes, flow or grid, and the cells it holds.
 function frameBoot(spec: ThemeSpec, gen: number, html = ""): FrameBoot {
+  const landed = landing;
+  landing = null;
   const slots: Record<string, SlotMeta> = {};
   for (const [, places] of componentSlots(spec, library)) {
     for (const { section, slot, def, arrangement: a } of places) {
@@ -490,6 +499,7 @@ function frameBoot(spec: ThemeSpec, gen: number, html = ""): FrameBoot {
       const blocks = Object.fromEntries(a.pieces.flatMap((p) => { const b = pieceBlock(def, p); return b ? [[p.id, b]] : []; }));
       if (Object.keys(blocks).length) meta.pieceBlocks = blocks;
       if (a.lined) meta.lined = true;
+      if (a.grid?.fine) meta.fine = true;
       // A flow that is not lined sends its starting grid: the first drop snaps to it (F3 rule 4).
       const g = a.grid || a.lined ? a : startGrid(a, def);
       if (g.grid) {
@@ -516,6 +526,7 @@ function frameBoot(spec: ThemeSpec, gen: number, html = ""): FrameBoot {
     names: BLOCK_KINDS as Record<string, string>,
     selected: state.selectedRef ?? (state.selected ? { address: state.selected.address } : null),
     scroll: state.scroll,
+    ...(landed ? { landed } : {}),
   };
 }
 // Element facts for the elements on this page only (F5c): the whole list is too big to send each time.

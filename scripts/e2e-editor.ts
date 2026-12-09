@@ -18,8 +18,9 @@ import { ELEMENTS } from "./e2e/scenarios-elements";
 import { PAGE } from "./e2e/scenarios-page";
 import { STYLE } from "./e2e/scenarios-style";
 import { PHONE } from "./e2e/scenarios-phone";
+import { TRUE } from "./e2e/scenarios-true";
 
-const SCENARIOS: Scenario[] = [...REBUILD, ...FREE, ...SCOPE, ...ELEMENTS, ...PAGE, ...STYLE, ...PHONE];
+const SCENARIOS: Scenario[] = [...REBUILD, ...FREE, ...SCOPE, ...ELEMENTS, ...PAGE, ...STYLE, ...PHONE, ...TRUE];
 
 async function main(): Promise<void> {
   const only = process.argv.includes("--only") ? new Set(process.argv[process.argv.indexOf("--only") + 1]!.split(",")) : null;

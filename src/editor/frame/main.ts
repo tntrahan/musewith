@@ -16,8 +16,9 @@ import type { ChainItem, FrameBoot, FromFrame, SlotMeta } from "../protocol";
 import type { PieceRef } from "../edits";
 import { readToFrame } from "../protocol";
 import { CUSTOM_ID } from "../../spec/arrangement";
-import { DragMachine, trackAt, type Edge, type Grab } from "./drag";
+import { cellRect, DragMachine, trackAt, type Edge, type Grab } from "./drag";
 import { findColor } from "./find";
+import { startLift } from "./lift";
 import { startLinks } from "./links";
 import { EDGES, Overlay } from "./overlay";
 import { chainOf, nameIt, startPick } from "./pick";
@@ -44,8 +45,12 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
 
   const overlay = new Overlay(doc);
   let dragged = false;
+  const lift = startLift(doc);
   const machine = new DragMachine({
-    scene: () => buildScene(doc, boot),
+    // Measured with the dragged piece back in its place.
+    scene: () => lift.without(() => buildScene(doc, boot)),
+    follow: (node, dx, dy) => lift.follow(node as HTMLElement, dx, dy),
+    unfollow: (kept) => lift.end(kept),
     scope: () => boot.scope,
     send: (m) => send(m),
     draw: (fb) => {
@@ -101,7 +106,7 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
     const piece = pieceOfAttr(pieceRoot(el)?.getAttribute("data-mw-piece") ?? null);
     const from = piece ? (boot.slots[`${piece.section}/${piece.slot}`]?.template ?? null) : null;
     const rect = rectOf(el);
-    return { kind: "move", piece: null, el: address, info: { kind: "el", own: true, el: elDrag(address, from), ...(rect ? { self: [rect] } : {}) } };
+    return { kind: "move", piece: null, el: address, node: el, info: { kind: "el", own: true, el: elDrag(address, from), ...(rect ? { self: [rect] } : {}) } };
   };
 
   const tell = (open = false) => {
@@ -188,13 +193,15 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
     if (!piece || !meta) return null;
     const kind = el.getAttribute("data-mw-kind") ?? piece.id;
     const rect = rectOf(el);
-    const info: Grab & { kind: "move" } = { kind: "move", piece, info: { piece, component: meta.component, kind, own: !CUSTOM_ID.test(piece.id), ...(meta.pieceBlocks?.[piece.id] ? { block: meta.pieceBlocks[piece.id] } : {}), ...(rect ? { self: [rect] } : {}) } };
+    const info: Grab & { kind: "move" } = { kind: "move", piece, node: el, info: { piece, component: meta.component, kind, own: !CUSTOM_ID.test(piece.id), ...(meta.pieceBlocks?.[piece.id] ? { block: meta.pieceBlocks[piece.id] } : {}), ...(rect ? { self: [rect] } : {}) } };
     // A library element already moved into a spot drags as a piece, by the element's rules (F5c).
     if (piece.id.startsWith("el:") && factsOf(piece.id.slice(3))) info.info.el = elDrag(piece.id.slice(3), meta.template);
-    const cell = meta.cells?.find((c) => c.id === piece.id)?.cell;
-    const scene = cell && sceneOf(el, piece, meta);
+    // The scene's cells: in fine rows (T2), measured from the page when the box is not fine yet.
+    const scene = meta.cells?.some((c) => c.id === piece.id) ? sceneOf(el, piece, meta) : null;
+    const cell = scene?.cells?.find((c) => c.id === piece.id)?.cell;
     if (cell && scene?.xs && scene.ys) {
       info.info.size = { w: cell.w, h: cell.h };
+      info.info.cells = cellRect(scene.xs!, scene.ys!, cell);
       info.info.grab = [Math.max(0, Math.min(cell.w - 1, trackAt(scene.xs!, x) - cell.c)), Math.max(0, Math.min(cell.h - 1, trackAt(scene.ys!, y) - cell.r))];
     }
     return info;
@@ -202,9 +209,9 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
   const resizeGrab = (el: Element, edge: Edge): Grab | null => {
     const piece = pieceOfAttr(el.getAttribute("data-mw-piece"));
     const meta = piece && boot.slots[`${piece.section}/${piece.slot}`];
-    const cell = meta?.cells?.find((c) => c.id === piece!.id)?.cell;
-    const scene = piece && meta && cell && sceneOf(el, piece, meta);
-    return scene && scene.xs && scene.ys ? { kind: "resize", piece: piece!, cell: cell!, edge, xs: scene.xs!, ys: scene.ys!.slice(0, -1) } : null;
+    const scene = piece && meta?.cells?.some((c) => c.id === piece.id) ? sceneOf(el, piece, meta) : null;
+    const cell = scene?.cells?.find((c) => c.id === piece!.id)?.cell;
+    return scene && cell && scene.xs && scene.ys ? { kind: "resize", piece: piece!, cell, edge, xs: scene.xs, ys: scene.ys, ...(scene.fine ? { fine: scene.fine } : {}) } : null;
   };
 
   // The selected page container drags to another region (F6).
@@ -470,8 +477,28 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
         if (el && boxOf(el)) setSelection(el, false);
         else send({ t: "select", ref: null, chain: [] });
       }
+      // Never lost (T4): the piece just dropped must show, with its middle not covered.
+      if (boot.landed) {
+        const l = boot.landed;
+        const all = [...doc.querySelectorAll(`[data-mw-piece]`)].filter((e) => e.getAttribute("data-mw-piece") === `${l.section}/${l.slot}/${l.id}`);
+        if (!all.some((e) => shows(win, e))) send({ t: "lost", piece: l });
+      }
       send({ t: "ready" });
     });
+}
+
+// Whether an element shows: it has a size, and where its middle is on screen, the top thing
+// there is it or inside it. Off screen counts as shown (the page may scroll to it).
+function shows(win: Window, el: Element): boolean {
+  const r = el.getBoundingClientRect();
+  if (r.width < 2 || r.height < 2) return false;
+  const cs = win.getComputedStyle(el);
+  if (cs.visibility === "hidden" || Number(cs.opacity) === 0) return false;
+  const x = r.left + r.width / 2;
+  const y = r.top + r.height / 2;
+  if (x < 0 || y < 0 || x > win.innerWidth || y > win.innerHeight) return true;
+  const hit = win.document.elementFromPoint(x, y);
+  return !!hit && (hit === el || el.contains(hit) || hit.closest("mw-overlay") !== null);
 }
 
 start(window as Window & { __MW?: FrameBoot });

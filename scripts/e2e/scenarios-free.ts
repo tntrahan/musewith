@@ -18,6 +18,7 @@ export const FREE: Scenario[] = [
       if (!move) throw new Error("no move button on the frame");
       // Slowly across the name panel and the header, then onto the move button.
       const name = await b.rectOf("header/plate/boardname");
+      const img = await b.rectOf("header/plate/image");
       const path = [
         { x: name.x + name.w / 2, y: name.y + name.h / 2 },
         { x: name.x + name.w + 80, y: name.y + name.h / 2 },
@@ -33,8 +34,10 @@ export const FREE: Scenario[] = [
         expectEqual("still selected", await b.selRef(), "p:header/plate/image");
       }
       // Press, drag below the board name, drop: the frame moved.
+      const off = await b.offset("header/plate/image", move);
       await b.page.mouse.down();
-      await b.page.mouse.move(name.x + name.w / 2, name.y + name.h + 2, { steps: 12 });
+      // Its top just under the board name (fine rows, T2: it lands where it shows).
+      await b.page.mouse.move(name.x + name.w / 2 - off.x, name.y + name.h + 4 + img.h / 2 - off.y, { steps: 12 });
       await b.page.mouse.up();
       const s = await b.spec();
       const plate = ids(s, "header", "plate")!;

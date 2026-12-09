@@ -378,7 +378,10 @@ export const GRID_COLS_MAX = 24; // 12 to start, "Finer grid" doubles it
 export const LAYER_MAX = 10; // layers run from -LAYER_MAX to LAYER_MAX, default 0
 // Phone order (F9): a place from 0 to PHONE_ORDER_MAX among the box's pieces on phones.
 export const PHONE_ORDER_MAX = 99;
-export const GRID_ROWS_MAX = 24;
+// Fine rows (true drag and drop T2, 2026-12-09): a box the buyer dragged in has rows FINE_ROW px
+// tall with no gap between them, so a piece can sit at any height, 8 px at a time.
+export const GRID_ROWS_MAX = 400;
+export const FINE_ROW = 8;
 export const GRID_GAP_MAX = 64;
 export const GRID_ROW_MIN_MAX = 400;
 export const CELL_ALIGNS = ["start", "center", "end"] as const;

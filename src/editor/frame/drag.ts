@@ -12,15 +12,16 @@
 import type { PageEdit } from "../page-edits";
 import { refusalAt, refusalUnder, resolveDropAt, type DragInfo, type Rect, type SlotScene } from "../drop";
 import type { ScopeBriefs } from "../scope-words";
-import type { DropTarget, PieceRef } from "../edits";
+import type { DropTarget, Fine, PieceRef } from "../edits";
 import type { GridCell } from "../../spec/sections";
 
 export const THRESHOLD = 4;
 
 export type Grab =
-  | { kind: "move"; piece: PieceRef | null; el?: string; info: DragInfo } // el: a library element at home (F5c)
+  // el: a library element at home (F5c). node: what follows the pointer while it drags.
+  | { kind: "move"; piece: PieceRef | null; el?: string; info: DragInfo; node?: Element }
   | { kind: "add"; info: DragInfo }
-  | { kind: "resize"; piece: PieceRef; cell: GridCell; edge: Edge; xs: [number, number][]; ys: [number, number][] }
+  | { kind: "resize"; piece: PieceRef; cell: GridCell; edge: Edge; xs: [number, number][]; ys: [number, number][]; fine?: Fine }
   // A page container (F6): the frame works out the feedback and the edit for each point.
   | { kind: "page"; track: (x: number, y: number) => { fb: Feedback; edit: PageEdit | null } };
 
@@ -32,6 +33,7 @@ export interface Feedback {
   bar?: Rect; // flow: where the piece goes in
   box?: Rect; // grid: the snapped cells. Flow into an empty spot: the spot.
   grid?: Rect[]; // a flow's starting grid, drawn faintly: the drop turns the flow into it
+  guides?: Rect[]; // alignment guides (T3): thin lines where the landing lines up with another piece or the box's middle
   spots: (Rect & { key: string })[]; // empty boxes' drop areas that take the kind, with their "section/slot"
   size?: GridCell; // resize: the new cell
   label?: string; // words beside the box (a container's new size)
@@ -42,7 +44,7 @@ export type Sent =
   | { t: "drop"; piece: PieceRef; target: DropTarget }
   | { t: "dropEl"; el: string; target: DropTarget }
   | { t: "add"; target: DropTarget }
-  | { t: "resize"; piece: PieceRef; c: number; r: number; w: number; h: number }
+  | { t: "resize"; piece: PieceRef; c: number; r: number; w: number; h: number; fine?: Fine }
   | { t: "page"; edit: PageEdit };
 
 export interface DragHost {
@@ -50,6 +52,11 @@ export interface DragHost {
   send(msg: Sent): void;
   draw(fb: Feedback | null): void;
   scope?(): ScopeBriefs | undefined; // where blocks fit (F4)
+  // The dragged piece follows the pointer, as it looks on the page (Tracey, 2026-12-09: true
+  // drag and drop). dx, dy: how far the pointer moved since the press. kept: a drop was sent,
+  // so the piece stays where it was let go until the next render replaces the page.
+  follow?(node: Element, dx: number, dy: number): void;
+  unfollow?(kept: boolean): void;
 }
 
 // The track under a coordinate, or the nearest one (1-based).
@@ -87,10 +94,15 @@ export function feedbackFor(scene: SlotScene[], at: SlotScene | null, target: Dr
     const xs = at.xs ?? [[at.rect.left, at.rect.right]];
     const ys = at.ys ?? [[at.rect.top, at.rect.bottom]];
     const fb: Feedback = { target, spots, box: cellRect(xs, ys, target.cell) };
-    // A flow about to become a grid: its columns, faintly, over the rows it has now.
-    if (at.mode === "flow") {
+    const self = info.piece && sameSlot(info.piece, at.slot) ? info.piece.id : undefined;
+    // Other pieces' cells line up exactly with the landing cells when they share a track.
+    const others = at.cells?.length ? at.cells.filter((c) => c.id !== self).map((c) => cellRect(xs, ys, c.cell)) : at.pieces.filter((p) => p.id !== self).map((p) => p.rect);
+    const guides = guidesFor(fb.box!, at.rect, others);
+    if (guides.length) fb.guides = guides;
+    // The box's columns, faintly, over the rows it has now (a flow: the grid it becomes).
+    {
       const top = ys[0]![0];
-      const bottom = ys[Math.max(0, ys.length - 3)]![1];
+      const bottom = ys[Math.max(0, ys.length - 1 - (at.spare ?? 2))]![1];
       fb.grid = xs.map(([l, r]) => ({ left: l, right: r, top, bottom: Math.max(bottom, top + 24) }));
     }
     return fb;
@@ -109,6 +121,28 @@ export function feedbackFor(scene: SlotScene[], at: SlotScene | null, target: Dr
   const r = (next ?? prev)!.rect;
   const x = next ? r.left - T : r.right + T;
   return { target, spots, bar: { left: x - 2, right: x + 2, top: r.top, bottom: r.bottom } };
+}
+
+// Alignment guides (true drag and drop T3, as Wix and Squarespace show them): where the landing
+// box's left, middle or right lines up with another piece's left, middle or right, a vertical
+// line runs through both. The same for tops, middles and bottoms. The box's own middle counts.
+export const GUIDE_NEAR = 2;
+export function guidesFor(box: Rect, area: Rect, others: Rect[]): Rect[] {
+  const out: Rect[] = [];
+  const xs = (r: Rect) => [r.left, (r.left + r.right) / 2, r.right];
+  const ys = (r: Rect) => [r.top, (r.top + r.bottom) / 2, r.bottom];
+  const seen = new Set<string>();
+  const add = (g: Rect) => {
+    const k = `${Math.round(g.left)},${Math.round(g.top)},${Math.round(g.right)},${Math.round(g.bottom)}`;
+    if (!seen.has(k)) (seen.add(k), out.push(g));
+  };
+  for (const o of others) {
+    for (const x of xs(box)) for (const ox of xs(o)) if (Math.abs(x - ox) <= GUIDE_NEAR) add({ left: ox - 0.5, right: ox + 0.5, top: Math.min(box.top, o.top), bottom: Math.max(box.bottom, o.bottom) });
+    for (const y of ys(box)) for (const oy of ys(o)) if (Math.abs(y - oy) <= GUIDE_NEAR) add({ top: oy - 0.5, bottom: oy + 0.5, left: Math.min(box.left, o.left), right: Math.max(box.right, o.right) });
+  }
+  const mid = (area.left + area.right) / 2;
+  if (Math.abs((box.left + box.right) / 2 - mid) <= GUIDE_NEAR) add({ left: mid - 0.5, right: mid + 0.5, top: area.top, bottom: area.bottom });
+  return out;
 }
 
 // The cell a handle on `edge` gives when the pointer is over column `col` and row `row`. The
@@ -164,7 +198,7 @@ export class DragMachine {
     const fb = this.now;
     const grab = this.grab!;
     const pageEdit = this.pageEdit; // end() clears it
-    this.end();
+    this.end(dragging && grab.kind === "move" && !!fb?.target);
     if (!dragging || !fb) return;
     if (grab.kind === "page") {
       if (pageEdit) this.host.send({ t: "page", edit: pageEdit });
@@ -172,7 +206,7 @@ export class DragMachine {
     }
     if (grab.kind === "resize") {
       const s = fb.size;
-      if (s && (s.c !== grab.cell.c || s.r !== grab.cell.r || s.w !== grab.cell.w || s.h !== grab.cell.h)) this.host.send({ t: "resize", piece: grab.piece, c: s.c, r: s.r, w: s.w, h: s.h });
+      if (s && (s.c !== grab.cell.c || s.r !== grab.cell.r || s.w !== grab.cell.w || s.h !== grab.cell.h)) this.host.send({ t: "resize", piece: grab.piece, c: s.c, r: s.r, w: s.w, h: s.h, ...(grab.fine ? { fine: grab.fine } : {}) });
       return;
     }
     if (!fb.target) return;
@@ -214,6 +248,10 @@ export class DragMachine {
 
   private begin(x: number, y: number): void {
     this.state = "dragging";
+    // Lift the piece first: letting it out of clipping boxes can shift the page a little, so
+    // the scene is measured after.
+    const g = this.grab!;
+    if (g.kind === "move" && g.node) this.host.follow?.(g.node, x - this.from.x, y - this.from.y);
     this.scene = this.host.scene();
     this.track(x, y);
   }
@@ -228,14 +266,24 @@ export class DragMachine {
       const size = resizeCell(grab.cell, grab.edge, trackAt(grab.xs, x), trackAt(grab.ys, y), grab.xs.length, grab.ys.length);
       this.now = { target: null, spots: [], box: cellRect(grab.xs, grab.ys, size), size };
     } else {
+      if (grab.kind === "move" && grab.node) {
+        this.host.follow?.(grab.node, x - this.from.x, y - this.from.y);
+        const r = grab.info.cells ?? grab.info.self?.[0];
+        if (r) grab.info.corner = { x: r.left + x - this.from.x, y: r.top + y - this.from.y };
+      }
+      // The piece's own middle picks the box it goes into, so it lands where it shows. A chip
+      // from Add pieces has no piece yet: the pointer picks.
+      const r = grab.kind === "move" && grab.node ? grab.info.self?.[0] : undefined;
+      const p = r ? { x: (r.left + r.right) / 2 + x - this.from.x, y: (r.top + r.bottom) / 2 + y - this.from.y } : { x, y };
       const scope = this.host.scope?.();
-      const hit = resolveDropAt(this.scene, { x, y }, grab.info, scope);
-      this.now = feedbackFor(this.scene, hit?.at ?? null, hit?.target ?? null, grab.info, scope, { x, y });
+      const hit = resolveDropAt(this.scene, p, grab.info, scope);
+      this.now = feedbackFor(this.scene, hit?.at ?? null, hit?.target ?? null, grab.info, scope, p);
     }
     this.host.draw(this.now);
   }
 
-  private end(): void {
+  private end(kept = false): void {
+    this.host.unfollow?.(kept);
     this.state = "idle";
     this.pointer = -1;
     this.grab = null;

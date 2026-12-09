@@ -12,7 +12,8 @@ async function s1Free(b: Builder): Promise<void> {
   const search = cells.find((p) => p.id === "search")?.cell;
   const staff = cells.find((p) => p.id === "staff")?.cell;
   if (!search || !staff) throw new Error(`branding holds ${JSON.stringify(cells.map((p) => p.id))}`);
-  expectEqual("same row", staff.r, search.r);
+  // Fine rows (T2): beside means their rows overlap. Its middle sits on the search bar's middle.
+  expectEqual("beside it", staff.r < search.r + search.h && search.r < staff.r + staff.h, true);
   expectEqual("staff after search", staff.c > search.c + search.w - 1, true);
   expectEqual("info", ids(s, "header", "info"), ["quicklinks"]);
   await b.undoAll(8);
@@ -35,7 +36,9 @@ export const REBUILD: Scenario[] = [
     id: "S1",
     name: "Foundation header: Staff team beside the search bar, in order and placed freely",
     async run(b) {
-      await b.dragPiece("header/info/staff", (r) => ({ x: r.x + r.w / 2, y: r.y + r.h * 0.8 }), "header/branding/search");
+      // The piece lands where it shows: Staff team's top just under the search bar.
+      const st = await b.rectOf("header/info/staff");
+      await b.dragPiece("header/info/staff", (r) => ({ x: r.x + r.w / 2, y: r.y + r.h + st.h / 2 + 6 }), "header/branding/search");
       const s = await b.spec();
       expectEqual("branding", ids(s, "header", "branding"), ["boardname", "tagline", "search", "staff"]);
       expectEqual("info", ids(s, "header", "info"), ["quicklinks"]);
@@ -71,8 +74,9 @@ export const REBUILD: Scenario[] = [
         // The pieces inside cover the panel: select it (Escape steps out), then its move button.
         const at = await b.grab("header/hero/namepanel");
         const col = Math.floor((at.x - g.x) / g.col) + 1; // the column under the pointer
-        const x = g.x + (col - 1 + (to - before.c) + 0.5) * g.col;
-        await b.page.mouse.move(x, g.rows[0]!, { steps: 12 });
+        // The panel follows the pointer and its corner snaps: move it by whole columns.
+        void col;
+        await b.page.mouse.move(at.x + (to - before.c) * g.col, at.y, { steps: 12 });
         await b.page.mouse.up();
         await b.settle();
         const cell = pieceOf(await b.spec(), "header", "hero", "namepanel")!.cell!;
@@ -156,13 +160,17 @@ export const REBUILD: Scenario[] = [
       expectEqual("search 2 rows tall", search.h, 2);
       // Grabbed by its first cell, dropped on the board name's first cell: it covers the board
       // name's row and the tagline's.
-      await b.dragPiece("header/branding/search", (r) => ({ x: r.x + 6, y: r.y + 6 }), "header/branding/boardname");
+      // The piece follows the pointer: its top left goes to the board name's top left.
+      const sr = await b.rectOf("header/branding/search");
+      await b.dragPiece("header/branding/search", (r) => ({ x: r.x + 2 + sr.w / 2, y: r.y + 2 + sr.h / 2 }), "header/branding/boardname");
       await b.settle();
       const s = await b.spec();
       const box = boxOf(s, "header", "branding")!;
       expectEqual("nothing hidden", box.pieces.filter((p) => p.hidden).length, 0);
       const moved = box.pieces.find((p) => p.id === "search") as { cell?: Cell; layer?: number };
-      expectEqual("search covers rows 1 and 2", [moved.cell?.r, moved.cell?.h], [1, 2]);
+      // Fine rows (T2): the box turned fine, and search starts at the top row.
+      expectEqual("search starts at the top", moved.cell?.r, 1);
+      expectEqual("the box has fine rows", box.grid?.fine, true);
       expectEqual("search on top", moved.layer, 1);
       const on = await b.pieces("header/branding/");
       expectEqual("all three print", ["boardname", "tagline", "search"].every((id) => on.includes(`header/branding/${id}`)), true);
@@ -195,12 +203,15 @@ export const REBUILD: Scenario[] = [
       // frame while the first one's preview is still building.
       const m = b.page.mouse;
       // A press on a piece's body drags it once the pointer moves 4 px (R7).
+      // Each piece follows the pointer and its middle picks the spot: aim the middles.
+      const o1 = { x: staff.w / 2 - 14 * scale, y: staff.h / 2 - 14 * scale };
+      const o2 = { x: ql.w / 2 - 14 * scale, y: ql.h / 2 - 14 * scale };
       await m.move(staff.x + 14 * scale, staff.y + 14 * scale);
       await m.down();
-      await m.move(search.x + search.w / 2, search.y + search.h * 0.8, { steps: 12 });
+      await m.move(search.x + search.w / 2 - o1.x, search.y + search.h + staff.h / 2 + 6 - o1.y, { steps: 12 });
       const sent: Promise<void>[] = [m.up()];
       const first = Date.now();
-      const to = { x: tag.x + tag.w / 2, y: tag.y + tag.h * 0.8 };
+      const to = { x: tag.x + tag.w / 2 - o2.x, y: tag.y + tag.h + ql.h / 2 + 2 - o2.y };
       sent.push(m.move(ql.x + 14 * scale, ql.y + 14 * scale), m.down());
       for (let i = 1; i <= 6; i++) sent.push(m.move(ql.x + 14 * scale + ((to.x - ql.x - 14 * scale) * i) / 6, ql.y + 14 * scale + ((to.y - ql.y - 14 * scale) * i) / 6));
       sent.push(m.up());

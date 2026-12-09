@@ -182,6 +182,7 @@ PAGE.push({
     await b.select("navigation/guest/login");
     const move = await b.tool("move");
     if (!move) throw new Error("no move button on the login link");
+    const off = await b.offset("navigation/guest/login", move);
     await b.page.mouse.move(move.x, move.y);
     await b.page.mouse.down();
     const { frame: f0 } = await b.frame();
@@ -190,7 +191,7 @@ PAGE.push({
       return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     });
     const at = await toPage(b, mark.x, mark.y);
-    await b.page.mouse.move(at.x, at.y, { steps: 12 });
+    await b.page.mouse.move(at.x - off.x, at.y - off.y, { steps: 12 });
     const area = await f0.evaluate(() => {
       const d = document.querySelector("mw-overlay")!.shadowRoot!.querySelector('#spots > div[data-slot="header/box-c1"]');
       const r = d?.getBoundingClientRect();
@@ -201,7 +202,7 @@ PAGE.push({
       throw new Error("no drop area shown for the box");
     }
     const to = await toPage(b, area.x, area.y);
-    await b.page.mouse.move(to.x, to.y, { steps: 6 });
+    await b.page.mouse.move(to.x - off.x, to.y - off.y, { steps: 6 });
     await b.page.mouse.up();
     await b.settle();
     await b.chip("Your picture (menu)", async () => {

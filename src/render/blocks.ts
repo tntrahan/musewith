@@ -18,7 +18,7 @@
 import { BLOCK_KINDS, CUSTOM_KINDS, FACT_STYLES, FIELD_NUMBER_MAX, LINK_STYLES, isSafeHref, isSafeLabel, isSafeText, SLOT_MAX, type BlockKind, type PieceSettings, type SlotEntry } from "../spec/sections";
 import { escapeHtml } from "./template";
 import { markIcon } from "./menu-icons";
-import { bottom, gridOpen, phoneAttrs, pieceAttrs, PLAIN_GRID, type GridInfo } from "./grid";
+import { bottom, gridOpen, phoneAttrs, pieceAttrs, PLAIN_GRID, rowsOfBox, type GridInfo } from "./grid";
 import { COPY_ID, defaultArrangement, isElId, type Piece, type SlotArrangement } from "../spec/arrangement";
 import { elPlaceholder } from "./boxes";
 import { slotDefOf } from "../editor/library-index";
@@ -86,7 +86,7 @@ function arrange(info: SlotInfo, a: SlotArrangement, html: (p: Piece) => string,
     const box = a.grid;
     const own: GridInfo = info.grid ?? PLAIN_GRID;
     const cells = a.pieces.map((p) => p.cell!);
-    const view = { cols: box.cols, rows: Math.max(box.rows ?? 1, bottom(cells)), fill: !!own.fill && !!info.grid, gapX: box.gapX, gapY: box.gapY, rowMin: box.rowMin, cells };
+    const view = { cols: box.cols, rows: Math.max(box.rows ?? 1, bottom(cells)), fill: !!own.fill && !!info.grid, gapX: box.gapX, ...rowsOfBox(box), cells };
     const pieces = a.pieces.map((p) =>
       piece(p, (h) => {
         const { attrs, style } = pieceAttrs(p);
