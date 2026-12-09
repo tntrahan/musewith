@@ -1,0 +1,127 @@
+/* Words only: no image. The board name in large type, with the tagline and search under it.
+   Options: centered or lined up on the left, a frame (none, a rule above and below, or a box)
+   and the size of the board name. */
+
+#logo {
+  margin: 0;
+  padding: 0;
+}
+
+.mhw {
+  display: flex;
+  justify-content: center;
+  margin-bottom: var(--spacing-md);
+  padding: var(--spacing-xl) var(--spacing-lg);
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.mw-header-align-left .mhw {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.mw-header-frame-ruled .mhw {
+  border-top: 3px double var(--color-border-dark);
+  border-bottom: 3px double var(--color-border-dark);
+}
+
+.mw-header-frame-boxed .mhw {
+  border: var(--border-width) solid var(--color-border-dark);
+  border-radius: var(--radius-md);
+  background: var(--color-card-bg);
+  box-shadow: var(--shadow-small);
+}
+
+.mhw-words {
+  width: 100%;
+  max-width: 760px;
+}
+
+.mhw .mhh-name {
+  margin: 0;
+  line-height: 1.05;
+}
+
+.mhw .mhh-name a,
+.mhw .mhh-name a:link,
+.mhw .mhh-name a:visited {
+  font: 4.2rem var(--font-decorative);
+  color: var(--color-secondary);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.mw-header-size-medium .mhw .mhh-name a {
+  font-size: 3rem;
+}
+
+.mhw .mhh-name a:hover {
+  opacity: 0.8;
+}
+
+.mhw .mhh-tagline {
+  margin: var(--spacing-sm) 0 0;
+  font: var(--font-size-small) var(--font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+/* The header divider sits under the name, lined up with the words. */
+.mhw .mw-orn {
+  width: 220px;
+  max-width: 70%;
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.mw-header-align-left .mhw .mw-orn {
+  margin-left: 0;
+}
+
+.mhw .mh-search {
+  display: flex;
+  gap: var(--spacing-xs);
+  max-width: 440px;
+  margin: var(--spacing-md) auto 0;
+}
+
+.mw-header-align-left .mhw .mh-search {
+  margin-left: 0;
+}
+
+.mhw .mh-search input[type="text"] {
+  flex: 1;
+  min-width: 0;
+}
+
+.mhw .mh-search button {
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.mhw .mh-search button:hover {
+  opacity: 0.85;
+}
+
+@media (max-width: 600px),
+       (max-device-width: 600px) {
+  .mhw {
+    padding: var(--spacing-lg) var(--spacing-md);
+  }
+
+  .mhw .mhh-name a,
+  .mhw .mhh-name a:link,
+  .mhw .mhh-name a:visited,
+  .mw-header-size-medium .mhw .mhh-name a {
+    font-size: 2.4rem;
+  }
+}

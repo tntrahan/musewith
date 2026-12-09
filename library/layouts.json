@@ -1068,6 +1068,140 @@
   "rows": 1,
   "cells": {}
  },
+ "header.tiny/above": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {}
+ },
+ "header.tiny/badge": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {
+   "image": {
+    "c": 1,
+    "w": 3,
+    "r": 1,
+    "h": 1
+   }
+  }
+ },
+ "header.tiny/footer": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {}
+ },
+ "header.tiny/left": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {}
+ },
+ "header.tiny/right": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {}
+ },
+ "header.tiny/tools": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {
+   "search": {
+    "c": 1,
+    "w": 11,
+    "r": 1,
+    "h": 1
+   },
+   "toggle": {
+    "c": 12,
+    "w": 1,
+    "r": 1,
+    "h": 1
+   }
+  }
+ },
+ "header.tiny/under": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {}
+ },
+ "header.tiny/words": {
+  "cols": 12,
+  "rows": 2,
+  "cells": {
+   "boardname": {
+    "c": 1,
+    "w": 12,
+    "r": 1,
+    "h": 1
+   },
+   "tagline": {
+    "c": 1,
+    "w": 12,
+    "r": 2,
+    "h": 1
+   }
+  }
+ },
+ "header.words/above": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {}
+ },
+ "header.words/footer": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {}
+ },
+ "header.words/left": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {}
+ },
+ "header.words/right": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {}
+ },
+ "header.words/under": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {}
+ },
+ "header.words/words": {
+  "cols": 12,
+  "rows": 5,
+  "cells": {
+   "boardname": {
+    "c": 1,
+    "w": 12,
+    "r": 1,
+    "h": 1
+   },
+   "divider": {
+    "c": 7,
+    "w": 1,
+    "r": 2,
+    "h": 1
+   },
+   "tagline": {
+    "c": 1,
+    "w": 12,
+    "r": 3,
+    "h": 1
+   },
+   "search": {
+    "c": 4,
+    "w": 6,
+    "r": 4,
+    "h": 1
+   },
+   "toggle": {
+    "c": 7,
+    "w": 1,
+    "r": 5,
+    "h": 1
+   }
+  }
+ },
  "index.cards/head": {
   "cols": 12,
   "rows": 2,
