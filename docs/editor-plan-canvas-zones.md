@@ -69,3 +69,35 @@ Tracey tests live.
 - L5. topic_row and topic_list_head.
 - L6. memberlist_row and memberlist_head.
 - L7. board_stats.
+
+## L1 detail: navigation (agreed in council, 2026-12-09)
+
+- **L1a** gives the eight top bars a canvas (Foundation, Centered, Two rows, Bookmark ribbons,
+  Dropdown menus, Tabbed panels, Jcink, No navigation). **L1b** gives the sidebar and the icon rail
+  a canvas of 12 columns (a `cols` field on the canvas). A piece moving from 48 columns to 12 takes
+  a scaled width, clamped as in item 4 of "Card canvases".
+- **Members and guests.** A piece may carry `who: "member" | "guest"` (unset: everyone). Pieces
+  from member slots start as member, from guest slots as guest. The class never goes on the piece:
+  it prints inside one grid item `<div class="mw-cv-who m-<!-- |g_id| -->">` (or `g-…` with
+  `style="display: none;"`), and keeps its own display inside it. Carry wrappers drop `m-`, `g-`,
+  `acp-` and `mcp-` classes, since the who wrapper does that job. Staff links keep their own class
+  on the who wrapper and count as member pieces.
+- **Height per viewer.** The canvas carries `data-mw-g="<!-- |g_id| -->"`. The renderer prints
+  `--mw-rows` from what members see and `[data-mw-g="2"] { --mw-rows: <n> }` from what guests
+  see. Push down and the editor's canvas height use the view on screen. Overlap checks, layers and
+  the dimmed layer buttons count only pieces the same viewer sees. The card has "Shows to:
+  everyone, members, guests".
+- **Phone menus** are filled from the canvas: every link, welcome, search and switch piece the
+  menu shows, in phone order, with its who wrapper, skipping pieces hidden on phones. A part that
+  hides its bar on phones still hides it.
+- **The breadcrumb** (`<% NAVIGATION %>`) stays outside the canvas, under the bar. Not a piece.
+- **Menus that open** (dropdowns, tabs, the account menu): the opener is one piece. The links it
+  opens stay one list box in `spec.layout.boxes`, as Foundation's Quick Links on the header. Its
+  card edits the list, and a drag moves an item between the list and the canvas, keeping its id.
+- Starting frames are measured in the member view and the guest view. Pieces move between the
+  header and navigation canvases both ways. Golden stays byte for byte until a buyer's first edit.
+- Scenarios (N1 to N8, `scripts/e2e/scenarios-nav.ts`): drag a link keeps its size; a link from
+  the bar onto the header and back; guest pieces share cells with member pieces; a guest bar is no
+  taller than its lowest guest piece; the phone menu follows an added, deleted and renamed link at
+  375 px as member and guest; a dropdown item dragged onto the bar and back; the breadcrumb stays
+  under the bar; Undo restores everything.
