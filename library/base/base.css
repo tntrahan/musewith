@@ -185,7 +185,7 @@ td.darkrow1[align="right"] br {
 .foundation-category {
   padding: var(--spacing-md);
   margin: var(--spacing-md);
-  max-width: 1100px;
+  max-width: var(--width-inner);
   text-align: center;
 }
 

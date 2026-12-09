@@ -615,6 +615,21 @@ describe("mini profile on a toggle (part 8)", () => {
   });
 });
 
+describe("page width (part 1)", () => {
+  it("keeps boxed as before and widens the page on request", () => {
+    const css = (w?: string) => {
+      const s = foundation();
+      if (w) (s.tokens.shape as Record<string, unknown>).pageWidth = w;
+      return renderJcinkSkin(s).skin.stylesheet;
+    };
+    expect(css()).toContain("--width-wrapper: 1200px;");
+    expect(css("boxed")).toBe(css());
+    expect(css("wide")).toContain("--width-wrapper: 1600px;");
+    expect(css("full")).toContain("--width-wrapper: 100%;");
+    expect(css("full")).toContain("--width-inner: none;");
+  });
+});
+
 describe("member pictures", () => {
   const base = JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8"));
   const withAvatars = (avatars: unknown) => ({ ...base, tokens: { ...base.tokens, avatars } });

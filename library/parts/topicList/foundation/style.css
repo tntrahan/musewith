@@ -1,5 +1,5 @@
 .foundation-topic-header {
-  max-width: 1100px;
+  max-width: var(--width-inner);
   margin: 14px auto 10px;
   padding: 34px;
 }
@@ -49,7 +49,7 @@
 }
 
 .foundation-topic-row {
-  max-width: 1100px;
+  max-width: var(--width-inner);
   margin: 0 auto 16px;
   padding: 18px;
   background: var(--color-card-bg);
