@@ -1789,6 +1789,12 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     );
     row(fonts, "Text size", slider(13, 20, 0.5, ty.baseSizePx, (v) => `${v}px`, (v) => ctx.change((s) => (s.tokens.typography.baseSizePx = v))));
     row(fonts, "Step between sizes", slider(1.1, 1.4, 0.01, ty.scaleRatio, (v) => v.toFixed(2), (v) => ctx.change((s) => (s.tokens.typography.scaleRatio = v))));
+    row(
+      fonts,
+      "Text size button",
+      checkbox(spec.tokens.extras.fontSizeToggle, (v) => ctx.change((s) => (s.tokens.extras.fontSizeToggle = v))),
+    );
+    fonts.append(el("p", { class: "tune-note" }, "Readers can make the text larger with an Aa button above the footer, and beside the light and dark switch in the menu or header. Their pick stays in their browser."));
     floorBox = el("p", { class: "tune-warn-head", role: "status" });
     fonts.append(floorBox);
 

@@ -36,11 +36,11 @@ function scanJs(file: string, js: string, firstLine: number, out: HookUse[]): vo
   });
 }
 
-// The library's scripts: base.js, native.js and every <script> in a part, block or base file.
+// The library's scripts: base.js, native.js, textsize.js and every <script> in a part, block or base file.
 export function hookInventory(libraryDir: string): HookUse[] {
   const out: HookUse[] = [];
   const rel = (f: string) => path.relative(path.dirname(libraryDir), f);
-  for (const name of ["base.js", "native.js"]) {
+  for (const name of ["base.js", "native.js", "textsize.js"]) {
     const file = path.join(libraryDir, "base", name);
     scanJs(rel(file), fs.readFileSync(file, "utf8"), 1, out);
   }

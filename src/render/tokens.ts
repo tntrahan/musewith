@@ -237,8 +237,26 @@ export function tokensToCss(spec: ThemeSpec): string {
     if (sel) lines.push(`${sel} {\n  font-family: ${quoteFont(font)}, var(--font-body) !important;\n}`);
   }
   lines.push(...elementLines);
+  // Text size for readers (extras.fontSizeToggle): Larger and Largest scale the root size,
+  // so every rem grows, and the size variables. Sizes only grow, so the 12px floor holds.
+  if (t.extras.fontSizeToggle) {
+    TEXT_SIZES.forEach((f, i) => {
+      lines.push(
+        `:root[data-mw-size="${i + 1}"] {\n  font-size: ${f * 100}%;\n  --font-size-base: ${px(ty.baseSizePx * f)};\n  --font-size-small: ${px((ty.baseSizePx / ty.scaleRatio) * f)};\n  --font-size-medium: ${px(ty.baseSizePx * f)};\n  --font-size-large: ${px(ty.baseSizePx * ty.scaleRatio * f)};\n}`,
+      );
+    });
+    // Phones: base.css sets body text in px, so it scales here too. Big display headings
+    // (sized in rem) stay as they are, since a phone has no room for them to grow.
+    lines.push(
+      `@media (max-width: 768px), (max-device-width: 768px) {\n  :root[data-mw-size] {\n    font-size: 100%;\n  }\n${TEXT_SIZES.map((f, i) => `  :root[data-mw-size="${i + 1}"] body {\n    font-size: ${px(14 * f)};\n  }`).join("\n")}\n}`,
+    );
+    lines.push(`.mw-size-btn:not(:last-child) {\n  margin-inline-end: 6px;\n}`);
+  }
   return lines.join("\n\n") + "\n";
 }
+
+// How much Larger and Largest grow the text.
+export const TEXT_SIZES = [1.125, 1.25] as const;
 
 // One Google Fonts stylesheet link for every font the skin uses.
 export function googleFontsHref(spec: ThemeSpec): string {
