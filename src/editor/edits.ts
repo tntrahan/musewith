@@ -92,6 +92,8 @@ export type Edit =
   | { t: "fit"; section: LayoutSection; sizes: { id: PieceId; h: number }[] }
   // A canvas picture's shape: width over height, or null for the frame's own (K3, C10).
   | { t: "ratio"; piece: PieceRef; ratio: number | null }
+  // Who sees a canvas piece (L1): members, guests, or everyone (null).
+  | { t: "who"; piece: PieceRef; who: "member" | "guest" | null }
   | { t: "hideEl"; el: string }
   | { t: "showEl"; el: string }
   // The page (F6): src/editor/page-edits.ts.
@@ -355,6 +357,8 @@ function run(spec: EditableSpec, edit: Edit, lib: LibraryIndex, notes: string[],
   switch (edit.t) {
     case "ratio":
       return refuse("Pick its shape in Style. Only pieces on a canvas keep a shape of their own");
+    case "who":
+      return refuse("Only pieces on a canvas pick who sees them");
     case "region":
     case "size":
     case "sideWidth":

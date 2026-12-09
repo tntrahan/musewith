@@ -1,5 +1,5 @@
 // The card for a piece on a canvas (K3): what "Where it sits" shows when the picked piece lives
-// on a header canvas, not in a slot. A picture gets its shape (square, wide and the rest, or the
+// on a header or menu bar canvas, not in a slot. A picture gets its shape (square, wide and the rest, or the
 // frame's own), and every piece gets Bring forward and Send back. Moving and resizing happen on
 // the preview itself. Every control sends one Edit, like the arrangement card.
 //
@@ -8,7 +8,7 @@
 import { canvasKey, isPanel, type CanvasPiece } from "../../spec/canvas";
 import type { LayoutSection } from "../../spec/sections";
 import { arrangementOf, hiddenPieces, type LibraryIndex } from "../../spec/arrangement";
-import { canvasSlots } from "../canvas-edits";
+import { canvasSlots, placeName } from "../canvas-edits";
 import type { CardHost } from "./arrangement";
 import type { Edit, PieceRef } from "../edits";
 
@@ -65,7 +65,8 @@ export function canvasCard(root: HTMLElement, ref: PieceRef, host: CardHost, lib
     card.replaceChildren();
     const p = canvasPiece(host.spec(), lib, ref.section as LayoutSection, ref.id);
     const kind = p ? (typeof p.entry === "string" ? p.entry : p.entry.kind) : ref.id;
-    card.append(h("p", { class: "tune-note" }, "Drag it anywhere in the header. Drag a handle to resize it."));
+    const place = placeName(ref.section as LayoutSection);
+    card.append(h("p", { class: "tune-note" }, `Drag it anywhere in the ${place}. Drag a handle to resize it.`));
     const send = (edit: Edit, near: HTMLElement) => {
       const r = host.dispatch(edit);
       if (!r.ok) {
@@ -106,6 +107,17 @@ export function canvasCard(root: HTMLElement, ref: PieceRef, host: CardHost, lib
       }
       card.append(advice);
     }
+    // Who sees it (L1): Jcink shows members and guests different pieces in the same spot.
+    if (p && !isPanel(p)) {
+      const row = h("div", { class: "tune-row tune-canvas-who", role: "group", "aria-label": "Shows to" });
+      row.append(h("span", { class: "tune-slot-name" }, "Shows to"));
+      for (const [who, label] of [[null, "Everyone"], ["member", "Members"], ["guest", "Guests"]] as const) {
+        const b = h("button", { type: "button", class: "pv-btn tune-small", "data-who": who ?? "all", "aria-pressed": String((p.who ?? null) === who) }, label);
+        b.addEventListener("click", () => send({ t: "who", piece: ref, who }, row));
+        row.append(b);
+      }
+      card.append(row);
+    }
     const layer = h("div", { class: "tune-row tune-canvas-layer" });
     const fwd = h("button", { type: "button", class: "pv-btn tune-small" }, "Bring forward");
     const back = h("button", { type: "button", class: "pv-btn tune-small" }, "Send back");
@@ -127,7 +139,7 @@ export function canvasCard(root: HTMLElement, ref: PieceRef, host: CardHost, lib
         li.append(show);
         list.append(li);
       }
-      card.append(h("p", { class: "tune-slot-title" }, "Taken off the header"), list);
+      card.append(h("p", { class: "tune-slot-title" }, `Taken off the ${place}`), list);
     }
   };
   draw();

@@ -499,6 +499,7 @@ Fixed in the library. The originals in `reference/` stay untouched. Worth fixing
 - Userbar Register button (guests only): Foundation's general link color rule (`a:link`) is more specific than `.fub-btn-register`, so the button text is brown on green (about 1.3:1 in light). Fix: target `a.fub-btn-register:link` and `:visited` too.
 
 ## Parked ideas
+- Ask Tracey about ornaments becoming stamps (Tracey, 2026-12-09: ask when the navigation canvas run is done, before picking the next task).
 
 - Style gaps from skins buyers love (2026-12-08, details in the private repo's `inspiration/NOTES.md`). Our own versions only, never copies. Done 2026-12-08: gradient and outlined text, shaped box edges, pattern textures, icon menu buttons with message badges. Still open: a buyer's pick of icon per link, alert badges beyond messages, how bold and italic look inside descriptions and posts, more picture shapes (stamp, flower, arch, gradient rings), info pieces (weather line, announcement list, picture row, icon link grid), gradient borders and offset shadows, a doodle sticker ornament family, a window box style with folder-tab menus, a floating page tools stack, scrollbar colors and gradient group names.
 

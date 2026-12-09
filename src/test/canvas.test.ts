@@ -7,6 +7,7 @@ import { canvasRows, carried, cleanFrame, layerOf, phoneOrder, printOrder, pushD
 import { themeSpecSchema } from "../spec/schema";
 import { migrate } from "../spec/migrate";
 import { loadLibraryIndex } from "../editor/library-index-node";
+import { NAV_CANVAS_PARTS } from "../spec/sections";
 import { sampleSpec as makeSample } from "./fixtures";
 
 const sampleSpec = makeSample();
@@ -132,14 +133,81 @@ describe("library/canvases.json", () => {
       for (const def of Object.values(part.slots)) for (const kind of def.default) expect(ids.has(kind), `${id} ${kind}`).toBe(true);
     }
   });
-  it("renders every header from its starting canvas with no hard issue", () => {
+  it("renders every canvas from its starting frames with no hard issue", () => {
     const base = JSON.parse(readFileSync("library/specs/foundation.json", "utf8")) as ReturnType<typeof makeSample>;
     for (const [key, c] of Object.entries(canvases)) {
       const part = key.slice(0, -"/main".length);
-      const spec = { ...structuredClone(base), parts: { ...base.parts, header: { part, modifiers: {} } }, layout: { boxes: {}, canvases: { [key]: c } } };
+      const section = part.split(".")[0]!;
+      const spec = { ...structuredClone(base), parts: { ...base.parts, [section]: { part, modifiers: {} } }, layout: { boxes: {}, canvases: { [key]: c } } };
       const out = renderJcinkSkin(themeSpecSchema.parse(spec));
       expect(out.issues.filter((i) => i.severity === "hard"), key).toEqual([]);
       expect(out.skin.wrapper, key).toContain('class="mw-canvas"');
+    }
+  });
+});
+
+// The navigation bar as a canvas (canvas zones plan, L1).
+describe("navigation canvas", () => {
+  const lib = loadLibraryIndex();
+  const base = JSON.parse(readFileSync("library/specs/foundation.json", "utf8")) as ReturnType<typeof makeSample>;
+  const canvases = JSON.parse(readFileSync("library/canvases.json", "utf8")) as Record<string, Canvas>;
+  const key = "navigation.foundation/main";
+  const paid = (c: Canvas) => renderJcinkSkin(themeSpecSchema.parse({ ...structuredClone(base), layout: { boxes: {}, canvases: { [key]: c } } }));
+
+  it("starts with member and guest pieces marked by their slot", () => {
+    const c = canvases[key]!;
+    expect(c.pieces.find((x) => x.id === "login")?.who).toBe("guest");
+    expect(c.pieces.find((x) => x.id === "logout")?.who).toBe("member");
+    expect(c.pieces.find((x) => x.id === "boardname")?.who).toBeUndefined();
+  });
+
+  it("puts Jcink's viewer class on a wrapper, never on the piece, and keeps the breadcrumb under the bar", () => {
+    const w = paid(canvases[key]!).skin.wrapper;
+    const bar = w.slice(w.indexOf('id="foundation-userbar"'), w.indexOf('id="sticky-menu-toggle"'));
+    expect(bar).toMatch(/<div class="mw-cv-who g-<!-- \|g_id\| -->" data-mw-cp[^>]*style="display: none; grid-area/);
+    expect(bar).toMatch(/<div class="mw-cv-who m-<!-- \|g_id\| -->" data-mw-cp/);
+    // No carried copy of the member box: the who wrapper does its job.
+    expect(bar).not.toMatch(/class="m-<!-- \|g_id\| -->" style="display:contents"/);
+    expect(bar.indexOf("<% NAVIGATION %>")).toBeGreaterThan(bar.lastIndexOf("data-mw-cp"));
+    expect(bar).toContain('data-mw-g="<!-- |g_id| -->"');
+  });
+
+  it("gives guests their own height", () => {
+    const c = structuredClone(canvases[key]!);
+    c.pieces.find((x) => x.id === "settings")!.frame.y = 30;
+    expect(canvasRows(c, "member")).toBeGreaterThan(canvasRows(c, "guest"));
+    const w = paid(c).skin.wrapper;
+    expect(w).toContain(`--mw-rows: ${canvasRows(c, "member")}; --mw-rows-g: ${canvasRows(c, "guest")}`);
+  });
+
+  it("fills the phone menu from the canvas: a removed link leaves it, members' and guests' links keep their box", () => {
+    const c = structuredClone(canvases[key]!);
+    c.pieces.find((x) => x.id === "active")!.hidden = true;
+    const w = paid(c).skin.wrapper;
+    const menu = w.slice(w.indexOf("data-mw-phonemenu"), w.indexOf('id="sticky-sidebar-overlay"'));
+    expect(menu).not.toContain("act=Search&CODE=getactive");
+    expect(menu).toContain("act=Search&CODE=getnew");
+    expect(menu).toMatch(/<div class="g-<!-- \|g_id\| -->" style="display: none;"><a[^>]*act=Login&CODE=00/);
+    // The welcome and search boxes stay as written.
+    expect(menu).toContain("mw-menu-search");
+  });
+
+  it("every slot inside a member or guest box says so in part.json", () => {
+    for (const [id, part] of Object.entries(lib.parts)) {
+      if (part.section !== "navigation") continue;
+      const html = readFileSync(`library/parts/navigation/${id.slice("navigation.".length)}/wrapper.html`, "utf8");
+      for (const [name, def] of Object.entries(part.slots)) {
+        if (!NAV_CANVAS_PARTS.includes(id)) continue;
+        const at = html.indexOf(`{{slot:${name}}}`);
+        if (at < 0) continue;
+        // The nearest open m- or g- box before the slot that is not closed before it.
+        const before = html.slice(0, at);
+        const opens = [...before.matchAll(/<div class="([^"]*\b[mg]-<!-- \|g_id\| -->[^"]*)"/g)];
+        const last = opens.at(-1);
+        const open = last && before.slice(last.index!).split("<div").length - 1 > before.slice(last.index!).split("</div>").length - 1;
+        const want = open ? (/\bm-</.test(last![1]!) ? "member" : "guest") : undefined;
+        expect(def.who, `${id} ${name}`).toBe(want);
+      }
     }
   });
 });

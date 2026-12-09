@@ -17,7 +17,7 @@
 
 import { CANVAS_COLS, CANVAS_DESIGN_WIDTH, CANVAS_ROW, CANVAS_PIECES_MAX, LAYER_MAX, isSafeLabel, type LayoutSection, type PieceSettings, type SlotEntry } from "../spec/sections";
 import { arrangementOf, EL_ENTRY, elementBox, elementMisfit, isElId, isOwn, misfit, slotKey, type LayoutSpec, type LibraryIndex, type Piece, type SlotDef } from "../spec/arrangement";
-import { bandLayer, bottom, canvasKey, CANVAS_NAME, carried, cleanFrame, inside, isPanel, layerOf, pushDown, type Canvas, type CanvasFrame, type CanvasPiece } from "../spec/canvas";
+import { bandLayer, bottom, canvasKey, CANVAS_NAME, carried, cleanFrame, inside, isPanel, layerOf, pushDown, together, type Canvas, type CanvasFrame, type CanvasPiece } from "../spec/canvas";
 import type { DropTarget, Edit, Fine, PieceRef, SlotRef } from "./edits";
 
 export class CanvasRefused extends Error {}
@@ -26,6 +26,8 @@ const refuse = (reason: string): never => {
 };
 
 const onCanvas = (r: SlotRef | undefined): boolean => r?.slot === CANVAS_NAME;
+// What the buyer calls a canvas in a note.
+export const placeName = (section: LayoutSection): string => (section === "navigation" ? "menu bar" : "header");
 const COPY_MAX = 19;
 // A picture's shape, width over height, stays between a tall strip and a wide banner.
 export const RATIO_MIN = 0.25;
@@ -60,7 +62,7 @@ function open(spec: LayoutSpec, section: LayoutSection, lib: LibraryIndex, seen?
 // goes under the rest, a quarter of the width wide.
 function convert(spec: LayoutSpec, section: LayoutSection, part: string, key: string, lib: LibraryIndex, seen?: Fine): Canvas {
   const base = lib.canvases?.[key];
-  if (!base) return refuse("This header can't be placed freely yet");
+  if (!base) return refuse(`This ${placeName(section)} can't be placed freely yet`);
   const start: Canvas = structuredClone(base);
   for (const m of seen?.cells ?? []) {
     const p = start.pieces.find((q) => q.id === m.id);
@@ -87,6 +89,8 @@ function convert(spec: LayoutSpec, section: LayoutSection, part: string, key: st
         ...(p.hidden ? { hidden: true as const } : {}),
         ...(p.phone ? { phone: { ...p.phone } } : {}),
         ...(p.layer ? { layer: p.layer } : {}),
+        // Shown only to members or guests where the part's own markup does so (L1).
+        ...(def.who ? { who: def.who } : st?.who ? { who: st.who } : {}),
       });
     }
   }
@@ -135,7 +139,7 @@ function place(o: Open, id: string, x: number, y: number): void {
     c.frame = cleanFrame({ ...c.frame, x: c.frame.x + dx, y: c.frame.y + dy });
   }
   // A piece dropped over others goes on top of them, in its own band (R2).
-  const under = o.canvas.pieces.filter((q) => q !== p && !q.hidden && !kids.includes(q.id) && isPanel(q) === isPanel(p) && overlap(q.frame, p.frame)).map(layerOf);
+  const under = o.canvas.pieces.filter((q) => q !== p && !q.hidden && !kids.includes(q.id) && isPanel(q) === isPanel(p) && together(q, p) && overlap(q.frame, p.frame)).map(layerOf);
   if (under.length && Math.max(...under) >= layerOf(p)) {
     p.layer = bandLayer(p, Math.max(...under) + 1);
     if (p.layer === 0 || (isPanel(p) && p.layer === -1)) delete p.layer;
@@ -151,20 +155,20 @@ function newId(o: Open, entry: SlotEntry): string {
   if (isOwn(entry)) {
     if (!taken.has(entry)) return entry;
     for (let n = 2; n <= COPY_MAX; n++) if (!taken.has(`${entry}~${n}`)) return `${entry}~${n}`;
-    return refuse("The header has this piece as many times as it can");
+    return refuse(`The ${placeName(o.section)} has this piece as many times as it can`);
   }
   for (let n = 1; n <= CANVAS_PIECES_MAX; n++) if (!taken.has(`c${n}`)) return `c${n}`;
-  return refuse("The header holds as many pieces as it can");
+  return refuse(`The ${placeName(o.section)} holds as many pieces as it can`);
 }
 
 function put(o: Open, lib: LibraryIndex, p: CanvasPiece, target: DropTarget): void {
-  if (target.kind !== "cell") refuse("Drop it on the header where it shows");
+  if (target.kind !== "cell") refuse(`Drop it on the ${placeName(o.section)} where it shows`);
   const why = fitsCanvas(lib, o.part, p);
-  if (why) refuse(`The header ${why}`);
-  if (o.canvas.pieces.length >= CANVAS_PIECES_MAX) refuse("The header holds as many pieces as it can");
+  if (why) refuse(`The ${placeName(o.section)} ${why}`);
+  if (o.canvas.pieces.length >= CANVAS_PIECES_MAX) refuse(`The ${placeName(o.section)} holds as many pieces as it can`);
   const c = (target as Extract<DropTarget, { kind: "cell" }>).cell;
   p.frame = cleanFrame({ x: c.c - 1, y: c.r - 1, w: c.w, h: ratioRows(p, c.w) ?? c.h });
-  p.layer = bandLayer(p, Math.max(-1, ...o.canvas.pieces.filter((q) => !q.hidden && !isPanel(q) && overlap(q.frame, p.frame)).map(layerOf)) + 1);
+  p.layer = bandLayer(p, Math.max(-1, ...o.canvas.pieces.filter((q) => !q.hidden && !isPanel(q) && together(q, p) && overlap(q.frame, p.frame)).map(layerOf)) + 1);
   if (p.layer === 0 || (isPanel(p) && p.layer === -1)) delete p.layer;
   o.canvas.pieces.push(p);
 }
@@ -217,7 +221,7 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
   if (edit.t === "dropEl" || edit.t === "hideEl" || edit.t === "showEl") {
     const on = elementOnCanvas(spec, edit.el);
     if (edit.t === "dropEl" && onCanvas(edit.target.slot)) {
-      if (edit.target.kind !== "cell") refuse("Drop it on the header where it shows");
+      if (edit.target.kind !== "cell") refuse(`Drop it on the ${placeName(edit.target.slot.section)} where it shows`);
       const t = edit.target as Extract<DropTarget, { kind: "cell" }>;
       const o = open(spec, t.slot.section, lib, t.fine);
       if (on && on.key === o.key) {
@@ -228,7 +232,7 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
       if (!lib.elements) refuse("This library cannot move elements");
       const why = elementCanvasMisfit(spec, lib, edit.el, o.part);
       if (why) refuse(why);
-      if (o.canvas.pieces.length >= CANVAS_PIECES_MAX) refuse("The header holds as many pieces as it can");
+      if (o.canvas.pieces.length >= CANVAS_PIECES_MAX) refuse(`The ${placeName(o.section)} holds as many pieces as it can`);
       if (on) removeFrom(spec, on.key, `el:${edit.el}`);
       leaveBox(spec, edit.el);
       const p: CanvasPiece = { id: `el:${edit.el}`, entry: EL_ENTRY, frame: cleanFrame({ x: t.cell.c - 1, y: t.cell.r - 1, w: t.cell.w, h: t.cell.h }) };
@@ -253,9 +257,25 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
   switch (edit.t) {
     case "drop": {
       if (onCanvas(piece) && onCanvas(target!.slot)) {
-        if (piece!.section !== target!.slot.section) refuse("It stays in its own header");
-        if (target!.kind !== "cell") refuse("Drop it on the header where it shows");
+        if (target!.kind !== "cell") refuse(`Drop it on the ${placeName(target!.slot.section)} where it shows`);
         const t = target as Extract<DropTarget, { kind: "cell" }>;
+        if (piece!.section !== target!.slot.section) {
+          // From one canvas onto another (the menu bar and the header, L1): it keeps its id when
+          // the new canvas has none like it, and who sees it.
+          const from = open(spec, piece!.section, lib);
+          const p = find(from, piece!.id);
+          if (isPanel(p) && lib.parts[from.part]?.slots[p.id]) refuse(`This panel belongs to the ${placeName(from.section)}`);
+          const o = open(spec, target!.slot.section, lib, t.fine);
+          const id = idsOf(o).has(p.id) ? newId(o, p.entry) : p.id;
+          const moved: CanvasPiece = { ...structuredClone(p), id };
+          delete moved.layer;
+          delete moved.phone;
+          from.canvas.pieces = from.canvas.pieces.filter((q) => q !== p);
+          put(o, lib, moved, target!);
+          store(spec, from);
+          store(spec, o);
+          return true;
+        }
         const o = open(spec, piece!.section, lib, t.fine);
         place(o, piece!.id, t.cell.c - 1, t.cell.r - 1);
         store(spec, o);
@@ -271,7 +291,7 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
         const home = lib.parts[spec.parts[edit.piece.section]?.part ?? ""]?.slots[edit.piece.slot];
         const own = canvasSlots(lib, o.part).some(([, d]) => d.blocks[kind as keyof typeof d.blocks]);
         const block = from!.block ?? (own ? undefined : home?.blocks[kind as keyof typeof home.blocks]);
-        const p: CanvasPiece = { id: newId(o, from!.entry), entry: structuredClone(from!.entry), frame: { x: 0, y: 0, w: 1, h: 1 }, ...(block ? { block } : {}), ...(from!.settings ? { settings: structuredClone(from!.settings) } : {}) };
+        const p: CanvasPiece = { id: newId(o, from!.entry), entry: structuredClone(from!.entry), frame: { x: 0, y: 0, w: 1, h: 1 }, ...(block ? { block } : {}), ...(from!.settings ? { settings: structuredClone(from!.settings) } : {}), ...(home?.who ? { who: home.who } : {}) };
         put(o, lib, p, target!);
         store(spec, o);
         run({ t: "remove", piece: edit.piece });
@@ -286,7 +306,7 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
         run({ t: "dropEl", el: p.id.slice(3), target: target! });
         return true;
       }
-      if (isPanel(p) && lib.parts[o.part]?.slots[p.id]) refuse("This panel belongs to the header");
+      if (isPanel(p) && lib.parts[o.part]?.slots[p.id]) refuse(`This panel belongs to the ${placeName(o.section)}`);
       o.canvas.pieces = o.canvas.pieces.filter((q) => q !== p);
       store(spec, o);
       run({ t: "add", entry: p.entry, ...(p.block ? { block: p.block } : {}), target: target! });
@@ -338,6 +358,16 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
       store(spec, o);
       return true;
     }
+    case "who": {
+      const o = open(spec, edit.piece.section, lib);
+      const p = find(o, edit.piece.id);
+      if (isPanel(p)) refuse("A panel shows to everyone");
+      if ((p.who ?? null) === edit.who) refuse("It shows to them already");
+      if (edit.who) p.who = edit.who;
+      else delete p.who;
+      store(spec, o);
+      return true;
+    }
     case "ratio": {
       const o = open(spec, edit.piece.section, lib);
       const p = find(o, edit.piece.id);
@@ -379,7 +409,7 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
       const now = layerOf(p);
       // Forward and back step past the next piece it overlaps (Tracey, 2026-12-09: a press that
       // changes nothing on screen is a broken button), so one press always shows.
-      const touching = o.canvas.pieces.filter((q) => q !== p && !q.hidden && isPanel(q) === isPanel(p) && overlap(q.frame, p.frame)).map(layerOf);
+      const touching = o.canvas.pieces.filter((q) => q !== p && !q.hidden && isPanel(q) === isPanel(p) && together(q, p) && overlap(q.frame, p.frame)).map(layerOf);
       const above = touching.filter((l) => l >= now);
       const below = touching.filter((l) => l <= now);
       if (edit.to === "forward" && !above.length) refuse("Nothing it overlaps is in front of it");
@@ -392,7 +422,7 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
     case "copy": {
       const o = open(spec, edit.piece.section, lib);
       const p = find(o, edit.piece.id);
-      if (isPanel(p) && lib.parts[o.part]?.slots[p.id]) refuse("This panel belongs to the header, so it can't be copied");
+      if (isPanel(p) && lib.parts[o.part]?.slots[p.id]) refuse(`This panel belongs to the ${placeName(o.section)}, so it can't be copied`);
       const id = newId(o, p.entry);
       o.canvas.pieces.push({ ...structuredClone(p), id, frame: cleanFrame({ ...p.frame, x: p.frame.x + 2, y: p.frame.y + 2 }) });
       store(spec, o);
@@ -433,7 +463,7 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
       return true;
     }
     default:
-      return refuse("The header places its pieces freely already");
+      return refuse("It places its pieces freely already");
   }
 }
 

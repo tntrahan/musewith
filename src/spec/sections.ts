@@ -396,6 +396,10 @@ export const GRID_GAP_MAX = 64;
 // Canvases (canvas plan, docs/editor-plan-canvas.md, 2026-12-09): one area of one template is one
 // canvas. Every piece has its own frame in CANVAS_COLS columns and CANVAS_ROW px rows, so its size
 // travels with it. Panels (decorative boxes) take layers below 0, other pieces 0 and up.
+// Navigation parts placed freely on a canvas (canvas zones plan, L1a). Every header part is.
+// Each needs its starting frames in library/canvases.json (scripts/canvas-layout.ts).
+export const NAV_CANVAS_PARTS: readonly string[] = ["navigation.foundation"];
+export const canvasReady = (section: string, part: string): boolean => section === "header" || (section === "navigation" && NAV_CANVAS_PARTS.includes(part));
 export const CANVAS_COLS = 48;
 export const CANVAS_ROW = FINE_ROW;
 export const CANVAS_ROWS_MAX = GRID_ROWS_MAX;

@@ -51,6 +51,10 @@ export interface PartManifest {
   fields: Record<string, FieldInfo>;
   // Spots in the templates that hold buyer-arranged blocks (src/render/blocks.ts).
   slots?: Record<string, SlotInfo>;
+  // Navigation on a canvas (L1): the phone menu's element (by class) is filled from the canvas.
+  // keep: how many of its first child elements stay as written (the welcome, the search).
+  // section: the class of the box the canvas's links print in.
+  phoneMenu?: { list: string; keep: number; section: string };
 }
 
 // The shared files in library/base/ that every skin uses.

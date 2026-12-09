@@ -11,7 +11,7 @@ export interface ManifestLike {
   id: string;
   section: LayoutSection;
   modifiers?: Record<string, unknown>;
-  slots?: Record<string, { label: string; template: string; blocks: Record<string, string | undefined>; default: readonly string[]; grid?: GridInfo; axis?: "row" | "column" }>;
+  slots?: Record<string, { label: string; template: string; blocks: Record<string, string | undefined>; default: readonly string[]; grid?: GridInfo; axis?: "row" | "column"; who?: "member" | "guest" }>;
 }
 
 type SlotLike = NonNullable<ManifestLike["slots"]>[string];
@@ -20,7 +20,7 @@ type SlotLike = NonNullable<ManifestLike["slots"]>[string];
 // layout: the slot's starting grid from library/layouts.json (F3).
 export function slotDefOf(s: SlotLike, layout?: SlotLayout): SlotDef {
   const blocks = Object.fromEntries(Object.entries(s.blocks).filter((e): e is [string, string] => typeof e[1] === "string"));
-  return { label: s.label, template: s.template, kinds: Object.keys(blocks), blocks, default: [...s.default], axis: s.axis ?? "column", ...(s.grid ? { grid: s.grid } : {}), ...(layout ? { layout } : {}) };
+  return { label: s.label, template: s.template, kinds: Object.keys(blocks), blocks, default: [...s.default], axis: s.axis ?? "column", ...(s.grid ? { grid: s.grid } : {}), ...(layout ? { layout } : {}), ...(s.who ? { who: s.who } : {}) };
 }
 
 export function buildLibraryIndex(manifests: ManifestLike[], migrations: Migration[], layouts: Layouts = {}, scope?: Scope, elements?: Record<string, ElementFacts>): LibraryIndex {

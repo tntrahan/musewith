@@ -462,6 +462,7 @@ export const canvasPieceSchema = z
     layer: z.number().int().min(-LAYER_MAX).max(LAYER_MAX).optional(),
     hidden: z.literal(true).optional(),
     phone: pieceSchema.shape.phone,
+    who: z.enum(["member", "guest"]).optional(),
   })
   .strict();
 export const canvasSchema = z

@@ -35,7 +35,16 @@ export interface CanvasPiece {
   layer?: number;
   hidden?: true;
   phone?: PhoneRule;
+  // Who sees it (L1, navigation): members only or guests only. Unset: everyone.
+  who?: Who;
 }
+
+export type Who = "member" | "guest";
+export const WHO: readonly Who[] = ["member", "guest"];
+// Whether a viewer sees a piece. No viewer: every piece counts.
+export const seenBy = (p: CanvasPiece, viewer?: Who): boolean => !viewer || !p.who || p.who === viewer;
+// Two pieces some viewer sees together: only those overlap, push down or stack.
+export const together = (a: CanvasPiece, b: CanvasPiece): boolean => !a.who || !b.who || a.who === b.who;
 
 export interface Canvas {
   pieces: CanvasPiece[];
@@ -103,7 +112,7 @@ export function pushDown(pieces: CanvasPiece[], id: string, was: CanvasFrame): C
   while (queue.length) {
     const above = queue.shift()!;
     for (const p of out) {
-      if (moved.has(p.id) || p.hidden) continue;
+      if (moved.has(p.id) || p.hidden || !together(p, grown)) continue;
       const f = start.get(p.id)!;
       if (f.y < bottom(above) || !sharesColumns(f, above)) continue;
       move(p);
@@ -144,8 +153,9 @@ export function phoneOrder(canvas: Canvas): string[] {
 }
 
 // The canvas's height in rows: its lowest piece's bottom, or the buyer's height when larger.
-export function canvasRows(canvas: Canvas): number {
-  const low = Math.max(0, ...canvas.pieces.filter((p) => !p.hidden).map((p) => bottom(p.frame)));
+// viewer: only what that viewer sees (L1: a guest's bar is no taller than its guest pieces).
+export function canvasRows(canvas: Canvas, viewer?: Who): number {
+  const low = Math.max(0, ...canvas.pieces.filter((p) => !p.hidden && seenBy(p, viewer)).map((p) => bottom(p.frame)));
   return Math.max(low, canvas.height ?? 0);
 }
 

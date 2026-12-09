@@ -116,6 +116,7 @@ export interface SlotDef {
   axis: "row" | "column";
   grid?: GridInfo; // authored default cells
   layout?: SlotLayout; // the starting grid, from library/layouts.json (F3)
+  who?: "member" | "guest"; // shown only to members or guests in the part's own markup (L1)
 }
 
 export interface PartDef {

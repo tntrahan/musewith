@@ -27,8 +27,8 @@ import { withBoxSlots, type FieldInfo } from "../render/frame";
 import { BLOCK_KINDS, LAYOUT_SECTIONS, SPLITS, type BlockKind, type LayoutSection } from "../spec/sections";
 import { protect } from "./frame-script";
 import { migrate, MigrateError } from "../spec/migrate";
-import { canvasKey, isPanel, layerOf } from "../spec/canvas";
-import { CANVAS_COLS, SHAPE_BLOCKS } from "../spec/sections";
+import { canvasKey, isPanel, layerOf, seenBy } from "../spec/canvas";
+import { CANVAS_COLS, SHAPE_BLOCKS, canvasReady } from "../spec/sections";
 import { allPieces, arrangementOf, renderPick, startGrid, componentOf, componentSlots, isOwn, kindOf, pieceBlock, type LibraryIndex } from "../spec/arrangement";
 import { briefOf, type ScopeBriefs } from "../editor/scope-words";
 import { EditorSession, type ChangeWhy } from "../editor/session";
@@ -100,6 +100,8 @@ function asMember(html: string): string {
   html = html.replace(/(<span\b[^>]*\bclass="[\w-]*username\b[^"]*"[^>]*>)\s*(<\/span>)/g, "$1Member Name$2");
   // The Welcome piece's name has no username class: an empty span right after "Welcome".
   html = html.replace(/(\bWelcome(?: back)?,?\s*<span\b[^>]*>)\s*(<\/span>)/g, "$1Member Name$2");
+  // A canvas with pieces for one viewer reads Jcink's group number for its height (L1).
+  html = html.replace(/\bdata-mw-g="2"/g, 'data-mw-g="4"');
   return html.replace(/\bclass=(["'])([^"']*)\1/g, (_m, q: string, v: string) => `class=${q}${v.split(/(\s+)/).map((t) => swap[t] ?? t).join("")}${q}`);
 }
 
@@ -501,17 +503,22 @@ let frameGen = 0;
 // The header as one canvas (canvas plan, K2): "header/main" takes the place of its own wrapper
 // slots. Before the first edit its cells are the library's starting frames.
 function canvasBoot(spec: ThemeSpec, slots: Record<string, SlotMeta>): void {
-  const part = spec.parts.header?.part;
-  const key = part && canvasKey(part);
-  const canvas = key ? (spec.layout?.canvases?.[key] ?? library.canvases?.[key]) : undefined;
-  const def = part ? library.parts[part] : undefined;
-  if (!part || !canvas || !def) return;
+  for (const section of ["header", "navigation"] as const) canvasBootOne(spec, slots, section);
+}
+function canvasBootOne(spec: ThemeSpec, slots: Record<string, SlotMeta>, section: "header" | "navigation"): void {
+  const part = spec.parts[section]?.part;
+  if (!part || !canvasReady(section, part)) return;
+  const key = canvasKey(part);
+  const canvas = spec.layout?.canvases?.[key] ?? library.canvases?.[key];
+  const def = library.parts[part];
+  if (!canvas || !def) return;
   const own = Object.entries(def.slots).filter(([n, d]) => d.template === "wrapper" && !/^box-/.test(n));
-  for (const [n] of own) delete slots[`header/${n}`];
-  const seen = canvas.pieces.filter((p) => !p.hidden);
+  for (const [n] of own) delete slots[`${section}/${n}`];
+  // Only what the viewer on screen sees: pieces for the other viewer share its cells (L1).
+  const seen = canvas.pieces.filter((p) => !p.hidden && seenBy(p, state.viewer));
   const layers = Object.fromEntries(seen.map((p) => [p.id, layerOf(p)]).filter(([, l]) => l !== 0));
-  slots["header/main"] = {
-    component: componentOf("header", "wrapper"),
+  slots[`${section}/main`] = {
+    component: componentOf(section, "wrapper"),
     takes: [...new Set(own.flatMap(([, d]) => d.kinds))],
     template: "wrapper",
     mode: "grid",

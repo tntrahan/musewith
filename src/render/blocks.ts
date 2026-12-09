@@ -15,14 +15,15 @@
 // (slotChoices), and the browser picks and orders them (pickSlots). Both end in the same HTML.
 // No zod and no Node imports here: the preview runs this code in the browser.
 
-import { BLOCK_KINDS, CUSTOM_KINDS, FACT_STYLES, FIELD_NUMBER_MAX, LINK_STYLES, isSafeHref, isSafeLabel, isSafeText, SLOT_MAX, type BlockKind, type PieceSettings, type SlotEntry } from "../spec/sections";
+import { BLOCK_KINDS, canvasReady, CUSTOM_KINDS, FACT_STYLES, FIELD_NUMBER_MAX, LINK_STYLES, isSafeHref, isSafeLabel, isSafeText, SLOT_MAX, type BlockKind, type PieceSettings, type SlotEntry } from "../spec/sections";
 import { escapeHtml } from "./template";
 import { markIcon } from "./menu-icons";
 import { bottom, gridOpen, phoneAttrs, pieceAttrs, PLAIN_GRID, rowsOfBox, type GridInfo } from "./grid";
 import { COPY_ID, defaultArrangement, isElId, type Piece, type SlotArrangement } from "../spec/arrangement";
 import { elPlaceholder } from "./boxes";
 import { canvasSource, printCanvas, type SlotChain } from "./canvas";
-import { PANEL_KINDS, type Canvas, type CanvasPiece } from "../spec/canvas";
+import { PANEL_KINDS, isPanel, phoneOrder, type Canvas, type CanvasPiece } from "../spec/canvas";
+import { parseTree, printTree, type ElNode, type TNode } from "./tree";
 import { slotDefOf } from "../editor/library-index";
 import type { MacroScope } from "../checks/macros";
 import type { FieldInfo, PartManifest } from "./frame";
@@ -42,6 +43,9 @@ export interface SlotInfo {
   grid?: GridInfo;
   // How the default pieces sit (scripts/slot-axis.ts). "Place freely" starts its grid from it.
   axis?: "row" | "column";
+  // Who sees what this slot holds when the part's own markup shows it only to members or guests
+  // (inside an m- or g- box). Its pieces keep that on a canvas (L1). A test checks it.
+  who?: "member" | "guest";
 }
 
 const wrapped = (info: SlotInfo, pieces: string[]): string =>
@@ -300,7 +304,7 @@ export function expandSlots(source: string, template: string, manifest: PartMani
   const arrangement = slotArrangement(manifest, pick);
   // A header with no canvas yet: in the preview its pieces already carry canvas addresses and its
   // outer element marks the canvas, so the first drag turns it into one (canvas plan, K2).
-  const pre = mark && !canvased && template === "wrapper" && manifest.section === "header" && Object.keys(manifest.slots ?? {}).length > 0;
+  const pre = mark && !canvased && template === "wrapper" && canvasReady(manifest.section, manifest.id) && Object.keys(manifest.slots ?? {}).length > 0;
   const own = (name: string) => pre && !/^box-/.test(name);
   const canvasMark = `${manifest.section}/main`;
   // A panel the part draws around a slot (the Arched window's plate) is a piece on the canvas, so
@@ -364,6 +368,9 @@ function expandCanvas(source: string, manifest: PartManifest, canvas: Canvas, bl
   const print = (p: CanvasPiece): { html: string; chain: SlotChain } => {
     if (seen.has(p.id)) throw new Error(`${manifest.id} canvas holds "${p.id}" twice`);
     seen.add(p.id);
+    return htmlOf(p);
+  };
+  const htmlOf = (p: CanvasPiece): { html: string; chain: SlotChain } => {
     const kind = entryKind(p.entry);
     // A panel named by the slot it held.
     if (kind === p.id && slots[p.id] && src.chains.get(p.id)?.length) {
@@ -391,7 +398,47 @@ function expandCanvas(source: string, manifest: PartManifest, canvas: Canvas, bl
     }
     return { html: markIcon(html, kind), chain: src.chains.get(name) ?? [] };
   };
+  if (manifest.phoneMenu) src.after = phoneMenu(src.after, manifest, canvas, (p) => htmlOf(p).html);
   return printCanvas(src, canvas, print, mark ? `${manifest.section}/main` : undefined);
+}
+
+// The part's phone menu, filled from the canvas (L1, council): its first `keep` boxes stay as
+// written, then every link and account switcher on the canvas, in phone order, each in its
+// viewer's box, leaving out pieces hidden on phones. The menu's own links give way to these.
+function phoneMenu(after: string, manifest: PartManifest, canvas: Canvas, html: (p: CanvasPiece) => string): string {
+  const cfg = manifest.phoneMenu!;
+  const nodes = parseTree(after, `${manifest.id} phone menu`);
+  const find = (list: TNode[]): ElNode | null => {
+    for (const n of list) {
+      if (n.t !== "el") continue;
+      if ((/\sclass=(["'])([\s\S]*?)\1/.exec(n.open)?.[2] ?? "").split(/\s+/).includes(cfg.list)) return n;
+      const deep = find(n.kids);
+      if (deep) return deep;
+    }
+    return null;
+  };
+  const menu = find(nodes);
+  if (!menu) throw new Error(`${manifest.id}: no phone menu .${cfg.list}`);
+  const byId = new Map(canvas.pieces.map((p) => [p.id, p]));
+  const items: string[] = [];
+  for (const id of phoneOrder(canvas)) {
+    const p = byId.get(id)!;
+    if (p.phone?.hide || isPanel(p) || isElId(p.id)) continue;
+    const h = html(p).trim();
+    if (!/^<a\b/.test(h) && !/data-mw-switcher/.test(h)) continue;
+    items.push(p.who === "member" ? `<div class="m-<!-- |g_id| -->">${h}</div>` : p.who === "guest" ? `<div class="g-<!-- |g_id| -->" style="display: none;">${h}</div>` : h);
+  }
+  let kept = 0;
+  const kids: TNode[] = [];
+  for (const n of menu.kids) {
+    if (n.t === "el" && kept >= cfg.keep) continue;
+    if (n.t === "el") kept++;
+    kids.push(n);
+  }
+  kids.push({ t: "raw", raw: `<div class="${cfg.section}">\n${items.join("\n")}\n</div>\n` });
+  menu.kids = kids;
+  menu.open = menu.open.replace(/^<([a-zA-Z][\w-]*)/, (m) => `${m} data-mw-phonemenu`);
+  return printTree(nodes);
 }
 
 // Preview pack: keeps every block a slot allows, each marked with its kind.
