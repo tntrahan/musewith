@@ -12,6 +12,7 @@ import { googleFontsHref, tokensToCss } from "./tokens";
 import { PHONE_CSS, usesPhoneRules } from "./grid";
 import { CANVAS_CSS, usesCanvas } from "./canvas";
 import { MINIPROFILE_CSS, usesMiniToggle } from "./miniprofile";
+import { TOGGLE_SWITCH_CSS, usesToggleSwitch } from "./toggle-switch";
 import { categoryCss } from "./categories";
 import { buildOrnaments, checkOrnamentSvg, ornamentPlaceClasses, ornamentPlaces, svgDataUrl } from "./ornaments";
 import type { JcinkTemplate } from "../checks/macros";
@@ -288,6 +289,8 @@ export function skinFrame(
     ...(usesCanvas(spec) ? [CANVAS_CSS] : []),
     // Mini profile on a toggle (part 8). Nothing unless the post row picks it.
     ...(usesMiniToggle(bodyClasses) ? [MINIPROFILE_CSS] : []),
+    // The light and dark button as a plain switch. Nothing unless the buyer picks it.
+    ...(usesToggleSwitch(spec) ? [TOGGLE_SWITCH_CSS] : []),
     // Tabbed or folding categories (part 7). Nothing unless the index picks one.
     ...categoryCss(bodyClasses),
   ].join("\n");

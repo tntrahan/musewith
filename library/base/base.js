@@ -58,6 +58,19 @@
       button.classList.add("mw-theme-wide");
       return;
     }
+    button.classList.toggle("mw-theme-switch", TOGGLE.look === "switch");
+    if (TOGGLE.look === "switch") {
+      // A plain switch (Tracey, 2026-12-09): a track and a knob that slides over while dark is on.
+      button.textContent = "";
+      var knob = document.createElement("span");
+      knob.className = "mw-theme-knob";
+      knob.setAttribute("aria-hidden", "true");
+      button.appendChild(knob);
+      button.setAttribute("aria-label", "Dark theme");
+      button.classList.remove("mw-theme-wide");
+      return;
+    }
+    if (button.getAttribute("aria-label") === "Dark theme") button.removeAttribute("aria-label");
     var icon = dark ? "\u2600\uFE0F" : "\uD83C\uDF19";
     var word = dark ? "Light" : "Dark";
     var own = dark ? TOGGLE.dark : TOGGLE.light;

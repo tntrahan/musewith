@@ -865,7 +865,7 @@ describe("light and dark switch", () => {
   });
 
   it("the skin's scripts parse for every toggle look", () => {
-    for (const look of ["icon", "words", "both", "custom"]) {
+    for (const look of ["icon", "words", "both", "switch", "custom"]) {
       const wrapper = renderJcinkSkin(withToggle({ spot: "nav", look, custom: { light: "Night" } })).skin.wrapper;
       for (const [, src] of wrapper.matchAll(/<script>([\s\S]*?)<\/script>/g)) expect(() => new Function(src!), look).not.toThrow();
     }

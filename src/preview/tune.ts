@@ -1243,6 +1243,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
           { value: "icon", label: "Moon and sun" },
           { value: "words", label: "Words (Dark, Light)" },
           { value: "both", label: "Moon and sun with words" },
+          { value: "switch", label: "A simple switch" },
           { value: "custom", label: "My own emoji, word or image" },
         ],
         t.look,
