@@ -53,6 +53,10 @@ export interface Canvas {
 }
 
 // Kinds that are panels: boxes that only draw a background under other pieces.
+// Pictures that start small and keep their shape when added to a canvas: columns wide and width
+// over height (Tracey, 2026-12-09: Your picture (menu) started 12 columns wide, stretched).
+export const PICTURE_START: Readonly<Record<string, { w: number; ratio: number }>> = { myavatar: { w: 2, ratio: 1 } };
+
 export const PANEL_KINDS: readonly string[] = ["plate", "namepanel"];
 const kindOf = (p: CanvasPiece): string => (typeof p.entry === "string" ? p.entry : p.entry.kind);
 export const isPanel = (p: CanvasPiece): boolean => PANEL_KINDS.includes(kindOf(p));

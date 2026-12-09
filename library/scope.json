@@ -5959,7 +5959,8 @@
   ],
   "fields": [],
   "copyable": true,
-  "unknown": []
+  "unknown": [],
+  "who": "member"
  },
  "wl-name": {
   "kind": "myname",
@@ -5972,6 +5973,7 @@
   ],
   "fields": [],
   "copyable": true,
-  "unknown": []
+  "unknown": [],
+  "who": "member"
  }
 }

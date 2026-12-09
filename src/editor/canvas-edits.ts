@@ -17,7 +17,7 @@
 
 import { CANVAS_COLS, CANVAS_DESIGN_WIDTH, CANVAS_ROW, CANVAS_PIECES_MAX, LAYER_MAX, isSafeLabel, type LayoutSection, type PieceSettings, type SlotEntry } from "../spec/sections";
 import { arrangementOf, EL_ENTRY, elementBox, elementMisfit, isElId, isOwn, misfit, slotKey, type LayoutSpec, type LibraryIndex, type Piece, type SlotDef } from "../spec/arrangement";
-import { bandLayer, bottom, canvasKey, CANVAS_NAME, carried, cleanFrame, inside, isPanel, layerOf, pushDown, together, type Canvas, type CanvasFrame, type CanvasPiece } from "../spec/canvas";
+import { bandLayer, bottom, PICTURE_START, canvasKey, CANVAS_NAME, carried, cleanFrame, inside, isPanel, layerOf, pushDown, together, type Canvas, type CanvasFrame, type CanvasPiece } from "../spec/canvas";
 import type { DropTarget, Edit, Fine, PieceRef, SlotRef } from "./edits";
 
 export class CanvasRefused extends Error {}
@@ -267,7 +267,12 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
           if (isPanel(p) && lib.parts[from.part]?.slots[p.id]) refuse(`This panel belongs to the ${placeName(from.section)}`);
           const o = open(spec, target!.slot.section, lib, t.fine);
           const id = idsOf(o).has(p.id) ? newId(o, p.entry) : p.id;
-          const moved: CanvasPiece = { ...structuredClone(p), id };
+          // A piece keeps its own block on a canvas without one for its kind (F4).
+          const kind = typeof p.entry === "string" ? p.entry : p.entry.kind;
+          const own = canvasSlots(lib, o.part).some(([, d]) => d.blocks[kind as keyof typeof d.blocks]);
+          const home = canvasSlots(lib, from.part).find(([, d]) => d.blocks[kind as keyof typeof d.blocks])?.[1];
+          const block = p.block ?? (own ? undefined : home?.blocks[kind as keyof typeof home.blocks]);
+          const moved: CanvasPiece = { ...structuredClone(p), id, ...(block ? { block } : {}) };
           delete moved.layer;
           delete moved.phone;
           from.canvas.pieces = from.canvas.pieces.filter((q) => q !== p);
@@ -315,7 +320,11 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
     case "add": {
       const o = open(spec, edit.target.slot.section, lib, edit.target.kind === "cell" ? edit.target.fine : undefined);
       const entry = structuredClone(edit.entry);
-      put(o, lib, { id: newId(o, entry), entry, frame: { x: 0, y: 0, w: 1, h: 1 }, ...(edit.block ? { block: edit.block } : {}) }, edit.target);
+      const kind = typeof entry === "string" ? entry : entry.kind;
+      const start = PICTURE_START[kind];
+      // A block that shows only to members or guests keeps that on the canvas (L1).
+      const who = lib.scope?.[edit.block ?? ""]?.who;
+      put(o, lib, { id: newId(o, entry), entry, frame: { x: 0, y: 0, w: 1, h: 1 }, ...(edit.block ? { block: edit.block } : {}), ...(start ? { ratio: start.ratio } : {}), ...(who ? { who } : {}) }, edit.target);
       store(spec, o);
       return true;
     }

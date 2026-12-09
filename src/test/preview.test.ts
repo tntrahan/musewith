@@ -21,7 +21,10 @@ const quiet = new VirtualConsole();
 // Parsing both sides the same way makes harmless differences in how HTML was written
 // (quotes, spacing inside tags) disappear. What is left is a real difference.
 // Each window is closed once read, or the suite runs out of memory in CI.
+// The pack marks where the viewer's own picture prints (<!--mw:me-->). The page swaps it for a
+// sample picture for members and drops it for guests, so the comparison drops it too.
 const normal = (html: string) => {
+  html = html.replaceAll("<!--mw:me-->", "");
   const w = new JSDOM(html, { virtualConsole: quiet }).window;
   const out = w.document.documentElement.outerHTML;
   w.close();

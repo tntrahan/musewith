@@ -185,9 +185,9 @@ describe("navigation canvas", () => {
     c.pieces.find((x) => x.id === "active")!.hidden = true;
     const w = paid(c).skin.wrapper;
     const menu = w.slice(w.indexOf("data-mw-phonemenu"), w.indexOf('id="sticky-sidebar-overlay"'));
-    expect(menu).not.toContain("act=Search&CODE=getactive");
-    expect(menu).toContain("act=Search&CODE=getnew");
-    expect(menu).toMatch(/<div class="g-<!-- \|g_id\| -->" style="display: none;"><a[^>]*act=Login&CODE=00/);
+    expect(menu).not.toContain("CODE=getactive");
+    expect(menu).toContain("CODE=getnew");
+    expect(menu).toMatch(/<div class="g-<!-- \|g_id\| -->" style="display: none;"><a[^>]*act=Login&(?:amp;)?CODE=00/);
     // The welcome and search boxes stay as written.
     expect(menu).toContain("mw-menu-search");
   });

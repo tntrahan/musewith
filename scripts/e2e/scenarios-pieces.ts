@@ -1,6 +1,8 @@
-// Acceptance scenarios C12 to C15: Tracey's first test of the canvas header on the live builder
+// Acceptance scenarios C12 to C17: Tracey's first test of the canvas header on the live builder
 // (2026-12-09, Build your own header). The Welcome piece, the ornament divider and plain shapes
-// from Add pieces, and toolbar buttons that would do nothing.
+// from Add pieces, and toolbar buttons that would do nothing. C16 and C17 come from her next
+// note: Your picture (menu) dropped on the header showed an empty box, and a tap on a chip did
+// nothing.
 
 import { BASE, expectEqual, onCanvas, type Builder, type Scenario, type Spec } from "./harness";
 
@@ -114,6 +116,47 @@ export const PIECES: Scenario[] = [
       await b.page.click("#pv-undo");
       await b.settle();
       await b.undoAll(0);
+    },
+  },
+  {
+    id: "C16",
+    name: "Your picture (menu) lands on the header small and round, shows a picture to members and nothing to guests",
+    seed: CUSTOM,
+    async run(b) {
+      await b.chip(/^Your picture \(menu\)/, besideTagline(b, 150, 10));
+      await closeDrawer(b);
+      const p = onCanvas(await b.spec(), "header", "myavatar");
+      if (!p) throw new Error("the picture is not on the header");
+      expectEqual("members only, square", { who: p.who, ratio: p.ratio }, { who: "member", ratio: 1 });
+      const seen = async () =>
+        (await b.frame()).frame.evaluate(() => {
+          const e = document.querySelector('[data-mw-piece="header/main/myavatar"]') as HTMLElement | null;
+          const img = e?.querySelector("img");
+          const r = e?.getBoundingClientRect();
+          return { img: !!img && img.naturalWidth > 0, w: Math.round(r?.width ?? 0), h: Math.round(r?.height ?? 0), shown: !!e && e.offsetWidth > 0 };
+        });
+      const m = await seen();
+      if (!m.img) throw new Error(`members see no picture: ${JSON.stringify(m)}`);
+      if (m.w > 80 || Math.abs(m.w - m.h) > 2) throw new Error(`the picture is not small and round: ${JSON.stringify(m)}`);
+      await b.page.click('button[data-viewer="guest"]');
+      await b.settle();
+      const g = await seen();
+      if (g.shown) throw new Error(`guests see the member picture box: ${JSON.stringify(g)}`);
+      await b.page.click('button[data-viewer="member"]');
+      await b.settle();
+      await b.undoAll(1);
+    },
+  },
+  {
+    id: "C17",
+    name: "A tap on a chip in Add pieces says to drag it",
+    seed: CUSTOM,
+    async run(b) {
+      if (!(await b.page.isVisible("#pv-drawer"))) await b.page.click("#pv-add");
+      await b.page.locator("#pv-drawer .pv-chip", { hasText: "Box shape" }).first().click();
+      const note = (await b.page.locator("#pv-drawer .pv-drawer-note").textContent()) ?? "";
+      if (!/drag it onto the page/i.test(note) || !/Box shape/.test(note)) throw new Error(`the note does not say how: ${note}`);
+      await closeDrawer(b);
     },
   },
 ];

@@ -84,7 +84,9 @@ export function composePreview(spec: ThemeSpec, data: ComposeInput, pageId: Prev
     const w = page !== undefined && s === "header" ? page + boxTail : page;
     if (!s || !w) continue;
     const part = chosen[s];
-    wrappers[name] = expandSlots(w, "wrapper", part.manifest, renderPick(spec, s), (id) => data.page.blocks?.[id] ?? part.blocks[id]?.html ?? data.blocks?.[id]?.html ?? "", options.markPieces);
+    // A canvas prints Jcink's group macro on its viewer boxes (L1). The pack filled every other
+    // macro already, and the sample pages are a guest's: group 2, as the mock board fills it.
+    wrappers[name] = expandSlots(w, "wrapper", part.manifest, renderPick(spec, s), (id) => data.page.blocks?.[id] ?? part.blocks[id]?.html ?? data.blocks?.[id]?.html ?? "", options.markPieces).replaceAll("<!-- |g_id| -->", "2");
   }
   const movedWrappers = applyBoxes(wrappers, boxes);
   const slot = (name: "header" | "navigation") => (movedWrappers[name] !== undefined ? fillTemplate(movedWrappers[name], spec, cores) : "");

@@ -14,6 +14,15 @@ async function viewer(b: Builder, who: "guest" | "member"): Promise<void> {
   await b.settle();
 }
 
+// Select a piece and press its delete button.
+async function trash(b: Builder, address: string): Promise<void> {
+  await b.select(address);
+  const t = await b.tool("trash");
+  if (!t) throw new Error(`no delete button on ${address}`);
+  await b.page.mouse.click(t.x, t.y);
+  await b.settle();
+}
+
 async function width(b: Builder, w: "phone" | "desktop"): Promise<void> {
   await b.page.locator(`[data-width="${w}"]`).first().evaluate((x) => (x as HTMLElement).click());
   await b.settle();
@@ -35,6 +44,14 @@ async function phoneMenu(b: Builder): Promise<string[]> {
   });
 }
 
+// Foundation's own header hides the top bar's board links (it shows its own), so the bar's
+// scenarios run under the Slim header, where every link shows.
+const BAR: Spec = (() => {
+  const s = structuredClone(BASE.spec);
+  s.parts.header = { part: "header.slim", modifiers: {} } as Spec["parts"][string];
+  return s;
+})();
+
 const DROPDOWN: Spec = (() => {
   const s = structuredClone(BASE.spec);
   s.parts.navigation = { part: "navigation.dropdown", modifiers: {} } as Spec["parts"][string];
@@ -45,24 +62,27 @@ export const NAVS: Scenario[] = [
   {
     id: "N1",
     name: "A menu link dragged along the bar keeps its size and lands where it shows",
-    seed: structuredClone(BASE.spec),
+    seed: BAR,
     async run(b) {
-      const home = await b.rectOf(NAV("home"));
       const bar = await b.rectOf("canvas:navigation/main");
-      await b.dragPiece(NAV("home"), () => ({ x: bar.x + bar.w * 0.7, y: mid(home).y }), NAV("home"));
+      // The first drag turns the bar into a canvas: the link takes whole columns.
+      await b.dragPiece(NAV("home"), (r) => ({ x: r.x + r.w / 2 + 4, y: r.y + r.h / 2 }), NAV("home"));
+      const home = await b.rectOf(NAV("home"));
+      await b.dragPiece(NAV("home"), () => ({ x: bar.x + bar.w * 0.7, y: home.y + home.h / 2 }), NAV("home"));
       const now = await b.rectOf(NAV("home"));
       if (Math.abs(now.w - home.w) > 2 || Math.abs(now.h - home.h) > 2) throw new Error(`the link changed size: ${JSON.stringify(home)} to ${JSON.stringify(now)}`);
       if (now.x < bar.x + bar.w * 0.5) throw new Error("the link did not move right");
       if (!onCanvas(await b.spec(), "navigation", "home")) throw new Error("the bar has no canvas after the drag");
-      await b.undoAll(1);
+      await b.undoAll(2);
     },
   },
   {
     id: "N2",
     name: "A link moves from the bar onto the header canvas and back, keeping its id",
-    seed: structuredClone(BASE.spec),
+    seed: BAR,
     async run(b) {
-      await b.dragPiece(NAV("members"), (r) => ({ x: r.x + r.w + 60, y: r.y + r.h / 2 }), "header/main/search");
+      const head = await b.rectOf("canvas:header/main");
+      await b.dragPiece(NAV("members"), () => ({ x: head.x + head.w * 0.8, y: head.y + head.h / 2 }), "canvas:header/main");
       let s = await b.spec();
       if (!onCanvas(s, "header", "members")) throw new Error("Members is not on the header");
       if (onCanvas(s, "navigation", "members") && !onCanvas(s, "navigation", "members")!.hidden) throw new Error("Members is still on the bar");
@@ -76,39 +96,40 @@ export const NAVS: Scenario[] = [
   {
     id: "N3",
     name: "Guest and member pieces share cells; each viewer sees only its own, and layer buttons count only those",
-    seed: structuredClone(BASE.spec),
+    seed: BAR,
     async run(b) {
+      // The guest's log in link shares its cells with the member's account links.
       await viewer(b, "guest");
       const login = await b.rectOf(NAV("login"));
-      await viewer(b, "member");
-      // The logout link onto the spot the guest's login link takes.
-      await b.dragPiece(NAV("logout"), () => mid(login), NAV("logout"));
-      const s = await b.spec();
-      expectEqual("logout shows to", onCanvas(s, "navigation", "logout")?.who, "member");
-      expectEqual("login shows to", onCanvas(s, "navigation", "login")?.who, "guest");
-      await b.select(NAV("logout"));
+      await b.select(NAV("login"));
       const dim = await (await b.frame()).frame.evaluate(() => {
         const r = document.querySelector("mw-overlay")!.shadowRoot!;
-        return (r.getElementById("forward") as HTMLButtonElement).disabled && (r.getElementById("backward") as HTMLButtonElement).disabled;
+        return [(r.getElementById("forward") as HTMLButtonElement).disabled, (r.getElementById("backward") as HTMLButtonElement).disabled];
       });
-      expectEqual("layer buttons dimmed (no member piece overlaps)", dim, true);
-      await viewer(b, "guest");
-      const shown = await b.rectOf(NAV("logout")).catch(() => ({ w: 0, h: 0 }));
-      expectEqual("logout hidden from guests", shown.w * shown.h, 0);
+      expectEqual("layer buttons for the log in link (no guest piece overlaps it)", dim, [true, true]);
+      // Moved, it keeps showing only to guests.
+      await b.dragPiece(NAV("login"), (r) => ({ x: r.x + r.w / 2 - 60, y: r.y + r.h / 2 }), NAV("login"));
+      const s = await b.spec();
+      expectEqual("login shows to", onCanvas(s, "navigation", "login")?.who, "guest");
+      expectEqual("logout shows to", onCanvas(s, "navigation", "logout")?.who, "member");
       await viewer(b, "member");
+      const shown = (await b.pieces("navigation/main/")).includes(NAV("login")) ? await b.rectOf(NAV("login")) : { w: 0, h: 0 };
+      expectEqual("login hidden from members", shown.w * shown.h, 0);
+      if (login.w <= 0) throw new Error("the log in link did not show to guests");
+      await viewer(b, "guest");
       await b.undoAll(1);
     },
   },
   {
     id: "N4",
     name: "A guest's bar is no taller than its lowest guest piece",
-    seed: structuredClone(BASE.spec),
+    seed: BAR,
     async run(b) {
       const bar0 = await b.rectOf("canvas:navigation/main");
-      // A member link far below the rest makes the member bar taller.
-      await b.dragPiece(NAV("settings"), () => ({ x: bar0.x + 40, y: bar0.y + bar0.h + 40 }), "canvas:navigation/main");
+      // A member link dropped on the bar's last row makes the member bar taller.
+      await b.dragPiece(NAV("settings"), () => ({ x: bar0.x + 40, y: bar0.y + bar0.h - 4 }), "canvas:navigation/main");
       const member = await b.rectOf("canvas:navigation/main");
-      if (member.h < bar0.h + 20) throw new Error("the member bar did not grow");
+      if (member.h < bar0.h + 12) throw new Error(`the member bar did not grow: ${bar0.h} to ${member.h}`);
       await viewer(b, "guest");
       const guest = await b.rectOf("canvas:navigation/main");
       if (guest.h > bar0.h + 2) throw new Error(`the guest bar grew from ${bar0.h} to ${guest.h}`);
@@ -118,23 +139,21 @@ export const NAVS: Scenario[] = [
   },
   {
     id: "N5",
-    name: "The phone menu follows the bar: an added, a deleted and a renamed link, as member and guest",
-    seed: structuredClone(BASE.spec),
+    name: "The phone menu follows the bar: an added and a deleted link, as member and guest",
+    seed: BAR,
     async run(b) {
-      await b.chip("Link", async () => {
-        const r = await b.rectOf(NAV("help"));
-        return { x: r.x + r.w + 30, y: r.y + r.h / 2 };
-      });
-      await b.select(NAV("active"));
-      await b.tool("trash");
-      await b.settle();
+      await trash(b, NAV("help"));
+      await trash(b, NAV("active"));
+      const bar = await b.rectOf("canvas:navigation/main");
+      await b.chip(/^Active topics link/, async () => ({ x: bar.x + bar.w * 0.55, y: bar.y + bar.h - 10 }));
       const s = await b.spec();
-      const added = canvasOf(s, "navigation")!.pieces.find((p) => /^c\d+$/.test(p.id));
-      if (!added) throw new Error("the new link is not on the bar");
+      const added = canvasOf(s, "navigation")!.pieces.find((p) => (p.entry === "active" || p.id.startsWith("active")) && !p.hidden);
+      if (!added) throw new Error("the added link is not on the bar");
       await width(b, "phone");
       const member = await phoneMenu(b);
-      if (member.some((w) => /Active Topics/i.test(w))) throw new Error(`the phone menu still lists Active Topics: ${member.join(", ")}`);
+      if (member.some((w) => /^Help$/i.test(w))) throw new Error(`the phone menu still lists Help: ${member.join(", ")}`);
       if (!member.some((w) => w === "Home")) throw new Error(`the phone menu lost Home: ${member.join(", ")}`);
+      if (!member.some((w) => /Active Topics/i.test(w))) throw new Error(`the phone menu lacks the added link: ${member.join(", ")}`);
       if (member.length < 3) throw new Error(`the phone menu is short: ${member.join(", ")}`);
       await viewer(b, "guest");
       const guest = await phoneMenu(b);
@@ -142,7 +161,7 @@ export const NAVS: Scenario[] = [
       if (guest.some((w) => /Logout|Log out/i.test(w))) throw new Error(`guests see the logout link: ${guest.join(", ")}`);
       await viewer(b, "member");
       await width(b, "desktop");
-      await b.undoAll(2);
+      await b.undoAll(3);
     },
   },
   {
@@ -166,7 +185,7 @@ export const NAVS: Scenario[] = [
   {
     id: "N7",
     name: "The breadcrumb stays under the bar, off the canvas, after the bar changes",
-    seed: structuredClone(BASE.spec),
+    seed: BAR,
     async run(b) {
       const bar = await b.rectOf("canvas:navigation/main");
       await b.dragPiece(NAV("home"), () => ({ x: bar.x + bar.w * 0.8, y: bar.y + bar.h / 2 }), NAV("home"));
@@ -182,7 +201,7 @@ export const NAVS: Scenario[] = [
   {
     id: "N8",
     name: "The paid skin from a changed bar passes every hard check and keeps the breadcrumb and Jcink's classes",
-    seed: structuredClone(BASE.spec),
+    seed: BAR,
     async run(b) {
       const bar = await b.rectOf("canvas:navigation/main");
       await b.dragPiece(NAV("help"), () => ({ x: bar.x + bar.w * 0.3, y: bar.y + bar.h / 2 }), NAV("help"));

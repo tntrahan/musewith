@@ -70,6 +70,11 @@ describe("scopeOf", () => {
     expect(s.unknown).toEqual(["not_a_macro"]);
     expect(s.fits).toEqual(["post_row"]);
   });
+  it("a block whose outer element shows to members or guests says so (L1)", () => {
+    expect(scopeOf("x", '<div class="a m-<!-- |g_id| -->"><!-- |avatar| --></div>', ["wrapper"], catalog, meanings).who).toBe("member");
+    expect(scopeOf("x", '<a class="g-<!-- |g_id| -->" href="?">x</a>', ["wrapper"], catalog, meanings).who).toBe("guest");
+    expect(scopeOf("x", '<div class="a"><span class="m-<!-- |g_id| -->">x</span></div>', ["wrapper"], catalog, meanings).who).toBeUndefined();
+  });
   it("a block with a spot of its own stays home and is not copied", () => {
     expect(scopeOf("x", "<div>{{slot:links}}</div>", ["wrapper"], catalog, meanings)).toMatchObject({ fits: ["wrapper"], copyable: false });
   });

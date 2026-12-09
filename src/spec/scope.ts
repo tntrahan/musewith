@@ -51,6 +51,7 @@ export interface BlockScope {
   fields: string[]; // custom field roles it prints
   copyable: boolean;
   unknown: string[]; // macros the catalog does not list for any home template
+  who?: "member" | "guest"; // its outer element shows only to members (m-<group>) or guests (g-<group>)
 }
 
 export type Scope = Record<string, BlockScope>;
@@ -59,6 +60,15 @@ const MACRO = /<!--\s*\|([\w#]+)\|\s*-->/g;
 const TAG = /<%\s*([A-Z_]+)\s*%>/g;
 const SKIN = /<\{([A-Za-z_]+)\}>/g;
 const FIELD = /\{\{(?:#if |#unless )?(?:field|fieldlink):([\w|:]+)\}\}/g;
+
+// Who sees a block: Jcink prints the viewer's group in its outer element's class, m-<group> for
+// members' pieces and g-<group> for guests' (L1). Used when a piece of it lands on a canvas.
+function whoOf(html: string): { who?: "member" | "guest" } {
+  const cls = /^\s*<\w+\b[^>]*?\bclass="([^"]*)"/.exec(html)?.[1] ?? "";
+  if (/(?:^|\s)m-<!-- \|g_id\| -->(?=\s|$)/.test(cls)) return { who: "member" };
+  if (/(?:^|\s)g-<!-- \|g_id\| -->(?=\s|$)/.test(cls)) return { who: "guest" };
+  return {};
+}
 
 // What one block prints and where it fits.
 export function scopeOf(kind: string, html: string, home: string[], catalog: Catalog, meanings: MeaningGroup[]): BlockScope {
@@ -93,6 +103,7 @@ export function scopeOf(kind: string, html: string, home: string[], catalog: Cat
     fields: [...fields].sort(),
     copyable: !nested,
     unknown,
+    ...whoOf(html),
   };
 }
 

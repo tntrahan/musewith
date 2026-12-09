@@ -27,8 +27,8 @@ import { withBoxSlots, type FieldInfo } from "../render/frame";
 import { BLOCK_KINDS, LAYOUT_SECTIONS, SPLITS, type BlockKind, type LayoutSection } from "../spec/sections";
 import { protect } from "./frame-script";
 import { migrate, MigrateError } from "../spec/migrate";
-import { canvasKey, isPanel, layerOf, seenBy } from "../spec/canvas";
-import { CANVAS_COLS, SHAPE_BLOCKS, canvasReady } from "../spec/sections";
+import { canvasKey, isPanel, layerOf, PICTURE_START, seenBy } from "../spec/canvas";
+import { CANVAS_COLS, CANVAS_DESIGN_WIDTH, SHAPE_BLOCKS, canvasReady } from "../spec/sections";
 import { allPieces, arrangementOf, renderPick, startGrid, componentOf, componentSlots, isOwn, kindOf, pieceBlock, type LibraryIndex } from "../spec/arrangement";
 import { briefOf, type ScopeBriefs } from "../editor/scope-words";
 import { EditorSession, type ChangeWhy } from "../editor/session";
@@ -91,6 +91,9 @@ const sessions = new Map<string, EditorSession>();
 let library!: LibraryIndex;
 let original: SpecEntry[] = [];
 
+// A plain sample member picture, drawn here so the preview loads nothing from another host.
+const SAMPLE_ME = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="#8a9bb0"/><circle cx="40" cy="31" r="15" fill="#dfe5ec"/><path d="M12 80c3-18 15-27 28-27s25 9 28 27z" fill="#dfe5ec"/></svg>')}`;
+
 // The page as a logged-in admin sees it. Jcink prints the viewer's group in class names
 // (m-<group> shows member parts, g-<group> guest parts, acp- and mcp- the staff links), and
 // the sample pages are a guest's (group 2). Only whole class names change.
@@ -100,6 +103,9 @@ function asMember(html: string): string {
   html = html.replace(/(<span\b[^>]*\bclass="[\w-]*username\b[^"]*"[^>]*>)\s*(<\/span>)/g, "$1Member Name$2");
   // The Welcome piece's name has no username class: an empty span right after "Welcome".
   html = html.replace(/(\bWelcome(?: back)?,?\s*<span\b[^>]*>)\s*(<\/span>)/g, "$1Member Name$2");
+  // The viewer's own picture: a sample one where Jcink would print a member's (Tracey, 2026-12-09:
+  // Your picture (menu) dropped onto the header showed an empty box).
+  html = html.replaceAll("<!--mw:me-->", `<img src="${SAMPLE_ME}" alt="">`);
   // A canvas with pieces for one viewer reads Jcink's group number for its height (L1).
   html = html.replace(/\bdata-mw-g="2"/g, 'data-mw-g="4"');
   return html.replace(/\bclass=(["'])([^"']*)\1/g, (_m, q: string, v: string) => `class=${q}${v.split(/(\s+)/).map((t) => swap[t] ?? t).join("")}${q}`);
@@ -529,11 +535,19 @@ function canvasBootOne(spec: ThemeSpec, slots: Record<string, SlotMeta>, section
     cells: seen.map((p) => ({ id: p.id, cell: { c: p.frame.x + 1, r: p.frame.y + 1, w: p.frame.w, h: p.frame.h } })),
     // A piece from Add pieces or another box starts this many columns wide on the canvas (its
     // rows come from its height): wide enough for a line of words, shapes a little smaller.
-    sizes: Object.fromEntries(Object.keys(BLOCK_KINDS).map((k) => [k, { w: k in SHAPE_BLOCKS ? 6 : 12, h: 1 }])),
+    sizes: Object.fromEntries(Object.keys(BLOCK_KINDS).map((k) => [k, PICTURE_START[k] ? { w: PICTURE_START[k]!.w, h: Math.max(1, Math.round((PICTURE_START[k]!.w * CANVAS_DESIGN_WIDTH) / CANVAS_COLS / PICTURE_START[k]!.ratio / 8)) } : { w: k in SHAPE_BLOCKS ? 6 : 12, h: 1 }])),
     ...(Object.keys(layers).length ? { layers } : {}),
     // A piece borrowed from another part's block (the Welcome from the top bar) drags as that
     // block, so the header takes it back by scope (Tracey, 2026-12-09).
-    ...(seen.some((p) => p.block) ? { pieceBlocks: Object.fromEntries(seen.flatMap((p) => (p.block ? [[p.id, p.block]] : []))) } : {}),
+    // Every piece drags as its block, so another canvas takes it by scope (the menu bar's links on
+    // the header, L1): its own block, else the one its kind prints with on this canvas.
+    pieceBlocks: Object.fromEntries(
+      seen.flatMap((p) => {
+        const kind = typeof p.entry === "string" ? p.entry : p.entry.kind;
+        const block = p.block ?? own.map(([, d]) => d.blocks[kind]).find(Boolean);
+        return block ? [[p.id, block]] : [];
+      }),
+    ),
     canvas: { ...(spec.layout?.canvases?.[key!] ? {} : { pre: true as const }), panels: seen.filter(isPanel).map((p) => p.id) },
   };
 }
@@ -641,7 +655,7 @@ async function render(): Promise<void> {
     const extra = state.extra ? spec.tokens.themes.extra?.[state.extra - 1] : undefined;
     if (state.extra && !extra) state.extra = null;
     const composed = composePreview(spec, { base, page, parts, blocks }, state.page, { theme: extra ? extra.base : state.theme, extra: extra ? state.extra! : undefined, markPieces: true, inspect: true }).html;
-    const html = state.viewer === "member" ? asMember(composed) : composed;
+    const html = state.viewer === "member" ? asMember(composed) : composed.replaceAll("<!--mw:me-->", "");
     const gen = ++frameGen;
     stage.show(protect(compactStyles(scrambleClasses(html).html), frameBoot(spec, gen, html), __MW_FRAME__), gen);
     fit();

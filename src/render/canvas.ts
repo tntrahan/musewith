@@ -68,7 +68,8 @@ function keep(list: TNode[], out: string[]): void {
   for (const n of list) {
     if (n.t !== "el") continue;
     if (hasSlot(n.kids)) keep(n.kids, out);
-    else if (/<%\s*[A-Z]/.test(printTree(n.kids))) out.push(printTree([n]));
+    // A Jcink page macro, or the preview's stand-in for one ({{raw:core-NAVIGATION}}).
+    else if (/<%\s*[A-Z]|\{\{raw:core-/.test(printTree(n.kids))) out.push(printTree([n]));
   }
 }
 
@@ -84,17 +85,10 @@ const classOf = (open: string): string | undefined => /\sclass=(["'])([\s\S]*?)\
 const INLINE = new Set(["a", "span", "strong", "em", "b", "i", "small", "label"]);
 
 // Jcink's viewer classes (members, guests, staff): a piece's who wrapper does their job (L1), so
-// copies of the elements around a slot never carry them.
-const VIEWER_CLASS = /^(?:m|g|acp|mcp)-<!-- \|\w+\| -->$/;
-const dropViewer = (cls: string | undefined): string | undefined =>
-  cls
-    ?.split(/\s+/)
-    .filter((c) => !VIEWER_CLASS.test(c))
-    .join(" ") || undefined;
-// The viewer class a chain or a piece's root gives, as written: what members, guests or staff see.
-export function viewerClass(open: string): string | undefined {
-  return classOf(open)?.split(/\s+/).find((c) => VIEWER_CLASS.test(c));
-}
+// copies of the elements around a slot never carry them. Each holds a macro, spaces and all.
+// The preview's pack has filled the macro already (m-2), the paid skin keeps it.
+const VIEWER_CLASS = /(?:^|\s)(?:m|g|acp|mcp)-(?:<!-- \|\w+\| -->|\d+)(?=\s|$)/g;
+const dropViewer = (cls: string | undefined): string | undefined => cls?.replace(VIEWER_CLASS, " ").replace(/\s+/g, " ").trim() || undefined;
 
 // display: contents copies of a chain, classes only. Never ids, links or data attributes.
 function carry(chain: SlotChain, inner: string): string {
@@ -167,14 +161,17 @@ export function printCanvas(src: CanvasSource, canvas: Canvas, print: (p: Canvas
     const kind = typeof p.entry === "string" ? p.entry : p.entry.kind;
     // Live words (a member's name) get a room of whole lines and clamp to it (council round 1).
     const room = LIVE_KINDS.includes(kind) ? liveRoom(f.h) : 0;
-    if (room) style.push(`display: -webkit-box`, `-webkit-box-orient: vertical`, `-webkit-line-clamp: ${room}`, `overflow: hidden`, `overflow-wrap: anywhere`);
+    const clamp = room ? [`display: -webkit-box`, `-webkit-box-orient: vertical`, `-webkit-line-clamp: ${room}`, `overflow: hidden`, `overflow-wrap: anywhere`] : [];
+    // A viewer box must keep Jcink's display: none, so the clamp goes on the piece inside it.
+    if (!p.who) style.push(...clamp);
     const attrs = [`data-mw-cp`, isPanel(p) ? "data-mw-panel" : "", WORD_KINDS.includes(kind) ? "data-mw-words" : "", room ? `data-mw-room="${room}"` : "", ph.attrs, mark ? `data-mw-piece="${mark}/${p.id}" data-mw-kind="${kind}"` : ""].filter(Boolean).join(" ");
     // A piece one viewer sees (L1) sits in a grid item that carries Jcink's viewer class, so
     // `.g-2 { display: block !important }` never touches the piece's own display (council).
     if (p.who) {
       const who = p.who === "member" ? `m-<!-- |g_id| -->` : `g-<!-- |g_id| -->`;
       const hide = p.who === "guest" ? "display: none; " : "";
-      return carry(chain, `<div class="mw-cv-who ${who}" ${attrs} style="${hide}${style.join("; ")}">${html}</div>`);
+      const inner = clamp.length ? onRoot(html, "", clamp.join("; ")) : html;
+      return carry(chain, `<div class="mw-cv-who ${who}" ${attrs} style="${hide}${style.join("; ")}">${inner}</div>`);
     }
     return carry(chain, onRoot(html, attrs, style.join("; ")));
   });
@@ -205,7 +202,7 @@ export const CANVAS_CSS = `/* Canvases: every piece at its own place and size (d
   isolation: isolate;
 }
 
-.mw-canvas[data-mw-g="2"] {
+.mw-canvas[data-mw-g='2'] {
   min-height: calc(var(--mw-rows-g) * ${CANVAS_ROW}px);
 }
 

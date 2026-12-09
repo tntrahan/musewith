@@ -13,6 +13,8 @@ Tracey tested the canvas header on the live builder (Build your own header). Eac
 - **Plain shapes (C14).** Add pieces offers Box shape, Circle shape and Line (`SHAPE_BLOCKS`, blocks `sh-rect`, `sh-circle`, `sh-line`), wherever their block fits. They hold no Jcink macros, so their scope is every template. Fill, border, corners and shadow come from Style. A line is a 2 px stroke across the middle of its frame.
 - **No Words settings without words.** The Style card hides Words (with Text effects), Text color and the readability advice for an element with no text and nothing to type in: ornaments, pictures, shapes.
 - **Buttons that would change nothing dim (C15).** Bring forward dims when nothing the piece overlaps sits in front of it, Send back when nothing sits behind it, read from what the page paints (z-index, then page order). Panels count only panels.
+- **Your picture (menu) on the header (C16), Tracey's next note.** Dropped onto the header it made an empty box, 12 columns wide. The sample pages are a guest's, so `|avatar|` printed nothing. The member view now shows a plain sample picture there (drawn in the page, nothing from another host). The piece starts 2 columns wide and square, and shows only to members, as in the menu.
+- **A tap on a chip says what to do (C17).** Chips only drag. A tap did nothing at all, so it seemed broken. Now the drawer's note names the chip and says to drag it onto the page.
 
 ## Canvas editor, K3 (2026-12-09)
 

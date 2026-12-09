@@ -365,8 +365,13 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - [x] K3: phones, the paid skin, pictures' shapes, pieces and elements from other boxes on the canvas. The old header scenarios rewritten for the canvas, S23 fixed, C1 to C11 run in CI with the rest (2026-12-09).
   - [x] K4: merged into `main` 2026-12-09 with Tracey's yes. Tracey's first live test (2026-12-09) found: the Welcome piece stuck to the top bar with no name, no ornament on the divider piece, word settings on pictures and ornaments, layer buttons that never dim. All fixed on `dev` (C12 to C15), plus plain shapes in Add pieces.
 - [ ] Canvases for the rest of the builder (Tracey's go, 2026-12-09). Plan: `docs/editor-plan-canvas-zones.md`, agreed with Gemini in five council rounds (`docs/council/canvas-all.md`).
-  - [ ] Tracey: approve merging `dev` into `main` to test the first-test fixes live (Test List group "Header canvas fixes").
-  - [ ] ▶ NOW L1: navigation canvas. Scenarios first.
+  - [ ] Tracey: approve merging `dev` into `main` to test the first-test fixes live (Test List group "Header canvas fixes"). Her next note (2026-12-09) is fixed on `dev` too: Your picture (menu) on the header showed an empty, stretched box (C16), and a tap on a chip did nothing (C17).
+  - [ ] ▶ NOW L1: navigation canvas. Scenarios N1 to N8 written (`scripts/e2e/scenarios-nav.ts`).
+    - [x] L1a-1: Foundation's top bar is a canvas: members and guests share cells (`who`), heights per viewer, the phone menu follows the bar, the breadcrumb stays off it. N1 to N5, N7, N8 pass and run in CI (2026-12-09).
+    - [ ] L1a-2: the other simple top bars (centered, two rows, ribbons, Jcink default, no navigation).
+    - [ ] L1a-3: dropdown and tabbed bars. The opener is a piece, the links it opens stay list boxes. N6 waits for this.
+    - [ ] L1b: sidebars and the icon rail, 12 columns.
+    - [ ] Old scenarios that drag `navigation/<slot>/<id>` pieces on Foundation's bar: rewrite for `navigation/main/<id>`.
   - [ ] L2: post_row and mini_profile.
   - [ ] L3: profile.
   - [ ] L4: forum_row with cat_head, subf_head and redirect_row.

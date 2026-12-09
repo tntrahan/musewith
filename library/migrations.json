@@ -45,6 +45,8 @@
         "search": "search"
       }
     },
-    "addressRenames": {}
+    "addressRenames": {
+      "navigation.foundation/wrapper@0.0.3": "mnn-toggle@0"
+    }
   }
 ]

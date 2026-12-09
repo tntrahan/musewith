@@ -49,6 +49,8 @@ const h = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, 
 };
 
 export class Drawer {
+  private note: HTMLElement | null = null;
+  private noteTimer: ReturnType<typeof setTimeout> | undefined;
   open = false;
   private form: { key: string; kind: string } | null = null;
   private made = new Map<string, SlotEntry>(); // per component and kind, an own piece ready to drag
@@ -83,7 +85,8 @@ export class Drawer {
       box.append(h("p", { class: "small pv-drawer-note" }, "Switch to Desktop or Tablet to add pieces. Phones get the look settings."));
       return;
     }
-    box.append(h("p", { class: "small pv-drawer-note" }, "Drag a piece onto the page. A pink bar or box shows where it lands. Let go anywhere else to stop."));
+    this.note = h("p", { class: "small pv-drawer-note", role: "status" }, "Drag a piece onto the page. A pink bar or box shows where it lands. Let go anywhere else to stop.");
+    box.append(this.note);
     const spec = this.host.spec();
     const lib = this.host.lib();
     const shown = new Set(PAGE_SECTIONS[this.host.page()]);
@@ -167,6 +170,17 @@ export class Drawer {
     box.append(...groups);
   }
 
+  // The note at the top tells how to add the chip just tapped, and stands out for a moment.
+  private tapped(chip: HTMLElement): void {
+    const note = this.note;
+    if (!note) return;
+    note.textContent = `To add "${chip.textContent ?? ""}", hold it and drag it onto the page. A pink bar or box shows where it lands.`;
+    note.classList.add("pv-drawer-held");
+    note.scrollIntoView({ block: "nearest" });
+    clearTimeout(this.noteTimer);
+    this.noteTimer = setTimeout(() => note.classList.remove("pv-drawer-held"), 2500);
+  }
+
   private chip(text: string, cls: string): HTMLButtonElement {
     return h("button", { type: "button", class: cls }, text);
   }
@@ -247,7 +261,11 @@ export class Drawer {
         chip.removeEventListener("pointercancel", cancel);
         removeEventListener("keydown", esc, true);
         removeEventListener("blur", blurred);
-        if (!ghost) return;
+        if (!ghost) {
+          // A tap places nothing: say how to add it (Tracey, 2026-12-09: a tap on a chip seemed broken).
+          if (ev) this.tapped(chip);
+          return;
+        }
         ghost.remove();
         if (ev) stage.post({ t: "pointer", phase: "up", ...at(ev.clientX, ev.clientY) });
         else {
