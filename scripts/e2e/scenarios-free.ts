@@ -231,15 +231,14 @@ export const FREE: Scenario[] = [
         return frame.evaluate((p) => document.elementFromPoint(p.x, p.y)?.closest("[data-mw-piece]")?.getAttribute("data-mw-piece") ?? "", { x: ((left + right) / 2 - x) / scale, y: ((up + down) / 2 - y) / scale });
       };
       expectEqual("on top on the page", await top(), "header/main/tagline");
-      // Bring the frame forward twice: over the tagline.
+      // Bring the frame forward: one press steps past the tagline (Tracey, 2026-12-09: a press
+      // that changes nothing on screen is a broken button).
       const forward = async (address: string) => {
         await b.select(address);
-        for (let i = 0; i < 2; i++) {
-          const f = await b.tool("forward");
-          if (!f) throw new Error(`no Bring forward on ${address}`);
-          await b.page.mouse.click(f.x, f.y);
-          await b.settle();
-        }
+        const f = await b.tool("forward");
+        if (!f) throw new Error(`no Bring forward on ${address}`);
+        await b.page.mouse.click(f.x, f.y);
+        await b.settle();
       };
       await forward("header/main/image");
       s = await b.spec();
@@ -255,7 +254,7 @@ export const FREE: Scenario[] = [
       s = await b.spec();
       const el = (s as unknown as { tokens: { elements?: Record<string, { fill?: { color?: string } }> } }).tokens.elements ?? {};
       expectEqual("a shade behind the words", Object.values(el).some((x) => x.fill?.color === "surface"), true);
-      await b.undoAll(6);
+      await b.undoAll(4);
     },
   },
   {

@@ -377,7 +377,14 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
       const p = find(o, edit.piece.id);
       const band = o.canvas.pieces.filter((q) => q !== p && !q.hidden && isPanel(q) === isPanel(p)).map(layerOf);
       const now = layerOf(p);
-      const to = edit.to === "front" ? Math.max(now, ...band) + 1 : edit.to === "back" ? Math.min(now, ...band) - 1 : edit.to === "forward" ? now + 1 : now - 1;
+      // Forward and back step past the next piece it overlaps (Tracey, 2026-12-09: a press that
+      // changes nothing on screen is a broken button), so one press always shows.
+      const touching = o.canvas.pieces.filter((q) => q !== p && !q.hidden && isPanel(q) === isPanel(p) && overlap(q.frame, p.frame)).map(layerOf);
+      const above = touching.filter((l) => l >= now);
+      const below = touching.filter((l) => l <= now);
+      if (edit.to === "forward" && !above.length) refuse("Nothing it overlaps is in front of it");
+      if (edit.to === "backward" && !below.length) refuse("Nothing it overlaps is behind it");
+      const to = edit.to === "front" ? Math.max(now, ...band) + 1 : edit.to === "back" ? Math.min(now, ...band) - 1 : edit.to === "forward" ? Math.min(...above) + 1 : Math.max(...below) - 1;
       p.layer = bandLayer(p, Math.max(-LAYER_MAX, Math.min(LAYER_MAX, to)));
       store(spec, o);
       return true;

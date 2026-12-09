@@ -186,22 +186,22 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
   // What a piece overlaps in its box, in front and behind, as the page paints it: z-index first,
   // then page order. Panels stack only with panels (their own band).
   const stackOf = (el: Element): { up: boolean; down: boolean } => {
-    const box = el.parentElement;
     const out = { up: false, down: false };
+    // Its canvas or grid: pieces may sit in display:contents wrappers, so not only siblings.
+    const box = el.closest("[data-mw-canvas]") ?? el.parentElement;
     if (!box) return out;
     const panel = (e: Element) => ["plate", "namepanel"].includes(e.getAttribute("data-mw-kind") ?? "");
     const z = (e: Element) => parseInt(win.getComputedStyle(e).zIndex, 10) || 0;
     const me = el.getBoundingClientRect();
-    const kids = [...box.children];
-    const at = kids.indexOf(el);
-    kids.forEach((o, i) => {
-      if (o === el || !o.hasAttribute("data-mw-piece") || panel(o) !== panel(el)) return;
+    const home = (e: Element) => (box.hasAttribute("data-mw-canvas") ? e.closest("[data-mw-canvas]") === box : e.parentElement === box);
+    for (const o of box.querySelectorAll("[data-mw-piece]")) {
+      if (o === el || !home(o) || o.contains(el) || el.contains(o) || panel(o) !== panel(el)) continue;
       const r = o.getBoundingClientRect();
-      if (r.width <= 0 || r.height <= 0 || r.right <= me.left || r.left >= me.right || r.bottom <= me.top || r.top >= me.bottom) return;
-      const above = z(o) > z(el) || (z(o) === z(el) && i > at);
-      if (above) out.up = true;
+      if (r.width <= 0 || r.height <= 0 || r.right <= me.left || r.left >= me.right || r.bottom <= me.top || r.top >= me.bottom) continue;
+      const later = !!(el.compareDocumentPosition(o) & Node.DOCUMENT_POSITION_FOLLOWING);
+      if (z(o) > z(el) || (z(o) === z(el) && later)) out.up = true;
       else out.down = true;
-    });
+    }
     return out;
   };
 
