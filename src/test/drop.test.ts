@@ -231,3 +231,31 @@ describe("fine rows (T2)", () => {
     expect(t).toMatchObject({ kind: "cell", cell: { h: 4 } });
   });
 });
+
+describe("spare rows never reach over a box that refuses (S23)", () => {
+  // A category head with two spare rows under it, reaching over the forum row below.
+  const head: SlotScene = {
+    slot: ref("index", "head"),
+    component: "index:cat_head",
+    rect: R(0, 0, 600, 140),
+    base: R(0, 0, 600, 60),
+    depth: 2,
+    takes: ["cattitle", "divider"],
+    template: "cat_head",
+    mode: "grid",
+    axis: "row",
+    pieces: [{ id: "cattitle", rect: R(0, 0, 600, 60) }],
+    xs: [[0, 600]],
+    ys: [[0, 60], [66, 100], [106, 140]],
+    cells: [{ id: "cattitle", cell: { c: 1, w: 1, r: 1, h: 1 } }],
+  };
+  const row: SlotScene = { slot: ref("index", "row"), component: "index:forum_row", rect: R(0, 70, 600, 130), depth: 2, takes: ["forumtitle"], template: "forum_row", mode: "flow", axis: "column", pieces: [{ id: "forumtitle", rect: R(0, 70, 600, 130) }] };
+  const drag: DragInfo = { piece: { ...head.slot, id: "cattitle" }, component: head.component, kind: "cattitle", own: true };
+  it("over the forum row: no drop, and the row says why", () => {
+    expect(resolveDrop([head, row], { x: 300, y: 100 }, drag)).toBeNull();
+    expect(refusalUnder([head, row], { x: 300, y: 100 }, drag)?.at).toBe(row);
+  });
+  it("inside its own box: it still lands", () => {
+    expect(resolveDrop([head, row], { x: 300, y: 30 }, drag)?.slot).toEqual(head.slot);
+  });
+});

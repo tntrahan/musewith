@@ -240,8 +240,12 @@ export function canvasScene(el: HTMLElement, key: string, meta: SlotMeta, boot: 
     const cells = s.pieces.map(({ id, rect }) => {
       // Words never get narrower than they are: one pixel less can wrap a board name.
       const words = WORD_KINDS.includes(kinds.get(id) ?? "");
-      const cw = Math.max(1, Math.min(cols, words ? Math.ceil((rect.right - rect.left + WORD_SPARE) / w) : Math.round((rect.right - rect.left) / w)));
-      const c = Math.max(1, Math.min(cols - cw + 1, Math.round((rect.left - left) / w) + 1));
+      const want = Math.max(1, Math.min(cols, words ? Math.ceil((rect.right - rect.left + WORD_SPARE) / w) : Math.round((rect.right - rect.left) / w)));
+      // Its left edge stays on the nearest column. Against the right edge, the spare room gives
+      // way rather than push the piece left (it fits there on the page already).
+      const at = Math.max(1, Math.round((rect.left - left) / w) + 1);
+      const c = Math.min(at, Math.max(1, cols - Math.round((rect.right - rect.left) / w) + 1));
+      const cw = Math.max(1, Math.min(want, cols - c + 1));
       const r = Math.max(1, Math.round((rect.top - top) / CANVAS_ROW) + 1);
       // Words get every row they need, so nothing grows them right after (canvas plan).
       const h = (rect.bottom - rect.top) / CANVAS_ROW;

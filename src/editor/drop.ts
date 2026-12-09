@@ -170,6 +170,10 @@ export function resolveDropAt(scene: SlotScene[], p: { x: number; y: number }, d
   if (!found.length) return null;
   found.sort((a, b) => b.depth - a.depth || area(a.rect) - area(b.rect));
   const s = found[0]!;
+  // A box reaches the point only by its spare rows (outside its base), and the box really under the point refuses
+  // the piece: the refusal wins, so a drop never lands in a box the buyer can't see there.
+  const inRect = (r: Rect) => p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom;
+  if (!s.empty && !inRect(s.base ?? s.rect) && scene.some((o) => o !== s && o.depth >= s.depth && inRect(o.rect) && refusalAt(o, drag, scope))) return null;
   const target = s.mode === "grid" || s.xs ? gridTarget(s, p, drag) : flowTarget(s, p, drag);
   if (target.kind === "cell" && s.fine) target.fine = s.fine;
   return { target, at: s };
