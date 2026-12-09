@@ -168,6 +168,11 @@
   border-top: 1px solid var(--color-border);
 }
 
+/* Where the board stats widget moves on the index (board stats "Sidebar widget"). */
+.msb-stats:empty {
+  display: none;
+}
+
 .msb-heading {
   margin: var(--spacing-xs) 0 var(--spacing-sm);
   font: bold var(--font-size-small) var(--font-display);
