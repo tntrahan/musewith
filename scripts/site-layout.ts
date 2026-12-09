@@ -59,6 +59,28 @@ export function topBar(tab: Tab): string {
   </header>`;
 }
 
+// Affiliate buttons in the footer (Tracey, 2026-12-09). Add a site by adding a line here,
+// then rebuild: npx tsx scripts/build-site.ts. Images stay on the affiliate's own host.
+// Each shows at 88 x 31. Requests come in through /affiliates/ (worker/index.ts, /api/affiliate).
+export const AFFILIATES: { name: string; href: string; img: string }[] = [
+  { name: "RPG-Directory", href: "http://rpg-directory.com/index.php", img: "https://files.jcink.net/uploads/rpgdirectory/RPGD_Buttons/rpgdbutton4.png" },
+  { name: "jCodes", href: "https://jcodesresources.com/", img: "https://files.jcink.net/uploads/cory//jCodesAff.png" },
+  { name: "She Returns", href: "https://secondcoming.jcink.net", img: "https://files.jcink.net/uploads2/secondcoming/siteimages/88x31buttonflower.png" },
+];
+
+function affiliates(): string {
+  const buttons = AFFILIATES.map(
+    (a) => `<a href="${esc(a.href)}" target="_blank" rel="noopener" title="${esc(a.name)}"><img src="${esc(a.img)}" alt="${esc(a.name)}" width="88" height="31" loading="lazy"></a>`,
+  ).join("\n        ");
+  return `    <div class="footer-affiliates">
+      <p class="footer-label">Affiliates</p>
+      <div class="affiliate-buttons">
+        ${buttons}
+      </div>
+      <p><a href="/affiliates/">Request affiliation</a></p>
+    </div>`;
+}
+
 export function siteFooter(): string {
   return `  <footer class="site-footer">
     <div class="footer-inner">
@@ -78,6 +100,7 @@ export function siteFooter(): string {
         <p><a href="https://discord.gg/986zFY4aTr" rel="noopener">MuseWith Discord</a>: help, or just come chat</p>
       </div>
     </div>
+${affiliates()}
     <p class="footer-copy">© 2026 MuseWith</p>
   </footer>`;
 }

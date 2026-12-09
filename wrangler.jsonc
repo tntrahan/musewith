@@ -21,6 +21,10 @@
     "DISCORD_CLIENT_ID": "1578238339834978324",
     "GOOGLE_CLIENT_ID": "94547603719-7rl3k3b1o75nakc4rsf9q1r9jr6rbcau.apps.googleusercontent.com"
   },
+  // Emails affiliation requests to the inbox in the AFFILIATE_EMAIL_TO secret. Free. Uses the
+  // Email Routing already set up for hello@musewith.app. Cloudflare only delivers to inboxes
+  // verified there.
+  "send_email": [{ "name": "AFFILIATE_MAIL" }],
   // The accounts database. Free tier. Tables are created on first use.
   "d1_databases": [
     {

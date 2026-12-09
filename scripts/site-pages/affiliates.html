@@ -1,0 +1,123 @@
+<!--page {"out": "affiliates/index.html", "title": "Affiliates | MuseWith", "description": "Request an affiliation with MuseWith and get our buttons.", "tab": "none"} -->
+    <!-- Affiliation requests (Tracey, 2026-12-09). The form posts to /api/affiliate in
+       worker/index.ts, which keeps the request and emails it to hello@musewith.app.
+       Our buttons live in site/affiliates/. Footer buttons: AFFILIATES in scripts/site-layout.ts. -->
+    <h1>Affiliates</h1>
+    <p>MuseWith trades buttons with RP directories, resource sites and boards. Send a request below, and we'll check your site and answer by email.</p>
+
+    <h2>Before you ask</h2>
+    <ul>
+      <li>You must be a registered member of MuseWith. <a href="/account/?next=/affiliates/">Joining</a> is free.</li>
+      <li>Your site must show a MuseWith button, linked to https://musewith.app. Put it up before you send the request.</li>
+    </ul>
+
+    <h2>Our buttons</h2>
+    <p>Copy the code for the button you want. Please link the images from here instead of uploading copies, so your button stays current.</p>
+    <div class="aff-kit">
+      <div class="aff-item" data-code='<a href="https://musewith.app" target="_blank" title="MuseWith"><img src="https://musewith.app/affiliates/musewith-88x31.png" alt="MuseWith" width="88" height="31"></a>'>
+        <img src="/affiliates/musewith-88x31.png" alt="MuseWith button, light, 88 by 31" width="88" height="31">
+        <div><p class="small">88 x 31, light</p></div>
+      </div>
+      <div class="aff-item" data-code='<a href="https://musewith.app" target="_blank" title="MuseWith"><img src="https://musewith.app/affiliates/musewith-88x31-dark.png" alt="MuseWith" width="88" height="31"></a>'>
+        <img src="/affiliates/musewith-88x31-dark.png" alt="MuseWith button, dark, 88 by 31" width="88" height="31">
+        <div><p class="small">88 x 31, dark</p></div>
+      </div>
+      <div class="aff-item" data-code='<a href="https://musewith.app" target="_blank" title="MuseWith"><img src="https://musewith.app/affiliates/musewith-100x35.png" alt="MuseWith" width="100" height="35"></a>'>
+        <img src="/affiliates/musewith-100x35.png" alt="MuseWith button, light, 100 by 35" width="100" height="35">
+        <div><p class="small">100 x 35, light</p></div>
+      </div>
+      <div class="aff-item" data-code='<a href="https://musewith.app" target="_blank" title="MuseWith"><img src="https://musewith.app/affiliates/musewith-100x35-dark.png" alt="MuseWith" width="100" height="35"></a>'>
+        <img src="/affiliates/musewith-100x35-dark.png" alt="MuseWith button, dark, 100 by 35" width="100" height="35">
+        <div><p class="small">100 x 35, dark</p></div>
+      </div>
+      <div class="aff-item" data-code='<a href="https://musewith.app" target="_blank" title="MuseWith"><img src="https://musewith.app/affiliates/musewith-icon-100.png" alt="MuseWith" width="100" height="100"></a>'>
+        <img src="/affiliates/musewith-icon-100.png" alt="MuseWith icon, 100 by 100" width="100" height="100">
+        <div><p class="small">Icon, 100 x 100</p></div>
+      </div>
+      <div class="aff-item" data-code='<a href="https://musewith.app" target="_blank" title="MuseWith"><img src="https://musewith.app/affiliates/musewith-icon-50.png" alt="MuseWith" width="50" height="50"></a>'>
+        <img src="/affiliates/musewith-icon-50.png" alt="MuseWith icon, 50 by 50" width="50" height="50">
+        <div><p class="small">Icon, 50 x 50</p></div>
+      </div>
+    </div>
+
+    <h2 id="request">Request affiliation</h2>
+    <p class="notice" id="aff-login" hidden>Only MuseWith members can request an affiliation. <a href="/account/?next=/affiliates/%23request">Log in or join</a>, then come back to this page.</p>
+    <form class="aff-form" id="aff-form" hidden>
+      <label>Your name <input name="name" maxlength="80" required autocomplete="name"></label>
+      <label>Your site's link <input name="site" type="url" maxlength="300" required placeholder="https://"></label>
+      <label>Your button's image link <input name="button" type="url" maxlength="300" required placeholder="https://"></label>
+      <label>Anything else? (optional) <textarea name="note" maxlength="1000" rows="3"></textarea></label>
+      <label class="aff-check"><input type="checkbox" name="member" required> I'm a registered MuseWith member.</label>
+      <label class="aff-check"><input type="checkbox" name="shows" required> My site already shows a MuseWith button linked to https://musewith.app.</label>
+      <p class="small">We email you at your account's address with our answer. Requests that don't meet both rules are declined.</p>
+      <div><button type="submit" class="button">Send request</button></div>
+      <p class="notice" id="aff-error" role="alert" hidden></p>
+    </form>
+    <p class="notice" id="aff-done" role="status" hidden>Thank you. Your request is in. We'll answer by email.</p>
+<!--scripts-->
+  <script>
+    (function () {
+      // Each button gets its code in a box and a Copy button.
+      document.querySelectorAll(".aff-item").forEach(function (item) {
+        var box = item.querySelector("div");
+        var code = document.createElement("textarea");
+        code.readOnly = true;
+        code.value = item.getAttribute("data-code");
+        code.setAttribute("aria-label", "Button code");
+        var copy = document.createElement("button");
+        copy.type = "button";
+        copy.className = "button button-quiet";
+        copy.textContent = "Copy code";
+        copy.addEventListener("click", function () {
+          code.select();
+          var done = function () { copy.textContent = "Copied"; setTimeout(function () { copy.textContent = "Copy code"; }, 1500); };
+          if (navigator.clipboard) navigator.clipboard.writeText(code.value).then(done, function () { document.execCommand("copy"); done(); });
+          else { document.execCommand("copy"); done(); }
+        });
+        box.appendChild(code);
+        box.appendChild(copy);
+      });
+
+      var form = document.getElementById("aff-form");
+      var err = document.getElementById("aff-error");
+      // form.name is the form's own name, so fields are found by their name attribute.
+      var field = function (n) { return form.querySelector('[name="' + n + '"]'); };
+      window.mwAccount.me().then(function (data) {
+        if (data.user) {
+          form.hidden = false;
+          if (!field("name").value) field("name").value = data.user.name || "";
+        } else {
+          document.getElementById("aff-login").hidden = false;
+        }
+      });
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        err.hidden = true;
+        var btn = form.querySelector("button[type=submit]");
+        btn.disabled = true;
+        window.mwAccount.post("/api/affiliate", {
+          name: field("name").value,
+          site: field("site").value,
+          button: field("button").value,
+          note: field("note").value,
+          member: field("member").checked,
+          shows: field("shows").checked,
+        }).then(function (r) {
+          return r.json().then(function (b) { return { ok: r.ok, b: b }; });
+        }).then(function (res) {
+          if (res.ok) {
+            form.hidden = true;
+            document.getElementById("aff-done").hidden = false;
+          } else {
+            err.textContent = res.b.error || "That didn't go through. Please try again.";
+            err.hidden = false;
+            btn.disabled = false;
+          }
+        }).catch(function () {
+          err.textContent = "That didn't go through. Please check your connection and try again.";
+          err.hidden = false;
+          btn.disabled = false;
+        });
+      });
+    })();
+  </script>

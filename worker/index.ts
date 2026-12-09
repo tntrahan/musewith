@@ -12,11 +12,17 @@
 //   DISCORD_CLIENT_ID, GOOGLE_CLIENT_ID      plain text, from each provider's developer page
 //   DISCORD_CLIENT_SECRET, GOOGLE_CLIENT_SECRET   secret
 //   ADMIN_EMAILS     secret, the email(s) allowed to see /stats/ and /admin/, comma separated
+//   AFFILIATE_EMAIL_TO  secret, the inbox that hello@musewith.app forwards to. Affiliation
+//                    requests are emailed there through the AFFILIATE_MAIL binding
+//                    (wrangler.jsonc). Cloudflare only sends to addresses verified in Email
+//                    Routing, so this must be that verified inbox. Without it, requests are
+//                    still kept and show on /admin/.
 // Saved skins (2026-12-05): a member's theme specs from the Skin Builder preview, checked
 // against the theme spec schema before they are stored. At most MAX_SKINS each.
 // Database: the D1 binding DB (wrangler.jsonc). Tables are created on first use, so there is
 // no separate setup step. Schema: SCHEMA below.
 
+import { EmailMessage } from "cloudflare:email";
 import { themeSpecSchema } from "../src/spec/schema";
 import { migrate, MigrateError } from "../src/spec/migrate";
 import type { LibraryIndex } from "../src/spec/arrangement";
@@ -32,6 +38,8 @@ export interface Env {
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
   ADMIN_EMAILS?: string;
+  AFFILIATE_EMAIL_TO?: string;
+  AFFILIATE_MAIL?: { send(message: EmailMessage): Promise<void> };
 }
 
 // The parts of Cloudflare's D1 API this file uses.
@@ -72,6 +80,10 @@ const SCHEMA = [
   // Every admin change, so it can be traced later.
   `CREATE TABLE IF NOT EXISTS skins (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, name TEXT NOT NULL, spec TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS skins_user ON skins (user_id, updated_at)`,
+  // Affiliation requests from /affiliates/ (Tracey, 2026-12-09). Members only. emailed is 1 once
+  // the request reached the inbox.
+  `CREATE TABLE IF NOT EXISTS affiliate_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, name TEXT NOT NULL, site TEXT NOT NULL, button TEXT NOT NULL, note TEXT, at TEXT NOT NULL, emailed INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE INDEX IF NOT EXISTS affiliate_requests_user ON affiliate_requests (user_id, at)`,
   `CREATE TABLE IF NOT EXISTS admin_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, admin_email TEXT NOT NULL, user_id TEXT NOT NULL, action TEXT NOT NULL, detail TEXT)`,
 ];
 
@@ -156,6 +168,8 @@ export default {
       if (p === "/api/stats" && req.method === "GET") return stats(req, env);
       if (p === "/api/admin/users" && req.method === "GET") return adminUsers(req, env);
       if (p === "/api/admin/user" && req.method === "POST") return adminChange(req, env);
+      if (p === "/api/affiliate" && req.method === "POST") return affiliateRequest(req, env);
+      if (p === "/api/admin/affiliates" && req.method === "GET") return adminAffiliates(req, env);
       if (p === "/api/health" && req.method === "GET") return health(req, env);
       if (p === "/api/skins" && req.method === "GET") return listSkins(req, env);
       if (p === "/api/skins" && req.method === "POST") return saveSkin(req, env);
@@ -437,6 +451,7 @@ async function deleteAccount(req: Request, env: Env): Promise<Response> {
   await env.DB.batch([
     env.DB.prepare(`DELETE FROM favorites WHERE user_id = ?`).bind(user.id),
     env.DB.prepare(`DELETE FROM skins WHERE user_id = ?`).bind(user.id),
+    env.DB.prepare(`DELETE FROM affiliate_requests WHERE user_id = ?`).bind(user.id),
     env.DB.prepare(`DELETE FROM copies_cleared WHERE user_id = ?`).bind(user.id),
     env.DB.prepare(`DELETE FROM user_flags WHERE user_id = ?`).bind(user.id),
     env.DB.prepare(`UPDATE copies SET user_id = NULL WHERE user_id = ?`).bind(user.id),
@@ -704,4 +719,116 @@ async function adminChange(req: Request, env: Env): Promise<Response> {
       return json({ error: "Unknown action" }, 400);
   }
   return json({ ok: true });
+}
+
+// ---------- Affiliation requests (Tracey, 2026-12-09) ----------
+// From the form on /affiliates/. Only logged-in members can send one (the page says so).
+// Each request is kept in affiliate_requests and emailed to AFFILIATE_EMAIL_TO, with the
+// member's own email as Reply-To, so Tracey answers straight from her inbox.
+
+const AFFILIATE_DAILY_LIMIT = 3;
+
+function webLink(v: unknown, max = 300): string | null {
+  if (typeof v !== "string") return null;
+  const t = v.trim();
+  if (!t || t.length > max) return null;
+  try {
+    const u = new URL(t);
+    return u.protocol === "https:" || u.protocol === "http:" ? u.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+// Plain text from a member: control characters out, length capped.
+function plain(v: unknown, max: number): string {
+  return typeof v === "string" ? v.replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, "").trim().slice(0, max) : "";
+}
+
+async function affiliateRequest(req: Request, env: Env): Promise<Response> {
+  if (!sameOrigin(req)) return json({ error: "Forbidden" }, 403);
+  const user = await currentUser(req, env);
+  if (!user) return json({ error: "Please log in to your MuseWith account first. Only members can request an affiliation." }, 401);
+  let b: Record<string, unknown> = {};
+  try {
+    b = (await req.json()) as Record<string, unknown>;
+  } catch {}
+  const name = plain(b.name, 80).replace(/\s+/g, " ");
+  const site = webLink(b.site);
+  const button = webLink(b.button);
+  const note = plain(b.note, 1000);
+  if (!name) return json({ error: "Please add your name." }, 400);
+  if (!site) return json({ error: "Please add your site's full link, starting with https://" }, 400);
+  if (!button) return json({ error: "Please add your button's image link, starting with https://" }, 400);
+  if (b.member !== true || b.shows !== true) return json({ error: "Please confirm both rules: you're a member, and your site shows our button." }, 400);
+  const since = new Date(Date.now() - 86400000).toISOString();
+  const recent = await env.DB.prepare(`SELECT COUNT(*) AS n FROM affiliate_requests WHERE user_id = ? AND at > ?`).bind(user.id, since).first<{ n: number }>();
+  if ((recent?.n ?? 0) >= AFFILIATE_DAILY_LIMIT) return json({ error: "You've sent a few requests today. Please wait a day, or email hello@musewith.app." }, 429);
+  const at = now();
+  const row = await env.DB.prepare(`INSERT INTO affiliate_requests (user_id, name, site, button, note, at) VALUES (?, ?, ?, ?, ?, ?) RETURNING id`)
+    .bind(user.id, name, site, button, note || null, at)
+    .first<{ id: number }>();
+  const id = row?.id ?? 0;
+  if (env.AFFILIATE_MAIL && env.AFFILIATE_EMAIL_TO) {
+    try {
+      const body = [
+        `New affiliation request on MuseWith.`,
+        ``,
+        `Name: ${name}`,
+        `Site: ${site}`,
+        `Button: ${button}`,
+        `Member account: ${user.name} <${user.email}>, joined ${user.created_at.slice(0, 10)}`,
+        `Note: ${note || "(none)"}`,
+        ``,
+        `They confirmed they are a member and that their site shows a MuseWith button.`,
+        `Reply to this email to answer them. All requests: https://musewith.app/admin/`,
+      ].join("\n");
+      const raw = mimeText({
+        from: "MuseWith Affiliates <affiliates@musewith.app>",
+        to: env.AFFILIATE_EMAIL_TO,
+        replyTo: user.email,
+        subject: `Affiliation request: ${name}`,
+        body,
+      });
+      await env.AFFILIATE_MAIL.send(new EmailMessage("affiliates@musewith.app", env.AFFILIATE_EMAIL_TO, raw));
+      await env.DB.prepare(`UPDATE affiliate_requests SET emailed = 1 WHERE id = ?`).bind(id).run();
+    } catch (e) {
+      // The request is kept either way, so it still shows on /admin/.
+      console.error("affiliate-email", e);
+    }
+  }
+  return json({ ok: true });
+}
+
+// A plain text email, as Cloudflare's send_email binding wants it: raw MIME. Header words
+// outside ASCII are encoded, the body is base64 so any character survives.
+function mimeText(m: { from: string; to: string; replyTo: string; subject: string; body: string }): string {
+  const b64 = (s: string) => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+  const header = (s: string) => (/^[\x20-\x7E]*$/.test(s) ? s : `=?UTF-8?B?${b64(s)}?=`);
+  const oneLine = (s: string) => s.replace(/[\r\n]+/g, " ");
+  const body = b64(m.body).replace(/.{76}/g, "$&\r\n");
+  return [
+    `From: ${m.from}`,
+    `To: ${oneLine(m.to)}`,
+    `Reply-To: ${oneLine(m.replyTo)}`,
+    `Subject: ${header(oneLine(m.subject))}`,
+    `Date: ${new Date().toUTCString()}`,
+    `Message-ID: <${randomToken(12)}@musewith.app>`,
+    `MIME-Version: 1.0`,
+    `Content-Type: text/plain; charset=utf-8`,
+    `Content-Transfer-Encoding: base64`,
+    ``,
+    body,
+  ].join("\r\n");
+}
+
+async function adminAffiliates(req: Request, env: Env): Promise<Response> {
+  const owner = await ownerOr403(req, env);
+  if (owner instanceof Response) return owner;
+  const rows = await env.DB.prepare(
+    `SELECT a.id, a.name, a.site, a.button, a.note, a.at, a.emailed, u.name AS member, u.email
+       FROM affiliate_requests a LEFT JOIN users u ON u.id = a.user_id
+      ORDER BY a.at DESC LIMIT 200`,
+  ).all();
+  return json({ requests: rows.results });
 }
