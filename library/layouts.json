@@ -3346,6 +3346,149 @@
    }
   }
  },
+ "navigation.tabbed/acctend": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {
+   "search": {
+    "c": 1,
+    "w": 12,
+    "r": 1,
+    "h": 1
+   }
+  }
+ },
+ "navigation.tabbed/acctguest": {
+  "cols": 12,
+  "rows": 2,
+  "cells": {
+   "login": {
+    "c": 1,
+    "w": 12,
+    "r": 1,
+    "h": 1
+   },
+   "register": {
+    "c": 1,
+    "w": 12,
+    "r": 2,
+    "h": 1
+   }
+  }
+ },
+ "navigation.tabbed/acctmember": {
+  "cols": 12,
+  "rows": 7,
+  "cells": {
+   "welcome": {
+    "c": 1,
+    "w": 12,
+    "r": 1,
+    "h": 1
+   },
+   "settings": {
+    "c": 1,
+    "w": 12,
+    "r": 2,
+    "h": 1
+   },
+   "messages": {
+    "c": 1,
+    "w": 12,
+    "r": 3,
+    "h": 1
+   },
+   "admincp": {
+    "c": 1,
+    "w": 12,
+    "r": 4,
+    "h": 1
+   },
+   "modcp": {
+    "c": 1,
+    "w": 12,
+    "r": 5,
+    "h": 1
+   },
+   "switcher": {
+    "c": 1,
+    "w": 12,
+    "r": 6,
+    "h": 1
+   },
+   "logout": {
+    "c": 1,
+    "w": 12,
+    "r": 7,
+    "h": 1
+   }
+  }
+ },
+ "navigation.tabbed/board": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {
+   "home": {
+    "c": 5,
+    "w": 1,
+    "r": 1,
+    "h": 1
+   },
+   "active": {
+    "c": 6,
+    "w": 1,
+    "r": 1,
+    "h": 1
+   },
+   "newposts": {
+    "c": 7,
+    "w": 1,
+    "r": 1,
+    "h": 1
+   },
+   "members": {
+    "c": 8,
+    "w": 1,
+    "r": 1,
+    "h": 1
+   },
+   "help": {
+    "c": 9,
+    "w": 1,
+    "r": 1,
+    "h": 1
+   }
+  }
+ },
+ "navigation.tabbed/end": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {
+   "toggle": {
+    "c": 1,
+    "w": 12,
+    "r": 1,
+    "h": 1
+   }
+  }
+ },
+ "navigation.tabbed/more": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {}
+ },
+ "navigation.tabbed/start": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {
+   "boardname": {
+    "c": 1,
+    "w": 12,
+    "r": 1,
+    "h": 1
+   }
+  }
+ },
  "navigation.tworows/acctguest": {
   "cols": 12,
   "rows": 2,
@@ -3696,18 +3839,18 @@
  },
  "postRow.foundation/head": {
   "cols": 12,
-  "rows": 2,
+  "rows": 1,
   "cells": {
-   "name": {
+   "portrait": {
     "c": 1,
-    "w": 3,
+    "w": 1,
     "r": 1,
     "h": 1
    },
-   "portrait": {
-    "c": 1,
-    "w": 12,
-    "r": 2,
+   "name": {
+    "c": 2,
+    "w": 2,
+    "r": 1,
     "h": 1
    }
   }
@@ -3716,27 +3859,27 @@
   "cols": 12,
   "rows": 4,
   "cells": {
-   "fields": {
+   "portrait": {
     "c": 1,
     "w": 12,
     "r": 1,
     "h": 1
    },
-   "links": {
+   "fields": {
     "c": 1,
     "w": 12,
     "r": 2,
     "h": 1
    },
-   "stats": {
-    "c": 3,
-    "w": 8,
+   "links": {
+    "c": 1,
+    "w": 12,
     "r": 3,
     "h": 1
    },
-   "portrait": {
-    "c": 1,
-    "w": 12,
+   "stats": {
+    "c": 3,
+    "w": 8,
     "r": 4,
     "h": 1
    }
@@ -4708,7 +4851,7 @@
   "cells": {
    "portrait": {
     "c": 1,
-    "w": 3,
+    "w": 12,
     "r": 1,
     "h": 1
    }
