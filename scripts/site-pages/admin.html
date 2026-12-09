@@ -13,6 +13,14 @@
       <p class="small">Banning logs the member out at once and stops them logging in again. Their saved templates stay, so unbanning gives everything back. Discounts apply at checkout once the Skin Builder opens. A discount with no end date is permanent. Every change is logged.</p>
     </section>
 
+    <section id="aff" hidden>
+      <h2>Affiliation requests</h2>
+      <!-- From /affiliates/. Each is also emailed when AFFILIATE_EMAIL_TO is set. -->
+      <p class="small" id="aff-none" hidden>No requests yet.</p>
+      <ul class="adm-list" id="aff-list"></ul>
+      <p class="small">To accept one, add it to AFFILIATES in scripts/site-layout.ts (ask Claude), then answer the member by email.</p>
+    </section>
+
     <template id="adm-row">
       <li class="adm-card">
         <div class="adm-head">
@@ -126,6 +134,34 @@
           list.appendChild(li);
         });
       }
+
+      // Affiliation requests, newest first. Links show as text, never as clickable images.
+      fetch("/api/admin/affiliates", { credentials: "same-origin" }).then(function (r) {
+        if (!r.ok) return;
+        return r.json().then(function (data) {
+          var ul = document.getElementById("aff-list");
+          document.getElementById("aff").hidden = false;
+          document.getElementById("aff-none").hidden = data.requests.length > 0;
+          data.requests.forEach(function (a) {
+            var li = document.createElement("li");
+            li.className = "adm-card";
+            var lines = [
+              [a.name, "strong"],
+              ["Site: " + a.site, "div"],
+              ["Button: " + a.button, "div"],
+              ["From " + (a.member || "a deleted account") + (a.email ? " <" + a.email + ">" : "") + " on " + day(a.at) + (a.emailed ? " · emailed" : " · not emailed"), "div"],
+            ];
+            if (a.note) lines.push(["Note: " + a.note, "div"]);
+            lines.forEach(function (l, i) {
+              var el = document.createElement(l[1]);
+              el.textContent = l[0];
+              if (i) el.className = "small";
+              li.appendChild(el);
+            });
+            ul.appendChild(li);
+          });
+        });
+      });
 
       var timer, seq = 0;
       function load() {

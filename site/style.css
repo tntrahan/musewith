@@ -353,6 +353,28 @@ main { margin-bottom: 56px; }
 .footer-name { margin-bottom: 8px !important; }
 .site-footer nav { display: flex; flex-direction: column; gap: 4px; }
 .footer-label { font-weight: 600; }
+.footer-affiliates {
+  width: min(calc(100% - 32px), 1100px);
+  margin: 24px auto 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.footer-affiliates p { margin: 0 0 8px; }
+.affiliate-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.affiliate-buttons a { display: block; line-height: 0; }
+.affiliate-buttons img { width: 88px; height: 31px; display: block; }
+/* The affiliation kit on /affiliates/. */
+.aff-kit { display: grid; gap: 16px; margin: 16px 0 24px; }
+.aff-item { display: grid; grid-template-columns: 110px 1fr; gap: 16px; align-items: center; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.aff-item img { display: block; image-rendering: auto; }
+.aff-item textarea { width: 100%; min-height: 68px; font: 0.8rem/1.4 ui-monospace, Menlo, Consolas, monospace; padding: 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); resize: vertical; }
+.aff-item .button { margin-top: 6px; }
+.aff-form { display: grid; gap: 14px; max-width: 560px; }
+.aff-form label { display: grid; gap: 4px; font-weight: 600; }
+.aff-form input, .aff-form textarea { font: inherit; font-weight: 400; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); }
+.aff-form .aff-check { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; }
+.aff-form .aff-check input { margin-top: 4px; }
+@media (max-width: 480px) { .aff-item { grid-template-columns: 1fr; } }
 .footer-copy {
   width: min(calc(100% - 32px), 1100px);
   margin: 24px auto 0;
