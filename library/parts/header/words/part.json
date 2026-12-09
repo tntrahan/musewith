@@ -1,0 +1,61 @@
+{
+  "id": "header.words",
+  "section": "header",
+  "name": "Words only",
+  "source": "MuseWith library",
+  "slot": "header",
+  "modifiers": {
+    "align": {
+      "label": "Line up the words",
+      "values": [
+        "center",
+        "left"
+      ],
+      "default": "center"
+    },
+    "frame": {
+      "label": "Frame",
+      "values": [
+        "none",
+        "ruled",
+        "boxed"
+      ],
+      "default": "ruled"
+    },
+    "size": {
+      "label": "Board name size",
+      "values": [
+        "large",
+        "medium"
+      ],
+      "default": "large"
+    }
+  },
+  "templates": [],
+  "fields": {},
+  "slots": {
+    "words": {
+      "label": "Words",
+      "template": "wrapper",
+      "blocks": {
+        "boardname": "mhh-name",
+        "divider": "hd-divider",
+        "tagline": "mhh-tagline",
+        "search": "mh-search",
+        "toggle": "mh-toggle",
+        "link": "header-link",
+        "text": "hd-text",
+        "quicklinks": "hd-quicklinks",
+        "image": "hd-image"
+      },
+      "default": [
+        "boardname",
+        "divider",
+        "tagline",
+        "search",
+        "toggle"
+      ],
+      "axis": "column"
+    }
+  }
+}

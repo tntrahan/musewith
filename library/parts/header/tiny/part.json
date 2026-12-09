@@ -1,0 +1,100 @@
+{
+  "id": "header.tiny",
+  "section": "header",
+  "name": "Tiny image",
+  "source": "MuseWith library",
+  "slot": "header",
+  "modifiers": {
+    "shape": {
+      "label": "Image shape",
+      "values": [
+        "round",
+        "square",
+        "soft"
+      ],
+      "default": "round"
+    },
+    "size": {
+      "label": "Image size",
+      "values": [
+        "small",
+        "medium"
+      ],
+      "default": "medium"
+    },
+    "stack": {
+      "label": "Image and name",
+      "values": [
+        "beside",
+        "stacked"
+      ],
+      "default": "beside"
+    }
+  },
+  "images": {
+    "header": "Small square image beside the board name, like a crest or icon. 300 × 300 px. It shows at about 96 px, so keep it simple. Without an image, the spot shows a blend of the skin's accent colors."
+  },
+  "templates": [],
+  "fields": {},
+  "slots": {
+    "badge": {
+      "label": "Image",
+      "template": "wrapper",
+      "blocks": {
+        "boardname": "mhh-name",
+        "divider": "hd-divider",
+        "tagline": "mhh-tagline",
+        "search": "mh-search",
+        "toggle": "mh-toggle",
+        "link": "header-link",
+        "text": "hd-text",
+        "quicklinks": "hd-quicklinks",
+        "image": "mht-badge"
+      },
+      "default": [
+        "image"
+      ],
+      "axis": "column"
+    },
+    "words": {
+      "label": "Name and tagline",
+      "template": "wrapper",
+      "blocks": {
+        "boardname": "mhh-name",
+        "divider": "hd-divider",
+        "tagline": "mhh-tagline",
+        "search": "mh-search",
+        "toggle": "mh-toggle",
+        "link": "header-link",
+        "text": "hd-text",
+        "quicklinks": "hd-quicklinks",
+        "image": "mht-badge"
+      },
+      "default": [
+        "boardname",
+        "tagline"
+      ],
+      "axis": "column"
+    },
+    "tools": {
+      "label": "Search and switch",
+      "template": "wrapper",
+      "blocks": {
+        "boardname": "mhh-name",
+        "divider": "hd-divider",
+        "tagline": "mhh-tagline",
+        "search": "mh-search",
+        "toggle": "mh-toggle",
+        "link": "header-link",
+        "text": "hd-text",
+        "quicklinks": "hd-quicklinks",
+        "image": "mht-badge"
+      },
+      "default": [
+        "search",
+        "toggle"
+      ],
+      "axis": "row"
+    }
+  }
+}
