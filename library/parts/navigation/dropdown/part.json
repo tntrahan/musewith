@@ -1,0 +1,209 @@
+{
+  "id": "navigation.dropdown",
+  "section": "navigation",
+  "name": "Dropdown menus",
+  "source": "MuseWith library",
+  "modifiers": {
+    "open": {
+      "label": "Menus open",
+      "values": [
+        "click",
+        "hover"
+      ],
+      "default": "click"
+    },
+    "line": {
+      "label": "Line under the bar",
+      "values": [
+        "none",
+        "thin",
+        "double"
+      ],
+      "default": "thin"
+    },
+    "sticky": {
+      "label": "Bar stays on screen while scrolling",
+      "values": [
+        false,
+        true
+      ],
+      "default": false
+    },
+    "place": {
+      "label": "Where the bar sits",
+      "values": [
+        "above",
+        "below"
+      ],
+      "default": "above"
+    },
+    "phonebar": {
+      "label": "Bottom bar of links on phones",
+      "values": [
+        false,
+        true
+      ],
+      "default": false
+    }
+  },
+  "templates": [],
+  "fields": {},
+  "slots": {
+    "start": {
+      "label": "Left of the menus",
+      "template": "wrapper",
+      "blocks": {
+        "home": "mnc-home",
+        "active": "mnc-active",
+        "newposts": "mnc-newposts",
+        "boardname": "mnc-boardname",
+        "members": "mnc-members",
+        "help": "mnc-help",
+        "toggle": "mnc-toggle",
+        "account": "mnc-account",
+        "link": "mnc-link"
+      },
+      "default": [
+        "boardname"
+      ],
+      "axis": "row"
+    },
+    "board": {
+      "label": "Board menu",
+      "template": "wrapper",
+      "blocks": {
+        "home": "mnc-home",
+        "active": "mnc-active",
+        "newposts": "mnc-newposts",
+        "boardname": "mnc-boardname",
+        "members": "mnc-members",
+        "help": "mnc-help",
+        "toggle": "mnc-toggle",
+        "account": "mnc-account",
+        "link": "mnc-link"
+      },
+      "default": [
+        "home",
+        "active",
+        "newposts",
+        "members",
+        "help"
+      ],
+      "axis": "column"
+    },
+    "more": {
+      "label": "More menu (hidden while empty)",
+      "template": "wrapper",
+      "blocks": {
+        "home": "mnc-home",
+        "active": "mnc-active",
+        "newposts": "mnc-newposts",
+        "boardname": "mnc-boardname",
+        "members": "mnc-members",
+        "help": "mnc-help",
+        "toggle": "mnc-toggle",
+        "account": "mnc-account",
+        "link": "mnc-link"
+      },
+      "default": [],
+      "axis": "column"
+    },
+    "end": {
+      "label": "After the menus",
+      "template": "wrapper",
+      "blocks": {
+        "home": "mnc-home",
+        "active": "mnc-active",
+        "newposts": "mnc-newposts",
+        "boardname": "mnc-boardname",
+        "members": "mnc-members",
+        "help": "mnc-help",
+        "toggle": "mnc-toggle",
+        "account": "mnc-account",
+        "link": "mnc-link"
+      },
+      "default": [
+        "toggle",
+        "account"
+      ],
+      "axis": "row"
+    },
+    "acctmember": {
+      "label": "Account menu, members",
+      "template": "wrapper",
+      "blocks": {
+        "welcome": "mnc-welcome",
+        "settings": "mnc-settings",
+        "messages": "mnc-messages",
+        "admincp": "mnc-admincp",
+        "modcp": "mnc-modcp",
+        "switcher": "mnc-switcher",
+        "logout": "mnc-logout",
+        "login": "mnc-login",
+        "register": "mnc-register",
+        "link": "mnc-link",
+        "myavatar": "wl-avatar",
+        "myname": "wl-name",
+        "search": "mnc-search"
+      },
+      "default": [
+        "welcome",
+        "settings",
+        "messages",
+        "admincp",
+        "modcp",
+        "switcher",
+        "logout"
+      ],
+      "axis": "column"
+    },
+    "acctguest": {
+      "label": "Account menu, guests",
+      "template": "wrapper",
+      "blocks": {
+        "welcome": "mnc-welcome",
+        "settings": "mnc-settings",
+        "messages": "mnc-messages",
+        "admincp": "mnc-admincp",
+        "modcp": "mnc-modcp",
+        "switcher": "mnc-switcher",
+        "logout": "mnc-logout",
+        "login": "mnc-login",
+        "register": "mnc-register",
+        "link": "mnc-link",
+        "myavatar": "wl-avatar",
+        "myname": "wl-name",
+        "search": "mnc-search"
+      },
+      "default": [
+        "login",
+        "register"
+      ],
+      "axis": "column"
+    },
+    "acctend": {
+      "label": "Account menu, bottom",
+      "template": "wrapper",
+      "blocks": {
+        "welcome": "mnc-welcome",
+        "settings": "mnc-settings",
+        "messages": "mnc-messages",
+        "admincp": "mnc-admincp",
+        "modcp": "mnc-modcp",
+        "switcher": "mnc-switcher",
+        "logout": "mnc-logout",
+        "login": "mnc-login",
+        "register": "mnc-register",
+        "link": "mnc-link",
+        "myavatar": "wl-avatar",
+        "myname": "wl-name",
+        "search": "mnc-search"
+      },
+      "default": [
+        "search"
+      ],
+      "axis": "column"
+    }
+  },
+  "slot": "navigation"
+}

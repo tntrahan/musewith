@@ -45,6 +45,11 @@
     "why": "found anywhere on the page"
   },
   {
+    "selector": "#mw-dropdowns",
+    "root": null,
+    "why": "the dropdown menus bar"
+  },
+  {
     "selector": "#mw-sidebar",
     "root": null,
     "why": "found anywhere on the page"
@@ -255,6 +260,11 @@
     "why": "found anywhere on the page"
   },
   {
+    "selector": "details",
+    "root": "#mw-dropdowns",
+    "why": "each dropdown menu in the bar"
+  },
+  {
     "selector": "form[name='jumpmenu'] select",
     "root": null,
     "why": "Jcink prints it, no template holds it"
@@ -283,6 +293,11 @@
     "selector": "select",
     "root": null,
     "why": "Jcink prints it, no template holds it"
+  },
+  {
+    "selector": "summary",
+    "root": "#mw-dropdowns",
+    "why": "the button that opens a dropdown menu"
   },
   {
     "selector": "table",

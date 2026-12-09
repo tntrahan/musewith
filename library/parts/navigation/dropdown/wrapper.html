@@ -1,0 +1,63 @@
+    <!-- Dropdown menus: the board name, then menus that open on a tap or click. -->
+    <nav id="mw-dropdowns" class="mnc mnd mw-box-navigation" aria-label="Board menu">
+      <div class="mnc-inner mnd-inner">
+        <div class="mnd-start">
+{{slot:start}}
+</div>
+        <div class="mnd-menus">
+          <details class="mnd-menu mw-f-nav">
+            <summary class="mnd-btn">Board</summary>
+            <div class="mnc-panel mnd-panel">
+{{slot:board}}
+</div>
+          </details>
+          <details class="mnd-menu mnd-more mw-f-nav">
+            <summary class="mnd-btn">More</summary>
+            <div class="mnc-panel mnd-panel">
+{{slot:more}}
+</div>
+          </details>
+{{slot:end}}
+        </div>
+      </div>
+    </nav>
+    <script>
+      // Dropdown menus. One open at a time. A click outside or Escape closes them. With option
+      // "open" set to hover, they also open under the pointer on screens that have one.
+      (function () {
+        var bar = document.getElementById("mw-dropdowns");
+        if (!bar) return;
+        var menus = bar.querySelectorAll("details");
+        function closeAll(except) {
+          for (var i = 0; i < menus.length; i++) if (menus[i] !== except) menus[i].open = false;
+        }
+        for (var i = 0; i < menus.length; i++) {
+          (function (menu) {
+            menu.addEventListener("toggle", function () {
+              if (menu.open) closeAll(menu);
+            });
+            if (document.body.classList.contains("mw-navigation-open-hover") && window.matchMedia && window.matchMedia("(hover: hover)").matches) {
+              // A click on a menu the pointer just opened keeps it open.
+              var hovered = false;
+              menu.addEventListener("mouseenter", function () { hovered = !menu.open; menu.open = true; });
+              menu.addEventListener("mouseleave", function () { hovered = false; menu.open = false; });
+              menu.querySelector("summary").addEventListener("click", function (e) {
+                if (hovered) { e.preventDefault(); hovered = false; }
+              });
+            }
+          })(menus[i]);
+        }
+        document.addEventListener("click", function (e) {
+          if (!bar.contains(e.target)) closeAll(null);
+        });
+        document.addEventListener("keydown", function (e) {
+          if (e.key !== "Escape") return;
+          for (var i = 0; i < menus.length; i++) {
+            if (menus[i].open) {
+              menus[i].open = false;
+              menus[i].querySelector("summary").focus();
+            }
+          }
+        });
+      })();
+    </script>
