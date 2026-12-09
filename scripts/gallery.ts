@@ -250,10 +250,14 @@ ${fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "ga
 `;
 // Many shots are byte-for-byte the same (a post row skin's index page matches Foundation's).
 // Keep one file per picture and point every copy at it, so the shared gallery stays small.
+// shots.json lists every shot by name with its picture's hash, before copies are dropped, so
+// scripts/visual-diff.ts can tell which shots changed since the last good run.
 const firstByHash = new Map<string, string>();
+const shots: Record<string, { file: string; hash: string }> = {};
 for (const name of fs.readdirSync(path.join(outDir, "img")).sort()) {
   const file = `img/${name}`;
   const hash = createHash("sha256").update(fs.readFileSync(path.join(outDir, file))).digest("hex");
+  shots[name.replace(/\.jpg$/, "")] = { file: firstByHash.get(hash) ?? file, hash };
   const first = firstByHash.get(hash);
   if (!first) {
     firstByHash.set(hash, file);
@@ -265,6 +269,7 @@ for (const name of fs.readdirSync(path.join(outDir, "img")).sort()) {
   }
 }
 fs.writeFileSync(path.join(outDir, "index.html"), html);
+fs.writeFileSync(path.join(outDir, "shots.json"), JSON.stringify(shots, null, 1) + "\n");
 
 // The same page in the shape claude.ai artifacts expect (no html, head or body tags, colors as
 // tokens for the viewer's light and dark settings), for sharing the gallery as a private page.
