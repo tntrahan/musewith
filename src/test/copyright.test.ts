@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import { parseThemeSpec, type ThemeSpec } from "../spec/schema";
 import { renderJcinkSkin } from "../render/jcink";
+import { tokensToCss } from "../render/tokens";
 import { checkCopyrightColors, checkCopyrightCss, checkCopyrightElements } from "../checks/copyright";
 
 const spec = (): ThemeSpec => parseThemeSpec(JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8")));
@@ -69,5 +70,20 @@ describe("Jcink's copyright notice stays readable", () => {
     expect(msgs.every((m) => m.includes("w@1 holds Jcink's copyright"))).toBe(true);
     s.tokens.elements = { "w@1": { fill: { color: { light: "#FFFFFF", dark: "#FFFFFF" } }, color: { light: "#111111", dark: "#111111" } } } as unknown as ThemeSpec["tokens"]["elements"];
     expect(checkCopyrightElements(s, w)).toEqual([]);
+  });
+
+  it("keeps Jcink's size unless the buyer picks Larger or Largest", () => {
+    const s = spec();
+    expect(tokensToCss(s)).not.toMatch(/\.copyright\s*\{/);
+    s.tokens.typography.copyrightSize = "jcink";
+    expect(tokensToCss(s)).not.toMatch(/\.copyright\s*\{/);
+    for (const [size, px] of [["larger", 12], ["largest", 14]] as const) {
+      s.tokens.typography.copyrightSize = size;
+      const css = tokensToCss(s);
+      expect(css).toContain(`.copyright {\n  font-size: ${px}px;`);
+      expect(checkCopyrightCss(css)).toEqual([]);
+      const r = renderJcinkSkin(s);
+      expect(r.issues.filter((i) => i.check === "copyright" && i.severity === "hard")).toEqual([]);
+    }
   });
 });

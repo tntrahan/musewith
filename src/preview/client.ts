@@ -39,6 +39,8 @@ import { Drawer } from "./drawer";
 
 // The frame runtime (src/editor/frame/), bundled by scripts/build-preview.ts.
 declare const __MW_FRAME__: string;
+// A stamp of the pack this script was built with (scripts/build-preview.ts).
+declare const __MW_PACK__: string;
 import { clearDraft, deleteSkin, getSkin, hasDevicePicture, listSkins, loggedIn, readDraft, saveSkin, writeDraft, type SkinSummary } from "./saved";
 
 interface SpecEntry {
@@ -53,7 +55,7 @@ function load<T>(file: string): Promise<T> {
   if (!cache.has(file)) {
     cache.set(
       file,
-      fetch(ROOT + file).then((r) => {
+      fetch(`${ROOT}${file}?v=${__MW_PACK__}`).then((r) => {
         if (!r.ok) throw new Error(`Could not load ${file}`);
         return r.json();
       }),
@@ -232,6 +234,17 @@ function layoutEdit(edit: Parameters<EditorSession["dispatch"]>[0]): void {
 // The saved skin on screen, if any, and its last saved spec (Undo all changes goes back to it).
 const saved = { id: "", spec: null as ThemeSpec | null, list: [] as SkinSummary[], max: 25, member: false };
 const saveStatus = (text: string) => ($("pv-save-status").textContent = text);
+// A problem the buyer must act on: bold, boxed, with a Refresh button (Tracey, 2026-12-09:
+// the plain line went unseen for minutes).
+function showProblem(text: string): void {
+  const status = $("pv-status");
+  const again = document.createElement("button");
+  again.type = "button";
+  again.textContent = "Refresh page";
+  again.addEventListener("click", () => location.reload());
+  status.replaceChildren(text + " ", again);
+  status.classList.add("pv-problem");
+}
 
 // ---------- Undo and Redo ----------
 // The session keeps the history (src/editor/history.ts): one step per layout change, and quick
@@ -526,6 +539,7 @@ async function render(): Promise<void> {
   const mine = ++drawing;
   const status = $("pv-status");
   status.textContent = "Loading…";
+  status.classList.remove("pv-problem");
   try {
     const spec = current();
     drawHistory();
@@ -571,7 +585,7 @@ async function render(): Promise<void> {
     status.textContent = "";
   } catch (e) {
     console.error(e);
-    status.textContent = "The preview didn't load. Please refresh the page and try again.";
+    showProblem("The preview didn't load. Please refresh the page and try again.");
   }
   drawer?.draw();
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-page]")) b.setAttribute("aria-pressed", String(b.dataset.page === state.page));
@@ -927,4 +941,7 @@ async function start(): Promise<void> {
   tuner.redraw();
 }
 
-void start();
+start().catch((e) => {
+  console.error(e);
+  showProblem("The builder didn't load. Please refresh the page and try again.");
+});

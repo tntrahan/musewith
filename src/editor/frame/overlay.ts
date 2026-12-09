@@ -153,8 +153,8 @@ export class Overlay {
       name: mk("button", "name", bar),
       parent: mk("button", "parent", bar, "⤴"),
       settings: mk("button", "settings", bar, "⚙"),
-      forward: mk("button", "forward", bar, "⬆"),
-      backward: mk("button", "backward", bar, "⬇"),
+      forward: mk("button", "forward", bar),
+      backward: mk("button", "backward", bar),
       copy: mk("button", "copy", bar, "⧉"),
       full: mk("button", "full", bar, "↔"),
       alStart: mk("button", "al-start", bar, "⇤"),
@@ -173,6 +173,10 @@ export class Overlay {
     this.tools.trash.title = "Take it out";
     this.tools.forward.title = "Bring forward";
     this.tools.backward.title = "Send back";
+    // Layer icons: the solid square is the selected piece, in front of or behind another
+    // (Tracey, 2026-12-09: plain up and down arrows read as nudges).
+    this.tools.forward.append(layerIcon(doc, "forward"));
+    this.tools.backward.append(layerIcon(doc, "backward"));
     this.tools.copy.title = "Copy (Ctrl+D)";
     this.tools.full.title = "Full width";
     this.tools.alStart.title = "Line up on the left";
@@ -325,3 +329,27 @@ export class Overlay {
     }
   }
 }
+
+// A small picture of two stacked squares with an arrow. The solid square is the selected piece:
+// in front for Bring forward, behind for Send back.
+function layerIcon(doc: Document, to: "forward" | "backward"): SVGSVGElement {
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = doc.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "0 0 22 16");
+  svg.setAttribute("width", "22");
+  svg.setAttribute("height", "16");
+  svg.setAttribute("aria-hidden", "true");
+  const rect = (x: number, y: number, solid: boolean) => {
+    const r = doc.createElementNS(NS, "rect");
+    for (const [k, v] of Object.entries({ x, y, width: 8, height: 8, rx: 1, "stroke-width": 1.6, stroke: "#fff", fill: solid ? "#fff" : PINK })) r.setAttribute(k, String(v));
+    return r;
+  };
+  const arrow = doc.createElementNS(NS, "path");
+  arrow.setAttribute("d", to === "forward" ? "M18 13V3M15 6l3-3 3 3" : "M18 3v10M15 10l3 3 3-3");
+  for (const [k, v] of Object.entries({ fill: "none", stroke: "#fff", "stroke-width": 1.6, "stroke-linecap": "round", "stroke-linejoin": "round" })) arrow.setAttribute(k, String(v));
+  // Back square first, front square second, so the front one covers the corner they share.
+  if (to === "forward") svg.append(rect(2, 2, false), rect(6, 6, true), arrow);
+  else svg.append(rect(2, 2, true), rect(6, 6, false), arrow);
+  return svg;
+}
+

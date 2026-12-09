@@ -5,7 +5,7 @@
 
 import { menuIconCss } from "./menu-icons";
 import type { ColorRoles, ThemeSpec } from "../spec/schema";
-import { PAGE_WIDTH_CSS, CORNERS, FONT_SPOT_SELECTORS, type FontSpot } from "../spec/sections";
+import { COPYRIGHT_SIZE_PX, PAGE_WIDTH_CSS, CORNERS, FONT_SPOT_SELECTORS, type FontSpot } from "../spec/sections";
 import { elementCss } from "./element-style";
 import type { AvatarStyle, Cover, Gradient, Overlay } from "../spec/schema";
 
@@ -237,6 +237,10 @@ export function tokensToCss(spec: ThemeSpec): string {
     if (sel) lines.push(`${sel} {\n  font-family: ${quoteFont(font)}, var(--font-body) !important;\n}`);
   }
   lines.push(...elementLines);
+  // Jcink's copyright notice, larger when the buyer asks. Jcink sets 7.5pt on the row around
+  // it, and this rule sits on the notice itself, so the row's own style stays untouched.
+  const cs = t.typography.copyrightSize;
+  if (cs && cs !== "jcink") lines.push(`.copyright {\n  font-size: ${COPYRIGHT_SIZE_PX[cs]}px;\n  line-height: 1.4;\n}`);
   // Text size for readers (extras.fontSizeToggle): Larger and Largest scale the root size,
   // so every rem grows, and the size variables. Sizes only grow, so the 12px floor holds.
   if (t.extras.fontSizeToggle) {

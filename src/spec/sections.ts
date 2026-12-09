@@ -76,6 +76,13 @@ export const PAGE_WIDTH_LABELS: Record<PageWidth, string> = { boxed: "Boxed", wi
 // Outer and inner width per choice. Boxed is the base stylesheet's own.
 export const PAGE_WIDTH_CSS: Record<PageWidth, [string, string]> = { boxed: ["1200px", "1100px"], wide: ["1600px", "1500px"], full: ["100%", "none"] };
 
+// Size of Jcink's copyright notice (Tracey, 2026-12-09: keep Jcink's size, let buyers make it
+// larger). A look setting. Jcink's own is 7.5pt (10px). Smaller is never offered.
+export const COPYRIGHT_SIZES = ["jcink", "larger", "largest"] as const;
+export type CopyrightSize = (typeof COPYRIGHT_SIZES)[number];
+export const COPYRIGHT_SIZE_LABELS: Record<CopyrightSize, string> = { jcink: "Jcink's size", larger: "Larger", largest: "Largest" };
+export const COPYRIGHT_SIZE_PX: Record<Exclude<CopyrightSize, "jcink">, number> = { larger: 12, largest: 14 };
+
 // Spots where member pictures show (Tracey, 2026-12-04: avatar settings). Parts mark the
 // element around each picture with the class mw-av-<spot>. A spot the buyer leaves alone keeps
 // the part's own look. Decorative blurred copies of a picture are never marked.
