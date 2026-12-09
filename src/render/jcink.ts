@@ -4,6 +4,7 @@
 
 import { boxesOf, boxSource } from "../spec/page";
 import { checkAdSafety, checkElementGuard } from "../checks/adsafety";
+import { checkCopyright } from "../checks/copyright";
 import { renderPick } from "../spec/arrangement";
 import { stripIcons } from "./menu-icons";
 import fs from "node:fs";
@@ -226,7 +227,7 @@ export function renderJcinkSkin(input: ThemeSpec, options: RenderOptions = {}): 
 
   // Checks. Hard issues block release, soft ones go to the QA queue.
   issues.push(...issueFor("stylesheet", checkCssBraces(css)));
-  issues.push(...checkAdSafety(wrapper, css), ...checkElementGuard(wrapper, spec.tokens.elements));
+  issues.push(...checkAdSafety(wrapper, css), ...checkElementGuard(wrapper, spec.tokens.elements), ...checkCopyright(spec, wrapper, css));
   issues.push(...issueFor("wrapper", [...checkHtmlComments(wrapper), ...checkTemplate("wrapper", wrapper), ...checkScripts(wrapper)]));
   for (const t of JCINK_TEMPLATES) {
     const html = templates[t];
