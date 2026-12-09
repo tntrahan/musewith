@@ -3,7 +3,8 @@
 # library/specs/ on the captured pages, desktop and phone, light and dark, with the mock ad.
 # Then the editor scenarios (scripts/e2e-editor.ts).
 # The run fails when contrast or the ad check fails. The gallery is saved as a download
-# on the run's page (Actions tab, open the run, "review-gallery").
+# on the run's page (Actions tab, open the run, "review-gallery"). Its diff.html lists the shots
+# that changed since the last passing run (a soft flag, scripts/visual-diff.ts).
 name: Library checks
 
 on:
@@ -23,6 +24,11 @@ on:
 concurrency:
   group: library-checks
   cancel-in-progress: true
+
+# Reading earlier runs' downloads, for the visual diff.
+permissions:
+  contents: read
+  actions: read
 
 jobs:
   checks:
@@ -57,8 +63,25 @@ jobs:
           npm install --no-save playwright@1.63.0
           npx playwright install --with-deps chromium
 
+      # The last passing run's gallery, for the visual diff. A first run has none.
+      - name: Fetch the last good gallery
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh run list --workflow library-checks.yml --branch dev --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          if [ -n "$id" ]; then gh run download "$id" --name review-gallery --dir last-gallery; fi
+
       - name: Review gallery and rendered checks
         run: npx tsx scripts/gallery.ts --out gallery
+
+      # A soft flag: lists the shots that changed since the last good run in gallery/diff.html.
+      # It never fails the run.
+      - name: Visual diff against the last good run
+        if: always()
+        continue-on-error: true
+        run: |
+          if [ -d last-gallery ] && [ -f gallery/shots.json ]; then npx tsx scripts/visual-diff.ts last-gallery gallery; else echo "Nothing to compare yet."; fi
 
       # The drag and drop editor's acceptance scenarios (S1 to S12, docs/editor-rebuild-plan.md
       # M7): the builder in a real browser, checked by the saved spec, each ending with Undo.

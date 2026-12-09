@@ -22,6 +22,7 @@ import { fieldSheetHtml, fieldSheetRows } from "../render/fieldsheet";
 import { ORNAMENT_FAMILIES, CORNER_CARDS, ornamentPlaces } from "../render/ornaments";
 import type { GridInfo } from "../render/grid";
 import { backdropKind, gradientCss, gradientStops } from "../render/tokens";
+import { checkCopyrightColors } from "../checks/copyright";
 import { checkContrast, checkFontFloor, elementColor, elementReading, MIN_BODY_CONTRAST, shownRoles, TEXT_PAIRS } from "../checks/tokens";
 import { contrastRatio, nudgeToward } from "../color/color";
 import { colorPicker } from "./picker";
@@ -1062,6 +1063,19 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
           box.append(keep);
           warnBox.append(box);
         }
+      }
+    }
+    // Jcink's copyright notice must stay readable in every theme. A hard check, unlike the
+    // advice above (CLAUDE.md section 14). A photo is only flagged for review, so not shown here.
+    if (warnBox) {
+      const cr = checkCopyrightColors(spec).filter((i) => i.severity === "hard");
+      if (cr.length) {
+        const box = el("div", { class: "tune-copyright", role: "status" });
+        box.append(el("p", { class: "tune-warn-head" }, "Jcink's copyright notice at the bottom of the page must stay readable. Jcink's terms require it, so this one must be fixed before checkout. Change the text, link or Large panels color."));
+        const ul = el("ul");
+        for (const i of cr) ul.append(el("li", {}, i.message.replace("Jcink's copyright ", "")));
+        box.append(ul);
+        warnBox.prepend(box);
       }
     }
     if (floorBox) {

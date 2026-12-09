@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
-import { buildSkinXml, jcinkDate, parseSkinXml } from "../jcink/xml";
+import { buildSkinXml, buildTemplatesXml, jcinkDate, parseSkinXml } from "../jcink/xml";
 
 const EXPORTS = [
   "reference/foundation/Foundation-Full.xml",
@@ -36,5 +36,15 @@ describe("Jcink skin XML", () => {
   it("formats dates the way Jcink does", () => {
     expect(jcinkDate(new Date(Date.UTC(2026, 10, 28, 20, 22, 18)))).toBe("Saturday 28th of November 2026 08:22:18 PM");
     expect(jcinkDate(new Date(Date.UTC(2026, 10, 1, 0, 5, 0)))).toBe("Sunday 1st of November 2026 12:05:00 AM");
+  });
+});
+
+describe("templates-only skin XML", () => {
+  it("matches Jcink's own templates-only file byte for byte", () => {
+    const real = fs.readFileSync("reference/jcink-default/default-templates-1.0.1.xml", "utf8");
+    const name = /<skinname>([\s\S]*?)<\/skinname>/.exec(real)![1]!;
+    const items = [...real.matchAll(/<item name='([^']*)'>([\s\S]*?)<\/item>/g)].map((m) => [m[1]!, m[2]!] as [string, string]);
+    expect(items.length).toBe(9);
+    expect(buildTemplatesXml(name, items)).toBe(real);
   });
 });
