@@ -340,7 +340,10 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 
 - [ ] Fix or turn off Cloudflare's build for `dev` (found 2026-12-08). It has failed on every `dev` push for weeks, so there is no preview link to test `dev` before a merge. Plan: Tracey opens the failed build log in the Cloudflare dashboard and sends the error. Claude sets the branch build to upload a preview version, so `dev` gets its own test link.
 - [x] Tidy CLAUDE.md's code map (found 2026-12-08, done 2026-12-09): the live preview paragraph still describes Move things, `MOVE_JS` and `tokens.positions`, retired by decision D1. Point it at `docs/editor.md`.
-- [ ] ▶ NOW Download package pieces that need nothing from you: full XML, templates-only XML, field sheet, image size guide and install guide, built from the skin's own parts. Checkout wires them up later.
+- [x] Download package pieces (done 2026-12-09): `src/render/package.ts` and `scripts/build-package.ts`. Full XML, templates-only XML (matches Jcink's own templates-only file byte for byte), install guide, field sheet and image guide, each built from the skin's own parts. Checkout wires them up later.
+  - For Tracey to check: the install guide's wording, and on the test board that importing `skin-templates-only.xml` in the templates section's upload box works.
+  - Still to do: where to paste a free MuseWith template into the skin to make it the default (CLAUDE.md section 13), avatar sizes per picture spot, and the guide as a PDF (the HTML prints to PDF today).
+- [ ] ▶ NOW Free template paste spots in the install guide (CLAUDE.md section 13, "Free templates in the install guide"), from the skin's own wrapper and CSS.
 - [ ] AI brief reader (Sonnet builds, Haiku tweaks), image palette extraction with local fallback
   - Plain-language tweaks with Haiku ("make it moodier"), changing look settings only.
   - Guardrails (CLAUDE.md section 6): verified email, a daily cap on AI builds, a cap on free full builds, then extra builds at $3 each, credited toward the purchase. Fine-tune controls never call the AI.

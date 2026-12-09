@@ -70,6 +70,14 @@ export function buildSkinXml(skin: SkinXml): string {
   );
 }
 
+// A templates-only skin file, for imports that drop the templates (CLAUDE.md section 13).
+// Jcink's own frame for one, matched byte for byte to its default templates file
+// (reference/jcink-default/default-templates-1.0.1.xml): no date, no other sections.
+export function buildTemplatesXml(skinName: string, templates: [string, string][]): string {
+  const items = templates.map(([k, v]) => itemTag(k, v)).join("\n ");
+  return `<?xml version="1.0"?>\n\t\t<skin>\n\n\t\t<skinname>${skinName}</skinname>\n\n\t\t<templates>\n\t\t ${items}\n\n\t\t</templates>\n\t\t\t\t\n\t\t</skin>`;
+}
+
 // Jcink's date style: "Saturday 28th of November 2026 08:22:18 PM".
 export function jcinkDate(d: Date): string {
   const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
