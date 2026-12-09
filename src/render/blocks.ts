@@ -371,7 +371,8 @@ function expandCanvas(source: string, manifest: PartManifest, canvas: Canvas, bl
       const el = chain[chain.length - 1]!;
       return { html: `${el.open}${el.close || `</${el.tag}>`}`, chain: chain.slice(0, -1) };
     }
-    if (isElId(p.id)) throw new Error(`${manifest.id} canvas: moved elements are not on canvases yet`);
+    // A library element moved onto the canvas: applyBoxes moves it here, with its look (K3).
+    if (isElId(p.id)) return { html: elPlaceholder(p.id.slice(3)), chain: [] };
     if (!(kind in BLOCK_KINDS)) throw new Error(`Unknown piece "${kind}"`);
     const name = p.block ? Object.keys(slots)[0] : homeOf(kind);
     const info = name ? slots[name] : undefined;

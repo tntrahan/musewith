@@ -462,6 +462,14 @@ export function checkLayout(spec: LayoutSpec, index: LibraryIndex, only?: Set<st
       if (!m && !p.hidden) errors.push(`${key}: elements only rest hidden here`);
     }
   }
+  // A library element moved onto a header canvas (K3) sits there alone, like in a box.
+  for (const [key, c] of Object.entries(spec.layout?.canvases ?? {}))
+    for (const p of c.pieces) {
+      if (!isElId(p.id)) continue;
+      if (seen.has(p.id)) errors.push(`"${p.id}" sits in two boxes`);
+      seen.add(p.id);
+      if (lib.elements && !lib.elements[p.id.slice(3).replace(/~\d{1,2}@/, "@")]) errors.push(`canvas ${key}: ${p.id} is no element`);
+    }
   // The page plan (F6) fits the navigation part's kind.
   const page = spec.layout?.page;
   if (page) errors.push(...checkPage(page, pageNavKind(spec, lib)));

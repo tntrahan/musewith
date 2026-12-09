@@ -174,7 +174,7 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
       move: editing && !fixed && (elAddr ? !!elGrab(selEl) : !!root && !!moveGrab(root, r.left, r.top)),
       remove: editing && !fixed && (!!elAddr || !!root),
       handles: editing && isRoot && !!resizeGrab(root, "se"),
-      layers: editing && !elAddr && !!root && !!gridOf(root),
+      layers: editing && !elAddr && !!root && (!!gridOf(root) || !!root.closest("[data-mw-canvas]")),
       copy: editing && !elAddr && !!root,
       ...(notes.length ? { note: notes.join(" · ") } : {}),
       others,

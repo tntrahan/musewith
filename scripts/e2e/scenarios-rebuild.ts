@@ -1,113 +1,107 @@
 // Acceptance scenarios S1 to S12 (editor rebuild, plan section 4): drags, drops, adds, Undo,
-// phones and reload, on the Foundation, Hero and Arched window headers.
+// phones and reload, on the Foundation, Hero and Arched window headers. Rewritten for the header
+// canvas in K3 (2026-12-09, docs/decisions-log.md): header pieces are header/main/<id>, and
+// each check reads their frames.
 
-import { boxOf, Builder, canon, Cell, expectEqual, HERO, ids, pieceOf, Scenario, shownOf } from "./harness";
+import { readFileSync } from "node:fs";
+import { phoneOrder } from "../../src/spec/canvas";
+import { Builder, canon, expectEqual, HERO, ids, onCanvas, pieceOf, Scenario, type Canvas, type Spec } from "./harness";
 
 
-// S1, second half: with Place freely on in branding, Staff team shares the search bar's row.
-async function s1Free(b: Builder): Promise<void> {
-  await s1Layout(b);
-  const s = await b.spec();
-  const cells = shownOf(s, "header", "branding")!;
-  const search = cells.find((p) => p.id === "search")?.cell;
-  const staff = cells.find((p) => p.id === "staff")?.cell;
-  if (!search || !staff) throw new Error(`branding holds ${JSON.stringify(cells.map((p) => p.id))}`);
-  // Fine rows (T2): beside means their rows overlap. Its middle sits on the search bar's middle.
-  expectEqual("beside it", staff.r < search.r + search.h && search.r < staff.r + staff.h, true);
-  expectEqual("staff after search", staff.c > search.c + search.w - 1, true);
-  expectEqual("info", ids(s, "header", "info"), ["quicklinks"]);
-  await b.undoAll(8);
-}
+type R = { x: number; y: number; w: number; h: number };
+// A piece's starting frame from the library (library/canvases.json).
+const START = JSON.parse(readFileSync("library/canvases.json", "utf8")) as Record<string, Canvas>;
+const startOf = (key: string, id: string) => START[key]!.pieces.find((p) => p.id === id)!.frame;
+const mid = (r: R) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
+const at = (s: Spec, id: string) => {
+  const p = onCanvas(s, "header", id);
+  if (!p) throw new Error(`no ${id} on the header canvas`);
+  return p.frame;
+};
+const rowsMeet = (a: { y: number; h: number }, b: { y: number; h: number }) => a.y < b.y + b.h && b.y < a.y + a.h;
 
-// Place freely on in branding, the search bar 6 columns narrower, Staff team in the free half
-// of its row: 8 edits.
-async function s1Layout(b: Builder): Promise<void> {
-  await b.pick("header/branding/search");
-  await b.card(".tune-slot-free input");
-  for (let i = 0; i < 6; i++) await b.card('button[aria-label="Width down"]');
-  // The right half of the search bar's row.
-  const grid = await b.rectOf("grid:header/branding");
-  await b.dragPiece("header/info/staff", (r) => ({ x: grid.x + grid.w * 0.8, y: r.y + r.h / 2 }), "header/branding/search");
-  await b.settle();
+// Staff team's middle to the right of the search bar, on its row (S1, S11).
+async function staffBesideSearch(b: Builder): Promise<void> {
+  const st = await b.rectOf("header/main/staff");
+  await b.dragPiece("header/main/staff", (r) => ({ x: r.x + r.w + st.w / 2 + 12, y: r.y + r.h / 2 }), "header/main/search");
 }
 
 export const REBUILD: Scenario[] = [
   {
     id: "S1",
-    name: "Foundation header: Staff team beside the search bar, in order and placed freely",
+    name: "Foundation header: Staff team beside the search bar, on its rows, to its right",
     async run(b) {
-      // The piece lands where it shows: Staff team's top just under the search bar.
-      const st = await b.rectOf("header/info/staff");
-      await b.dragPiece("header/info/staff", (r) => ({ x: r.x + r.w / 2, y: r.y + r.h + st.h / 2 + 6 }), "header/branding/search");
+      await staffBesideSearch(b);
       const s = await b.spec();
-      expectEqual("branding", ids(s, "header", "branding"), ["boardname", "tagline", "search", "staff"]);
-      expectEqual("info", ids(s, "header", "info"), ["quicklinks"]);
+      const staff = at(s, "staff");
+      const search = at(s, "search");
+      expectEqual("on the search bar's rows", rowsMeet(staff, search), true);
+      expectEqual("right of the search bar", staff.x >= search.x + search.w, true);
+      const q = at(s, "quicklinks"), q0 = startOf("header.foundation/main", "quicklinks");
+      expectEqual("Quick Links stays", Math.abs(q.x - q0.x) <= 1 && Math.abs(q.y - q0.y) <= 1, true);
       await b.undoAll(1);
-      await s1Free(b);
     },
   },
   {
     id: "S2",
-    name: "Foundation header: the search bar under Quick Links, the spot becomes a grid",
+    name: "Foundation header: the search bar under Quick Links",
     async run(b) {
-      await b.dragPiece("header/branding/search", (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 }), "header/info/staff");
+      const sr = await b.rectOf("header/main/search");
+      await b.dragPiece("header/main/search", (r) => ({ x: r.x + r.w / 2, y: r.y + r.h + sr.h / 2 + 4 }), "header/main/quicklinks");
       const s = await b.spec();
-      // The first drop makes the spot a grid (R1): the search bar lands in the row under Quick
-      // Links, over Staff team, one layer above it (R2).
-      const info = shownOf(s, "header", "info")!;
-      expectEqual("info holds", info.map((p) => p.id).sort(), ["quicklinks", "search", "staff"]);
-      const cell = (id: string) => info.find((p) => p.id === id)!.cell!;
-      expectEqual("a grid now", !!boxOf(s, "header", "info")?.grid, true);
-      expectEqual("search under quick links", cell("search").r > cell("quicklinks").r, true);
-      expectEqual("branding", ids(s, "header", "branding"), ["boardname", "tagline"]);
+      const search = at(s, "search");
+      const ql = at(s, "quicklinks");
+      expectEqual("under Quick Links", search.y >= ql.y + ql.h, true);
+      expectEqual("in Quick Links' columns", search.x < ql.x + ql.w && ql.x < search.x + search.w, true);
       await b.undoAll(1);
     },
   },
   {
     id: "S3",
-    name: "Hero: the name panel to the left cells, then the right",
+    name: "Hero: the name panel to the left edge, then the right edge, its size and pieces kept",
     seed: HERO,
     async run(b) {
-      for (const [to, want] of [[1, "left"], [7, "right"]] as const) {
-        const g = await b.grid("header/hero");
-        const before = await b.cellNow("header/hero", "namepanel");
-        // The pieces inside cover the panel: select it (Escape steps out), then its move button.
-        const at = await b.grab("header/hero/namepanel");
-        const col = Math.floor((at.x - g.x) / g.col) + 1; // the column under the pointer
-        // The panel follows the pointer and its corner snaps: move it by whole columns.
-        void col;
-        await b.page.mouse.move(at.x + (to - before.c) * g.col, at.y, { steps: 12 });
+      for (const want of ["left", "right"] as const) {
+        const head = await b.rectOf("canvas:header/main");
+        const col = head.w / 48;
+        const r = await b.rectOf("header/main/namepanel");
+        const name0 = await b.rectOf("header/main/boardname");
+        const grip = await b.grab("header/main/namepanel");
+        const dx = want === "left" ? head.x - r.x : head.x + head.w - (r.x + r.w);
+        await b.page.mouse.move(grip.x + dx + (want === "left" ? -col : col), grip.y, { steps: 12 });
         await b.page.mouse.up();
         await b.settle();
-        const cell = pieceOf(await b.spec(), "header", "hero", "namepanel")!.cell!;
-        expectEqual(`${want}: column`, cell.c, to);
-        expectEqual(`${want}: width`, cell.w, before.w);
+        const s = await b.spec();
+        const panel = at(s, "namepanel");
+        expectEqual(`${want}: edge`, want === "left" ? panel.x : panel.x + panel.w, want === "left" ? 0 : 48);
+        expectEqual(`${want}: width kept`, Math.abs(panel.w - startOf("header.hero/main", "namepanel").w) <= 1, true);
+        const name = await b.rectOf("header/main/boardname");
+        const moved = (await b.rectOf("header/main/namepanel")).x - r.x;
+        if (Math.abs(name.x - name0.x - moved) > col) throw new Error(`the board name moved ${name.x - name0.x}, the panel ${moved}`);
       }
       await b.undoAll(2);
     },
   },
   {
     id: "S4",
-    name: "Hero: the header image 2 cells wider",
+    name: "Hero: the name panel 2 columns wider from its right handle",
     seed: HERO,
     async run(b) {
-      // The image isn't placed by default: add it from the drawer into the first spare row.
-      const g = await b.grid("header/hero");
-      await b.chip("Header image", async () => ({ x: g.x + g.col / 2, y: g.y + g.h + 30 * ((await b.frame()).scale) }));
-      const added = pieceOf(await b.spec(), "header", "hero", "image")?.cell;
-      if (!added) throw new Error("the image was not added");
-      const wide = (await b.rectOf("header/hero/image")).w;
-      const g2 = await b.grid("header/hero");
-      const at = await b.grab("header/hero/image", "h-e");
-      await b.page.mouse.move(at.x + 2 * g2.col, at.y, { steps: 12 });
+      const head = await b.rectOf("canvas:header/main");
+      const col = head.w / 48;
+      const wide = (await b.rectOf("header/main/namepanel")).w;
+      const grip = await b.grab("header/main/namepanel", "h-e");
+      await b.page.mouse.move(grip.x + 2 * col, grip.y, { steps: 12 });
       await b.page.mouse.up();
       await b.settle();
-      const cell = pieceOf(await b.spec(), "header", "hero", "image")!.cell!;
-      expectEqual("width in cells", cell.w, added.w + 2);
-      expectEqual("same column", cell.c, added.c);
-      const now = (await b.rectOf("header/hero/image")).w;
-      if (!(now > wide + g2.col)) throw new Error(`drawn width went from ${wide} to ${now}`);
-      await b.undoAll(2);
+      const s = await b.spec();
+      const start = startOf("header.hero/main", "namepanel");
+      const panel = at(s, "namepanel");
+      if (Math.abs(panel.w - (start.w + 2)) > 1) throw new Error(`the panel is ${panel.w} columns, it was ${start.w}`);
+      expectEqual("same left edge", Math.abs(panel.x - start.x) <= 1, true);
+      const now = (await b.rectOf("header/main/namepanel")).w;
+      if (!(now > wide + col)) throw new Error(`drawn width went from ${wide} to ${now}`);
+      await b.undoAll(1);
     },
   },
   {
@@ -150,31 +144,19 @@ export const REBUILD: Scenario[] = [
   },
   {
     id: "S7",
-    name: "A piece dropped onto two others: all three print, the newcomer on top (R2)",
+    name: "A piece dropped onto another: both print, the newcomer on top (R2)",
     async run(b) {
-      await b.pick("header/branding/search");
-      await b.card(".tune-slot-free input");
-      await b.card('button[aria-label="Height up"]');
-      const free = await b.spec();
-      const search = shownOf(free, "header", "branding")!.find((p) => p.id === "search")!.cell!;
-      expectEqual("search 2 rows tall", search.h, 2);
-      // Grabbed by its first cell, dropped on the board name's first cell: it covers the board
-      // name's row and the tagline's.
-      // The piece follows the pointer: its top left goes to the board name's top left.
-      const sr = await b.rectOf("header/branding/search");
-      await b.dragPiece("header/branding/search", (r) => ({ x: r.x + 2 + sr.w / 2, y: r.y + 2 + sr.h / 2 }), "header/branding/boardname");
-      await b.settle();
+      await b.dragPiece("header/main/search", (r) => mid(r), "header/main/boardname");
       const s = await b.spec();
-      const box = boxOf(s, "header", "branding")!;
-      expectEqual("nothing hidden", box.pieces.filter((p) => p.hidden).length, 0);
-      const moved = box.pieces.find((p) => p.id === "search") as { cell?: Cell; layer?: number };
-      // Fine rows (T2): the box turned fine, and search starts at the top row.
-      expectEqual("search starts at the top", moved.cell?.r, 1);
-      expectEqual("the box has fine rows", box.grid?.fine, true);
-      expectEqual("search on top", moved.layer, 1);
-      const on = await b.pieces("header/branding/");
-      expectEqual("all three print", ["boardname", "tagline", "search"].every((id) => on.includes(`header/branding/${id}`)), true);
-      await b.undoAll(3);
+      const search = onCanvas(s, "header", "search")!;
+      const name = onCanvas(s, "header", "boardname")!;
+      const f = search.frame, g = name.frame;
+      expectEqual("over the board name", f.x < g.x + g.w && g.x < f.x + f.w && rowsMeet(f, g), true);
+      expectEqual("nothing hidden", (s.layout?.canvases?.["header.foundation/main"]?.pieces ?? []).filter((p) => p.hidden).length, 0);
+      expectEqual("search on top", (search.layer ?? 0) > (name.layer ?? 0), true);
+      const on = await b.pieces("header/main/");
+      expectEqual("all three print", ["boardname", "tagline", "search"].every((id) => on.includes(`header/main/${id}`)), true);
+      await b.undoAll(1);
     },
   },
   {
@@ -183,7 +165,7 @@ export const REBUILD: Scenario[] = [
     async run(b) {
       // The far left edge of the page, beside the forum list: no spot there.
       const fit = (await b.page.locator("#pv-fit").boundingBox())!;
-      await b.dragPiece("header/info/staff", () => ({ x: fit.x + 3, y: fit.y + fit.height - 20 }), "header/info/staff");
+      await b.dragPiece("header/main/staff", () => ({ x: fit.x + 3, y: fit.y + fit.height - 20 }), "header/main/staff");
       expectEqual("draft", await b.draft(), null);
       expectEqual("Undo disabled", await b.page.isDisabled("#pv-undo"), true);
     },
@@ -193,10 +175,10 @@ export const REBUILD: Scenario[] = [
     name: "Two drops within 100 ms: both land or the second is ignored",
     async run(b) {
       // Measure both drags first, then run them back to back with no waiting.
-      const staff = await b.rectOf("header/info/staff");
-      const search = await b.rectOf("header/branding/search");
-      const ql = await b.rectOf("header/info/quicklinks");
-      const tag = await b.rectOf("header/branding/tagline");
+      const staff = await b.rectOf("header/main/staff");
+      const search = await b.rectOf("header/main/search");
+      const ql = await b.rectOf("header/main/quicklinks");
+      const tag = await b.rectOf("header/main/tagline");
       const { scale } = await b.frame();
       // The first drag the normal way, up to its last move. Then its release and the whole
       // second drag go out at once, the way quick hands send them: the second drop reaches the
@@ -208,10 +190,10 @@ export const REBUILD: Scenario[] = [
       const o2 = { x: ql.w / 2 - 14 * scale, y: ql.h / 2 - 14 * scale };
       await m.move(staff.x + 14 * scale, staff.y + 14 * scale);
       await m.down();
-      await m.move(search.x + search.w / 2 - o1.x, search.y + search.h + staff.h / 2 + 6 - o1.y, { steps: 12 });
+      await m.move(search.x + search.w + staff.w / 2 + 12 - o1.x, search.y + search.h / 2 - o1.y, { steps: 12 });
       const sent: Promise<void>[] = [m.up()];
       const first = Date.now();
-      const to = { x: tag.x + tag.w / 2 - o2.x, y: tag.y + tag.h + ql.h / 2 + 2 - o2.y };
+      const to = { x: tag.x + tag.w / 2 - o2.x, y: tag.y + tag.h / 2 - o2.y };
       sent.push(m.move(ql.x + 14 * scale, ql.y + 14 * scale), m.down());
       for (let i = 1; i <= 6; i++) sent.push(m.move(ql.x + 14 * scale + ((to.x - ql.x - 14 * scale) * i) / 6, ql.y + 14 * scale + ((to.y - ql.y - 14 * scale) * i) / 6));
       sent.push(m.up());
@@ -220,26 +202,30 @@ export const REBUILD: Scenario[] = [
       if (second - first > 100) throw new Error(`the drops were ${second - first} ms apart`);
       await b.settle();
       const s = await b.spec();
-      const now = { branding: ids(s, "header", "branding"), info: ids(s, "header", "info") ?? [] };
-      const ok = [
-        { branding: ["boardname", "tagline", "search", "staff"], info: ["quicklinks"] },
-        { branding: ["boardname", "tagline", "quicklinks", "search", "staff"], info: [] },
-      ];
-      if (!ok.some((o) => canon(o) === canon(now))) throw new Error(`got ${JSON.stringify(now)}`);
-      await b.undoAll(canon(now) === canon(ok[0]) ? 1 : 2);
+      const st = at(s, "staff");
+      const sr = at(s, "search");
+      expectEqual("Staff team beside the search bar", rowsMeet(st, sr) && st.x >= sr.x + sr.w, true);
+      // The second drop either landed or was ignored: Quick Links is where it was, or on the tagline.
+      const q = at(s, "quicklinks");
+      const t = at(s, "tagline");
+      const start = startOf("header.foundation/main", "quicklinks");
+      const stayed = Math.abs(q.x - start.x) <= 1 && Math.abs(q.y - start.y) <= 1;
+      const landed = q.x < t.x + t.w && t.x < q.x + q.w && rowsMeet(q, t);
+      if (!stayed && !landed) throw new Error(`Quick Links ended at ${JSON.stringify(q)}`);
+      await b.undoAll(stayed ? 1 : 2);
     },
   },
   {
     id: "S10",
     name: "Escape, then switching windows, mid-drag: no change",
     async run(b) {
-      const target = await b.rectOf("header/branding/search");
-      await b.grab("header/info/staff");
+      const target = await b.rectOf("header/main/search");
+      await b.grab("header/main/staff");
       await b.page.mouse.move(target.x + target.w / 2, target.y + target.h * 0.8, { steps: 12 });
       await b.page.keyboard.press("Escape");
       await b.page.mouse.up();
       expectEqual("after Escape, draft", await b.draft(), null);
-      await b.grab("header/info/staff");
+      await b.grab("header/main/staff");
       await b.page.mouse.move(target.x + target.w / 2, target.y + target.h * 0.8, { steps: 12 });
       const { frame } = await b.frame();
       await frame.evaluate(() => window.dispatchEvent(new Event("blur")));
@@ -250,42 +236,43 @@ export const REBUILD: Scenario[] = [
   },
   {
     id: "S11",
-    name: "Phone view: no controls, a desktop grid stacks in reading order",
+    name: "Phone view: no controls, the header's pieces stack in phone order",
     async run(b) {
-      await s1Layout(b);
-      const order = ids(await b.spec(), "header", "branding")!;
+      await staffBesideSearch(b);
+      const canvas = (await b.spec()).layout!.canvases!["header.foundation/main"]!;
+      const order = phoneOrder(canvas as never);
       await b.page.click('button[data-width="phone"]');
       await b.settle();
       await b.page.mouse.move(0, 0);
-      const r = await b.rectOf("header/branding/search");
+      const r = await b.rectOf("header/main/search");
       await b.page.mouse.move(r.x + r.w / 2, r.y + r.h / 2);
       await b.page.waitForTimeout(150);
       const { frame } = await b.frame();
       const seen = await frame.evaluate(() => {
         const tools = [...(document.querySelector("mw-overlay")?.shadowRoot?.querySelectorAll("#tools button, #sel, #tb") ?? [])];
-        const grid = [...document.querySelectorAll("[data-mw-grid]")].find((e) => e.getAttribute("data-mw-grid") === "header/branding")!;
         return {
           width: innerWidth,
           // A button in a hidden toolbar keeps its own display, so ask for boxes on screen.
           tools: tools.filter((t) => t.getClientRects().length > 0).map((t) => t.id),
-          stack: [...grid.children].filter((c) => c.hasAttribute("data-mw-piece")).map((c) => ({ id: c.getAttribute("data-mw-piece")!.split("/")[2]!, top: c.getBoundingClientRect().top, bottom: c.getBoundingClientRect().bottom })),
+          stack: [...document.querySelectorAll('[data-mw-piece^="header/main/"]')].filter((c) => c.getBoundingClientRect().height > 0).map((c) => ({ id: c.getAttribute("data-mw-piece")!.split("/")[2]!, top: c.getBoundingClientRect().top, bottom: c.getBoundingClientRect().bottom })),
         };
       });
       expectEqual("frame width", seen.width, 375);
       expectEqual("tools shown", seen.tools, []);
       const byTop = [...seen.stack].sort((x, y) => x.top - y.top);
-      expectEqual("stack order", byTop.map((p) => p.id), order);
+      expectEqual("stack order", byTop.map((p) => p.id), order.filter((id) => byTop.some((p) => p.id === id)));
       for (let i = 1; i < byTop.length; i++) if (byTop[i]!.top < byTop[i - 1]!.bottom - 1) throw new Error(`${byTop[i]!.id} overlaps ${byTop[i - 1]!.id}`);
       await b.page.click('button[data-width="desktop"]');
       await b.settle();
-      await b.undoAll(8);
+      await b.undoAll(1);
     },
   },
   {
     id: "S12",
     name: "Reload: the draft comes back as version 5 with the same layout",
     async run(b) {
-      await b.dragPiece("header/branding/search", (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 }), "header/info/staff");
+      const sr = await b.rectOf("header/main/search");
+      await b.dragPiece("header/main/search", (r) => ({ x: r.x + r.w / 2, y: r.y + r.h + sr.h / 2 + 4 }), "header/main/quicklinks");
       const moved = await b.spec();
       await b.undoAll(1);
       await b.page.click("#pv-redo");
@@ -296,7 +283,7 @@ export const REBUILD: Scenario[] = [
       const back = await b.spec();
       expectEqual("version", back.specVersion, 5);
       expectEqual("same layout", canon(back), canon(moved));
-      expectEqual("search shows in info", (await b.pieces("header/info/")).includes("header/info/search"), true);
+      expectEqual("the search bar on the header", (await b.pieces("header/main/")).includes("header/main/search"), true);
     },
   },
 ];

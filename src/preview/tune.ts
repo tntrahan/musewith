@@ -6,6 +6,8 @@
 // Layout picks (parts and their options) are layout changes. Everything else is a look
 // change, free after purchase (CLAUDE.md section 8). The panel says which is which.
 
+import { canvasCard } from "../editor/panel/canvas-card";
+import { CANVAS_NAME } from "../spec/canvas";
 import type { ButtonSetting, ColorRoles, ElementStyle, Gradient, LayoutSection, ThemeSpec } from "../spec/schema";
 import { checkLayout, componentOf, dropUnpicked, fitPage, layoutEmpty, slotKey, type LibraryIndex, withBuyerBoxes } from "../spec/arrangement";
 import type { PieceRef } from "../editor/edits";
@@ -650,6 +652,13 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       const id = rest.join("/");
       const part = ctx.parts.find((x) => x.id === ctx.spec().parts[sec]?.part);
       const slot = part?.slots?.[slotName];
+      // A piece on a header canvas (K3) has no slot: its own small card.
+      if (!slot && slotName === CANVAS_NAME && part) {
+        const place = el("div", { class: "tune-inspect-place" });
+        place.append(el("p", { class: "tune-inspect-sub" }, "Where it sits in the header"));
+        canvasCard(place, { section: sec, slot: slotName, id }, { spec: ctx.spec, dispatch: (e) => ctx.dispatch(e) }, ctx.lib, { shade, shaded });
+        panes.layout.append(place);
+      }
       if (slot) {
         const place = el("div", { class: "tune-inspect-place" });
         place.append(el("p", { class: "tune-inspect-sub" }, `Where it sits in ${slot.label.replace(/^The /, "the ")}`));
@@ -1178,14 +1187,20 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     arrangementCard(parent, ref, { spec: ctx.spec, dispatch: (e) => ctx.dispatch(e) }, withBuyerBoxes(ctx.spec(), ctx.lib), {
       label: slot.label,
       ...(slot.facts ? { facts: slot.facts } : {}),
-      // A shade behind words over a picture: a panel-colored box with a little room (plan 5.7).
-      shade: (address) =>
-        ctx.change((spec) => {
-          const all = (spec.tokens.elements ??= {});
-          all[address] = { ...all[address], fill: { color: "surface" }, padding: { l: 8, r: 8, t: 4, b: 4 }, corners: { all: 4 } };
-        }),
-      shaded: (address) => !!ctx.spec().tokens.elements?.[address]?.fill?.color,
+      shade,
+      shaded,
     });
+  }
+
+  // A shade behind words over a picture: a panel-colored box with a little room (plan 5.7).
+  function shade(address: string): void {
+    ctx.change((spec) => {
+      const all = (spec.tokens.elements ??= {});
+      all[address] = { ...all[address], fill: { color: "surface" }, padding: { l: 8, r: 8, t: 4, b: 4 }, corners: { all: 4 } };
+    });
+  }
+  function shaded(address: string): boolean {
+    return !!ctx.spec().tokens.elements?.[address]?.fill?.color;
   }
 
   // The skin's colors for the theme on screen, offered in every color picker for reuse.

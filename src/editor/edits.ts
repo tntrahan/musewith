@@ -90,6 +90,8 @@ export type Edit =
   | { t: "dropEl"; el: string; target: DropTarget }
   // A canvas's text pieces whose words need more rows (canvas plan): measured by the frame.
   | { t: "fit"; section: LayoutSection; sizes: { id: PieceId; h: number }[] }
+  // A canvas picture's shape: width over height, or null for the frame's own (K3, C10).
+  | { t: "ratio"; piece: PieceRef; ratio: number | null }
   | { t: "hideEl"; el: string }
   | { t: "showEl"; el: string }
   // The page (F6): src/editor/page-edits.ts.
@@ -351,6 +353,8 @@ function run(spec: EditableSpec, edit: Edit, lib: LibraryIndex, notes: string[],
   };
   if (canvasEdit(spec, edit, lib, (e) => run(spec, e, lib, notes, touched), slotPiece)) return;
   switch (edit.t) {
+    case "ratio":
+      return refuse("Pick its shape in Style. Only pieces on a canvas keep a shape of their own");
     case "region":
     case "size":
     case "sideWidth":

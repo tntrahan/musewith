@@ -77,4 +77,43 @@ describe("canvas edits", () => {
     const s1 = ok(s0, { t: "reset", slot: main });
     expect(s1.layout?.canvases).toBeUndefined();
   });
+  it("give a picture a shape: its rows follow its width, the pieces under it move down", () => {
+    const s0 = base("header.arch");
+    const s1 = ok(s0, { t: "ratio", piece: { ...main, id: "image" }, ratio: 1 });
+    const f = frame(s1, "header.arch/main", "image")!;
+    expect(f.h).toBe(Math.max(1, Math.round((f.w * 1280) / 48 / 8)));
+    expect(s1.layout?.canvases?.["header.arch/main"]?.pieces.find((p) => p.id === "image")?.ratio).toBe(1);
+    const pieces = s1.layout!.canvases!["header.arch/main"]!.pieces;
+    const under = pieces.filter((p) => p.id !== "image" && p.id !== "plate" && p.frame.x < f.x + f.w && f.x < p.frame.x + p.frame.w && p.frame.y > f.y);
+    for (const p of under) expect(p.frame.y).toBeGreaterThanOrEqual(f.y + f.h);
+    const s2 = ok(s1, { t: "ratio", piece: { ...main, id: "image" }, ratio: null });
+    expect(s2.layout?.canvases?.["header.arch/main"]?.pieces.find((p) => p.id === "image")?.ratio).toBeUndefined();
+    expect(applyEdit(s0, { t: "ratio", piece: { ...main, id: "image" }, ratio: 9 }, lib).ok).toBe(false);
+    expect(applyEdit(s0, { t: "ratio", piece: { ...main, id: "plate" }, ratio: 1 }, lib).ok).toBe(false);
+  });
+  it("take a piece from another box with its own block, and the paid skin prints it on the header", () => {
+    const s0 = base("header.foundation");
+    const s1 = ok(s0, { t: "drop", piece: { section: "navigation", slot: "guest", id: "login" }, target: { kind: "cell", slot: main, cell: { c: 5, r: 3, w: 4, h: 3 } } });
+    const p = s1.layout!.canvases!["header.foundation/main"]!.pieces.find((q) => q.entry === "login")!;
+    expect(p.block).toBeTruthy();
+    const out = renderJcinkSkin(s1);
+    expect(out.issues.filter((i) => i.severity === "hard")).toEqual([]);
+    expect(out.skin.wrapper).toContain("act=Login&CODE=00");
+  });
+
+  it("move a library element onto the header, hide it, and move it back out", () => {
+    const s0 = base("header.foundation");
+    const addr = "fh-quicklinks@0.1.0";
+    const s1 = ok(s0, { t: "dropEl", el: addr, target: { kind: "cell", slot: main, cell: { c: 5, r: 3, w: 4, h: 3 } } } as Edit);
+    expect(s1.layout!.canvases!["header.foundation/main"]!.pieces.some((q) => q.id === `el:${addr}`)).toBe(true);
+    const wrapper = renderJcinkSkin(s1).skin.wrapper;
+    // The element prints once, on its own frame.
+    expect(wrapper.split(`data-mw-el="${addr}"`).length - 1).toBeLessThanOrEqual(1);
+    expect(wrapper).toContain("grid-area: 3 / 5 / span 3 / span 4");
+    const s2 = ok(s1, { t: "remove", piece: { ...main, id: `el:${addr}` } });
+    expect(s2.layout!.canvases!["header.foundation/main"]!.pieces.find((q) => q.id === `el:${addr}`)?.hidden).toBe(true);
+    const s3 = ok(s1, { t: "dropEl", el: addr, target: { kind: "insert", slot: { section: "navigation", slot: "links" }, index: 0 } } as Edit);
+    expect(s3.layout!.canvases!["header.foundation/main"]!.pieces.some((q) => q.id === `el:${addr}`)).toBe(false);
+    expect(s3.layout!.boxes["slot:navigation.foundation/links"]?.pieces.some((q) => q.id === `el:${addr}`)).toBe(true);
+  });
 });

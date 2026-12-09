@@ -21,10 +21,9 @@ import { PHONE } from "./e2e/scenarios-phone";
 import { TRUE } from "./e2e/scenarios-true";
 import { CANVAS } from "./e2e/scenarios-canvas";
 
-// The canvas scenarios (C1 to C11) run only with --canvas until the canvas editor lands (K3),
-// so CI stays green while they are written ahead of the code.
-const CANVAS_ON = process.argv.includes("--canvas");
-const SCENARIOS: Scenario[] = [...REBUILD, ...FREE, ...SCOPE, ...ELEMENTS, ...PAGE, ...STYLE, ...PHONE, ...TRUE, ...(CANVAS_ON ? CANVAS : [])];
+// The canvas scenarios (C1 to C11) run with the rest since K3 (2026-12-09). --canvas is still
+// accepted, so older notes that pass it keep working.
+const SCENARIOS: Scenario[] = [...REBUILD, ...FREE, ...SCOPE, ...ELEMENTS, ...PAGE, ...STYLE, ...PHONE, ...TRUE, ...CANVAS];
 
 async function main(): Promise<void> {
   const only = process.argv.includes("--only") ? new Set(process.argv[process.argv.indexOf("--only") + 1]!.split(",")) : null;

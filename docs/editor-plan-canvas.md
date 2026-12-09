@@ -169,7 +169,7 @@ Each runs in the browser like S1 to S37, and Tracey tests C1 to C6 by hand befor
   Golden output unchanged for every saved skin.
 - K2 (done 2026-12-09). Frame side: one canvas scene per header, drag that keeps size, resize from every handle,
   least widths, guides, panels, live room. C1 to C5, C8, C9 and C11 pass.
-- K3. Phones and the paid skin. C6, C7 and C10 pass. Every older scenario passes or is rewritten for
+- K3 (done 2026-12-09). Phones and the paid skin. C6, C7 and C10 pass. Every older scenario passes or is rewritten for
   the canvas with a note in the decision log.
 - K4. Tracey tests on the live builder after a merge she approves. Then the next canvas (post row).
 

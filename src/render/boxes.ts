@@ -32,6 +32,16 @@ const VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input"
 const NOT_BOX = new Set(["a", "button", "label", "select", "table", "thead", "tbody", "tr", "ul", "ol", "p", "h1", "h2", "h3", "h4", "h5", "h6", "svg"]);
 export const canHold = (n: ElNode): boolean => !!n.addr && !n.locked && !VOID.has(n.tag) && !NOT_BOX.has(n.tag) && !/\/\s*>$/.test(n.open);
 
+// The boxes applyBoxes reads, with each canvas's moved elements as one more box (K3): their
+// placeholders print where the canvas puts them, and they leave home like any moved element.
+export function boxesWithCanvases(layout: { boxes?: Record<string, BoxArrangement>; canvases?: Record<string, { pieces: { id: string; hidden?: true }[] }> } | undefined): Record<string, BoxArrangement> {
+  const boxes = layout?.boxes ?? {};
+  const extra = Object.entries(layout?.canvases ?? {})
+    .map(([key, c]) => [`canvas:${key}`, { pieces: c.pieces.filter((p) => isElId(p.id)).map((p) => ({ id: p.id, entry: "el", ...(p.hidden ? { hidden: true as const } : {}) })) }] as const)
+    .filter(([, a]) => a.pieces.length);
+  return extra.length ? { ...boxes, ...Object.fromEntries(extra) } : boxes;
+}
+
 // Every address a box names as a piece, hidden ones included: they leave home and never print.
 export function movedAddresses(boxes: Record<string, BoxArrangement>): Set<string> {
   const out = new Set<string>();

@@ -1,0 +1,134 @@
+// The card for a piece on a canvas (K3): what "Where it sits" shows when the picked piece lives
+// on a header canvas, not in a slot. A picture gets its shape (square, wide and the rest, or the
+// frame's own), and every piece gets Bring forward and Send back. Moving and resizing happen on
+// the preview itself. Every control sends one Edit, like the arrangement card.
+//
+// Plain DOM (no Web Awesome), so it runs in jsdom tests.
+
+import { canvasKey, isPanel, type CanvasPiece } from "../../spec/canvas";
+import type { LayoutSection } from "../../spec/sections";
+import { arrangementOf, hiddenPieces, type LibraryIndex } from "../../spec/arrangement";
+import { canvasSlots } from "../canvas-edits";
+import type { CardHost } from "./arrangement";
+import type { Edit, PieceRef } from "../edits";
+
+// Kinds that show a picture.
+const PICTURE = /image|portrait|avatar|picture|photo/;
+
+// The shapes offered, width over height. Their words match the Style card's picture shapes.
+export const CANVAS_SHAPES: { ratio: number | null; label: string }[] = [
+  { ratio: null, label: "Its own shape" },
+  { ratio: 1, label: "Square" },
+  { ratio: 3 / 4, label: "Tall (3 by 4)" },
+  { ratio: 2 / 3, label: "Taller (2 by 3)" },
+  { ratio: 4 / 3, label: "Wide (4 by 3)" },
+  { ratio: 16 / 9, label: "Wider (16 by 9)" },
+  { ratio: 3, label: "Banner (3 by 1)" },
+];
+
+const h = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, ...kids: (Node | string)[]): HTMLElementTagNameMap[K] => {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  el.append(...kids);
+  return el;
+};
+
+// The piece as the canvas holds it now: the buyer's canvas, else the library's starting one.
+export function canvasPiece(spec: ReturnType<CardHost["spec"]>, lib: LibraryIndex, section: LayoutSection, id: string): CanvasPiece | null {
+  const part = spec.parts[section]?.part;
+  if (!part) return null;
+  const key = canvasKey(part);
+  const canvas = spec.layout?.canvases?.[key] ?? lib.canvases?.[key];
+  return canvas?.pieces.find((p) => p.id === id) ?? null;
+}
+
+// The words-over-a-picture shade (plan 5.7), the same as the slot card's.
+export interface CanvasCardOptions {
+  shade?: (address: string) => void;
+  shaded?: (address: string) => boolean;
+}
+
+const kindOf = (p: CanvasPiece): string => (typeof p.entry === "string" ? p.entry : p.entry.kind);
+const overlap = (a: CanvasPiece["frame"], b: CanvasPiece["frame"]) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+// The block a kind prints with on this header: the piece's own, else the first slot's.
+function blockOf(lib: LibraryIndex, part: string, p: CanvasPiece): string | null {
+  if (p.block) return p.block;
+  for (const def of Object.values(lib.parts[part]?.slots ?? {})) if (def.blocks[kindOf(p)]) return def.blocks[kindOf(p)]!;
+  return null;
+}
+
+export function canvasCard(root: HTMLElement, ref: PieceRef, host: CardHost, lib: LibraryIndex, opts: CanvasCardOptions = {}): void {
+  const card = h("div", { class: "tune-slot tune-canvas-card" });
+  root.append(card);
+  const draw = () => {
+    card.replaceChildren();
+    const p = canvasPiece(host.spec(), lib, ref.section as LayoutSection, ref.id);
+    const kind = p ? (typeof p.entry === "string" ? p.entry : p.entry.kind) : ref.id;
+    card.append(h("p", { class: "tune-note" }, "Drag it anywhere in the header. Drag a handle to resize it."));
+    const send = (edit: Edit, near: HTMLElement) => {
+      const r = host.dispatch(edit);
+      if (!r.ok) {
+        let msg = near.querySelector<HTMLElement>(":scope > .tune-slot-error");
+        if (!msg) near.append((msg = h("p", { class: "tune-note tune-slot-error", role: "alert" })));
+        msg.textContent = r.reason;
+        return;
+      }
+      if (card.isConnected) draw();
+    };
+    if (PICTURE.test(kind) && !(p && isPanel(p))) {
+      const row = h("div", { class: "tune-row tune-canvas-shape", role: "group", "aria-label": "Shape" });
+      row.append(h("span", { class: "tune-slot-name" }, "Shape"));
+      for (const s of CANVAS_SHAPES) {
+        const on = s.ratio === null ? !p?.ratio : !!p?.ratio && Math.abs(p.ratio - s.ratio) < 0.001;
+        const b = h("button", { type: "button", class: "pv-btn tune-small", "data-ratio": s.ratio === null ? "own" : String(+s.ratio.toFixed(4)), "aria-pressed": String(on) }, s.label);
+        b.addEventListener("click", () => send({ t: "ratio", piece: ref, ratio: s.ratio }, row));
+        row.append(b);
+      }
+      card.append(row);
+    }
+    // Words over a picture: check it reads well, or add a shade behind the words.
+    const part = host.spec().parts[ref.section]?.part;
+    const all = part ? (host.spec().layout?.canvases?.[canvasKey(part)] ?? lib.canvases?.[canvasKey(part)])?.pieces ?? [] : [];
+    if (p && part && !PICTURE.test(kind) && !isPanel(p) && all.some((o) => o !== p && !o.hidden && PICTURE.test(kindOf(o)) && !isPanel(o) && overlap(o.frame, p.frame))) {
+      const advice = h("div", { class: "tune-slot-advice", role: "note" }, h("p", { class: "tune-note" }, "Words over a picture can be hard to read. Check them in light and dark."));
+      const block = blockOf(lib, part, p);
+      if (block && opts.shade) {
+        const address = `${block}@0`;
+        const done = opts.shaded?.(address) ?? false;
+        const b = h("button", { type: "button", class: "pv-btn tune-small", "aria-label": "Add a shade behind the words" }, done ? "Shade added" : "Add a shade behind the words");
+        b.disabled = done;
+        b.addEventListener("click", () => {
+          opts.shade!(address);
+          if (card.isConnected) draw();
+        });
+        advice.append(b);
+      }
+      card.append(advice);
+    }
+    const layer = h("div", { class: "tune-row tune-canvas-layer" });
+    const fwd = h("button", { type: "button", class: "pv-btn tune-small" }, "Bring forward");
+    const back = h("button", { type: "button", class: "pv-btn tune-small" }, "Send back");
+    fwd.addEventListener("click", () => send({ t: "layer", piece: ref, to: "forward" }, layer));
+    back.addEventListener("click", () => send({ t: "layer", piece: ref, to: "backward" }, layer));
+    layer.append(fwd, back);
+    card.append(layer);
+    // Pieces taken off the header, each with Show (the slot card's hidden list).
+    // Before the first edit the header still keeps them in its old slots.
+    const made = !!(part && host.spec().layout?.canvases?.[canvasKey(part)]);
+    const held: { id: string; entry: CanvasPiece["entry"] }[] = made || !part ? all.filter((o) => o.hidden) : canvasSlots(lib, part).flatMap(([name, def]) => hiddenPieces(arrangementOf(host.spec(), ref.section as LayoutSection, def, name)));
+    if (held.length) {
+      const list = h("ul", { class: "tune-slot-held" });
+      for (const o of held) {
+        const k = typeof o.entry === "string" ? o.entry : o.entry.kind;
+        const li = h("li", { "data-piece": o.id }, h("span", { class: "tune-slot-name" }, k));
+        const show = h("button", { type: "button", class: "pv-btn tune-small", "aria-label": `Show ${k}` }, "Show");
+        show.addEventListener("click", () => send({ t: "show", piece: { section: ref.section, slot: ref.slot, id: o.id } }, li));
+        li.append(show);
+        list.append(li);
+      }
+      card.append(h("p", { class: "tune-slot-title" }, "Taken off the header"), list);
+    }
+  };
+  draw();
+}

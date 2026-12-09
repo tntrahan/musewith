@@ -3,7 +3,10 @@
 
 import { renderJcinkSkin } from "../../src/render/jcink";
 import { themeSpecSchema } from "../../src/spec/schema";
-import { BASE, canon, diff, expectEqual, ids, pieceOf, type Builder, type Scenario, type Spec } from "./harness";
+import { BASE, canon, canvasOf, diff, expectEqual, ids, type Builder, type Scenario, type Spec } from "./harness";
+
+// The header canvas pieces whose kind matches.
+const onHeader = (s: Spec, kind: RegExp): string[] => (canvasOf(s, "header")?.pieces ?? []).filter((p) => kind.test(typeof p.entry === "string" ? p.entry : String((p.entry as { kind?: string })?.kind))).map((p) => p.id);
 
 // The red refusal tag the overlay shows while a drag hovers a box that can't take the piece.
 async function refusal(b: Builder): Promise<string | null> {
@@ -47,7 +50,7 @@ const seeded = (boxes: Record<string, unknown>): Spec => {
 export const SCOPE: Scenario[] = [
   {
     id: "S21",
-    name: "The login link sits in the header, the top bar and the left zone, and the paid skin prints three",
+    name: "The login link sits in the top bar and twice on the header, and the paid skin prints three",
     seed: structuredClone(BASE.spec),
     async run(b) {
       await viewer(b, "guest");
@@ -57,16 +60,18 @@ export const SCOPE: Scenario[] = [
       await b.settle();
       let s = await b.spec();
       expectEqual("top bar after Ctrl+D", ids(s, "navigation", "guest"), ["login", "login~2", "register"]);
-      // The copy moves into the header's name area.
-      await b.dragPiece("navigation/guest/login~2", (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 }), "header/branding/search");
+      // The copy moves onto the header, over the search bar.
+      await b.dragPiece("navigation/guest/login~2", (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 }), "header/main/search");
       await b.settle();
-      // A third from Add pieces, into the empty left zone.
-      await b.chipToSpot("Log in link (another)", "header/left");
+      // A third from Add pieces, onto the header right of the board name.
+      await b.chip("Log in link (another)", async () => {
+        const r = await b.rectOf("header/main/boardname");
+        return { x: r.x + r.w + 40, y: r.y + r.h / 2 };
+      });
       s = await b.spec();
       // Back to its own pieces, so the top bar's box is left out again.
       expectEqual("top bar", ids(s, "navigation", "guest"), null);
-      expectEqual("header login", pieceOf(s, "header", "branding", "login~2")?.entry, "login");
-      expectEqual("left zone", ids(s, "header", "left"), ["login~3"]);
+      expectEqual("login links on the header", onHeader(s, /^login$/).length, 2);
       expectEqual("three login links on the page", (await b.pieces("")).filter((a) => /\/login(~\d+)?$/.test(a)).length, 3);
       const paid = renderJcinkSkin(themeSpecSchema.parse(s) as never);
       const hard = paid.issues.filter((i) => i.severity === "hard");
@@ -80,7 +85,7 @@ export const SCOPE: Scenario[] = [
   },
   {
     id: "S22",
-    name: "The viewer's picture sits in the top bar, the header and the left zone",
+    name: "The viewer's picture sits in the top bar and twice on the header",
     seed: structuredClone(BASE.spec),
     async run(b) {
       const add = async (to: () => Promise<{ x: number; y: number }>, label: string) => b.chip(label, to);
@@ -92,12 +97,15 @@ export const SCOPE: Scenario[] = [
       let first = "";
       for (const a of await b.pieces("navigation/")) if (!first && (await b.rectOf(a)).w > 0) first = a;
       await add(center(first), "Your picture (menu)");
-      await add(center("header/branding/search"), "Your picture (menu) (another)");
-      await b.chipToSpot("Your picture (menu) (another)", "header/left");
+      await add(center("header/main/search"), "Your picture (menu) (another)");
+      await add(async () => {
+        const r = await b.rectOf("header/main/boardname");
+        return { x: r.x + r.w + 40, y: r.y + r.h / 2 };
+      }, "Your picture (menu) (another)");
       const s = await b.spec();
       const nav = first.split("/")[1]!;
-      const where = [ids(s, "navigation", nav), ids(s, "header", "branding"), ids(s, "header", "left")].map((l) => (l ?? []).filter((id) => id.startsWith("myavatar")));
-      expectEqual("pictures by spot", where, [["myavatar"], ["myavatar~2"], ["myavatar~3"]]);
+      expectEqual("a picture in the top bar", (ids(s, "navigation", nav) ?? []).filter((id) => id.startsWith("myavatar")).length, 1);
+      expectEqual("pictures on the header", onHeader(s, /^myavatar$/).length, 2);
       expectEqual("three pictures on the page", (await b.pieces("")).filter((a) => /\/myavatar(~\d+)?$/.test(a)).length, 3);
       await b.undoAll(3);
     },
