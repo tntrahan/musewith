@@ -855,6 +855,67 @@
   "rows": 1,
   "cells": {}
  },
+ "header.overlay/above": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {}
+ },
+ "header.overlay/footer": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {}
+ },
+ "header.overlay/left": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {}
+ },
+ "header.overlay/right": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {}
+ },
+ "header.overlay/under": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {}
+ },
+ "header.overlay/words": {
+  "cols": 12,
+  "rows": 5,
+  "cells": {
+   "boardname": {
+    "c": 1,
+    "w": 12,
+    "r": 1,
+    "h": 1
+   },
+   "divider": {
+    "c": 1,
+    "w": 1,
+    "r": 2,
+    "h": 1
+   },
+   "tagline": {
+    "c": 1,
+    "w": 12,
+    "r": 3,
+    "h": 1
+   },
+   "search": {
+    "c": 1,
+    "w": 12,
+    "r": 4,
+    "h": 1
+   },
+   "toggle": {
+    "c": 1,
+    "w": 1,
+    "r": 5,
+    "h": 1
+   }
+  }
+ },
  "header.slim/above": {
   "cols": 12,
   "rows": 1,

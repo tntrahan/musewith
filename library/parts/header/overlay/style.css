@@ -1,0 +1,199 @@
+/* Words over the image: the board name, tagline and search sit straight on the photo, over a
+   dark shade that keeps them readable. Options: where the words sit, the kind of shade
+   (a fade from the bottom, the whole photo dimmed, or a band behind the words) and the height.
+   Without an image, the header shows a blend of the skin's accent colors. */
+
+#logo {
+  margin: 0;
+  padding: 0;
+}
+
+.mho {
+  --mho-words: #ffffff;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  min-height: 420px;
+  margin-bottom: var(--spacing-md);
+  padding: var(--spacing-xl);
+  box-sizing: border-box;
+  overflow: hidden;
+  position: relative;
+  isolation: isolate;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-small);
+}
+
+.mw-header-height-medium .mho {
+  min-height: 300px;
+}
+
+/* The photo on its own layer, so the per-theme dimming touches only the photo. */
+.mho::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background-color: var(--color-primary);
+  background-image: var(--header-image), linear-gradient(135deg, var(--color-primary), var(--color-secondary));
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  filter: var(--bg-filter);
+}
+
+/* The shade. "fade": dark at the bottom, clear at the top. "dim": the whole photo. */
+.mho::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0.45) 45%, rgba(0, 0, 0, 0) 80%);
+}
+
+.mw-header-place-center .mho::after {
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.35) 70%);
+}
+
+.mw-header-shade-dim .mho::after {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.mw-header-shade-band .mho::after {
+  display: none;
+}
+
+.mho-words {
+  max-width: 640px;
+  color: var(--mho-words);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+.mw-header-shade-band .mho-words {
+  padding: var(--spacing-md) var(--spacing-lg);
+  border-radius: var(--radius-sm);
+  background: rgba(0, 0, 0, 0.62);
+  text-shadow: none;
+}
+
+.mw-header-place-bottom .mho {
+  justify-content: center;
+}
+
+.mw-header-place-bottom .mho-words,
+.mw-header-place-center .mho-words {
+  text-align: center;
+}
+
+.mw-header-place-center .mho {
+  align-items: center;
+  justify-content: center;
+}
+
+.mhh-name {
+  margin: 0;
+  line-height: 1.05;
+}
+
+.mhh-name a,
+.mhh-name a:link,
+.mhh-name a:visited {
+  font: 3.4rem var(--font-decorative);
+  color: var(--mho-words);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.mhh-name a:hover {
+  opacity: 0.85;
+}
+
+.mhh-name a:focus-visible {
+  outline: 2px solid var(--mho-words);
+  outline-offset: 4px;
+}
+
+.mhh-tagline {
+  margin: var(--spacing-sm) 0 0;
+  font: var(--font-size-small) var(--font-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--mho-words);
+}
+
+.mho .mw-orn {
+  background-color: var(--mho-words);
+}
+
+.mho .mh-search {
+  display: flex;
+  gap: var(--spacing-xs);
+  max-width: 420px;
+  margin: var(--spacing-md) 0 0;
+}
+
+.mw-header-place-bottom .mho .mh-search,
+.mw-header-place-center .mho .mh-search {
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.mho .mh-search input[type="text"] {
+  flex: 1;
+  min-width: 0;
+}
+
+.mho .mh-search button {
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: 600 var(--font-size-small) var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-shadow: none;
+  cursor: pointer;
+}
+
+.mho .mh-search button:hover {
+  opacity: 0.85;
+}
+
+.mho-words a,
+.mho-words a:link,
+.mho-words a:visited {
+  color: var(--mho-words);
+}
+
+@media (max-width: 600px),
+       (max-device-width: 600px) {
+  .mho,
+  .mw-header-height-medium .mho {
+    min-height: 260px;
+    padding: var(--spacing-lg) var(--spacing-md);
+  }
+
+  .mho-words {
+    width: 100%;
+  }
+
+  .mhh-name a,
+  .mhh-name a:link,
+  .mhh-name a:visited {
+    font-size: 2.3rem;
+  }
+}
+
+/* The header divider: under the name, lined up with the words. */
+.mho .mw-orn {
+  width: 200px;
+  max-width: 70%;
+  margin-right: auto;
+  margin-left: 0;
+}
+
+.mw-header-place-bottom .mho .mw-orn,
+.mw-header-place-center .mho .mw-orn {
+  margin-left: auto;
+}

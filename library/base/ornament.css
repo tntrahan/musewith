@@ -22,8 +22,8 @@
 
 /* :where() keeps these selectors as light as a plain ".x .mw-orn", so parts can still adjust
    their own dividers. */
-.mw-orn-header :where(.mhh, .mhs-bar) .mw-orn,
-.mw-orn-headings .mw-orn:where(:not(:is(.mhh, .mhs-bar, .mwe-head) .mw-orn, .mw-orn-post)),
+.mw-orn-header :where(.mhh, .mho, .mhs-bar) .mw-orn,
+.mw-orn-headings .mw-orn:where(:not(:is(.mhh, .mho, .mhs-bar, .mwe-head) .mw-orn, .mw-orn-post)),
 .mw-orn-posts :where(.mwe-head) .mw-orn,
 .mw-orn-posts .mw-orn-post {
   display: block;
