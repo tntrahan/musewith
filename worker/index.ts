@@ -14,7 +14,8 @@
 //   ADMIN_EMAILS     secret, the email(s) allowed to see /stats/ and /admin/, comma separated
 //   AFFILIATE_EMAIL_TO  secret, the inbox that hello@musewith.app forwards to. Affiliation
 //                    requests are emailed there through the AFFILIATE_MAIL binding
-//                    (wrangler.jsonc). Cloudflare only sends to addresses verified in Email
+//                    (wrangler.jsonc, off until Tracey sets this up). The address never
+//                    reaches the browser. Cloudflare only sends to addresses verified in Email
 //                    Routing, so this must be that verified inbox. Without it, requests are
 //                    still kept and show on /admin/.
 // Saved skins (2026-12-05): a member's theme specs from the Skin Builder preview, checked
@@ -763,7 +764,7 @@ async function affiliateRequest(req: Request, env: Env): Promise<Response> {
   if (b.member !== true || b.shows !== true) return json({ error: "Please confirm both rules: you're a member, and your site shows our button." }, 400);
   const since = new Date(Date.now() - 86400000).toISOString();
   const recent = await env.DB.prepare(`SELECT COUNT(*) AS n FROM affiliate_requests WHERE user_id = ? AND at > ?`).bind(user.id, since).first<{ n: number }>();
-  if ((recent?.n ?? 0) >= AFFILIATE_DAILY_LIMIT) return json({ error: "You've sent a few requests today. Please wait a day, or email hello@musewith.app." }, 429);
+  if ((recent?.n ?? 0) >= AFFILIATE_DAILY_LIMIT) return json({ error: "You've sent a few requests today. Please wait a day and try again." }, 429);
   const at = now();
   const row = await env.DB.prepare(`INSERT INTO affiliate_requests (user_id, name, site, button, note, at) VALUES (?, ?, ?, ?, ?, ?) RETURNING id`)
     .bind(user.id, name, site, button, note || null, at)
