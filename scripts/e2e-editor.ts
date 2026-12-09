@@ -21,10 +21,14 @@ import { PHONE } from "./e2e/scenarios-phone";
 import { TRUE } from "./e2e/scenarios-true";
 import { CANVAS } from "./e2e/scenarios-canvas";
 import { PIECES } from "./e2e/scenarios-pieces";
+import { NAVS } from "./e2e/scenarios-nav";
 
 // The canvas scenarios (C1 to C11) run with the rest since K3 (2026-12-09). --canvas is still
 // accepted, so older notes that pass it keep working.
-const SCENARIOS: Scenario[] = [...REBUILD, ...FREE, ...SCOPE, ...ELEMENTS, ...PAGE, ...STYLE, ...PHONE, ...TRUE, ...CANVAS, ...PIECES];
+// The navigation canvas scenarios (N1 to N8, L1) fail until L1a lands, so they run only with --nav
+// (or --only) until then.
+const NAV_READY = process.argv.includes("--nav") || process.argv.includes("--only");
+const SCENARIOS: Scenario[] = [...REBUILD, ...FREE, ...SCOPE, ...ELEMENTS, ...PAGE, ...STYLE, ...PHONE, ...TRUE, ...CANVAS, ...PIECES, ...(NAV_READY ? NAVS : [])];
 
 async function main(): Promise<void> {
   const only = process.argv.includes("--only") ? new Set(process.argv[process.argv.indexOf("--only") + 1]!.split(",")) : null;
