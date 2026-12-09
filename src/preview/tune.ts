@@ -203,6 +203,8 @@ const VALUE_LABELS: Record<string, string> = {
   fold: "Each folds open and shut",
   click: "On a tap or click",
   hover: "Under the pointer",
+  board: "Board panel open",
+  shut: "Shut until tapped",
 };
 
 // "portrait-left" -> "Portrait left", true -> "On"

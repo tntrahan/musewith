@@ -1,0 +1,87 @@
+    <!-- Tabbed menu panels: the board name, then tabs. Each tab opens a panel of links under the bar. -->
+    <nav id="mw-tabbed" class="mnc mnt mw-box-navigation" aria-label="Board menu">
+      <div class="mnc-inner mnt-inner">
+        <div class="mnt-top">
+          <div class="mnt-start">
+{{slot:start}}
+</div>
+          <div class="mnt-tabs mw-f-nav" role="tablist" aria-label="Menu">
+            <button type="button" class="mnt-tab" id="mnt-board-tab" role="tab" aria-controls="mnt-board">Board</button>
+            <button type="button" class="mnt-tab" id="mnt-account-tab" role="tab" aria-controls="mnt-account"><span class="m-<!-- |g_id| -->"><span class="mnc-avatar mw-av-small" data-mw-photo><!-- |avatar| --></span></span><span>Account</span></button>
+            <button type="button" class="mnt-tab mnt-more-tab" id="mnt-more-tab" role="tab" aria-controls="mnt-more">More</button>
+          </div>
+          <div class="mnt-end">
+{{slot:end}}
+</div>
+        </div>
+        <div class="mnt-panel" id="mnt-board" role="tabpanel" aria-labelledby="mnt-board-tab">
+{{slot:board}}
+</div>
+        <div class="mnt-panel mnt-account" id="mnt-account" role="tabpanel" aria-labelledby="mnt-account-tab">
+          <div class="mnt-group m-<!-- |g_id| -->">
+            {{slot:acctmember}}
+          </div>
+          <div class="mnt-group g-<!-- |g_id| -->" style="display: none;">
+            {{slot:acctguest}}
+          </div>
+          {{slot:acctend}}
+        </div>
+        <div class="mnt-panel" id="mnt-more" role="tabpanel" aria-labelledby="mnt-more-tab">
+{{slot:more}}
+</div>
+      </div>
+    </nav>
+    <script>
+      // Tabbed menu panels. One panel shows at a time. With option "start" set to shut, every
+      // panel starts shut, a second tap on its tab shuts it again, and Escape shuts it.
+      // The More tab leaves while its panel is empty. Without this script every panel shows.
+      (function () {
+        var nav = document.getElementById("mw-tabbed");
+        if (!nav) return;
+        var more = document.getElementById("mnt-more");
+        if (more && more.children.length === 0) {
+          more.parentNode.removeChild(more);
+          var moreTab = nav.querySelector(".mnt-more-tab");
+          if (moreTab) moreTab.parentNode.removeChild(moreTab);
+        }
+        var tabs = nav.querySelectorAll(".mnt-tab");
+        var shutMode = document.body.classList.contains("mw-navigation-start-shut");
+        var current = -1;
+        function panel(k) {
+          return document.getElementById(tabs[k].getAttribute("aria-controls"));
+        }
+        function show(i, focus) {
+          current = i;
+          for (var k = 0; k < tabs.length; k++) {
+            var on = k === i;
+            tabs[k].setAttribute("aria-selected", on ? "true" : "false");
+            tabs[k].tabIndex = on || (i < 0 && k === 0) ? 0 : -1;
+            panel(k).hidden = !on;
+          }
+          nav.classList.toggle("mnt-is-open", i >= 0);
+          if (focus && i >= 0) tabs[i].focus();
+        }
+        for (var t = 0; t < tabs.length; t++) {
+          (function (tab, i) {
+            tab.addEventListener("click", function () {
+              show(shutMode && current === i ? -1 : i, false);
+            });
+            tab.addEventListener("keydown", function (e) {
+              var to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+              if (to === undefined) return;
+              e.preventDefault();
+              show((to + tabs.length) % tabs.length, true);
+            });
+          })(tabs[t], t);
+        }
+        if (shutMode) {
+          document.addEventListener("keydown", function (e) {
+            if (e.key !== "Escape" || current < 0) return;
+            var was = current;
+            show(-1, false);
+            tabs[was].focus();
+          });
+        }
+        show(shutMode ? -1 : 0, false);
+      })();
+    </script>

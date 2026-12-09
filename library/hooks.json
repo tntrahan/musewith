@@ -30,6 +30,11 @@
     "why": "found anywhere on the page"
   },
   {
+    "selector": "#mnt-more",
+    "root": null,
+    "why": "the More panel, removed with its tab while empty"
+  },
+  {
     "selector": "#msb-close",
     "root": null,
     "why": "found anywhere on the page"
@@ -53,6 +58,11 @@
     "selector": "#mw-sidebar",
     "root": null,
     "why": "found anywhere on the page"
+  },
+  {
+    "selector": "#mw-tabbed",
+    "root": null,
+    "why": "the tabbed menu panels bar"
   },
   {
     "selector": "#search-this-forum",
@@ -103,6 +113,16 @@
     "selector": ".foundation-member-card",
     "root": null,
     "why": "found anywhere on the page"
+  },
+  {
+    "selector": ".mnt-more-tab",
+    "root": "#mw-tabbed",
+    "why": "the More tab"
+  },
+  {
+    "selector": ".mnt-tab",
+    "root": "#mw-tabbed",
+    "why": "each tab that opens a menu panel"
   },
   {
     "selector": ".mw-box-miniprofile",
