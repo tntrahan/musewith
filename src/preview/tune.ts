@@ -198,6 +198,11 @@ const VALUE_LABELS: Record<string, string> = {
   tworows: "Two rows",
   collapsible: "Open, can close",
   toggle: "Closed, opens on tap",
+  all: "All shown, one after another",
+  tabs: "Tabs, one at a time",
+  fold: "Each folds open and shut",
+  click: "On a tap or click",
+  hover: "Under the pointer",
 };
 
 // "portrait-left" -> "Portrait left", true -> "On"

@@ -29,7 +29,7 @@ describe("capture skin", () => {
 describe("mock page assembly", () => {
   it("rebuilds nested templates with the skin's own markup", () => {
     const page = assemblePage(capture, skin());
-    expect(page).toContain('class="foundation-category"');
+    expect(page).toContain('class="foundation-category mw-cat"');
     expect(page).toContain("The Library");
     expect(page).toContain('class="foundation-forum-row mw-box-forum"');
     expect(page).toContain("Reading Room");

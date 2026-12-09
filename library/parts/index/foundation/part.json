@@ -12,6 +12,15 @@
         "tiles"
       ],
       "default": "line"
+    },
+    "categories": {
+      "label": "Categories",
+      "values": [
+        "all",
+        "tabs",
+        "fold"
+      ],
+      "default": "all"
     }
   },
   "forumImageDefault": "banner",

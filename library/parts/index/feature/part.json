@@ -30,6 +30,15 @@
         "tiles"
       ],
       "default": "inline"
+    },
+    "categories": {
+      "label": "Categories",
+      "values": [
+        "all",
+        "tabs",
+        "fold"
+      ],
+      "default": "all"
     }
   },
   "forumImageDefault": "tile",

@@ -11,6 +11,7 @@ import { fillTemplate } from "./template";
 import { googleFontsHref, tokensToCss } from "./tokens";
 import { PHONE_CSS, usesPhoneRules } from "./grid";
 import { MINIPROFILE_CSS, usesMiniToggle } from "./miniprofile";
+import { categoryCss } from "./categories";
 import { buildOrnaments, checkOrnamentSvg, ornamentPlaceClasses, ornamentPlaces, svgDataUrl } from "./ornaments";
 import type { JcinkTemplate } from "../checks/macros";
 import { BOX_MARKS, BOX_SLOT, boxesOf, boxSlot, markContainer, navKindOf, pageCss, type BoxId, type ContainerId, type PagePlan } from "../spec/page";
@@ -233,6 +234,8 @@ export function skinFrame(
     ...(usesPhoneRules(spec) ? [PHONE_CSS] : []),
     // Mini profile on a toggle (part 8). Nothing unless the post row picks it.
     ...(usesMiniToggle(bodyClasses) ? [MINIPROFILE_CSS] : []),
+    // Tabbed or folding categories (part 7). Nothing unless the index picks one.
+    ...categoryCss(bodyClasses),
   ].join("\n");
 
   return { css, bodyClasses, raw, issues };
