@@ -5,7 +5,7 @@
 
 import { menuIconCss } from "./menu-icons";
 import type { ColorRoles, ThemeSpec } from "../spec/schema";
-import { CORNERS, FONT_SPOT_SELECTORS, type FontSpot } from "../spec/sections";
+import { PAGE_WIDTH_CSS, CORNERS, FONT_SPOT_SELECTORS, type FontSpot } from "../spec/sections";
 import { elementCss } from "./element-style";
 import type { AvatarStyle, Cover, Gradient, Overlay } from "../spec/schema";
 
@@ -148,8 +148,8 @@ export function tokensToCss(spec: ThemeSpec): string {
     `--avatar-userbar: 75px;`,
     `--avatar-miniprofile: 200px;`,
     `--avatar-topic: 36px;`,
-    `--width-wrapper: 1200px;`,
-    `--width-inner: 1100px;`,
+    `--width-wrapper: ${PAGE_WIDTH_CSS[t.shape.pageWidth ?? "boxed"][0]};`,
+    `--width-inner: ${PAGE_WIDTH_CSS[t.shape.pageWidth ?? "boxed"][1]};`,
     `--radius-sm: ${px(t.shape.radiusPx)};`,
     `--radius-md: ${px(t.shape.radiusPx * 1.25)};`,
     `--radius-lg: 999px;`,

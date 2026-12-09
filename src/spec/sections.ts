@@ -68,6 +68,14 @@ export const CORNER_LABELS: Record<Corner, string> = {
 // Largest corner a slider allows, in px.
 export const CORNER_MAX_PX = 120;
 
+// Page width (library part 1, 2026-12-09), a look setting. Boxed keeps the page at 1200 px on
+// a card, as every skin was before. Wide and full let the board use more of the screen.
+export const PAGE_WIDTHS = ["boxed", "wide", "full"] as const;
+export type PageWidth = (typeof PAGE_WIDTHS)[number];
+export const PAGE_WIDTH_LABELS: Record<PageWidth, string> = { boxed: "Boxed", wide: "Wide", full: "Full screen" };
+// Outer and inner width per choice. Boxed is the base stylesheet's own.
+export const PAGE_WIDTH_CSS: Record<PageWidth, [string, string]> = { boxed: ["1200px", "1100px"], wide: ["1600px", "1500px"], full: ["100%", "none"] };
+
 // Spots where member pictures show (Tracey, 2026-12-04: avatar settings). Parts mark the
 // element around each picture with the class mw-av-<spot>. A spot the buyer leaves alone keeps
 // the part's own look. Decorative blurred copies of a picture are never marked.
