@@ -354,7 +354,7 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - [x] T2. Fine 8px rows, so a piece can sit at any height, not only on another piece's row. The first drag in a box measures where everything sits, so nothing jumps.
   - [x] T3. Alignment guides: a thin blue line shows when the landing lines up with another piece's edge or middle, or the box's middle.
   - [x] T4. Never lost: a dropped piece comes to the front, and the builder checks it shows. If not, a note says so and Undo brings it back.
-- [ ] ▶ NOW Canvas editor: real free placement (Tracey, 2026-12-09: the frame shrank in a side box, the board name broke into one letter per line). Plan: `docs/editor-plan-canvas.md`. Gemini reviews it first through `npm run council` (`scripts/council.ts`), then Claude Code builds.
+- [x] Canvas editor: real free placement (Tracey, 2026-12-09: the frame shrank in a side box, the board name broke into one letter per line). Plan: `docs/editor-plan-canvas.md`. Gemini reviews it first through `npm run council` (`scripts/council.ts`), then Claude Code builds.
   - [x] Tracey: make a free Gemini API key in Google AI Studio and save it in the cloud environment.
   - [x] Council agrees on the plan (round 4, 2026-12-09, log in `docs/council/canvas.md`). Tracey's go: "come up with a plan ... and start rebuilding" (2026-12-09).
   - [x] K0: scenarios C1 to C11 written and failing (`scripts/e2e/scenarios-canvas.ts`, run with `npx tsx scripts/e2e-editor.ts --canvas`).
@@ -363,7 +363,16 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - Known failing on dev before the canvas (from the unfinished true drag work): S1, S4, S9, S13, S19, S23, S32, S34. S1, S4, S9, S13 and S19 test the old header slots, which the canvas replaces. K3 fixes or rewrites each.
   - After K2 (2026-12-09): every old scenario that drags a header piece fails, since header pieces are now `header/main/<id>`: S1 to S4, S7 to S13, S15 to S22, S27, S34, S36, S37. S23 (index) was failing before. K3 rewrites them for the canvas.
   - [x] K3: phones, the paid skin, pictures' shapes, pieces and elements from other boxes on the canvas. The old header scenarios rewritten for the canvas, S23 fixed, C1 to C11 run in CI with the rest (2026-12-09).
-  - [ ] K4: merged into `main` 2026-12-09 with Tracey's yes. ▶ NOW: Tracey tests the Header canvas items (kc1 to kc10) on the live builder. Then the next canvas (post row).
+  - [x] K4: merged into `main` 2026-12-09 with Tracey's yes. Tracey's first live test (2026-12-09) found: the Welcome piece stuck to the top bar with no name, no ornament on the divider piece, word settings on pictures and ornaments, layer buttons that never dim. All fixed on `dev` (C12 to C15), plus plain shapes in Add pieces.
+- [ ] Canvases for the rest of the builder (Tracey's go, 2026-12-09). Plan: `docs/editor-plan-canvas-zones.md`, agreed with Gemini in five council rounds (`docs/council/canvas-all.md`).
+  - [ ] Tracey: approve merging `dev` into `main` to test the first-test fixes live (Test List group "Header canvas fixes").
+  - [ ] ▶ NOW L1: navigation canvas. Scenarios first.
+  - [ ] L2: post_row and mini_profile.
+  - [ ] L3: profile.
+  - [ ] L4: forum_row with cat_head, subf_head and redirect_row.
+  - [ ] L5: topic_row and topic_list_head.
+  - [ ] L6: memberlist_row and memberlist_head.
+  - [ ] L7: board_stats.
 - [ ] Free template paste spots in the install guide (CLAUDE.md section 13, "Free templates in the install guide"), from the skin's own wrapper and CSS.
 - [ ] AI brief reader (Sonnet builds, Haiku tweaks), image palette extraction with local fallback
   - Plain-language tweaks with Haiku ("make it moodier"), changing look settings only.

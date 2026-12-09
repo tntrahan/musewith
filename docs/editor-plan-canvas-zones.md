@@ -1,6 +1,6 @@
 # Canvases for the rest of the builder (2026-12-09)
 
-Status: draft, in council (`docs/council/canvas-all.md`, rounds 1 to 4). Tracey approved moving
+Status: agreed with Gemini in council round 5, 2026-12-09 (`docs/council/canvas-all.md`, rounds 1 to 5). Tracey approved moving
 the rest of the builder to free placement once her first test of the header canvas was fixed
 (2026-12-09: "When this is all solved I approve you to move on to adjusting the rest of the
 builder to behave with better free placement").
