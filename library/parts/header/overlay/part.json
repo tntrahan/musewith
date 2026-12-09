@@ -1,0 +1,65 @@
+{
+  "id": "header.overlay",
+  "section": "header",
+  "name": "Words over the image",
+  "source": "MuseWith library",
+  "slot": "header",
+  "modifiers": {
+    "place": {
+      "label": "Where the words sit",
+      "values": [
+        "bottomleft",
+        "bottom",
+        "center"
+      ],
+      "default": "bottomleft"
+    },
+    "shade": {
+      "label": "Shade behind the words",
+      "values": [
+        "fade",
+        "dim",
+        "band"
+      ],
+      "default": "fade"
+    },
+    "height": {
+      "label": "Header height",
+      "values": [
+        "tall",
+        "medium"
+      ],
+      "default": "tall"
+    }
+  },
+  "images": {
+    "header": "Large header image. 1600 × 600 px, landscape. The words sit straight on it, over a dark shade, so pick a photo with a calm area where they go. Without an image, the header uses a blend of the skin's accent colors."
+  },
+  "templates": [],
+  "fields": {},
+  "slots": {
+    "words": {
+      "label": "Words on the image",
+      "template": "wrapper",
+      "blocks": {
+        "boardname": "mhh-name",
+        "divider": "hd-divider",
+        "tagline": "mhh-tagline",
+        "search": "mh-search",
+        "toggle": "mh-toggle",
+        "link": "header-link",
+        "text": "hd-text",
+        "quicklinks": "hd-quicklinks",
+        "image": "hd-image"
+      },
+      "default": [
+        "boardname",
+        "divider",
+        "tagline",
+        "search",
+        "toggle"
+      ],
+      "axis": "column"
+    }
+  }
+}
