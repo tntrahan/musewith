@@ -195,7 +195,7 @@ export function buildPack(libraryDir = "library", capturesDir = "reference/captu
   const scope = JSON.parse(fs.readFileSync(path.join(libraryDir, "scope.json"), "utf8")) as Scope;
   const all = Object.fromEntries(Object.keys(scope).map((id) => [id, loadBlock(libraryDir, id)]));
   const pack: Pack = {
-    base: { themeInit: base.themeInit, baseJs: base.baseJs, nativeJs: base.nativeJs, css: base.css },
+    base: { themeInit: base.themeInit, baseJs: base.baseJs, nativeJs: base.nativeJs, textSizeJs: base.textSizeJs, css: base.css },
     pages: {} as Pack["pages"],
     parts: {},
     blocks: {},

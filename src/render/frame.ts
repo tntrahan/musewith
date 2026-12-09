@@ -58,6 +58,9 @@ export interface BaseFiles {
   themeInit: string;
   baseJs: string;
   nativeJs: string;
+  // The reader's text size button (library/base/textsize.js). Prints only for skins with
+  // tokens.extras.fontSizeToggle on.
+  textSizeJs: string;
   // Stylesheets in the order they go into the skin.
   css: { base: string; extra: string; native: string; frames: string; subforums: string; stock: string; ornament: string };
 }
@@ -181,6 +184,27 @@ export function extraThemeInit(spec: ThemeSpec): string {
 })();`;
 }
 
+// Text size for readers: put back a visitor's pick before the page draws. Only skins with the
+// text size button get this.
+export function textSizeInit(spec: ThemeSpec): string {
+  if (!spec.tokens.extras.fontSizeToggle) return "";
+  return `
+(function () {
+  try {
+    var z = localStorage.getItem("mw-size");
+    if (z === "1" || z === "2") document.documentElement.setAttribute("data-mw-size", z);
+  } catch (e) {}
+})();`;
+}
+
+function textSizeScript(spec: ThemeSpec, base: BaseFiles): string {
+  if (!spec.tokens.extras.fontSizeToggle) return "";
+  const themes = spec.tokens.themes;
+  const hasSwitch = (themes.light && themes.dark) || themes.extra?.length;
+  const spot = hasSwitch ? (spec.tokens.toggle?.spot ?? "corner") : "footer";
+  return "\n" + fillTemplate(base.textSizeJs, spec, { "size-spot": spot }).trim();
+}
+
 export interface SkinFrame {
   css: string;
   bodyClasses: string[];
@@ -225,13 +249,13 @@ export function skinFrame(
 
   const themes = spec.tokens.themes;
   const raw: Record<string, string> = {
-    "theme-init": base.themeInit.trim() + extraThemeInit(spec),
+    "theme-init": base.themeInit.trim() + extraThemeInit(spec) + textSizeInit(spec),
     "fonts-href": googleFontsHref(spec),
     "body-class": bodyClasses.join(" "),
     "theme-toggle": (themes.light && themes.dark) || themes.extra?.length ? "yes" : "",
     // A bar of board links fixed to the bottom of phone screens (option "phonebar").
     phonebar: (spec.parts.navigation.modifiers.phonebar ?? parts.navigation.manifest.modifiers?.phonebar?.default) === true ? "yes" : "",
-    "base-script": fillTemplate(base.baseJs, spec, { "default-theme": themes.defaultTheme, "toggle-config": toggleConfig(spec) }).trim(),
+    "base-script": fillTemplate(base.baseJs, spec, { "default-theme": themes.defaultTheme, "toggle-config": toggleConfig(spec) }).trim() + textSizeScript(spec, base),
     // The JS layer for Jcink's own page parts (pagination, topic tools, search, mark as read,
     // account switcher). Styled by base/native.css.
     "native-script": base.nativeJs.trim(),

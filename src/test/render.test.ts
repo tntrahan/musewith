@@ -1112,3 +1112,30 @@ describe("slots and blocks", () => {
     }
   });
 });
+
+describe("text size button for readers (extras.fontSizeToggle)", () => {
+  const withSize = () => JSON.parse(fs.readFileSync("library/specs/text-size.json", "utf8")) as ThemeSpec;
+
+  it("prints nothing for a skin without it", () => {
+    const r = renderJcinkSkin(foundation()).skin;
+    expect(r.stylesheet).not.toContain("data-mw-size");
+    expect(r.wrapper).not.toContain("mw-size");
+  });
+
+  it("scales every size, restores the pick before the page draws, and adds the button", () => {
+    const spec = withSize();
+    const r = renderJcinkSkin(spec).skin;
+    expect(r.stylesheet).toContain(':root[data-mw-size="1"] {\n  font-size: 112.5%;');
+    expect(r.stylesheet).toContain(':root[data-mw-size="2"] {\n  font-size: 125%;');
+    expect(r.wrapper).toContain('localStorage.getItem("mw-size")');
+    expect(r.wrapper).toContain("mw-size-btn");
+    expect(r.wrapper).not.toContain("{{raw:size-spot}}");
+  });
+
+  it("never shrinks text, so the 12px floor holds", () => {
+    const r = renderJcinkSkin(withSize()).skin;
+    const sizes = [...r.stylesheet.matchAll(/:root\[data-mw-size="\d"\] \{[^}]*\}/g)].flatMap((m) => [...m[0].matchAll(/--font-size-\w+: ([\d.]+)px/g)].map((x) => Number(x[1])));
+    expect(sizes.length).toBe(8);
+    for (const n of sizes) expect(n).toBeGreaterThanOrEqual(12);
+  });
+});

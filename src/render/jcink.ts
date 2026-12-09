@@ -139,6 +139,7 @@ export function loadBase(libraryDir: string): BaseFiles {
     themeInit: b("theme-init.js"),
     baseJs: b("base.js"),
     nativeJs: b("native.js"),
+    textSizeJs: b("textsize.js"),
     css: { base: b("base.css"), extra: b("extra.css"), native: b("native.css"), frames: b("frames.css"), subforums: b("subforums.css"), stock: b("stock.css"), ornament: b("ornament.css") },
   };
 }
