@@ -10,6 +10,7 @@ import { AVATAR_SPOTS, COVER_PARTS, BOX_KINDS, FONT_SPOTS, FONT_SPOT_SELECTORS, 
 import type { SlotArrangement } from "../spec/arrangement";
 import { googleFontsHref, tokensToCss } from "../render/tokens";
 import { toggleConfig } from "../render/frame";
+import { checkContrast } from "../checks/tokens";
 
 // Every template file in the library: parts, and the blocks that fill their slots.
 const libraryHtml = () =>
@@ -644,6 +645,52 @@ describe("tabbed or folding categories (part 7)", () => {
     const fold = renderJcinkSkin(withCats("fold"));
     expect(fold.skin.stylesheet).toContain(".mw-cat.mw-cat-shut .mw-cat-forums");
     expect(fold.skin.stylesheet).not.toContain(".mw-cat-tab");
+  });
+});
+
+describe("extra themes (part 11)", () => {
+  const withExtras = () => JSON.parse(fs.readFileSync("library/specs/themes-extra.json", "utf8")) as ThemeSpec;
+
+  it("prints nothing new for a skin without extra themes", () => {
+    const r = renderJcinkSkin(foundation()).skin;
+    expect(r.stylesheet).not.toContain("data-mw-theme");
+    expect(r.wrapper).not.toContain('localStorage.getItem("mw-theme-x")');
+    expect(toggleConfig(foundation())).not.toContain("extras");
+  });
+
+  it("prints each extra theme's colors, restores it before the page draws, and tells the switch", () => {
+    const spec = withExtras();
+    const r = renderJcinkSkin(spec).skin;
+    expect(r.stylesheet).toContain(':root[data-mw-theme="x1"]');
+    expect(r.stylesheet).toContain(':root[data-mw-theme="x2"]');
+    expect(r.stylesheet).toContain("#F3EAD8");
+    expect(r.wrapper).toContain('localStorage.getItem("mw-theme-x")');
+    expect(r.wrapper).toContain('{"x1":"light","x2":"dark"}');
+    const cfg = JSON.parse(JSON.parse(`"${toggleConfig(spec)}"`));
+    expect(cfg.extras).toEqual([
+      { id: "x1", name: "Sepia", base: "light" },
+      { id: "x2", name: "Midnight", base: "dark" },
+    ]);
+  });
+
+  it("keeps a switch on a one-theme skin that has extras", () => {
+    const spec = withExtras();
+    delete spec.tokens.themes.dark;
+    expect(renderJcinkSkin(spec).skin.wrapper).toContain('id="darkmode"');
+  });
+
+  it("checks each extra theme's contrast under its own name", () => {
+    const spec = withExtras();
+    spec.tokens.themes.extra![0]!.colors.text = "#F0E8D8";
+    expect(checkContrast(spec).some((i) => i.message.startsWith("Sepia theme: text on background"))).toBe(true);
+  });
+
+  it("allows at most three, with safe names", () => {
+    const spec = withExtras();
+    const x = spec.tokens.themes.extra![0]!;
+    expect(() => parseThemeSpec({ ...spec, tokens: { ...spec.tokens, themes: { ...spec.tokens.themes, extra: [x, x, x, x] } } })).toThrow();
+    expect(() => parseThemeSpec({ ...spec, tokens: { ...spec.tokens, themes: { ...spec.tokens.themes, extra: [{ ...x, name: "<b>" }] } } })).toThrow();
+    expect(() => parseThemeSpec(spec)).not.toThrow();
   });
 });
 

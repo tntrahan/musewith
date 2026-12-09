@@ -26,8 +26,38 @@
   function current() {
     return root.getAttribute("data-theme") || DEFAULT_THEME;
   }
-  // What one button shows while a theme is on: the way to the other theme.
+  // Extra themes (TOGGLE.extras): the switch steps through light, dark, then each extra.
+  // An extra sets data-theme to the theme it is built on and data-mw-theme to its own id.
+  var EXTRAS = TOGGLE.extras || [];
+  function extraOf(id) {
+    for (var x = 0; x < EXTRAS.length; x++) if (EXTRAS[x].id === id) return EXTRAS[x];
+    return null;
+  }
+  function onNow() {
+    var x = root.getAttribute("data-mw-theme");
+    return x && extraOf(x) ? x : current();
+  }
+  function order() {
+    var list = [];
+    if (TOGGLE.hasLight) list.push("light");
+    if (TOGGLE.hasDark) list.push("dark");
+    for (var x = 0; x < EXTRAS.length; x++) list.push(EXTRAS[x].id);
+    return list;
+  }
+  function nextTheme() {
+    var list = order();
+    for (var k = 0; k < list.length; k++) if (list[k] === onNow()) return list[(k + 1) % list.length];
+    return list[0];
+  }
+  // What one button shows while a theme is on: the way to the next theme.
   function face(button, dark) {
+    var next = EXTRAS.length ? extraOf(nextTheme()) : null;
+    if (EXTRAS.length && !next) dark = nextTheme() === "light";
+    if (next) {
+      button.textContent = next.name;
+      button.classList.add("mw-theme-wide");
+      return;
+    }
     var icon = dark ? "\u2600\uFE0F" : "\uD83C\uDF19";
     var word = dark ? "Light" : "Dark";
     var own = dark ? TOGGLE.dark : TOGGLE.light;
@@ -57,7 +87,14 @@
     document.body.classList.toggle("dark-mode", dark);
     for (var i = 0; i < buttons.length; i++) {
       face(buttons[i], dark);
-      buttons[i].setAttribute("aria-pressed", dark ? "true" : "false");
+      if (EXTRAS.length) {
+        var n = nextTheme();
+        var ex = extraOf(n);
+        buttons[i].removeAttribute("aria-pressed");
+        buttons[i].setAttribute("aria-label", "Switch to the " + (ex ? ex.name : n === "light" ? "Light" : "Dark") + " theme");
+      } else {
+        buttons[i].setAttribute("aria-pressed", dark ? "true" : "false");
+      }
     }
   }
   function placeFloating() {
@@ -70,10 +107,16 @@
   }
   for (var j = 0; j < buttons.length; j++) {
     buttons[j].addEventListener("click", function () {
-      var next = current() === "dark" ? "light" : "dark";
-      root.setAttribute("data-theme", next);
+      var next = EXTRAS.length ? nextTheme() : current() === "dark" ? "light" : "dark";
+      var ex = extraOf(next);
+      var base = ex ? ex.base : next;
+      root.setAttribute("data-theme", base);
+      if (ex) root.setAttribute("data-mw-theme", ex.id);
+      else root.removeAttribute("data-mw-theme");
       try {
-        localStorage.setItem("mw-theme", next);
+        localStorage.setItem("mw-theme", base);
+        if (ex) localStorage.setItem("mw-theme-x", ex.id);
+        else localStorage.removeItem("mw-theme-x");
       } catch (e) {}
       paint();
     });

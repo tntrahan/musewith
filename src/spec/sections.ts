@@ -118,6 +118,11 @@ export const MENU_ICON_SHOWS = { both: "Icons and words", icons: "Icons only" } 
 export const MENU_ICON_TILES = { none: "No tile", round: "Round tile", soft: "Rounded square", square: "Square tile" } as const;
 export const MENU_ICON_SIZE = [14, 32] as const;
 export const TOGGLE_LOOKS = ["icon", "words", "both", "custom"] as const;
+// Extra themes (library part 11, 2026-12-09): up to this many named
+// themes beyond light and dark. Each is built on light or dark and keeps that theme's
+// background, photo, gradient and group colors. Only its colors are its own.
+export const EXTRA_THEMES_MAX = 3;
+export const EXTRA_THEME_NAME_MAX = 24;
 export function isToggleFace(v: string): boolean {
   return /^https:\/\/[^\s"'<>()\\]+$/.test(v) || (v.length <= 12 && !/[<>"'&\\`]/.test(v));
 }

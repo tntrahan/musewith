@@ -15,7 +15,7 @@ import { styleBox } from "../editor/panel/style-box";
 import type { Edit, EditResult } from "../editor/edits";
 
 const WEIGHT_WORDS: Record<number, string> = { 300: "Light", 400: "Regular", 500: "Medium", 600: "Semibold", 700: "Bold", 800: "Extra bold", 900: "Black" };
-import { PAGE_WIDTHS, PAGE_WIDTH_LABELS, GRADIENT_STOPS_MAX, ELEMENT_COLORS, ELEMENT_CASES, ELEMENT_ALIGNS, ELEMENT_TEXT_SHADOWS, ELEMENT_STROKE_MAX, MENU_ICON_SHOWS, MENU_ICON_TILES, MENU_ICON_SIZE, ELEMENT_EDGES, ELEMENT_EDGE_SIDES, ELEMENT_EDGE_SIZE, ELEMENT_TEXTURES, ELEMENT_SIZE, ELEMENT_RATIOS, ELEMENT_WIDTH, ELEMENT_FOCUS, COVER_FILL_LABELS, COVER_LABELS, COVER_PARTS, HEADER_COVER_FILLS, COVER_FILLS, type CoverSpot, type CoverFill, AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isToggleFace, isButtonEmoji, BUTTONS, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, type ButtonId, type ButtonShow, type AvatarSpot, type BoxKind, type FontSpot } from "../spec/sections";
+import { EXTRA_THEMES_MAX, EXTRA_THEME_NAME_MAX, PAGE_WIDTHS, PAGE_WIDTH_LABELS, GRADIENT_STOPS_MAX, ELEMENT_COLORS, ELEMENT_CASES, ELEMENT_ALIGNS, ELEMENT_TEXT_SHADOWS, ELEMENT_STROKE_MAX, MENU_ICON_SHOWS, MENU_ICON_TILES, MENU_ICON_SIZE, ELEMENT_EDGES, ELEMENT_EDGE_SIDES, ELEMENT_EDGE_SIZE, ELEMENT_TEXTURES, ELEMENT_SIZE, ELEMENT_RATIOS, ELEMENT_WIDTH, ELEMENT_FOCUS, COVER_FILL_LABELS, COVER_LABELS, COVER_PARTS, HEADER_COVER_FILLS, COVER_FILLS, type CoverSpot, type CoverFill, AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isToggleFace, isButtonEmoji, BUTTONS, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, type ButtonId, type ButtonShow, type AvatarSpot, type BoxKind, type FontSpot } from "../spec/sections";
 import type { FieldInfo, ModifierInfo } from "../render/frame";
 import { briefFields, matchFields, shortLabel } from "./fields";
 import { fieldSheetHtml, fieldSheetRows } from "../render/fieldsheet";
@@ -52,6 +52,9 @@ export interface TunerContext {
   spec(): ThemeSpec;
   // The theme the buyer is looking at. Colors edit this theme.
   theme(): "light" | "dark";
+  // The extra theme on screen (part 11), 1 for the first, or null. viewExtra puts one on screen.
+  extra?(): number | null;
+  viewExtra?(n: number | null): void;
   // Apply a change. rebuild: redraw the panel too (when the change adds or removes controls).
   change(edit: (spec: ThemeSpec) => void, rebuild?: boolean): void;
   reset(): void;
@@ -1505,20 +1508,83 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     }
     th.append(el("p", { class: "tune-note" }, "A new theme starts from your other theme's colors, flipped. Tune it under Colors."));
 
-    // Colors for the theme being viewed.
-    const colors = group(parent, `Colors (${theme} theme)`, "Switch the view to Light or Dark to edit that theme.");
-    const set = spec.tokens.themes[theme]!;
+    // Extra themes (part 11): up to EXTRA_THEMES_MAX more, each named by the buyer and built
+    // on light or dark. The switch steps through them all. View this theme puts one on screen,
+    // and Colors then edits it.
+    const extras = spec.tokens.themes.extra ?? [];
+    const onScreen = ctx.extra?.() ?? null;
+    const xg = group(parent, "Extra themes", `Up to ${EXTRA_THEMES_MAX} more themes, each with a name you pick. An extra theme keeps the background and group colors of the theme it is built on. Only its colors are its own. The switch steps through every theme.`);
+    extras.forEach((x, i) => {
+      const nameBox = el("input", { type: "text", maxlength: String(EXTRA_THEME_NAME_MAX), "aria-label": `Name of extra theme ${i + 1}` });
+      nameBox.value = x.name;
+      // Saved when the buyer leaves the box, so the panel's titles follow the new name.
+      nameBox.addEventListener("change", () => {
+        const v = nameBox.value.replace(/[<>]/g, "").trim();
+        if (v && v !== x.name) ctx.change((s) => (s.tokens.themes.extra![i]!.name = v), true);
+      });
+      row(xg, `Theme ${i + 1} name`, nameBox);
+      row(
+        xg,
+        "Built on",
+        select(
+          [
+            { value: "light", label: "Light" },
+            { value: "dark", label: "Dark" },
+          ],
+          x.base,
+          (v) => ctx.change((s) => (s.tokens.themes.extra![i]!.base = v as "light" | "dark"), true),
+        ),
+      );
+      const tools = el("div", { class: "tune-row tune-add" });
+      const show = el("button", { type: "button", class: "pv-btn" }, onScreen === i + 1 ? "On screen" : "View this theme");
+      show.setAttribute("aria-pressed", String(onScreen === i + 1));
+      show.addEventListener("click", () => ctx.viewExtra?.(onScreen === i + 1 ? null : i + 1));
+      const remove = el("button", { type: "button", class: "pv-btn" }, "Remove");
+      remove.addEventListener("click", () => {
+        if (onScreen) ctx.viewExtra?.(null);
+        ctx.change((s) => {
+          s.tokens.themes.extra!.splice(i, 1);
+          if (!s.tokens.themes.extra!.length) delete s.tokens.themes.extra;
+        }, true);
+      });
+      tools.append(show, remove);
+      xg.append(tools);
+    });
+    if (extras.length < EXTRA_THEMES_MAX) {
+      const add = el("button", { type: "button", class: "pv-btn" }, "Add a theme");
+      add.addEventListener("click", () => {
+        const n = extras.length + 1;
+        ctx.change((s) => {
+          const t = s.tokens.themes;
+          const base = t[theme] ? theme : t.defaultTheme;
+          (t.extra ??= []).push({ name: `Theme ${n + 2}`, base, colors: JSON.parse(JSON.stringify(t[base]!)) });
+        }, true);
+        ctx.viewExtra?.(n);
+      });
+      const r = el("div", { class: "tune-row tune-add" });
+      r.append(add);
+      xg.append(r);
+    }
+
+    // A one-theme skin with extras still has a switch, so its settings show here.
+    if (which !== "both" && extras.length) toggleControls(xg);
+
+    // Colors for the theme being viewed: light, dark, or an extra theme on screen.
+    const xOn = onScreen ? extras[onScreen - 1] : undefined;
+    const colorsOf = (s: ThemeSpec) => (xOn ? s.tokens.themes.extra![onScreen! - 1]!.colors : s.tokens.themes[theme]!);
+    const colors = group(parent, `Colors (${xOn ? xOn.name : theme} theme)`, "Switch the view to Light or Dark to edit that theme. View this theme, under Extra themes, edits an extra theme.");
+    const set = colorsOf(spec);
     const grid = el("div", { class: "tune-colors" });
     for (const role of [...REQUIRED_ROLES, ...OPTIONAL_ROLES.filter((r) => set[r])]) {
       const partner = PARTNER[role];
       const c = colorPicker({
         label: ROLE_LABELS[role],
         value: set[role]!,
-        onInput: (v) => ctx.change((s) => (s.tokens.themes[theme]![role] = v)),
-        onOpen: () => ctx.showColor?.(ctx.spec().tokens.themes[theme]![role]!, ROLE_USE[role] ?? "fill"),
+        onInput: (v) => ctx.change((s) => (colorsOf(s)[role] = v)),
+        onOpen: () => ctx.showColor?.(colorsOf(ctx.spec())[role]!, ROLE_USE[role] ?? "fill"),
         palette: skinColors,
         against: () => {
-          const hex = partner && ctx.spec().tokens.themes[theme]?.[partner];
+          const hex = partner && colorsOf(ctx.spec())[partner];
           return hex ? { label: ROLE_LABELS[partner!].toLowerCase(), hex } : undefined;
         },
       });

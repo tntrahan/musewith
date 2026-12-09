@@ -178,6 +178,11 @@ export function tokensToCss(spec: ThemeSpec): string {
     const roles = themes[name];
     if (roles) lines.push(`:root[data-theme="${name}"] {\n  ${colorVars(roles, dim[name], t.panelOpacity[name], grad(name), over(name)).join("\n  ")}\n}`);
   }
+  // Extra themes (part 11): the switch sets data-theme to the base theme, so every rule for
+  // that theme still applies, and data-mw-theme to the extra, whose colors print after.
+  (themes.extra ?? []).forEach((x, i) => {
+    lines.push(`:root[data-mw-theme="x${i + 1}"] {\n  ${colorVars(x.colors, dim[x.base], t.panelOpacity[x.base], grad(x.base), over(x.base)).join("\n  ")}\n}`);
+  });
   // Jcink's "please wait" page (body#redirect-screen) has no wrapper, so the theme script never
   // runs there. When the skin has both themes, follow the device's light or dark setting.
   if (themes.light && themes.dark) {

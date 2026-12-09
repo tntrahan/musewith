@@ -136,6 +136,8 @@ export class Builder {
 
   async open(seed?: Spec): Promise<void> {
     await this.page.goto(`${this.base}/skin-builder/preview/`);
+    // Let the first load finish its requests, so the reload below never cuts one off.
+    await this.page.waitForLoadState("networkidle");
     await this.page.evaluate((d) => {
       localStorage.setItem("musewith-preview-tips", "seen");
       if (d) localStorage.setItem("musewith-preview-draft", d);

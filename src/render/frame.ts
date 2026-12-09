@@ -157,8 +157,28 @@ export function pageSlots(spec: ThemeSpec, nav: PartManifest, given: { header: s
 // holding JSON. "<" is escaped so the value can never close the script tag.
 export function toggleConfig(spec: ThemeSpec): string {
   const t = spec.tokens.toggle ?? { spot: "corner", look: "icon" };
-  const json = JSON.stringify({ spot: t.spot, look: t.look, light: t.custom?.light ?? "", dark: t.custom?.dark ?? "" });
+  const extras = (spec.tokens.themes.extra ?? []).map((x, i) => ({ id: `x${i + 1}`, name: x.name, base: x.base }));
+  const json = JSON.stringify({ spot: t.spot, look: t.look, light: t.custom?.light ?? "", dark: t.custom?.dark ?? "", ...(extras.length ? { extras, hasLight: !!spec.tokens.themes.light, hasDark: !!spec.tokens.themes.dark } : {}) });
   return JSON.stringify(json).slice(1, -1).replace(/</g, "\\u003c");
+}
+
+// Extra themes (part 11): put back a visitor's extra theme before the page draws. Only skins
+// with extra themes get this, so every other skin's script stays as it was.
+export function extraThemeInit(spec: ThemeSpec): string {
+  const extras = spec.tokens.themes.extra ?? [];
+  if (!extras.length) return "";
+  const bases = JSON.stringify(Object.fromEntries(extras.map((x, i) => [`x${i + 1}`, x.base])));
+  return `
+(function () {
+  try {
+    var bases = ${bases};
+    var x = localStorage.getItem("mw-theme-x");
+    if (x && bases[x]) {
+      document.documentElement.setAttribute("data-theme", bases[x]);
+      document.documentElement.setAttribute("data-mw-theme", x);
+    }
+  } catch (e) {}
+})();`;
 }
 
 export interface SkinFrame {
@@ -205,10 +225,10 @@ export function skinFrame(
 
   const themes = spec.tokens.themes;
   const raw: Record<string, string> = {
-    "theme-init": base.themeInit.trim(),
+    "theme-init": base.themeInit.trim() + extraThemeInit(spec),
     "fonts-href": googleFontsHref(spec),
     "body-class": bodyClasses.join(" "),
-    "theme-toggle": themes.light && themes.dark ? "yes" : "",
+    "theme-toggle": (themes.light && themes.dark) || themes.extra?.length ? "yes" : "",
     // A bar of board links fixed to the bottom of phone screens (option "phonebar").
     phonebar: (spec.parts.navigation.modifiers.phonebar ?? parts.navigation.manifest.modifiers?.phonebar?.default) === true ? "yes" : "",
     "base-script": fillTemplate(base.baseJs, spec, { "default-theme": themes.defaultTheme, "toggle-config": toggleConfig(spec) }).trim(),
