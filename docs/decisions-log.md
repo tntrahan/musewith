@@ -2,6 +2,26 @@
 
 History, kept for reference. How the editor works today is in `docs/editor.md`. Where this log and that file disagree, `docs/editor.md` wins.
 
+## Canvas editor, K3 (2026-12-09)
+
+- **Old header scenarios moved onto the canvas.** S1 to S4, S7 to S13, S15, S16, S19 to S22, S27, S34, S36 and S37 now drag `header/main/<id>` and check frames. S3 and S4 test the Hero's name panel (moved to each edge, then 2 columns wider) in place of adding a header image. S16 moves the frame across the canvas in place of the old side box and zone under the ad, which were header slots. S20's hidden pieces show from the canvas card.
+- **Slot behaviours tested on the top bar.** Headers no longer have flow boxes, Line up or empty side boxes. S17 (a flow turns into a grid, Undo, Line up) and S18 (an empty box's 48 px drop area) now use the navigation bar's account links and its empty links box.
+- **The first edit snaps to 48 columns.** S37 lets other pieces move up to half a column on the first edit, as the header turns into a canvas. Later edits move nothing else. A word piece against the header's right edge keeps its place: its spare room gives way instead of pushing it a column left.
+- **Spare rows never reach over a box that refuses.** While a piece drags, its own grid box shows spare rows under it. When those rows reach over a box that refuses the piece, the refusal wins and release cancels (S23, failing since true drag and drop T2).
+- **Shapes for canvas pictures.** "Where it sits in the header" offers a picture's shape (square, tall, wide and the rest, or its own). Its rows follow its width and push the pieces under it down (C10). Words over a picture get the readability advice and the one-tap shade, and pieces taken off the header list there with Show.
+- **A piece dropped over others goes on top** of them, on a canvas too (R2). Bring forward and Send back show on canvas pieces.
+- **Pieces and elements from elsewhere land on the canvas.** A piece from another box keeps its own block when the header has none for its kind (F4). A library element moved onto the canvas prints there with its look, hides instead of being deleted, and can move back into a slot.
+- **The canvas scenarios run with the rest** in CI.
+
+## Canvas editor, K2 (2026-12-09)
+
+Plan: `docs/editor-plan-canvas.md` (R11). Choices made while building K2:
+
+- **Measured conversion.** A header with no canvas is already marked as one in the preview (`data-mw-canvas-pre`, pieces addressed `header/main/<id>`, no slot marks). The first edit converts it, and its frames come from what the frame measured on screen, not from `library/canvases.json`. Frames measured at 1280 px in the build script made pieces jump on their first drag. The library file stays the fallback for pieces the frame did not measure. One Undo restores the old slots.
+- **Word room.** Word pieces (`WORD_KINDS`) measure their width rounded up plus `WORD_SPARE` (6 px), so a board name never wraps by a rounding error. After a drag or resize, the frame sends `fit` for any words that overflow their rows by more than `FIT_SLACK` (4 px). The client applies it with no Undo step, only after an edit, never when a skin opens, so opening a saved skin never changes it. Growth pushes the pieces below down.
+- **Fonts in the build script.** `scripts/canvas-layout.ts` loads Google Fonts, since a fallback font measured wrong. `scripts/slot-layout.ts` keeps header entries as they are, since headers use canvases now.
+- **Scenario changes.** C3 compares the drawn words, not the box, since the box grows by the spare width. C9 starts from a hero canvas, so the panel carry is measured on one grid.
+
 ## Free placement (Tracey, 2026-12-08)
 
 Tracey asked for every element to be free: moved, resized, layered, styled, added and removed, with pieces not owned by one component. The plan is `docs/editor-plan-free-placement.md`. Decisions:

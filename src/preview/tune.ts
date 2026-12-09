@@ -6,8 +6,10 @@
 // Layout picks (parts and their options) are layout changes. Everything else is a look
 // change, free after purchase (CLAUDE.md section 8). The panel says which is which.
 
+import { canvasCard } from "../editor/panel/canvas-card";
+import { CANVAS_NAME } from "../spec/canvas";
 import type { ButtonSetting, ColorRoles, ElementStyle, Gradient, LayoutSection, ThemeSpec } from "../spec/schema";
-import { checkLayout, componentOf, dropUnpicked, fitPage, slotKey, type LibraryIndex, withBuyerBoxes } from "../spec/arrangement";
+import { checkLayout, componentOf, dropUnpicked, fitPage, layoutEmpty, slotKey, type LibraryIndex, withBuyerBoxes } from "../spec/arrangement";
 import type { PieceRef } from "../editor/edits";
 import { arrangementCard } from "../editor/panel/arrangement";
 import { layersList } from "../editor/panel/layers";
@@ -15,7 +17,7 @@ import { styleBox } from "../editor/panel/style-box";
 import type { Edit, EditResult } from "../editor/edits";
 
 const WEIGHT_WORDS: Record<number, string> = { 300: "Light", 400: "Regular", 500: "Medium", 600: "Semibold", 700: "Bold", 800: "Extra bold", 900: "Black" };
-import { EXTRA_THEMES_MAX, EXTRA_THEME_NAME_MAX, PAGE_WIDTHS, PAGE_WIDTH_LABELS, GRADIENT_STOPS_MAX, ELEMENT_COLORS, ELEMENT_CASES, ELEMENT_ALIGNS, ELEMENT_TEXT_SHADOWS, ELEMENT_STROKE_MAX, MENU_ICON_SHOWS, MENU_ICON_TILES, MENU_ICON_SIZE, ELEMENT_EDGES, ELEMENT_EDGE_SIDES, ELEMENT_EDGE_SIZE, ELEMENT_TEXTURES, ELEMENT_SIZE, ELEMENT_RATIOS, ELEMENT_WIDTH, ELEMENT_FOCUS, COVER_FILL_LABELS, COVER_LABELS, COVER_PARTS, HEADER_COVER_FILLS, COVER_FILLS, type CoverSpot, type CoverFill, AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isToggleFace, isButtonEmoji, BUTTONS, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, type ButtonId, type ButtonShow, type AvatarSpot, type BoxKind, type FontSpot } from "../spec/sections";
+import { COPYRIGHT_SIZES, COPYRIGHT_SIZE_LABELS, EXTRA_THEMES_MAX, EXTRA_THEME_NAME_MAX, PAGE_WIDTHS, PAGE_WIDTH_LABELS, GRADIENT_STOPS_MAX, ELEMENT_COLORS, ELEMENT_CASES, ELEMENT_ALIGNS, ELEMENT_TEXT_SHADOWS, ELEMENT_STROKE_MAX, MENU_ICON_SHOWS, MENU_ICON_TILES, MENU_ICON_SIZE, ELEMENT_EDGES, ELEMENT_EDGE_SIDES, ELEMENT_EDGE_SIZE, ELEMENT_TEXTURES, ELEMENT_SIZE, ELEMENT_RATIOS, ELEMENT_WIDTH, ELEMENT_FOCUS, COVER_FILL_LABELS, COVER_LABELS, COVER_PARTS, HEADER_COVER_FILLS, COVER_FILLS, type CoverSpot, type CoverFill, AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_LABELS, CORNER_MAX_PX, CORNERS, FONT_SPOTS, isToggleFace, isButtonEmoji, BUTTONS, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, type ButtonId, type ButtonShow, type AvatarSpot, type BoxKind, type FontSpot } from "../spec/sections";
 import type { FieldInfo, ModifierInfo } from "../render/frame";
 import { briefFields, matchFields, shortLabel } from "./fields";
 import { fieldSheetHtml, fieldSheetRows } from "../render/fieldsheet";
@@ -650,6 +652,13 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       const id = rest.join("/");
       const part = ctx.parts.find((x) => x.id === ctx.spec().parts[sec]?.part);
       const slot = part?.slots?.[slotName];
+      // A piece on a header canvas (K3) has no slot: its own small card.
+      if (!slot && slotName === CANVAS_NAME && part) {
+        const place = el("div", { class: "tune-inspect-place" });
+        place.append(el("p", { class: "tune-inspect-sub" }, "Where it sits in the header"));
+        canvasCard(place, { section: sec, slot: slotName, id }, { spec: ctx.spec, dispatch: (e) => ctx.dispatch(e) }, ctx.lib, { shade, shaded });
+        panes.layout.append(place);
+      }
       if (slot) {
         const place = el("div", { class: "tune-inspect-place" });
         place.append(el("p", { class: "tune-inspect-sub" }, `Where it sits in ${slot.label.replace(/^The /, "the ")}`));
@@ -1145,7 +1154,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
               dropUnpicked(s);
               fitPage(s, ctx.lib);
               if (carried.length && checkLayout(s, ctx.lib).length) for (const k of carried) delete s.layout?.boxes[k];
-              if (s.layout && !Object.keys(s.layout.boxes).length && !s.layout.page) delete s.layout;
+              if (s.layout && layoutEmpty(s.layout)) delete s.layout;
             }, true),
         ),
       );
@@ -1178,14 +1187,20 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     arrangementCard(parent, ref, { spec: ctx.spec, dispatch: (e) => ctx.dispatch(e) }, withBuyerBoxes(ctx.spec(), ctx.lib), {
       label: slot.label,
       ...(slot.facts ? { facts: slot.facts } : {}),
-      // A shade behind words over a picture: a panel-colored box with a little room (plan 5.7).
-      shade: (address) =>
-        ctx.change((spec) => {
-          const all = (spec.tokens.elements ??= {});
-          all[address] = { ...all[address], fill: { color: "surface" }, padding: { l: 8, r: 8, t: 4, b: 4 }, corners: { all: 4 } };
-        }),
-      shaded: (address) => !!ctx.spec().tokens.elements?.[address]?.fill?.color,
+      shade,
+      shaded,
     });
+  }
+
+  // A shade behind words over a picture: a panel-colored box with a little room (plan 5.7).
+  function shade(address: string): void {
+    ctx.change((spec) => {
+      const all = (spec.tokens.elements ??= {});
+      all[address] = { ...all[address], fill: { color: "surface" }, padding: { l: 8, r: 8, t: 4, b: 4 }, corners: { all: 4 } };
+    });
+  }
+  function shaded(address: string): boolean {
+    return !!ctx.spec().tokens.elements?.[address]?.fill?.color;
   }
 
   // The skin's colors for the theme on screen, offered in every color picker for reuse.
@@ -1809,6 +1824,19 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       checkbox(spec.tokens.extras.fontSizeToggle, (v) => ctx.change((s) => (s.tokens.extras.fontSizeToggle = v))),
     );
     fonts.append(el("p", { class: "tune-note" }, "Readers can make the text larger with an Aa button above the footer, and beside the light and dark switch in the menu or header. Their pick stays in their browser."));
+    row(
+      fonts,
+      "Jcink copyright notice",
+      select(
+        COPYRIGHT_SIZES.map((v) => ({ value: v, label: COPYRIGHT_SIZE_LABELS[v] })),
+        ty.copyrightSize ?? "jcink",
+        (v) =>
+          ctx.change((s) => {
+            if (v === "jcink") delete s.tokens.typography.copyrightSize;
+            else s.tokens.typography.copyrightSize = v as (typeof COPYRIGHT_SIZES)[number];
+          }),
+      ),
+    );
     floorBox = el("p", { class: "tune-warn-head", role: "status" });
     fonts.append(floorBox);
 

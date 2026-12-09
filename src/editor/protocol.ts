@@ -7,9 +7,9 @@
 
 import type { PageEdit } from "./page-edits";
 import { BOX_ID, BOX_MAX, CONTAINERS, isContainer, MIN_HEIGHT_MAX, REGIONS, WIDTH_MAX, WIDTH_MIN, type ContainerSize, type NavKind, type PagePlan } from "../spec/page";
-import { CELL_ALIGNS, GRID_COLS_MAX, GRID_ROWS_MAX, LAYOUT_SECTIONS, SLOT_MAX, ELEMENT_ADDRESS, type GridCell, type LayoutSection } from "../spec/sections";
+import { CANVAS_COLS, CANVAS_PIECES_MAX, CANVAS_ROWS_MAX, CELL_ALIGNS, GRID_COLS_MAX, GRID_ROWS_MAX, LAYOUT_SECTIONS, SLOT_MAX, ELEMENT_ADDRESS, type GridCell, type LayoutSection } from "../spec/sections";
 import { COPY_ID, CUSTOM_ID, EL_ADDRESS, isElId, OWN_ID, type ElementFacts } from "../spec/arrangement";
-import type { DropTarget, PieceRef, SlotRef } from "./edits";
+import type { DropTarget, Fine, PieceRef, SlotRef } from "./edits";
 import type { SelectRef } from "./frame/select";
 import type { ScopeBriefs } from "./scope-words";
 
@@ -51,7 +51,7 @@ export type FromFrame =
   | { t: "hideEl"; gen: number; el: string }
   | { t: "page"; gen: number; edit: PageEdit } // a container moved or sized (F6)
   | { t: "add"; gen: number; target: DropTarget | null }
-  | { t: "resize"; gen: number; piece: PieceRef; c: number; r: number; w: number; h: number }
+  | { t: "resize"; gen: number; piece: PieceRef; c: number; r: number; w: number; h: number; fine?: Fine }
   | { t: "remove"; gen: number; piece: PieceRef }
   | { t: "layer"; gen: number; piece: PieceRef; to: "front" | "back" | "forward" | "backward" }
   | { t: "copy"; gen: number; piece: PieceRef }
@@ -61,7 +61,10 @@ export type FromFrame =
   | { t: "scroll"; gen: number; anchor: ScrollAnchor }
   | { t: "key"; gen: number; key: string; ctrl: boolean; meta: boolean; shift: boolean }
   | { t: "found"; gen: number; count: number }
-  | { t: "go"; gen: number; page: PreviewPageId };
+  | { t: "lost"; gen: number; piece: PieceRef } // a dropped piece landed out of sight (T4)
+  | { t: "go"; gen: number; page: PreviewPageId }
+  // A canvas's words need more rows than their frames give (canvas plan): measured after a render.
+  | { t: "fit"; gen: number; section: LayoutSection; sizes: { id: string; h: number }[] };
 
 // ---------- Field checks ----------
 
@@ -94,18 +97,34 @@ function selectRef(v: unknown): SelectRef {
   return { address: str(o.address, 200, ELEMENT_ADDRESS) };
 }
 
+const COLS_MAX = Math.max(GRID_COLS_MAX, CANVAS_COLS);
+
 function cell(v: unknown): GridCell {
   const o = rec(v);
-  const c: GridCell = { c: int(o.c, 1, GRID_COLS_MAX), w: int(o.w, 1, GRID_COLS_MAX), r: int(o.r, 1, GRID_ROWS_MAX), h: int(o.h, 1, GRID_ROWS_MAX) };
+  // Canvases have the most columns (CANVAS_COLS). applyEdit holds each box to its own.
+  const c: GridCell = { c: int(o.c, 1, COLS_MAX), w: int(o.w, 1, COLS_MAX), r: int(o.r, 1, GRID_ROWS_MAX), h: int(o.h, 1, GRID_ROWS_MAX) };
   if (o.x !== undefined) c.x = oneOf(o.x, CELL_ALIGNS);
   if (o.y !== undefined) c.y = oneOf(o.y, CELL_ALIGNS);
   return c;
 }
 
+function pieceId(v: unknown): string {
+  const id = str(v, 200);
+  if (!OWN_ID.test(id) && !CUSTOM_ID.test(id) && !COPY_ID.test(id) && !isElId(id)) bad();
+  return id;
+}
+
+// Fine rows (T2): the cells the frame measured.
+function fine(v: unknown): Fine {
+  const o = rec(v);
+  if (!Array.isArray(o.cells) || o.cells.length > SLOT_MAX) bad();
+  return { rows: int(o.rows, 1, GRID_ROWS_MAX), cells: (o.cells as unknown[]).map((x) => ({ id: pieceId(rec(x).id), cell: cell(rec(x).cell) })) };
+}
+
 function target(v: unknown): DropTarget {
   const o = rec(v);
   if (o.kind === "insert") return { kind: "insert", slot: slotRef(o.slot), index: int(o.index, 0, SLOT_MAX) };
-  if (o.kind === "cell") return { kind: "cell", slot: slotRef(o.slot), cell: cell(o.cell) };
+  if (o.kind === "cell") return { kind: "cell", slot: slotRef(o.slot), cell: cell(o.cell), ...(o.fine !== undefined ? { fine: fine(o.fine) } : {}) };
   return bad();
 }
 
@@ -168,7 +187,7 @@ export function readFromFrame(x: unknown): FromFrame | null {
       case "page":
         return { t: "page", gen, edit: pageEdit(o.edit) };
       case "resize":
-        return { t: "resize", gen, piece: pieceRef(o.piece), c: int(o.c, 1, GRID_COLS_MAX), r: int(o.r, 1, GRID_ROWS_MAX), w: int(o.w, 1, GRID_COLS_MAX), h: int(o.h, 1, GRID_ROWS_MAX) };
+        return { t: "resize", gen, piece: pieceRef(o.piece), c: int(o.c, 1, COLS_MAX), r: int(o.r, 1, GRID_ROWS_MAX), w: int(o.w, 1, COLS_MAX), h: int(o.h, 1, GRID_ROWS_MAX), ...(o.fine !== undefined ? { fine: fine(o.fine) } : {}) };
       case "remove":
         return { t: "remove", gen, piece: pieceRef(o.piece) };
       case "copy":
@@ -191,8 +210,14 @@ export function readFromFrame(x: unknown): FromFrame | null {
         return { t: "key", gen, key: str(o.key, 20), ctrl: bool(o.ctrl), meta: bool(o.meta), shift: bool(o.shift) };
       case "found":
         return { t: "found", gen, count: int(o.count, 0, 1e6) };
+      case "lost":
+        return { t: "lost", gen, piece: pieceRef(o.piece) };
       case "go":
         return { t: "go", gen, page: oneOf(o.page, PREVIEW_PAGE_IDS) };
+      case "fit": {
+        const list = Array.isArray(o.sizes) && o.sizes.length <= CANVAS_PIECES_MAX ? (o.sizes as unknown[]) : bad();
+        return { t: "fit", gen, section: oneOf(o.section, LAYOUT_SECTIONS), sizes: list.map((x) => ({ id: pieceId(rec(x).id), h: int(rec(x).h, 1, CANVAS_ROWS_MAX) })) };
+      }
       default:
         return null;
     }
@@ -220,6 +245,10 @@ export interface SlotMeta {
   sizes?: Record<string, { w: number; h: number }>; // the part's own size per kind (grid.place)
   cells?: { id: string; cell: GridCell }[];
   layers?: Record<string, number>; // grid mode: pieces off the default layer
+  fine?: true; // grid mode: rows are FINE_ROW px (T2)
+  // A canvas (canvas plan): 48 columns, 8 px rows, each piece keeps its own size. pre: the header
+  // has no canvas yet. Its cells are the library's starting frames, and the first edit makes it.
+  canvas?: { pre?: true; panels?: string[] };
 }
 
 export interface FrameBoot {
@@ -234,6 +263,7 @@ export interface FrameBoot {
   scroll: ScrollAnchor | null;
   page?: PagePlan; // the page plan in force (F6)
   nav?: NavKind; // a top bar or a side column
+  landed?: PieceRef; // the piece just dropped: the frame checks it shows (never lost, T4)
 }
 
 // The frame's check on what the page sends. Anything else, or an old gen, is dropped.

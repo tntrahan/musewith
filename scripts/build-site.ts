@@ -9,6 +9,7 @@
 // Pages stay plain HTML, so Cloudflare serves them free with no build step.
 import fs from "node:fs";
 import path from "node:path";
+import { createHash } from "node:crypto";
 import { pageHead, siteFooter, topBar, type Tab } from "./site-layout.ts";
 
 interface Meta {
@@ -69,9 +70,16 @@ ${siteFooter()}
 ${scripts.trim() ? scripts.replace(/^\n+/, "").trimEnd() + "\n" : ""}</body>
 </html>
 `;
+  // Page scripts carry a stamp of their contents, so a browser never runs an old cached copy
+  // against a new page (Tracey, 2026-12-09).
+  const stamped = out.replace(/<script src="(\/[^"?]+\.js)"/g, (whole, src: string) => {
+    const file = path.join(root, "site", src);
+    if (!fs.existsSync(file)) return whole;
+    return `<script src="${src}?v=${createHash("sha256").update(fs.readFileSync(file)).digest("hex").slice(0, 12)}"`;
+  });
   const dest = path.join(root, "site", meta.out);
   fs.mkdirSync(path.dirname(dest), { recursive: true });
-  fs.writeFileSync(dest, out);
+  fs.writeFileSync(dest, stamped);
   count++;
 }
 console.log(`Wrote ${count} pages to site/`);

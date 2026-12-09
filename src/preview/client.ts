@@ -27,6 +27,8 @@ import { withBoxSlots, type FieldInfo } from "../render/frame";
 import { BLOCK_KINDS, LAYOUT_SECTIONS, SPLITS, type BlockKind, type LayoutSection } from "../spec/sections";
 import { protect } from "./frame-script";
 import { migrate, MigrateError } from "../spec/migrate";
+import { canvasKey, isPanel, layerOf } from "../spec/canvas";
+import { CANVAS_COLS } from "../spec/sections";
 import { allPieces, arrangementOf, renderPick, startGrid, componentOf, componentSlots, isOwn, kindOf, pieceBlock, type LibraryIndex } from "../spec/arrangement";
 import { briefOf, type ScopeBriefs } from "../editor/scope-words";
 import { EditorSession, type ChangeWhy } from "../editor/session";
@@ -39,6 +41,8 @@ import { Drawer } from "./drawer";
 
 // The frame runtime (src/editor/frame/), bundled by scripts/build-preview.ts.
 declare const __MW_FRAME__: string;
+// A stamp of the pack this script was built with (scripts/build-preview.ts).
+declare const __MW_PACK__: string;
 import { clearDraft, deleteSkin, getSkin, hasDevicePicture, listSkins, loggedIn, readDraft, saveSkin, writeDraft, type SkinSummary } from "./saved";
 
 interface SpecEntry {
@@ -53,7 +57,7 @@ function load<T>(file: string): Promise<T> {
   if (!cache.has(file)) {
     cache.set(
       file,
-      fetch(ROOT + file).then((r) => {
+      fetch(`${ROOT}${file}?v=${__MW_PACK__}`).then((r) => {
         if (!r.ok) throw new Error(`Could not load ${file}`);
         return r.json();
       }),
@@ -110,7 +114,11 @@ const current = (): ThemeSpec => session().spec();
 
 // Every change to the skin on screen: keep the draft, redraw the panel and the page. A look
 // change from a slider redraws once it settles.
+// What made the skin on screen: words grow their canvas frames only after the buyer's own change,
+// never when a skin opens or Undo puts one back (canvas plan, K2).
+let lastWhy: ChangeWhy = "load";
 function onChange(_spec: ThemeSpec, why: ChangeWhy): void {
+  lastWhy = why;
   // A skin opened, or put back as saved, is not a change of the buyer's to keep as a draft.
   if (why !== "load") keepDraft();
   drawHistory();
@@ -164,7 +172,7 @@ function fromFrame(m: FromFrame): void {
       // After the drop, the moved piece stays selected, in its new box.
       const ref = state.selectedRef;
       if (ref && "piece" in ref && refText(ref.piece) === refText(m.piece)) state.selectedRef = { piece: { ...m.target.slot, id: m.piece.id } };
-      layoutEdit({ t: "drop", piece: m.piece, target: m.target });
+      if (layoutEdit({ t: "drop", piece: m.piece, target: m.target })) landing = { ...m.target.slot, id: m.piece.id };
       return;
     }
     case "add":
@@ -172,7 +180,7 @@ function fromFrame(m: FromFrame): void {
       adding = null;
       return;
     case "resize":
-      layoutEdit({ t: "resize", piece: m.piece, c: m.c, r: m.r, w: m.w, h: m.h });
+      layoutEdit({ t: "resize", piece: m.piece, c: m.c, r: m.r, w: m.w, h: m.h, ...(m.fine ? { fine: m.fine } : {}) });
       return;
     case "remove":
       if (state.selected?.piece?.startsWith(refText(m.piece))) unselect();
@@ -197,6 +205,10 @@ function fromFrame(m: FromFrame): void {
     case "key":
       historyKeyFn({ key: m.key, ctrlKey: m.ctrl, metaKey: m.meta, shiftKey: m.shift });
       return;
+    case "lost":
+      // Never lost (T4): a dropped piece that can't be seen says so, and Undo brings it back.
+      saveStatus("That piece landed where it can't be seen. Press Undo to bring it back.");
+      return;
     case "found": {
       // Where a color is used: none on this page, so try the next sample page.
       if (!finding) return;
@@ -208,6 +220,9 @@ function fromFrame(m: FromFrame): void {
       } else finding = null;
       return;
     }
+    case "fit":
+      if (lastWhy === "edit" || lastWhy === "look") session().amend({ t: "fit", section: m.section, sizes: m.sizes });
+      return;
     case "go":
       // A sample link inside the preview: show that sample page.
       state.page = m.page;
@@ -218,20 +233,34 @@ function fromFrame(m: FromFrame): void {
 }
 
 // A layout change from the frame. A refused one says why in the status line and changes nothing.
-function layoutEdit(edit: Parameters<EditorSession["dispatch"]>[0]): void {
+function layoutEdit(edit: Parameters<EditorSession["dispatch"]>[0]): boolean {
   finding = null;
   const r = session().dispatch(edit);
   if (!r.ok) saveStatus(r.reason);
   else if (r.notes.length) {
     saveStatus(r.notes.join(". ") + ".");
   }
+  return r.ok;
 }
+// The piece just dropped, for the next frame to check (T4). Read once.
+let landing: PieceRef | null = null;
 
 // ---------- Saving (src/preview/saved.ts) ----------
 
 // The saved skin on screen, if any, and its last saved spec (Undo all changes goes back to it).
 const saved = { id: "", spec: null as ThemeSpec | null, list: [] as SkinSummary[], max: 25, member: false };
 const saveStatus = (text: string) => ($("pv-save-status").textContent = text);
+// A problem the buyer must act on: bold, boxed, with a Refresh button (Tracey, 2026-12-09:
+// the plain line went unseen for minutes).
+function showProblem(text: string): void {
+  const status = $("pv-status");
+  const again = document.createElement("button");
+  again.type = "button";
+  again.textContent = "Refresh page";
+  again.addEventListener("click", () => location.reload());
+  status.replaceChildren(text + " ", again);
+  status.classList.add("pv-problem");
+}
 
 // ---------- Undo and Redo ----------
 // The session keeps the history (src/editor/history.ts): one step per layout change, and quick
@@ -467,9 +496,38 @@ function pickedFrom(chain: ChainItem[], piece?: string): PickedElement {
 let drawing = 0;
 let frameGen = 0;
 
+// The header as one canvas (canvas plan, K2): "header/main" takes the place of its own wrapper
+// slots. Before the first edit its cells are the library's starting frames.
+function canvasBoot(spec: ThemeSpec, slots: Record<string, SlotMeta>): void {
+  const part = spec.parts.header?.part;
+  const key = part && canvasKey(part);
+  const canvas = key ? (spec.layout?.canvases?.[key] ?? library.canvases?.[key]) : undefined;
+  const def = part ? library.parts[part] : undefined;
+  if (!part || !canvas || !def) return;
+  const own = Object.entries(def.slots).filter(([n, d]) => d.template === "wrapper" && !/^box-/.test(n));
+  for (const [n] of own) delete slots[`header/${n}`];
+  const seen = canvas.pieces.filter((p) => !p.hidden);
+  const layers = Object.fromEntries(seen.map((p) => [p.id, layerOf(p)]).filter(([, l]) => l !== 0));
+  slots["header/main"] = {
+    component: componentOf("header", "wrapper"),
+    takes: [...new Set(own.flatMap(([, d]) => d.kinds))],
+    template: "wrapper",
+    mode: "grid",
+    axis: "row",
+    part,
+    cols: CANVAS_COLS,
+    fine: true,
+    cells: seen.map((p) => ({ id: p.id, cell: { c: p.frame.x + 1, r: p.frame.y + 1, w: p.frame.w, h: p.frame.h } })),
+    ...(Object.keys(layers).length ? { layers } : {}),
+    canvas: { ...(spec.layout?.canvases?.[key!] ? {} : { pre: true as const }), panels: seen.filter(isPanel).map((p) => p.id) },
+  };
+}
+
 // What the frame needs about every slot to find drop targets (src/editor/frame/scene.ts):
 // which component it is in, the kinds it takes, flow or grid, and the cells it holds.
 function frameBoot(spec: ThemeSpec, gen: number, html = ""): FrameBoot {
+  const landed = landing;
+  landing = null;
   const slots: Record<string, SlotMeta> = {};
   for (const [, places] of componentSlots(spec, library)) {
     for (const { section, slot, def, arrangement: a } of places) {
@@ -477,6 +535,7 @@ function frameBoot(spec: ThemeSpec, gen: number, html = ""): FrameBoot {
       const blocks = Object.fromEntries(a.pieces.flatMap((p) => { const b = pieceBlock(def, p); return b ? [[p.id, b]] : []; }));
       if (Object.keys(blocks).length) meta.pieceBlocks = blocks;
       if (a.lined) meta.lined = true;
+      if (a.grid?.fine) meta.fine = true;
       // A flow that is not lined sends its starting grid: the first drop snaps to it (F3 rule 4).
       const g = a.grid || a.lined ? a : startGrid(a, def);
       if (g.grid) {
@@ -491,6 +550,7 @@ function frameBoot(spec: ThemeSpec, gen: number, html = ""): FrameBoot {
       slots[`${section}/${slot}`] = meta;
     }
   }
+  canvasBoot(spec, slots);
   return {
     gen,
     // Phones pick only (Tracey, 2026-12-05: arranging is for Desktop and Tablet).
@@ -503,6 +563,7 @@ function frameBoot(spec: ThemeSpec, gen: number, html = ""): FrameBoot {
     names: BLOCK_KINDS as Record<string, string>,
     selected: state.selectedRef ?? (state.selected ? { address: state.selected.address } : null),
     scroll: state.scroll,
+    ...(landed ? { landed } : {}),
   };
 }
 // Element facts for the elements on this page only (F5c): the whole list is too big to send each time.
@@ -526,6 +587,7 @@ async function render(): Promise<void> {
   const mine = ++drawing;
   const status = $("pv-status");
   status.textContent = "Loading…";
+  status.classList.remove("pv-problem");
   try {
     const spec = current();
     drawHistory();
@@ -571,7 +633,7 @@ async function render(): Promise<void> {
     status.textContent = "";
   } catch (e) {
     console.error(e);
-    status.textContent = "The preview didn't load. Please refresh the page and try again.";
+    showProblem("The preview didn't load. Please refresh the page and try again.");
   }
   drawer?.draw();
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-page]")) b.setAttribute("aria-pressed", String(b.dataset.page === state.page));
@@ -927,4 +989,7 @@ async function start(): Promise<void> {
   tuner.redraw();
 }
 
-void start();
+start().catch((e) => {
+  console.error(e);
+  showProblem("The builder didn't load. Please refresh the page and try again.");
+});

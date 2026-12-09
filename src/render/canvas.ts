@@ -1,0 +1,216 @@
+// Canvas rendering (canvas plan, docs/editor-plan-canvas.md, "Rendering").
+//
+// A header with a canvas in the spec prints as one CSS grid: CANVAS_COLS columns, CANVAS_ROW px
+// rows, no gaps, never wider than its design width. Each piece sits at
+//   grid-area: y+1 / x+1 / span h / span w
+// so its size travels with it. The part's own outer element stays (its background, border and
+// padding). Everything the part's wrapper put between it and the slots is gone, except:
+//   - panels: an element that holds a slot (the Arched window's .mhh-plate) or a block that holds
+//     one (the Hero's name panel) prints empty, as a piece of its own, under the rest
+//   - carry wrappers: each piece prints inside display: contents copies of the elements that held
+//     its slot at home, classes only, so the part's CSS still finds it (boxes.ts does the same)
+// Nothing on the canvas clips. isolation keeps its layers inside it. Phones stack the pieces in
+// phone order (src/spec/canvas.ts), a panel under the pieces it carries.
+//
+// The paid skin and the preview both come through expandSlots (src/render/blocks.ts), so they
+// print the same thing. No zod and no Node imports: the browser runs this.
+
+import { parseTree, printTree, type ElNode, type TNode } from "./tree";
+import { phoneAttrs } from "./grid";
+import { WORD_KINDS, carried, isPanel, layerOf, phoneOrder, printOrder, canvasRows, type Canvas, type CanvasPiece } from "../spec/canvas";
+import { CANVAS_COLS, CANVAS_DESIGN_WIDTH, CANVAS_ROW, LIVE_ROOM_MAX } from "../spec/sections";
+
+// Where one slot sits: the elements between the part's outer element and the slot, outermost first.
+export type SlotChain = ElNode[];
+
+export interface CanvasSource {
+  // The part's outer element, as written, and what comes before and after it.
+  open: string;
+  close: string;
+  before: string;
+  after: string;
+  // Every slot the source or a block in it holds, with its chain.
+  chains: Map<string, SlotChain>;
+}
+
+const SLOT_RE = /\{\{slot:([\w-]+)\}\}/;
+
+// The outer element and the chain to each slot. blockSlots: for a block that holds a slot (the
+// Hero's name panel), the slot it holds and the block's own chain to it, found the same way.
+export function canvasSource(source: string, id: string, blockSlots: { slot: string; holds: string; html: string }[]): CanvasSource {
+  const nodes = parseTree(source, id);
+  const i = nodes.findIndex((n) => n.t === "el");
+  if (i < 0) throw new Error(`${id}: the wrapper has no outer element`);
+  const root = nodes[i] as ElNode;
+  const chains = new Map<string, SlotChain>();
+  walk(root.kids, [], chains);
+  // Slots inside blocks, as deep as they go.
+  for (let round = 0; round < 4; round++) {
+    for (const b of blockSlots) {
+      const home = chains.get(b.slot);
+      if (!home || chains.has(b.holds)) continue;
+      const inner = new Map<string, SlotChain>();
+      walk(parseTree(b.html, `${id} block`), [], inner);
+      const tail = inner.get(b.holds);
+      if (tail) chains.set(b.holds, [...home, ...tail]);
+    }
+  }
+  return { open: root.open, close: root.close, before: printTree(nodes.slice(0, i)), after: printTree(nodes.slice(i + 1)), chains };
+}
+
+function walk(list: TNode[], chain: ElNode[], out: Map<string, SlotChain>): void {
+  for (const n of list) {
+    if (n.t === "slot") out.set(n.name, chain);
+    else if (n.t === "el") walk(n.kids, [...chain, n], out);
+    else if (n.t === "if") walk(n.kids, chain, out);
+  }
+}
+
+const classOf = (open: string): string | undefined => /\sclass=(["'])([\s\S]*?)\1/.exec(open)?.[2]?.trim() || undefined;
+const INLINE = new Set(["a", "span", "strong", "em", "b", "i", "small", "label"]);
+
+// display: contents copies of a chain, classes only. Never ids, links or data attributes.
+function carry(chain: SlotChain, inner: string): string {
+  let out = inner;
+  for (let k = chain.length - 1; k >= 0; k--) {
+    const cls = classOf(chain[k]!.open);
+    if (!cls) continue;
+    const tag = INLINE.has(chain[k]!.tag) ? "span" : "div";
+    out = `<${tag} class="${cls}" style="display:contents">${out}</${tag}>`;
+  }
+  return out;
+}
+
+// Extra attributes and style on a piece's first tag.
+function onRoot(html: string, attrs: string, style: string): string {
+  const m = /<([a-zA-Z][\w-]*)((?:\s+[^>]*?)?)(\/?)>/.exec(html);
+  if (!m) return html;
+  const own = /\sstyle="([^"]*)"/.exec(m[2]!);
+  const rest = own ? m[2]!.replace(own[0], "") : m[2]!;
+  const css = own ? `${style};${own[1]}` : style;
+  return html.slice(0, m.index) + `<${m[1]} ${attrs} style="${css}"${rest}${m[3]}>` + html.slice(m.index + m[0].length);
+}
+
+// Kinds that print words the board fills in live (a member's name): they never grow their frame.
+export const LIVE_KINDS: readonly string[] = ["welcome"];
+// A live piece's room: one line per LIVE_LINE px of its frame, 1 to LIVE_ROOM_MAX.
+const LIVE_LINE = 24;
+export const liveRoom = (h: number): number => Math.max(1, Math.min(LIVE_ROOM_MAX, Math.floor((h * CANVAS_ROW) / LIVE_LINE)));
+
+export interface CanvasPrint {
+  // The piece's HTML and the chain of the slot it lives in at home.
+  html: string;
+  chain: SlotChain;
+}
+
+// Each piece's place on phones: one row each in phone order, a panel spanning the rows of the
+// pieces it carries.
+export function phoneRows(canvas: Canvas): Map<string, { row: number; span: number }> {
+  const order = phoneOrder(canvas);
+  const out = new Map<string, { row: number; span: number }>();
+  const kids = new Map<string, string[]>();
+  for (const p of canvas.pieces) if (isPanel(p) && !p.hidden) kids.set(p.id, carried(canvas, p.id));
+  let row = 1;
+  for (const id of order) {
+    if (out.has(id)) continue;
+    const mine = kids.get(id)?.filter((k) => order.includes(k)) ?? [];
+    if (mine.length) {
+      out.set(id, { row, span: mine.length });
+      continue; // its pieces take the rows it spans, next in phone order
+    }
+    out.set(id, { row, span: 1 });
+    row++;
+  }
+  return out;
+}
+
+// The canvas, printed. print(p) gives a piece's HTML and its home chain. mark: the preview's
+// "<section>/main" for the editor's data attributes. The paid skin never marks.
+export function printCanvas(src: CanvasSource, canvas: Canvas, print: (p: CanvasPiece) => CanvasPrint, mark?: string): string {
+  const shown = canvas.pieces.filter((p) => !p.hidden);
+  const rows = phoneRows(canvas);
+  const pieces = printOrder(shown).map((p) => {
+    const { html, chain } = print(p);
+    const f = p.frame;
+    const style = [`grid-area: ${f.y + 1} / ${f.x + 1} / span ${f.h} / span ${f.w}`, `z-index: ${layerOf(p)}`];
+    if (p.ratio) style.push(`aspect-ratio: ${p.ratio}`);
+    const r = rows.get(p.id);
+    if (r) style.push(`--mw-pr: ${r.row}`, `--mw-ps: ${r.span}`);
+    const ph = phoneAttrs(p.phone ? { hide: p.phone.hide } : undefined);
+    const kind = typeof p.entry === "string" ? p.entry : p.entry.kind;
+    // Live words (a member's name) get a room of whole lines and clamp to it (council round 1).
+    const room = LIVE_KINDS.includes(kind) ? liveRoom(f.h) : 0;
+    if (room) style.push(`display: -webkit-box`, `-webkit-box-orient: vertical`, `-webkit-line-clamp: ${room}`, `overflow: hidden`, `overflow-wrap: anywhere`);
+    const attrs = [`data-mw-cp`, isPanel(p) ? "data-mw-panel" : "", WORD_KINDS.includes(kind) ? "data-mw-words" : "", room ? `data-mw-room="${room}"` : "", ph.attrs, mark ? `data-mw-piece="${mark}/${p.id}" data-mw-kind="${kind}"` : ""].filter(Boolean).join(" ");
+    return carry(chain, onRoot(html, attrs, style.join("; ")));
+  });
+  const open = src.open.replace(/^<([a-zA-Z][\w-]*)/, (m) => `${m} data-mw-canvas-root`);
+  const canvasOpen = `<div class="mw-canvas"${mark ? ` data-mw-canvas="${mark}"` : ""} style="--mw-rows: ${canvasRows(canvas)}">`;
+  return `${src.before}${open}\n${canvasOpen}\n${pieces.join("\n")}\n</div>\n${src.close}${src.after}`;
+}
+
+// Printed once in a skin that has a canvas. The renderer sets each piece's grid-area inline.
+export const CANVAS_CSS = `/* Canvases: every piece at its own place and size (docs/editor-plan-canvas.md). */
+[data-mw-canvas-root] {
+  display: block !important;
+}
+
+.mw-canvas {
+  display: grid;
+  grid-template-columns: repeat(${CANVAS_COLS}, minmax(0, 1fr));
+  grid-auto-rows: ${CANVAS_ROW}px;
+  min-height: calc(var(--mw-rows) * ${CANVAS_ROW}px);
+  max-width: ${CANVAS_DESIGN_WIDTH}px;
+  margin-inline: auto;
+  position: relative;
+  isolation: isolate;
+}
+
+[data-mw-cp] {
+  min-width: 0;
+  width: auto !important;
+  max-width: none !important;
+  height: auto !important;
+  margin: 0 !important;
+  box-sizing: border-box;
+  position: relative;
+}
+
+/* Words sit at the top of their rows at their own height. Their rows grow to fit them. */
+[data-mw-words] {
+  align-self: start;
+}
+
+[data-mw-cp][style*="aspect-ratio"] {
+  height: auto;
+  align-self: start;
+}
+
+@media (max-width: 600px), (max-device-width: 600px) {
+  .mw-canvas {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
+    min-height: 0;
+  }
+
+  [data-mw-cp] {
+    grid-area: auto !important;
+    grid-row: var(--mw-pr) / span var(--mw-ps, 1) !important;
+    grid-column: 1 / -1 !important;
+  }
+
+  [data-mw-cp]:not([data-mw-panel]) {
+    margin-block: 4px !important;
+  }
+
+  [data-mw-phone~="hide"][data-mw-cp] {
+    display: none !important;
+  }
+}
+`;
+
+export function usesCanvas(spec: { layout?: { canvases?: Record<string, unknown> } }): boolean {
+  return !!spec.layout?.canvases && Object.keys(spec.layout.canvases).length > 0;
+}
+
+export { SLOT_RE };

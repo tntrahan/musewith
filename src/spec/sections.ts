@@ -76,6 +76,13 @@ export const PAGE_WIDTH_LABELS: Record<PageWidth, string> = { boxed: "Boxed", wi
 // Outer and inner width per choice. Boxed is the base stylesheet's own.
 export const PAGE_WIDTH_CSS: Record<PageWidth, [string, string]> = { boxed: ["1200px", "1100px"], wide: ["1600px", "1500px"], full: ["100%", "none"] };
 
+// Size of Jcink's copyright notice (Tracey, 2026-12-09: keep Jcink's size, let buyers make it
+// larger). A look setting. Jcink's own is 7.5pt (10px). Smaller is never offered.
+export const COPYRIGHT_SIZES = ["jcink", "larger", "largest"] as const;
+export type CopyrightSize = (typeof COPYRIGHT_SIZES)[number];
+export const COPYRIGHT_SIZE_LABELS: Record<CopyrightSize, string> = { jcink: "Jcink's size", larger: "Larger", largest: "Largest" };
+export const COPYRIGHT_SIZE_PX: Record<Exclude<CopyrightSize, "jcink">, number> = { larger: 12, largest: 14 };
+
 // Spots where member pictures show (Tracey, 2026-12-04: avatar settings). Parts mark the
 // element around each picture with the class mw-av-<spot>. A spot the buyer leaves alone keeps
 // the part's own look. Decorative blurred copies of a picture are never marked.
@@ -371,8 +378,21 @@ export const GRID_COLS_MAX = 24; // 12 to start, "Finer grid" doubles it
 export const LAYER_MAX = 10; // layers run from -LAYER_MAX to LAYER_MAX, default 0
 // Phone order (F9): a place from 0 to PHONE_ORDER_MAX among the box's pieces on phones.
 export const PHONE_ORDER_MAX = 99;
-export const GRID_ROWS_MAX = 24;
+// Fine rows (true drag and drop T2, 2026-12-09): a box the buyer dragged in has rows FINE_ROW px
+// tall with no gap between them, so a piece can sit at any height, 8 px at a time.
+export const GRID_ROWS_MAX = 400;
+export const FINE_ROW = 8;
 export const GRID_GAP_MAX = 64;
+// Canvases (canvas plan, docs/editor-plan-canvas.md, 2026-12-09): one area of one template is one
+// canvas. Every piece has its own frame in CANVAS_COLS columns and CANVAS_ROW px rows, so its size
+// travels with it. Panels (decorative boxes) take layers below 0, other pieces 0 and up.
+export const CANVAS_COLS = 48;
+export const CANVAS_ROW = FINE_ROW;
+export const CANVAS_ROWS_MAX = GRID_ROWS_MAX;
+export const CANVAS_PIECES_MAX = 60;
+export const CANVAS_DESIGN_WIDTH = 1280;
+export const PANEL_LAYER = -1;
+export const LIVE_ROOM_MAX = 6;
 export const GRID_ROW_MIN_MAX = 400;
 export const CELL_ALIGNS = ["start", "center", "end"] as const;
 export type CellAlign = (typeof CELL_ALIGNS)[number];

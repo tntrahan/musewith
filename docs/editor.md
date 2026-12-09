@@ -64,6 +64,12 @@ How the Skin Builder's editor works today, after the free placement plan (`docs/
 
 `resolveDrop` in `src/editor/drop.ts` decides every drop. The frame calls it on each pointer move to draw the target and sends the same target on release.
 
+True drag and drop (Tracey, 2026-12-09, `docs/editor-plan-true-drag.md`): the real piece follows the pointer (`src/editor/frame/lift.ts`), and the point below is the piece's middle, not the pointer. In its own box the piece's corner snaps to the nearest track start, so it lands where it shows. From another box its cells center on its middle.
+
+Fine rows (T2): every box with tracks gets 8 px rows (`FINE_ROW`) plus 12 spare ones below. A box that is not fine yet is measured first (`fineUp` in `src/editor/frame/scene.ts`): each piece's cells become fine cells, and the drop or resize carries them (`Fine` in `src/editor/edits.ts`). `applyEdit` turns the box fine with them and places the piece as one edit, so nothing jumps. A fine box prints rows of at least 8 px that grow with their words, with no row gap (`rowsOfBox` in `src/render/grid.ts`). A piece from elsewhere keeps its height on the page.
+
+Alignment guides (T3): `guidesFor` in `src/editor/frame/drag.ts` draws a thin blue line where the landing cells' edges or middle line up with another piece's cells, or with the box's middle. Never lost (T4): the render after a drop carries `FrameBoot.landed`. The frame checks the piece has a size and its middle is not covered, and sends `lost` if not. The page then says so and points to Undo.
+
 1. A box is a candidate when its rect (grown by 12 px, at least 24 px each way) holds the pointer, the piece fits it by scope (any component), and it is not inside the dragged piece. A box under the pointer that refuses the piece shows a red tag with the reason (`refusalUnder`), and release cancels.
 2. The deepest candidate wins. A tie goes to the smaller box.
 3. A grid shows snapped cells, with the piece's size and the cell it was grabbed by. Over taken cells it keeps its size and overlaps them. A piece from elsewhere takes the part's size for its kind, or 4 by 1, and shrinks to fit free cells.

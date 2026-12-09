@@ -17,6 +17,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { build } from "esbuild";
+import { createHash } from "node:crypto";
 import { buildPack } from "../src/preview/pack.ts";
 import type { PartManifest } from "../src/render/frame.ts";
 import { parseThemeSpec } from "../src/spec/schema.ts";
@@ -72,9 +73,15 @@ write(
 
 // The frame runtime first (src/editor/frame/), handed to the page bundle as text.
 const frame = await buildFrame();
+// A stamp of the pack's contents. The page asks for pack files with it, so a browser never
+// mixes an old cached pack with a new builder (Tracey, 2026-12-09: a stale page failed to load).
+const packHash = createHash("sha256");
+const packFiles = (dir: string): string[] =>
+  fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? packFiles(path.join(dir, d.name)) : [path.join(dir, d.name)]));
+for (const f of packFiles(packDir).sort()) packHash.update(f).update(fs.readFileSync(f));
 await build({
   entryPoints: ["src/preview/client.ts"],
-  define: { __MW_FRAME__: JSON.stringify(frame) },
+  define: { __MW_FRAME__: JSON.stringify(frame), __MW_PACK__: JSON.stringify(packHash.digest("hex").slice(0, 12)) },
   bundle: true,
   minify: true,
   format: "iife",

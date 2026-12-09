@@ -41,9 +41,17 @@ export function serve(): Promise<http.Server> {
 export type Cell = { c: number; w: number; r: number; h: number };
 export type Rect = { left: number; top: number; right: number; bottom: number };
 export type Box = { pieces: { id: string; entry?: unknown; cell?: Cell; hidden?: true; layer?: number }[]; grid?: unknown; lined?: true };
-export type Spec = { specVersion?: number; parts: Record<string, { part: string }>; layout?: { boxes: Record<string, Box> } };
+// A canvas (canvas plan, spec version 5): pieces with frames in 48 columns and 8 px rows.
+export type Frame48 = { x: number; y: number; w: number; h: number };
+export type CanvasPiece = { id: string; entry?: unknown; block?: string; frame: Frame48; layer?: number; hidden?: true; phone?: unknown };
+export type Canvas = { pieces: CanvasPiece[]; height?: number };
+export type Spec = { specVersion?: number; parts: Record<string, { part: string }>; layout?: { boxes: Record<string, Box>; canvases?: Record<string, Canvas> } };
 // A slot's stored box (spec version 3), and its pieces on the page or hidden.
 export const boxOf = (s: Spec, section: string, slot: string): Box | undefined => (s.parts[section] ? s.layout?.boxes[`slot:${s.parts[section]!.part}/${slot}`] : undefined);
+// A section's canvas (key "<part id>/main"), and one piece on it. On the page a canvas piece's
+// address is "<section>/main/<id>", and the canvas itself carries data-mw-canvas="<section>/main".
+export const canvasOf = (s: Spec, section: string): Canvas | undefined => (s.parts[section] ? s.layout?.canvases?.[`${s.parts[section]!.part}/main`] : undefined);
+export const onCanvas = (s: Spec, section: string, id: string): CanvasPiece | undefined => canvasOf(s, section)?.pieces.find((p) => p.id === id);
 export const shownOf = (s: Spec, section: string, slot: string) => boxOf(s, section, slot)?.pieces.filter((p) => !p.hidden);
 
 // The base skin buyers start from, as the page has it.
@@ -232,10 +240,28 @@ export class Builder {
     if (!move) throw new Error(`no move button on ${address}`);
     const target = to(await this.rectOf(toPiece));
     const now = (await this.tool("move")) ?? move;
+    const off = await this.offset(`el:${address}`, now);
     await this.page.mouse.move(now.x, now.y);
     await this.page.mouse.down();
-    await this.page.mouse.move(target.x, target.y, { steps: 12 });
-    await this.page.mouse.up();
+    await this.page.mouse.move(target.x - off.x, target.y - off.y, { steps: 12 });
+    await this.page.mouse.up();    // The piece waits where it was let go until the new page shows: measure nothing before.
+    await this.settle();
+  }
+
+  // The dragged piece follows the pointer and its middle picks where it lands (true drag and
+  // drop, 2026-12-09). A scenario names where the piece's middle goes: this is how far that
+  // middle sits from the grip, in page pixels, so the pointer aims at target minus it.
+  async offset(address: string, grip: { x: number; y: number }): Promise<{ x: number; y: number }> {
+    const { frame, x, y, scale } = await this.frame();
+    const r = await frame.evaluate((a) => {
+      const [attr, v] = a.startsWith("el:") ? ["data-mw-el", a.slice(3)] : ["data-mw-piece", a];
+      const all = [...document.querySelectorAll(`[${attr}]`)].filter((e) => e.getAttribute(attr) === v);
+      const el = all.find((e) => e.getBoundingClientRect().width > 0) ?? all[0];
+      const b = el?.getBoundingClientRect();
+      return b ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : null;
+    }, address);
+    if (!r) return { x: 0, y: 0 };
+    return { x: x + r.x * scale - grip.x, y: y + r.y * scale - grip.y };
   }
 
   // The center of one of the selection's controls, in page pixels, or null when hidden.
@@ -328,7 +354,7 @@ export class Builder {
   // A piece's box in page pixels, scrolled into view first.
   async rectOf(address: string): Promise<{ x: number; y: number; w: number; h: number }> {
     const r = await (await this.frame()).frame.evaluate((a) => {
-      const [attr, v] = a.startsWith("grid:") ? ["data-mw-grid", a.slice(5)] : a.startsWith("el:") ? ["data-mw-el", a.slice(3)] : ["data-mw-piece", a];
+      const [attr, v] = a.startsWith("grid:") ? ["data-mw-grid", a.slice(5)] : a.startsWith("canvas:") ? ["data-mw-canvas", a.slice(7)] : a.startsWith("el:") ? ["data-mw-el", a.slice(3)] : ["data-mw-piece", a];
       const all = [...document.querySelectorAll(`[${attr}]`)].filter((e) => e.getAttribute(attr) === v);
       // The first one that shows (a forum with no description has an empty one).
       const el = all.find((e) => e.getBoundingClientRect().width > 0) ?? all[0];
@@ -343,7 +369,7 @@ export class Builder {
     // Scrolling inside the frame can scroll the builder page too, so measure the frame again.
     const { frame, x, y, scale } = await this.frame();
     const again = await frame.evaluate((a) => {
-      const [attr, v] = a.startsWith("grid:") ? ["data-mw-grid", a.slice(5)] : a.startsWith("el:") ? ["data-mw-el", a.slice(3)] : ["data-mw-piece", a];
+      const [attr, v] = a.startsWith("grid:") ? ["data-mw-grid", a.slice(5)] : a.startsWith("canvas:") ? ["data-mw-canvas", a.slice(7)] : a.startsWith("el:") ? ["data-mw-el", a.slice(3)] : ["data-mw-piece", a];
       const all = [...document.querySelectorAll(`[${attr}]`)].filter((e) => e.getAttribute(attr) === v);
       const el = all.find((e) => e.getBoundingClientRect().width > 0) ?? all[0]!;
       const b = el.getBoundingClientRect();
@@ -363,11 +389,13 @@ export class Builder {
     const target = to(await this.rectOf(toPiece));
     // Bringing the target into view may have scrolled: the toolbar follows, so measure again.
     const now = (await this.tool("move")) ?? move;
+    const off = await this.offset(address, now);
     await this.page.mouse.move(now.x, now.y);
     await this.page.mouse.down();
-    await this.page.mouse.move(target.x, target.y, { steps: 12 });
+    await this.page.mouse.move(target.x - off.x, target.y - off.y, { steps: 12 });
     if (before) await before();
-    await this.page.mouse.up();
+    await this.page.mouse.up();    // The piece waits where it was let go until the new page shows: measure nothing before.
+    await this.settle();
   }
 
   // An empty spot's marker (<mw-drop>) in page pixels, scrolled into view. Its drop area is 48 px
@@ -397,9 +425,10 @@ export class Builder {
     await this.select(address);
     const move = await this.tool("move");
     if (!move) throw new Error(`no move button on ${address}`);
+    const off = await this.offset(address, move);
     await this.page.mouse.move(move.x, move.y);
     await this.page.mouse.down();
-    await this.page.mouse.move(marker.x + 4, marker.y + 4, { steps: 12 });
+    await this.page.mouse.move(marker.x + 4 - off.x, marker.y + 4 - off.y, { steps: 12 });
     const { frame, x, y, scale } = await this.frame();
     const area = await frame.evaluate((k) => {
       const d = document.querySelector("mw-overlay")!.shadowRoot!.querySelector(`#spots > div[data-slot="${k}"]`);
@@ -410,9 +439,11 @@ export class Builder {
       await this.page.mouse.up();
       throw new Error(`no drop area shown for ${slot}`);
     }
-    await this.page.mouse.move(x + area.x * scale, y + area.y * scale, { steps: 6 });
+    await this.page.mouse.move(x + area.x * scale - off.x, y + area.y * scale - off.y, { steps: 6 });
     if (before) await before();
     await this.page.mouse.up();
+    // The piece waits where it was let go until the new page shows: measure nothing before.
+    await this.settle();
   }
 
   // What the overlay shows for the drag in progress, in frame pixels: the snapped box, the

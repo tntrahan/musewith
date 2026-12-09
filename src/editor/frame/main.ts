@@ -16,8 +16,12 @@ import type { ChainItem, FrameBoot, FromFrame, SlotMeta } from "../protocol";
 import type { PieceRef } from "../edits";
 import { readToFrame } from "../protocol";
 import { CUSTOM_ID } from "../../spec/arrangement";
-import { DragMachine, trackAt, type Edge, type Grab } from "./drag";
+import { cellRect, DragMachine, trackAt, type Edge, type Grab } from "./drag";
 import { findColor } from "./find";
+import { longestWord, wordsRoom } from "./canvas";
+import { WORD_KINDS } from "../../spec/canvas";
+import type { GridCell, LayoutSection } from "../../spec/sections";
+import { startLift } from "./lift";
 import { startLinks } from "./links";
 import { EDGES, Overlay } from "./overlay";
 import { chainOf, nameIt, startPick } from "./pick";
@@ -44,8 +48,12 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
 
   const overlay = new Overlay(doc);
   let dragged = false;
+  const lift = startLift(doc);
   const machine = new DragMachine({
-    scene: () => buildScene(doc, boot),
+    // Measured with the dragged piece back in its place.
+    scene: () => lift.without(() => buildScene(doc, boot)),
+    follow: (node, dx, dy) => lift.follow(node as HTMLElement, dx, dy),
+    unfollow: (kept) => lift.end(kept),
     scope: () => boot.scope,
     send: (m) => send(m),
     draw: (fb) => {
@@ -101,7 +109,7 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
     const piece = pieceOfAttr(pieceRoot(el)?.getAttribute("data-mw-piece") ?? null);
     const from = piece ? (boot.slots[`${piece.section}/${piece.slot}`]?.template ?? null) : null;
     const rect = rectOf(el);
-    return { kind: "move", piece: null, el: address, info: { kind: "el", own: true, el: elDrag(address, from), ...(rect ? { self: [rect] } : {}) } };
+    return { kind: "move", piece: null, el: address, node: el, info: { kind: "el", own: true, el: elDrag(address, from), ...(rect ? { self: [rect] } : {}) } };
   };
 
   const tell = (open = false) => {
@@ -166,7 +174,7 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
       move: editing && !fixed && (elAddr ? !!elGrab(selEl) : !!root && !!moveGrab(root, r.left, r.top)),
       remove: editing && !fixed && (!!elAddr || !!root),
       handles: editing && isRoot && !!resizeGrab(root, "se"),
-      layers: editing && !elAddr && !!root && !!gridOf(root),
+      layers: editing && !elAddr && !!root && (!!gridOf(root) || !!root.closest("[data-mw-canvas]")),
       copy: editing && !elAddr && !!root,
       ...(notes.length ? { note: notes.join(" · ") } : {}),
       others,
@@ -188,13 +196,15 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
     if (!piece || !meta) return null;
     const kind = el.getAttribute("data-mw-kind") ?? piece.id;
     const rect = rectOf(el);
-    const info: Grab & { kind: "move" } = { kind: "move", piece, info: { piece, component: meta.component, kind, own: !CUSTOM_ID.test(piece.id), ...(meta.pieceBlocks?.[piece.id] ? { block: meta.pieceBlocks[piece.id] } : {}), ...(rect ? { self: [rect] } : {}) } };
+    const info: Grab & { kind: "move" } = { kind: "move", piece, node: el, info: { piece, component: meta.component, kind, own: !CUSTOM_ID.test(piece.id), ...(meta.pieceBlocks?.[piece.id] ? { block: meta.pieceBlocks[piece.id] } : {}), ...(rect ? { self: [rect] } : {}) } };
     // A library element already moved into a spot drags as a piece, by the element's rules (F5c).
     if (piece.id.startsWith("el:") && factsOf(piece.id.slice(3))) info.info.el = elDrag(piece.id.slice(3), meta.template);
-    const cell = meta.cells?.find((c) => c.id === piece.id)?.cell;
-    const scene = cell && sceneOf(el, piece, meta);
+    // The scene's cells: in fine rows (T2), measured from the page when the box is not fine yet.
+    const scene = meta.cells?.some((c) => c.id === piece.id) ? sceneOf(el, piece, meta) : null;
+    const cell = scene?.cells?.find((c) => c.id === piece.id)?.cell;
     if (cell && scene?.xs && scene.ys) {
       info.info.size = { w: cell.w, h: cell.h };
+      info.info.cells = cellRect(scene.xs!, scene.ys!, cell);
       info.info.grab = [Math.max(0, Math.min(cell.w - 1, trackAt(scene.xs!, x) - cell.c)), Math.max(0, Math.min(cell.h - 1, trackAt(scene.ys!, y) - cell.r))];
     }
     return info;
@@ -202,9 +212,30 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
   const resizeGrab = (el: Element, edge: Edge): Grab | null => {
     const piece = pieceOfAttr(el.getAttribute("data-mw-piece"));
     const meta = piece && boot.slots[`${piece.section}/${piece.slot}`];
-    const cell = meta?.cells?.find((c) => c.id === piece!.id)?.cell;
-    const scene = piece && meta && cell && sceneOf(el, piece, meta);
-    return scene && scene.xs && scene.ys ? { kind: "resize", piece: piece!, cell: cell!, edge, xs: scene.xs!, ys: scene.ys!.slice(0, -1) } : null;
+    const scene = piece && meta?.cells?.some((c) => c.id === piece.id) ? sceneOf(el, piece, meta) : null;
+    const cell = scene?.cells?.find((c) => c.id === piece!.id)?.cell;
+    if (!scene || !cell || !scene.xs || !scene.ys) return null;
+    const grab: Grab & { kind: "resize" } = { kind: "resize", piece: piece!, cell, edge, xs: scene.xs, ys: scene.ys, ...(scene.fine ? { fine: scene.fine } : {}) };
+    if (meta?.canvas) Object.assign(grab, canvasLimits(el, piece!.id, cell, scene.cells ?? [], scene.xs, !!meta.canvas.panels?.includes(piece!.id)));
+    return grab;
+  };
+
+  // A canvas piece's resize limits (canvas plan): its longest word's width in columns, and for a
+  // panel the cells of the pieces wholly inside it.
+  const canvasLimits = (el: Element, id: string, cell: GridCell, cells: { id: string; cell: GridCell }[], xs: [number, number][], panel: boolean): { least?: number; hold?: GridCell } => {
+    const out: { least?: number; hold?: GridCell } = {};
+    const col = xs.length ? xs[0]![1] - xs[0]![0] : 0;
+    const word = longestWord(el);
+    if (col > 0 && word > 0) out.least = Math.max(1, Math.ceil(word / col));
+    if (panel) {
+      const inner = cells.filter((c) => c.id !== id && c.cell.c >= cell.c && c.cell.r >= cell.r && c.cell.c + c.cell.w <= cell.c + cell.w && c.cell.r + c.cell.h <= cell.r + cell.h).map((c) => c.cell);
+      if (inner.length) {
+        const c0 = Math.min(...inner.map((c) => c.c));
+        const r0 = Math.min(...inner.map((c) => c.r));
+        out.hold = { c: c0, r: r0, w: Math.max(...inner.map((c) => c.c + c.w)) - c0, h: Math.max(...inner.map((c) => c.r + c.h)) - r0 };
+      }
+    }
+    return out;
   };
 
   // The selected page container drags to another region (F6).
@@ -470,8 +501,37 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
         if (el && boxOf(el)) setSelection(el, false);
         else send({ t: "select", ref: null, chain: [] });
       }
+      // Never lost (T4): the piece just dropped must show, with its middle not covered.
+      if (boot.landed) {
+        const l = boot.landed;
+        const all = [...doc.querySelectorAll(`[data-mw-piece]`)].filter((e) => e.getAttribute("data-mw-piece") === `${l.section}/${l.slot}/${l.id}`);
+        if (!all.some((e) => shows(win, e))) send({ t: "lost", piece: l });
+      }
       send({ t: "ready" });
+      // Words that need more rows than their frame (canvas plan): the page grows them and pushes
+      // down what lies under them, as part of the change that made them grow. After ready, so
+      // the page is showing this frame and hears it.
+      if (editing)
+        for (const el of doc.querySelectorAll("[data-mw-canvas]:not([data-mw-canvas-pre])")) {
+          const key = el.getAttribute("data-mw-canvas")!;
+          const sizes = wordsRoom(el, key, WORD_KINDS);
+          if (sizes.length) send({ t: "fit", section: key.split("/")[0] as LayoutSection, sizes });
+        }
     });
+}
+
+// Whether an element shows: it has a size, and where its middle is on screen, the top thing
+// there is it or inside it. Off screen counts as shown (the page may scroll to it).
+function shows(win: Window, el: Element): boolean {
+  const r = el.getBoundingClientRect();
+  if (r.width < 2 || r.height < 2) return false;
+  const cs = win.getComputedStyle(el);
+  if (cs.visibility === "hidden" || Number(cs.opacity) === 0) return false;
+  const x = r.left + r.width / 2;
+  const y = r.top + r.height / 2;
+  if (x < 0 || y < 0 || x > win.innerWidth || y > win.innerHeight) return true;
+  const hit = win.document.elementFromPoint(x, y);
+  return !!hit && (hit === el || el.contains(hit) || hit.closest("mw-overlay") !== null);
 }
 
 start(window as Window & { __MW?: FrameBoot });

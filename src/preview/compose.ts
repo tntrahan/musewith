@@ -15,7 +15,7 @@ import { fillTemplate } from "../render/template";
 import { expandSlots, partCss, pickSlots } from "../render/blocks";
 import { swapButtons } from "../render/buttons";
 import { keepMarks } from "../render/elements";
-import { applyBoxes } from "../render/boxes";
+import { boxesWithCanvases, applyBoxes } from "../render/boxes";
 import { usedElements } from "../render/element-style";
 import type { CheckIssue } from "../checks/balance";
 import type { Pack, PackBlocks, PackPart, PreviewPage } from "./pack";
@@ -76,7 +76,7 @@ export function composePreview(spec: ThemeSpec, data: ComposeInput, pageId: Prev
     if (cores["core-COPYRIGHT"] !== undefined) cores["core-COPYRIGHT"] = `${mk("cr")}${cores["core-COPYRIGHT"]}${mk("crend")}`;
   }
   // Header and navigation share the wrapper, so elements move between them (F5).
-  const boxes = spec.layout?.boxes ?? {};
+  const boxes = boxesWithCanvases(spec.layout);
   const wrappers: Record<string, string> = {};
   for (const name of ["header", "navigation"] as const) {
     const s = LAYOUT_SECTIONS.find((x) => chosen[x].manifest.slot === name);

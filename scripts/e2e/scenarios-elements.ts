@@ -83,13 +83,14 @@ export const ELEMENTS: Scenario[] = [
       await b.selectEl(`${link}.0`);
       expectEqual("move on the icon inside the link", await b.tool("move"), null);
       expectEqual("delete on the icon inside the link", await b.tool("trash"), null);
-      await b.dragEl(link, "header/branding/search", (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 }));
+      await b.dragEl(link, "header/main/search", (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 }));
       await b.settle();
       const s = await b.spec();
-      expectEqual("boxes holding the link", boxesWith(s, `el:${link}`), [`slot:${s.parts.header!.part}/branding`]);
+      const pieces = (s.layout?.canvases?.[`${s.parts.header!.part}/main`]?.pieces ?? []).map((p) => p.id);
+      expectEqual("the header canvas holds the link", pieces.includes(`el:${link}`), true);
       const { frame } = await b.frame();
       const whole = await frame.evaluate((a) => {
-        const el = [...document.querySelectorAll(`[data-mw-el="${a}"]`)].find((e) => e.closest('[data-mw-piece^="header/branding/"]') || e.hasAttribute("data-mw-piece"));
+        const el = [...document.querySelectorAll(`[data-mw-el="${a}"]`)].find((e) => e.closest('[data-mw-piece^="header/main/el:"]'));
         return el ? `${!!el.querySelector("svg")} ${(el.textContent ?? "").trim()}` : "missing";
       }, link);
       expectEqual("the moved link keeps its icon and words", whole, "true Help");

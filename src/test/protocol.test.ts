@@ -19,6 +19,9 @@ const good: FromFrame[] = [
   { t: "scroll", gen: 3, anchor: { value: null, offset: 0, top: 0 } },
   { t: "key", gen: 3, key: "z", ctrl: true, meta: false, shift: false },
   { t: "found", gen: 3, count: 4 },
+  { t: "lost", gen: 3, piece: { section: "header", slot: "info", id: "quicklinks" } },
+  { t: "drop", gen: 3, piece: { section: "header", slot: "info", id: "staff" }, target: { kind: "cell", slot: { section: "header", slot: "info" }, cell: { c: 1, w: 6, r: 30, h: 5 }, fine: { rows: 40, cells: [{ id: "quicklinks", cell: { c: 1, w: 6, r: 1, h: 12 } }] } } },
+  { t: "resize", gen: 3, piece: { section: "header", slot: "info", id: "staff" }, c: 1, r: 1, w: 6, h: 9, fine: { rows: 40, cells: [] } },
   { t: "go", gen: 3, page: "profile" },
   { t: "dropEl", gen: 3, el: "postRow.foundation/post_row@0.1.1.0", target: { kind: "insert", slot: { section: "postRow", slot: "mini" }, index: 0 } },
   { t: "hideEl", gen: 3, el: "foundation-head-avatar@0" },
@@ -55,7 +58,7 @@ describe("readFromFrame", () => {
     ["id with a quote", { t: "remove", gen: 1, piece: { ...piece, id: 'x"' } }],
     ["unknown target", { t: "drop", gen: 1, piece, target: { kind: "box", slot: { section: "header", slot: "x" } } }],
     ["index too big", { t: "drop", gen: 1, piece, target: { kind: "insert", slot: { section: "header", slot: "x" }, index: 99 } }],
-    ["cell out of range", { t: "drop", gen: 1, piece, target: { kind: "cell", slot: { section: "header", slot: "x" }, cell: { c: 25, w: 1, r: 1, h: 1 } } }],
+    ["cell out of range", { t: "drop", gen: 1, piece, target: { kind: "cell", slot: { section: "header", slot: "x" }, cell: { c: 49, w: 1, r: 1, h: 1 } } }],
     ["bad line-up", { t: "drop", gen: 1, piece, target: { kind: "cell", slot: { section: "header", slot: "x" }, cell: { c: 1, w: 1, r: 1, h: 1, x: "left" } } }],
     ["add without target", { t: "add", gen: 1 }],
     ["resize zero", { t: "resize", gen: 1, piece, c: 1, r: 1, w: 0, h: 1 }],
@@ -71,6 +74,8 @@ describe("readFromFrame", () => {
     ["scroll infinity", { t: "scroll", gen: 1, anchor: { value: null, offset: Infinity, top: 0 } }],
     ["key without flags", { t: "key", gen: 1, key: "z" }],
     ["found negative", { t: "found", gen: 1, count: -2 }],
+    ["fine rows past the limit", { t: "resize", gen: 1, piece: { section: "header", slot: "info", id: "staff" }, c: 1, r: 1, w: 6, h: 9, fine: { rows: 401, cells: [] } }],
+    ["fine cell with a bad id", { t: "resize", gen: 1, piece: { section: "header", slot: "info", id: "staff" }, c: 1, r: 1, w: 6, h: 9, fine: { rows: 4, cells: [{ id: "<b>", cell: { c: 1, w: 1, r: 1, h: 1 } }] } }],
     ["unknown page", { t: "go", gen: 1, page: "admin" }],
   ];
   for (const [name, msg] of wrong) it(`refuses ${name}`, () => expect(readFromFrame(msg)).toBeNull());

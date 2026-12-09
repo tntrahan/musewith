@@ -100,8 +100,9 @@ describe("grid", () => {
   });
   it("a piece from elsewhere takes the part's size and shrinks into free cells", () => {
     const from: DragInfo = { kind: "image", own: true };
-    // Column 10, row 1: free, and 3 wide fits (10 to 12).
-    expect(resolveDrop([heroGrid], { x: 470, y: 20 }, from)).toEqual({ kind: "cell", slot: heroGrid.slot, cell: { c: 10, w: 3, r: 1, h: 2 } });
+    // Column 10, row 1: free. Its cells center on the point (true drag and drop, 2026-12-09):
+    // 3 wide would start at column 9, which is taken, so it shrinks to 2 (10 and 11).
+    expect(resolveDrop([heroGrid], { x: 470, y: 20 }, from)).toEqual({ kind: "cell", slot: heroGrid.slot, cell: { c: 10, w: 2, r: 1, h: 2 } });
     // Column 3, row 1: free, but the name panel starts at column 4, so it shrinks to 1 wide.
     expect(resolveDrop([heroGrid], { x: 120, y: 20 }, from)).toEqual({ kind: "cell", slot: heroGrid.slot, cell: { c: 3, w: 1, r: 1, h: 2 } });
     // No size for links: 4 by 1, in the spare row under the grid.
@@ -120,7 +121,8 @@ describe("grid", () => {
   });
   it("an empty box's 48 px drop area takes a drop (rule 6)", () => {
     const empty: SlotScene = { ...mini, slot: ref("postRow", "side"), rect: R(0, 600, 160, 648), pieces: [], empty: true, xs: Array.from({ length: 12 }, (_v, i) => [i * 13, i * 13 + 10] as [number, number]), ys: [[600, 648]], cells: [] };
-    expect(resolveDrop([empty], { x: 20, y: 640 }, { kind: "name", own: true })).toMatchObject({ kind: "cell", slot: empty.slot, cell: { c: 2, r: 1 } });
+    // Centered on the point, held at the box's first column.
+    expect(resolveDrop([empty], { x: 20, y: 640 }, { kind: "name", own: true })).toMatchObject({ kind: "cell", slot: empty.slot, cell: { c: 1, r: 1 } });
     expect(resolveDrop([empty], { x: 20, y: 700 }, { kind: "name", own: true })).toBeNull();
   });
 });
@@ -182,5 +184,78 @@ describe("library elements (F5c)", () => {
     expect(refusalAt(miniIn, el({ inner: ["postRow.foundation/mini"] }))).toMatch(/inside it/);
     expect(refusalAt(miniIn, el({ stay: ["postRow.foundation/head"] }))).toMatch(/script/);
     expect(refusalAt(miniIn, el({ stay: ["postRow.foundation/mini"] }))).toBeNull();
+  });
+});
+
+describe("fine rows (T2)", () => {
+  // A 12-column box with 8 px rows from y 0, two pieces measured into fine cells.
+  const fxs: [number, number][] = Array.from({ length: 12 }, (_v, i) => [i * 50, i * 50 + 40]);
+  const fys: [number, number][] = Array.from({ length: 30 }, (_v, i) => [i * 8, i * 8 + 8]);
+  const cells = [
+    { id: "a", cell: { c: 1, w: 6, r: 1, h: 5 } },
+    { id: "b", cell: { c: 1, w: 6, r: 6, h: 5 } },
+  ];
+  const box: SlotScene = {
+    slot: ref("header", "branding"),
+    component: "wrapper",
+    rect: R(0, 0, 590, 240),
+    depth: 1,
+    takes: ["a", "b", "link"],
+    template: "wrapper",
+    mode: "grid",
+    axis: "column",
+    pieces: [{ id: "a", rect: R(0, 0, 290, 40) }, { id: "b", rect: R(0, 40, 290, 80) }],
+    xs: fxs,
+    ys: fys,
+    cells,
+    fineRows: true,
+    fine: { rows: 18, cells },
+    spare: 12,
+  };
+  it("a piece moved one notch lower lands 8 px lower, and the drop carries the measurement", () => {
+    const drag: DragInfo = { piece: { ...box.slot, id: "a" }, component: "wrapper", kind: "a", own: true, size: { w: 6, h: 5 }, grab: [0, 0], corner: { x: 0, y: 9 }, self: [R(0, 9, 290, 49)] };
+    const t = resolveDrop([box], { x: 145, y: 29 }, drag);
+    expect(t).toMatchObject({ kind: "cell", cell: { c: 1, w: 6, r: 2, h: 5 } });
+    expect(t && t.kind === "cell" && t.fine).toEqual(box.fine);
+  });
+  it("only a piece already in the box reaches its spare rows", () => {
+    const spared: SlotScene = { ...box, base: R(0, 0, 590, 100) };
+    const own: DragInfo = { piece: { ...box.slot, id: "a" }, component: "wrapper", kind: "a", own: true, size: { w: 6, h: 5 }, grab: [0, 0], corner: { x: 0, y: 160 } };
+    expect(resolveDrop([spared], { x: 145, y: 180 }, own)).toMatchObject({ kind: "cell" });
+    const other: DragInfo = { piece: { ...ref("header", "info"), id: "link" }, component: "wrapper", kind: "link", own: false, self: [R(0, 0, 100, 32)] };
+    expect(resolveDrop([spared], { x: 145, y: 180 }, other)).toBeNull();
+  });
+  it("a piece from elsewhere keeps its height in fine rows, and does not shrink in height", () => {
+    const drag: DragInfo = { piece: { ...ref("header", "info"), id: "link" }, component: "wrapper", kind: "link", own: false, self: [R(0, 0, 100, 32)] };
+    const t = resolveDrop([box], { x: 400, y: 100 }, drag);
+    expect(t).toMatchObject({ kind: "cell", cell: { h: 4 } });
+  });
+});
+
+describe("spare rows never reach over a box that refuses (S23)", () => {
+  // A category head with two spare rows under it, reaching over the forum row below.
+  const head: SlotScene = {
+    slot: ref("index", "head"),
+    component: "index:cat_head",
+    rect: R(0, 0, 600, 140),
+    base: R(0, 0, 600, 60),
+    depth: 2,
+    takes: ["cattitle", "divider"],
+    template: "cat_head",
+    mode: "grid",
+    axis: "row",
+    pieces: [{ id: "cattitle", rect: R(0, 0, 600, 60) }],
+    xs: [[0, 600]],
+    ys: [[0, 60], [66, 100], [106, 140]],
+    cells: [{ id: "cattitle", cell: { c: 1, w: 1, r: 1, h: 1 } }],
+  };
+  const row: SlotScene = { slot: ref("index", "row"), component: "index:forum_row", rect: R(0, 70, 600, 130), depth: 2, takes: ["forumtitle"], template: "forum_row", mode: "flow", axis: "column", pieces: [{ id: "forumtitle", rect: R(0, 70, 600, 130) }] };
+  const drag: DragInfo = { piece: { ...head.slot, id: "cattitle" }, component: head.component, kind: "cattitle", own: true };
+  it("over the forum row: no drop, and the row says why", () => {
+    expect(resolveDrop([head, row], { x: 300, y: 100 }, drag)).toBeNull();
+    expect(refusalUnder([head, row], { x: 300, y: 100 }, drag)?.at).toBe(row);
+  });
+  it("inside its own box: it still lands", () => {
+    expect(resolveDrop([head, row], { x: 300, y: 30 }, drag)?.slot).toEqual(head.slot);
   });
 });

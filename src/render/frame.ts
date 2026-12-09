@@ -10,6 +10,7 @@ import type { CheckIssue } from "../checks/balance";
 import { fillTemplate } from "./template";
 import { googleFontsHref, tokensToCss } from "./tokens";
 import { PHONE_CSS, usesPhoneRules } from "./grid";
+import { CANVAS_CSS, usesCanvas } from "./canvas";
 import { MINIPROFILE_CSS, usesMiniToggle } from "./miniprofile";
 import { categoryCss } from "./categories";
 import { buildOrnaments, checkOrnamentSvg, ornamentPlaceClasses, ornamentPlaces, svgDataUrl } from "./ornaments";
@@ -276,6 +277,8 @@ export function skinFrame(
     ...(spec.layout?.page ? [pageCss(spec.layout.page)] : []),
     // Pieces hidden or reordered on phones (F9). Nothing when no piece has a phone rule.
     ...(usesPhoneRules(spec) ? [PHONE_CSS] : []),
+    // Canvases (docs/editor-plan-canvas.md). Nothing in a skin with none.
+    ...(usesCanvas(spec) ? [CANVAS_CSS] : []),
     // Mini profile on a toggle (part 8). Nothing unless the post row picks it.
     ...(usesMiniToggle(bodyClasses) ? [MINIPROFILE_CSS] : []),
     // Tabbed or folding categories (part 7). Nothing unless the index picks one.

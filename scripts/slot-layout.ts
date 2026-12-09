@@ -118,11 +118,16 @@ function snap(copy: Copy): SlotLayout {
 }
 
 const out: Record<string, SlotLayout> = {};
+// Headers place their pieces on a canvas (library/canvases.json), and the
+// preview marks them as canvases, so measuring them here would churn. Keep
+// their old entries as they are.
+const kept = JSON.parse(fs.readFileSync("library/layouts.json", "utf8")) as Record<string, SlotLayout>;
+for (const [key, layout] of Object.entries(kept)) if (key.startsWith("header.")) out[key] = layout;
 const review: string[] = [];
 const partly: string[] = [];
 for (const id of listPartIds("library")) {
   const part = pack.parts[id];
-  if (!part) continue;
+  if (!part || id.startsWith("header.")) continue;
   const section = part.manifest.section as LayoutSection;
   const slots = part.manifest.slots ?? {};
   const todo = new Set<string>();

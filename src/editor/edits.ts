@@ -48,6 +48,7 @@ import {
   withBuyerBoxes,
 } from "../spec/arrangement";
 import { briefOf, CANT, reasonFor } from "./scope-words";
+import { canvasEdit, CanvasRefused } from "./canvas-edits";
 
 export interface SlotRef {
   section: LayoutSection;
@@ -56,13 +57,20 @@ export interface SlotRef {
 export interface PieceRef extends SlotRef {
   id: PieceId;
 }
-export type DropTarget = { kind: "insert"; slot: SlotRef; index: number } | { kind: "cell"; slot: SlotRef; cell: GridCell };
+// Fine rows (true drag and drop T2): the first drag in a box that has no fine rows yet carries
+// where every piece in it sits now, in FINE_ROW px rows, measured by the frame. applyEdit turns
+// the box fine with those cells, then places the piece, as one edit, so nothing jumps.
+export interface Fine {
+  rows: number; // the box's height in fine rows
+  cells: { id: PieceId; cell: GridCell }[];
+}
+export type DropTarget = { kind: "insert"; slot: SlotRef; index: number } | { kind: "cell"; slot: SlotRef; cell: GridCell; fine?: Fine };
 
 export type Edit =
   | { t: "drop"; piece: PieceRef; target: DropTarget }
   | { t: "add"; entry: SlotEntry; block?: string; target: DropTarget }
   | { t: "copy"; piece: PieceRef }
-  | { t: "resize"; piece: PieceRef; w: number; h: number; c?: number; r?: number }
+  | { t: "resize"; piece: PieceRef; w: number; h: number; c?: number; r?: number; fine?: Fine }
   | { t: "align"; piece: PieceRef; x?: CellAlign; y?: CellAlign }
   | { t: "remove"; piece: PieceRef }
   | { t: "hide"; piece: PieceRef }
@@ -80,6 +88,10 @@ export type Edit =
   | { t: "reset"; slot: SlotRef }
   // A library element (F5c): moved into a spot, hidden where it sits, or shown again.
   | { t: "dropEl"; el: string; target: DropTarget }
+  // A canvas's text pieces whose words need more rows (canvas plan): measured by the frame.
+  | { t: "fit"; section: LayoutSection; sizes: { id: PieceId; h: number }[] }
+  // A canvas picture's shape: width over height, or null for the frame's own (K3, C10).
+  | { t: "ratio"; piece: PieceRef; ratio: number | null }
   | { t: "hideEl"; el: string }
   | { t: "showEl"; el: string }
   // The page (F6): src/editor/page-edits.ts.
@@ -110,7 +122,7 @@ export function applyEdit<S extends EditableSpec>(spec: S, edit: Edit, lib: Libr
     // Buyer boxes are slots of the header pick (S32), so the index holds them too.
     run(next, edit, withBuyerBoxes(next, lib), notes, touched);
   } catch (e) {
-    if (e instanceof Refused || isPageRefusal(e)) return { ok: false, reason: e.message };
+    if (e instanceof Refused || e instanceof CanvasRefused || isPageRefusal(e)) return { ok: false, reason: e.message };
     throw e;
   }
   const errors = checkLayout(next, lib, touched);
@@ -173,6 +185,23 @@ function ensureGrid(s: Open): void {
   s.a = startGrid(s.a, s.def);
 }
 
+// Turns the box's rows fine (T2) with the cells the frame measured. Columns stay. A piece the
+// frame did not measure keeps its cell. A box already fine ignores it.
+function makeFine(s: Open, fine: Fine | undefined): void {
+  const g = s.a.grid;
+  if (!fine || !g || g.fine) return;
+  if (!(Number.isInteger(fine.rows) && fine.rows >= 1 && fine.rows <= GRID_ROWS_MAX)) refuse("That place is outside the grid");
+  for (const p of s.a.pieces) {
+    const m = fine.cells.find((x) => x.id === p.id)?.cell;
+    if (!p.cell || !m) continue;
+    const r = Math.round(m.r);
+    const h = Math.round(m.h);
+    if (!(r >= 1 && h >= 1 && r + h - 1 <= GRID_ROWS_MAX)) refuse("That place is outside the grid");
+    p.cell = { ...p.cell, r, h };
+  }
+  s.a.grid = { ...g, rows: fine.rows, fine: true };
+}
+
 const bottomOf = (pieces: Piece[]) => pieces.reduce((m, p) => (p.cell && !p.hidden ? Math.max(m, p.cell.r + p.cell.h - 1) : m), 0);
 
 const sameSlot = (a: SlotRef, b: SlotRef) => a.section === b.section && a.slot === b.slot;
@@ -228,6 +257,7 @@ function put(s: Open, piece: Piece, target: DropTarget): void {
     return;
   }
   ensureGrid(s);
+  makeFine(s, target.fine);
   const cell = cleanCell(target.cell, s.a.grid!.cols);
   const t = target.cell;
   if (!cell || cell.c !== t.c || cell.w !== t.w || cell.r !== t.r || cell.h !== t.h || cell.r + cell.h - 1 > GRID_ROWS_MAX) return refuse("That place is outside the grid");
@@ -316,7 +346,15 @@ function share(n: number, cols: number, r: number, x?: CellAlign, y?: CellAlign)
 // ---------- The edits ----------
 
 function run(spec: EditableSpec, edit: Edit, lib: LibraryIndex, notes: string[], touched: Set<string>): void {
+  const slotPiece = (ref: PieceRef): Piece | null => {
+    const pick = spec.parts[ref.section];
+    const def = pick && lib.parts[pick.part]?.slots[ref.slot];
+    return def ? (arrangementOf(spec, ref.section, def, ref.slot).pieces.find((p) => p.id === ref.id) ?? null) : null;
+  };
+  if (canvasEdit(spec, edit, lib, (e) => run(spec, e, lib, notes, touched), slotPiece)) return;
   switch (edit.t) {
+    case "ratio":
+      return refuse("Pick its shape in Style. Only pieces on a canvas keep a shape of their own");
     case "region":
     case "size":
     case "sideWidth":
@@ -376,6 +414,7 @@ function run(spec: EditableSpec, edit: Edit, lib: LibraryIndex, notes: string[],
     case "resize": {
       const s = open(spec, edit.piece, lib, touched);
       ensureGrid(s);
+      makeFine(s, edit.fine);
       const at = find(s, edit.piece.id);
       if (at.list !== "pieces") refuse("Show it first");
       const old = at.piece.cell!;

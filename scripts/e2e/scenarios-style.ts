@@ -137,15 +137,18 @@ export const STYLE: Scenario[] = [
         const r = await b.rectOf(address);
         return { x: r.x + r.w + 6, y: r.y + r.h / 2 };
       };
-      await b.chip("Tagline", right("header/name/boardname"));
-      await b.chip("Log in link (another)", right("header/search/search"));
+      await b.chip("Tagline", right("header/main/boardname"));
+      await b.chip("Log in link (another)", async () => {
+        const r = await b.rectOf("header/main/search");
+        return { x: r.x - 60, y: r.y + r.h / 2 };
+      });
       await b.page.click('.pv-framebar button[data-page="topic"], .pv-tools button[data-page="topic"]');
       await b.settle();
       await b.chip(/^Portrait$/, right("postRow/head/date"));
       const s = await b.spec();
-      expectEqual("header name line", ids(s, "header", "name"), ["boardname", "tagline"]);
-      const search = ids(s, "header", "search") ?? [];
-      if (!search.some((k) => /^login(~\d+)?$/.test(k))) throw new Error(`no login link in the header's search bar: ${JSON.stringify(search)}`);
+      const onHeader = (s.layout?.canvases?.["header.jcink/main"]?.pieces ?? []).map((p) => p.id);
+      expectEqual("the tagline on the header", onHeader.includes("tagline"), true);
+      if (!onHeader.some((k) => /^login(~\d+)?$/.test(k))) throw new Error(`no login link on the header: ${JSON.stringify(onHeader)}`);
       const head = ids(s, "postRow", "head") ?? [];
       if (!head.some((k) => /^portrait(~\d+)?$/.test(k))) throw new Error(`no portrait in the post top line: ${JSON.stringify(Object.entries(s.layout?.boxes ?? {}).filter(([k]) => k.includes("postRow")))}`);
       // The paid skin from the same spec passes every hard check.

@@ -17,7 +17,7 @@
 // No zod and no Node imports: the browser runs this.
 
 import { parseTree, printTree, type ElNode, type TNode } from "./tree";
-import { bottom, gridOpen, phoneAttrs, pieceAttrs, type GridView } from "./grid";
+import { bottom, gridOpen, phoneAttrs, pieceAttrs, rowsOfBox, type GridView } from "./grid";
 import { isElId, type BoxArrangement, type Piece } from "../spec/arrangement";
 
 export { isElId };
@@ -31,6 +31,16 @@ const INLINE = new Set(["a", "abbr", "b", "bdi", "bdo", "cite", "code", "em", "i
 const VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"]);
 const NOT_BOX = new Set(["a", "button", "label", "select", "table", "thead", "tbody", "tr", "ul", "ol", "p", "h1", "h2", "h3", "h4", "h5", "h6", "svg"]);
 export const canHold = (n: ElNode): boolean => !!n.addr && !n.locked && !VOID.has(n.tag) && !NOT_BOX.has(n.tag) && !/\/\s*>$/.test(n.open);
+
+// The boxes applyBoxes reads, with each canvas's moved elements as one more box (K3): their
+// placeholders print where the canvas puts them, and they leave home like any moved element.
+export function boxesWithCanvases(layout: { boxes?: Record<string, BoxArrangement>; canvases?: Record<string, { pieces: { id: string; hidden?: true }[] }> } | undefined): Record<string, BoxArrangement> {
+  const boxes = layout?.boxes ?? {};
+  const extra = Object.entries(layout?.canvases ?? {})
+    .map(([key, c]) => [`canvas:${key}`, { pieces: c.pieces.filter((p) => isElId(p.id)).map((p) => ({ id: p.id, entry: "el", ...(p.hidden ? { hidden: true as const } : {}) })) }] as const)
+    .filter(([, a]) => a.pieces.length);
+  return extra.length ? { ...boxes, ...Object.fromEntries(extra) } : boxes;
+}
 
 // Every address a box names as a piece, hidden ones included: they leave home and never print.
 export function movedAddresses(boxes: Record<string, BoxArrangement>): Set<string> {
@@ -202,7 +212,7 @@ function elBoxNode(a: BoxArrangement, shown: Piece[], put: (p: Piece, attrs: str
   const kids = (list: TNode[]) => list.flatMap((n, i) => (i ? [nl(), n] : [n]));
   if (!a.grid) return { t: "if", open: "", close: "", kids: kids(shown.map((p) => { const { attrs, style } = phoneAttrs(p.phone); return put(p, attrs, style); })) };
   const cells = shown.map((p) => p.cell!).filter(Boolean);
-  const view: GridView = { cols: a.grid.cols, rows: Math.max(a.grid.rows ?? 1, bottom(cells)), fill: false, gapX: a.grid.gapX, gapY: a.grid.gapY, rowMin: a.grid.rowMin, cells };
+  const view: GridView = { cols: a.grid.cols, rows: Math.max(a.grid.rows ?? 1, bottom(cells)), fill: false, gapX: a.grid.gapX, ...rowsOfBox(a.grid), cells };
   const pieces = shown.map((p) => {
     const { attrs, style } = pieceAttrs(p);
     return put(p, attrs, style);

@@ -36,6 +36,14 @@ export class EditorSession {
     return r;
   }
 
+  // A change that belongs to the last step (a canvas's words growing after it): no step of its own.
+  amend(edit: Edit): void {
+    const r = applyEdit(this.current, edit, this.lib);
+    if (!r.ok || JSON.stringify(r.spec) === JSON.stringify(this.current)) return;
+    this.current = r.spec;
+    this.onChange(this.current, "edit");
+  }
+
   // A look change from the panel. fn changes the spec in place. key names the control.
   look(key: string, fn: (spec: ThemeSpec) => void): void {
     const before = JSON.stringify(this.current);
