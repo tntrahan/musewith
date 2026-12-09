@@ -27,6 +27,8 @@ not places that own their children's size.
 - A canvas is one area of one Jcink template. The first canvas is the header (the wrapper's
   header region). Later: the post row, the mini profile, the profile, the forum row. A canvas never
   spans two templates, since macros only work in their own template (R3 stays).
+- Coordinates (council round 3): `x` runs 0 to 47 and `y` from 0, both counted from the canvas's
+  top left. The renderer adds 1 for CSS grid lines.
 - Every piece on a canvas has a frame: `{ x, w }` in canvas columns (48 across, so steps are about
   2% of the width) and `{ y, h }` in 8 px rows. The frame belongs to the piece. Moving a piece
   changes `x` and `y` only. Its `w` and `h` travel with it. Resizing changes `w` and `h` with any
@@ -36,6 +38,12 @@ not places that own their children's size.
   after every change to its words, font, size or width, at desktop and tablet width, and sets `h`
   to the larger fit, as part of that same edit. The preview flags any piece whose words run past
   its frame.
+- Push down (council round 3): when a text piece's `h` grows by some rows, every piece that starts
+  at or below its old bottom and shares a column with it moves down by those rows, and the same
+  rule runs again for each piece that moved, so nothing ends up covered. The canvas grows to fit.
+  This happens inside the same edit, so one Undo puts everything back. A piece that shrinks never
+  pulls others up, so the layout never jumps on its own. Panels move down with what sits on them
+  only when they are moved by this rule themselves.
 - Words that come from the live board (council round 2): the board name is typed in the builder,
   so it is measured. Words the builder can't know (the member's name in the welcome line, a
   sub-account list, an announcement) go only in pieces whose block names them `live` with a
@@ -53,6 +61,9 @@ not places that own their children's size.
 - Panels (council rounds 1 and 2): the name panel and other decorative boxes become "panel"
   pieces: a box with the part's own background, border and arch, placed like any piece. Pieces
   are never stored inside a panel. The rules:
+  - Panels draw under everything else (council round 3): a panel's layer defaults to -10 to -1
+    (a new panel gets -1), and other pieces' layers run 0 to 10. On the same layer the renderer
+    prints panels first, so a piece on a panel always draws and clicks above it.
   - A click selects the topmost piece under the pointer. Words on a panel draw above it, so a
     click on them selects them. A click on the panel's empty area selects the panel.
   - Dragging a panel moves every piece whose frame lies wholly inside the panel's frame at the
@@ -68,7 +79,9 @@ not places that own their children's size.
 - Phones (council round 1): pieces stack full width, each picture keeping its shape. The default
   order keeps panels with what sits on them: a panel, then the pieces wholly inside it in reading
   order, then the next piece or panel by its top, then left. On phones a panel becomes the
-  background of its pieces' stack, not a separate block. Phone hide and phone order (R8) carry
+  background of its pieces' stack, not a separate block: the phone grid puts the panel on the
+  rows its stacked pieces take (`grid-row: <first> / span <count>`, `grid-column: 1 / -1`), drawn
+  under them, with its padding added to the first and last piece. Phone hide and phone order (R8) carry
   over.
 - Tablet (768 px) uses the same frames: columns narrow, rows stay 8 px, pictures keep their shape,
   text heights are measured at tablet width too. A separate tablet layout is later work, only if
@@ -77,7 +90,7 @@ not places that own their children's size.
 ## Rendering
 
 - The canvas prints as a CSS grid: `grid-template-columns: repeat(48, minmax(0, 1fr))`,
-  `grid-auto-rows: 8px`, no gaps, each piece at `grid-area: y / x / span h / span w`, the canvas
+  `grid-auto-rows: 8px`, no gaps, each piece at `grid-area: y+1 / x+1 / span h / span w`, the canvas
   `max-width` its design width. No absolute positioning, so the paid skin stays a normal grid that
   Jcink pages and old browsers handle. Nothing on the canvas clips (no `overflow: hidden`). The
   canvas sets `isolation: isolate` so its layers stay inside it, and menus that open (Jcink's
@@ -99,6 +112,9 @@ not places that own their children's size.
 
 Only `applyEdit` changes a canvas:
 - `place { piece, x, y }`: moves, keeps `w` and `h`. Clamped so the frame stays on the canvas.
+  A panel's `place` carries the pieces wholly inside it, worked out from the frames before the move.
+- Any edit that changes a text piece's words, font, text size or width refits its `h` and pushes
+  down (see The model) in that same edit.
 - `size { piece, x, y, w, h }`: from any handle, clamped to the kind's least width and the canvas.
 - `add`, `remove`, `layer`, `copy`, `hide` as today.
 - A piece dropped from another template keeps refusing with its reason (R3).
