@@ -355,8 +355,8 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - [x] T3. Alignment guides: a thin blue line shows when the landing lines up with another piece's edge or middle, or the box's middle.
   - [x] T4. Never lost: a dropped piece comes to the front, and the builder checks it shows. If not, a note says so and Undo brings it back.
 - [ ] ▶ NOW Canvas editor: real free placement (Tracey, 2026-12-09: the frame shrank in a side box, the board name broke into one letter per line). Plan: `docs/editor-plan-canvas.md`. Gemini reviews it first through `npm run council` (`scripts/council.ts`), then Claude Code builds.
-  - [ ] Tracey: make a free Gemini API key in Google AI Studio and save it in the cloud environment (below).
-  - [ ] Council agrees on the plan. Tracey says go.
+  - [x] Tracey: make a free Gemini API key in Google AI Studio and save it in the cloud environment.
+  - [x] Council agrees on the plan (round 4, 2026-12-09, log in `docs/council/canvas.md`). Tracey's go: "come up with a plan ... and start rebuilding" (2026-12-09).
   - [ ] K1 to K4 (see the plan).
 - [ ] Free template paste spots in the install guide (CLAUDE.md section 13, "Free templates in the install guide"), from the skin's own wrapper and CSS.
 - [ ] AI brief reader (Sonnet builds, Haiku tweaks), image palette extraction with local fallback

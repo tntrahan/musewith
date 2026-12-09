@@ -150,7 +150,7 @@ Each runs in the browser like S1 to S37, and Tracey tests C1 to C6 by hand befor
 
 ## Milestones
 
-- K0. Council agrees, Tracey says go. Scenarios C1 to C11 written and failing.
+- K0. Council agrees (done 2026-12-09, round 4), Tracey says go (done). Scenarios C1 to C11 written and failing.
 - K1. Spec version 5, `migrate`, renderer, `library/canvases.json` for every header part.
   Golden output unchanged for every saved skin.
 - K2. Frame side: one canvas scene per header, drag that keeps size, resize from every handle,
