@@ -5,7 +5,7 @@
 // same right after the drag. Never measured in the buyer's browser.
 //
 // For each header part it composes the Foundation spec with that part picked, on the index page,
-// at 1280 px, as a guest, and measures every piece the part shows by default against the part's
+// at 1280 px, as a guest, with the skin's own fonts, and measures every piece the part shows by default against the part's
 // outer element (inside its padding, at most CANVAS_DESIGN_WIDTH wide, centered): x and w in
 // CANVAS_COLS columns, y and h in CANVAS_ROW px rows (h rounded up). Pictures keep their shape
 // (ratio). Panels (PANELS below) are measured from the element that holds their slot.
@@ -17,7 +17,7 @@ import { buildPack, listPartIds } from "../src/preview/pack";
 import { composePreview } from "../src/preview/compose";
 import { parseThemeSpec, type ThemeSpec } from "../src/spec/schema";
 import { CANVAS_COLS, CANVAS_DESIGN_WIDTH, CANVAS_ROW } from "../src/spec/sections";
-import { cleanFrame, type Canvas, type CanvasPiece } from "../src/spec/canvas";
+import { FIT_SLACK, WORD_KINDS, WORD_SPARE, cleanFrame, pushDown, type Canvas, type CanvasPiece } from "../src/spec/canvas";
 
 const require = createRequire(import.meta.url);
 function loadPlaywright(): typeof import("playwright") {
@@ -43,7 +43,14 @@ const pack = buildPack();
 const foundation = JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8")) as ThemeSpec;
 const browser = await loadPlaywright().chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-await page.route("**/*", (r) => (r.request().url().startsWith("data:") ? r.continue() : r.abort()));
+// Only the skin's own fonts load: the builder shows them, so frames measured with a stand-in font
+// would not fit the buyer's words. Nothing else leaves the page.
+const FONT_HOSTS = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
+await page.route("**/*", (r) => (r.request().url().startsWith("data:") || FONT_HOSTS.test(r.request().url()) ? r.continue() : r.abort()));
+const settle = async () => {
+  await page.waitForTimeout(100);
+  await page.evaluate(() => Promise.race([document.fonts.ready, new Promise((ok) => setTimeout(ok, 4000))]));
+};
 
 type Box = { left: number; top: number; width: number; height: number };
 type Measured = { root: Box; pieces: { id: string; slot: string; kind: string; box: Box }[]; panels: { id: string; box: Box }[] };
@@ -52,7 +59,7 @@ type Measured = { root: Box; pieces: { id: string; slot: string; kind: string; b
 // ornament, a picture with no image) show and get a few letters, so their place can be measured,
 // as scripts/slot-layout.ts does.
 const REVEAL = `(() => {
-  for (const el of document.querySelectorAll('.mw-box-header [data-mw-piece]')) {
+  for (const el of document.querySelectorAll('[data-mw-canvas="header/main"] [data-mw-piece]')) {
     if (getComputedStyle(el).display === "none") el.style.setProperty("display", "revert", "important");
     const r = el.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) {
@@ -64,7 +71,8 @@ const REVEAL = `(() => {
 })()`;
 
 const MEASURE = (panelSelectors: [string, string][]) => `(() => {
-  const root = document.querySelector(".mw-box-header");
+  // The element the canvas prints in (the part's outer element), as the preview marks it.
+  const root = document.querySelector('[data-mw-canvas="header/main"]');
   if (!root) return null;
   const cs = getComputedStyle(root);
   const r = root.getBoundingClientRect();
@@ -87,6 +95,24 @@ const MEASURE = (panelSelectors: [string, string][]) => `(() => {
   return { root: inner, pieces, panels };
 })()`;
 
+// Words that need more rows than their frame spans (the editor's wordsRoom, src/editor/frame/canvas.ts).
+const NEED = `(() => {
+  const out = [];
+  for (const el of document.querySelectorAll('[data-mw-words][data-mw-piece^="header/main/"]')) {
+    const box = el.getBoundingClientRect();
+    if (!box.height) continue;
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    let low = box.bottom;
+    for (const r of range.getClientRects()) if (r.height > 0) low = Math.max(low, r.bottom);
+    const need = Math.ceil((low - box.top - ${FIT_SLACK}) / ${CANVAS_ROW});
+    const span = /span\\s+(\\d+)/.exec(getComputedStyle(el).gridRowEnd);
+    const has = span ? Number(span[1]) : Math.round(box.height / ${CANVAS_ROW});
+    if (need > has) out.push({ id: el.getAttribute("data-mw-piece").slice(12), h: need });
+  }
+  return out;
+})()`;
+
 const out: Record<string, Canvas> = {};
 const problems: string[] = [];
 for (const id of listPartIds("library").filter((x) => x.startsWith("header."))) {
@@ -94,8 +120,8 @@ for (const id of listPartIds("library").filter((x) => x.startsWith("header."))) 
   if (!part || !part.manifest.slots || !Object.keys(part.manifest.slots).length) continue;
   const spec = parseThemeSpec({ ...foundation, parts: { ...foundation.parts, header: { part: id, modifiers: {} } } });
   const html = composePreview(spec, { base: pack.base, page: pack.pages.index, parts: pack.parts }, "index", { markPieces: true }).html;
-  await page.setContent(html, { waitUntil: "domcontentloaded" });
-  await page.waitForTimeout(100);
+  await page.setContent(html, { waitUntil: "load" });
+  await settle();
   await page.evaluate(REVEAL);
   // A panel is the element holding its slot's pieces: the nearest one with a class.
   const wrapper = fs.readFileSync(`library/parts/header/${id.slice("header.".length)}/wrapper.html`, "utf8");
@@ -112,15 +138,16 @@ for (const id of listPartIds("library").filter((x) => x.startsWith("header."))) 
   const width = Math.min(m.root.width, CANVAS_DESIGN_WIDTH);
   const left = m.root.left + (m.root.width - width) / 2;
   const col = width / CANVAS_COLS;
-  const frame = (b: Box) =>
-    cleanFrame({ x: Math.round((b.left - left) / col), y: Math.round((b.top - m.root.top) / CANVAS_ROW), w: Math.max(1, Math.round(b.width / col)), h: Math.max(1, Math.ceil(b.height / CANVAS_ROW)) });
+  // Words never get narrower than they were: one pixel less can wrap a board name.
+  const frame = (b: Box, words = false) =>
+    cleanFrame({ x: Math.round((b.left - left) / col), y: Math.round((b.top - m.root.top) / CANVAS_ROW), w: Math.max(1, words ? Math.ceil((b.width + WORD_SPARE) / col) : Math.round(b.width / col)), h: Math.max(1, Math.ceil(b.height / CANVAS_ROW)) });
   const pieces: CanvasPiece[] = [];
   for (const p of m.panels) pieces.push({ id: p.id, entry: p.id, frame: frame(p.box) });
   const seen = new Set<string>();
   for (const p of m.pieces) {
-    if (seen.has(p.id)) continue;
+    if (seen.has(p.id) || m.panels.some((q) => q.id === p.id)) continue;
     seen.add(p.id);
-    const piece: CanvasPiece = { id: p.id, entry: p.kind, frame: frame(p.box) };
+    const piece: CanvasPiece = { id: p.id, entry: p.kind, frame: frame(p.box, WORD_KINDS.includes(p.kind)) };
     if (PICTURES.has(p.kind) && p.box.height > 0) piece.ratio = Math.round((p.box.width / p.box.height) * 1000) / 1000;
     pieces.push(piece);
   }
@@ -137,7 +164,25 @@ for (const id of listPartIds("library").filter((x) => x.startsWith("header."))) 
       problems.push(`${id}: ${slot}/${kind} did not show, placed under the rest`);
     }
   const rows = Math.ceil(m.root.height / CANVAS_ROW);
-  out[`${id}/main`] = rows > low ? { pieces, height: rows } : { pieces };
+  const canvas: Canvas = rows > low ? { pieces, height: rows } : { pieces };
+  // Printed as a canvas, words may need a row or two more than they took in the slots: they
+  // grow and push down what lies under them, as the editor does (canvas plan, push down).
+  for (let round = 0; round < 4; round++) {
+    const asCanvas = parseThemeSpec({ ...spec, specVersion: 5, layout: { boxes: {}, canvases: { [`${id}/main`]: canvas } } });
+    await page.setContent(composePreview(asCanvas, { base: pack.base, page: pack.pages.index, parts: pack.parts }, "index", { markPieces: true }).html, { waitUntil: "load" });
+    await settle();
+    await page.evaluate(REVEAL);
+    const grow = (await page.evaluate(NEED)) as { id: string; h: number }[];
+    if (!grow.length) break;
+    for (const g of grow) {
+      const p = canvas.pieces.find((q) => q.id === g.id);
+      if (!p || g.h <= p.frame.h) continue;
+      const was = p.frame;
+      p.frame = cleanFrame({ ...was, h: g.h });
+      canvas.pieces = pushDown(canvas.pieces, p.id, was);
+    }
+  }
+  out[`${id}/main`] = canvas;
 }
 await browser.close();
 

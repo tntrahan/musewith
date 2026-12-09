@@ -27,6 +27,8 @@ import { withBoxSlots, type FieldInfo } from "../render/frame";
 import { BLOCK_KINDS, LAYOUT_SECTIONS, SPLITS, type BlockKind, type LayoutSection } from "../spec/sections";
 import { protect } from "./frame-script";
 import { migrate, MigrateError } from "../spec/migrate";
+import { canvasKey, isPanel, layerOf } from "../spec/canvas";
+import { CANVAS_COLS } from "../spec/sections";
 import { allPieces, arrangementOf, renderPick, startGrid, componentOf, componentSlots, isOwn, kindOf, pieceBlock, type LibraryIndex } from "../spec/arrangement";
 import { briefOf, type ScopeBriefs } from "../editor/scope-words";
 import { EditorSession, type ChangeWhy } from "../editor/session";
@@ -112,7 +114,11 @@ const current = (): ThemeSpec => session().spec();
 
 // Every change to the skin on screen: keep the draft, redraw the panel and the page. A look
 // change from a slider redraws once it settles.
+// What made the skin on screen: words grow their canvas frames only after the buyer's own change,
+// never when a skin opens or Undo puts one back (canvas plan, K2).
+let lastWhy: ChangeWhy = "load";
 function onChange(_spec: ThemeSpec, why: ChangeWhy): void {
+  lastWhy = why;
   // A skin opened, or put back as saved, is not a change of the buyer's to keep as a draft.
   if (why !== "load") keepDraft();
   drawHistory();
@@ -214,6 +220,9 @@ function fromFrame(m: FromFrame): void {
       } else finding = null;
       return;
     }
+    case "fit":
+      if (lastWhy === "edit" || lastWhy === "look") session().amend({ t: "fit", section: m.section, sizes: m.sizes });
+      return;
     case "go":
       // A sample link inside the preview: show that sample page.
       state.page = m.page;
@@ -487,6 +496,33 @@ function pickedFrom(chain: ChainItem[], piece?: string): PickedElement {
 let drawing = 0;
 let frameGen = 0;
 
+// The header as one canvas (canvas plan, K2): "header/main" takes the place of its own wrapper
+// slots. Before the first edit its cells are the library's starting frames.
+function canvasBoot(spec: ThemeSpec, slots: Record<string, SlotMeta>): void {
+  const part = spec.parts.header?.part;
+  const key = part && canvasKey(part);
+  const canvas = key ? (spec.layout?.canvases?.[key] ?? library.canvases?.[key]) : undefined;
+  const def = part ? library.parts[part] : undefined;
+  if (!part || !canvas || !def) return;
+  const own = Object.entries(def.slots).filter(([n, d]) => d.template === "wrapper" && !/^box-/.test(n));
+  for (const [n] of own) delete slots[`header/${n}`];
+  const seen = canvas.pieces.filter((p) => !p.hidden);
+  const layers = Object.fromEntries(seen.map((p) => [p.id, layerOf(p)]).filter(([, l]) => l !== 0));
+  slots["header/main"] = {
+    component: componentOf("header", "wrapper"),
+    takes: [...new Set(own.flatMap(([, d]) => d.kinds))],
+    template: "wrapper",
+    mode: "grid",
+    axis: "row",
+    part,
+    cols: CANVAS_COLS,
+    fine: true,
+    cells: seen.map((p) => ({ id: p.id, cell: { c: p.frame.x + 1, r: p.frame.y + 1, w: p.frame.w, h: p.frame.h } })),
+    ...(Object.keys(layers).length ? { layers } : {}),
+    canvas: { ...(spec.layout?.canvases?.[key!] ? {} : { pre: true as const }), panels: seen.filter(isPanel).map((p) => p.id) },
+  };
+}
+
 // What the frame needs about every slot to find drop targets (src/editor/frame/scene.ts):
 // which component it is in, the kinds it takes, flow or grid, and the cells it holds.
 function frameBoot(spec: ThemeSpec, gen: number, html = ""): FrameBoot {
@@ -514,6 +550,7 @@ function frameBoot(spec: ThemeSpec, gen: number, html = ""): FrameBoot {
       slots[`${section}/${slot}`] = meta;
     }
   }
+  canvasBoot(spec, slots);
   return {
     gen,
     // Phones pick only (Tracey, 2026-12-05: arranging is for Desktop and Tablet).

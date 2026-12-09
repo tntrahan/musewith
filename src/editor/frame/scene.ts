@@ -11,7 +11,8 @@
 
 import { DROP_AREA, type Rect, type SlotScene } from "../drop";
 import type { FrameBoot, SlotMeta } from "../protocol";
-import { FINE_ROW, GRID_ROWS_MAX, type GridCell, type LayoutSection } from "../../spec/sections";
+import { WORD_KINDS, WORD_SPARE } from "../../spec/canvas";
+import { CANVAS_COLS, CANVAS_DESIGN_WIDTH, CANVAS_ROW, FINE_ROW, GRID_ROWS_MAX, type GridCell, type LayoutSection } from "../../spec/sections";
 
 export const EMPTY_SPOT = { w: 160, wMax: 480 }; // an empty box's drop area: at least, and at most, this wide
 export const SPARE_ROW = 40; // the height of each spare grid row (EMPTY_ROW_PX in the renderer)
@@ -192,9 +193,89 @@ function rowsOf(s: SlotScene, cells: { id: string; cell: GridCell }[], rows: num
   return out;
 }
 
+// A canvas (canvas plan, K2): CANVAS_COLS equal columns and CANVAS_ROW px rows over the canvas,
+// as many rows as its lowest piece and SPARE_FINE spare ones, so every point in it is a spot.
+// Before the first edit the header's outer element stands in: its content box, no wider than the
+// design width and centered, where the canvas will print.
+export function canvasScene(el: HTMLElement, key: string, meta: SlotMeta, boot: FrameBoot): SlotScene | null {
+  const r = rectOf(el);
+  if (!r) return null;
+  const pre = el.hasAttribute("data-mw-canvas-pre");
+  const cs = el.ownerDocument.defaultView!.getComputedStyle(el);
+  const px = (v: string) => parseFloat(v) || 0;
+  let left = r.left;
+  let right = r.right;
+  let top = r.top;
+  if (pre) {
+    left += px(cs.paddingLeft) + px(cs.borderLeftWidth);
+    right -= px(cs.paddingRight) + px(cs.borderRightWidth);
+    top += px(cs.paddingTop) + px(cs.borderTopWidth);
+    const room = right - left;
+    if (room > CANVAS_DESIGN_WIDTH) {
+      left += (room - CANVAS_DESIGN_WIDTH) / 2;
+      right = left + CANVAS_DESIGN_WIDTH;
+    }
+  }
+  const cols = meta.cols ?? CANVAS_COLS;
+  const used = (meta.cells ?? []).reduce((m, c) => Math.max(m, c.cell.r + c.cell.h - 1), 1);
+  const rows = Math.max(used, Math.ceil((r.bottom - top) / CANVAS_ROW));
+  const w = (right - left) / cols;
+  const s = base(key, meta, boot, { left, top, right, bottom: top + rows * CANVAS_ROW }, depthOf(el));
+  s.base = { ...s.rect };
+  s.pieces = [...el.querySelectorAll(`[${PIECE}^="${key}/"]`)].flatMap((p) => {
+    const rect = rectOf(p);
+    return rect ? [{ id: p.getAttribute(PIECE)!.slice(key.length + 1), rect }] : [];
+  });
+  s.xs = Array.from({ length: cols }, (_v, i) => [left + i * w, left + (i + 1) * w] as [number, number]);
+  s.ys = Array.from({ length: rows + SPARE_FINE }, (_v, i) => [top + i * CANVAS_ROW, top + (i + 1) * CANVAS_ROW] as [number, number]);
+  s.spare = SPARE_FINE;
+  s.fineRows = true;
+  s.cells = meta.cells ?? [];
+  // Before the first edit: where every piece sits now, in canvas cells. The edit makes the canvas
+  // from these (the library's frames for anything not shown), so nothing jumps (like fine rows).
+  if (pre) {
+    const kinds = new Map([...el.querySelectorAll(`[${PIECE}^="${key}/"]`)].map((p) => [p.getAttribute(PIECE)!.slice(key.length + 1), p.getAttribute("data-mw-kind") ?? ""]));
+    // Size first, so a piece keeps its size. A piece inside another (what a panel carries) is
+    // then kept inside its cells.
+    const cells = s.pieces.map(({ id, rect }) => {
+      // Words never get narrower than they are: one pixel less can wrap a board name.
+      const words = WORD_KINDS.includes(kinds.get(id) ?? "");
+      const cw = Math.max(1, Math.min(cols, words ? Math.ceil((rect.right - rect.left + WORD_SPARE) / w) : Math.round((rect.right - rect.left) / w)));
+      const c = Math.max(1, Math.min(cols - cw + 1, Math.round((rect.left - left) / w) + 1));
+      const r = Math.max(1, Math.round((rect.top - top) / CANVAS_ROW) + 1);
+      // Words get every row they need, so nothing grows them right after (canvas plan).
+      const h = (rect.bottom - rect.top) / CANVAS_ROW;
+      return { id, cell: { c, w: cw, r, h: Math.max(1, words ? Math.ceil(h - 0.05) : Math.round(h)) } };
+    });
+    for (const p of el.querySelectorAll(`[${PIECE}^="${key}/"]`)) {
+      const outer = p.parentElement?.closest(`[${PIECE}^="${key}/"]`);
+      const me = cells.find((x) => x.id === p.getAttribute(PIECE)!.slice(key.length + 1));
+      const box = outer && cells.find((x) => x.id === outer.getAttribute(PIECE)!.slice(key.length + 1));
+      if (me && box) me.cell = within(me.cell, box.cell);
+    }
+    s.cells = [...cells, ...s.cells.filter((x) => !cells.some((m) => m.id === x.id))];
+    s.fine = { rows, cells };
+  }
+  s.rect = { ...s.rect, bottom: s.ys[s.ys.length - 1]![1] };
+  return s;
+}
+
+// A cell moved, and cut only when it must, to lie inside another.
+function within(c: GridCell, box: GridCell): GridCell {
+  const w = Math.min(c.w, box.w);
+  const h = Math.min(c.h, box.h);
+  return { ...c, w, h, c: Math.max(box.c, Math.min(c.c, box.c + box.w - w)), r: Math.max(box.r, Math.min(c.r, box.r + box.h - h)) };
+}
+
 // The scene for the whole page. Unknown spots (not in the boot data) are skipped.
 export function buildScene(doc: Document, boot: FrameBoot): SlotScene[] {
   const out: SlotScene[] = [];
+  for (const el of doc.querySelectorAll<HTMLElement>("[data-mw-canvas]")) {
+    const key = el.getAttribute("data-mw-canvas")!;
+    const meta = boot.slots[key];
+    const s = meta?.canvas && canvasScene(el, key, meta, boot);
+    if (s) out.push(s);
+  }
   // Flows: each comment pair, its pieces the elements between.
   const walker = doc.createTreeWalker(doc.body ?? doc.documentElement, 128 /* NodeFilter.SHOW_COMMENT */);
   for (let c = walker.nextNode() as Comment | null; c; c = walker.nextNode() as Comment | null) {

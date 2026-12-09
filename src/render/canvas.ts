@@ -15,10 +15,10 @@
 // The paid skin and the preview both come through expandSlots (src/render/blocks.ts), so they
 // print the same thing. No zod and no Node imports: the browser runs this.
 
-import { parseTree, type ElNode, type TNode } from "./tree";
+import { parseTree, printTree, type ElNode, type TNode } from "./tree";
 import { phoneAttrs } from "./grid";
-import { carried, isPanel, layerOf, phoneOrder, printOrder, canvasRows, type Canvas, type CanvasPiece } from "../spec/canvas";
-import { CANVAS_COLS, CANVAS_DESIGN_WIDTH, CANVAS_ROW } from "../spec/sections";
+import { WORD_KINDS, carried, isPanel, layerOf, phoneOrder, printOrder, canvasRows, type Canvas, type CanvasPiece } from "../spec/canvas";
+import { CANVAS_COLS, CANVAS_DESIGN_WIDTH, CANVAS_ROW, LIVE_ROOM_MAX } from "../spec/sections";
 
 // Where one slot sits: the elements between the part's outer element and the slot, outermost first.
 export type SlotChain = ElNode[];
@@ -42,7 +42,6 @@ export function canvasSource(source: string, id: string, blockSlots: { slot: str
   const i = nodes.findIndex((n) => n.t === "el");
   if (i < 0) throw new Error(`${id}: the wrapper has no outer element`);
   const root = nodes[i] as ElNode;
-  const text = (list: TNode[]) => list.map((n) => (n.t === "text" || n.t === "raw" ? n.raw : "")).join("");
   const chains = new Map<string, SlotChain>();
   walk(root.kids, [], chains);
   // Slots inside blocks, as deep as they go.
@@ -56,7 +55,7 @@ export function canvasSource(source: string, id: string, blockSlots: { slot: str
       if (tail) chains.set(b.holds, [...home, ...tail]);
     }
   }
-  return { open: root.open, close: root.close, before: text(nodes.slice(0, i)), after: text(nodes.slice(i + 1)), chains };
+  return { open: root.open, close: root.close, before: printTree(nodes.slice(0, i)), after: printTree(nodes.slice(i + 1)), chains };
 }
 
 function walk(list: TNode[], chain: ElNode[], out: Map<string, SlotChain>): void {
@@ -91,6 +90,12 @@ function onRoot(html: string, attrs: string, style: string): string {
   const css = own ? `${style};${own[1]}` : style;
   return html.slice(0, m.index) + `<${m[1]} ${attrs} style="${css}"${rest}${m[3]}>` + html.slice(m.index + m[0].length);
 }
+
+// Kinds that print words the board fills in live (a member's name): they never grow their frame.
+export const LIVE_KINDS: readonly string[] = ["welcome"];
+// A live piece's room: one line per LIVE_LINE px of its frame, 1 to LIVE_ROOM_MAX.
+const LIVE_LINE = 24;
+export const liveRoom = (h: number): number => Math.max(1, Math.min(LIVE_ROOM_MAX, Math.floor((h * CANVAS_ROW) / LIVE_LINE)));
 
 export interface CanvasPrint {
   // The piece's HTML and the chain of the slot it lives in at home.
@@ -133,7 +138,10 @@ export function printCanvas(src: CanvasSource, canvas: Canvas, print: (p: Canvas
     if (r) style.push(`--mw-pr: ${r.row}`, `--mw-ps: ${r.span}`);
     const ph = phoneAttrs(p.phone ? { hide: p.phone.hide } : undefined);
     const kind = typeof p.entry === "string" ? p.entry : p.entry.kind;
-    const attrs = [`data-mw-cp`, isPanel(p) ? "data-mw-panel" : "", ph.attrs, mark ? `data-mw-piece="${mark}/${p.id}" data-mw-kind="${kind}"` : ""].filter(Boolean).join(" ");
+    // Live words (a member's name) get a room of whole lines and clamp to it (council round 1).
+    const room = LIVE_KINDS.includes(kind) ? liveRoom(f.h) : 0;
+    if (room) style.push(`display: -webkit-box`, `-webkit-box-orient: vertical`, `-webkit-line-clamp: ${room}`, `overflow: hidden`, `overflow-wrap: anywhere`);
+    const attrs = [`data-mw-cp`, isPanel(p) ? "data-mw-panel" : "", WORD_KINDS.includes(kind) ? "data-mw-words" : "", room ? `data-mw-room="${room}"` : "", ph.attrs, mark ? `data-mw-piece="${mark}/${p.id}" data-mw-kind="${kind}"` : ""].filter(Boolean).join(" ");
     return carry(chain, onRoot(html, attrs, style.join("; ")));
   });
   const open = src.open.replace(/^<([a-zA-Z][\w-]*)/, (m) => `${m} data-mw-canvas-root`);
@@ -160,9 +168,17 @@ export const CANVAS_CSS = `/* Canvases: every piece at its own place and size (d
 
 [data-mw-cp] {
   min-width: 0;
+  width: auto !important;
+  max-width: none !important;
+  height: auto !important;
   margin: 0 !important;
   box-sizing: border-box;
   position: relative;
+}
+
+/* Words sit at the top of their rows at their own height. Their rows grow to fit them. */
+[data-mw-words] {
+  align-self: start;
 }
 
 [data-mw-cp][style*="aspect-ratio"] {

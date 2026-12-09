@@ -2,6 +2,15 @@
 
 History, kept for reference. How the editor works today is in `docs/editor.md`. Where this log and that file disagree, `docs/editor.md` wins.
 
+## Canvas editor, K2 (2026-12-09)
+
+Plan: `docs/editor-plan-canvas.md` (R11). Choices made while building K2:
+
+- **Measured conversion.** A header with no canvas is already marked as one in the preview (`data-mw-canvas-pre`, pieces addressed `header/main/<id>`, no slot marks). The first edit converts it, and its frames come from what the frame measured on screen, not from `library/canvases.json`. Frames measured at 1280 px in the build script made pieces jump on their first drag. The library file stays the fallback for pieces the frame did not measure. One Undo restores the old slots.
+- **Word room.** Word pieces (`WORD_KINDS`) measure their width rounded up plus `WORD_SPARE` (6 px), so a board name never wraps by a rounding error. After a drag or resize, the frame sends `fit` for any words that overflow their rows by more than `FIT_SLACK` (4 px). The client applies it with no Undo step, only after an edit, never when a skin opens, so opening a saved skin never changes it. Growth pushes the pieces below down.
+- **Fonts in the build script.** `scripts/canvas-layout.ts` loads Google Fonts, since a fallback font measured wrong. `scripts/slot-layout.ts` keeps header entries as they are, since headers use canvases now.
+- **Scenario changes.** C3 compares the drawn words, not the box, since the box grows by the spare width. C9 starts from a hero canvas, so the panel carry is measured on one grid.
+
 ## Free placement (Tracey, 2026-12-08)
 
 Tracey asked for every element to be free: moved, resized, layered, styled, added and removed, with pieces not owned by one component. The plan is `docs/editor-plan-free-placement.md`. Decisions:

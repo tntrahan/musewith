@@ -153,6 +153,7 @@ export interface LibraryIndex {
   migrations: Migration[];
   scope?: Scope; // library/scope.json. Without it, a slot's own kind list decides (old rule).
   elements?: Record<string, ElementFacts>; // library/elements.json (F5c)
+  canvases?: Record<string, Canvas>; // library/canvases.json: each header's starting canvas (K2)
 }
 
 export const kindOf = (e: SlotEntry): string => (typeof e === "string" ? e : e.kind);

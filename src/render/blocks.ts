@@ -22,7 +22,7 @@ import { bottom, gridOpen, phoneAttrs, pieceAttrs, PLAIN_GRID, rowsOfBox, type G
 import { COPY_ID, defaultArrangement, isElId, type Piece, type SlotArrangement } from "../spec/arrangement";
 import { elPlaceholder } from "./boxes";
 import { canvasSource, printCanvas, type SlotChain } from "./canvas";
-import type { Canvas, CanvasPiece } from "../spec/canvas";
+import { PANEL_KINDS, type Canvas, type CanvasPiece } from "../spec/canvas";
 import { slotDefOf } from "../editor/library-index";
 import type { MacroScope } from "../checks/macros";
 import type { FieldInfo, PartManifest } from "./frame";
@@ -75,12 +75,15 @@ function onRoot(html: string, attrs: string): string {
 // pieces never print (renderPick leaves them out). Where pieces overlap, a higher layer draws on top. mark ("<section>/<slot>", preview only) adds data-mw-piece for the editor,
 // comments around a flow's pieces, and a <mw-drop> marker where a spot is empty. The paid skin
 // never marks.
-function arrange(info: SlotInfo, a: SlotArrangement, html: (p: Piece) => string, mark?: string): string {
+// pieceMark: the address pieces carry instead (a header before its first edit: "header/main",
+// with no other marks, so the editor treats it as the canvas it becomes, K2).
+function arrange(info: SlotInfo, a: SlotArrangement, html: (p: Piece) => string, mark?: string, pieceMark?: string): string {
   const piece = (p: Piece, extra?: (h: string) => string) => {
     let h = html(p);
     if (info.template === "wrapper") h = markIcon(h, kindOf(p.entry));
     if (extra) h = extra(h);
-    if (mark) h = onRoot(h, `data-mw-piece="${mark}/${p.id}" data-mw-kind="${kindOf(p.entry)}"`);
+    const at = pieceMark ?? mark;
+    if (at) h = onRoot(h, `data-mw-piece="${at}/${p.id}" data-mw-kind="${kindOf(p.entry)}"`);
     return h;
   };
   if (a.grid) {
@@ -291,8 +294,24 @@ function slotFor(manifest: PartManifest, name: string, template: string): SlotIn
 // Paid skin: swaps each {{slot:x}} in one template for the buyer's blocks, in order.
 // mark: the preview marks each piece for the editor (never in the paid skin).
 export function expandSlots(source: string, template: string, manifest: PartManifest, pick: Pick, blockHtml: (id: string) => string, mark = false): string {
-  if (template === "wrapper" && pick.canvas) return expandCanvas(source, manifest, pick.canvas, blockHtml, mark);
+  // A canvas prints the part's own element. Buyer boxes after it (S32) expand as slots below.
+  const canvased = template === "wrapper" && !!pick.canvas;
+  if (canvased) source = expandCanvas(source, manifest, pick.canvas!, blockHtml, mark);
   const arrangement = slotArrangement(manifest, pick);
+  // A header with no canvas yet: in the preview its pieces already carry canvas addresses and its
+  // outer element marks the canvas, so the first drag turns it into one (canvas plan, K2).
+  const pre = mark && !canvased && template === "wrapper" && manifest.section === "header" && Object.keys(manifest.slots ?? {}).length > 0;
+  const own = (name: string) => pre && !/^box-/.test(name);
+  const canvasMark = `${manifest.section}/main`;
+  // A panel the part draws around a slot (the Arched window's plate) is a piece on the canvas, so
+  // before the first edit its element carries the panel's address too.
+  if (pre) {
+    const chains = canvasSource(source, manifest.id, []).chains;
+    for (const name of Object.keys(manifest.slots ?? {})) {
+      const el = PANEL_KINDS.includes(name) ? chains.get(name)?.at(-1) : undefined;
+      if (el && source.includes(el.open)) source = source.replace(el.open, el.open.replace(/^<[a-zA-Z][\w-]*/, (m) => `${m} data-mw-piece="${canvasMark}/${name}" data-mw-kind="${name}"`));
+    }
+  }
   // A wrapper piece may hold a slot of its own (Foundation's Quick Links box holds the buyer's
   // links), so slots expand until none are left. Each slot expands once.
   let out = source;
@@ -305,7 +324,7 @@ export function expandSlots(source: string, template: string, manifest: PartMani
     });
     if (done.size > Object.keys(manifest.slots ?? {}).length + 1) throw new Error(`${manifest.id}: slots inside slots go too deep`);
   }
-  return out;
+  return pre ? out.replace(/<([a-zA-Z][\w-]*)/, (m) => `${m} data-mw-canvas="${canvasMark}" data-mw-canvas-pre`) : out;
   function expandOne(name: string): string {
     const info = slotFor(manifest, name, template);
     return arrange(
@@ -319,7 +338,8 @@ export function expandSlots(source: string, template: string, manifest: PartMani
         if (p.settings) checkPiece(`${manifest.id} slot "${name}" ${p.entry}`, blockFacts(html), p.settings);
         return applyPiece(html, p.settings);
       },
-      mark ? `${manifest.section}/${name}` : undefined,
+      mark && !own(name) ? `${manifest.section}/${name}` : undefined,
+      own(name) ? canvasMark : undefined,
     );
   }
 }

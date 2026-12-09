@@ -109,8 +109,17 @@ not places that own their children's size.
 - Starting frames for each header part come from `library/canvases.json`, built once by a script
   that renders each part's default layout in Playwright and measures every piece into 48 columns
   and 8 px rows (like `scripts/slot-layout.ts`). Never measured in the buyer's browser at run time.
-- The first drag on a header that has no canvas entry turns its slots into one canvas from
-  `library/canvases.json`, then applies the drag, as one edit, so one Undo brings it back.
+- The first drag on a header that has no canvas entry turns its slots into one canvas, then
+  applies the drag, as one edit, so one Undo brings it back. Each piece takes the cells the frame
+  measured where it sits now (like fine rows, T2), so nothing jumps or changes size. Pieces the
+  frame did not measure (hidden ones) take their frame from `library/canvases.json`, and so do
+  pictures' ratios. Changed in K2 (2026-12-09): starting frames measured at 1280 px made a piece
+  change size on its first drag in the narrower preview (C3). The spec still never depends on the
+  screen after that edit: the paid skin prints what the spec holds.
+- Before that edit the preview already gives header pieces their canvas address
+  (`header/main/<id>`) and marks the header's outer element `data-mw-canvas="header/main"
+  data-mw-canvas-pre`, with no slot marks inside, so the editor treats it as the canvas it becomes.
+  A panel the part draws around a slot (the Arched window's plate) carries its address too.
 
 ## Edits
 
@@ -158,7 +167,7 @@ Each runs in the browser like S1 to S37, and Tracey tests C1 to C6 by hand befor
   (`scripts/e2e/scenarios-canvas.ts`, `--canvas` until K3 turns them on for CI).
 - K1 (done 2026-12-09). Spec version 5, `migrate`, renderer, `library/canvases.json` for every header part.
   Golden output unchanged for every saved skin.
-- K2. Frame side: one canvas scene per header, drag that keeps size, resize from every handle,
+- K2 (done 2026-12-09). Frame side: one canvas scene per header, drag that keeps size, resize from every handle,
   least widths, guides, panels, live room. C1 to C5, C8, C9 and C11 pass.
 - K3. Phones and the paid skin. C6, C7 and C10 pass. Every older scenario passes or is rewritten for
   the canvas with a note in the decision log.

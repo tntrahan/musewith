@@ -48,6 +48,7 @@ import {
   withBuyerBoxes,
 } from "../spec/arrangement";
 import { briefOf, CANT, reasonFor } from "./scope-words";
+import { canvasEdit, CanvasRefused } from "./canvas-edits";
 
 export interface SlotRef {
   section: LayoutSection;
@@ -87,6 +88,8 @@ export type Edit =
   | { t: "reset"; slot: SlotRef }
   // A library element (F5c): moved into a spot, hidden where it sits, or shown again.
   | { t: "dropEl"; el: string; target: DropTarget }
+  // A canvas's text pieces whose words need more rows (canvas plan): measured by the frame.
+  | { t: "fit"; section: LayoutSection; sizes: { id: PieceId; h: number }[] }
   | { t: "hideEl"; el: string }
   | { t: "showEl"; el: string }
   // The page (F6): src/editor/page-edits.ts.
@@ -117,7 +120,7 @@ export function applyEdit<S extends EditableSpec>(spec: S, edit: Edit, lib: Libr
     // Buyer boxes are slots of the header pick (S32), so the index holds them too.
     run(next, edit, withBuyerBoxes(next, lib), notes, touched);
   } catch (e) {
-    if (e instanceof Refused || isPageRefusal(e)) return { ok: false, reason: e.message };
+    if (e instanceof Refused || e instanceof CanvasRefused || isPageRefusal(e)) return { ok: false, reason: e.message };
     throw e;
   }
   const errors = checkLayout(next, lib, touched);
@@ -341,6 +344,12 @@ function share(n: number, cols: number, r: number, x?: CellAlign, y?: CellAlign)
 // ---------- The edits ----------
 
 function run(spec: EditableSpec, edit: Edit, lib: LibraryIndex, notes: string[], touched: Set<string>): void {
+  const slotPiece = (ref: PieceRef): Piece | null => {
+    const pick = spec.parts[ref.section];
+    const def = pick && lib.parts[pick.part]?.slots[ref.slot];
+    return def ? (arrangementOf(spec, ref.section, def, ref.slot).pieces.find((p) => p.id === ref.id) ?? null) : null;
+  };
+  if (canvasEdit(spec, edit, lib, (e) => run(spec, e, lib, notes, touched), slotPiece)) return;
   switch (edit.t) {
     case "region":
     case "size":

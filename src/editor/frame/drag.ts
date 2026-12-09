@@ -21,7 +21,9 @@ export type Grab =
   // el: a library element at home (F5c). node: what follows the pointer while it drags.
   | { kind: "move"; piece: PieceRef | null; el?: string; info: DragInfo; node?: Element }
   | { kind: "add"; info: DragInfo }
-  | { kind: "resize"; piece: PieceRef; cell: GridCell; edge: Edge; xs: [number, number][]; ys: [number, number][]; fine?: Fine }
+  // least: the fewest columns the piece's longest word needs. hold: cells it must keep covering
+  // (a panel and the pieces it carries). Both on canvases only.
+  | { kind: "resize"; piece: PieceRef; cell: GridCell; edge: Edge; xs: [number, number][]; ys: [number, number][]; fine?: Fine; least?: number; hold?: GridCell }
   // A page container (F6): the frame works out the feedback and the edit for each point.
   | { kind: "page"; track: (x: number, y: number) => { fb: Feedback; edit: PageEdit | null } };
 
@@ -159,6 +161,26 @@ export function resizeCell(c: GridCell, edge: Edge, col: number, row: number, co
   return out;
 }
 
+// A resize kept to its limits: at least `least` columns wide, growing away from the handle, and
+// never off the cells in `hold`.
+export function limitCell(s: GridCell, edge: Edge, cols: number, least?: number, hold?: GridCell): GridCell {
+  let x0 = s.c;
+  let x1 = s.c + s.w - 1;
+  let y0 = s.r;
+  let y1 = s.r + s.h - 1;
+  if (least && x1 - x0 + 1 < least) {
+    if (edge.includes("w")) x0 = Math.max(1, x1 - least + 1);
+    else x1 = Math.min(cols, x0 + least - 1);
+  }
+  if (hold) {
+    x0 = Math.min(x0, hold.c);
+    y0 = Math.min(y0, hold.r);
+    x1 = Math.max(x1, hold.c + hold.w - 1);
+    y1 = Math.max(y1, hold.r + hold.h - 1);
+  }
+  return { ...s, c: x0, r: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+}
+
 export class DragMachine {
   state: "idle" | "pressed" | "dragging" = "idle";
   private pointer = -1;
@@ -263,7 +285,7 @@ export class DragMachine {
       this.now = r.fb;
       this.pageEdit = r.edit;
     } else if (grab.kind === "resize") {
-      const size = resizeCell(grab.cell, grab.edge, trackAt(grab.xs, x), trackAt(grab.ys, y), grab.xs.length, grab.ys.length);
+      const size = limitCell(resizeCell(grab.cell, grab.edge, trackAt(grab.xs, x), trackAt(grab.ys, y), grab.xs.length, grab.ys.length), grab.edge, grab.xs.length, grab.least, grab.hold);
       this.now = { target: null, spots: [], box: cellRect(grab.xs, grab.ys, size), size };
     } else {
       if (grab.kind === "move" && grab.node) {

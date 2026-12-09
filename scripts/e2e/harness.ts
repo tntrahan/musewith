@@ -43,7 +43,7 @@ export type Rect = { left: number; top: number; right: number; bottom: number };
 export type Box = { pieces: { id: string; entry?: unknown; cell?: Cell; hidden?: true; layer?: number }[]; grid?: unknown; lined?: true };
 // A canvas (canvas plan, spec version 5): pieces with frames in 48 columns and 8 px rows.
 export type Frame48 = { x: number; y: number; w: number; h: number };
-export type CanvasPiece = { id: string; entry?: unknown; frame: Frame48; layer?: number; hidden?: true; phone?: unknown };
+export type CanvasPiece = { id: string; entry?: unknown; block?: string; frame: Frame48; layer?: number; hidden?: true; phone?: unknown };
 export type Canvas = { pieces: CanvasPiece[]; height?: number };
 export type Spec = { specVersion?: number; parts: Record<string, { part: string }>; layout?: { boxes: Record<string, Box>; canvases?: Record<string, Canvas> } };
 // A slot's stored box (spec version 3), and its pieces on the page or hidden.

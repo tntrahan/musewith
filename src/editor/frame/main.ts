@@ -18,6 +18,9 @@ import { readToFrame } from "../protocol";
 import { CUSTOM_ID } from "../../spec/arrangement";
 import { cellRect, DragMachine, trackAt, type Edge, type Grab } from "./drag";
 import { findColor } from "./find";
+import { longestWord, wordsRoom } from "./canvas";
+import { WORD_KINDS } from "../../spec/canvas";
+import type { GridCell, LayoutSection } from "../../spec/sections";
 import { startLift } from "./lift";
 import { startLinks } from "./links";
 import { EDGES, Overlay } from "./overlay";
@@ -211,7 +214,28 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
     const meta = piece && boot.slots[`${piece.section}/${piece.slot}`];
     const scene = piece && meta?.cells?.some((c) => c.id === piece.id) ? sceneOf(el, piece, meta) : null;
     const cell = scene?.cells?.find((c) => c.id === piece!.id)?.cell;
-    return scene && cell && scene.xs && scene.ys ? { kind: "resize", piece: piece!, cell, edge, xs: scene.xs, ys: scene.ys, ...(scene.fine ? { fine: scene.fine } : {}) } : null;
+    if (!scene || !cell || !scene.xs || !scene.ys) return null;
+    const grab: Grab & { kind: "resize" } = { kind: "resize", piece: piece!, cell, edge, xs: scene.xs, ys: scene.ys, ...(scene.fine ? { fine: scene.fine } : {}) };
+    if (meta?.canvas) Object.assign(grab, canvasLimits(el, piece!.id, cell, scene.cells ?? [], scene.xs, !!meta.canvas.panels?.includes(piece!.id)));
+    return grab;
+  };
+
+  // A canvas piece's resize limits (canvas plan): its longest word's width in columns, and for a
+  // panel the cells of the pieces wholly inside it.
+  const canvasLimits = (el: Element, id: string, cell: GridCell, cells: { id: string; cell: GridCell }[], xs: [number, number][], panel: boolean): { least?: number; hold?: GridCell } => {
+    const out: { least?: number; hold?: GridCell } = {};
+    const col = xs.length ? xs[0]![1] - xs[0]![0] : 0;
+    const word = longestWord(el);
+    if (col > 0 && word > 0) out.least = Math.max(1, Math.ceil(word / col));
+    if (panel) {
+      const inner = cells.filter((c) => c.id !== id && c.cell.c >= cell.c && c.cell.r >= cell.r && c.cell.c + c.cell.w <= cell.c + cell.w && c.cell.r + c.cell.h <= cell.r + cell.h).map((c) => c.cell);
+      if (inner.length) {
+        const c0 = Math.min(...inner.map((c) => c.c));
+        const r0 = Math.min(...inner.map((c) => c.r));
+        out.hold = { c: c0, r: r0, w: Math.max(...inner.map((c) => c.c + c.w)) - c0, h: Math.max(...inner.map((c) => c.r + c.h)) - r0 };
+      }
+    }
+    return out;
   };
 
   // The selected page container drags to another region (F6).
@@ -484,6 +508,15 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
         if (!all.some((e) => shows(win, e))) send({ t: "lost", piece: l });
       }
       send({ t: "ready" });
+      // Words that need more rows than their frame (canvas plan): the page grows them and pushes
+      // down what lies under them, as part of the change that made them grow. After ready, so
+      // the page is showing this frame and hears it.
+      if (editing)
+        for (const el of doc.querySelectorAll("[data-mw-canvas]:not([data-mw-canvas-pre])")) {
+          const key = el.getAttribute("data-mw-canvas")!;
+          const sizes = wordsRoom(el, key, WORD_KINDS);
+          if (sizes.length) send({ t: "fit", section: key.split("/")[0] as LayoutSection, sizes });
+        }
     });
 }
 

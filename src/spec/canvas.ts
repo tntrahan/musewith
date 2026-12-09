@@ -47,6 +47,14 @@ export interface Canvas {
 export const PANEL_KINDS: readonly string[] = ["plate", "namepanel"];
 const kindOf = (p: CanvasPiece): string => (typeof p.entry === "string" ? p.entry : p.entry.kind);
 export const isPanel = (p: CanvasPiece): boolean => PANEL_KINDS.includes(kindOf(p));
+// Kinds whose words decide their height: they grow, and push down, when the words need more rows.
+// Words grow only when they run more than FIT_SLACK px past their rows: a line's own spacing
+// above and below its letters covers that much, and screens differ by a pixel or two.
+export const FIT_SLACK = 4;
+// Words measured into columns keep at least this many px spare, so a name a pixel from wrapping
+// on one screen never wraps on another.
+export const WORD_SPARE = 6;
+export const WORD_KINDS: readonly string[] = ["boardname", "tagline", "text", "link", "fact", "quicklinks", "staff"];
 
 // Panels default to PANEL_LAYER, everything else to 0.
 export const layerOf = (p: CanvasPiece): number => p.layer ?? (isPanel(p) ? PANEL_LAYER : 0);

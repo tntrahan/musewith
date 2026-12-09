@@ -6,6 +6,7 @@
 // "header/main/<id>" on the page, the canvas element marked data-mw-canvas="header/main".
 // Frames are 0-based, in 48 columns and 8 px rows.
 
+import { readFileSync } from "node:fs";
 import { renderJcinkSkin } from "../../src/render/jcink";
 import { parseThemeSpec } from "../../src/spec/schema";
 import { ARCH, HERO, expectEqual, onCanvas, type Builder, type Canvas, type Scenario, type Spec } from "./harness";
@@ -32,24 +33,49 @@ async function pull(b: Builder, address: string, handle: "se" | "e" | "s" | "w" 
   await b.settle();
 }
 
-// The words drawn in one line: the element's height is within one line of its font's line height.
+// How many lines the piece's words take: the distinct line boxes of its text.
 async function lines(b: Builder, address: string): Promise<number> {
   const { frame } = await b.frame();
   return frame.evaluate((a) => {
     const el = document.querySelector(`[data-mw-piece="${a}"]`)!;
-    const text = el.querySelector(".mw-f-boardname, .mw-f-tagline") ?? el;
-    const lh = parseFloat(getComputedStyle(text).lineHeight) || parseFloat(getComputedStyle(text).fontSize) * 1.2;
-    return Math.round(text.getBoundingClientRect().height / lh);
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const tops = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0).map((r) => Math.round(r.top));
+    return new Set(tops.map((t) => Math.round(t / 4))).size;
   }, address);
+}
+
+// The size the words draw at (their line boxes), not the box around them: a canvas frame snaps
+// to columns and keeps a little room spare, so the box may differ by a column.
+async function wordsSize(b: Builder, address: string): Promise<{ w: number; h: number }> {
+  const { frame, scale } = await b.frame();
+  const r = await frame.evaluate((a) => {
+    const range = document.createRange();
+    range.selectNodeContents(document.querySelector(`[data-mw-piece="${a}"]`)!);
+    const rs = [...range.getClientRects()].filter((x) => x.width > 0 && x.height > 0);
+    return { w: Math.max(...rs.map((x) => x.right)) - Math.min(...rs.map((x) => x.left)), h: Math.max(...rs.map((x) => x.bottom)) - Math.min(...rs.map((x) => x.top)) };
+  }, address);
+  return { w: r.w * scale, h: r.h * scale };
 }
 
 // The arch header as a version 5 canvas, with frames the scenario controls (C8, C11).
 function archWith(pieces: Canvas["pieces"]): Spec {
   const s = structuredClone(ARCH) as Spec & { layout: NonNullable<Spec["layout"]> };
   s.specVersion = 5;
-  s.layout = { boxes: { ...(s.layout?.boxes ?? {}) }, canvases: { "header.arch/main": { pieces } } };
+  s.layout = { boxes: { ...(s.layout?.boxes ?? {}) }, canvases: { "header.arch/main": { pieces: pieces.map((p) => ({ entry: p.id, ...p })) } } };
   return s;
 }
+
+// The Hero header already a canvas, from the library's starting frames (C9). The first edit on a
+// header snaps every piece to the 48 columns, up to half a column, so C9 starts after it: it
+// tests what a panel carries, not that snap.
+const HERO_CANVAS: Spec = (() => {
+  const s = structuredClone(HERO) as Spec & { layout: NonNullable<Spec["layout"]> };
+  const start = (JSON.parse(readFileSync("library/canvases.json", "utf8")) as Record<string, Canvas>)["header.hero/main"]!;
+  s.specVersion = 5;
+  s.layout = { boxes: { ...(s.layout?.boxes ?? {}) }, canvases: { "header.hero/main": start } };
+  return s;
+})();
 
 const C8_SEED = archWith([
   { id: "plate", frame: { x: 26, y: 22, w: 20, h: 20 }, layer: -1 },
@@ -66,8 +92,8 @@ const C11_SEED = archWith([
   { id: "image", frame: { x: 2, y: 2, w: 8, h: 26 } },
   { id: "boardname", frame: { x: 16, y: 4, w: 16, h: 6 } },
   { id: "tagline", frame: { x: 16, y: 11, w: 16, h: 3 } },
-  { id: "welcome", frame: { x: 36, y: 4, w: 10, h: 3 } },
-  { id: "account", frame: { x: 40, y: 22, w: 7, h: 5 } },
+  { id: "welcome", block: "mnb-welcome", frame: { x: 36, y: 4, w: 10, h: 3 } },
+  { id: "account", block: "mnb-account", frame: { x: 40, y: 22, w: 7, h: 5 } },
 ]);
 
 const LONG = "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud.";
@@ -120,11 +146,13 @@ export const CANVAS: Scenario[] = [
     name: "The board name dragged to the left stays on one line at the same size",
     seed: ARCH,
     async run(b) {
-      const before = await b.rectOf("header/main/boardname");
+      const box = await b.rectOf("header/main/boardname");
+      const before = await wordsSize(b, "header/main/boardname");
       const head = await b.rectOf("canvas:header/main");
       expectEqual("lines before", await lines(b, "header/main/boardname"), 1);
-      await dragTo(b, "header/main/boardname", { x: head.x + before.w / 2 + 8, y: mid(before).y });
-      const after = await b.rectOf("header/main/boardname");
+      await dragTo(b, "header/main/boardname", { x: head.x + box.w / 2 + 8, y: mid(box).y });
+      const after = await wordsSize(b, "header/main/boardname");
+      if (!((await b.rectOf("header/main/boardname")).x < head.x + head.w / 4)) throw new Error("the name did not go left");
       expectEqual("lines after", await lines(b, "header/main/boardname"), 1);
       if (!near(after.w, before.w, 2) || !near(after.h, before.h, 2)) throw new Error(`the name was ${before.w}x${before.h}, now ${after.w}x${after.h}`);
       await b.undoAll(1);
@@ -228,14 +256,15 @@ export const CANVAS: Scenario[] = [
     async run(b) {
       const img = await b.rectOf("header/main/image");
       const search0 = onCanvas(await b.spec(), "header", "search")!.frame;
+      const tag0 = onCanvas(await b.spec(), "header", "tagline")!.frame;
       await setTagline(b, LONG);
       const s = await b.spec();
       const tag = onCanvas(s, "header", "tagline")!.frame;
       const search = onCanvas(s, "header", "search")!.frame;
       const image = onCanvas(s, "header", "image")!.frame;
-      if (!(tag.h > 3)) throw new Error(`the tagline stayed ${tag.h} rows`);
+      if (!(tag.h > tag0.h)) throw new Error(`the tagline stayed ${tag.h} rows`);
       expectEqual("picture frame", image, { x: 2, y: 4, w: 6, h: 20 });
-      expectEqual("the search moved down by the growth", search.y, search0.y + (tag.h - 3));
+      expectEqual("the search moved down by the growth", search.y, search0.y + (tag.h - tag0.h));
       expectEqual("the toggle stays (no shared column)", onCanvas(s, "header", "toggle")!.frame, { x: 42, y: 4, w: 3, h: 4 });
       const t = await b.rectOf("header/main/tagline");
       const sr = await b.rectOf("header/main/search");
@@ -248,7 +277,7 @@ export const CANVAS: Scenario[] = [
   {
     id: "C9",
     name: "The Hero's name panel carries the name and tagline, the name leaves alone, and the panel stops shrinking at the tagline",
-    seed: HERO,
+    seed: HERO_CANVAS,
     async run(b) {
       const { scale } = await b.frame();
       const name0 = await b.rectOf("header/main/boardname");
@@ -269,13 +298,16 @@ export const CANVAS: Scenario[] = [
       const panel2 = await b.rectOf("header/main/namepanel");
       expectEqual("the tagline stays", [Math.round(tag2.x), Math.round(tag2.y)], [Math.round(tag1.x), Math.round(tag1.y)]);
       expectEqual("the panel stays", [Math.round(panel2.x), Math.round(panel2.y)], [Math.round(panel1.x), Math.round(panel1.y)]);
-      // Shrink the panel from its right edge far past the tagline: it stops at the tagline.
+      // Shrink the panel from its right edge far past the tagline: it stops at the tagline. A
+      // panel that already ends there does not change, so there is no step to undo.
+      const was = JSON.stringify(await b.spec());
       await pull(b, "header/main/namepanel", "e", -3000, 0);
+      const steps = JSON.stringify(await b.spec()) === was ? 2 : 3;
       const panel3 = await b.rectOf("header/main/namepanel");
       const tag3 = await b.rectOf("header/main/tagline");
       if (panel3.x + panel3.w < tag3.x + tag3.w - 1) throw new Error("the panel shrank past the tagline");
       if (!near(tag3.w, tag2.w, 1)) throw new Error("the tagline scaled with the panel");
-      await b.undoAll(3);
+      await b.undoAll(steps);
     },
   },
   {
