@@ -357,7 +357,9 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [ ] ▶ NOW Canvas editor: real free placement (Tracey, 2026-12-09: the frame shrank in a side box, the board name broke into one letter per line). Plan: `docs/editor-plan-canvas.md`. Gemini reviews it first through `npm run council` (`scripts/council.ts`), then Claude Code builds.
   - [x] Tracey: make a free Gemini API key in Google AI Studio and save it in the cloud environment.
   - [x] Council agrees on the plan (round 4, 2026-12-09, log in `docs/council/canvas.md`). Tracey's go: "come up with a plan ... and start rebuilding" (2026-12-09).
-  - [ ] K1 to K4 (see the plan).
+  - [x] K0: scenarios C1 to C11 written and failing (`scripts/e2e/scenarios-canvas.ts`, run with `npx tsx scripts/e2e-editor.ts --canvas`).
+  - [ ] K1: spec version 5, `migrate`, renderer, `library/canvases.json`.
+  - [ ] K2 to K4 (see the plan).
 - [ ] Free template paste spots in the install guide (CLAUDE.md section 13, "Free templates in the install guide"), from the skin's own wrapper and CSS.
 - [ ] AI brief reader (Sonnet builds, Haiku tweaks), image palette extraction with local fallback
   - Plain-language tweaks with Haiku ("make it moodier"), changing look settings only.
