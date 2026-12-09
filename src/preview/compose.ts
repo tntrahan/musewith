@@ -31,6 +31,8 @@ export interface ComposeInput {
 
 export interface ComposeOptions {
   theme?: "light" | "dark";
+  // An extra theme on screen (part 11), 1 for the first. Its base theme goes in theme.
+  extra?: number;
   // Move mode: mark each slot piece with data-mw-piece, so the buyer can drag it.
   markPieces?: boolean;
   // Style mode: keep every element's address (data-mw-el), so the buyer can pick any element.
@@ -109,6 +111,6 @@ export function composePreview(spec: ThemeSpec, data: ComposeInput, pageId: Prev
   html = keepMarks(html, options.inspect ? "all" : usedElements(spec));
   if (!spec.tokens.menuIcons) html = stripIcons(html);
   html = swapButtons(html, spec.tokens.buttons);
-  if (options.theme) html = html.replace("<html", `<html data-theme="${options.theme}"`);
+  if (options.theme) html = html.replace("<html", `<html data-theme="${options.theme}"${options.extra ? ` data-mw-theme="x${options.extra}"` : ""}`);
   return { html, issues: frame.issues };
 }

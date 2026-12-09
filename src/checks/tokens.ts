@@ -25,8 +25,8 @@ export const TEXT_PAIRS: [keyof ColorRoles, keyof ColorRoles][] = [
 
 // A theme's colors as text really sits on them. Cards and panels can be see-through, so their
 // tint is blended over the page background (photo backgrounds get a separate soft flag).
-export function shownRoles(spec: ThemeSpec, name: "light" | "dark"): (ColorRoles & { panel: string; card: string }) | null {
-  const set = spec.tokens.themes[name];
+export function shownRoles(spec: ThemeSpec, name: "light" | "dark", own?: ColorRoles): (ColorRoles & { panel: string; card: string }) | null {
+  const set = own ?? spec.tokens.themes[name];
   if (!set) return null;
   const po = spec.tokens.panelOpacity[name];
   return {
@@ -38,8 +38,13 @@ export function shownRoles(spec: ThemeSpec, name: "light" | "dark"): (ColorRoles
 
 export function checkContrast(spec: ThemeSpec): CheckIssue[] {
   const issues: CheckIssue[] = [];
-  for (const name of ["light", "dark"] as const) {
-    const roles = shownRoles(spec, name);
+  // Light, dark, then each extra theme (part 11) on its base theme's panels, gradient and
+  // group colors. Messages name a theme by its label.
+  const views = [
+    ...(["light", "dark"] as const).map((name) => ({ label: name as string, name, roles: shownRoles(spec, name) })),
+    ...(spec.tokens.themes.extra ?? []).map((x) => ({ label: x.name, name: x.base, roles: shownRoles(spec, x.base, x.colors) })),
+  ];
+  for (const { label, name, roles } of views) {
     if (!roles) continue;
     for (const [fg, bg] of TEXT_PAIRS) {
       const ratio = contrastRatio(roles[fg]!, roles[bg]!);
@@ -47,7 +52,7 @@ export function checkContrast(spec: ThemeSpec): CheckIssue[] {
         issues.push({
           check: "contrast",
           severity: "advice",
-          message: `${name} theme: ${fg} on ${bg} is ${ratio.toFixed(2)}:1, needs ${MIN_BODY_CONTRAST}:1`,
+          message: `${label} theme: ${fg} on ${bg} is ${ratio.toFixed(2)}:1, needs ${MIN_BODY_CONTRAST}:1`,
         });
       }
     }
@@ -62,7 +67,7 @@ export function checkContrast(spec: ThemeSpec): CheckIssue[] {
           issues.push({
             check: "contrast",
             severity: "advice",
-            message: `${name} theme: text on the gradient's ${stop} ${stop.startsWith("color") ? "" : "color "}is ${ratio.toFixed(2)}:1, needs ${MIN_BODY_CONTRAST}:1`.replace("  ", " "),
+            message: `${label} theme: text on the gradient's ${stop} ${stop.startsWith("color") ? "" : "color "}is ${ratio.toFixed(2)}:1, needs ${MIN_BODY_CONTRAST}:1`.replace("  ", " "),
           });
         }
       });
@@ -76,7 +81,7 @@ export function checkContrast(spec: ThemeSpec): CheckIssue[] {
           issues.push({
             check: "contrast",
           severity: "advice",
-            message: `${name} theme: group ${group} color on ${bg} is ${ratio.toFixed(2)}:1, needs ${MIN_BODY_CONTRAST}:1`,
+            message: `${label} theme: group ${group} color on ${bg} is ${ratio.toFixed(2)}:1, needs ${MIN_BODY_CONTRAST}:1`,
           });
         }
       }
@@ -87,7 +92,7 @@ export function checkContrast(spec: ThemeSpec): CheckIssue[] {
         issues.push({
           check: "contrast",
           severity: "advice",
-          message: `${name} theme: prefix "${prefix.label}" on surface is ${ratio.toFixed(2)}:1, needs ${MIN_BODY_CONTRAST}:1`,
+          message: `${label} theme: prefix "${prefix.label}" on surface is ${ratio.toFixed(2)}:1, needs ${MIN_BODY_CONTRAST}:1`,
         });
       }
     }

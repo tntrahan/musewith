@@ -9,7 +9,7 @@ import { z } from "zod";
 
 export const SPEC_VERSION = 4;
 
-import { PAGE_WIDTHS, LAYER_MAX, PHONE_ORDER_MAX, AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_MAX_PX, FONT_SPOTS, isToggleFace, isButtonEmoji, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, TOGGLE_LOOKS, TOGGLE_SPOTS, LAYOUT_SECTIONS, SLOT_MAX, FIELD_NUMBER_MAX, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, GRADIENT_STOPS_MAX, ELEMENT_ADDRESS, ELEMENTS_MAX, ELEMENT_COLORS, ELEMENT_CASES, ELEMENT_ALIGNS, ELEMENT_BORDERS, ELEMENT_TEXT_SHADOWS, MENU_ICON_SHOWS, MENU_ICON_TILES, MENU_ICON_SIZE, ELEMENT_STROKE_MAX, ELEMENT_EDGES, ELEMENT_EDGE_SIDES, ELEMENT_EDGE_SIZE, ELEMENT_TEXTURES, ELEMENT_SIZE, ELEMENT_RATIOS, ELEMENT_WIDTH, ELEMENT_FOCUS, ELEMENT_PAD_MAX, ELEMENT_BORDER_MAX, ELEMENT_RADIUS_MAX, ELEMENT_SHADOWS_MAX, ELEMENT_LAYERS_MAX, ELEMENT_MARGIN_MAX, ELEMENT_BOX_MAX, ELEMENT_IMAGE_SIZES, ELEMENT_REPEATS, ELEMENT_EFFECTS, isSafeImageUrl, COVER_SPOTS, COVER_FILLS, FACT_STYLES, LINK_STYLES, GRID_COLS_MAX, GRID_ROWS_MAX, GRID_GAP_MAX, GRID_ROW_MIN_MAX, CELL_ALIGNS, type FactStyle, type LinkStyle, type FontSpot, type LayoutSection, type ButtonId as ButtonIdT } from "./sections";
+import { EXTRA_THEMES_MAX, EXTRA_THEME_NAME_MAX, PAGE_WIDTHS, LAYER_MAX, PHONE_ORDER_MAX, AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_MAX_PX, FONT_SPOTS, isToggleFace, isButtonEmoji, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, TOGGLE_LOOKS, TOGGLE_SPOTS, LAYOUT_SECTIONS, SLOT_MAX, FIELD_NUMBER_MAX, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, GRADIENT_STOPS_MAX, ELEMENT_ADDRESS, ELEMENTS_MAX, ELEMENT_COLORS, ELEMENT_CASES, ELEMENT_ALIGNS, ELEMENT_BORDERS, ELEMENT_TEXT_SHADOWS, MENU_ICON_SHOWS, MENU_ICON_TILES, MENU_ICON_SIZE, ELEMENT_STROKE_MAX, ELEMENT_EDGES, ELEMENT_EDGE_SIDES, ELEMENT_EDGE_SIZE, ELEMENT_TEXTURES, ELEMENT_SIZE, ELEMENT_RATIOS, ELEMENT_WIDTH, ELEMENT_FOCUS, ELEMENT_PAD_MAX, ELEMENT_BORDER_MAX, ELEMENT_RADIUS_MAX, ELEMENT_SHADOWS_MAX, ELEMENT_LAYERS_MAX, ELEMENT_MARGIN_MAX, ELEMENT_BOX_MAX, ELEMENT_IMAGE_SIZES, ELEMENT_REPEATS, ELEMENT_EFFECTS, isSafeImageUrl, COVER_SPOTS, COVER_FILLS, FACT_STYLES, LINK_STYLES, GRID_COLS_MAX, GRID_ROWS_MAX, GRID_GAP_MAX, GRID_ROW_MIN_MAX, CELL_ALIGNS, type FactStyle, type LinkStyle, type FontSpot, type LayoutSection, type ButtonId as ButtonIdT } from "./sections";
 export { FONT_SPOTS, LAYOUT_SECTIONS, type FontSpot, type LayoutSection } from "./sections";
 
 const hexColor = z
@@ -38,11 +38,21 @@ export const colorRolesSchema = z.object({
 });
 export type ColorRoles = z.infer<typeof colorRolesSchema>;
 
+// An extra theme: the buyer's name for it, the theme it is built on, and its own colors.
+export const extraThemeSchema = z.object({
+  name: z.string().trim().min(1).max(EXTRA_THEME_NAME_MAX).refine(isSafeLabel, "Letters, numbers and simple punctuation only"),
+  base: z.enum(["light", "dark"]),
+  colors: colorRolesSchema,
+});
+export type ExtraTheme = z.infer<typeof extraThemeSchema>;
+
 export const themesSchema = z
   .object({
     light: colorRolesSchema.optional(),
     dark: colorRolesSchema.optional(),
     defaultTheme: z.enum(["light", "dark"]),
+    // Extra themes (part 11). The switch steps through light, dark, then these in order.
+    extra: z.array(extraThemeSchema).max(EXTRA_THEMES_MAX).optional(),
   })
   .refine((t) => t[t.defaultTheme] !== undefined, {
     message: "The default theme must be defined",

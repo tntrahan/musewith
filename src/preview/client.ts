@@ -66,6 +66,8 @@ const state = {
   spec: "",
   page: "index" as PreviewPage,
   theme: "light" as "light" | "dark",
+  // An extra theme on screen (part 11), 1 for the first, or null.
+  extra: null as number | null,
   // Who looks at the board (Tracey, 2026-12-07: account links were hidden, so they couldn't
   // move). The sample pages are a guest's. Member turns on what members see.
   viewer: "member" as "member" | "guest",
@@ -559,7 +561,9 @@ async function render(): Promise<void> {
 
     // Every element picks on a click. Pieces carry their address, so a pick opens its spot,
     // and on Desktop and Tablet a grip drags them.
-    const composed = composePreview(spec, { base, page, parts, blocks }, state.page, { theme: state.theme, markPieces: true, inspect: true }).html;
+    const extra = state.extra ? spec.tokens.themes.extra?.[state.extra - 1] : undefined;
+    if (state.extra && !extra) state.extra = null;
+    const composed = composePreview(spec, { base, page, parts, blocks }, state.page, { theme: extra ? extra.base : state.theme, extra: extra ? state.extra! : undefined, markPieces: true, inspect: true }).html;
     const html = state.viewer === "member" ? asMember(composed) : composed;
     const gen = ++frameGen;
     stage.show(protect(compactStyles(scrambleClasses(html).html), frameBoot(spec, gen, html), __MW_FRAME__), gen);
@@ -571,7 +575,7 @@ async function render(): Promise<void> {
   }
   drawer?.draw();
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-page]")) b.setAttribute("aria-pressed", String(b.dataset.page === state.page));
-  for (const b of document.querySelectorAll<HTMLButtonElement>("[data-theme-pick]")) b.setAttribute("aria-pressed", String(b.dataset.themePick === state.theme));
+  for (const b of document.querySelectorAll<HTMLButtonElement>("[data-theme-pick]")) b.setAttribute("aria-pressed", String(!state.extra && b.dataset.themePick === state.theme));
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-viewer]")) b.setAttribute("aria-pressed", String(b.dataset.viewer === state.viewer));
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-width]")) b.setAttribute("aria-pressed", String(b.dataset.width === state.width));
 }
@@ -646,6 +650,12 @@ async function start(): Promise<void> {
       const has = current().tokens.themes;
       if (!has[state.theme]) state.theme = has.light ? "light" : "dark";
       return state.theme;
+    },
+    extra: () => state.extra,
+    viewExtra(n) {
+      state.extra = n;
+      tuner.redraw();
+      void render();
     },
     // A look change (and a part or option pick). Quick steps merge in the history.
     change(edit, rebuild) {
@@ -899,7 +909,10 @@ async function start(): Promise<void> {
     if (b.dataset.page) {
       state.page = b.dataset.page as PreviewPage;
       state.scroll = null;
-    } else if (b.dataset.themePick) state.theme = b.dataset.themePick as "light" | "dark";
+    } else if (b.dataset.themePick) {
+      state.theme = b.dataset.themePick as "light" | "dark";
+      state.extra = null;
+    }
     else if (b.dataset.viewer) state.viewer = b.dataset.viewer as "member" | "guest";
     else if (b.dataset.width) {
       state.width = b.dataset.width as View;
