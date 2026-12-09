@@ -58,7 +58,7 @@ describe("readFromFrame", () => {
     ["id with a quote", { t: "remove", gen: 1, piece: { ...piece, id: 'x"' } }],
     ["unknown target", { t: "drop", gen: 1, piece, target: { kind: "box", slot: { section: "header", slot: "x" } } }],
     ["index too big", { t: "drop", gen: 1, piece, target: { kind: "insert", slot: { section: "header", slot: "x" }, index: 99 } }],
-    ["cell out of range", { t: "drop", gen: 1, piece, target: { kind: "cell", slot: { section: "header", slot: "x" }, cell: { c: 25, w: 1, r: 1, h: 1 } } }],
+    ["cell out of range", { t: "drop", gen: 1, piece, target: { kind: "cell", slot: { section: "header", slot: "x" }, cell: { c: 49, w: 1, r: 1, h: 1 } } }],
     ["bad line-up", { t: "drop", gen: 1, piece, target: { kind: "cell", slot: { section: "header", slot: "x" }, cell: { c: 1, w: 1, r: 1, h: 1, x: "left" } } }],
     ["add without target", { t: "add", gen: 1 }],
     ["resize zero", { t: "resize", gen: 1, piece, c: 1, r: 1, w: 0, h: 1 }],
