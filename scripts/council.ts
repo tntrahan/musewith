@@ -26,13 +26,13 @@ function headers(): Record<string, string> {
   return h;
 }
 
-// A busy model (503) or a rate limit (429) gets three more tries, 20, 40 and 60 seconds apart.
+// A busy model (502 or 503) or a rate limit (429) gets three more tries, 20, 40 and 60 seconds apart.
 async function call(url: string, init?: RequestInit): Promise<unknown> {
   for (let tries = 0; ; tries++) {
     const r = await fetch(url, { ...init, headers: headers() });
     const text = await r.text();
     if (r.ok) return JSON.parse(text);
-    if ((r.status === 503 || r.status === 429) && tries < 3) {
+    if ((r.status === 503 || r.status === 502 || r.status === 429) && tries < 3) {
       console.error(`Gemini is busy (${r.status}). Trying again in ${20 * (tries + 1)} seconds.`);
       await new Promise((ok) => setTimeout(ok, 20000 * (tries + 1)));
       continue;
@@ -71,7 +71,7 @@ async function main(): Promise<void> {
     answer = await ask(model, question);
   } catch (e) {
     // A free key may not reach Pro: fall back to Flash once.
-    if (flag("--model") || model === "gemini-flash-latest" || !/429|403|404|503/.test(String(e))) throw e;
+    if (flag("--model") || model === "gemini-flash-latest" || !/429|403|404|502|503/.test(String(e))) throw e;
     model = "gemini-flash-latest";
     answer = await ask(model, question);
   }
