@@ -59,13 +59,6 @@ for (const file of fs.readdirSync(srcDir).filter((f) => f.endsWith(".html"))) {
   // Anything after <!--scripts--> goes after the footer, before </body>.
   const [content, scripts = ""] = raw.slice(m[0].length).split("<!--scripts-->");
   const body = content!.replace("<!--#template-cards-->", templateCards());
-  // Page scripts carry a stamp of their contents, so a browser never runs an old cached copy
-  // against a new page (Tracey, 2026-12-09).
-  const stamped = scripts.replace(/<script src="(\/[^"?]+\.js)"/g, (whole, src: string) => {
-    const file = path.join(root, "site", src);
-    if (!fs.existsSync(file)) return whole;
-    return `<script src="${src}?v=${createHash("sha256").update(fs.readFileSync(file)).digest("hex").slice(0, 12)}"`;
-  });
   const mainClass = meta.layout === "plain" || meta.layout === "full" ? ' class="plain"' : "";
   const out = `${pageHead({ title: meta.title, description: meta.description, tab: meta.tab, robots: meta.robots })}
 <body${meta.layout === "wide" ? ' class="mw-wide"' : meta.layout === "full" ? ' class="mw-full"' : ""}>
@@ -74,12 +67,19 @@ ${topBar(meta.tab)}
 ${body.trimEnd()}
   </main>
 ${siteFooter()}
-${stamped.trim() ? stamped.replace(/^\n+/, "").trimEnd() + "\n" : ""}</body>
+${scripts.trim() ? scripts.replace(/^\n+/, "").trimEnd() + "\n" : ""}</body>
 </html>
 `;
+  // Page scripts carry a stamp of their contents, so a browser never runs an old cached copy
+  // against a new page (Tracey, 2026-12-09).
+  const stamped = out.replace(/<script src="(\/[^"?]+\.js)"/g, (whole, src: string) => {
+    const file = path.join(root, "site", src);
+    if (!fs.existsSync(file)) return whole;
+    return `<script src="${src}?v=${createHash("sha256").update(fs.readFileSync(file)).digest("hex").slice(0, 12)}"`;
+  });
   const dest = path.join(root, "site", meta.out);
   fs.mkdirSync(path.dirname(dest), { recursive: true });
-  fs.writeFileSync(dest, out);
+  fs.writeFileSync(dest, stamped);
   count++;
 }
 console.log(`Wrote ${count} pages to site/`);
