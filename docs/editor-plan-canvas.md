@@ -1,7 +1,7 @@
-# Canvas editor plan (draft for the council, 2026-12-09)
+# Canvas editor plan (2026-12-09)
 
-Status: draft. Gemini reviews it first (`scripts/council.ts`, log in `docs/council/canvas.md`).
-Building starts when the council agrees and Tracey says go.
+Status: agreed. Gemini agreed in council round 4 (`scripts/council.ts`, log in
+`docs/council/canvas.md`). Tracey said to start rebuilding once the plan was set (2026-12-09).
 
 ## Why free placement keeps failing
 
@@ -99,7 +99,11 @@ not places that own their children's size.
 
 ## Spec
 
-- `spec.layout.canvases["<part id>/<canvas>"] = { pieces: [{ id, entry, frame: {x,y,w,h}, layer?, phone?, hidden? }], height? }`.
+- `spec.layout.canvases["<part id>/main"] = { pieces: [{ id, entry, frame: {x,y,w,h}, ratio?, layer?, phone?, hidden? }], height? }`.
+  `ratio` is a picture's width over height. The panel is a piece too (the Arched window's `plate`,
+  the Hero's `namepanel`). On the page a piece's address is `<section>/main/<id>`, and the canvas
+  element carries `data-mw-canvas="<section>/main"`. A live text piece carries `data-mw-room`
+  (its lines).
   Spec version 5. `migrate` keeps every older layout as it is: a header with no canvas entry
   renders exactly as today, so saved skins and golden output do not change.
 - Starting frames for each header part come from `library/canvases.json`, built once by a script
@@ -150,7 +154,8 @@ Each runs in the browser like S1 to S37, and Tracey tests C1 to C6 by hand befor
 
 ## Milestones
 
-- K0. Council agrees, Tracey says go. Scenarios C1 to C11 written and failing.
+- K0 (done 2026-12-09). Council agrees (round 4), Tracey says go. Scenarios C1 to C11 written and failing
+  (`scripts/e2e/scenarios-canvas.ts`, `--canvas` until K3 turns them on for CI).
 - K1. Spec version 5, `migrate`, renderer, `library/canvases.json` for every header part.
   Golden output unchanged for every saved skin.
 - K2. Frame side: one canvas scene per header, drag that keeps size, resize from every handle,
