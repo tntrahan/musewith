@@ -9,7 +9,9 @@ import type { PieceRef } from "../edits";
 import type { LayoutSection } from "../../spec/sections";
 import type { Overlay } from "./overlay";
 
-const RULES = `[data-mw-hover]{outline:2px dashed #ff2e88!important;outline-offset:1px!important;cursor:pointer!important}`;
+// A header image piece that prints nothing yet (no picture) shows as a striped box in the
+// editor only, so the buyer sees what it is. The paid skin and a plain preview stay as they are.
+const RULES = `[data-mw-hover]{outline:2px dashed #ff2e88!important;outline-offset:1px!important;cursor:pointer!important}[data-mw-piece][data-mw-kind="image"]:empty:not([role]){background:repeating-linear-gradient(135deg,rgba(255,46,136,.12) 0 8px,rgba(255,46,136,.03) 8px 16px)!important;outline:1px dashed rgba(255,46,136,.7);outline-offset:-1px;min-height:16px}`;
 
 function alpha(c: string): number {
   if (c === "transparent") return 0;

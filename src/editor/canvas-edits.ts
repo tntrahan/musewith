@@ -17,7 +17,7 @@
 
 import { CANVAS_COLS, CANVAS_DESIGN_WIDTH, CANVAS_ROW, CANVAS_PIECES_MAX, LAYER_MAX, isSafeLabel, type LayoutSection, type PieceSettings, type SlotEntry } from "../spec/sections";
 import { arrangementOf, EL_ENTRY, elementBox, elementMisfit, isElId, isOwn, misfit, slotKey, type LayoutSpec, type LibraryIndex, type Piece, type SlotDef } from "../spec/arrangement";
-import { bandLayer, bottom, PICTURE_START, canvasKey, CANVAS_NAME, carried, cleanFrame, inside, isPanel, layerOf, pushDown, together, type Canvas, type CanvasFrame, type CanvasPiece } from "../spec/canvas";
+import { bandLayer, bottom, PICTURE_START, canvasKey, CANVAS_NAME, carried, cleanFrame, inside, isPanel, layerOf, pullUp, pushDown, together, type Canvas, type CanvasFrame, type CanvasPiece } from "../spec/canvas";
 import type { DropTarget, Edit, Fine, PieceRef, SlotRef } from "./edits";
 
 export class CanvasRefused extends Error {}
@@ -399,6 +399,8 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
       // A library element is never deleted: it hides, and Layers can show it again (F5c).
       if (isElId(p.id)) p.hidden = true;
       else o.canvas.pieces = o.canvas.pieces.filter((q) => q !== p);
+      // The pieces under it rise into the gap it leaves.
+      if (!isPanel(p)) o.canvas.pieces = pullUp(o.canvas.pieces, p);
       store(spec, o);
       return true;
     }

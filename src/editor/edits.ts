@@ -21,6 +21,7 @@ import {
   checkLayout,
   componentOf,
   componentSlots,
+  splitDrawn,
   defaultArrangement,
   elementBox,
   elementMisfit,
@@ -385,7 +386,10 @@ function run(spec: EditableSpec, edit: Edit, lib: LibraryIndex, notes: string[],
       }
       const places = componentSlots(spec, lib).get(to.component) ?? [];
       const kind = kindOf(entry);
-      const id = isOwn(entry) ? nextOwnId(allPieces(places), kind) : nextCustomId(allPieces(places));
+      // A section drawn as a canvas holds its pieces there, not in its part's slots: count those.
+      const { kept, drawn } = splitDrawn(spec, places);
+      const taken = [...allPieces(kept), ...drawn.map((id) => ({ id, entry: id }))] as ReturnType<typeof allPieces>;
+      const id = isOwn(entry) ? nextOwnId(taken, kind) : nextCustomId(taken);
       if (!id) return refuse(`This part of the skin has ${pieceName({ entry })} as many times as it can`);
       // The spot's part's own block wins. A kind it has no block for takes the block named, or
       // borrows the one another spot of the component uses.

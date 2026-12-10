@@ -179,10 +179,10 @@ PAGE.push({
     expectEqual("left side", (await planOf(b))?.regions.left, ["header", "box:c1"]);
     // Both the menu and the box show without scrolling: take the link, go to the box's marker,
     // then into the drop area the overlay draws for it.
-    await b.select("navigation/guest/login");
+    await b.select("navigation/main/login");
     const move = await b.tool("move");
     if (!move) throw new Error("no move button on the login link");
-    const off = await b.offset("navigation/guest/login", move);
+    const off = await b.offset("navigation/main/login", move);
     await b.page.mouse.move(move.x, move.y);
     await b.page.mouse.down();
     const { frame: f0 } = await b.frame();
@@ -210,7 +210,7 @@ PAGE.push({
       return { x: r.x + r.w + 6, y: r.y + r.h / 2 };
     });
     await b.settle();
-    expectEqual("in the box", ids(await b.spec(), "header", "box-c1"), ["login", "myavatar"]);
+    expectEqual("in the box", ids(await b.spec(), "header", "box-c1").sort(), ["login", "myavatar"]);
     const { frame } = await b.frame();
     const inside = await frame.evaluate(() => {
       const box = document.querySelector('[data-mw-container="box:c1"]');

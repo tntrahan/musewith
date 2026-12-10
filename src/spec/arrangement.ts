@@ -445,7 +445,8 @@ export function checkLayout(spec: LayoutSpec, index: LibraryIndex, only?: Set<st
   }
   for (const [key, places] of componentSlots(spec, lib)) {
     if (only && !only.has(key)) continue;
-    errors.push(...checkComponent(key, places, lib));
+    const { kept } = splitDrawn(spec, places);
+    errors.push(...checkComponent(key, kept, lib, places));
   }
   // Moved elements (F5c): each sits in one box at most, and only where it fits.
   const seen = new Set<string>();
@@ -492,9 +493,21 @@ export function fitPage(spec: LayoutSpec, lib: LibraryIndex): void {
   page.regions = defaultPage(pageNavKind(spec, lib), { place: mods.place, side: mods.side }).regions;
 }
 
-export function checkComponent(key: string, places: SlotPlace[], lib: LibraryIndex): string[] {
+// A section drawn as a canvas (spec version 5) holds the pieces of its wrapper slots in the
+// canvas, not in the slots, and its buyer boxes (box-c<n>) stay slots. It keeps the slots that
+// still hold pieces and lists the canvas pieces' ids. Each canvas names its own pieces, so the
+// once-per-component rule counts only the slots kept (a menu canvas's old default list never
+// clashes with a link moved into a header box).
+export function splitDrawn(spec: LayoutSpec, places: SlotPlace[]): { kept: SlotPlace[]; drawn: string[] } {
+  const canvasOf = (section: LayoutSection) => spec.layout?.canvases?.[`${spec.parts[section]?.part}/main`];
+  const drawnSlot = (p: SlotPlace) => !!canvasOf(p.section) && p.def.template === "wrapper" && !/^box-/.test(p.slot);
+  const sections = [...new Set(places.filter(drawnSlot).map((p) => p.section))];
+  return { kept: places.filter((p) => !drawnSlot(p)), drawn: sections.flatMap((sec) => canvasOf(sec)!.pieces.map((q) => q.id)) };
+}
+
+export function checkComponent(key: string, places: SlotPlace[], lib: LibraryIndex, allowFrom: SlotPlace[] = places): string[] {
   const errors: string[] = [];
-  const allowed = allowance(places);
+  const allowed = allowance(allowFrom);
   const ownCount = new Map<string, number>();
   const customIds = new Set<string>();
   for (const { section, slot, def, arrangement: a } of places) {

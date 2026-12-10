@@ -831,6 +831,10 @@ main { margin-bottom: 56px; }
 /* A piece: its name, then one strip of small icon buttons, then its other settings. */
 .tune-slot-list li { gap: 6px 8px; padding: 8px; }
 .tune-slot-name { flex: 1 1 100%; font-weight: 600; }
+/* Pieces taken off a box or canvas: one row each, the name then Show. */
+.tune-slot-held { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.tune-slot-held > li { display: flex; align-items: center; gap: 8px; }
+.tune-slot-held > li > .tune-slot-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .tune-piece-tools { display: flex; flex-wrap: wrap; gap: 4px; }
 .tune-icon-btn::part(base) { min-width: 32px; height: 32px; padding: 0 6px; }
 .tune-icon-btn wa-icon { font-size: 1rem; }

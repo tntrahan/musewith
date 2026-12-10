@@ -656,7 +656,21 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       if (!slot && slotName === CANVAS_NAME && part) {
         const place = el("div", { class: "tune-inspect-place" });
         place.append(el("p", { class: "tune-inspect-sub" }, "Where it sits in the header"));
-        canvasCard(place, { section: sec, slot: slotName, id }, { spec: ctx.spec, dispatch: (e) => ctx.dispatch(e) }, ctx.lib, { shade, shaded });
+        canvasCard(place, { section: sec, slot: slotName, id }, { spec: ctx.spec, dispatch: (e) => ctx.dispatch(e) }, ctx.lib, {
+          shade,
+          shaded,
+          headerImage: {
+            get: () => ctx.spec().images.header ?? "",
+            set: (v) => {
+              if (v && !/^https:\/\/[^\s"'<>()]+$/.test(v)) return "That address won't work. It must start with https:// and have no spaces, quotes or brackets.";
+              ctx.change((s) => {
+                if (v) s.images.header = v;
+                else delete s.images.header;
+              }, true);
+              return null;
+            },
+          },
+        });
         panes.layout.append(place);
       }
       if (slot) {

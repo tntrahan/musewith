@@ -4,7 +4,9 @@
 // note: Your picture (menu) dropped on the header showed an empty box, and a tap on a chip did
 // nothing.
 
-import { BASE, expectEqual, onCanvas, type Builder, type Scenario, type Spec } from "./harness";
+import fs from "node:fs";
+import path from "node:path";
+import { BASE, ROOT, expectEqual, onCanvas, type Builder, type Scenario, type Spec } from "./harness";
 
 // Build your own header, with an ornament style picked (Celestial) and no ornament spot on.
 const CUSTOM: Spec = (() => {
@@ -13,6 +15,8 @@ const CUSTOM: Spec = (() => {
   s.tokens.ornament.family = "celestial";
   return s;
 })();
+
+const JCINK = (JSON.parse(fs.readFileSync(path.join(ROOT, "skin-builder/preview/pack/specs.json"), "utf8")) as { id: string; spec: Spec }[]).find((x) => x.id === "jcink-default")!.spec;
 
 const closeDrawer = async (b: Builder) => {
   if (await b.page.isVisible("#pv-drawer")) await b.page.click("#pv-add");
@@ -157,6 +161,60 @@ export const PIECES: Scenario[] = [
       const note = (await b.page.locator("#pv-drawer .pv-drawer-note").textContent()) ?? "";
       if (!/drag it onto the page/i.test(note) || !/Box shape/.test(note)) throw new Error(`the note does not say how: ${note}`);
       await closeDrawer(b);
+    },
+  },
+  {
+    id: "C18",
+    name: "Jcink Default: a Settings link added to the header moves inside the header",
+    seed: JCINK,
+    async run(b) {
+      const name = await b.rectOf("header/main/boardname");
+      await b.chip(/^Settings link/, async () => ({ x: name.x + name.w + 200, y: name.y + name.h / 2 }));
+      await closeDrawer(b);
+      const s = await b.spec();
+      const p = (s.layout?.canvases?.["header.jcink/main"]?.pieces ?? []).find((q) => /^settings/.test(q.id));
+      if (!p) throw new Error("the Settings link is not on the header");
+      const at = `header/main/${p.id}`;
+      const before = p.frame;
+      await b.dragPiece(at, (r) => ({ x: r.x - 120, y: r.y + r.h / 2 }), at);
+      const moved = (await b.spec()).layout?.canvases?.["header.jcink/main"]?.pieces.find((q) => q.id === p.id);
+      if (!moved || moved.frame.x >= before.x) throw new Error(`the link did not move: ${JSON.stringify(moved?.frame)} from ${JSON.stringify(before)}`);
+      await b.undoAll(2);
+    },
+  },
+  {
+    id: "C19",
+    name: "Jcink Default: a header image added to the header shows a picture, and taking it off brings the name back up",
+    seed: JCINK,
+    async run(b) {
+      const name0 = await b.rectOf("header/main/boardname");
+      await b.chip(/^Header image/, async () => ({ x: name0.x + 40, y: name0.y + 4 }));
+      await closeDrawer(b);
+      const s = await b.spec();
+      const p = (s.layout?.canvases?.["header.jcink/main"]?.pieces ?? []).find((q) => /^image/.test(q.id));
+      if (!p) throw new Error("the header image is not on the header");
+      // No picture yet: the editor shows a striped box. The card takes the picture's address.
+      await b.select(`header/main/${p.id}`);
+      await b.page.fill(".tune-canvas-pic", "https://files.jcink.net/uploads/sample/paper.png");
+      await b.page.press(".tune-canvas-pic", "Enter");
+      await b.page.locator(".tune-canvas-pic").evaluate((e) => e.dispatchEvent(new Event("change")));
+      await b.settle();
+      const look = await (await b.frame()).frame.evaluate((k) => {
+        const e = document.querySelector(`[data-mw-piece="${k}"]`) as HTMLElement | null;
+        const inner = (e?.querySelector('[role="img"], .mhs-strip') as HTMLElement | null) ?? e;
+        const cs = inner ? getComputedStyle(inner) : null;
+        return { piece: !!e, w: e?.offsetWidth ?? 0, h: e?.offsetHeight ?? 0, bg: cs?.backgroundImage ?? "", html: e?.innerHTML.slice(0, 300) ?? "" };
+      }, `header/main/${p.id}`);
+      if (!/url\(/.test(look.bg)) throw new Error(`the header image shows no picture: ${JSON.stringify(look)}`);
+      // Taking it off brings the board name back where it was.
+      await b.select(`header/main/${p.id}`);
+      const t = await b.tool("trash");
+      if (!t) throw new Error("no trash button");
+      await b.page.mouse.click(t.x, t.y);
+      await b.settle();
+      const name1 = await b.rectOf("header/main/boardname");
+      if (Math.abs(name1.y - name0.y) > 4) throw new Error(`the name stayed down: ${name0.y} then ${name1.y}`);
+      await b.undoAll(3);
     },
   },
 ];

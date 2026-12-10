@@ -211,3 +211,17 @@ describe("navigation canvas", () => {
     }
   });
 });
+
+describe("pull up (Tracey's video, 2026-12-09)", () => {
+  it("a piece taken off lets the pieces under it rise into the gap, never onto another", async () => {
+    const { pullUp } = await import("../spec/canvas");
+    const gone = { id: "image", entry: "image", frame: { x: 0, y: 0, w: 12, h: 20 } } as const;
+    const name = { id: "boardname", entry: "boardname", frame: { x: 0, y: 20, w: 10, h: 5 } } as const;
+    const search = { id: "search", entry: "search", frame: { x: 35, y: 21, w: 11, h: 4 } } as const;
+    const block = { id: "tagline", entry: "tagline", frame: { x: 8, y: 5, w: 6, h: 3 } } as const;
+    const out = pullUp([name, search, block].map((p) => structuredClone(p)) as never, gone as never);
+    const y = (id: string) => out.find((p) => p.id === id)!.frame.y;
+    expect(y("search")).toBe(21); // shares no column with the gone piece
+    expect(y("boardname")).toBe(8); // stops under the tagline it would land on
+  });
+});

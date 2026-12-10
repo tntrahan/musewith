@@ -129,6 +129,30 @@ export function pushDown(pieces: CanvasPiece[], id: string, was: CanvasFrame): C
   return out;
 }
 
+// Pull up (Tracey's video, 2026-12-09): taking a piece off closes the gap it leaves. Each shown
+// piece under the gone one's bottom that shares a column rises by up to the gone piece's height,
+// as far as it can without landing on another piece a viewer sees with it. Top to bottom, so a
+// stack rises together. Panels and what they carry stay. Growing still pushes down, and a
+// shrink still pulls nothing up. Returns a new list.
+export function pullUp(pieces: CanvasPiece[], gone: CanvasPiece): CanvasPiece[] {
+  const out = pieces.map((p) => ({ ...p, frame: { ...p.frame } }));
+  const held = new Set(out.filter(isPanel).flatMap((p) => [p.id, ...carried({ pieces: out }, p.id)]));
+  const hit = (f: CanvasFrame, p: CanvasPiece) =>
+    out.some((q) => q !== p && !q.hidden && together(q, p) && q.frame.x < f.x + f.w && f.x < q.frame.x + q.frame.w && q.frame.y < f.y + f.h && f.y < q.frame.y + q.frame.h);
+  const under = out
+    .filter((p) => !p.hidden && !held.has(p.id) && together(p, gone) && p.frame.y >= bottom(gone.frame) && sharesColumns(p.frame, gone.frame))
+    .sort((a, b) => a.frame.y - b.frame.y || a.frame.x - b.frame.x);
+  for (const p of under) {
+    let rise = 0;
+    for (let r = 1; r <= gone.frame.h && p.frame.y - r >= 0; r++) {
+      if (hit({ ...p.frame, y: p.frame.y - r }, p)) break;
+      rise = r;
+    }
+    p.frame.y -= rise;
+  }
+  return out;
+}
+
 // The order pieces print in: by layer, and on the same layer panels first, then the list order.
 export function printOrder(pieces: CanvasPiece[]): CanvasPiece[] {
   return pieces

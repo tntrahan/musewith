@@ -135,9 +135,9 @@ export const REBUILD: Scenario[] = [
         return { x: r.x + r.w - 2, y: r.y + r.h / 2 };
       });
       const s = await b.spec();
-      const [, slot] = menu.split("/");
-      const link = pieceOf(s, "navigation", slot!, "c1");
-      if (!link) throw new Error(`navigation ${slot} holds ${JSON.stringify(ids(s, "navigation", slot!))}`);
+      // Foundation's bar is a canvas (L1): the link is a piece on it.
+      const link = onCanvas(s, "navigation", "c1");
+      if (!link) throw new Error(`the bar holds ${JSON.stringify(onCanvas(s, "navigation", "c1") ?? null)}`);
       expectEqual("the link", link.entry, { kind: "link", label: "Rules", href: "index.php?act=rules" });
       await b.undoAll(1);
     },

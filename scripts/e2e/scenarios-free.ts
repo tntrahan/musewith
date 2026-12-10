@@ -8,7 +8,17 @@ import { loadLibraryIndex } from "../../src/editor/library-index-node";
 import { renderJcinkSkin } from "../../src/render/jcink";
 import { migrate } from "../../src/spec/migrate";
 import { themeSpecSchema } from "../../src/spec/schema";
-import { ARCH, boxOf, canon, diff, expectEqual, ids, onCanvas, Rect, Scenario, Spec, V2_HELD } from "./harness";
+import { ARCH, BASE, boxOf, canon, diff, expectEqual, ids, onCanvas, Rect, Scenario, Spec, V2_HELD } from "./harness";
+
+// The Jcink default top bar keeps list boxes (its account links and an empty links box), so the
+// slot scenarios S17 and S18 run there now that Foundation's bar is a canvas (L1). Move them to
+// the dropdown bar's lists when this bar becomes a canvas too.
+const JCINK_BAR: Spec = (() => {
+  const s = structuredClone(BASE.spec);
+  s.parts.navigation = { part: "navigation.jcink", modifiers: {} } as Spec["parts"][string];
+  s.parts.header = { part: "header.slim", modifiers: {} } as Spec["parts"][string];
+  return s;
+})();
 
 const meet = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
@@ -167,35 +177,38 @@ export const FREE: Scenario[] = [
   {
     id: "S17",
     name: "The first drop into a flow box makes it a grid, one Undo brings the flow back, Line up makes it a flow (account links)",
+    seed: JCINK_BAR,
     async run(b) {
-      const drop = () => b.dragPiece("navigation/user/logout", (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 }), "navigation/user/settings");
+      // The middle of the box: the empty links box sits just left of its first link and takes drops there.
+      const drop = () => b.dragPiece("navigation/member/logout", (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 }), "navigation/member/messages");
       await drop();
       let s = await b.spec();
-      expectEqual("the box is a grid", !!boxOf(s, "navigation", "user")?.grid, true);
+      expectEqual("the box is a grid", !!boxOf(s, "navigation", "member")?.grid, true);
       await b.undo();
       s = await b.spec();
       if (canon(s) !== canon(b.start)) throw new Error(`one Undo left ${diff(s, b.start)}`);
       await drop();
-      await b.pick("navigation/user/messages");
+      await b.pick("navigation/member/messages");
       await b.card(".tune-slot-free input");
       s = await b.spec();
-      const menu = boxOf(s, "navigation", "user")!;
+      const menu = boxOf(s, "navigation", "member")!;
       expectEqual("a flow again", [!!menu.grid, menu.lined], [false, true]);
       expectEqual("no cells", menu.pieces.some((p) => p.cell), false);
-      expectEqual("every link kept", menu.pieces.map((p) => p.id).sort(), ["admincp", "logout", "messages", "modcp", "settings"]);
+      expectEqual("every link kept", menu.pieces.map((p) => p.id).sort(), ["admincp", "logout", "messages", "modcp", "settings", "switcher"]);
       await b.undoAll(2);
     },
   },
   {
     id: "S18",
     name: "An empty box shows a 48 px drop area while dragging and takes the piece, the page never shifts (the top bar's links box)",
+    seed: JCINK_BAR,
     async run(b) {
-      const watch = ["navigation/who/welcome", "navigation/user/settings", "header/main/boardname"];
+      const watch = ["navigation/member/settings", "navigation/member/logout", "header/main/boardname"];
       await b.dropArea("navigation/links");
       const before = await b.layoutOf(watch);
       let during = "";
       let spots: Rect[] = [];
-      await b.dragToSpot("navigation/user/modcp", "navigation/links", async () => {
+      await b.dragToSpot("navigation/member/modcp", "navigation/links", async () => {
         during = await b.layoutOf(watch);
         spots = (await b.feedback()).spots;
       });
