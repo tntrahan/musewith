@@ -6,6 +6,7 @@
 
 import { BOX_ID, BOX_MAX, CONTAINERS, MIN_HEIGHT_MAX, REGIONS, SIDE_MAX, SIDE_MIN, WIDTH_MAX, WIDTH_MIN, type Region } from "./page";
 import { z } from "zod";
+import { checkShape, SHAPE_MAX_POINTS, SHAPE_MIN_POINTS, type Shape as DrawnShape } from "../shapes/shape";
 import { CANVAS_KEY } from "./canvas";
 import { CARD_COLS, cardParts, columnWidths } from "./card";
 
@@ -409,12 +410,19 @@ const stampSettingsSchema = z
     turn: z.number().int().min(1).max(3).optional(),
   })
   .strict();
+// A drawn shape (SH2): checkShape holds the rules, so the editor and the schema agree.
+const shapeXY = z.object({ x: z.number().int(), y: z.number().int() }).strict();
+const drawnShapeSchema: z.ZodType<DrawnShape> = z
+  .object({ points: z.array(shapeXY.extend({ r: z.number().int().optional(), c: shapeXY.optional() }).strict()).min(SHAPE_MIN_POINTS).max(SHAPE_MAX_POINTS) })
+  .strict()
+  .refine((v) => checkShape(v) === null, { message: "Bad shape" });
 const pieceSettingsSchema = z
   .object({
     hide: z.array(z.string().regex(/^\w+$/)).max(20).optional(),
     labels: z.record(z.string().regex(/^\w+$/), customLabel).optional(),
     // Ornament stamps only (R12): their own family, design, detail and turn.
     stamp: stampSettingsSchema.optional(),
+    shape: drawnShapeSchema.optional(),
   })
   .strict();
 export const pieceSchema = z

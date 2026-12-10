@@ -1,0 +1,17 @@
+/* A shape the buyer draws in the shape creator (docs/template-maker-plan.md, SH2). The drawing
+   stretches to the piece's frame. Its fill comes from --mw-shape-fill, the skin accent by default. */
+.mwb-shape-custom {
+  display: block;
+  min-width: 16px;
+  min-height: 16px;
+}
+.mwb-shape-custom .mw-shape {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.mwb-shape-custom .mw-shape path {
+  fill: var(--mw-shape-fill, var(--color-accent));
+  stroke: var(--mw-shape-line, none);
+  stroke-width: var(--mw-shape-line-width, 0);
+}

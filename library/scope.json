@@ -5929,6 +5929,28 @@
   "copyable": true,
   "unknown": []
  },
+ "sh-custom": {
+  "kind": "shapecustom",
+  "fits": [
+   "wrapper",
+   "cat_head",
+   "subf_head",
+   "forum_row",
+   "redirect_row",
+   "topic_list_head",
+   "topic_row",
+   "board_stats",
+   "profile",
+   "memberlist_head",
+   "memberlist_row",
+   "mini_profile",
+   "post_row"
+  ],
+  "macros": [],
+  "fields": [],
+  "copyable": true,
+  "unknown": []
+ },
  "sh-line": {
   "kind": "shapeline",
   "fits": [

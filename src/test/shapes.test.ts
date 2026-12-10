@@ -2,6 +2,10 @@
 
 import { describe, expect, it } from "vitest";
 import { SHAPE_MAX_POINTS, SHAPE_STARTS, checkShape, flipShape, shapeClip, shapePath, shapeSvg, type Shape } from "../shapes/shape";
+import { readFileSync } from "node:fs";
+import { renderJcinkSkin } from "../render/jcink";
+import { themeSpecSchema } from "../spec/schema";
+import type { Canvas } from "../spec/canvas";
 
 const square: Shape = SHAPE_STARTS.square!.shape;
 
@@ -60,5 +64,31 @@ describe("shape model (SH1)", () => {
     expect(clip.svg).toContain('d="M0 0L1 0L1 1L0 1L0 0Z"');
     expect(clip.css).toBe("clip-path: url(#mw-sh-1)");
     expect(() => shapeClip(square, '"><script>')).toThrow();
+  });
+});
+
+describe("drawn shape piece in a skin (SH2)", () => {
+  const base = JSON.parse(readFileSync("library/specs/foundation.json", "utf8")) as Record<string, unknown>;
+  const canvases = JSON.parse(readFileSync("library/canvases.json", "utf8")) as Record<string, Canvas>;
+  const key = "navigation.foundation/main";
+  const spec = (pieces: Canvas["pieces"]) => {
+    const c = structuredClone(canvases[key]!);
+    c.pieces.push(...pieces);
+    return { ...structuredClone(base), layout: { boxes: {}, canvases: { [key]: c } } };
+  };
+  const at = { x: 0, y: 40, w: 10, h: 3 };
+  const star = SHAPE_STARTS.star.shape;
+
+  it("prints the buyer's drawing, and the starting square without settings", () => {
+    const own = renderJcinkSkin(themeSpecSchema.parse(spec([{ id: "shapecustom", entry: "shapecustom", block: "sh-custom", frame: at, settings: { shape: star } }] as Canvas["pieces"]))).skin.wrapper;
+    expect(own).toContain(shapeSvg(star).replace("<svg ", '<svg data-mw-shape="" '));
+    const plain = renderJcinkSkin(themeSpecSchema.parse(spec([{ id: "shapecustom", entry: "shapecustom", block: "sh-custom", frame: at }] as Canvas["pieces"]))).skin.wrapper;
+    expect(plain).toContain(shapeSvg(SHAPE_STARTS.square.shape).replace("<svg ", '<svg data-mw-shape="" '));
+  });
+
+  it("refuses shape settings on another piece and bad points", () => {
+    expect(() => renderJcinkSkin(themeSpecSchema.parse(spec([{ id: "shaperect", entry: "shaperect", block: "sh-rect", frame: at, settings: { shape: star } }] as Canvas["pieces"])))).toThrow(/shape/);
+    const bad = { points: [{ x: 0, y: 0 }, { x: 5000, y: 0 }, { x: 0, y: 9 }] };
+    expect(() => themeSpecSchema.parse(spec([{ id: "shapecustom", entry: "shapecustom", block: "sh-custom", frame: at, settings: { shape: bad } }] as Canvas["pieces"]))).toThrow();
   });
 });
