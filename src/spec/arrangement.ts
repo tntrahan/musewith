@@ -127,6 +127,11 @@ export interface PartDef {
   options?: string[]; // its option names ("side" makes a navigation part a side column, F6)
   openers?: string[]; // menus that open, written in its wrapper: canvas pieces of its own (L1a-3)
   card?: string; // the template its card zones fill (L2)
+  // Bars where live words may sit (the Cover profile's header holds its fields, 2026-12-10).
+  growBars?: string[];
+  // Slots inside the elements a card prints whole after its zones (the Tabbed profile's tab
+  // panels): they stay slots, never zone pieces.
+  restSlots?: string[];
 }
 
 export interface Migration {

@@ -36,6 +36,8 @@ export interface CanvasSource {
   // <% NAVIGATION %>), and openers marked after (tab panels): never pieces, they print whole
   // after the canvas (L1).
   kept: string[];
+  // Elements a card prints whole after its zones (card.rest).
+  tail: string[];
   // Menus that open, written in the wrapper (L1a-3): each one piece, printed whole with its list
   // slots, with the chain of elements around it.
   openers: Map<string, { html: string; open: string; chain: SlotChain }>;
@@ -47,7 +49,7 @@ const SLOT_RE = /\{\{slot:([\w-]+)\}\}/;
 
 // The outer element and the chain to each slot. blockSlots: for a block that holds a slot (the
 // Hero's name panel), the slot it holds and the block's own chain to it, found the same way.
-export function canvasSource(source: string, id: string, blockSlots: { slot: string; holds: string; html: string }[], openerDefs: Record<string, { class: string; after?: true }> = {}, rootClass?: string): CanvasSource {
+export function canvasSource(source: string, id: string, blockSlots: { slot: string; holds: string; html: string }[], openerDefs: Record<string, { class: string; after?: true; tail?: true }> = {}, rootClass?: string): CanvasSource {
   const nodes = parseTree(source, id);
   // The canvas's element: the first, or the one with the part's root class (the sidebar's aside,
   // after its phone bar).
@@ -57,7 +59,14 @@ export function canvasSource(source: string, id: string, blockSlots: { slot: str
   // Openers come out of the tree first, so their list slots get no chain.
   const openers = new Map<string, { html: string; open: string; chain: SlotChain }>();
   const after: string[] = [];
+  const tail: string[] = [];
   for (const [name, def] of Object.entries(openerDefs)) {
+    if (def.tail) {
+      const hit = takeByClass(root.kids, def.class, []);
+      if (!hit) throw new Error(`${id}: no element of class ${def.class} for "${name}"`);
+      tail.push(printTree([hit.el]));
+      continue;
+    }
     for (;;) {
       const hit = takeByClass(root.kids, def.class, []);
       if (!hit) break;
@@ -83,7 +92,7 @@ export function canvasSource(source: string, id: string, blockSlots: { slot: str
       if (tail) chains.set(b.holds, [...home, ...tail]);
     }
   }
-  return { open: root.open, close: root.close, before: printTree(nodes.slice(0, i)), after: printTree(nodes.slice(i + 1)), chains, kept, openers, kids: root.kids };
+  return { open: root.open, close: root.close, before: printTree(nodes.slice(0, i)), after: printTree(nodes.slice(i + 1)), chains, kept, tail, openers, kids: root.kids };
 }
 
 // The first element with this class, left in the tree.
@@ -290,6 +299,7 @@ export function printCard(src: CanvasSource, zones: Partial<Record<Zone, Canvas>
   if (has("bottom")) out.push(grid("bottom"));
   // The mini profile's one zone (L2d), in its own template.
   if (has("mini")) out.push(grid("mini"));
+  if (src.tail.length) out.push(src.tail.join("\n"));
   const open = src.open.replace(/^<([a-zA-Z][\w-]*)/, (m) => `${m} data-mw-card`);
   return `${src.before}${open}\n${out.join("\n")}\n${src.close}${src.after}`;
 }
@@ -392,6 +402,12 @@ details[data-mw-cp][open],
 [data-mw-cp].fc-divider {
   height: 2px !important;
   align-self: center;
+}
+
+/* A panel fills its frame, whatever its own element's alignment (the Cover profile's name box). */
+[data-mw-panel] {
+  align-self: stretch !important;
+  justify-self: stretch !important;
 }
 
 /* Words sit at the top of their rows at their own height. Their rows grow to fit them. */

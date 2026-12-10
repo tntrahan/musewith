@@ -380,10 +380,10 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
     - [x] L2c: zone edits: add or remove a column, drag the edge between columns, hide or show a bar. P7, P8 (2026-12-10).
     - [x] L2d: the mini profile as its own canvas, 12 columns, converted on its own. P9 (2026-12-10).
     - [x] The other post row parts as cards: Side, Top and Editorial. P10 (2026-12-10).
-    - [ ] Dossier and Icon as cards. Dossier's header and footer sit inside a column, and Icon's mini profile is a details box. Jcink Default stays slots.
-  - [ ] L3: profile.
+    - [x] Dossier and Icon as cards. Dossier's header and footer are panels in the post's column, carrying the date, name and buttons. Icon's details box is a piece in its column. Jcink Default stays slots. P11, P12 (2026-12-10).
+  - [x] L3: profile.
     - [x] Single and Split profiles are cards: the header is the top bar, the body's columns are zones, the profile's long words stay in columns. R1 to R4 (2026-12-10).
-    - [ ] Cover, Dossier, Foundation, Tabbed and Application profiles. Cover puts the profile fields in its header, Dossier its name inside a column, Foundation has no box around its sections, and Tabbed and Application use tabs. Jcink Default stays slots.
+    - [x] Cover, Dossier, Foundation, Tabbed and Application profiles (2026-12-10). Cover's name card is a panel in its header that carries the name, group, fields and quote, and its header takes long words. Dossier's side card and file are columns. Foundation is one column. Tabbed and Application: the header is the zone, the tabs and sections stay whole after it with their pieces. Jcink Default stays slots. R5 to R8.
   - [ ] L4: forum_row with cat_head, subf_head and redirect_row.
     - [x] Forum rows are cards in Foundation, Rows, Cards, Contents, Feature and Grid: one body column, each forum on the index page its own card, the forum image frame kept where the part puts it. Split into pieces and phone order work on cards. I1 to I3 (2026-12-10).
     - [ ] cat_head, subf_head and redirect_row as canvases. The category heading sits beside the forum rows in the same template, so it has no box of its own yet. Jcink Default stays slots.

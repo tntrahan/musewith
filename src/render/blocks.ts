@@ -315,7 +315,7 @@ function cardView(manifest: PartManifest, template: string): CardDef | undefined
   if (!c) return undefined;
   const zones = Object.fromEntries(Object.entries(c.zones).filter(([z]) => zoneTemplate(c.template, z) === template)) as CardDef["zones"];
   if (!Object.keys(zones).length) return undefined;
-  return { template, openers: template === c.template ? c.openers : {}, zones, ...(template === c.template && c.keep ? { keep: c.keep } : {}) };
+  return { template, openers: template === c.template ? c.openers : {}, zones, ...(template === c.template && c.keep ? { keep: c.keep } : {}), ...(template === c.template && c.rest ? { rest: c.rest } : {}), ...(template === c.template && c.panels ? { panels: c.panels } : {}) };
 }
 // The buyer's zones in a card view: every zone of its template, the columns a buyer added too.
 function zonesIn(view: CardDef, zones: Partial<Record<Zone, Canvas>> | undefined): Partial<Record<Zone, Canvas>> | undefined {
@@ -331,13 +331,18 @@ export function expandSlots(source: string, template: string, manifest: PartMani
   // A card (L2): the template's zones print as canvases. Other templates' slots stay slots.
   const card = cardView(manifest, template);
   const zoned = card && zonesIn(card, pick.zones);
-  if (card && zoned) return expandCard(source, { ...manifest, card }, zoned, mark, (p, info) => {
-    const block = pieceBlockId(info, p as unknown as Piece);
-    const html = copyHtml(blockHtml(block), block, p.id);
-    if (typeof p.entry !== "string") return customHtml(html, p.entry, (n) => `<!-- |field_${n}| -->`);
-    if (p.settings) checkPiece(`${manifest.id} card ${p.entry}`, blockFacts(html), p.settings);
-    return applyPiece(html, p.settings);
-  });
+  if (card && zoned) {
+    const printed = expandCard(source, { ...manifest, card }, zoned, mark, (p, info) => {
+      const block = pieceBlockId(info, p as unknown as Piece);
+      const html = copyHtml(blockHtml(block), block, p.id);
+      if (typeof p.entry !== "string") return customHtml(html, p.entry, (n) => `<!-- |field_${n}| -->`);
+      if (p.settings) checkPiece(`${manifest.id} card ${p.entry}`, blockFacts(html), p.settings);
+      return applyPiece(html, p.settings);
+    });
+    // The elements after the zones (card.rest) keep their slots: those expand as slots below.
+    if (!card.rest?.length) return printed;
+    source = printed;
+  }
   // A canvas prints the part's own element. Buyer boxes after it (S32) expand as slots below.
   const canvased = template === "wrapper" && !!pick.canvas;
   if (canvased) source = expandCanvas(source, manifest, pick.canvas!, blockHtml, mark);
@@ -462,7 +467,8 @@ function expandCard(source: string, manifest: PartManifest, zones: Partial<Recor
   // Elements the card keeps whole beside its zones (the timeline's avatar marker and its
   // moderator box, L5): out of the tree like an opener, printed before the body.
   const keep = Object.fromEntries((card.keep ?? []).map((c) => [`keep:${c}`, { class: c, after: true as const }]));
-  const src = canvasSource(source, manifest.id, [], { ...card.openers, ...keep });
+  const rest = Object.fromEntries((card.rest ?? []).map((c) => [`rest:${c}`, { class: c, tail: true as const }]));
+  const src = canvasSource(source, manifest.id, [], { ...card.openers, ...keep, ...rest });
   const homeOf = (kind: string): string | undefined =>
     Object.keys(slots).find((n) => slots[n]!.default.includes(kind as BlockKind)) ?? Object.keys(slots).find((n) => !!slots[n]!.blocks[kind as BlockKind]);
   const seen = new Set<string>();
@@ -594,7 +600,9 @@ export function pickSlots(html: string, manifest: PartManifest, pick: Pick, mark
       // The other templates' slot sets (the mini profile inside the post) pick as before.
       // Without the card's own zones, so its other templates' zones (the mini profile) print there.
       const rest = whole && { ...whole, zones: Object.fromEntries(Object.entries(whole.zones).filter(([z]) => !(z in card.zones))) };
-      return pickSlots(printed.replace(/<mw-hold i="(\d+)"><\/mw-hold>/g, (_m, i: string) => held[Number(i)]!), { ...manifest, card: rest && Object.keys(rest.zones).length ? rest : undefined }, pick, mark, free);
+      // Slots in the elements after the zones (card.rest) are slots again.
+      const after = printed.replace(/\{\{slot:([\w-]+)\}\}/g, (m, n: string) => (sets.has(n) ? `<mw-slotset n="${n}">${sets.get(n)}</mw-slotset>` : m));
+      return pickSlots(after.replace(/<mw-hold i="(\d+)"><\/mw-hold>/g, (_m, i: string) => held[Number(i)]!), { ...manifest, card: rest && Object.keys(rest.zones).length ? rest : undefined }, pick, mark, free);
     }
   }
   // A card before its first edit (L2): in the preview its zones' stand-ins and its own elements
@@ -752,12 +760,19 @@ function markCardPre(html: string, manifest: PartManifest, zoneOf: Map<string, s
   }
   for (const [name, o] of src.openers) {
     const self = parseTree(o.html, manifest.id)[0];
-    const z = zoneIn([outer, ...o.chain, ...(self && self.t === "el" ? [self] : [])]);
+    const z = zoneIn([outer, ...o.chain, ...(self && self.t === "el" ? [self] : [])]) ?? card.openers[name]?.zone;
     if (z) tag(o.open, `data-mw-piece="${manifest.section}/${z}/${name}" data-mw-kind="${name}"`);
   }
+  const tree = parseTree(source, manifest.id);
   for (const [z, cls] of Object.entries(card.zones)) {
-    const el = findByClass(parseTree(source, manifest.id), cls!);
-    if (el) tag(el.open, `data-mw-canvas="${manifest.section}/${z}" data-mw-canvas-pre`);
+    const el = findByClass(tree, cls!);
+    if (!el) continue;
+    tag(el.open, `data-mw-canvas="${manifest.section}/${z}" data-mw-canvas-pre`);
+    // A panel in this zone (the Cover profile's name card) is a piece before the first edit too.
+    for (const [name, pcls] of Object.entries(card.panels ?? {})) {
+      const panel = findByClass(el.kids, pcls);
+      if (panel) tag(panel.open, `data-mw-piece="${manifest.section}/${z}/${name}" data-mw-kind="${name}"`);
+    }
   }
   let out = source;
   for (const [open, attrs] of add) out = out.replace(open, open.replace(/^<[a-zA-Z][\w-]*/, (m) => `${m} ${attrs.join(" ")}`));

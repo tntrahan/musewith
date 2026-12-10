@@ -157,5 +157,13 @@
       ],
       "axis": "column"
     }
+  },
+  "card": {
+    "template": "profile",
+    "openers": {},
+    "zones": {
+      "c1": "mwpd-card",
+      "c2": "mwpd-file"
+    }
   }
 }

@@ -416,3 +416,17 @@ a.mwpf-tag-link:focus-visible {
     font-size: 2.4rem;
   }
 }
+
+/* mw:card-zones */
+/* Card zones (L3): after a buyer's first edit the card and the file are zones. The card keeps
+   its color to the bottom, and every section on the file is set off by its dashed rule, since
+   pieces placed freely have no fixed order to tell the first one by. */
+.mwpd > .mw-card-body {
+  align-items: stretch;
+}
+
+.mwpd .mwpd-file .mw-canvas [data-mw-cp].mwpf-section {
+  padding-top: var(--spacing-lg);
+  border-top: 1px dashed var(--color-border-dark);
+}
+/* mw:card-zones end */

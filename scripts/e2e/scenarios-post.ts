@@ -1,4 +1,4 @@
-// Acceptance scenarios P1 to P10: the post as a card canvas with zones (canvas zones plan, L2,
+// Acceptance scenarios P1 to P12: the post as a card canvas with zones (canvas zones plan, L2,
 // docs/editor-plan-canvas-zones.md, "Card canvases"). Written before the editor work, so they fail
 // until L2 lands. Post pieces are postRow/<zone>/<id>: zones top, c1 to c3 and bottom, each a grid
 // canvas:postRow/<zone>. Every post on the topic page prints the same card.
@@ -41,6 +41,11 @@ async function belowPost(b: Builder, id: string): Promise<{ post: number; piece:
 }
 
 const POST: Spec = structuredClone(BASE.spec);
+const withPost = (part: string): Spec => {
+  const s = structuredClone(BASE.spec);
+  s.parts.postRow = { part, modifiers: {} } as Spec["parts"]["postRow"];
+  return s;
+};
 const SIDE_RIGHT: Spec = (() => {
   const s = structuredClone(BASE.spec);
   s.parts.postRow = { part: "postRow.side", modifiers: { side: "right" } } as Spec["parts"]["postRow"];
@@ -268,6 +273,63 @@ export const POSTS: Scenario[] = [
       if (!pieceIn(s, "bottom", "date")) throw new Error("the date did not move to the bottom bar");
       const now = await left();
       if (!(now.mini > now.post)) throw new Error(`after the edit the mini profile moved left: ${JSON.stringify(now)}`);
+      await b.undoAll(1);
+    },
+  },
+  {
+    id: "P11",
+    name: "Dossier post: the date moves inside its column, the header box stays behind the name",
+    seed: withPost("postRow.dossier"),
+    async run(b) {
+      await topic(b);
+      const was = await b.rectOf(AT("c2", "date"));
+      // The date's place in its column, measured at once (scrolling moves both).
+      const { frame: f0, scale } = await b.frame();
+      const off = await f0.evaluate(() => {
+        const c = document.querySelector('[data-mw-canvas="postRow/c2"]')!.getBoundingClientRect();
+        const d = document.querySelector('[data-mw-piece="postRow/c2/date"]')!.getBoundingClientRect();
+        return { x: d.left - c.left + d.width / 2, y: d.top - c.top + d.height / 2 };
+      });
+      await b.dragPiece(AT("c2", "date"), (r) => ({ x: r.x + off.x * scale - 80, y: r.y + off.y * scale }), "canvas:postRow/c2");
+      const s = await b.spec();
+      const date = pieceIn(s, "c2", "date");
+      const head = pieceIn(s, "c2", "head");
+      if (!date || !head) throw new Error(`the post's column lost its date or header box: ${JSON.stringify(zoneOf(s, "c2")?.pieces.map((p) => p.id))}`);
+      const now = await b.rectOf(AT("c2", "date"));
+      if (Math.abs(now.w - was.w) > 6) throw new Error(`the date's width changed: ${was.w} to ${now.w}`);
+      const { frame } = await b.frame();
+      const inside = await frame.evaluate(() =>
+        [...document.querySelectorAll("[data-mw-card]")].map((card) => {
+          const d = card.querySelector('[data-mw-piece="postRow/c2/date"]')!.getBoundingClientRect();
+          const h = card.querySelector('[data-mw-piece="postRow/c2/head"]')!.getBoundingClientRect();
+          return d.top >= h.top - 1 && d.bottom <= h.bottom + 1 && d.left >= h.left - 1 && d.right <= h.right + 1 ? true : JSON.stringify([d, h]);
+        }),
+      );
+      if (!inside.length || inside.some((x) => x !== true)) throw new Error(`the date left its header box: ${JSON.stringify(inside)} ${JSON.stringify(zoneOf(s, "c2")?.pieces.map((p) => [p.id, p.frame]))}`);
+      await b.undoAll(1);
+    },
+  },
+  {
+    id: "P12",
+    name: "Small icon post: its details box is a piece in the column, and the date moves to the bottom bar",
+    seed: withPost("postRow.icon"),
+    async run(b) {
+      await topic(b);
+      const d = await b.rectOf(AT("top", "date"));
+      const bar = await b.rectOf("canvas:postRow/bottom");
+      await b.dragPiece(AT("top", "date"), () => ({ x: bar.x + 40 + d.w / 2, y: bar.y + bar.h / 2 }), "canvas:postRow/bottom");
+      const s = await b.spec();
+      if (!pieceIn(s, "bottom", "date")) throw new Error("the date did not move to the bottom bar");
+      if (!pieceIn(s, "c1", "miniprofile")) throw new Error("the details box is not in the column");
+      const { frame } = await b.frame();
+      const order = await frame.evaluate(() =>
+        [...document.querySelectorAll("[data-mw-card]")].map((card) => {
+          const info = card.querySelector('[data-mw-piece="postRow/c1/miniprofile"]')!.getBoundingClientRect();
+          const post = card.querySelector('[data-mw-piece="postRow/c1/post"]')!.getBoundingClientRect();
+          return Math.round(post.top - info.bottom);
+        }),
+      );
+      if (!order.length || order.some((gap) => gap < -1)) throw new Error(`the details box does not sit above the post in every card: ${JSON.stringify(order)}`);
       await b.undoAll(1);
     },
   },

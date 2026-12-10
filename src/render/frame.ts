@@ -70,13 +70,25 @@ export interface PartManifest {
   // element that stands in for each zone.
   card?: {
     template: string;
-    openers: Record<string, { class: string }>;
+    // zone: where an opener sits when no zone's element holds it (the Icon post's details box,
+    // between its header and its words).
+    openers: Record<string, { class: string; zone?: import("../spec/card").Zone }>;
+    // Slots inside a column whose element draws a box (the Dossier post's header and footer):
+    // each becomes a panel piece named after the slot, measured by this class.
+    panels?: Record<string, string>;
+    // Bars where live words may sit and grow (the Cover profile's header holds its fields).
+    growBars?: string[];
     zones: Partial<Record<import("../spec/card").Zone, string>>;
     // The class of each card's own outer element, when its template prints inside another's
     // (a forum row inside its category, L4): each one is a card of its own.
     root?: string;
     // Classes of elements the card keeps whole beside its zones (L5).
     keep?: string[];
+    // Classes of elements printed whole after the zones, their slots still slots (the Tabbed
+    // profile's tabs and panels, the Application profile's sections).
+    rest?: string[];
+    // The slots inside those elements (a test checks the list against the template).
+    restSlots?: string[];
   };
   // Columns of the part's canvas when not 48: a sidebar or the rail (L1b).
   canvasCols?: number;

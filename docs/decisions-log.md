@@ -2,6 +2,14 @@
 
 History, kept for reference. How the editor works today is in `docs/editor.md`. Where this log and that file disagree, `docs/editor.md` wins.
 
+## Canvas leftovers: posts and profiles (2026-12-10)
+
+- Boxes drawn around a slot inside a column (Dossier's post header and footer, Cover's name card) are panel pieces named after the slot, not zones. They carry what sits on them, so the look moves as one.
+- Cover's header holds the profile fields, so it lists itself in `growBars`. Other headers still refuse long words.
+- Tabbed and Application keep their tabs and sections whole after the header zone (`rest`, `restSlots`). Making every tab panel a zone would hide pieces in closed tabs while editing. Their pieces stay slot pieces.
+- `canvas-layout.ts --only=a,b` measures just those parts and merges them into `library/canvases.json`, because many starting frames there were set by hand. Never rerun the whole file blindly.
+- The cards' heads (cat_head, subf_head, redirect_row, topic_list_head, memberlist_head) are separate Jcink templates. They come as their own step.
+
 ## Canvas editor, Tracey's first live test (2026-12-09)
 
 Tracey tested the canvas header on the live builder (Build your own header). Each fix has a scenario in `scripts/e2e/scenarios-pieces.ts`.

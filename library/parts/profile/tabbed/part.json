@@ -181,5 +181,20 @@
       ],
       "axis": "column"
     }
+  },
+  "card": {
+    "template": "profile",
+    "openers": {},
+    "zones": {
+      "top": "mwpf-head"
+    },
+    "rest": [
+      "mwpf-tablist",
+      "mwpf-body"
+    ],
+    "restSlots": [
+      "character",
+      "writerpanel"
+    ]
   }
 }

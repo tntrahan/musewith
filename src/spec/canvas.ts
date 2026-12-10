@@ -66,7 +66,10 @@ export const PICTURE_START: Readonly<Record<string, { w: number; ratio: number }
 
 // "blocks": Foundation board stats' box around its stat blocks, a panel on its card (Tracey,
 // 2026-12-10: the buyer may leave it empty or take it off).
-export const PANEL_KINDS: readonly string[] = ["plate", "namepanel", "blocks"];
+// "head", "foot": a card's header and footer box where they sit inside a column (the Dossier
+// post's, 2026-12-10), so the dashed rule and padding stay once its pieces move freely.
+// "id": the Cover profile's name box over its cover (2026-12-10).
+export const PANEL_KINDS: readonly string[] = ["plate", "namepanel", "blocks", "head", "foot", "id"];
 const kindOf = (p: CanvasPiece): string => (typeof p.entry === "string" ? p.entry : p.entry.kind);
 export const isPanel = (p: CanvasPiece): boolean => PANEL_KINDS.includes(kindOf(p));
 // Kinds whose words decide their height: they grow, and push down, when the words need more rows.

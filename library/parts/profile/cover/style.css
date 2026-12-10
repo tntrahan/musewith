@@ -320,3 +320,22 @@ a.mwpf-tag-link:focus-visible {
     padding: var(--spacing-md);
   }
 }
+
+/* mw:card-zones */
+/* Card zones (L3): after a buyer's first edit the cover is a canvas. Its blurred backdrop still
+   fills the whole cover, not only the portrait's piece. */
+.mwpc .mwpf-head .mw-canvas [data-mw-cp].mwpf-portrait {
+  position: static;
+  z-index: auto !important;
+}
+
+.mwpc .mwpf-head .mw-canvas .mwpf-blur {
+  z-index: -2;
+}
+
+/* The article and the side column keep the body's spacing. */
+.mwpc > .mw-card-body {
+  gap: var(--spacing-lg);
+  padding: var(--spacing-lg);
+}
+/* mw:card-zones end */

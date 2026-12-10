@@ -4162,5 +4162,925 @@
       }
     ],
     "cols": 48
+  },
+  "postRow.dossier/c1": {
+    "pieces": [
+      {
+        "id": "miniprofile",
+        "entry": "miniprofile",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 4
+        }
+      }
+    ],
+    "cols": 12
+  },
+  "postRow.dossier/c2": {
+    "pieces": [
+      {
+        "id": "head",
+        "entry": "head",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 36,
+          "h": 17
+        }
+      },
+      {
+        "id": "entrytab",
+        "entry": "entrytab",
+        "frame": {
+          "x": 1,
+          "y": 2,
+          "w": 34,
+          "h": 5
+        }
+      },
+      {
+        "id": "name",
+        "entry": "name",
+        "frame": {
+          "x": 1,
+          "y": 7,
+          "w": 28,
+          "h": 8
+        }
+      },
+      {
+        "id": "date",
+        "entry": "date",
+        "frame": {
+          "x": 30,
+          "y": 10,
+          "w": 5,
+          "h": 3
+        }
+      },
+      {
+        "id": "post",
+        "entry": "post",
+        "frame": {
+          "x": 0,
+          "y": 17,
+          "w": 36,
+          "h": 4
+        }
+      },
+      {
+        "id": "foot",
+        "entry": "foot",
+        "frame": {
+          "x": 0,
+          "y": 21,
+          "w": 36,
+          "h": 6
+        }
+      },
+      {
+        "id": "report",
+        "entry": "report",
+        "frame": {
+          "x": 20,
+          "y": 22,
+          "w": 3,
+          "h": 3
+        }
+      },
+      {
+        "id": "delete",
+        "entry": "delete",
+        "frame": {
+          "x": 24,
+          "y": 22,
+          "w": 3,
+          "h": 3
+        }
+      },
+      {
+        "id": "edit",
+        "entry": "edit",
+        "frame": {
+          "x": 28,
+          "y": 22,
+          "w": 3,
+          "h": 3
+        }
+      },
+      {
+        "id": "quote",
+        "entry": "quote",
+        "frame": {
+          "x": 32,
+          "y": 22,
+          "w": 3,
+          "h": 4
+        }
+      }
+    ],
+    "cols": 36
+  },
+  "postRow.dossier/mini": {
+    "pieces": [
+      {
+        "id": "portrait",
+        "entry": "portrait",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 34
+        }
+      },
+      {
+        "id": "group",
+        "entry": "group",
+        "frame": {
+          "x": 4,
+          "y": 35,
+          "w": 4,
+          "h": 5
+        }
+      },
+      {
+        "id": "fields",
+        "entry": "fields",
+        "frame": {
+          "x": 0,
+          "y": 41,
+          "w": 12,
+          "h": 4
+        }
+      },
+      {
+        "id": "stats",
+        "entry": "stats",
+        "frame": {
+          "x": 0,
+          "y": 45,
+          "w": 12,
+          "h": 2
+        }
+      },
+      {
+        "id": "links",
+        "entry": "links",
+        "frame": {
+          "x": 0,
+          "y": 48,
+          "w": 12,
+          "h": 4
+        }
+      }
+    ],
+    "cols": 12
+  },
+  "postRow.icon/top": {
+    "pieces": [
+      {
+        "id": "portrait",
+        "entry": "portrait",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 3,
+          "h": 9
+        }
+      },
+      {
+        "id": "name",
+        "entry": "name",
+        "frame": {
+          "x": 4,
+          "y": 2,
+          "w": 39,
+          "h": 6
+        }
+      },
+      {
+        "id": "date",
+        "entry": "date",
+        "frame": {
+          "x": 40,
+          "y": 3,
+          "w": 8,
+          "h": 2
+        }
+      }
+    ]
+  },
+  "postRow.icon/c1": {
+    "pieces": [
+      {
+        "id": "miniprofile",
+        "entry": "miniprofile",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 48,
+          "h": 4
+        }
+      },
+      {
+        "id": "post",
+        "entry": "post",
+        "frame": {
+          "x": 0,
+          "y": 4,
+          "w": 48,
+          "h": 4
+        }
+      }
+    ],
+    "cols": 48
+  },
+  "postRow.icon/bottom": {
+    "pieces": [
+      {
+        "id": "report",
+        "entry": "report",
+        "frame": {
+          "x": 36,
+          "y": 0,
+          "w": 3,
+          "h": 3
+        }
+      },
+      {
+        "id": "delete",
+        "entry": "delete",
+        "frame": {
+          "x": 39,
+          "y": 0,
+          "w": 3,
+          "h": 3
+        }
+      },
+      {
+        "id": "edit",
+        "entry": "edit",
+        "frame": {
+          "x": 42,
+          "y": 0,
+          "w": 3,
+          "h": 3
+        }
+      },
+      {
+        "id": "quote",
+        "entry": "quote",
+        "frame": {
+          "x": 45,
+          "y": 0,
+          "w": 3,
+          "h": 4
+        }
+      }
+    ]
+  },
+  "postRow.icon/mini": {
+    "pieces": [
+      {
+        "id": "portrait",
+        "entry": "portrait",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 1
+        }
+      },
+      {
+        "id": "group",
+        "entry": "group",
+        "frame": {
+          "x": 0,
+          "y": 1,
+          "w": 12,
+          "h": 3
+        }
+      },
+      {
+        "id": "fields",
+        "entry": "fields",
+        "frame": {
+          "x": 0,
+          "y": 5,
+          "w": 12,
+          "h": 4
+        }
+      },
+      {
+        "id": "stats",
+        "entry": "stats",
+        "frame": {
+          "x": 0,
+          "y": 10,
+          "w": 12,
+          "h": 2
+        }
+      },
+      {
+        "id": "links",
+        "entry": "links",
+        "frame": {
+          "x": 0,
+          "y": 13,
+          "w": 12,
+          "h": 4
+        }
+      }
+    ],
+    "cols": 12
+  },
+  "profile.cover/top": {
+    "pieces": [
+      {
+        "id": "id",
+        "entry": "id",
+        "frame": {
+          "x": 1,
+          "y": 17,
+          "w": 29,
+          "h": 33
+        }
+      },
+      {
+        "id": "portrait",
+        "entry": "portrait",
+        "frame": {
+          "x": 31,
+          "y": 0,
+          "w": 17,
+          "h": 53
+        }
+      },
+      {
+        "id": "group",
+        "entry": "group",
+        "frame": {
+          "x": 2,
+          "y": 20,
+          "w": 27,
+          "h": 3
+        }
+      },
+      {
+        "id": "name",
+        "entry": "name",
+        "frame": {
+          "x": 2,
+          "y": 24,
+          "w": 27,
+          "h": 9
+        }
+      },
+      {
+        "id": "fields",
+        "entry": "fields",
+        "frame": {
+          "x": 2,
+          "y": 35,
+          "w": 27,
+          "h": 4
+        }
+      },
+      {
+        "id": "quoteline",
+        "entry": "quoteline",
+        "frame": {
+          "x": 2,
+          "y": 33,
+          "w": 27,
+          "h": 2
+        }
+      }
+    ]
+  },
+  "profile.cover/c1": {
+    "pieces": [
+      {
+        "id": "about",
+        "entry": "about",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 33,
+          "h": 4
+        }
+      },
+      {
+        "id": "history",
+        "entry": "history",
+        "frame": {
+          "x": 0,
+          "y": 6,
+          "w": 33,
+          "h": 4
+        }
+      }
+    ],
+    "cols": 33
+  },
+  "profile.cover/c2": {
+    "pieces": [
+      {
+        "id": "status",
+        "entry": "status",
+        "frame": {
+          "x": 1,
+          "y": 2,
+          "w": 4,
+          "h": 4
+        }
+      },
+      {
+        "id": "stats",
+        "entry": "stats",
+        "frame": {
+          "x": 5,
+          "y": 2,
+          "w": 4,
+          "h": 4
+        }
+      },
+      {
+        "id": "pm",
+        "entry": "pm",
+        "frame": {
+          "x": 9,
+          "y": 2,
+          "w": 5,
+          "h": 4
+        }
+      },
+      {
+        "id": "writer",
+        "entry": "writer",
+        "frame": {
+          "x": 0,
+          "y": 9,
+          "w": 15,
+          "h": 4
+        }
+      },
+      {
+        "id": "allposts",
+        "entry": "allposts",
+        "frame": {
+          "x": 0,
+          "y": 15,
+          "w": 15,
+          "h": 5
+        }
+      }
+    ],
+    "cols": 15
+  },
+  "profile.dossier/c1": {
+    "pieces": [
+      {
+        "id": "portrait",
+        "entry": "portrait",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 13,
+          "h": 35
+        }
+      },
+      {
+        "id": "group",
+        "entry": "group",
+        "frame": {
+          "x": 5,
+          "y": 37,
+          "w": 4,
+          "h": 5
+        }
+      },
+      {
+        "id": "fields",
+        "entry": "fields",
+        "frame": {
+          "x": 0,
+          "y": 43,
+          "w": 13,
+          "h": 4
+        }
+      },
+      {
+        "id": "status",
+        "entry": "status",
+        "frame": {
+          "x": 1,
+          "y": 50,
+          "w": 4,
+          "h": 4
+        }
+      },
+      {
+        "id": "stats",
+        "entry": "stats",
+        "frame": {
+          "x": 5,
+          "y": 50,
+          "w": 4,
+          "h": 4
+        }
+      },
+      {
+        "id": "pm",
+        "entry": "pm",
+        "frame": {
+          "x": 9,
+          "y": 50,
+          "w": 4,
+          "h": 4
+        }
+      }
+    ],
+    "cols": 13
+  },
+  "profile.dossier/c2": {
+    "pieces": [
+      {
+        "id": "filetab",
+        "entry": "filetab",
+        "frame": {
+          "x": 1,
+          "y": 3,
+          "w": 33,
+          "h": 5
+        }
+      },
+      {
+        "id": "name",
+        "entry": "name",
+        "frame": {
+          "x": 1,
+          "y": 8,
+          "w": 33,
+          "h": 7
+        }
+      },
+      {
+        "id": "about",
+        "entry": "about",
+        "frame": {
+          "x": 1,
+          "y": 21,
+          "w": 33,
+          "h": 4
+        }
+      },
+      {
+        "id": "history",
+        "entry": "history",
+        "frame": {
+          "x": 1,
+          "y": 27,
+          "w": 33,
+          "h": 4
+        }
+      },
+      {
+        "id": "writer",
+        "entry": "writer",
+        "frame": {
+          "x": 1,
+          "y": 33,
+          "w": 33,
+          "h": 4
+        }
+      },
+      {
+        "id": "allposts",
+        "entry": "allposts",
+        "frame": {
+          "x": 1,
+          "y": 40,
+          "w": 33,
+          "h": 8
+        }
+      },
+      {
+        "id": "divider",
+        "entry": "divider",
+        "frame": {
+          "x": 1,
+          "y": 15,
+          "w": 6,
+          "h": 2
+        }
+      },
+      {
+        "id": "quoteline",
+        "entry": "quoteline",
+        "frame": {
+          "x": 1,
+          "y": 17,
+          "w": 33,
+          "h": 3
+        }
+      }
+    ],
+    "cols": 35
+  },
+  "profile.foundation/c1": {
+    "pieces": [
+      {
+        "id": "portrait",
+        "entry": "portrait",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 14,
+          "h": 48
+        }
+      },
+      {
+        "id": "name",
+        "entry": "name",
+        "frame": {
+          "x": 14,
+          "y": 9,
+          "w": 34,
+          "h": 18
+        }
+      },
+      {
+        "id": "group",
+        "entry": "group",
+        "frame": {
+          "x": 15,
+          "y": 35,
+          "w": 3,
+          "h": 3
+        }
+      },
+      {
+        "id": "status",
+        "entry": "status",
+        "frame": {
+          "x": 18,
+          "y": 35,
+          "w": 3,
+          "h": 3
+        }
+      },
+      {
+        "id": "stats",
+        "entry": "stats",
+        "frame": {
+          "x": 22,
+          "y": 35,
+          "w": 6,
+          "h": 3
+        }
+      },
+      {
+        "id": "pm",
+        "entry": "pm",
+        "frame": {
+          "x": 28,
+          "y": 35,
+          "w": 2,
+          "h": 3
+        }
+      },
+      {
+        "id": "fields",
+        "entry": "fields",
+        "frame": {
+          "x": 14,
+          "y": 40,
+          "w": 34,
+          "h": 4
+        }
+      },
+      {
+        "id": "about",
+        "entry": "about",
+        "frame": {
+          "x": 0,
+          "y": 50,
+          "w": 48,
+          "h": 4
+        }
+      },
+      {
+        "id": "history",
+        "entry": "history",
+        "frame": {
+          "x": 0,
+          "y": 56,
+          "w": 48,
+          "h": 4
+        }
+      },
+      {
+        "id": "allposts",
+        "entry": "allposts",
+        "frame": {
+          "x": 0,
+          "y": 68,
+          "w": 48,
+          "h": 12
+        }
+      },
+      {
+        "id": "quoteline",
+        "entry": "quoteline",
+        "frame": {
+          "x": 14,
+          "y": 28,
+          "w": 34,
+          "h": 3
+        }
+      },
+      {
+        "id": "writer",
+        "entry": "writer",
+        "frame": {
+          "x": 0,
+          "y": 62,
+          "w": 48,
+          "h": 4
+        }
+      }
+    ],
+    "cols": 48
+  },
+  "profile.tabbed/top": {
+    "pieces": [
+      {
+        "id": "portrait",
+        "entry": "portrait",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 40
+        }
+      },
+      {
+        "id": "name",
+        "entry": "name",
+        "frame": {
+          "x": 13,
+          "y": 14,
+          "w": 35,
+          "h": 7
+        }
+      },
+      {
+        "id": "group",
+        "entry": "group",
+        "frame": {
+          "x": 13,
+          "y": 22,
+          "w": 3,
+          "h": 4
+        }
+      },
+      {
+        "id": "status",
+        "entry": "status",
+        "frame": {
+          "x": 17,
+          "y": 22,
+          "w": 3,
+          "h": 4
+        }
+      },
+      {
+        "id": "stats",
+        "entry": "stats",
+        "frame": {
+          "x": 20,
+          "y": 22,
+          "w": 4,
+          "h": 4
+        }
+      },
+      {
+        "id": "pm",
+        "entry": "pm",
+        "frame": {
+          "x": 24,
+          "y": 22,
+          "w": 4,
+          "h": 4
+        }
+      },
+      {
+        "id": "divider",
+        "entry": "divider",
+        "frame": {
+          "x": 13,
+          "y": 26,
+          "w": 6,
+          "h": 3
+        }
+      },
+      {
+        "id": "quoteline",
+        "entry": "quoteline",
+        "frame": {
+          "x": 13,
+          "y": 29,
+          "w": 6,
+          "h": 3
+        }
+      }
+    ]
+  },
+  "profile.application/top": {
+    "pieces": [
+      {
+        "id": "portrait",
+        "entry": "portrait",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 40
+        }
+      },
+      {
+        "id": "name",
+        "entry": "name",
+        "frame": {
+          "x": 13,
+          "y": 14,
+          "w": 35,
+          "h": 7
+        }
+      },
+      {
+        "id": "group",
+        "entry": "group",
+        "frame": {
+          "x": 13,
+          "y": 22,
+          "w": 3,
+          "h": 4
+        }
+      },
+      {
+        "id": "status",
+        "entry": "status",
+        "frame": {
+          "x": 17,
+          "y": 22,
+          "w": 3,
+          "h": 4
+        }
+      },
+      {
+        "id": "stats",
+        "entry": "stats",
+        "frame": {
+          "x": 20,
+          "y": 22,
+          "w": 4,
+          "h": 4
+        }
+      },
+      {
+        "id": "pm",
+        "entry": "pm",
+        "frame": {
+          "x": 24,
+          "y": 22,
+          "w": 4,
+          "h": 4
+        }
+      },
+      {
+        "id": "divider",
+        "entry": "divider",
+        "frame": {
+          "x": 13,
+          "y": 26,
+          "w": 6,
+          "h": 3
+        }
+      },
+      {
+        "id": "quoteline",
+        "entry": "quoteline",
+        "frame": {
+          "x": 13,
+          "y": 29,
+          "w": 6,
+          "h": 3
+        }
+      }
+    ]
   }
 }

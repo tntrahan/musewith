@@ -154,5 +154,12 @@
       ],
       "axis": "column"
     }
+  },
+  "card": {
+    "template": "profile",
+    "openers": {},
+    "zones": {
+      "c1": "fp-profile-border"
+    }
   }
 }

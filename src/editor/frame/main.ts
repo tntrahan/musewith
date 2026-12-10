@@ -20,7 +20,7 @@ import { CUSTOM_ID } from "../../spec/arrangement";
 import { cellRect, DragMachine, trackAt, type Edge, type Grab } from "./drag";
 import { findColor } from "./find";
 import { longestWord, wordsRoom } from "./canvas";
-import { WORD_KINDS } from "../../spec/canvas";
+import { PANEL_KINDS, WORD_KINDS } from "../../spec/canvas";
 import type { GridCell, LayoutSection } from "../../spec/sections";
 import { startLift } from "./lift";
 import { startLinks } from "./links";
@@ -193,7 +193,7 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
     // Its canvas or grid: pieces may sit in display:contents wrappers, so not only siblings.
     const box = el.closest("[data-mw-canvas]") ?? el.parentElement;
     if (!box) return out;
-    const panel = (e: Element) => ["plate", "namepanel", "blocks"].includes(e.getAttribute("data-mw-kind") ?? "");
+    const panel = (e: Element) => PANEL_KINDS.includes(e.getAttribute("data-mw-kind") ?? "");
     const z = (e: Element) => parseInt(win.getComputedStyle(e).zIndex, 10) || 0;
     const me = el.getBoundingClientRect();
     const home = (e: Element) => (box.hasAttribute("data-mw-canvas") ? e.closest("[data-mw-canvas]") === box : e.parentElement === box);
