@@ -268,3 +268,57 @@ export function checkOrnamentSvg(name: string, markup: string): string | null {
 export function svgDataUrl(markup: string): string {
   return `url("data:image/svg+xml,${encodeURIComponent(markup).replace(/'/g, "%27").replace(/"/g, "%22")}")`;
 }
+
+// Ornament stamps (R12, docs/editor-plan-stamps.md): each part of a family's motifs on its own,
+// so a buyer can place and mix them. The parts are cut from the same drawings buildOrnaments
+// makes, by narrowing the divider's viewBox, so skins with ornament spots print exactly as before.
+export const STAMP_PARTS = ["arm", "center", "mark", "corner"] as const;
+export type StampPart = (typeof STAMP_PARTS)[number];
+
+// Where each family's divider arm starts and ends (the left arm), and the straight line the arm
+// grows by when its frame is wider than the drawing. The centerpiece sits between x 89 and 111.
+const ARM: Record<Exclude<OrnamentFamily, "none">, { from: number; line: string }> = {
+  botanical: { from: 8, line: `<path stroke-width="1.2" d="M0 12 H4"/>` },
+  celestial: { from: 6, line: `<path stroke-width="0.9" d="M0 12 H4"/>` },
+  deco: { from: 6, line: `<path stroke-width="1" d="M0 10 H4 M0 14 H4"/>` },
+  minimal: { from: 8, line: `<path stroke-width="1" d="M0 12 H4"/>` },
+};
+const ARM_TO = 89;
+const CENTER = { from: 89, to: 111 };
+
+export interface StampSvgs {
+  // The arm's own drawing, its line tile (repeats sideways to stretch the arm) and its width over height.
+  arm: string;
+  armLine: string;
+  armRatio: number;
+  center: string;
+  centerRatio: number;
+  mark: string;
+  corner: string;
+}
+
+const crop = (markup: string, x: number, w: number) => markup.replace('viewBox="0 0 200 24"', `viewBox="${x} 0 ${w} 24"`);
+
+// Every stamp part of one family, seed and detail level. Null for "none".
+export function stampParts(family: string, seed: number, ornate = 0.5): StampSvgs | null {
+  if (!ORNAMENT_FAMILIES.includes(family as OrnamentFamily)) throw new Error(`Unknown ornament family "${family}"`);
+  if (family === "none") return null;
+  const set = buildOrnaments({ family, amount: 1, seed, ornate } as Ornament & { ornate: number })!;
+  const arm = { ...ARM[family as Exclude<OrnamentFamily, "none">] };
+  // Minimal puts a small glyph on the line's outer end once it is more detailed: keep it whole.
+  if (family === "minimal" && ornate > 0.4) arm.from = 3;
+  return {
+    arm: crop(set.divider, arm.from, ARM_TO - arm.from),
+    armLine: svg(4, 24, arm.line).replace('viewBox="0 0 4 24"', 'viewBox="0 0 4 24" preserveAspectRatio="none"'),
+    armRatio: n((ARM_TO - arm.from) / 24),
+    center: crop(set.divider, CENTER.from, CENTER.to - CENTER.from),
+    centerRatio: n((CENTER.to - CENTER.from) / 24),
+    mark: set.mark,
+    corner: set.corner,
+  };
+}
+
+export function ornamentPart(family: string, seed: number, ornate: number, part: StampPart): string | null {
+  const p = stampParts(family, seed, ornate);
+  return p ? p[part] : null;
+}
