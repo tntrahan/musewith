@@ -1,4 +1,4 @@
-// Acceptance scenarios B1 and B2: the board stats as a card canvas (canvas zones plan, L7,
+// Acceptance scenarios B1 to B3: the board stats as a card canvas (canvas zones plan, L7,
 // docs/editor-plan-canvas-zones.md). One zone, boardStats/c1, on the index page.
 
 import { BASE, type Builder, type Scenario, type Spec } from "./harness";
@@ -53,4 +53,29 @@ export const STATS: Scenario[] = [
       await b.undoAll(1);
     },
   },
+  {
+    id: "B3",
+    name: "Foundation board stats: the stats box is a panel, and the stat blocks move with it",
+    seed: seed("boardStats.foundation"),
+    async run(b) {
+      const t = await b.rectOf(AT("statstitle"));
+      await b.dragPiece(AT("statstitle"), () => ({ x: t.x + t.w / 2 + 16, y: t.y + t.h / 2 }), AT("statstitle"));
+      let s = await b.spec();
+      const box = pieceIn(s, "blocks");
+      const before = pieceIn(s, "activity");
+      if (!box || !before) throw new Error("the board stats have no card, or the card has no stats box");
+      const r = await tops(b, ["blocks", "activity", "onlinelist"]);
+      if (r.blocks![0] < 0) throw new Error(`the stats box is not shown: ${JSON.stringify(r)}`);
+      if (r.activity![0] < r.blocks![0] || r.onlinelist![0] < r.blocks![0]) throw new Error(`the stat blocks are not on the box: ${JSON.stringify(r)}`);
+      const p = await b.rectOf(AT("blocks"));
+      await b.dragPiece(AT("blocks"), () => ({ x: p.x + p.w / 2, y: p.y + p.h / 2 + 16 }), AT("blocks"));
+      s = await b.spec();
+      const moved = pieceIn(s, "blocks")!.frame.y - box.frame.y;
+      if (moved <= 0) throw new Error(`the stats box did not move down: ${JSON.stringify(pieceIn(s, "blocks")!.frame)}`);
+      const went = pieceIn(s, "activity")!.frame.y - before.frame.y;
+      if (went !== moved) throw new Error(`the activity block moved ${went} rows, the box ${moved}`);
+      await b.undoAll(2);
+    },
+  },
 ];
+

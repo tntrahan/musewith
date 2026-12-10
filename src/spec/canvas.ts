@@ -64,7 +64,9 @@ export const colsOf = (c: Canvas): number => c.cols ?? CANVAS_COLS;
 // over height (Tracey, 2026-12-09: Your picture (menu) started 12 columns wide, stretched).
 export const PICTURE_START: Readonly<Record<string, { w: number; ratio: number }>> = { myavatar: { w: 2, ratio: 1 } };
 
-export const PANEL_KINDS: readonly string[] = ["plate", "namepanel"];
+// "blocks": Foundation board stats' box around its stat blocks, a panel on its card (Tracey,
+// 2026-12-10: the buyer may leave it empty or take it off).
+export const PANEL_KINDS: readonly string[] = ["plate", "namepanel", "blocks"];
 const kindOf = (p: CanvasPiece): string => (typeof p.entry === "string" ? p.entry : p.entry.kind);
 export const isPanel = (p: CanvasPiece): boolean => PANEL_KINDS.includes(kindOf(p));
 // Kinds whose words decide their height: they grow, and push down, when the words need more rows.

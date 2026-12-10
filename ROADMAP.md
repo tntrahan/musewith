@@ -9,7 +9,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 > - Free templates: a separate session builds them in `templates/`. Its starting prompt is `reference/handoffs/free-templates-session.md`. Round 1 is done: 15 templates, listed in `templates/README.md`. Each folder has a `preview.png`.
 > - Editor rebuild done and live (M0 to M8, merged into `main` 2026-12-08 after your approval). How it works: `docs/editor.md`.
 > - Free placement editor done and live (F0 to F10, merged into `main` 2026-12-08 after your approval). How it works: `docs/editor.md`.
-> - Waiting on you: test the Free placement group (fp1 to fp10) in the test list on the live builder. Notes become scenarios.
+> - Waiting on you: test the Canvas cards group (cz1 to cz9) in the test list on the live builder. Notes become scenarios.
 > - Library breadth done and live (all 11 parts merged into `main` 2026-12-08 and 2026-12-09). Test them from the "New library parts" group (lp1 to lp11) in the test list.
 
 **How to use this file**
@@ -366,7 +366,7 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - [x] K4: merged into `main` 2026-12-09 with Tracey's yes. Tracey's first live test (2026-12-09) found: the Welcome piece stuck to the top bar with no name, no ornament on the divider piece, word settings on pictures and ornaments, layer buttons that never dim. All fixed on `dev` (C12 to C15), plus plain shapes in Add pieces.
 - [ ] Canvases for the rest of the builder (Tracey's go, 2026-12-09). Plan: `docs/editor-plan-canvas-zones.md`, agreed with Gemini in five council rounds (`docs/council/canvas-all.md`).
   - [x] Tracey: approve merging `dev` into `main` to test the first-test fixes live (Test List group "Header canvas fixes"). Her next note (2026-12-09) is fixed on `dev` too: Your picture (menu) on the header showed an empty, stretched box (C16), and a tap on a chip did nothing (C17). Approved 2026-12-09, with the plain switch for the light and dark button added first. Her Jcink Default video (2026-12-09) is fixed too: a Header image piece takes a picture, taking a piece off closes its gap (C18, C19).
-  - [ ] ▶ NOW L1: navigation canvas. Scenarios N1 to N8 written (`scripts/e2e/scenarios-nav.ts`).
+  - [x] L1: navigation canvas. Scenarios N1 to N8 written (`scripts/e2e/scenarios-nav.ts`).
     - [x] L1a-1: Foundation's top bar is a canvas: members and guests share cells (`who`), heights per viewer, the phone menu follows the bar, the breadcrumb stays off it. N1 to N5, N7, N8 pass and run in CI (2026-12-09).
     - [x] L1a-2: Jcink Default's and No navigation's account lines are canvases. N9 and N10 (2026-12-10).
     - [x] L1a-3: the bars with menus that open (centered, two rows, ribbons, dropdown, tabbed). The opener is a piece, the links it opens stay list boxes. N6, N11, N12 (2026-12-10).
@@ -392,7 +392,9 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
     - [ ] memberlist_head as a canvas. The Table and Jcink Default rows are table rows and stay slots.
   - [ ] L7: board_stats.
     - [x] Board stats are cards in Gazette, Medallions, Strip and Widget, one zone. The lists of names grow and push down what sits under them. B1, B2 (2026-12-10).
-    - [ ] Foundation's board stats. Its title sits outside the stats box, so one zone loses the box. Jcink Default stays slots.
+    - [x] Foundation's board stats (Tracey's pick, 2026-12-10: fix 2). The stats box is a panel piece under the stat blocks, so buyers can move, resize, hide or empty it. B3. Jcink Default stays slots.
+  - [x] Merged into `main` 2026-12-10 with Tracey's yes (L1 to L7 cards). Test List group "Canvas cards" (cz1 to cz8).
+- [ ] ▶ NOW Ornament stamps (Tracey, 2026-12-10): each part of each ornament (divider line, motif, mark, every corner) becomes a stamp the buyer places freely on any canvas, so parts mix and match across ornament families. Plan first, then build.
 - [ ] Free template paste spots in the install guide (CLAUDE.md section 13, "Free templates in the install guide"), from the skin's own wrapper and CSS.
 - [ ] AI brief reader (Sonnet builds, Haiku tweaks), image palette extraction with local fallback
   - Plain-language tweaks with Haiku ("make it moodier"), changing look settings only.
@@ -519,7 +521,6 @@ Fixed in the library. The originals in `reference/` stay untouched. Worth fixing
 - Userbar Register button (guests only): Foundation's general link color rule (`a:link`) is more specific than `.fub-btn-register`, so the button text is brown on green (about 1.3:1 in light). Fix: target `a.fub-btn-register:link` and `:visited` too.
 
 ## Parked ideas
-- Ask Tracey about ornaments becoming stamps (Tracey, 2026-12-09: ask when the navigation canvas run is done, before picking the next task).
 
 - Style gaps from skins buyers love (2026-12-08, details in the private repo's `inspiration/NOTES.md`). Our own versions only, never copies. Done 2026-12-08: gradient and outlined text, shaped box edges, pattern textures, icon menu buttons with message badges. Still open: a buyer's pick of icon per link, alert badges beyond messages, how bold and italic look inside descriptions and posts, more picture shapes (stamp, flower, arch, gradient rings), info pieces (weather line, announcement list, picture row, icon link grid), gradient borders and offset shadows, a doodle sticker ornament family, a window box style with folder-tab menus, a floating page tools stack, scrollbar colors and gradient group names.
 

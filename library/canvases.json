@@ -4077,5 +4077,90 @@
       }
     ],
     "cols": 48
+  },
+  "boardStats.foundation/c1": {
+    "pieces": [
+      {
+        "id": "statstitle",
+        "entry": "statstitle",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 48,
+          "h": 9
+        }
+      },
+      {
+        "id": "divider",
+        "entry": "divider",
+        "frame": {
+          "x": 0,
+          "y": 7,
+          "w": 48,
+          "h": 1
+        }
+      },
+      {
+        "id": "blocks",
+        "entry": "blocks",
+        "frame": {
+          "x": 0,
+          "y": 10,
+          "w": 48,
+          "h": 40
+        }
+      },
+      {
+        "id": "activity",
+        "entry": "activity",
+        "frame": {
+          "x": 1,
+          "y": 12,
+          "w": 10,
+          "h": 25
+        }
+      },
+      {
+        "id": "onlinelist",
+        "entry": "onlinelist",
+        "frame": {
+          "x": 12,
+          "y": 12,
+          "w": 17,
+          "h": 25
+        }
+      },
+      {
+        "id": "onlinetoday",
+        "entry": "onlinetoday",
+        "frame": {
+          "x": 30,
+          "y": 12,
+          "w": 17,
+          "h": 25
+        }
+      },
+      {
+        "id": "statlinks",
+        "entry": "statlinks",
+        "frame": {
+          "x": 1,
+          "y": 41,
+          "w": 46,
+          "h": 7
+        }
+      },
+      {
+        "id": "divider~2",
+        "entry": "divider",
+        "frame": {
+          "x": 0,
+          "y": 52,
+          "w": 48,
+          "h": 1
+        }
+      }
+    ],
+    "cols": 48
   }
 }

@@ -128,6 +128,9 @@ function convertCard(spec: LayoutSpec, section: LayoutSection, part: string, zon
   }
   // The card's own elements (the date, the mini profile, the post text).
   for (const z of zones) for (const p of start[z].pieces) if (ownDrawn(lib, part, p) && !out[z].some((q) => q.id === p.id)) out[z].push(structuredClone(p));
+  // A copy the library starts on the card stands for an element the part draws outside its slots
+  // (Foundation board stats' line under its box): it comes along, so nothing drops away.
+  for (const z of zones) for (const p of start[z].pieces) if (p.id.includes("~") && !zones.some((y) => out[y].some((q) => q.id === p.id))) out[z].push(structuredClone(p));
   for (const [name] of canvasSlots(lib, part, zone)) delete spec.layout?.boxes[slotKey(part, name)];
   spec.layout ??= { boxes: {} };
   spec.layout.canvases ??= {};

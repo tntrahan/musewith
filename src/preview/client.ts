@@ -554,7 +554,8 @@ function cardBoot(spec: ThemeSpec, slots: Record<string, SlotMeta>, section: Lay
     const cols = canvas.cols ?? (z === "mini" ? MINI_COLS : CANVAS_COLS);
     slots[`${section}/${z}`] = {
       component: componentOf(section, template),
-      takes: [...new Set(own.flatMap(([, d]) => d.kinds).concat(template === def.card ? (def.openers ?? []) : []))],
+      // Its panels (Foundation board stats' box) move on it too: applyEdit keeps them on their card.
+      takes: [...new Set(own.flatMap(([, d]) => d.kinds).concat(template === def.card ? (def.openers ?? []) : [], seen.filter(isPanel).map((p) => p.id)))],
       template,
       mode: "grid",
       axis: "row",
@@ -571,7 +572,7 @@ function cardBoot(spec: ThemeSpec, slots: Record<string, SlotMeta>, section: Lay
           return block ? [[p.id, block]] : [];
         }),
       ),
-      canvas: { ...(made ? {} : { pre: true as const }), panels: [] },
+      canvas: { ...(made ? {} : { pre: true as const }), panels: seen.filter(isPanel).map((p) => p.id) },
     };
   }
 }
