@@ -240,6 +240,8 @@ export const elementStyleSchema = z.object({
   textShadow: z.enum(keyList(ELEMENT_TEXT_SHADOWS)).optional(),
   // A shaped edge on the box (a mask), and a texture over its fill.
   edge: z.object({ shape: z.enum(keyList(ELEMENT_EDGES)), side: z.enum(keyList(ELEMENT_EDGE_SIDES)), size: z.number().int().min(ELEMENT_EDGE_SIZE[0]).max(ELEMENT_EDGE_SIZE[1]) }).optional(),
+  // A custom shape the buyer draws (SH4): the box is masked to it. Wins over a shaped edge.
+  shape: z.lazy(() => drawnShapeSchema).optional(),
   texture: z.object({ kind: z.enum(keyList(ELEMENT_TEXTURES)), strength: z.number().min(0.03).max(0.5) }).optional(),
   opacity: z.number().min(0.1).max(1).optional(),
   ratio: z.enum(keyList(ELEMENT_RATIOS)).optional(),

@@ -204,3 +204,10 @@ export function shapeCss(shapes: Shape[]): string {
   }
   return out;
 }
+
+// A box given a custom shape (SH4): the mask declarations for it, so its fill, border and words
+// show inside the shape only. The Style card's words for it say to leave room inside.
+export function shapeBoxMask(shape: Shape): string[] {
+  const url = maskUrl(`<path d="${shapePath(shape)}"/>`);
+  return [`-webkit-mask: ${url} center / 100% 100% no-repeat`, `mask: ${url} center / 100% 100% no-repeat`];
+}

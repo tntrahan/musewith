@@ -1,4 +1,4 @@
-// Acceptance scenarios SH-E1 to SH-E2: the shape creator (docs/template-maker-plan.md, SH2 and SH3).
+// Acceptance scenarios SH-E1 to SH-E3: the shape creator (docs/template-maker-plan.md, SH2 and SH3).
 // A drawn shape piece on a header canvas takes a starting shape, an outline and point edits from
 // its card, and the preview masks it to the drawing.
 
@@ -72,6 +72,57 @@ export const SHAPES: Scenario[] = [
       await b.page.mouse.up();
       await b.settle();
       expectEqual("moved and snapped", onCanvas(await b.spec(), "header", "shapecustom")?.settings?.shape?.points[0], { x: 150, y: 250 });
+    },
+  },
+  {
+    id: "SH-E3",
+    name: "Any box takes a custom shape: the post box draws its own, starts as an arch and is masked to it",
+    seed: structuredClone(BASE.spec),
+    async run(b) {
+      await b.page.click('.pv-framebar button[data-page="topic"], .pv-tools button[data-page="topic"]');
+      await b.settle();
+      const { frame, x, y, scale } = await b.frame();
+      const at = await frame.evaluate(() => {
+        const edit = document.querySelector('[id^="pid_"]');
+        if (!edit) return null;
+        edit.scrollIntoView({ block: "center" });
+        const r = edit.getBoundingClientRect();
+        return { x: r.left + Math.min(20, r.width / 2), y: r.top + Math.min(10, r.height / 2) };
+      });
+      if (!at) throw new Error("no post on the topic page");
+      await b.page.waitForTimeout(150);
+      await b.page.mouse.click(x + at.x * scale, y + at.y * scale);
+      await b.page.waitForTimeout(150);
+      const ref = await b.selRef();
+      if (!ref.startsWith("a:")) throw new Error(`the click selected no element (${ref})`);
+      const address = ref.slice(2);
+      await b.page.click("#tune-tab-style");
+      await b.page.locator('.tune-inspect .tune-row[data-find="Draw my own shape"] wa-switch').first().evaluate((c) => {
+        const sw = c as HTMLElement & { checked: boolean };
+        sw.checked = true;
+        sw.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      await b.settle();
+      const n = await b.page.locator(".tune-inspect .tune-shape-start select").count();
+      if (!n) throw new Error(`no shape editor; shape set: ${JSON.stringify(((await b.spec()) as unknown as { tokens: { elements?: Record<string, { shape?: unknown }> } }).tokens.elements?.[address]?.shape ?? null)}`);
+      await b.page.locator(".tune-inspect .tune-shape-start select").first().evaluate((sel) => {
+        (sel as HTMLSelectElement).value = "arch";
+        sel.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      await b.settle();
+      const mine = (await b.spec()) as unknown as { tokens: { elements?: Record<string, { shape?: { points: unknown[] } }> } };
+      expectEqual("arch points", mine.tokens.elements?.[address]?.shape?.points.length, 5);
+      if ((await b.frame()).frame === null) throw new Error("no frame");
+      const masked = await (await b.frame()).frame.evaluate(() => {
+        const e = document.querySelector('[id^="pid_"]') as HTMLElement;
+        for (let n: HTMLElement | null = e; n; n = n.parentElement) {
+          const c = getComputedStyle(n);
+          if (/url\(/.test(c.maskImage || c.getPropertyValue("-webkit-mask-image"))) return true;
+        }
+        return false;
+      });
+      if (!masked) throw new Error("the post box is not masked");
+      await b.undoAll(2);
     },
   },
 ];

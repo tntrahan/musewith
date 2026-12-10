@@ -86,7 +86,7 @@ export function toggleCurve(shape: Shape, i: number): Shape {
 }
 
 // The editor. put: saves a shape (null goes back to the plain box). near: where an error shows.
-export function shapeEditor(id: string, now: Shape | undefined, put: (next: Shape | null, near: HTMLElement) => void): HTMLElement {
+export function shapeEditor(id: string, now: Shape | undefined, put: (next: Shape | null, near: HTMLElement) => void, outline = true): HTMLElement {
   const mem = memory.get(id) ?? { picked: 0, snap: true, mirror: false };
   memory.set(id, mem);
   let shape: Shape = now ?? SHAPE_STARTS.square!.shape;
@@ -268,7 +268,7 @@ export function shapeEditor(id: string, now: Shape | undefined, put: (next: Shap
     width.addEventListener("change", putLine);
     color.addEventListener("change", putLine);
     line.append(width, color);
-    tools.append(line);
+    if (outline) tools.append(line);
     if (now) tools.append(h("div", { class: "tune-row" }, btn("Back to a plain box", "tune-shape-reset", () => put(null, box))));
   };
   paint();

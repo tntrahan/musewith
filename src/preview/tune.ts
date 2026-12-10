@@ -30,6 +30,8 @@ import { checkCopyrightColors } from "../checks/copyright";
 import { checkContrast, checkFontFloor, elementColor, elementReading, MIN_BODY_CONTRAST, shownRoles, TEXT_PAIRS } from "../checks/tokens";
 import { contrastRatio, nudgeToward } from "../color/color";
 import { colorPicker } from "./picker";
+import { SHAPE_STARTS } from "../shapes/shape";
+import { shapeEditor } from "../editor/panel/shape-editor";
 import { deriveTheme } from "../color/derive";
 
 export interface PartEntry {
@@ -965,6 +967,27 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       row(box, "Shaped side", select(Object.entries(ELEMENT_EDGE_SIDES).map(([value, label]) => ({ value, label })), e.side, (v) => set((x) => (x.edge = { ...e, side: v as keyof typeof ELEMENT_EDGE_SIDES }))));
       row(box, "Edge size", slider(ELEMENT_EDGE_SIZE[0], ELEMENT_EDGE_SIZE[1], 1, e.size, (v) => `${v} px`, (v) => set((x) => (x.edge = { ...x.edge!, size: v }))));
       box.append(el("p", { class: "tune-note" }, "The shape trims the box's own edge, its shadow included. Room for it is added inside, so the words stay clear."));
+    }
+    // A custom shape (SH4): the shape creator's point editor, for any box. It wins over an edge shape.
+    const drawOwn = checkbox(!!now.shape, (on) =>
+      set((x) => {
+        if (on) x.shape = structuredClone(SHAPE_STARTS.square!.shape);
+        else delete x.shape;
+      }, true),
+    );
+    drawOwn.classList.add("tune-box-shape");
+    row(box, "Draw my own shape", drawOwn);
+    if (now.shape) {
+      box.append(
+        shapeEditor(`el:${addr}`, now.shape, (next) =>
+          set((x) => {
+            if (next) x.shape = { points: next.points };
+            else delete x.shape;
+          }, true),
+          false,
+        ),
+        el("p", { class: "tune-note" }, "The shape trims the box, its border and shadow included. Add spacing inside so the words stay clear. An outline needs a drawn shape piece."),
+      );
     }
     row(box, "Texture", select([{ value: "", label: "None" }, ...Object.entries(ELEMENT_TEXTURES).map(([value, label]) => ({ value, label }))], now.texture?.kind ?? "", (v) =>
       set((x) => {
