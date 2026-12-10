@@ -170,7 +170,7 @@ export function printOrder(pieces: CanvasPiece[]): CanvasPiece[] {
 
 // Phone order (council round 1): a panel, then the pieces it carries in reading order, then the
 // next piece or panel by its top, then its left. Hidden pieces are left out. A piece's own phone
-// order (F9) is applied on top of this by the renderer.
+// order (F9) goes on top.
 export function phoneOrder(canvas: Canvas): string[] {
   const shown = canvas.pieces.filter((p) => !p.hidden);
   const reading = (a: CanvasPiece, b: CanvasPiece) => a.frame.y - b.frame.y || a.frame.x - b.frame.x;
@@ -184,7 +184,10 @@ export function phoneOrder(canvas: Canvas): string[] {
     for (const c of shown.filter((q) => owner.get(q.id) === p.id).sort(reading)) place(c);
   };
   for (const p of shown.filter((q) => !owner.has(q.id)).sort(reading)) place(p);
-  return out;
+  // A piece's own phone place (F9, on a card from L4) goes on top of the reading order.
+  const at = new Map(shown.map((p) => [p.id, p.phone?.order]));
+  if (![...at.values()].some((v) => v !== undefined)) return out;
+  return out.map((id, i) => ({ id, k: at.get(id) ?? i, i })).sort((a, b) => a.k - b.k || a.i - b.i).map((x) => x.id);
 }
 
 // The canvas's height in rows: its lowest piece's bottom, or the buyer's height when larger.

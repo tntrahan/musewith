@@ -71,6 +71,9 @@ export interface PartManifest {
     template: string;
     openers: Record<string, { class: string }>;
     zones: Partial<Record<import("../spec/card").Zone, string>>;
+    // The class of each card's own outer element, when its template prints inside another's
+    // (a forum row inside its category, L4): each one is a card of its own.
+    root?: string;
   };
   // Columns of the part's canvas when not 48: a sidebar or the rail (L1b).
   canvasCols?: number;

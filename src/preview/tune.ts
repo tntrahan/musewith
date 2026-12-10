@@ -7,13 +7,14 @@
 // change, free after purchase (CLAUDE.md section 8). The panel says which is which.
 
 import { canvasCard } from "../editor/panel/canvas-card";
+import { placeName } from "../editor/canvas-edits";
 import { CANVAS_NAME, isCanvasName } from "../spec/canvas";
 import { ZONE_NAMES, type Zone } from "../spec/card";
 import type { ButtonSetting, ColorRoles, ElementStyle, Gradient, LayoutSection, ThemeSpec } from "../spec/schema";
 import { checkLayout, componentOf, dropUnpicked, fitPage, layoutEmpty, slotKey, type LibraryIndex, withBuyerBoxes } from "../spec/arrangement";
 import type { PieceRef } from "../editor/edits";
 import { arrangementCard } from "../editor/panel/arrangement";
-import { layersList } from "../editor/panel/layers";
+import { canvasPhoneList, layersList } from "../editor/panel/layers";
 import { styleBox } from "../editor/panel/style-box";
 import type { Edit, EditResult } from "../editor/edits";
 
@@ -657,7 +658,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       const canvasKey = part ? `${part.id}/${slotName}` : "";
       if (part && isCanvasName(slotName) && (!slot || ctx.spec().layout?.canvases?.[canvasKey] || ctx.lib.canvases?.[canvasKey])) {
         const place = el("div", { class: "tune-inspect-place" });
-        place.append(el("p", { class: "tune-inspect-sub" }, slotName === CANVAS_NAME ? "Where it sits in the header" : `Where it sits in the post: ${ZONE_NAMES[slotName as Zone].toLowerCase()}`));
+        place.append(el("p", { class: "tune-inspect-sub" }, slotName === CANVAS_NAME ? "Where it sits in the header" : `Where it sits in the ${placeName(sec)}: ${ZONE_NAMES[slotName as Zone].toLowerCase()}`));
         canvasCard(place, { section: sec, slot: slotName, id }, { spec: ctx.spec, dispatch: (e) => ctx.dispatch(e) }, ctx.lib, {
           shade,
           shaded,
@@ -673,6 +674,14 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
             },
           },
         });
+        // A bundle piece on a card splits there too (L4).
+        const parts = slotName === CANVAS_NAME ? [] : (ctx.splitParts?.(p.piece) ?? []);
+        if (parts.length) {
+          const piece = p.piece;
+          const split = el("button", { type: "button", class: "pv-btn" }, "Split into pieces");
+          split.addEventListener("click", () => ctx.splitPiece?.(piece));
+          place.append(el("p", { class: "tune-note" }, `Split it into ${parts.join(", ")}, so each moves on its own.`), split);
+        }
         panes.layout.append(place);
       }
       if (slot) {
@@ -731,6 +740,12 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
           const layers = el("details", { class: "tune-inspect-layers", open: "" });
           layers.append(el("summary", {}, "Layers"));
           layersList(layers, componentOf(sec, tpl), { spec: ctx.spec, dispatch: (e) => ctx.dispatch(e), select: (ref) => ref && ctx.selectPiece?.(ref), selected: () => p.piece ?? null, phone: true }, withBuyerBoxes(ctx.spec(), ctx.lib));
+          panes.layout.append(layers);
+        } else if (isCanvasName(slotName) && slotName !== CANVAS_NAME && ctx.spec().parts[sec]) {
+          // A card's zone (L4): its pieces' phone rules.
+          const layers = el("details", { class: "tune-inspect-layers", open: "" });
+          layers.append(el("summary", {}, "Layers"));
+          canvasPhoneList(layers, { section: sec, slot: slotName, part: ctx.spec().parts[sec]!.part }, { spec: ctx.spec, dispatch: (e) => ctx.dispatch(e), select: (ref) => ref && ctx.selectPiece?.(ref), selected: () => p.piece ?? null, phone: true }, ctx.lib);
           panes.layout.append(layers);
         }
       }

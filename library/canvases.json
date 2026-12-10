@@ -2608,5 +2608,355 @@
       }
     ],
     "cols": 16
+  },
+  "index.foundation/c1": {
+    "pieces": [
+      {
+        "id": "forumtitle",
+        "entry": "forumtitle",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 48,
+          "h": 5
+        }
+      },
+      {
+        "id": "forumimage",
+        "entry": "forumimage",
+        "frame": {
+          "x": 0,
+          "y": 5,
+          "w": 48,
+          "h": 36
+        }
+      },
+      {
+        "id": "subforums",
+        "entry": "subforums",
+        "frame": {
+          "x": 0,
+          "y": 44,
+          "w": 48,
+          "h": 3
+        }
+      },
+      {
+        "id": "forumstats",
+        "entry": "forumstats",
+        "frame": {
+          "x": 0,
+          "y": 48,
+          "w": 48,
+          "h": 4
+        }
+      },
+      {
+        "id": "lastpost",
+        "entry": "lastpost",
+        "frame": {
+          "x": 0,
+          "y": 52,
+          "w": 48,
+          "h": 7
+        }
+      },
+      {
+        "id": "description",
+        "entry": "description",
+        "frame": {
+          "x": 0,
+          "y": 41,
+          "w": 48,
+          "h": 1
+        }
+      }
+    ],
+    "cols": 48
+  },
+  "index.cards/c1": {
+    "pieces": [
+      {
+        "id": "forumtitle",
+        "entry": "forumtitle",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 48,
+          "h": 4
+        }
+      },
+      {
+        "id": "subforums",
+        "entry": "subforums",
+        "frame": {
+          "x": 0,
+          "y": 6,
+          "w": 48,
+          "h": 3
+        }
+      },
+      {
+        "id": "forumstats",
+        "entry": "forumstats",
+        "frame": {
+          "x": 0,
+          "y": 9,
+          "w": 48,
+          "h": 5
+        }
+      },
+      {
+        "id": "lastpost",
+        "entry": "lastpost",
+        "frame": {
+          "x": 0,
+          "y": 15,
+          "w": 48,
+          "h": 7
+        }
+      },
+      {
+        "id": "description",
+        "entry": "description",
+        "frame": {
+          "x": 0,
+          "y": 4,
+          "w": 48,
+          "h": 1
+        }
+      }
+    ],
+    "cols": 48
+  },
+  "index.contents/c1": {
+    "pieces": [
+      {
+        "id": "forumtitle",
+        "entry": "forumtitle",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 4
+        }
+      },
+      {
+        "id": "leader",
+        "entry": "leader",
+        "frame": {
+          "x": 24,
+          "y": 2,
+          "w": 14,
+          "h": 1
+        }
+      },
+      {
+        "id": "forumstats",
+        "entry": "forumstats",
+        "frame": {
+          "x": 38,
+          "y": 0,
+          "w": 10,
+          "h": 4
+        }
+      },
+      {
+        "id": "subforums",
+        "entry": "subforums",
+        "frame": {
+          "x": 0,
+          "y": 5,
+          "w": 48,
+          "h": 3
+        }
+      },
+      {
+        "id": "lastpost",
+        "entry": "lastpost",
+        "frame": {
+          "x": 0,
+          "y": 8,
+          "w": 48,
+          "h": 4
+        }
+      },
+      {
+        "id": "description",
+        "entry": "description",
+        "frame": {
+          "x": 0,
+          "y": 4,
+          "w": 48,
+          "h": 1
+        }
+      }
+    ],
+    "cols": 48
+  },
+  "index.feature/c1": {
+    "pieces": [
+      {
+        "id": "forumtitle",
+        "entry": "forumtitle",
+        "frame": {
+          "x": 0,
+          "y": 3,
+          "w": 46,
+          "h": 6
+        }
+      },
+      {
+        "id": "subforums",
+        "entry": "subforums",
+        "frame": {
+          "x": 0,
+          "y": 11,
+          "w": 46,
+          "h": 3
+        }
+      },
+      {
+        "id": "forumstats",
+        "entry": "forumstats",
+        "frame": {
+          "x": 0,
+          "y": 14,
+          "w": 46,
+          "h": 7
+        }
+      },
+      {
+        "id": "lastpost",
+        "entry": "lastpost",
+        "frame": {
+          "x": 0,
+          "y": 22,
+          "w": 46,
+          "h": 7
+        }
+      },
+      {
+        "id": "description",
+        "entry": "description",
+        "frame": {
+          "x": 0,
+          "y": 9,
+          "w": 46,
+          "h": 1
+        }
+      }
+    ],
+    "cols": 48
+  },
+  "index.grid/c1": {
+    "pieces": [
+      {
+        "id": "forumtitle",
+        "entry": "forumtitle",
+        "frame": {
+          "x": 3,
+          "y": 0,
+          "w": 42,
+          "h": 5
+        }
+      },
+      {
+        "id": "subforums",
+        "entry": "subforums",
+        "frame": {
+          "x": 3,
+          "y": 6,
+          "w": 42,
+          "h": 3
+        }
+      },
+      {
+        "id": "forumstats",
+        "entry": "forumstats",
+        "frame": {
+          "x": 3,
+          "y": 9,
+          "w": 42,
+          "h": 4
+        }
+      },
+      {
+        "id": "lastpost",
+        "entry": "lastpost",
+        "frame": {
+          "x": 3,
+          "y": 13,
+          "w": 42,
+          "h": 5
+        }
+      },
+      {
+        "id": "description",
+        "entry": "description",
+        "frame": {
+          "x": 3,
+          "y": 5,
+          "w": 42,
+          "h": 1
+        }
+      }
+    ],
+    "cols": 48
+  },
+  "index.rows/c1": {
+    "pieces": [
+      {
+        "id": "forumtitle",
+        "entry": "forumtitle",
+        "frame": {
+          "x": 0,
+          "y": 2,
+          "w": 23,
+          "h": 3
+        }
+      },
+      {
+        "id": "subforums",
+        "entry": "subforums",
+        "frame": {
+          "x": 0,
+          "y": 7,
+          "w": 23,
+          "h": 3
+        }
+      },
+      {
+        "id": "forumstats",
+        "entry": "forumstats",
+        "frame": {
+          "x": 25,
+          "y": 2,
+          "w": 8,
+          "h": 7
+        }
+      },
+      {
+        "id": "lastpost",
+        "entry": "lastpost",
+        "frame": {
+          "x": 33,
+          "y": 2,
+          "w": 15,
+          "h": 7
+        }
+      },
+      {
+        "id": "description",
+        "entry": "description",
+        "frame": {
+          "x": 0,
+          "y": 5,
+          "w": 23,
+          "h": 1
+        }
+      }
+    ],
+    "cols": 48
   }
 }

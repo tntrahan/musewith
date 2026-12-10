@@ -35,18 +35,19 @@ export const sameTemplate = (a: string, b: string): boolean => (a === "mini") ==
 export const ZONE_MIN_COLS = 8;
 
 // The template each card section's zones fill (L2 on). A part's card.template says the same.
-export const CARD_TEMPLATE: Readonly<Record<string, string>> = { postRow: "post_row", profile: "profile" };
+export const CARD_TEMPLATE: Readonly<Record<string, string>> = { postRow: "post_row", profile: "profile", index: "forum_row" };
 
 // Parts whose card is placed freely (L2). Each needs its starting frames in library/canvases.json.
-export const CARD_CANVAS_PARTS: readonly string[] = ["postRow.foundation", "postRow.side", "postRow.top", "postRow.editorial", "profile.single", "profile.split"];
+export const CARD_CANVAS_PARTS: readonly string[] = ["postRow.foundation", "postRow.side", "postRow.top", "postRow.editorial", "profile.single", "profile.split", "index.foundation", "index.cards", "index.contents", "index.feature", "index.grid", "index.rows"];
 export const cardReady = (part: string): boolean => CARD_CANVAS_PARTS.includes(part);
 
 export const isZone = (name: string): name is Zone => (ZONES as readonly string[]).includes(name);
 export const zoneKey = (part: string, zone: Zone): string => `${part}/${zone}`;
 
 // Kinds that print live words of any length: they sit only in body columns and grow. The
-// profile's (L3): its fields, the about and history text, the writer's notes and facts.
-export const LIVE_CARD_KINDS: readonly string[] = ["post", "miniprofile", "fields", "about", "history", "writer", "oocnotes", "accountfacts"];
+// profile's (L3): its fields, the about and history text, the writer's notes and facts. The
+// forum row's (L4): its description and subforum list.
+export const LIVE_CARD_KINDS: readonly string[] = ["post", "miniprofile", "fields", "about", "history", "writer", "oocnotes", "accountfacts", "description", "subforums"];
 const kindOf = (p: CanvasPiece): string => (typeof p.entry === "string" ? p.entry : p.entry.kind);
 export const isLive = (p: CanvasPiece): boolean => LIVE_CARD_KINDS.includes(kindOf(p));
 

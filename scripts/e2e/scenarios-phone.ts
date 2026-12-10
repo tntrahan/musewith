@@ -5,7 +5,7 @@
 
 import { renderJcinkSkin } from "../../src/render/jcink";
 import { parseThemeSpec } from "../../src/spec/schema";
-import { BASE, boxOf, expectEqual, type Builder, type Scenario } from "./harness";
+import { BASE, expectEqual, type Builder, type Scenario } from "./harness";
 
 // Each address: how many copies show, and the first shown copy's order and top.
 type Drawn = { showing: number; order: string; top: number };
@@ -41,10 +41,10 @@ export const PHONE: Scenario[] = [
       await b.page.waitForTimeout(300);
 
       // A tap selects the forum name. No handles and no move grip show.
-      const r = await b.rectOf("index/row/forumtitle");
+      const r = await b.rectOf("index/c1/forumtitle");
       await b.page.mouse.click(r.x + 4, r.y + r.h / 2);
       await b.page.waitForTimeout(300);
-      expectEqual("selected", await b.selRef(), "p:index/row/forumtitle");
+      expectEqual("selected", await b.selRef(), "p:index/c1/forumtitle");
       const tools = await (await b.frame()).frame.evaluate(() => {
         const root = document.querySelector("mw-overlay")!.shadowRoot!;
         const move = root.getElementById("move");
@@ -65,35 +65,36 @@ export const PHONE: Scenario[] = [
 
       // Layers: hide the description on phones, move the last post up on phones.
       await b.page.locator("#tune-tab-layout").evaluate((t) => (t as HTMLElement).click());
-      await layersRow(b, "index/row/description", "Hide on phones");
-      await layersRow(b, "index/row/lastpost", "Phone ↑");
+      await layersRow(b, "index/c1/description", "Hide on phones");
+      await layersRow(b, "index/c1/lastpost", "Phone ↑");
       s = await b.spec();
-      const row = boxOf(s, "index", "row")!;
-      const at = (id: string) => row.pieces.find((p) => p.id === id) as { phone?: { hide?: true; order?: number } } | undefined;
+      // The forum row is a card (L4): its pieces keep their places, phone rules on top.
+      const row = s.layout!.canvases![`${s.parts.index!.part}/c1`]!;
+      const at = (id: string) => row.pieces.find((p) => p.id === id);
       expectEqual("description hidden on phones", at("description")?.phone?.hide, true);
-      const seen = row.pieces.filter((p) => !p.hidden).map((p) => p.id);
-      expectEqual("reading order kept", seen, (boxOf(b.start, "index", "row")?.pieces ?? row.pieces).filter((p) => !p.hidden).map((p) => p.id));
+      const seen = row.pieces.filter((p) => !p.hidden && !p.phone?.hide).sort((a, c) => a.frame.y - c.frame.y || a.frame.x - c.frame.x).map((p) => p.id);
+      if (at("lastpost")?.phone?.order === undefined) throw new Error("the last post has no phone place");
 
       // The phone view shows both.
       const before = seen[seen.indexOf("lastpost") - 1]!;
-      const ph = await drawn(b, ["index/row/description", "index/row/lastpost", `index/row/${before}`]);
-      expectEqual("descriptions showing on a phone", ph["index/row/description"]!.showing, 0);
-      if (!(ph["index/row/lastpost"]!.top < ph[`index/row/${before}`]!.top)) throw new Error(`the last post is not above ${before} on a phone: ${JSON.stringify(ph)}`);
+      const ph = await drawn(b, ["index/c1/description", "index/c1/lastpost", `index/c1/${before}`]);
+      expectEqual("descriptions showing on a phone", ph["index/c1/description"]!.showing, 0);
+      if (!(ph["index/c1/lastpost"]!.top < ph[`index/c1/${before}`]!.top)) throw new Error(`the last post is not above ${before} on a phone: ${JSON.stringify(ph)}`);
 
       // The desktop layout, on a computer screen, is unchanged. (On a phone's own screen the
       // skin's max-device-width rules keep the phone layout, as on a real phone.)
       await b.page.setViewportSize({ width: 1440, height: 900 });
       await b.page.locator('[data-width="desktop"]').first().evaluate((x) => (x as HTMLElement).click());
       await b.settle();
-      const desk = await drawn(b, ["index/row/description", "index/row/lastpost"]);
-      if (!desk["index/row/description"]!.showing) throw new Error("the description hides on the desktop too");
-      expectEqual("no phone order on the desktop", desk["index/row/lastpost"]!.order, "0");
+      const desk = await drawn(b, ["index/c1/description", "index/c1/lastpost"]);
+      if (!desk["index/c1/description"]!.showing) throw new Error("the description hides on the desktop too");
+      expectEqual("no phone order on the desktop", desk["index/c1/lastpost"]!.order, "0");
 
       // The paid skin from the same spec passes every hard check and carries the phone rules.
       const out = renderJcinkSkin(parseThemeSpec(s));
       expectEqual("hard issues", out.issues.filter((i) => i.severity === "hard").map((i) => i.message), []);
       const tpl = out.skin.templates.map(([, h]) => h).join("\n");
-      if (!tpl.includes('data-mw-phone="hide"') || !/--mw-po:\d/.test(tpl)) throw new Error("the paid skin lacks the phone rules");
+      if (!tpl.includes('data-mw-phone="hide"') || !/--mw-pr: ?\d/.test(tpl)) throw new Error("the paid skin lacks the phone rules");
     },
   },
 ];

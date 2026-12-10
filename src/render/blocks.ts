@@ -535,8 +535,10 @@ export function slotChoices(source: string, template: string, manifest: PartMani
 // slots, so a slot's markers do not nest.
 // free: a block that prints no macros, from the pack's shared list (F4), for blocks the slot
 // set does not carry.
-export function pickSlots(html: string, manifest: PartManifest, pick: Pick, mark = false, free: (id: string) => string | undefined = () => undefined): string {
+export function pickSlots(html: string, manifest: PartManifest, pick: Pick, mark = false, free: (id: string) => string | undefined = () => undefined, one = false): string {
   if (!html.includes("<mw-slotset")) return html;
+  // Cards printed inside another template (forum rows in a category, L4): each card on its own.
+  if (!one && manifest.card?.root) html = eachCard(html, manifest, (card) => pickSlots(card, manifest, pick, mark, free, true));
   const arrangement = slotArrangement(manifest, pick);
   // A card (L2): its template's slot sets become its zones' pieces. The pack's choices hold
   // tags inside attributes, so every slot set waits outside the tree while the card prints.
@@ -662,6 +664,35 @@ function singleZones(html: string, manifest: PartManifest, pick: Pick, mark: boo
   return html;
 }
 
+// Each card in the page (L4): the element with the card's root class around each of its
+// template's slot sets, given to fn whole. Slot sets wait outside the tree while the cards are
+// found, since their choices hold tags inside attributes.
+function eachCard(html: string, manifest: PartManifest, fn: (card: string) => string): string {
+  const card = manifest.card!;
+  const mine = Object.entries(manifest.slots ?? {}).filter(([, d]) => d.template === card.template).map(([n]) => n);
+  const held: string[] = [];
+  const source = html.replace(/<mw-slotset n="([\w-]+)">[\s\S]*?<\/mw-slotset>/g, (m, n: string) => {
+    held.push(m);
+    return `<mw-hold i="${held.length - 1}"${mine.includes(n) ? " mine" : ""}></mw-hold>`;
+  });
+  const back = (s: string) => s.replace(/<mw-hold i="(\d+)"( mine)?><\/mw-hold>/g, (_m, i: string) => held[Number(i)]!);
+  let out = "";
+  let rest = source;
+  for (;;) {
+    const at = rest.search(/<mw-hold i="\d+" mine>/);
+    if (at < 0) break;
+    const opens = [...rest.slice(0, at).matchAll(/<([a-zA-Z][\w-]*)\b[^>]*\sclass=(["'])([^"']*)\2[^>]*>/g)].filter((m) => m[3]!.split(/\s+/).includes(card.root!));
+    const open = opens[opens.length - 1];
+    if (!open) break;
+    const start = open.index!;
+    const end = closeOf(rest, start, open[1]!);
+    if (end <= at) break;
+    out += back(rest.slice(0, start)) + fn(back(rest.slice(start, end)));
+    rest = rest.slice(end);
+  }
+  return out + back(rest);
+}
+
 // The end of the element that opens at start: just past its matching close tag.
 function closeOf(html: string, start: number, tag: string): number {
   const re = new RegExp(`<(/?)${tag}\\b[^>]*>`, "gi");
@@ -693,13 +724,15 @@ function markCardPre(html: string, manifest: PartManifest, zoneOf: Map<string, s
   };
   const add = new Map<string, string[]>();
   const tag = (open: string, attrs: string) => add.set(open, [...(add.get(open) ?? []), attrs]);
+  // The card's own outer element may be its zone too (a forum row's, L4).
+  const outer = { t: "el", open: src.open } as ElNode;
   for (const name of mine) {
-    const z = zoneIn(src.chains.get(name) ?? []);
+    const z = zoneIn([outer, ...(src.chains.get(name) ?? [])]);
     if (z) zoneOf.set(name, z);
   }
   for (const [name, o] of src.openers) {
     const self = parseTree(o.html, manifest.id)[0];
-    const z = zoneIn([...o.chain, ...(self && self.t === "el" ? [self] : [])]);
+    const z = zoneIn([outer, ...o.chain, ...(self && self.t === "el" ? [self] : [])]);
     if (z) tag(o.open, `data-mw-piece="${manifest.section}/${z}/${name}" data-mw-kind="${name}"`);
   }
   for (const [z, cls] of Object.entries(card.zones)) {

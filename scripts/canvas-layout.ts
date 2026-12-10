@@ -49,14 +49,14 @@ const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 // would not fit the buyer's words. Nothing else leaves the page.
 const FONT_HOSTS = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 // The profile cards (L3) are measured with a stand-in portrait, 3 wide by 4 tall, since their
-// header sizes itself to the picture. Other canvases are measured without pictures, as before.
-let standIn = false;
+// header sizes itself to the picture, and the forum rows (L4) with a wide one. Other canvases are measured without pictures, as before.
+let standIn = "";
 let snug = false;
-const PORTRAIT = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800"><rect width="600" height="800" fill="#888"/></svg>`;
+const STAND_IN = (w: number, h: number) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#888"/></svg>`;
 await page.route("**/*", (r) => {
   const url = r.request().url();
   if (url.startsWith("data:") || FONT_HOSTS.test(url)) return r.continue();
-  if (standIn && r.request().resourceType() === "image") return r.fulfill({ status: 200, contentType: "image/svg+xml", body: PORTRAIT });
+  if (standIn && r.request().resourceType() === "image") return r.fulfill({ status: 200, contentType: "image/svg+xml", body: standIn });
   return r.abort();
 });
 const settle = async () => {
@@ -268,8 +268,9 @@ for (const id of CARD_CANVAS_PARTS) {
   }
   const section = part.manifest.section as LayoutSection;
   const spec = parseThemeSpec({ ...foundation, parts: { ...foundation.parts, [section]: { part: id, modifiers: {} } } });
-  const where = section === "profile" ? "profile" : "topic";
-  standIn = section === "profile";
+  const where = section === "profile" ? "profile" : section === "index" ? "index" : "topic";
+  // The forum rows (L4) take a wide stand-in, as a forum image is.
+  standIn = section === "profile" ? STAND_IN(600, 800) : section === "index" ? STAND_IN(1200, 400) : "";
   // The cards after the post (L3 on) round widths up, so a short label never wraps.
   snug = section !== "postRow";
   const html = composePreview(spec, { base: pack.base, page: pack.pages[where], parts: pack.parts }, where, { markPieces: true }).html;
@@ -344,6 +345,18 @@ for (const id of CARD_CANVAS_PARTS) {
       }
       // A piece of live words takes the row's width and starts LIVE_START rows tall.
       const live = isLive({ id: kind, entry: kind, frame: row });
+      // In the cards after the post (L4 on), live words that showed nothing (a forum with no
+      // description) start one row tall, right under the piece before them (else where the next
+      // one was), and grow from there.
+      const before = info.default.slice(0, info.default.indexOf(kind)).reverse().map((k) => c.pieces.find((q) => q.id === k)).find(Boolean);
+      const next = info.default.slice(info.default.indexOf(kind) + 1).map((k) => c.pieces.find((q) => q.id === k)).find(Boolean);
+      if (live && snug && (before || next)) {
+        const f = before ? { x: before.frame.x, y: before.frame.y + before.frame.h, w: before.frame.w, h: 1 } : { x: next!.frame.x, y: next!.frame.y, w: next!.frame.w, h: 1 };
+        for (const q of c.pieces) if (q.frame.y >= f.y && q.frame.x < f.x + f.w && f.x < q.frame.x + q.frame.w) q.frame = { ...q.frame, y: q.frame.y + 1 };
+        c.pieces.push({ id: kind, entry: kind, frame: f });
+        problems.push(`${id}: ${slot}/${kind} did not show, placed ${before ? `under ${before.id}` : `over ${next!.id}`}`);
+        continue;
+      }
       const w = live ? row.w : Math.min(row.w, 6);
       const h = live ? LIVE_START : Math.min(row.h, 3);
       let x = -1;

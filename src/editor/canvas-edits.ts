@@ -15,9 +15,9 @@
 //
 // Runs in the browser: no zod, no Node imports.
 
-import { CANVAS_ROW, canvasWidth, CANVAS_PIECES_MAX, LAYER_MAX, isSafeLabel, type LayoutSection, type PieceSettings, type SlotEntry } from "../spec/sections";
+import { CANVAS_ROW, canvasWidth, CANVAS_PIECES_MAX, LAYER_MAX, SPLITS, isSafeLabel, type LayoutSection, type PieceSettings, type SlotEntry } from "../spec/sections";
 import { arrangementOf, EL_ENTRY, elementBox, elementMisfit, isElId, isOwn, misfit, slotKey, type LayoutSpec, type LibraryIndex, type Piece, type SlotDef } from "../spec/arrangement";
-import { bandLayer, bottom, PICTURE_START, canvasKey, CANVAS_NAME, isCanvasName, carried, cleanFrame, colsOf, inside, isPanel, layerOf, pullUp, pushDown, together, type Canvas, type CanvasFrame, type CanvasPiece } from "../spec/canvas";
+import { bandLayer, bottom, PICTURE_START, canvasKey, CANVAS_NAME, isCanvasName, carried, cleanFrame, colsOf, inside, isPanel, layerOf, phoneOrder, pullUp, pushDown, together, type Canvas, type CanvasFrame, type CanvasPiece } from "../spec/canvas";
 import { fits } from "../spec/scope";
 import { CANT } from "./scope-words";
 import type { DropTarget, Edit, Fine, PieceRef, SlotRef, ZoneOp } from "./edits";
@@ -37,7 +37,7 @@ const canvasOn = (spec: LayoutSpec, lib: LibraryIndex) => (r: SlotRef | undefine
   return !!part && (!!spec.layout?.canvases?.[`${part}/${r.slot}`] || !!lib.canvases?.[`${part}/${r.slot}`]);
 };
 // What the buyer calls a canvas in a note.
-export const placeName = (section: LayoutSection): string => (section === "navigation" ? "menu bar" : section === "header" ? "header" : section === "postRow" ? "post" : "card");
+export const placeName = (section: LayoutSection): string => (section === "navigation" ? "menu bar" : section === "header" ? "header" : section === "postRow" ? "post" : section === "index" ? "forum row" : section === "profile" ? "profile" : "card");
 const COPY_MAX = 19;
 // A picture's shape, width over height, stays between a tall strip and a wide banner.
 export const RATIO_MIN = 0.25;
@@ -564,6 +564,53 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
         delete p.phone.hide;
         if (!Object.keys(p.phone).length) delete p.phone;
       }
+      store(spec, o);
+      return true;
+    }
+    case "phoneOrder": {
+      // A canvas's phone stack is its reading order (phoneOrder), and a piece's own place on
+      // top (phone.order), as a slot's (F9).
+      const o = openRef(spec, edit.piece, lib);
+      const p = find(o, edit.piece.id);
+      if (p.phone?.hide) refuse("It does not show on phones");
+      const byId = new Map(o.canvas.pieces.map((q) => [q.id, q]));
+      const stack = phoneOrder(o.canvas).filter((id) => !byId.get(id)!.phone?.hide);
+      const i = stack.indexOf(p.id);
+      const j = edit.dir === "up" ? i - 1 : i + 1;
+      if (j < 0 || j >= stack.length) refuse(edit.dir === "up" ? "It is first on phones already" : "It is last on phones already");
+      [stack[i], stack[j]] = [stack[j]!, stack[i]!];
+      const plainCanvas = { ...o.canvas, pieces: o.canvas.pieces.map((q) => ({ ...q, ...(q.phone ? { phone: { ...(q.phone.hide ? { hide: true as const } : {}) } } : {}) })) };
+      const plain = phoneOrder(plainCanvas).filter((id) => !byId.get(id)!.phone?.hide);
+      const same = plain.every((id, k) => stack[k] === id);
+      for (const q of o.canvas.pieces) {
+        const at = stack.indexOf(q.id);
+        const rule = { ...(q.phone?.hide ? { hide: true as const } : {}), ...(!same && at >= 0 ? { order: at } : {}) };
+        if (rule.hide || rule.order !== undefined) q.phone = rule;
+        else delete q.phone;
+      }
+      store(spec, o);
+      return true;
+    }
+    case "split": {
+      // A bundle piece (Last post) splits into its parts side by side in its own cells.
+      const o = openRef(spec, edit.piece, lib);
+      const p = find(o, edit.piece.id);
+      const parts = typeof p.entry === "string" ? (SPLITS as Record<string, string[]>)[p.entry] : undefined;
+      if (!parts) refuse("This piece does not split");
+      const takes = new Set(canvasSlots(lib, o.part, o.zone).flatMap(([, d]) => d.kinds as string[]));
+      const held = idsOf(o);
+      const fresh = parts!.filter((k) => takes.has(k) && !held.has(k));
+      if (!fresh.length) refuse("Nothing to split into here");
+      if (p.frame.w < fresh.length) refuse(`Make it at least ${fresh.length} columns wide first`);
+      const w = Math.floor(p.frame.w / fresh.length);
+      const made: CanvasPiece[] = fresh.map((k, n) => ({
+        id: k,
+        entry: k as SlotEntry,
+        frame: { ...p.frame, x: p.frame.x + n * w, w: n === fresh.length - 1 ? p.frame.w - n * w : w },
+        ...(p.layer ? { layer: p.layer } : {}),
+        ...(p.phone?.hide ? { phone: { hide: true as const } } : {}),
+      }));
+      o.canvas.pieces.splice(o.canvas.pieces.indexOf(p), 1, ...made);
       store(spec, o);
       return true;
     }

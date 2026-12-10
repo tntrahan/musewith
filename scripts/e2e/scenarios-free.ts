@@ -85,7 +85,7 @@ export const FREE: Scenario[] = [
     id: "S14",
     name: "A forum title: click selects it, Escape steps out a level at a time, a click on empty page clears",
     async run(b) {
-      const r = await b.rectOf("index/row/forumtitle");
+      const r = await b.rectOf("index/c1/forumtitle");
       await b.page.mouse.click(r.x + Math.min(r.w / 2, 30), r.y + r.h / 2);
       await b.page.waitForTimeout(120);
       const first = await b.selRef();

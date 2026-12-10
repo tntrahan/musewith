@@ -290,3 +290,55 @@ describe("profile cards (L3)", () => {
     for (const z of ["top", "c1", "c2"]) expect(html, z).toContain(`data-mw-canvas="profile/${z}"`);
   }, 60000);
 });
+
+// The forum row as a card (L4): one zone, the row's own outer element, inside its category.
+describe("forum row cards (L4)", () => {
+  const of = (part: string): ThemeSpec => {
+    const raw = JSON.parse(readFileSync("library/specs/foundation.json", "utf8"));
+    raw.parts.index = { part, modifiers: {} };
+    return parseThemeSpec(migrate(raw, lib).spec);
+  };
+  const at = { section: "index" as const, slot: "c1" };
+  const on = (c: number, r: number, w = 1, h = 1) => ({ kind: "cell" as const, slot: at, cell: { c, r, w, h } });
+  const zoneOf = (s: ThemeSpec, part: string) => s.layout!.canvases![`${part}/c1`]!;
+  for (const part of ["index.foundation", "index.cards", "index.contents", "index.feature", "index.grid", "index.rows"]) {
+    it(`${part}: the first edit makes its card, and the skin prints it`, () => {
+      expect(cardReady(part)).toBe(true);
+      const f = lib.canvases![`${part}/c1`]!.pieces.find((p) => p.id === "lastpost")!.frame;
+      const s = ok(of(part), { t: "drop", piece: { ...at, id: "lastpost" }, target: on(f.x + 1, f.y + 30, f.w, f.h) });
+      expect(zoneOf(s, part).pieces.find((p) => p.id === "lastpost")!.frame.y).toBeGreaterThan(f.y);
+      const out = renderJcinkSkin(s);
+      expect(out.issues.filter((i) => i.severity === "hard")).toEqual([]);
+      const row = Object.fromEntries(out.skin.templates).forum_row!;
+      expect(row).toContain("data-mw-card");
+      expect(row).toContain("mw-zone-c1");
+    });
+  }
+  it("leaves Jcink Default's table row as slots", () => {
+    expect(cardReady("index.jcink")).toBe(false);
+  });
+  it("prints each forum row on the index page as its own card", () => {
+    const s = ok(of("index.rows"), { t: "phoneHide", piece: { ...at, id: "lastpost" }, hide: true });
+    const pack = buildPack();
+    const html = composePreview(s, { base: pack.base, page: pack.pages.index, parts: pack.parts }, "index", { markPieces: true }).html;
+    const cards = html.match(/<[a-z]+ data-mw-card/g)?.length ?? 0;
+    const titles = html.match(/data-mw-piece="index\/c1\/forumtitle"/g)?.length ?? 0;
+    expect(cards).toBeGreaterThan(1);
+    expect(cards).toBe(titles);
+  }, 60000);
+  it("splits Last post into its parts on the card", () => {
+    const s = ok(of("index.rows"), { t: "split", piece: { ...at, id: "lastpost" } });
+    const ids = zoneOf(s, "index.rows").pieces.map((p) => p.id);
+    expect(ids).not.toContain("lastpost");
+    expect(ids.filter((id) => id.startsWith("last")).length).toBeGreaterThan(1);
+  });
+  it("moves a piece up on phones and keeps its desktop place", () => {
+    const before = lib.canvases!["index.rows/c1"]!.pieces.find((p) => p.id === "lastpost")!.frame;
+    const s = ok(of("index.rows"), { t: "phoneOrder", piece: { ...at, id: "lastpost" }, dir: "up" });
+    const p = zoneOf(s, "index.rows").pieces.find((q) => q.id === "lastpost")!;
+    expect(p.frame).toEqual(before);
+    expect(p.phone?.order).toBeDefined();
+    const back = ok(s, { t: "phoneOrder", piece: { ...at, id: "lastpost" }, dir: "down" });
+    expect(zoneOf(back, "index.rows").pieces.every((q) => q.phone?.order === undefined)).toBe(true);
+  });
+});

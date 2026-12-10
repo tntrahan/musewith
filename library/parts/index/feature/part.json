@@ -132,5 +132,13 @@
       ],
       "axis": "column"
     }
+  },
+  "card": {
+    "template": "forum_row",
+    "openers": {},
+    "zones": {
+      "c1": "mi-forum"
+    },
+    "root": "mi-forum"
   }
 }

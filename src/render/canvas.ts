@@ -277,10 +277,16 @@ export function printCard(src: CanvasSource, zones: Partial<Record<Zone, Canvas>
   };
   const has = (z: Zone) => !!zones[z];
   const out: string[] = [];
+  // A box frame's own element (data-mw-frame, hidden until a frame is picked) stays first.
+  const frames = src.kids.filter((k): k is ElNode => k.t === "el" && /\sdata-mw-frame(\s|>|=)/.test(k.open));
+  if (frames.length) out.push(printTree(frames));
   if (src.kept.length) out.push(src.kept.join("\n"));
   if (has("top")) out.push(grid("top"));
   const cols = BODY_ZONES.filter(has);
-  if (cols.length) out.push(`<div class="mw-card-body">\n${cols.map(grid).join("\n")}\n</div>`);
+  // In a forum row (L4) the body is also the frame's words box, so base/frames.css places it
+  // beside, over or under the forum image as it placed the old .mw-frame-body.
+  const words = /\sdata-mw-frame-scope(\s|>|=)/.test(src.open) ? " mw-frame-body" : "";
+  if (cols.length) out.push(`<div class="mw-card-body${words}">\n${cols.map(grid).join("\n")}\n</div>`);
   if (has("bottom")) out.push(grid("bottom"));
   // The mini profile's one zone (L2d), in its own template.
   if (has("mini")) out.push(grid("mini"));
@@ -311,8 +317,21 @@ export const CANVAS_CSS = `/* Canvases: every piece at its own place and size (d
 
 /* Cards (L2): zones in normal flow, the body's columns side by side, each as tall as its own
    pieces. A live piece's last row grows with its words (grid-template-rows on the zone). */
-[data-mw-card] {
+[data-mw-card]:not([data-mw-frame-scope]) {
   display: block !important;
+}
+
+/* A forum row (L4) keeps its own layout: its image frame and the card's body sit where the
+   part puts the frame and the words. */
+[data-mw-frame-scope][data-mw-card] > .mw-card-body {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Words over the forum image: the body keeps to its words, so the photo shows above them. */
+.mw-forumimg-place-behind [data-mw-frame-scope][data-mw-card] > .mw-card-body {
+  flex-grow: 0;
 }
 
 .mw-zone {

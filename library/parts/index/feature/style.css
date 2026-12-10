@@ -358,3 +358,10 @@
     font-size: 1.9rem;
   }
 }
+
+/* mw:card-zones */
+/* Forum row card (L4): the card's body keeps the words' inset from the band's edges. */
+.mi-forum[data-mw-card] > .mw-card-body {
+  padding: var(--spacing-lg) var(--spacing-xl);
+}
+/* mw:card-zones end */

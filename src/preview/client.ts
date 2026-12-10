@@ -389,6 +389,18 @@ function splitParts(address: string): BlockKind[] {
   const ref = pieceRef(address);
   if (!ref) return [];
   const pick = current().parts[ref.section];
+  // On a card's zone (L4): the piece from the zone, the kinds its template's slots take.
+  const card = library.parts[pick.part]?.card;
+  if (card && cardReady(pick.part) && (ZONES as readonly string[]).includes(ref.slot)) {
+    const key = `${pick.part}/${ref.slot}`;
+    const canvas = current().layout?.canvases?.[key] ?? library.canvases?.[key];
+    const piece = canvas?.pieces.find((p) => p.id === ref.id);
+    if (!canvas || !piece || typeof piece.entry !== "string") return [];
+    const t = zoneTemplate(card, ref.slot);
+    const takes = new Set(Object.values(library.parts[pick.part]!.slots).filter((d) => d.template === t).flatMap((d) => d.kinds));
+    const held = new Set(canvas.pieces.map((p) => p.id));
+    return (SPLITS[piece.entry as BlockKind] ?? []).filter((k) => takes.has(k) && !held.has(k));
+  }
   const def = withBuyerBoxes(current(), library).parts[pick.part]?.slots[ref.slot];
   if (!def) return [];
   const piece = arrangementOf(current(), ref.section, def, ref.slot).pieces.find((p) => p.id === ref.id);
@@ -516,6 +528,7 @@ function canvasBoot(spec: ThemeSpec, slots: Record<string, SlotMeta>): void {
   for (const section of ["header", "navigation"] as const) canvasBootOne(spec, slots, section);
   cardBoot(spec, slots, "postRow");
   cardBoot(spec, slots, "profile");
+  cardBoot(spec, slots, "index");
 }
 // A card's zones (L2): each zone is a canvas, "<section>/<zone>", in place of the card
 // template's slots. Before the first edit its cells are the library's starting frames.

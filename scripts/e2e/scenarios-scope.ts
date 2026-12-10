@@ -117,9 +117,9 @@ export const SCOPE: Scenario[] = [
     async run(b) {
       const stats = (await b.pieces("boardStats/"))[0];
       if (!stats) throw new Error("no board stats piece on the index");
-      await refused(b, "index/row/forumtitle", stats, "Can't go here. This piece shows forum details.");
-      await refused(b, "index/head/cattitle", "index/row/forumtitle", "Can't go here. This piece shows category details.");
-      await refused(b, "index/row/lastpost", "index/head/cattitle", "Can't go here. This piece shows forum details.");
+      await refused(b, "index/c1/forumtitle", stats, "Can't go here. This piece shows forum details.");
+      await refused(b, "index/head/cattitle", "index/c1/forumtitle", "Can't go here. This piece shows category details.");
+      await refused(b, "index/c1/lastpost", "index/head/cattitle", "Can't go here. This piece shows forum details.");
     },
   },
   {

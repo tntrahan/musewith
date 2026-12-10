@@ -286,3 +286,21 @@
     flex-direction: row;
   }
 }
+
+/* mw:card-zones */
+/* Forum row card (L4): the image frame and the card's body, nothing else in the row's grid. */
+.mi-forum[data-mw-card] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.mw-forumimg-thumbnail .mi-forum[data-mw-card].mw-has-image {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+@media (max-width: 768px),
+       (max-device-width: 768px) {
+  .mw-forumimg-thumbnail .mi-forum[data-mw-card].mw-has-image {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* mw:card-zones end */
