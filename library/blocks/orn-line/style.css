@@ -1,0 +1,30 @@
+/* Ornament stamps (R12, Tracey 2026-12-10): one part of an ornament, placed like any piece. Its
+   drawings are the --st-* variables the skin prints for its stamps (src/render/stamps.ts). Its
+   color is the Fill color in Style. A line arm keeps its details at their size and grows its
+   plain line to fill the frame. Flipped, it points the other way. */
+.mwb-stamp-line {
+  display: flex;
+  min-width: 24px;
+  min-height: 12px;
+}
+.mwb-stamp-line::before,
+.mwb-stamp-line::after {
+  content: "";
+  background: var(--color-accent);
+}
+.mwb-stamp-line::before {
+  flex: 1 1 0;
+  -webkit-mask: var(--st-line) left center / auto 100% repeat-x;
+  mask: var(--st-line) left center / auto 100% repeat-x;
+}
+.mwb-stamp-line::after {
+  flex: none;
+  height: 100%;
+  max-width: 100%;
+  aspect-ratio: var(--st-arm-r);
+  -webkit-mask: var(--st-arm) right center / 100% 100% no-repeat;
+  mask: var(--st-arm) right center / 100% 100% no-repeat;
+}
+.mwb-stamp-line[data-mw-turn="1"] {
+  transform: scaleX(-1);
+}

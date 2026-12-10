@@ -195,6 +195,11 @@ export const BLOCK_KINDS = {
   shaperect: "Box shape",
   shapecircle: "Circle shape",
   shapeline: "Line",
+  // Ornament stamps (R12, Tracey 2026-12-10): one part of an ornament each, any family.
+  ornline: "Ornament line",
+  orncenter: "Ornament centerpiece",
+  ornmark: "Ornament mark",
+  orncorner: "Ornament corner",
   cattitle: "Category name",
   staff: "Staff team",
   // Menu pieces (Tracey, 2026-12-06): every link and box of a navigation bar.
@@ -315,6 +320,19 @@ export type BlockKind = keyof typeof BLOCK_KINDS;
 // "text" is a short note in the buyer's own words (a blurb beside the header image, say).
 // Plain shapes in Add pieces (Tracey, 2026-12-09), each with its library block.
 export const SHAPE_BLOCKS: Readonly<Record<string, string>> = { shaperect: "sh-rect", shapecircle: "sh-circle", shapeline: "sh-line" };
+// Ornament stamps in Add pieces (R12, docs/editor-plan-stamps.md), each with its library block.
+export const STAMP_BLOCKS: Readonly<Record<string, string>> = { ornline: "orn-line", orncenter: "orn-center", ornmark: "orn-mark", orncorner: "orn-corner" };
+// A stamp's own drawing: another family, design (seed) or detail than the skin's ornaments, and
+// which way it points (turn: a line arm flipped is 1, a corner turned 1 to 3 times clockwise).
+// Left out, each takes the skin's own.
+export const STAMP_FAMILIES = ["botanical", "celestial", "deco", "minimal"] as const;
+export const STAMP_SEED_MAX = 999999;
+export interface StampSettings {
+  family?: (typeof STAMP_FAMILIES)[number];
+  seed?: number;
+  ornate?: number;
+  turn?: number;
+}
 // A kind that Add pieces borrows from another part always comes as this block: the ornament
 // divider as the plain motif, never a part's own line (Tracey, 2026-12-09: it showed no ornament).
 export const BORROW_BLOCKS: Readonly<Record<string, string>> = { divider: "hd-divider" };
@@ -351,6 +369,7 @@ export function isSafeLabel(v: string): boolean {
 export interface PieceSettings {
   hide?: string[];
   labels?: Record<string, string>;
+  stamp?: StampSettings; // ornament stamps only
 }
 // Most pieces one slot may hold.
 export const SLOT_MAX = 24;

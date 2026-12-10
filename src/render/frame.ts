@@ -15,6 +15,7 @@ import { cardZones } from "../spec/card";
 import { MINIPROFILE_CSS, usesMiniToggle } from "./miniprofile";
 import { TOGGLE_SWITCH_CSS, usesToggleSwitch } from "./toggle-switch";
 import { categoryCss } from "./categories";
+import { stampCss, stampsIn } from "./stamps";
 import { buildOrnaments, checkOrnamentSvg, ornamentPlaceClasses, ornamentPlaces, svgDataUrl } from "./ornaments";
 import type { JcinkTemplate } from "../checks/macros";
 import { BOX_MARKS, BOX_SLOT, boxesOf, boxSlot, markContainer, navKindOf, pageCss, type BoxId, type ContainerId, type PagePlan } from "../spec/page";
@@ -287,9 +288,12 @@ export function skinFrame(
     const problem = checkOrnamentSvg(name, markup);
     if (problem) issues.push({ check: "ornament", message: problem });
   }
-  const ornamentCss = motifs
-    ? `:root {\n  --orn-divider: ${svgDataUrl(motifs.divider)};\n  --orn-mark: ${svgDataUrl(motifs.mark)};\n  --orn-corner: ${svgDataUrl(motifs.corner)};\n}\n`
-    : `:root {\n  --orn-divider: none;\n  --orn-mark: none;\n  --orn-corner: none;\n}\n`;
+  // Ornament stamps the buyer placed (R12): the drawings each one uses. Printed only with stamps.
+  const stamps = stampCss(stampsIn(spec.layout), ornament, issues);
+  const ornamentCss =
+    (motifs
+      ? `:root {\n  --orn-divider: ${svgDataUrl(motifs.divider)};\n  --orn-mark: ${svgDataUrl(motifs.mark)};\n  --orn-corner: ${svgDataUrl(motifs.corner)};\n}\n`
+      : `:root {\n  --orn-divider: none;\n  --orn-mark: none;\n  --orn-corner: none;\n}\n`) + stamps;
 
   const themes = spec.tokens.themes;
   const raw: Record<string, string> = {

@@ -5506,6 +5506,94 @@
   "copyable": true,
   "unknown": []
  },
+ "orn-center": {
+  "kind": "orncenter",
+  "fits": [
+   "wrapper",
+   "cat_head",
+   "subf_head",
+   "forum_row",
+   "redirect_row",
+   "topic_list_head",
+   "topic_row",
+   "board_stats",
+   "profile",
+   "memberlist_head",
+   "memberlist_row",
+   "mini_profile",
+   "post_row"
+  ],
+  "macros": [],
+  "fields": [],
+  "copyable": true,
+  "unknown": []
+ },
+ "orn-corner": {
+  "kind": "orncorner",
+  "fits": [
+   "wrapper",
+   "cat_head",
+   "subf_head",
+   "forum_row",
+   "redirect_row",
+   "topic_list_head",
+   "topic_row",
+   "board_stats",
+   "profile",
+   "memberlist_head",
+   "memberlist_row",
+   "mini_profile",
+   "post_row"
+  ],
+  "macros": [],
+  "fields": [],
+  "copyable": true,
+  "unknown": []
+ },
+ "orn-line": {
+  "kind": "ornline",
+  "fits": [
+   "wrapper",
+   "cat_head",
+   "subf_head",
+   "forum_row",
+   "redirect_row",
+   "topic_list_head",
+   "topic_row",
+   "board_stats",
+   "profile",
+   "memberlist_head",
+   "memberlist_row",
+   "mini_profile",
+   "post_row"
+  ],
+  "macros": [],
+  "fields": [],
+  "copyable": true,
+  "unknown": []
+ },
+ "orn-mark": {
+  "kind": "ornmark",
+  "fits": [
+   "wrapper",
+   "cat_head",
+   "subf_head",
+   "forum_row",
+   "redirect_row",
+   "topic_list_head",
+   "topic_row",
+   "board_stats",
+   "profile",
+   "memberlist_head",
+   "memberlist_row",
+   "mini_profile",
+   "post_row"
+  ],
+  "macros": [],
+  "fields": [],
+  "copyable": true,
+  "unknown": []
+ },
  "pb-delete": {
   "kind": "delete",
   "fits": [

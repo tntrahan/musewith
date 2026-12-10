@@ -11,7 +11,7 @@ import { CARD_COLS, cardParts, columnWidths } from "./card";
 
 export const SPEC_VERSION = 5;
 
-import { COPYRIGHT_SIZES, EXTRA_THEMES_MAX, EXTRA_THEME_NAME_MAX, PAGE_WIDTHS, LAYER_MAX, PHONE_ORDER_MAX, AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_MAX_PX, FONT_SPOTS, isToggleFace, isButtonEmoji, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, TOGGLE_LOOKS, TOGGLE_SPOTS, LAYOUT_SECTIONS, SLOT_MAX, FIELD_NUMBER_MAX, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, GRADIENT_STOPS_MAX, ELEMENT_ADDRESS, ELEMENTS_MAX, ELEMENT_COLORS, ELEMENT_CASES, ELEMENT_ALIGNS, ELEMENT_BORDERS, ELEMENT_TEXT_SHADOWS, MENU_ICON_SHOWS, MENU_ICON_TILES, MENU_ICON_SIZE, ELEMENT_STROKE_MAX, ELEMENT_EDGES, ELEMENT_EDGE_SIDES, ELEMENT_EDGE_SIZE, ELEMENT_TEXTURES, ELEMENT_SIZE, ELEMENT_RATIOS, ELEMENT_WIDTH, ELEMENT_FOCUS, ELEMENT_PAD_MAX, ELEMENT_BORDER_MAX, ELEMENT_RADIUS_MAX, ELEMENT_SHADOWS_MAX, ELEMENT_LAYERS_MAX, ELEMENT_MARGIN_MAX, ELEMENT_BOX_MAX, ELEMENT_IMAGE_SIZES, ELEMENT_REPEATS, ELEMENT_EFFECTS, isSafeImageUrl, COVER_SPOTS, COVER_FILLS, FACT_STYLES, LINK_STYLES, GRID_COLS_MAX, GRID_ROWS_MAX, GRID_GAP_MAX, GRID_ROW_MIN_MAX, CELL_ALIGNS, CANVAS_COLS, CANVAS_ROWS_MAX, CANVAS_PIECES_MAX, type FactStyle, type LinkStyle, type FontSpot, type LayoutSection, type ButtonId as ButtonIdT } from "./sections";
+import { COPYRIGHT_SIZES, STAMP_FAMILIES, STAMP_SEED_MAX, EXTRA_THEMES_MAX, EXTRA_THEME_NAME_MAX, PAGE_WIDTHS, LAYER_MAX, PHONE_ORDER_MAX, AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_MAX_PX, FONT_SPOTS, isToggleFace, isButtonEmoji, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, TOGGLE_LOOKS, TOGGLE_SPOTS, LAYOUT_SECTIONS, SLOT_MAX, FIELD_NUMBER_MAX, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, GRADIENT_STOPS_MAX, ELEMENT_ADDRESS, ELEMENTS_MAX, ELEMENT_COLORS, ELEMENT_CASES, ELEMENT_ALIGNS, ELEMENT_BORDERS, ELEMENT_TEXT_SHADOWS, MENU_ICON_SHOWS, MENU_ICON_TILES, MENU_ICON_SIZE, ELEMENT_STROKE_MAX, ELEMENT_EDGES, ELEMENT_EDGE_SIDES, ELEMENT_EDGE_SIZE, ELEMENT_TEXTURES, ELEMENT_SIZE, ELEMENT_RATIOS, ELEMENT_WIDTH, ELEMENT_FOCUS, ELEMENT_PAD_MAX, ELEMENT_BORDER_MAX, ELEMENT_RADIUS_MAX, ELEMENT_SHADOWS_MAX, ELEMENT_LAYERS_MAX, ELEMENT_MARGIN_MAX, ELEMENT_BOX_MAX, ELEMENT_IMAGE_SIZES, ELEMENT_REPEATS, ELEMENT_EFFECTS, isSafeImageUrl, COVER_SPOTS, COVER_FILLS, FACT_STYLES, LINK_STYLES, GRID_COLS_MAX, GRID_ROWS_MAX, GRID_GAP_MAX, GRID_ROW_MIN_MAX, CELL_ALIGNS, CANVAS_COLS, CANVAS_ROWS_MAX, CANVAS_PIECES_MAX, type FactStyle, type LinkStyle, type FontSpot, type LayoutSection, type ButtonId as ButtonIdT } from "./sections";
 export { FONT_SPOTS, LAYOUT_SECTIONS, type FontSpot, type LayoutSection } from "./sections";
 
 const hexColor = z
@@ -401,8 +401,21 @@ export const gridCellSchema = z
 
 // One slot's arrangement (src/spec/arrangement.ts). Settings per piece: which facts show and
 // their words. src/render/blocks.ts checks every piece against the part.
+const stampSettingsSchema = z
+  .object({
+    family: z.enum(STAMP_FAMILIES).optional(),
+    seed: z.number().int().min(0).max(STAMP_SEED_MAX).optional(),
+    ornate: z.number().min(0).max(1).optional(),
+    turn: z.number().int().min(1).max(3).optional(),
+  })
+  .strict();
 const pieceSettingsSchema = z
-  .object({ hide: z.array(z.string().regex(/^\w+$/)).max(20).optional(), labels: z.record(z.string().regex(/^\w+$/), customLabel).optional() })
+  .object({
+    hide: z.array(z.string().regex(/^\w+$/)).max(20).optional(),
+    labels: z.record(z.string().regex(/^\w+$/), customLabel).optional(),
+    // Ornament stamps only (R12): their own family, design, detail and turn.
+    stamp: stampSettingsSchema.optional(),
+  })
   .strict();
 export const pieceSchema = z
   .object({
