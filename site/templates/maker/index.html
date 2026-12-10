@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Template maker | MuseWith</title>
+  <meta name="description" content="Build your own post or page template from boxes and pieces, then copy the code.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" href="/musewith-kit-profile-800.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@400..700&family=Open+Sans:wght@400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/account.js?v=fe77f62783da"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="topbar-brand" href="/"><img src="/musewith-mark-teal-light.png" alt="" width="28" height="56"><span class="brand-name"><span class="muse">Muse</span><span class="with">With</span></span></a>
+      <nav class="tabs" aria-label="Site">
+        <a class="tab" href="/">Home</a>
+        <a class="tab" href="/templates/" aria-current="page">Free templates</a>
+        <a class="tab" href="/skin-builder/">Skin Builder <span class="tab-note">Soon</span></a>
+      </nav>
+      <a class="account-link" href="/account/" data-mw-account>Log in</a>
+    </div>
+  </header>
+  <main id="main">
+    <!-- The template maker (docs/template-maker-plan.md). Beta, not linked from the menus yet.
+         Script: src/maker/client.ts, built by scripts/build-template-pages.ts. -->
+    <h1>Template maker <span class="small">beta</span></h1>
+    <p class="lead">Build your own post or page template from boxes and pieces. Every word is yours. Nothing here is written by AI.</p>
+
+    <section id="mk-start" class="panel mk-start">
+      <h2>Start a template</h2>
+      <label class="mk-field"><span>Name (optional)</span>
+        <input type="text" id="mk-name" maxlength="40" autocomplete="off">
+      </label>
+      <div class="actions">
+        <button type="button" class="button" id="mk-post">A post template</button>
+        <button type="button" class="button" id="mk-page">A page template</button>
+      </div>
+      <p class="small">A post template fits inside a post, about 600 px wide. A page template fills a Webpage Maker page.</p>
+    </section>
+
+    <div id="mk-app" class="mk-app" hidden>
+      <div class="mk-bar" role="toolbar" aria-label="Template maker">
+        <button type="button" class="button button-quiet" id="mk-undo">Undo</button>
+        <button type="button" class="button button-quiet" id="mk-redo">Redo</button>
+        <button type="button" class="button button-quiet" id="mk-view" aria-pressed="false">See it as it will look</button>
+        <button type="button" class="button button-quiet" id="mk-phone" aria-pressed="false">Phone width</button>
+        <button type="button" class="button" id="mk-get">Get the code</button>
+        <button type="button" class="button button-quiet" id="mk-new">New template</button>
+      </div>
+      <p id="mk-note" class="small mk-note" role="status" hidden></p>
+      <div class="mk-main">
+        <aside id="mk-drawer" class="mk-drawer" aria-label="Add pieces"></aside>
+        <div id="mk-stage" class="mk-stage" tabindex="0" aria-label="Your template. Arrow keys move the picked piece, Shift and an arrow resizes it, Delete removes it.">
+          <div id="mk-host" class="mk-host"></div>
+        </div>
+        <aside id="mk-side" class="mk-side" aria-label="Settings"></aside>
+      </div>
+      <section id="mk-code" class="panel mk-code" hidden>
+        <h2>Your code</h2>
+        <p class="small">Post templates: paste it into a post. Page templates: paste it into a new page in Admin CP, Webpage Maker. Your draft stays in this browser.</p>
+        <p id="mk-problems" class="small mk-note" hidden></p>
+        <textarea id="mk-code-out" rows="10" readonly spellcheck="false"></textarea>
+        <div class="actions">
+          <button type="button" class="button" id="mk-copy">Copy the code</button>
+          <button type="button" class="button button-quiet" id="mk-download">Download it</button>
+        </div>
+      </section>
+    </div>
+    <script src="/templates/maker/maker.js?v=16b46dc81351" defer></script>
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <p class="footer-name"><span class="muse">Muse</span><span class="with">With</span></p>
+        <p>Design tools for online roleplay forums.</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="/templates/">Free templates</a>
+        <a href="/skin-builder/">Skin Builder</a>
+        <a href="/account/">Your account</a>
+        <a href="/privacy/">Privacy</a>
+      </nav>
+      <div>
+        <p class="footer-label">Contact</p>
+        <p><a href="mailto:hello@musewith.app">hello@musewith.app</a></p>
+        <p><a href="https://discord.gg/986zFY4aTr" rel="noopener">MuseWith Discord</a>: help, or just come chat</p>
+        <p class="footer-tip"><a class="button button-tip" href="https://ko-fi.com/musewith" target="_blank" rel="noopener">Tip on Ko-fi</a></p>
+      </div>
+    </div>
+    <div class="footer-affiliates">
+      <p class="footer-label">Affiliates</p>
+      <div class="affiliate-buttons">
+        <a href="http://rpg-directory.com/index.php" target="_blank" rel="noopener" title="RPG-Directory"><img src="https://files.jcink.net/uploads/rpgdirectory/RPGD_Buttons/rpgdbutton4.png" alt="RPG-Directory" width="88" height="31" loading="lazy"></a>
+        <a href="https://jcodesresources.com/" target="_blank" rel="noopener" title="jCodes"><img src="https://files.jcink.net/uploads/cory//jCodesAff.png" alt="jCodes" width="88" height="31" loading="lazy"></a>
+        <a href="https://secondcoming.jcink.net" target="_blank" rel="noopener" title="She Returns"><img src="https://files.jcink.net/uploads2/secondcoming/siteimages/88x31buttonflower.png" alt="She Returns" width="88" height="31" loading="lazy"></a>
+      </div>
+      <p><a href="/affiliates/">Request affiliation</a></p>
+    </div>
+    <p class="footer-copy">© 2026 MuseWith</p>
+  </footer>
+</body>
+</html>

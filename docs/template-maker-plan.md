@@ -1,6 +1,6 @@
 # Plan: Custom Templates maker and the shape creator
 
-Status: approved by Tracey, 2026-12-10. Nothing here is built yet. The template maker releases on its own, while the full Skin Builder keeps going.
+Status: approved by Tracey, 2026-12-10. Shape creator done. Template maker first version built 2026-12-10 (see Part 2, Progress). The template maker releases on its own, while the full Skin Builder keeps going.
 
 What Tracey asked for (CLAUDE.md section 8, "Custom Templates" and "Template maker and shapes"):
 
@@ -88,12 +88,22 @@ Search, sort, group buttons and tabs come with their own small script, as in tod
 
 **Milestones**
 
-- [ ] TM1: split the six post templates into pieces. Rebuilt from pieces, each looks the same as its free version (a screenshot test).
-- [ ] TM2: the template spec, schema and renderer.
-- [ ] TM3: the maker page: type and start pick, the template in its spot in the preview, the editor and the drawer by type.
-- [ ] TM4: Repeat boxes, the entries table, and the page types (face claims, directories, guidebooks, rules). Pieces with scripts.
-- [ ] TM5: Blank page: empty canvas, add boxes, every type's pieces in the drawer.
-- [ ] TM6: Match my skin, the install guide paste spots, saving. Payment gates ($5 and $8) wait for checkout (Phase 4).
+- [ ] TM1: split the six post templates into pieces, so a free template can be the start. Moved last (2026-12-10): the blank maker ships first, and it needs no screenshot matching.
+- [x] TM2: the template spec and renderer (`src/maker/spec.ts`).
+- [x] TM3: the maker page (`/templates/maker/`, `src/maker/client.ts`). Built as its own page, so it can release before the Skin Builder. The template shows on its own stage, at post or page width, not inside a sample post yet.
+- [x] TM4: list boxes, the entries table, pasted lists, search box and group buttons.
+- [x] TM5: blank start: Post or Page, empty canvas, boxes, every type's pieces in the drawer.
+- [ ] TM6: Match my skin, the install guide paste spots, saving to the account. Payment gates ($5 and $8) wait for checkout (Phase 4). Today the draft stays in the browser.
+
+**Progress (template maker)**
+
+- 2026-12-10: first version built, TM2 to TM5. How it works:
+  - `src/maker/spec.ts` (browser safe, no zod): `TemplateSpec { v, kind: post|page, name, look, items }`. Items sit on a 24 column grid with 8 px rows that grow with their words. Boxes (`box`, `listbox`) are drawn under the rest. A piece rides the smallest box that holds its frame (`parentsOf`), prints inside it, and moves with it (`setFrame`). `checkTemplate` checks everything: colors #rrggbb, fonts from `library/fonts.json`, https pictures, safe links, frames on the grid, list entries. `printTemplate` prints the code: a `<style>` block scoped by `mwt-<name>`, the HTML, and a small script only when a list has a search box or group buttons. Posts are wrapped in `[dohtml]`. Boxes use CSS subgrid, so pieces inside line up with the page grid. A list box prints one entry per row of the entries table, 1 to 4 side by side. Under 640 px everything stacks in reading order. Every output ends with a small "made with MuseWith" link, like the free templates. Ask Tracey if paid output should keep it.
+  - `PIECES` is the drawer: Basics, Posts, Lists and face claims, Guidebooks and rules. Every piece drops anywhere. Search box and group buttons never go inside a list.
+  - `src/maker/client.ts`: the page. The template draws in a shadow root with the same code the buyer copies, plus edit marks. Click to pick, drag to move, the corner dot resizes, arrows move, Shift and arrows resize, Delete removes, Ctrl+Z and Ctrl+Y, Ctrl+D copies. Side panel: words, picture and link addresses, color, font, size, line up, bold, italic, capitals, exact position, box fill, border, corners, shadow, background picture, Draw my own shape (the SH3 editor), the list's entries table and Paste a list. Look: name, six colors, heading and text fonts, text size, box corners. See it as it will look, Phone width, Get the code (with Jcink's smiley and symbol warnings from `jcinkProblems`), Copy, Download. The draft is kept in the browser (`musewith-maker-draft`).
+  - Page source `scripts/site-pages/maker.html`, noindex, not linked yet. `scripts/build-template-pages.ts` bundles `site/templates/maker/maker.js`. It wipes `site/templates/` first, so run `scripts/build-site.ts` after it. Styles: `site/style.css`, "Template maker".
+  - Tests: `src/test/maker.test.ts`. Browser check: `npx tsx scripts/e2e-maker.ts` (passes).
+  - Next: TM6 (Match my skin once the Skin Builder can hand over its colors, saving to the account through the Worker), then TM1 (free templates as starts), then show post templates inside a sample post.
 
 ## Order
 
