@@ -1,4 +1,6 @@
-# Plan: ornament stamps (approved 2026-12-10)
+# Plan: ornament stamps (approved 2026-12-10, built 2026-12-10)
+
+How it works now: `docs/editor.md`, "Ornament stamps". Scenarios O1 to O3.
 
 Tracey's decision (R12, 2026-12-10): each part of each ornament becomes a stamp with free
 placement, so buyers mix and match parts across families.

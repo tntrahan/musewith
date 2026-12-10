@@ -1,29 +1,23 @@
 /* Ornament stamps (R12, Tracey 2026-12-10): one part of an ornament, placed like any piece. Its
    drawings are the --st-* variables the skin prints for its stamps (src/render/stamps.ts). Its
-   color is the Fill color in Style. A line arm keeps its details at their size and grows its
-   plain line to fill the frame. Flipped, it points the other way. */
+   color is the Fill color in Style. A line arm keeps its details at their size at the right end
+   and grows its plain line to fill the rest of the frame: three mask layers, the arm, then the
+   line with the arm's box cut out of it. Flipped, it points the other way. */
 .mwb-stamp-line {
-  display: flex;
+  display: block;
   min-width: 24px;
   min-height: 12px;
-}
-.mwb-stamp-line::before,
-.mwb-stamp-line::after {
-  content: "";
-  background: var(--color-accent);
-}
-.mwb-stamp-line::before {
-  flex: 1 1 0;
-  -webkit-mask: var(--st-line) left center / auto 100% repeat-x;
-  mask: var(--st-line) left center / auto 100% repeat-x;
-}
-.mwb-stamp-line::after {
-  flex: none;
-  height: 100%;
-  max-width: 100%;
-  aspect-ratio: var(--st-arm-r);
-  -webkit-mask: var(--st-arm) right center / 100% 100% no-repeat;
-  mask: var(--st-arm) right center / 100% 100% no-repeat;
+  background: var(--color-primary);
+  -webkit-mask:
+    var(--st-arm) right center / auto 100% no-repeat,
+    var(--st-line) left center / auto 100% repeat-x,
+    var(--st-arm-box) right center / auto 100% no-repeat;
+  -webkit-mask-composite: source-over, source-out;
+  mask:
+    var(--st-arm) right center / auto 100% no-repeat,
+    var(--st-line) left center / auto 100% repeat-x,
+    var(--st-arm-box) right center / auto 100% no-repeat;
+  mask-composite: add, subtract;
 }
 .mwb-stamp-line[data-mw-turn="1"] {
   transform: scaleX(-1);

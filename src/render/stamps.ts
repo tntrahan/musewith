@@ -64,10 +64,14 @@ export function stampCss(stamps: { key: string; kind: string }[], own: SkinOrnam
     const parts = [...uses.get(key)!].sort().flatMap((k) => PARTS[k]!);
     const vars: string[] = [];
     for (const part of parts) {
+      if (part === "arm") for (const extra of ["armBox", "armLine"] as const) {
+        const problem = checkOrnamentSvg(`stamp ${extra}`, p[extra]);
+        if (problem) issues.push({ check: "ornament", message: problem });
+      }
       const problem = checkOrnamentSvg(`stamp ${part}`, p[part]);
       if (problem) issues.push({ check: "ornament", message: problem });
       vars.push(`  --st-${part}: ${svgDataUrl(p[part])};`);
-      if (part === "arm") vars.push(`  --st-arm-r: ${p.armRatio};`, `  --st-line: ${svgDataUrl(p.armLine)};`);
+      if (part === "arm") vars.push(`  --st-arm-box: ${svgDataUrl(p.armBox)};`, `  --st-line: ${svgDataUrl(p.armLine)};`);
     }
     out.push(`[data-mw-stamp="${key}"] {\n${vars.join("\n")}\n}\n`);
   }

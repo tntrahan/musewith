@@ -20,6 +20,7 @@ import { arrangementOf, EL_ENTRY, elementBox, elementMisfit, isElId, isOwn, misf
 import { bandLayer, bottom, PICTURE_START, canvasKey, CANVAS_NAME, isCanvasName, carried, cleanFrame, colsOf, inside, isPanel, layerOf, phoneOrder, pullUp, pushDown, together, type Canvas, type CanvasFrame, type CanvasPiece } from "../spec/canvas";
 import { fits } from "../spec/scope";
 import { CANT } from "./scope-words";
+import { cleanSettings } from "./settings";
 import type { DropTarget, Edit, Fine, PieceRef, SlotRef, ZoneOp } from "./edits";
 import { sameTemplate, zoneTemplate, BODY_ZONES, CARD_COLS, cardZones, clearOfLive, columnWidths, holdIn, isLive, moveEdge, ZONE_MIN_COLS, ZONE_NAMES, ZONES, type BodyZone, type Zone } from "../spec/card";
 
@@ -419,7 +420,8 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
       const start = PICTURE_START[kind];
       // A block that shows only to members or guests keeps that on the canvas (L1).
       const who = lib.scope?.[edit.block ?? ""]?.who;
-      put(o, lib, { id: newId(o, entry), entry, frame: { x: 0, y: 0, w: 1, h: 1 }, ...(edit.block ? { block: edit.block } : {}), ...(start ? { ratio: start.ratio } : {}), ...(who ? { who } : {}) }, edit.target);
+      const settings = edit.settings ? cleanSettings(edit.settings, kind, refuse) : undefined;
+      put(o, lib, { id: newId(o, entry), entry, frame: { x: 0, y: 0, w: 1, h: 1 }, ...(edit.block ? { block: edit.block } : {}), ...(settings ? { settings } : {}), ...(start ? { ratio: start.ratio } : {}), ...(who ? { who } : {}) }, edit.target);
       store(spec, o);
       return true;
     }
@@ -546,16 +548,9 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
       const o = openRef(spec, edit.piece, lib);
       const p = find(o, edit.piece.id);
       if (!isOwn(p.entry)) refuse("Edit this piece's words instead");
-      const set = edit.settings;
-      if (!set || (!set.hide?.length && !(set.labels && Object.keys(set.labels).length))) delete p.settings;
-      else {
-        if (set.hide && !set.hide.every((r) => /^\w+$/.test(r))) refuse("Unknown fact");
-        if (set.labels && !Object.entries(set.labels).every(([r, w]) => /^\w+$/.test(r) && isSafeLabel(w))) refuse("A label needs 1 to 40 characters, with no < or >");
-        const clean: PieceSettings = {};
-        if (set.hide?.length) clean.hide = [...set.hide];
-        if (set.labels && Object.keys(set.labels).length) clean.labels = { ...set.labels };
-        p.settings = clean;
-      }
+      const clean = cleanSettings(edit.settings, typeof p.entry === "string" ? p.entry : p.entry.kind, refuse);
+      if (clean) p.settings = clean;
+      else delete p.settings;
       store(spec, o);
       return true;
     }

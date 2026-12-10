@@ -876,6 +876,9 @@ main { margin-bottom: 56px; }
 .pv-chip:hover, .pv-chip:focus-visible { background: var(--link); color: var(--on-link); }
 .pv-chip[aria-pressed="true"] { background: var(--link); color: var(--on-link); border-style: solid; }
 .pv-chip-own { border-style: dotted; }
+.pv-chip-stamp { border-style: solid; }
+/* Add pieces: the ornament style new stamps take (R12). */
+.pv-stamp-family { flex: 0 0 100%; max-width: 280px; min-height: 32px; padding: 2px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font: inherit; font-size: 0.9rem; }
 .pv-ghost { position: fixed; z-index: 1000; pointer-events: none; padding: 6px 12px; border-radius: 999px; background: var(--link); color: var(--on-link); font-size: 0.9rem; box-shadow: 0 4px 14px rgb(0 0 0 / 0.3); transform: translate(-50%, -120%); }
 .pv-drawer-form { max-width: 520px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
 .pv-drawer:has(.pv-drawer-form:not([hidden])) { max-height: none; }

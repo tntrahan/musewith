@@ -326,6 +326,7 @@ export const STAMP_BLOCKS: Readonly<Record<string, string>> = { ornline: "orn-li
 // which way it points (turn: a line arm flipped is 1, a corner turned 1 to 3 times clockwise).
 // Left out, each takes the skin's own.
 export const STAMP_FAMILIES = ["botanical", "celestial", "deco", "minimal"] as const;
+export const STAMP_FAMILY_WORDS: Record<(typeof STAMP_FAMILIES)[number], string> = { botanical: "Botanical", celestial: "Celestial", deco: "Art Deco", minimal: "Minimal line" };
 export const STAMP_SEED_MAX = 999999;
 export interface StampSettings {
   family?: (typeof STAMP_FAMILIES)[number];

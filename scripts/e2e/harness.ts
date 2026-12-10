@@ -309,6 +309,8 @@ export class Builder {
   async chip(text: string | RegExp, to: () => Promise<{ x: number; y: number }>): Promise<void> {
     if (!(await this.page.isVisible("#pv-drawer"))) await this.page.click("#pv-add");
     const chip = this.page.locator("#pv-drawer .pv-chip", { hasText: text }).first();
+    // A chip low in the drawer may sit below its scroll: bring it into view, as a buyer would.
+    await chip.scrollIntoViewIfNeeded();
     const c = (await chip.boundingBox())!;
     await this.page.mouse.move(c.x + c.width / 2, c.y + c.height / 2);
     await this.page.mouse.down();

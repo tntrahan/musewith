@@ -59,7 +59,7 @@ describe("ornament stamps in a skin", () => {
     expect(w).toContain('data-mw-stamp="deco-7-x" data-mw-turn="2"');
     const css = out.skin.stylesheet;
     const own = css.slice(css.indexOf('[data-mw-stamp="x-x-x"]'));
-    expect(own.slice(0, own.indexOf("}"))).toMatch(/--st-arm: url[\s\S]*--st-arm-r: 3\.\d+;[\s\S]*--st-line: url/);
+    expect(own.slice(0, own.indexOf("}"))).toMatch(/--st-arm: url[\s\S]*--st-arm-box: url[\s\S]*--st-line: url/);
     const deco = css.slice(css.indexOf('[data-mw-stamp="deco-7-x"]'));
     expect(deco.slice(0, deco.indexOf("}"))).toContain("--st-corner:");
     expect(deco.slice(0, deco.indexOf("}"))).not.toContain("--st-arm");

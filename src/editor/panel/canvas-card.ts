@@ -6,7 +6,7 @@
 // Plain DOM (no Web Awesome), so it runs in jsdom tests.
 
 import { canvasKey, isPanel, type CanvasPiece } from "../../spec/canvas";
-import type { LayoutSection } from "../../spec/sections";
+import { STAMP_BLOCKS, STAMP_FAMILIES, STAMP_FAMILY_WORDS, STAMP_SEED_MAX, type LayoutSection, type StampSettings } from "../../spec/sections";
 import { arrangementOf, hiddenPieces, type LibraryIndex } from "../../spec/arrangement";
 import { canvasSlots, placeName } from "../canvas-edits";
 import type { CardHost } from "./arrangement";
@@ -94,6 +94,7 @@ export function canvasCard(root: HTMLElement, ref: PieceRef, host: CardHost, lib
       }
       card.append(row);
     }
+    if (p && kind in STAMP_BLOCKS) card.append(stampSettings(p, kind, ref, send));
     // The header image piece shows the skin's header image: its address lives here, so a buyer who
     // adds one can give it a picture (Tracey's video, 2026-12-09: it showed only a blank box).
     if (kind === "image" && ref.section === "header" && opts.headerImage) {
@@ -219,4 +220,97 @@ function zoneControls(card: HTMLElement, host: CardHost, lib: LibraryIndex, sect
   box.append(buttons);
   if (shown.some((z) => z === "top" || z === "bottom")) box.append(h("p", { class: "tune-note" }, "Only an empty bar can be hidden."));
   card.append(box);
+}
+
+// The stamp settings alone, for phones (R8: phones restyle, they never move or resize). Nothing
+// for a piece that is not a stamp.
+export function stampCard(root: HTMLElement, ref: PieceRef, host: CardHost, lib: LibraryIndex): void {
+  const card = h("div", { class: "tune-slot tune-stamp-card" });
+  const draw = () => {
+    card.replaceChildren();
+    const p = canvasPiece(host.spec(), lib, ref.section as LayoutSection, ref.id, ref.slot);
+    const kind = p ? (typeof p.entry === "string" ? p.entry : p.entry.kind) : "";
+    if (!p || !(kind in STAMP_BLOCKS)) return;
+    card.append(
+      stampSettings(p, kind, ref, (edit, near) => {
+        const r = host.dispatch(edit);
+        if (!r.ok) near.append(h("p", { class: "tune-note tune-slot-error", role: "alert" }, r.reason));
+        else if (card.isConnected) draw();
+      }),
+    );
+  };
+  draw();
+  if (card.childElementCount) root.prepend(card);
+}
+
+// An ornament stamp's own drawing (R12): its style, design, detail and which way it points. Each
+// control sends one settings Edit. Its color is the Fill color in Style.
+const DETAILS: { v: number | null; label: string }[] = [
+  { v: null, label: "The skin's own" },
+  { v: 0, label: "Plain" },
+  { v: 0.35, label: "Light" },
+  { v: 0.7, label: "Rich" },
+  { v: 1, label: "Full" },
+];
+const TURNS: Record<string, { v: number | undefined; label: string }[]> = {
+  ornline: [
+    { v: undefined, label: "Points right" },
+    { v: 1, label: "Points left" },
+  ],
+  orncorner: [
+    { v: undefined, label: "Top left" },
+    { v: 1, label: "Top right" },
+    { v: 2, label: "Bottom right" },
+    { v: 3, label: "Bottom left" },
+  ],
+};
+function stampSettings(p: CanvasPiece, kind: string, ref: PieceRef, send: (e: Edit, near: HTMLElement) => void): HTMLElement {
+  const box = h("div", { class: "tune-stamp", role: "group", "aria-label": "Ornament" });
+  const now: StampSettings = { ...(p.settings?.stamp ?? {}) };
+  const put = (next: StampSettings, near: HTMLElement) => {
+    const clean = Object.fromEntries(Object.entries(next).filter(([, v]) => v !== undefined)) as StampSettings;
+    const rest = { ...(p.settings ?? {}) };
+    delete rest.stamp;
+    const set = Object.keys(clean).length ? { ...rest, stamp: clean } : rest;
+    send({ t: "settings", piece: ref, settings: Object.keys(set).length ? set : null }, near);
+  };
+  const select = (label: string, cls: string, options: [string, string][], value: string, change: (v: string, near: HTMLElement) => void) => {
+    const row = h("label", { class: `tune-row ${cls}` }, h("span", { class: "tune-slot-name" }, label));
+    const sel = h("select", {});
+    for (const [v, words] of options) {
+      const o = h("option", { value: v }, words);
+      if (v === value) o.selected = true;
+      sel.append(o);
+    }
+    sel.addEventListener("change", () => change(sel.value, row));
+    row.append(sel);
+    return row;
+  };
+  box.append(
+    select("Style", "tune-stamp-family", [["", "The skin's own"], ...STAMP_FAMILIES.map((f) => [f, STAMP_FAMILY_WORDS[f]] as [string, string])], now.family ?? "", (v, near) => put({ ...now, family: (v || undefined) as StampSettings["family"] }, near)),
+    select("Detail", "tune-stamp-detail", DETAILS.map((d) => [d.v === null ? "" : String(d.v), d.label]), now.ornate === undefined ? "" : String(DETAILS.find((d) => d.v === now.ornate)?.v ?? ""), (v, near) => put({ ...now, ornate: v === "" ? undefined : Number(v) }, near)),
+  );
+  const design = h("div", { class: "tune-row tune-stamp-design" }, h("span", { class: "tune-slot-name" }, "Design"));
+  const another = h("button", { type: "button", class: "pv-btn tune-small" }, "Another design");
+  another.addEventListener("click", () => put({ ...now, seed: Math.floor(Math.random() * STAMP_SEED_MAX) }, design));
+  design.append(another);
+  if (now.seed !== undefined) {
+    const own = h("button", { type: "button", class: "pv-btn tune-small" }, "The skin's own");
+    own.addEventListener("click", () => put({ ...now, seed: undefined }, design));
+    design.append(own);
+  }
+  box.append(design);
+  const turns = TURNS[kind];
+  if (turns) {
+    const row = h("div", { class: "tune-row tune-stamp-turn", role: "group", "aria-label": kind === "ornline" ? "Which way it points" : "Which corner" });
+    row.append(h("span", { class: "tune-slot-name" }, kind === "ornline" ? "Points" : "Corner"));
+    for (const t of turns) {
+      const b = h("button", { type: "button", class: "pv-btn tune-small", "data-turn": String(t.v ?? 0), "aria-pressed": String(now.turn === t.v) }, t.label);
+      b.addEventListener("click", () => put({ ...now, turn: t.v }, row));
+      row.append(b);
+    }
+    box.append(row);
+  }
+  box.append(h("p", { class: "tune-note" }, "Its color is the Fill color in Style."));
+  return box;
 }

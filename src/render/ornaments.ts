@@ -291,6 +291,7 @@ export interface StampSvgs {
   arm: string;
   armLine: string;
   armRatio: number;
+  armBox: string; // a solid box the arm's size: the line stops under the arm's own drawing
   center: string;
   centerRatio: number;
   mark: string;
@@ -311,6 +312,7 @@ export function stampParts(family: string, seed: number, ornate = 0.5): StampSvg
     arm: crop(set.divider, arm.from, ARM_TO - arm.from),
     armLine: svg(4, 24, arm.line).replace('viewBox="0 0 4 24"', 'viewBox="0 0 4 24" preserveAspectRatio="none"'),
     armRatio: n((ARM_TO - arm.from) / 24),
+    armBox: svg(ARM_TO - arm.from, 24, `<rect fill="#000" stroke="none" width="${ARM_TO - arm.from}" height="24"/>`),
     center: crop(set.divider, CENTER.from, CENTER.to - CENTER.from),
     centerRatio: n((CENTER.to - CENTER.from) / 24),
     mark: set.mark,
