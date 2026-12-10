@@ -8,6 +8,8 @@
 //
 // Browser safe: no Node imports, no zod.
 
+import { ELEMENT_COLORS } from "../spec/sections";
+
 export const SHAPE_SIZE = 1000;
 export const SHAPE_MIN_POINTS = 3;
 export const SHAPE_MAX_POINTS = 64;
@@ -23,8 +25,17 @@ export interface ShapePoint {
   c?: { x: number; y: number };
 }
 
+// An outline drawn just inside the shape's edge (SH3): its width in px and a skin color role
+// (ELEMENT_COLORS), so it follows every theme.
+export const SHAPE_LINE_MAX = 12;
+export interface ShapeLine {
+  w: number;
+  color: string;
+}
+
 export interface Shape {
   points: ShapePoint[];
+  line?: ShapeLine;
 }
 
 const inBox = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= SHAPE_SIZE;
@@ -33,7 +44,14 @@ const inBox = (v: unknown): v is number => typeof v === "number" && Number.isInt
 export function checkShape(shape: unknown): string | null {
   if (!shape || typeof shape !== "object" || Array.isArray(shape)) return "A shape must be an object";
   const keys = Object.keys(shape);
-  if (keys.length !== 1 || keys[0] !== "points") return "A shape holds only its points";
+  if (!keys.includes("points") || keys.some((k) => k !== "points" && k !== "line")) return "A shape holds only its points and outline";
+  const line = (shape as { line?: unknown }).line;
+  if (line !== undefined) {
+    const l = line as Record<string, unknown> | null;
+    if (!l || typeof l !== "object" || Array.isArray(l) || Object.keys(l).some((k) => k !== "w" && k !== "color")) return "An outline holds only its width and color";
+    if (!(typeof l.w === "number" && Number.isInteger(l.w) && l.w >= 1 && l.w <= SHAPE_LINE_MAX)) return `An outline is 1 to ${SHAPE_LINE_MAX} px wide`;
+    if (typeof l.color !== "string" || !Object.hasOwn(ELEMENT_COLORS, l.color)) return "An outline takes one of the skin's colors";
+  }
   const points = (shape as { points: unknown }).points;
   if (!Array.isArray(points)) return "A shape's points must be a list";
   if (points.length < SHAPE_MIN_POINTS) return `A shape needs at least ${SHAPE_MIN_POINTS} points`;
@@ -152,4 +170,37 @@ export function shapeClip(shape: Shape, id: string): { svg: string; css: string 
     svg: `<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute"><clipPath id="${id}" clipPathUnits="objectBoundingBox"><path d="${shapePath(shape, 1, 1, 4)}"/></clipPath></svg>`,
     css: `clip-path: url(#${id})`,
   };
+}
+
+// A short name for a shape, the same for the same points and outline. The piece carries it
+// (data-mw-shape) and the skin's shape styles (shapeCss) fill it.
+export function shapeKey(shape: Shape): string {
+  let h = 0x811c9dc5;
+  for (const ch of JSON.stringify(shape)) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193) >>> 0;
+  return h.toString(36);
+}
+
+const maskUrl = (inner: string) =>
+  `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SHAPE_SIZE} ${SHAPE_SIZE}" preserveAspectRatio="none">${inner}</svg>`).replace(/'/g, "%27")}")`;
+const mask = (url: string) => `-webkit-mask: ${url} center / 100% 100% no-repeat;\n  mask: ${url} center / 100% 100% no-repeat;`;
+
+// The CSS for the drawn shapes a skin uses: each one masks its piece, so the piece's Style fill
+// (a color, a gradient or a picture) shows inside the shape only. An outline is a second mask
+// filled with its color, drawn twice as wide since the shape's edge hides its outer half.
+export function shapeCss(shapes: Shape[]): string {
+  const seen = new Set<string>();
+  let out = "";
+  for (const shape of shapes) {
+    const key = shapeKey(shape);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const sel = `.mwb-shape-custom[data-mw-shape="${key}"]`;
+    const d = shapePath(shape);
+    out += `${sel} {\n  ${mask(maskUrl(`<path d="${d}"/>`))}\n}\n`;
+    if (shape.line) {
+      const color = ELEMENT_COLORS[shape.line.color as keyof typeof ELEMENT_COLORS].css;
+      out += `${sel}::after {\n  content: "";\n  position: absolute;\n  inset: 0;\n  background: ${color};\n  ${mask(maskUrl(`<path d="${d}" fill="none" stroke="#000" stroke-width="${shape.line.w * 2}" vector-effect="non-scaling-stroke"/>`))}\n}\n`;
+    }
+  }
+  return out;
 }

@@ -1,11 +1,13 @@
 // The shape creator's model (SH1, src/shapes/shape.ts): checks, paths, flips and starting points.
 
 import { describe, expect, it } from "vitest";
-import { SHAPE_MAX_POINTS, SHAPE_STARTS, checkShape, flipShape, shapeClip, shapePath, shapeSvg, type Shape } from "../shapes/shape";
+import { SHAPE_MAX_POINTS, SHAPE_STARTS, checkShape, flipShape, shapeCss, shapeKey, shapeClip, shapePath, shapeSvg, type Shape } from "../shapes/shape";
 import { readFileSync } from "node:fs";
 import { renderJcinkSkin } from "../render/jcink";
 import { themeSpecSchema } from "../spec/schema";
 import type { Canvas } from "../spec/canvas";
+import { addPoint, movePoint, removePoint, toggleCurve } from "../editor/panel/shape-editor";
+import { cleanSettings } from "../editor/settings";
 
 const square: Shape = SHAPE_STARTS.square!.shape;
 
@@ -77,18 +79,45 @@ describe("drawn shape piece in a skin (SH2)", () => {
     return { ...structuredClone(base), layout: { boxes: {}, canvases: { [key]: c } } };
   };
   const at = { x: 0, y: 40, w: 10, h: 3 };
-  const star = SHAPE_STARTS.star.shape;
+  const star: Shape = { ...SHAPE_STARTS.star!.shape, line: { w: 2, color: "border" } };
 
-  it("prints the buyer's drawing, and the starting square without settings", () => {
-    const own = renderJcinkSkin(themeSpecSchema.parse(spec([{ id: "shapecustom", entry: "shapecustom", block: "sh-custom", frame: at, settings: { shape: star } }] as Canvas["pieces"]))).skin.wrapper;
-    expect(own).toContain(shapeSvg(star).replace("<svg ", '<svg data-mw-shape="" '));
-    const plain = renderJcinkSkin(themeSpecSchema.parse(spec([{ id: "shapecustom", entry: "shapecustom", block: "sh-custom", frame: at }] as Canvas["pieces"]))).skin.wrapper;
-    expect(plain).toContain(shapeSvg(SHAPE_STARTS.square.shape).replace("<svg ", '<svg data-mw-shape="" '));
+  it("masks the piece to the buyer's drawing, and leaves a plain box without settings", () => {
+    const out = renderJcinkSkin(themeSpecSchema.parse(spec([{ id: "shapecustom", entry: "shapecustom", block: "sh-custom", frame: at, settings: { shape: star } }] as Canvas["pieces"]))).skin;
+    expect(out.wrapper).toContain(`data-mw-shape="${shapeKey(star)}"`);
+    expect(out.stylesheet).toContain(shapeCss([star]));
+    expect(shapeCss([star])).toContain("::after");
+    const plain = renderJcinkSkin(themeSpecSchema.parse(spec([{ id: "shapecustom", entry: "shapecustom", block: "sh-custom", frame: at }] as Canvas["pieces"]))).skin;
+    expect(plain.wrapper).toContain('data-mw-shape=""');
+    expect(plain.stylesheet).not.toContain(".mwb-shape-custom[data-mw-shape=");
   });
 
   it("refuses shape settings on another piece and bad points", () => {
     expect(() => renderJcinkSkin(themeSpecSchema.parse(spec([{ id: "shaperect", entry: "shaperect", block: "sh-rect", frame: at, settings: { shape: star } }] as Canvas["pieces"])))).toThrow(/shape/);
+    expect(checkShape({ ...star, line: { w: 2, color: "red;}" } })).toMatch(/color/);
     const bad = { points: [{ x: 0, y: 0 }, { x: 5000, y: 0 }, { x: 0, y: 9 }] };
     expect(() => themeSpecSchema.parse(spec([{ id: "shapecustom", entry: "shapecustom", block: "sh-custom", frame: at, settings: { shape: bad } }] as Canvas["pieces"]))).toThrow();
+  });
+});
+
+describe("shape point editor (SH3)", () => {
+  const sq = SHAPE_STARTS.square!.shape;
+  it("adds a point on the nearest line, and keeps at least three", () => {
+    const { shape, index } = addPoint(sq, { x: 500, y: 10 });
+    expect(index).toBe(1);
+    expect(shape.points[1]).toEqual({ x: 500, y: 10 });
+    const tri = { points: sq.points.slice(0, 3) };
+    expect(removePoint(tri, 0)).toBe(tri);
+    expect(removePoint(sq, 0).points).toHaveLength(3);
+  });
+  it("moves the mirror point, curves a line, and the settings check holds", () => {
+    const moved = movePoint(sq, 0, { x: 100, y: 50 }, true);
+    expect(moved.points[1]).toEqual({ x: 900, y: 50 });
+    expect(toggleCurve(sq, 0).points[0]!.c).toBeDefined();
+    expect(toggleCurve(toggleCurve(sq, 0), 0).points[0]!.c).toBeUndefined();
+    const refuse = (why: string): never => {
+      throw new Error(why);
+    };
+    expect(cleanSettings({ shape: sq }, "shapecustom~2", refuse)).toEqual({ shape: sq });
+    expect(() => cleanSettings({ shape: sq }, "shaperect", refuse)).toThrow(/drawn shape/);
   });
 });

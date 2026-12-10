@@ -413,7 +413,10 @@ const stampSettingsSchema = z
 // A drawn shape (SH2): checkShape holds the rules, so the editor and the schema agree.
 const shapeXY = z.object({ x: z.number().int(), y: z.number().int() }).strict();
 const drawnShapeSchema: z.ZodType<DrawnShape> = z
-  .object({ points: z.array(shapeXY.extend({ r: z.number().int().optional(), c: shapeXY.optional() }).strict()).min(SHAPE_MIN_POINTS).max(SHAPE_MAX_POINTS) })
+  .object({
+    points: z.array(shapeXY.extend({ r: z.number().int().optional(), c: shapeXY.optional() }).strict()).min(SHAPE_MIN_POINTS).max(SHAPE_MAX_POINTS),
+    line: z.object({ w: z.number().int(), color: z.string() }).strict().optional(),
+  })
   .strict()
   .refine((v) => checkShape(v) === null, { message: "Bad shape" });
 const pieceSettingsSchema = z

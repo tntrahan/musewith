@@ -503,6 +503,15 @@ main { margin-bottom: 56px; }
 .tune-num { width: 5.5em; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font: inherit; font-variant-numeric: tabular-nums; }
 .tune-spots { margin: 10px 0 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; }
 .tune-spots legend { padding: 0 4px; font-weight: 600; font-size: 0.9rem; }
+/* Shape creator point editor (SH3, src/editor/panel/shape-editor.ts). */
+.tune-shape-board { display: block; width: 100%; max-width: 260px; aspect-ratio: 1; margin: 8px 0; touch-action: none; cursor: crosshair; }
+.tune-shape-board:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.tune-shape-frame { fill: none; stroke: var(--border); stroke-width: 4; stroke-dasharray: 16 12; }
+.tune-shape-fill { fill: color-mix(in srgb, var(--link) 22%, transparent); stroke: var(--link); stroke-width: 6; }
+.tune-shape-point { fill: var(--bg, #fff); stroke: var(--link); stroke-width: 8; cursor: grab; }
+.tune-shape-point.is-picked { fill: var(--link); }
+.tune-shape-handle { fill: var(--bg, #fff); stroke: var(--text, #333); stroke-width: 6; cursor: grab; }
+.tune-shape-tools .tune-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .tune-slot { margin: 8px 0 4px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; }
 .tune-slot-title { margin: 0 0 6px; font-weight: 600; font-size: 0.9rem; }
 .tune-slot-list { list-style: none; margin: 0; padding: 0; }

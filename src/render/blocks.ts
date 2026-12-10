@@ -16,7 +16,7 @@
 // No zod and no Node imports here: the preview runs this code in the browser.
 
 import { STAMP_SPOT, stampKey } from "./stamps";
-import { checkShape, shapeSvg } from "../shapes/shape";
+import { checkShape, shapeKey } from "../shapes/shape";
 import { BLOCK_KINDS, canvasReady, CUSTOM_KINDS, FACT_STYLES, FIELD_NUMBER_MAX, LINK_STYLES, isSafeHref, isSafeLabel, isSafeText, SLOT_MAX, type BlockKind, type PieceSettings, type SlotEntry } from "../spec/sections";
 import { escapeHtml } from "./template";
 import { markIcon } from "./menu-icons";
@@ -160,15 +160,15 @@ function stampAttrs(html: string, set: PieceSettings | undefined): string {
   const turn = set?.stamp?.turn;
   return html.replace(STAMP_SPOT, `data-mw-stamp="${stampKey(set?.stamp)}"${turn ? ` data-mw-turn="${turn}"` : ""}`);
 }
-// A drawn shape (SH2, docs/template-maker-plan.md): the buyer's points replace the block's
-// starting square. The marker stays, so the editor can find the drawing again.
-const SHAPE_SVG = /<svg data-mw-shape=""[\s\S]*?<\/svg>/;
+// A drawn shape (SH2, docs/template-maker-plan.md): the piece names its drawing by key. The
+// skin's shape styles (shapeCss) mask it to the buyer's points. No settings: a plain box.
+const SHAPE_SPOT = 'data-mw-shape=""';
 function shapeAttrs(html: string, set: PieceSettings | undefined): string {
   if (!set?.shape) return html;
-  if (!SHAPE_SVG.test(html)) throw new Error("Only a drawn shape takes shape settings");
+  if (!html.includes(SHAPE_SPOT)) throw new Error("Only a drawn shape takes shape settings");
   const bad = checkShape(set.shape);
   if (bad) throw new Error(`Bad shape: ${bad}`);
-  return html.replace(SHAPE_SVG, () => shapeSvg(set.shape!).replace("<svg ", '<svg data-mw-shape="" '));
+  return html.replace(SHAPE_SPOT, `data-mw-shape="${shapeKey(set.shape)}"`);
 }
 // Paid skin, before placeholders are filled.
 function applyPiece(html: string, set: PieceSettings | undefined): string {

@@ -1,17 +1,12 @@
-/* A shape the buyer draws in the shape creator (docs/template-maker-plan.md, SH2). The drawing
-   stretches to the piece's frame. Its fill comes from --mw-shape-fill, the skin accent by default. */
+/* A shape the buyer draws (docs/template-maker-plan.md, SH2 and SH3). Each drawing masks the piece
+   (shapeCss in src/shapes/shape.ts), so the Style fill, a color, gradient or picture, shows inside
+   the shape. Its outline is the shape's own Outline, so the box border and shadow stay off. */
 .mwb-shape-custom {
+  position: relative;
   display: block;
   min-width: 16px;
   min-height: 16px;
-}
-.mwb-shape-custom .mw-shape {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.mwb-shape-custom .mw-shape path {
-  fill: var(--mw-shape-fill, var(--color-accent));
-  stroke: var(--mw-shape-line, none);
-  stroke-width: var(--mw-shape-line-width, 0);
+  background: var(--color-primary);
+  border: 0 !important;
+  box-shadow: none !important;
 }
