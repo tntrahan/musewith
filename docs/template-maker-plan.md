@@ -106,7 +106,8 @@ Search, sort, group buttons and tabs come with their own small script, as in tod
   - 2026-12-10, TM6 part: Match my skin (`lookFromSkin` in `src/maker/spec.ts`) reads the Skin Builder draft in the same browser (`musewith-preview-draft`) and takes its opening theme's colors, fonts and text size. The button shows only when a draft exists. Saving: Worker routes `/api/made` (GET list, POST save, GET and DELETE by id), table `made_templates`, checked with `checkTemplate`, 25 per member, removed with the account. The page shows Log in, or Save to my account, Open and Delete. The Worker routes typecheck but were not run under `wrangler dev` yet: test them there before release. Privacy policy updated (effective 2026-12-10).
   - Starting layouts added 2026-12-10 (TM1 first step).
   - Free post template starts added 2026-12-10.
-  - Next: show post templates inside a sample post, the install guide paste spots, then link the page from Free templates when Tracey says so (2026-12-10: wait until she has tested it).
+  - Post templates show inside a plain sample post in "See it as it will look" (2026-12-10, `POST_CSS` and `inPost` in `src/maker/client.ts`): a neutral mini profile beside the post, stacked at phone width. Editing stays on the bare template.
+  - Next: the install guide paste spots, then link the page from Free templates when Tracey says so (2026-12-10: wait until she has tested it).
 
 ## Order
 
