@@ -38,11 +38,16 @@ Build this first. It is smaller, both tools need it, and the template maker uses
 - Phones: the shape scales with its frame. Editing points needs Desktop or Tablet, like dragging (R8). Phones can restyle.
 - Checks: a shape behind words gets the contrast advice like any fill. The Jcink ad and copyright stay out of reach, as for every piece (R5 and the ad safety check).
 
-**Milestones**
+**Milestones** (tick here and in `ROADMAP.md` as each lands)
 
-- SH1: the shape model, schema, path builder and renderer, with tests. Starting points as data.
-- SH2: the point editor in the preview frame: handles, add, delete, roundness, curve handle, snap, mirror. Undo for each step.
-- SH3: the Shape and box card: custom shape on any box. Scenarios for drawing, shaping a header box and a post card.
+- [ ] SH1: the shape model. `src/shapes/shape.ts`, browser safe, no zod. Types `ShapePoint { x, y, r?, c? }` (0 to 1000 box, `r` roundness 0 to 500, `c` a curve handle for the line to the next point) and `Shape { points }`. `checkShape` (3 to `SHAPE_MAX_POINTS` = 64 points, whole numbers in range, returns a reason or null). `shapePath(shape, w, h)` builds the SVG path, rounding corners with a quadratic curve cut back along both edges. `mirrorShape`. `SHAPE_STARTS`: the starting points as data. `shapeSvg` (the piece's drawing) and `shapeClip` (an SVG clipPath in `objectBoundingBox` units plus the CSS that uses it, for shaped boxes). Tests: `src/test/shapes.test.ts`.
+- [ ] SH2: the shape piece in skins. A piece kind `shapecustom` beside `SHAPE_BLOCKS` in `src/spec/sections.ts`, its settings `{ shape }` checked by `checkShape` in the zod schema and in `checkPiece`. Printed by the canvas renderer as `shapeSvg` with the piece's Style fill and border. Its CSS prints only in skins that use it. Add pieces, Shapes, Draw your own adds a square from `SHAPE_STARTS`. Unit tests: the paid skin and the preview print the same SVG, goldens unchanged.
+- [ ] SH3: the point editor in the preview frame (`src/editor/frame/`): Edit shape on the piece's card shows point handles, drag to move, click the outline to add, Delete removes, roundness per point, Curve switch with one handle, snap to 5% (Alt places freely), Mirror. Each change is one edit (`{ t: "shape" }` in `src/editor/edits.ts`), so Undo works. Starting points in a menu. Scenarios SH-E1 to SH-E3.
+- [ ] SH4: Custom shape on any box: Style, Shape and box, Custom shape, the same editor. Printed with `shapeClip` and a border SVG behind. Scenario on a header box and a post card.
+
+**Progress**
+
+- 2026-12-10: plan approved. SH1 started.
 
 ## Part 2: the template maker
 
@@ -80,17 +85,17 @@ Search, sort, group buttons and tabs come with their own small script, as in tod
 
 **Milestones**
 
-- TM1: split the six post templates into pieces. Rebuilt from pieces, each looks the same as its free version (a screenshot test).
-- TM2: the template spec, schema and renderer.
-- TM3: the maker page: type and start pick, the template in its spot in the preview, the editor and the drawer by type.
-- TM4: Repeat boxes, the entries table, and the page types (face claims, directories, guidebooks, rules). Pieces with scripts.
-- TM5: Blank page: empty canvas, add boxes, every type's pieces in the drawer.
-- TM6: Match my skin, the install guide paste spots, saving. Payment gates ($5 and $8) wait for checkout (Phase 4).
+- [ ] TM1: split the six post templates into pieces. Rebuilt from pieces, each looks the same as its free version (a screenshot test).
+- [ ] TM2: the template spec, schema and renderer.
+- [ ] TM3: the maker page: type and start pick, the template in its spot in the preview, the editor and the drawer by type.
+- [ ] TM4: Repeat boxes, the entries table, and the page types (face claims, directories, guidebooks, rules). Pieces with scripts.
+- [ ] TM5: Blank page: empty canvas, add boxes, every type's pieces in the drawer.
+- [ ] TM6: Match my skin, the install guide paste spots, saving. Payment gates ($5 and $8) wait for checkout (Phase 4).
 
 ## Order
 
 1. Canvas leftovers merged (done first, 2026-12-10).
-2. SH1 to SH3: the shape creator.
+2. SH1 to SH4: the shape creator.
 3. TM1 to TM6.
 
 ## Tracey's answers (2026-12-10)

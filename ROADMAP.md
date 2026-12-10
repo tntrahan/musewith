@@ -3,13 +3,16 @@
 What's done, what's next, and what Tracey can do while Claude writes code. No dates. Work top to bottom.
 
 > **Where things are**
+> - Another LLM or agent picking up? Read `AGENTS.md` first.
+> - ▶ NOW: the shape creator (SH1 to SH4), then the template maker (TM1 to TM6). Plan and progress: `docs/template-maker-plan.md`.
+> - Parked until Sunday 2026-12-13: the canvas heads (cat_head, subf_head, redirect_row, topic_list_head, memberlist_head). Approach in `docs/decisions-log.md`, "Canvas leftovers".
 > - Working branch: **`dev`**. All new work and test skins are here. `main` holds only what you approved.
 > - Test on the live builder: https://musewith.app/skin-builder/preview/. Test list: https://claude.ai/artifact/7mnoU8MRDV4xWfxqTqVSia. (The old review gallery is retired, 2026-12-05.)
 > - Test skins: you test in the live builder now. The old test skin files were removed 2026-12-05 (still in git history). `samples/foundation-port.xml` stays for the capture workflow. To get a fresh file for the test board, ask for one: `npm run build:skin -- <spec> samples/<name>.xml --test`.
 > - Free templates: a separate session builds them in `templates/`. Its starting prompt is `reference/handoffs/free-templates-session.md`. Round 1 is done: 15 templates, listed in `templates/README.md`. Each folder has a `preview.png`.
 > - Editor rebuild done and live (M0 to M8, merged into `main` 2026-12-08 after your approval). How it works: `docs/editor.md`.
 > - Free placement editor done and live (F0 to F10, merged into `main` 2026-12-08 after your approval). How it works: `docs/editor.md`.
-> - Waiting on you: test the Canvas cards group (cz1 to cz9) in the test list on the live builder. Notes become scenarios.
+> - Waiting on you: test the Canvas cards groups (cz1 to cz9, cl1 to cl5) in the test list on the live builder. Notes become scenarios.
 > - Library breadth done and live (all 11 parts merged into `main` 2026-12-08 and 2026-12-09). Test them from the "New library parts" group (lp1 to lp11) in the test list.
 
 **How to use this file**
