@@ -369,7 +369,7 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - [ ] ▶ NOW L1: navigation canvas. Scenarios N1 to N8 written (`scripts/e2e/scenarios-nav.ts`).
     - [x] L1a-1: Foundation's top bar is a canvas: members and guests share cells (`who`), heights per viewer, the phone menu follows the bar, the breadcrumb stays off it. N1 to N5, N7, N8 pass and run in CI (2026-12-09).
     - [x] L1a-2: Jcink Default's and No navigation's account lines are canvases. N9 and N10 (2026-12-10).
-    - [ ] L1a-3: the bars with menus that open (centered, two rows, ribbons, dropdown, tabbed). The opener is a piece, the links it opens stay list boxes. N6 waits for this.
+    - [x] L1a-3: the bars with menus that open (centered, two rows, ribbons, dropdown, tabbed). The opener is a piece, the links it opens stay list boxes. N6, N11, N12 (2026-12-10).
     - [ ] L1b: sidebars and the icon rail, 12 columns.
     - [x] Old scenarios that drag `navigation/<slot>/<id>` pieces on Foundation's bar: rewrite for `navigation/main/<id>` (S6, S21, S22, S32. S17 and S18 moved to the Jcink bar, then to the sidebar in L1a-2).
   - [ ] L2: post_row and mini_profile.

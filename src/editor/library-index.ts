@@ -11,7 +11,8 @@ export interface ManifestLike {
   id: string;
   section: LayoutSection;
   modifiers?: Record<string, unknown>;
-  slots?: Record<string, { label: string; template: string; blocks: Record<string, string | undefined>; default: readonly string[]; grid?: GridInfo; axis?: "row" | "column"; who?: "member" | "guest" }>;
+  slots?: Record<string, { label: string; template: string; blocks: Record<string, string | undefined>; default: readonly string[]; grid?: GridInfo; axis?: "row" | "column"; who?: "member" | "guest"; list?: true }>;
+  openers?: Record<string, { class: string; after?: true }>;
 }
 
 type SlotLike = NonNullable<ManifestLike["slots"]>[string];
@@ -20,7 +21,7 @@ type SlotLike = NonNullable<ManifestLike["slots"]>[string];
 // layout: the slot's starting grid from library/layouts.json (F3).
 export function slotDefOf(s: SlotLike, layout?: SlotLayout): SlotDef {
   const blocks = Object.fromEntries(Object.entries(s.blocks).filter((e): e is [string, string] => typeof e[1] === "string"));
-  return { label: s.label, template: s.template, kinds: Object.keys(blocks), blocks, default: [...s.default], axis: s.axis ?? "column", ...(s.grid ? { grid: s.grid } : {}), ...(layout ? { layout } : {}), ...(s.who ? { who: s.who } : {}) };
+  return { label: s.label, template: s.template, kinds: Object.keys(blocks), blocks, default: [...s.default], axis: s.axis ?? "column", ...(s.grid ? { grid: s.grid } : {}), ...(layout ? { layout } : {}), ...(s.who ? { who: s.who } : {}), ...(s.list ? { list: true as const } : {}) };
 }
 
 export function buildLibraryIndex(manifests: ManifestLike[], migrations: Migration[], layouts: Layouts = {}, scope?: Scope, elements?: Record<string, ElementFacts>): LibraryIndex {
@@ -28,7 +29,8 @@ export function buildLibraryIndex(manifests: ManifestLike[], migrations: Migrati
   for (const m of manifests) {
     const slots: Record<string, SlotDef> = {};
     for (const [name, s] of Object.entries(m.slots ?? {})) slots[name] = slotDefOf(s, layouts[layoutKey(m.id, name)]);
-    parts[m.id] = { section: m.section, slots, ...(m.modifiers && Object.keys(m.modifiers).length ? { options: Object.keys(m.modifiers) } : {}) };
+    const openers = Object.entries(m.openers ?? {}).filter(([, o]) => !o.after).map(([n]) => n);
+    parts[m.id] = { section: m.section, slots, ...(m.modifiers && Object.keys(m.modifiers).length ? { options: Object.keys(m.modifiers) } : {}), ...(openers.length ? { openers } : {}) };
   }
   const version = migrations.reduce((v, m) => Math.max(v, m.version), 2);
   return { version, parts, migrations: [...migrations].sort((a, b) => a.version - b.version), ...(scope ? { scope } : {}), ...(elements ? { elements } : {}) };

@@ -985,5 +985,377 @@
         "who": "guest"
       }
     ]
+  },
+  "navigation.centered/main": {
+    "pieces": [
+      {
+        "id": "home",
+        "entry": "home",
+        "frame": {
+          "x": 12,
+          "y": 2,
+          "w": 1,
+          "h": 3
+        }
+      },
+      {
+        "id": "active",
+        "entry": "active",
+        "frame": {
+          "x": 14,
+          "y": 2,
+          "w": 2,
+          "h": 3
+        }
+      },
+      {
+        "id": "newposts",
+        "entry": "newposts",
+        "frame": {
+          "x": 17,
+          "y": 2,
+          "w": 3,
+          "h": 3
+        }
+      },
+      {
+        "id": "boardname",
+        "entry": "boardname",
+        "frame": {
+          "x": 20,
+          "y": 1,
+          "w": 8,
+          "h": 5
+        }
+      },
+      {
+        "id": "members",
+        "entry": "members",
+        "frame": {
+          "x": 28,
+          "y": 2,
+          "w": 2,
+          "h": 3
+        }
+      },
+      {
+        "id": "help",
+        "entry": "help",
+        "frame": {
+          "x": 32,
+          "y": 2,
+          "w": 1,
+          "h": 3
+        }
+      },
+      {
+        "id": "toggle",
+        "entry": "toggle",
+        "frame": {
+          "x": 34,
+          "y": 2,
+          "w": 1,
+          "h": 3
+        }
+      },
+      {
+        "id": "account",
+        "entry": "account",
+        "frame": {
+          "x": 36,
+          "y": 1,
+          "w": 4,
+          "h": 5
+        }
+      }
+    ],
+    "height": 7
+  },
+  "navigation.tworows/main": {
+    "pieces": [
+      {
+        "id": "boardname",
+        "entry": "boardname",
+        "frame": {
+          "x": 2,
+          "y": 1,
+          "w": 7,
+          "h": 4
+        }
+      },
+      {
+        "id": "toggle",
+        "entry": "toggle",
+        "frame": {
+          "x": 41,
+          "y": 2,
+          "w": 1,
+          "h": 3
+        }
+      },
+      {
+        "id": "account",
+        "entry": "account",
+        "frame": {
+          "x": 42,
+          "y": 1,
+          "w": 4,
+          "h": 5
+        }
+      },
+      {
+        "id": "home",
+        "entry": "home",
+        "frame": {
+          "x": 13,
+          "y": 7,
+          "w": 3,
+          "h": 5
+        }
+      },
+      {
+        "id": "active",
+        "entry": "active",
+        "frame": {
+          "x": 16,
+          "y": 7,
+          "w": 3,
+          "h": 5
+        }
+      },
+      {
+        "id": "newposts",
+        "entry": "newposts",
+        "frame": {
+          "x": 20,
+          "y": 7,
+          "w": 4,
+          "h": 5
+        }
+      },
+      {
+        "id": "members",
+        "entry": "members",
+        "frame": {
+          "x": 25,
+          "y": 7,
+          "w": 4,
+          "h": 5
+        }
+      },
+      {
+        "id": "statslink",
+        "entry": "statslink",
+        "frame": {
+          "x": 29,
+          "y": 7,
+          "w": 3,
+          "h": 5
+        }
+      },
+      {
+        "id": "help",
+        "entry": "help",
+        "frame": {
+          "x": 32,
+          "y": 7,
+          "w": 3,
+          "h": 5
+        }
+      }
+    ]
+  },
+  "navigation.ribbons/main": {
+    "pieces": [
+      {
+        "id": "boardname",
+        "entry": "boardname",
+        "frame": {
+          "x": 2,
+          "y": 0,
+          "w": 7,
+          "h": 8
+        }
+      },
+      {
+        "id": "home",
+        "entry": "home",
+        "frame": {
+          "x": 22,
+          "y": 0,
+          "w": 3,
+          "h": 12
+        }
+      },
+      {
+        "id": "active",
+        "entry": "active",
+        "frame": {
+          "x": 25,
+          "y": 0,
+          "w": 3,
+          "h": 12
+        }
+      },
+      {
+        "id": "newposts",
+        "entry": "newposts",
+        "frame": {
+          "x": 28,
+          "y": 0,
+          "w": 3,
+          "h": 12
+        }
+      },
+      {
+        "id": "members",
+        "entry": "members",
+        "frame": {
+          "x": 31,
+          "y": 0,
+          "w": 3,
+          "h": 12
+        }
+      },
+      {
+        "id": "statslink",
+        "entry": "statslink",
+        "frame": {
+          "x": 34,
+          "y": 0,
+          "w": 3,
+          "h": 12
+        }
+      },
+      {
+        "id": "help",
+        "entry": "help",
+        "frame": {
+          "x": 37,
+          "y": 0,
+          "w": 3,
+          "h": 12
+        }
+      },
+      {
+        "id": "searchlink",
+        "entry": "searchlink",
+        "frame": {
+          "x": 40,
+          "y": 0,
+          "w": 3,
+          "h": 12
+        }
+      },
+      {
+        "id": "account",
+        "entry": "account",
+        "frame": {
+          "x": 43,
+          "y": 0,
+          "w": 3,
+          "h": 12
+        }
+      },
+      {
+        "id": "toggle",
+        "entry": "toggle",
+        "frame": {
+          "x": 46,
+          "y": 0,
+          "w": 1,
+          "h": 3
+        }
+      }
+    ]
+  },
+  "navigation.dropdown/main": {
+    "pieces": [
+      {
+        "id": "boardname",
+        "entry": "boardname",
+        "frame": {
+          "x": 2,
+          "y": 1,
+          "w": 8,
+          "h": 5
+        }
+      },
+      {
+        "id": "boardmenu",
+        "entry": "boardmenu",
+        "frame": {
+          "x": 33,
+          "y": 1,
+          "w": 3,
+          "h": 5
+        }
+      },
+      {
+        "id": "moremenu",
+        "entry": "moremenu",
+        "frame": {
+          "x": 37,
+          "y": 1,
+          "w": 3,
+          "h": 5
+        }
+      },
+      {
+        "id": "toggle",
+        "entry": "toggle",
+        "frame": {
+          "x": 41,
+          "y": 2,
+          "w": 1,
+          "h": 3
+        }
+      },
+      {
+        "id": "account",
+        "entry": "account",
+        "frame": {
+          "x": 42,
+          "y": 1,
+          "w": 4,
+          "h": 5
+        }
+      }
+    ],
+    "height": 7
+  },
+  "navigation.tabbed/main": {
+    "pieces": [
+      {
+        "id": "boardname",
+        "entry": "boardname",
+        "frame": {
+          "x": 2,
+          "y": 1,
+          "w": 8,
+          "h": 5
+        }
+      },
+      {
+        "id": "tabs",
+        "entry": "tabs",
+        "frame": {
+          "x": 22,
+          "y": 1,
+          "w": 10,
+          "h": 5
+        }
+      },
+      {
+        "id": "toggle",
+        "entry": "toggle",
+        "frame": {
+          "x": 46,
+          "y": 2,
+          "w": 1,
+          "h": 3
+        }
+      }
+    ]
   }
 }

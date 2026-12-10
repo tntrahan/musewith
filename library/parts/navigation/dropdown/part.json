@@ -89,7 +89,8 @@
         "members",
         "help"
       ],
-      "axis": "column"
+      "axis": "column",
+      "list": true
     },
     "more": {
       "label": "More menu (hidden while empty)",
@@ -106,7 +107,8 @@
         "link": "mnc-link"
       },
       "default": [],
-      "axis": "column"
+      "axis": "column",
+      "list": true
     },
     "end": {
       "label": "After the menus",
@@ -155,7 +157,9 @@
         "switcher",
         "logout"
       ],
-      "axis": "column"
+      "axis": "column",
+      "list": true,
+      "who": "member"
     },
     "acctguest": {
       "label": "Account menu, guests",
@@ -179,7 +183,9 @@
         "login",
         "register"
       ],
-      "axis": "column"
+      "axis": "column",
+      "list": true,
+      "who": "guest"
     },
     "acctend": {
       "label": "Account menu, bottom",
@@ -202,8 +208,17 @@
       "default": [
         "search"
       ],
-      "axis": "column"
+      "axis": "column",
+      "list": true
     }
   },
-  "slot": "navigation"
+  "slot": "navigation",
+  "openers": {
+    "boardmenu": {
+      "class": "mnd-menu"
+    },
+    "moremenu": {
+      "class": "mnd-more"
+    }
+  }
 }

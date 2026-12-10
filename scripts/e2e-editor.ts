@@ -27,9 +27,9 @@ import { NAVS } from "./e2e/scenarios-nav";
 // accepted, so older notes that pass it keep working.
 // The navigation canvas scenarios (N1 to N8, L1) fail until L1a lands, so they run only with --nav
 // (or --only) until then.
-// N6 waits for the dropdown and tabbed bars (L1a-3). --nav or --only runs it anyway.
+// Scenarios waiting for later work go in NAV_WAITING. --nav or --only runs them anyway.
 const NAV_ALL = process.argv.includes("--nav") || process.argv.includes("--only");
-const NAV_WAITING = new Set(["N6"]);
+const NAV_WAITING = new Set<string>([]);
 const SCENARIOS: Scenario[] = [...REBUILD, ...FREE, ...SCOPE, ...ELEMENTS, ...PAGE, ...STYLE, ...PHONE, ...TRUE, ...CANVAS, ...PIECES, ...NAVS.filter((n) => NAV_ALL || !NAV_WAITING.has(n.id))];
 
 async function main(): Promise<void> {

@@ -118,7 +118,9 @@
         "switcher",
         "logout"
       ],
-      "axis": "column"
+      "axis": "column",
+      "list": true,
+      "who": "member"
     },
     "acctguest": {
       "label": "Account menu, guests",
@@ -141,7 +143,9 @@
         "login",
         "register"
       ],
-      "axis": "column"
+      "axis": "column",
+      "list": true,
+      "who": "guest"
     }
   }
 }

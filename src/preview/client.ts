@@ -518,14 +518,16 @@ function canvasBootOne(spec: ThemeSpec, slots: Record<string, SlotMeta>, section
   const canvas = spec.layout?.canvases?.[key] ?? library.canvases?.[key];
   const def = library.parts[part];
   if (!canvas || !def) return;
-  const own = Object.entries(def.slots).filter(([n, d]) => d.template === "wrapper" && !/^box-/.test(n));
+  const own = Object.entries(def.slots).filter(([n, d]) => d.template === "wrapper" && !/^box-/.test(n) && !d.list);
   for (const [n] of own) delete slots[`${section}/${n}`];
+  // The lists a menu opens stay boxes of their own (L1a-3), and their links may come onto the canvas.
+  const lists = Object.entries(def.slots).filter(([, d]) => d.template === "wrapper" && d.list);
   // Only what the viewer on screen sees: pieces for the other viewer share its cells (L1).
   const seen = canvas.pieces.filter((p) => !p.hidden && seenBy(p, state.viewer));
   const layers = Object.fromEntries(seen.map((p) => [p.id, layerOf(p)]).filter(([, l]) => l !== 0));
   slots[`${section}/main`] = {
     component: componentOf(section, "wrapper"),
-    takes: [...new Set(own.flatMap(([, d]) => d.kinds))],
+    takes: [...new Set([...own, ...lists].flatMap(([, d]) => d.kinds).concat(def.openers ?? []))],
     template: "wrapper",
     mode: "grid",
     axis: "row",
@@ -544,7 +546,7 @@ function canvasBootOne(spec: ThemeSpec, slots: Record<string, SlotMeta>, section
     pieceBlocks: Object.fromEntries(
       seen.flatMap((p) => {
         const kind = typeof p.entry === "string" ? p.entry : p.entry.kind;
-        const block = p.block ?? own.map(([, d]) => d.blocks[kind]).find(Boolean);
+        const block = p.block ?? [...own, ...lists].map(([, d]) => d.blocks[kind]).find(Boolean);
         return block ? [[p.id, block]] : [];
       }),
     ),

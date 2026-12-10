@@ -46,6 +46,9 @@ export interface SlotInfo {
   // Who sees what this slot holds when the part's own markup shows it only to members or guests
   // (inside an m- or g- box). Its pieces keep that on a canvas (L1). A test checks it.
   who?: "member" | "guest";
+  // A list a menu opens (the account menu's links, a dropdown's links): on a canvas it stays a
+  // list box inside its opener, never canvas pieces (L1a-3).
+  list?: true;
 }
 
 const wrapped = (info: SlotInfo, pieces: string[]): string =>
@@ -305,12 +308,14 @@ export function expandSlots(source: string, template: string, manifest: PartMani
   // A header with no canvas yet: in the preview its pieces already carry canvas addresses and its
   // outer element marks the canvas, so the first drag turns it into one (canvas plan, K2).
   const pre = mark && !canvased && template === "wrapper" && canvasReady(manifest.section, manifest.id) && Object.keys(manifest.slots ?? {}).length > 0;
-  const own = (name: string) => pre && !/^box-/.test(name);
+  const own = (name: string) => pre && !/^box-/.test(name) && !manifest.slots?.[name]?.list;
   const canvasMark = `${manifest.section}/main`;
   // A panel the part draws around a slot (the Arched window's plate) is a piece on the canvas, so
   // before the first edit its element carries the panel's address too.
   if (pre) {
-    const chains = canvasSource(source, manifest.id, []).chains;
+    const { chains, openers } = canvasSource(source, manifest.id, [], manifest.openers);
+    // A menu that opens is a piece too (L1a-3).
+    for (const [name, o] of openers) if (source.includes(o.open)) source = source.replace(o.open, o.open.replace(/^<[a-zA-Z][\w-]*/, (m) => `${m} data-mw-piece="${canvasMark}/${name}" data-mw-kind="${name}"`));
     for (const name of Object.keys(manifest.slots ?? {})) {
       const el = PANEL_KINDS.includes(name) ? chains.get(name)?.at(-1) : undefined;
       if (el && source.includes(el.open)) source = source.replace(el.open, el.open.replace(/^<[a-zA-Z][\w-]*/, (m) => `${m} data-mw-piece="${canvasMark}/${name}" data-mw-kind="${name}"`));
@@ -361,7 +366,7 @@ function expandCanvas(source: string, manifest: PartManifest, canvas: Canvas, bl
       const m = /\{\{slot:([\w-]+)\}\}/.exec(html);
       if (m) blockSlots.push({ slot: name, holds: m[1]!, html });
     }
-  const src = canvasSource(source, manifest.id, blockSlots);
+  const src = canvasSource(source, manifest.id, blockSlots, manifest.openers);
   const homeOf = (kind: string): string | undefined =>
     Object.keys(slots).find((n) => slots[n]!.default.includes(kind as BlockKind)) ?? Object.keys(slots).find((n) => !!slots[n]!.blocks[kind as BlockKind]);
   const seen = new Set<string>();
@@ -372,6 +377,9 @@ function expandCanvas(source: string, manifest: PartManifest, canvas: Canvas, bl
   };
   const htmlOf = (p: CanvasPiece): { html: string; chain: SlotChain } => {
     const kind = entryKind(p.entry);
+    // A menu that opens, written in the wrapper (L1a-3): printed whole, its lists expand later.
+    const opener = src.openers.get(p.id);
+    if (opener && kind === p.id) return { html: opener.html, chain: opener.chain };
     // A panel named by the slot it held.
     if (kind === p.id && slots[p.id] && src.chains.get(p.id)?.length) {
       const chain = src.chains.get(p.id)!;
@@ -387,7 +395,8 @@ function expandCanvas(source: string, manifest: PartManifest, canvas: Canvas, bl
     if (p.block && !/^[\w-]+$/.test(p.block)) throw new Error(`Bad block id ${p.block}`);
     const piece = p as unknown as Piece;
     const block = pieceBlockId(info, piece);
-    let html = copyHtml(blockHtml(block), block, p.id).replace(/\s*\{\{slot:[\w-]+\}\}\s*/g, "");
+    // A block's own slot comes out (it is a panel), unless it is a list its menu opens (L1a-3).
+    let html = copyHtml(blockHtml(block), block, p.id).replace(/\s*\{\{slot:([\w-]+)\}\}\s*/g, (m: string, n: string) => (slots[n]?.list ? m : ""));
     if (isCustom(kind)) {
       checkCustom(p.entry);
       html = customHtml(html, p.entry, (n) => `<!-- |field_${n}| -->`);

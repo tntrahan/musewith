@@ -56,6 +56,10 @@ export interface PartManifest {
   // keep: how many of its first child elements stay as written (the welcome, the search).
   // section: the class of the box the canvas's links print in.
   phoneMenu?: { list: string; keep: number; section: string };
+  // Menus that open, written in the wrapper (a dropdown's details, a tab strip): on a canvas each
+  // is one piece, printed whole with its list slots (L1a-3). class: a class of its outer element,
+  // the first not taken yet. after: never a piece, printed whole after the canvas (tab panels).
+  openers?: Record<string, { class: string; after?: true }>;
 }
 
 // The shared files in library/base/ that every skin uses.

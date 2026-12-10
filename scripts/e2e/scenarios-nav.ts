@@ -1,4 +1,4 @@
-// Acceptance scenarios N1 to N10: the navigation bar as a canvas (canvas zones plan, L1,
+// Acceptance scenarios N1 to N12: the navigation bar as a canvas (canvas zones plan, L1,
 // docs/editor-plan-canvas-zones.md, "L1 detail"). Written before the code, so they fail until L1a
 // lands. Navigation pieces are navigation/main/<id>, the bar's grid canvas:navigation/main.
 
@@ -87,6 +87,18 @@ async function lineMoves(b: Builder): Promise<void> {
   await viewer(b, "member");
   await b.undoAll(1);
 }
+
+const CENTERED: Spec = (() => {
+  const s = structuredClone(BASE.spec);
+  s.parts.navigation = { part: "navigation.centered", modifiers: {} } as Spec["parts"][string];
+  return s;
+})();
+
+const TABBED: Spec = (() => {
+  const s = structuredClone(BASE.spec);
+  s.parts.navigation = { part: "navigation.tabbed", modifiers: {} } as Spec["parts"][string];
+  return s;
+})();
 
 export const NAVS: Scenario[] = [
   {
@@ -201,7 +213,10 @@ export const NAVS: Scenario[] = [
     async run(b) {
       // Open the Board menu so its links show.
       const { frame } = await b.frame();
-      await frame.evaluate(() => (document.querySelector(".mnd-menus button") as HTMLElement | null)?.click());
+      await frame.evaluate(() => {
+        const d = document.querySelector('[data-mw-piece="navigation/main/boardmenu"]') as HTMLDetailsElement | null;
+        if (d) d.open = true;
+      });
       await b.settle();
       const bar = await b.rectOf("canvas:navigation/main");
       await b.dragPiece("navigation/board/active", () => ({ x: bar.x + bar.w * 0.55, y: bar.y + bar.h / 2 }), "canvas:navigation/main");
@@ -257,5 +272,52 @@ export const NAVS: Scenario[] = [
     name: "No navigation bar's account line: Settings moves along it, and guests still see only their links",
     seed: LINE("navigation.none"),
     run: lineMoves,
+  },
+  {
+    id: "N11",
+    name: "Centered bar: the Account menu moves along the bar as one piece and still opens with its links",
+    seed: CENTERED,
+    async run(b) {
+      const bar = await b.rectOf("canvas:navigation/main");
+      const was = await b.rectOf(NAV("account"));
+      await b.dragPiece(NAV("account"), () => ({ x: bar.x + bar.w * 0.12, y: was.y + was.h / 2 }), "canvas:navigation/main");
+      const s = await b.spec();
+      if (!onCanvas(s, "navigation", "account")) throw new Error("the Account menu is not on the bar's canvas");
+      if (onCanvas(s, "navigation", "settings")) throw new Error("the account menu's links went onto the canvas");
+      const now = await b.rectOf(NAV("account"));
+      if (now.x > was.x - bar.w * 0.2) throw new Error(`the Account menu did not move left: ${JSON.stringify(was)} to ${JSON.stringify(now)}`);
+      const { frame } = await b.frame();
+      const words = await frame.evaluate(() => {
+        const d = document.querySelector('[data-mw-piece="navigation/main/account"]') as HTMLDetailsElement | null;
+        if (!d) return ["(no account piece)"];
+        d.open = true;
+        return [...d.querySelectorAll("a")].filter((a) => (a as HTMLElement).offsetParent).map((a) => (a.textContent ?? "").trim());
+      });
+      if (!words.some((w) => /Settings/.test(w))) throw new Error(`the open menu shows ${words.join(", ")}`);
+      await b.undoAll(1);
+    },
+  },
+  {
+    id: "N12",
+    name: "Tabbed bar: the tabs move as one piece, and the Board panel still opens under the bar",
+    seed: TABBED,
+    async run(b) {
+      const bar = await b.rectOf("canvas:navigation/main");
+      const was = await b.rectOf(NAV("tabs"));
+      await b.dragPiece(NAV("tabs"), () => ({ x: bar.x + bar.w * 0.7, y: was.y + was.h / 2 }), "canvas:navigation/main");
+      if (!onCanvas(await b.spec(), "navigation", "tabs")) throw new Error("the tabs are not on the bar's canvas");
+      const now = await b.rectOf(NAV("tabs"));
+      if (now.x < was.x + bar.w * 0.1) throw new Error(`the tabs did not move right: ${JSON.stringify(was)} to ${JSON.stringify(now)}`);
+      const { frame } = await b.frame();
+      const out = await frame.evaluate(() => {
+        // The editor takes clicks on pieces, so the tab is pressed the way its script does it.
+        (document.querySelector("#mnt-board-tab") as HTMLElement | null)?.dispatchEvent(new MouseEvent("click"));
+        const p = document.querySelector("#mnt-board") as HTMLElement | null;
+        const c = document.querySelector('[data-mw-canvas="navigation/main"]');
+        return { shown: !!p && !p.hidden && p.getBoundingClientRect().height > 0, under: !!p && !!c && p.getBoundingClientRect().top >= c.getBoundingClientRect().bottom - 1 };
+      });
+      expectEqual("the Board panel", out, { shown: true, under: true });
+      await b.undoAll(1);
+    },
   },
 ];

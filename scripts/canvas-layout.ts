@@ -59,7 +59,7 @@ type Measured = { root: Box; pieces: { id: string; slot: string; kind: string; b
 // ornament, a picture with no image) show and get a few letters, so their place can be measured,
 // as scripts/slot-layout.ts does.
 const REVEAL = (section: string) => `(() => {
-  for (const el of document.querySelectorAll('[data-mw-canvas="${section}/main"] [data-mw-piece]')) {
+  for (const el of document.querySelectorAll('[data-mw-canvas="${section}/main"] [data-mw-piece^="${section}/main/"]')) {
     if (getComputedStyle(el).display === "none") el.style.setProperty("display", "revert", "important");
     const r = el.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) {
@@ -81,7 +81,8 @@ const MEASURE = (section: string, panelSelectors: [string, string][]) => `(() =>
   const inner = { left: r.left + pl, top: r.top + pt, width: r.width - pl - pr, height: r.height - pt - pb };
   const box = (e) => { const b = e.getBoundingClientRect(); return { left: b.left, top: b.top, width: b.width, height: b.height }; };
   const pieces = [];
-  for (const el of root.querySelectorAll('[data-mw-piece^="${section}/"]')) {
+  // Canvas pieces only: the lists a menu opens stay lists (L1a-3).
+  for (const el of root.querySelectorAll('[data-mw-piece^="${section}/main/"]')) {
     const b = el.getBoundingClientRect();
     if (getComputedStyle(el).display === "none" || b.width < 1 || b.height < 1) continue;
     const [, slot, id] = el.getAttribute("data-mw-piece").split("/");
@@ -177,15 +178,16 @@ for (const [section, id] of jobs) {
       if (PICTURES.has(p.kind) && p.box.height > 0) piece.ratio = Math.round((p.box.width / p.box.height) * 1000) / 1000;
       pieces.push(piece);
     }
-    rootRows = Math.max(rootRows, Math.ceil(m.root.height / CANVAS_ROW));
+    // Panels that print after the canvas (tabs) are no part of its height.
+    if (!Object.values(part.manifest.openers ?? {}).some((o) => o.after)) rootRows = Math.max(rootRows, Math.ceil(m.root.height / CANVAS_ROW));
   }
-  // Every default piece of every slot should be on the canvas.
+  // Every default piece of every slot should be on the canvas, except the lists a menu opens.
   // One that never shows here (the Slim header's picture needs an image) goes full width under
   // the rest, so the first drag never loses it. Listed for review.
   let low = Math.max(0, ...pieces.map((p) => p.frame.y + p.frame.h));
   for (const [slot, info] of Object.entries(part.manifest.slots))
     for (const kind of info.default) {
-      if (seen.has(kind) || (PANELS[id] ?? []).includes(slot)) continue;
+      if (seen.has(kind) || (PANELS[id] ?? []).includes(slot) || info.list) continue;
       seen.add(kind);
       pieces.push({ id: kind, entry: kind, frame: cleanFrame({ x: 0, y: low, w: CANVAS_COLS, h: 8 }), ...(info.who ? { who: info.who } : {}) });
       low += 8;

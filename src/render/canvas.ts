@@ -32,23 +32,41 @@ export interface CanvasSource {
   // Every slot the source or a block in it holds, with its chain.
   chains: Map<string, SlotChain>;
   // Elements under the outer element that hold a Jcink page macro and no slot (the breadcrumb,
-  // <% NAVIGATION %>): never pieces, they print whole after the canvas (L1).
+  // <% NAVIGATION %>), and openers marked after (tab panels): never pieces, they print whole
+  // after the canvas (L1).
   kept: string[];
+  // Menus that open, written in the wrapper (L1a-3): each one piece, printed whole with its list
+  // slots, with the chain of elements around it.
+  openers: Map<string, { html: string; open: string; chain: SlotChain }>;
 }
 
 const SLOT_RE = /\{\{slot:([\w-]+)\}\}/;
 
 // The outer element and the chain to each slot. blockSlots: for a block that holds a slot (the
 // Hero's name panel), the slot it holds and the block's own chain to it, found the same way.
-export function canvasSource(source: string, id: string, blockSlots: { slot: string; holds: string; html: string }[]): CanvasSource {
+export function canvasSource(source: string, id: string, blockSlots: { slot: string; holds: string; html: string }[], openerDefs: Record<string, { class: string; after?: true }> = {}): CanvasSource {
   const nodes = parseTree(source, id);
   const i = nodes.findIndex((n) => n.t === "el");
   if (i < 0) throw new Error(`${id}: the wrapper has no outer element`);
   const root = nodes[i] as ElNode;
+  // Openers come out of the tree first, so their list slots get no chain.
+  const openers = new Map<string, { html: string; open: string; chain: SlotChain }>();
+  const after: string[] = [];
+  for (const [name, def] of Object.entries(openerDefs)) {
+    for (;;) {
+      const hit = takeByClass(root.kids, def.class, []);
+      if (!hit) break;
+      if (def.after) after.push(printTree([hit.el]));
+      else openers.set(name, { html: printTree([hit.el]), open: hit.el.open, chain: hit.chain });
+      if (!def.after) break;
+    }
+    if (!def.after && !openers.has(name)) throw new Error(`${id}: no element of class ${def.class} for "${name}"`);
+  }
   const chains = new Map<string, SlotChain>();
   walk(root.kids, [], chains);
   const kept: string[] = [];
   keep(root.kids, kept);
+  kept.push(...after);
   // Slots inside blocks, as deep as they go.
   for (let round = 0; round < 4; round++) {
     for (const b of blockSlots) {
@@ -60,7 +78,26 @@ export function canvasSource(source: string, id: string, blockSlots: { slot: str
       if (tail) chains.set(b.holds, [...home, ...tail]);
     }
   }
-  return { open: root.open, close: root.close, before: printTree(nodes.slice(0, i)), after: printTree(nodes.slice(i + 1)), chains, kept };
+  return { open: root.open, close: root.close, before: printTree(nodes.slice(0, i)), after: printTree(nodes.slice(i + 1)), chains, kept, openers };
+}
+
+// The first element with this class, taken out of the tree, with the elements around it.
+function takeByClass(list: TNode[], cls: string, chain: ElNode[]): { el: ElNode; chain: SlotChain } | null {
+  for (let k = 0; k < list.length; k++) {
+    const n = list[k]!;
+    if (n.t === "el") {
+      if ((classOf(n.open) ?? "").split(/\s+/).includes(cls)) {
+        list.splice(k, 1);
+        return { el: n, chain };
+      }
+      const hit = takeByClass(n.kids, cls, [...chain, n]);
+      if (hit) return hit;
+    } else if (n.t === "if") {
+      const hit = takeByClass(n.kids, cls, chain);
+      if (hit) return hit;
+    }
+  }
+  return null;
 }
 
 const hasSlot = (list: TNode[]): boolean => list.some((n) => n.t === "slot" || ((n.t === "el" || n.t === "if") && hasSlot(n.kids)));
@@ -214,6 +251,16 @@ export const CANVAS_CSS = `/* Canvases: every piece at its own place and size (d
   margin: 0 !important;
   box-sizing: border-box;
   position: relative;
+}
+
+/* A menu that opens (L1a-3) draws over the rest of the bar and the page under it while open. */
+details[data-mw-cp][open],
+[data-mw-cp]:has(details[open]) {
+  z-index: 1000 !important;
+}
+
+.mw-canvas:has(details[open]) {
+  z-index: 1000;
 }
 
 /* Words sit at the top of their rows at their own height. Their rows grow to fit them. */

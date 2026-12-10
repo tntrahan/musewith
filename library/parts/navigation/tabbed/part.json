@@ -90,7 +90,8 @@
         "members",
         "help"
       ],
-      "axis": "column"
+      "axis": "column",
+      "list": true
     },
     "more": {
       "label": "More panel (its tab hides while empty)",
@@ -107,7 +108,8 @@
         "link": "mnc-link"
       },
       "default": [],
-      "axis": "column"
+      "axis": "column",
+      "list": true
     },
     "end": {
       "label": "Right of the tabs",
@@ -155,7 +157,9 @@
         "switcher",
         "logout"
       ],
-      "axis": "column"
+      "axis": "column",
+      "list": true,
+      "who": "member"
     },
     "acctguest": {
       "label": "Account panel, guests",
@@ -179,7 +183,9 @@
         "login",
         "register"
       ],
-      "axis": "column"
+      "axis": "column",
+      "list": true,
+      "who": "guest"
     },
     "acctend": {
       "label": "Account panel, bottom",
@@ -202,7 +208,17 @@
       "default": [
         "search"
       ],
-      "axis": "column"
+      "axis": "column",
+      "list": true
+    }
+  },
+  "openers": {
+    "tabs": {
+      "class": "mnt-tabs"
+    },
+    "panels": {
+      "class": "mnt-panel",
+      "after": true
     }
   }
 }

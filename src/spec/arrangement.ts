@@ -117,12 +117,14 @@ export interface SlotDef {
   grid?: GridInfo; // authored default cells
   layout?: SlotLayout; // the starting grid, from library/layouts.json (F3)
   who?: "member" | "guest"; // shown only to members or guests in the part's own markup (L1)
+  list?: true; // a list a menu opens: stays a list box on a canvas (L1a-3)
 }
 
 export interface PartDef {
   section: LayoutSection;
   slots: Record<string, SlotDef>;
   options?: string[]; // its option names ("side" makes a navigation part a side column, F6)
+  openers?: string[]; // menus that open, written in its wrapper: canvas pieces of its own (L1a-3)
 }
 
 export interface Migration {
@@ -500,7 +502,7 @@ export function fitPage(spec: LayoutSpec, lib: LibraryIndex): void {
 // clashes with a link moved into a header box).
 export function splitDrawn(spec: LayoutSpec, places: SlotPlace[]): { kept: SlotPlace[]; drawn: string[] } {
   const canvasOf = (section: LayoutSection) => spec.layout?.canvases?.[`${spec.parts[section]?.part}/main`];
-  const drawnSlot = (p: SlotPlace) => !!canvasOf(p.section) && p.def.template === "wrapper" && !/^box-/.test(p.slot);
+  const drawnSlot = (p: SlotPlace) => !!canvasOf(p.section) && p.def.template === "wrapper" && !/^box-/.test(p.slot) && !p.def.list;
   const sections = [...new Set(places.filter(drawnSlot).map((p) => p.section))];
   return { kept: places.filter((p) => !drawnSlot(p)), drawn: sections.flatMap((sec) => canvasOf(sec)!.pieces.map((q) => q.id)) };
 }

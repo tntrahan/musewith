@@ -38,8 +38,18 @@ const COL_PX = CANVAS_DESIGN_WIDTH / CANVAS_COLS;
 
 // The section's own wrapper slots: what its canvas replaces. Buyer boxes (S32) stay slots.
 export function canvasSlots(lib: LibraryIndex, part: string): [string, SlotDef][] {
-  return Object.entries(lib.parts[part]?.slots ?? {}).filter(([n, d]) => d.template === "wrapper" && !/^box-/.test(n));
+  return Object.entries(lib.parts[part]?.slots ?? {}).filter(([n, d]) => d.template === "wrapper" && !/^box-/.test(n) && !d.list);
 }
+// A piece the part itself draws: a panel named by its slot, or a menu that opens (L1a-3). It
+// belongs to its own canvas: it never moves to another place or copies.
+function ownDrawn(lib: LibraryIndex, part: string, p: CanvasPiece): "panel" | "menu" | null {
+  if (isPanel(p) && lib.parts[part]?.slots[p.id]) return "panel";
+  if (lib.parts[part]?.openers?.includes(p.id) && (typeof p.entry === "string" ? p.entry : p.entry.kind) === p.id) return "menu";
+  return null;
+}
+
+// Slots whose pieces may sit on the canvas: its own, and the lists its menus open (L1a-3).
+const fitSlots = (lib: LibraryIndex, part: string): [string, SlotDef][] => Object.entries(lib.parts[part]?.slots ?? {}).filter(([n, d]) => d.template === "wrapper" && !/^box-/.test(n));
 
 interface Open {
   key: string;
@@ -95,7 +105,8 @@ function convert(spec: LayoutSpec, section: LayoutSection, part: string, key: st
     }
   }
   // Panels the part draws around a slot (the Arched window's plate) are no slot's pieces.
-  for (const p of start.pieces) if (isPanel(p) && lib.parts[part]?.slots[p.id] && !out.some((q) => q.id === p.id)) out.push(structuredClone(p));
+  // Nor are the menus the part writes in its wrapper (L1a-3).
+  for (const p of start.pieces) if (ownDrawn(lib, part, p) && !out.some((q) => q.id === p.id)) out.push(structuredClone(p));
   // The slots' own boxes give way to the canvas.
   for (const [name] of canvasSlots(lib, part)) delete spec.layout?.boxes[slotKey(part, name)];
   return { pieces: out };
@@ -118,8 +129,8 @@ function find(o: Open, id: string): CanvasPiece {
 
 // Why a piece may not sit on this canvas, or null. A panel named by its slot always may.
 function fitsCanvas(lib: LibraryIndex, part: string, p: CanvasPiece): string | null {
-  if (isPanel(p) && lib.parts[part]?.slots[p.id]) return null;
-  const why = canvasSlots(lib, part).map(([, d]) => misfit(lib, d, p as unknown as Piece));
+  if (ownDrawn(lib, part, p)) return null;
+  const why = fitSlots(lib, part).map(([, d]) => misfit(lib, d, p as unknown as Piece));
   return why.includes(null) ? null : (why[0] ?? "does not take it");
 }
 
@@ -264,7 +275,7 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
           // the new canvas has none like it, and who sees it.
           const from = open(spec, piece!.section, lib);
           const p = find(from, piece!.id);
-          if (isPanel(p) && lib.parts[from.part]?.slots[p.id]) refuse(`This panel belongs to the ${placeName(from.section)}`);
+          if (ownDrawn(lib, from.part, p)) refuse(`This ${ownDrawn(lib, from.part, p)} belongs to the ${placeName(from.section)}`);
           const o = open(spec, target!.slot.section, lib, t.fine);
           const id = idsOf(o).has(p.id) ? newId(o, p.entry) : p.id;
           // A piece keeps its own block on a canvas without one for its kind (F4).
@@ -311,7 +322,7 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
         run({ t: "dropEl", el: p.id.slice(3), target: target! });
         return true;
       }
-      if (isPanel(p) && lib.parts[o.part]?.slots[p.id]) refuse(`This panel belongs to the ${placeName(o.section)}`);
+      if (ownDrawn(lib, o.part, p)) refuse(`This ${ownDrawn(lib, o.part, p)} belongs to the ${placeName(o.section)}`);
       o.canvas.pieces = o.canvas.pieces.filter((q) => q !== p);
       store(spec, o);
       run({ t: "add", entry: p.entry, ...(p.block ? { block: p.block } : {}), target: target! });
@@ -396,8 +407,9 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
     case "remove": {
       const o = open(spec, edit.piece.section, lib);
       const p = find(o, edit.piece.id);
-      // A library element is never deleted: it hides, and Layers can show it again (F5c).
-      if (isElId(p.id)) p.hidden = true;
+      // A library element is never deleted: it hides, and Layers can show it again (F5c). So does
+      // a menu the part writes (L1a-3).
+      if (isElId(p.id) || ownDrawn(lib, o.part, p) === "menu") p.hidden = true;
       else o.canvas.pieces = o.canvas.pieces.filter((q) => q !== p);
       // The pieces under it rise into the gap it leaves.
       if (!isPanel(p)) o.canvas.pieces = pullUp(o.canvas.pieces, p);
@@ -433,7 +445,7 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
     case "copy": {
       const o = open(spec, edit.piece.section, lib);
       const p = find(o, edit.piece.id);
-      if (isPanel(p) && lib.parts[o.part]?.slots[p.id]) refuse(`This panel belongs to the ${placeName(o.section)}, so it can't be copied`);
+      if (ownDrawn(lib, o.part, p)) refuse(`This ${ownDrawn(lib, o.part, p)} belongs to the ${placeName(o.section)}, so it can't be copied`);
       const id = newId(o, p.entry);
       o.canvas.pieces.push({ ...structuredClone(p), id, frame: cleanFrame({ ...p.frame, x: p.frame.x + 2, y: p.frame.y + 2 }) });
       store(spec, o);
