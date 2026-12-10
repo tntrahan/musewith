@@ -30,4 +30,4 @@ Run only what a change touches while working. Run the full suites once before a 
 
 ## Keep the handoff current
 
-After each step: tick it in `ROADMAP.md` and in its plan, and note anything the next agent must know in the plan's "Progress" section. Commit and push, so nothing lives only in one session.
+Do not update Tracey's Test List artifact (paused 2026-12-10). After each step: tick it in `ROADMAP.md` and in its plan, and note anything the next agent must know in the plan's "Progress" section. Commit and push, so nothing lives only in one session.

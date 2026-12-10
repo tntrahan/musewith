@@ -1,0 +1,155 @@
+// Custom shapes (shape creator SH1, docs/template-maker-plan.md): blank shapes the buyer draws and
+// adjusts, used by the Skin Builder and the template maker.
+//
+// A shape is a list of points in a 0 to 1000 box. Each point may round its corner (`r`) or curve
+// the line to the next point with one handle (`c`). Numbers only: no buyer-typed SVG or CSS ever
+// reaches a skin. The paid skin and the preview both draw shapes with this file, so what the
+// buyer previews is what they get.
+//
+// Browser safe: no Node imports, no zod.
+
+export const SHAPE_SIZE = 1000;
+export const SHAPE_MIN_POINTS = 3;
+export const SHAPE_MAX_POINTS = 64;
+// A corner rounds by at most half the box.
+export const SHAPE_MAX_ROUND = 500;
+
+export interface ShapePoint {
+  x: number;
+  y: number;
+  // Corner roundness, 0 (sharp) to SHAPE_MAX_ROUND. Only on a corner between two straight lines.
+  r?: number;
+  // A curve handle for the line from this point to the next one (a quadratic curve).
+  c?: { x: number; y: number };
+}
+
+export interface Shape {
+  points: ShapePoint[];
+}
+
+const inBox = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= SHAPE_SIZE;
+
+// Why a shape can't be used, or null when it can. The schema and the piece checks both call this.
+export function checkShape(shape: unknown): string | null {
+  if (!shape || typeof shape !== "object" || Array.isArray(shape)) return "A shape must be an object";
+  const keys = Object.keys(shape);
+  if (keys.length !== 1 || keys[0] !== "points") return "A shape holds only its points";
+  const points = (shape as { points: unknown }).points;
+  if (!Array.isArray(points)) return "A shape's points must be a list";
+  if (points.length < SHAPE_MIN_POINTS) return `A shape needs at least ${SHAPE_MIN_POINTS} points`;
+  if (points.length > SHAPE_MAX_POINTS) return `A shape has at most ${SHAPE_MAX_POINTS} points`;
+  for (const [i, p] of points.entries()) {
+    if (!p || typeof p !== "object" || Array.isArray(p)) return `Point ${i + 1} must be an object`;
+    for (const k of Object.keys(p)) if (!["x", "y", "r", "c"].includes(k)) return `Point ${i + 1} has an unknown setting "${k}"`;
+    const q = p as Record<string, unknown>;
+    if (!inBox(q.x) || !inBox(q.y)) return `Point ${i + 1} must sit inside the box, in whole numbers 0 to ${SHAPE_SIZE}`;
+    if (q.r !== undefined && !(typeof q.r === "number" && Number.isInteger(q.r) && q.r >= 0 && q.r <= SHAPE_MAX_ROUND)) return `Point ${i + 1}'s roundness must be 0 to ${SHAPE_MAX_ROUND}`;
+    if (q.c !== undefined) {
+      const c = q.c as Record<string, unknown> | null;
+      if (!c || typeof c !== "object" || Array.isArray(c) || Object.keys(c).some((k) => k !== "x" && k !== "y") || !inBox(c.x) || !inBox(c.y)) return `Point ${i + 1}'s curve handle must sit inside the box`;
+    }
+  }
+  return null;
+}
+
+type XY = { x: number; y: number };
+const dist = (a: XY, b: XY) => Math.hypot(b.x - a.x, b.y - a.y);
+const toward = (from: XY, to: XY, d: number): XY => {
+  const len = dist(from, to);
+  return len === 0 ? { ...from } : { x: from.x + ((to.x - from.x) / len) * d, y: from.y + ((to.y - from.y) / len) * d };
+};
+
+// The SVG path of a shape drawn in a w by h box. A rounded corner is cut back along both of its
+// lines (by its roundness, at most half of either line) and joined with a curve through the corner.
+// dec: decimals kept (2 for a drawing, 4 for a clip path in 0 to 1 units).
+export function shapePath(shape: Shape, w = SHAPE_SIZE, h = SHAPE_SIZE, dec = 2): string {
+  const pts = shape.points;
+  const n = pts.length;
+  const sx = w / SHAPE_SIZE;
+  const sy = h / SHAPE_SIZE;
+  const num = (v: number) => String(Number(v.toFixed(dec)));
+  const xy = (p: XY) => `${num(p.x * sx)} ${num(p.y * sy)}`;
+  // Where the line into each point ends (entry) and the line out of it starts (exit).
+  const entry: XY[] = [];
+  const exit: XY[] = [];
+  for (let i = 0; i < n; i++) {
+    const p = pts[i]!;
+    const prev = pts[(i - 1 + n) % n]!;
+    const next = pts[(i + 1) % n]!;
+    const r = p.r ?? 0;
+    // Only a corner between two straight lines rounds.
+    if (r > 0 && !prev.c && !p.c) {
+      const d = Math.min(r, dist(p, prev) / 2, dist(p, next) / 2);
+      entry.push(toward(p, prev, d));
+      exit.push(toward(p, next, d));
+    } else {
+      entry.push({ x: p.x, y: p.y });
+      exit.push({ x: p.x, y: p.y });
+    }
+  }
+  const out: string[] = [`M${xy(exit[0]!)}`];
+  for (let k = 1; k <= n; k++) {
+    const i = k % n;
+    const from = pts[k - 1]!;
+    out.push(from.c ? `Q${xy(from.c)} ${xy(entry[i]!)}` : `L${xy(entry[i]!)}`);
+    const p = pts[i]!;
+    if (entry[i]!.x !== exit[i]!.x || entry[i]!.y !== exit[i]!.y) out.push(`Q${xy(p)} ${xy(exit[i]!)}`);
+  }
+  out.push("Z");
+  return out.join("");
+}
+
+// The shape turned over: "x" swaps left and right, "y" top and bottom. Point order reverses so the
+// outline keeps its direction, and each curve handle moves to the line it now belongs to.
+export function flipShape(shape: Shape, axis: "x" | "y"): Shape {
+  const f = (p: XY): XY => (axis === "x" ? { x: SHAPE_SIZE - p.x, y: p.y } : { x: p.x, y: SHAPE_SIZE - p.y });
+  const pts = shape.points;
+  const n = pts.length;
+  const out: ShapePoint[] = [];
+  for (let k = 0; k < n; k++) {
+    const p = pts[n - 1 - k]!;
+    // The line from p to the next point, reversed, is the line from the point before p.
+    const before = pts[(n - 2 - k + n) % n]!;
+    const q: ShapePoint = { ...f(p) };
+    if (p.r) q.r = p.r;
+    if (before.c) q.c = f(before.c);
+    out.push(q);
+  }
+  return { points: out };
+}
+
+// Starting points to adjust (never to keep as they are). Each is just points, so every one edits
+// the same way.
+const star = (): ShapePoint[] =>
+  Array.from({ length: 10 }, (_, i) => {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const rad = i % 2 ? 200 : 500;
+    return { x: Math.round(500 + rad * Math.cos(a)), y: Math.round(500 + rad * Math.sin(a)) };
+  });
+export const SHAPE_STARTS: Readonly<Record<string, { label: string; shape: Shape }>> = {
+  square: { label: "Square", shape: { points: [{ x: 0, y: 0 }, { x: 1000, y: 0 }, { x: 1000, y: 1000 }, { x: 0, y: 1000 }] } },
+  ticket: { label: "Ticket", shape: { points: [{ x: 0, y: 0 }, { x: 1000, y: 0 }, { x: 1000, y: 400 }, { x: 920, y: 500, r: 60 }, { x: 1000, y: 600 }, { x: 1000, y: 1000 }, { x: 0, y: 1000 }, { x: 0, y: 600 }, { x: 80, y: 500, r: 60 }, { x: 0, y: 400 }] } },
+  arch: { label: "Arch", shape: { points: [{ x: 0, y: 1000 }, { x: 0, y: 500, c: { x: 0, y: 0 } }, { x: 500, y: 0, c: { x: 1000, y: 0 } }, { x: 1000, y: 500 }, { x: 1000, y: 1000 }] } },
+  banner: { label: "Banner", shape: { points: [{ x: 0, y: 0 }, { x: 1000, y: 0 }, { x: 880, y: 500 }, { x: 1000, y: 1000 }, { x: 0, y: 1000 }] } },
+  tab: { label: "Folder tab", shape: { points: [{ x: 0, y: 1000 }, { x: 0, y: 150 }, { x: 60, y: 0, r: 30 }, { x: 400, y: 0, r: 30 }, { x: 460, y: 150 }, { x: 1000, y: 150 }, { x: 1000, y: 1000 }] } },
+  hexagon: { label: "Hexagon", shape: { points: [{ x: 250, y: 0 }, { x: 750, y: 0 }, { x: 1000, y: 500 }, { x: 750, y: 1000 }, { x: 250, y: 1000 }, { x: 0, y: 500 }] } },
+  star: { label: "Star", shape: { points: star() } },
+  bubble: { label: "Speech bubble", shape: { points: [{ x: 0, y: 0, r: 60 }, { x: 1000, y: 0, r: 60 }, { x: 1000, y: 750, r: 60 }, { x: 380, y: 750 }, { x: 200, y: 1000 }, { x: 220, y: 750 }, { x: 0, y: 750, r: 60 }] } },
+  wave: { label: "Wavy bottom", shape: { points: [{ x: 0, y: 0 }, { x: 1000, y: 0 }, { x: 1000, y: 850, c: { x: 875, y: 1000 } }, { x: 750, y: 850, c: { x: 625, y: 700 } }, { x: 500, y: 850, c: { x: 375, y: 1000 } }, { x: 250, y: 850, c: { x: 125, y: 700 } }, { x: 0, y: 850 }] } },
+};
+
+// A shape piece's drawing: an SVG that stretches to its frame. Its fill and border come from the
+// piece's Style (CSS on .mw-shape path), and the border keeps its width at any size.
+export function shapeSvg(shape: Shape): string {
+  return `<svg class="mw-shape" viewBox="0 0 ${SHAPE_SIZE} ${SHAPE_SIZE}" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="${shapePath(shape)}" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
+// A shaped box (SH4): a clip path in 0 to 1 units, so it follows the box at any size, and the CSS
+// that uses it. id: a name of the caller's choosing, unique on the page.
+export function shapeClip(shape: Shape, id: string): { svg: string; css: string } {
+  if (!/^[a-z][\w-]*$/.test(id)) throw new Error(`Bad clip id "${id}"`);
+  return {
+    svg: `<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute"><clipPath id="${id}" clipPathUnits="objectBoundingBox"><path d="${shapePath(shape, 1, 1, 4)}"/></clipPath></svg>`,
+    css: `clip-path: url(#${id})`,
+  };
+}

@@ -1,0 +1,64 @@
+// The shape creator's model (SH1, src/shapes/shape.ts): checks, paths, flips and starting points.
+
+import { describe, expect, it } from "vitest";
+import { SHAPE_MAX_POINTS, SHAPE_STARTS, checkShape, flipShape, shapeClip, shapePath, shapeSvg, type Shape } from "../shapes/shape";
+
+const square: Shape = SHAPE_STARTS.square!.shape;
+
+describe("shape model (SH1)", () => {
+  it("accepts every starting shape", () => {
+    for (const [name, s] of Object.entries(SHAPE_STARTS)) expect(checkShape(s.shape), name).toBeNull();
+  });
+
+  it("refuses anything but whole numbers inside the box", () => {
+    expect(checkShape({ points: [{ x: 0, y: 0 }, { x: 10, y: 0 }] })).toMatch(/at least/);
+    expect(checkShape({ points: Array.from({ length: SHAPE_MAX_POINTS + 1 }, (_, i) => ({ x: i, y: 0 })) })).toMatch(/at most/);
+    expect(checkShape({ points: [{ x: 0, y: 0 }, { x: 1001, y: 0 }, { x: 0, y: 5 }] })).toMatch(/inside the box/);
+    expect(checkShape({ points: [{ x: 0, y: 0 }, { x: 1.5, y: 0 }, { x: 0, y: 5 }] })).toMatch(/inside the box/);
+    expect(checkShape({ points: [{ x: 0, y: 0, d: "M0 0" }, { x: 1, y: 0 }, { x: 0, y: 5 }] })).toMatch(/unknown setting/);
+    expect(checkShape({ points: [{ x: 0, y: 0, r: 501 }, { x: 1, y: 0 }, { x: 0, y: 5 }] })).toMatch(/roundness/);
+    expect(checkShape({ points: [{ x: 0, y: 0, c: { x: 5, y: "9" } }, { x: 1, y: 0 }, { x: 0, y: 5 }] })).toMatch(/curve handle/);
+    expect(checkShape({ points: square.points, svg: "<script>" })).toMatch(/only its points/);
+    expect(checkShape("M0 0 L10 10")).toMatch(/object/);
+  });
+
+  it("draws straight lines, scaled to the box", () => {
+    expect(shapePath(square)).toBe("M0 0L1000 0L1000 1000L0 1000L0 0Z");
+    expect(shapePath(square, 200, 100)).toBe("M0 0L200 0L200 100L0 100L0 0Z");
+  });
+
+  it("rounds a corner by cutting back both lines, never past half of either", () => {
+    const s: Shape = { points: [{ x: 0, y: 0, r: 100 }, { x: 1000, y: 0 }, { x: 1000, y: 1000 }, { x: 0, y: 1000 }] };
+    expect(shapePath(s)).toBe("M100 0L1000 0L1000 1000L0 1000L0 100Q0 0 100 0Z");
+    const tiny: Shape = { points: [{ x: 0, y: 0, r: 500 }, { x: 100, y: 0 }, { x: 100, y: 100 }] };
+    expect(shapePath(tiny).startsWith("M50 0")).toBe(true);
+  });
+
+  it("curves a line with its handle, and keeps a corner beside a curve sharp", () => {
+    const s: Shape = { points: [{ x: 0, y: 1000 }, { x: 0, y: 500, c: { x: 0, y: 0 }, r: 200 }, { x: 500, y: 0 }] };
+    expect(shapePath(s)).toBe("M0 1000L0 500Q0 0 500 0L0 1000Z");
+  });
+
+  it("flips a shape and flips it back", () => {
+    for (const [name, s] of Object.entries(SHAPE_STARTS)) {
+      for (const axis of ["x", "y"] as const) {
+        const f = flipShape(s.shape, axis);
+        expect(checkShape(f), name).toBeNull();
+        expect(flipShape(f, axis), `${name} ${axis}`).toEqual(s.shape);
+      }
+    }
+    const banner = flipShape(SHAPE_STARTS.banner!.shape, "x");
+    expect(banner.points.some((p) => p.x === 120 && p.y === 500)).toBe(true);
+  });
+
+  it("draws a piece as an SVG that stretches, and a box clip in 0 to 1 units", () => {
+    const svg = shapeSvg(square);
+    expect(svg).toContain('preserveAspectRatio="none"');
+    expect(svg).toContain('vector-effect="non-scaling-stroke"');
+    const clip = shapeClip(square, "mw-sh-1");
+    expect(clip.svg).toContain('clipPathUnits="objectBoundingBox"');
+    expect(clip.svg).toContain('d="M0 0L1 0L1 1L0 1L0 0Z"');
+    expect(clip.css).toBe("clip-path: url(#mw-sh-1)");
+    expect(() => shapeClip(square, '"><script>')).toThrow();
+  });
+});

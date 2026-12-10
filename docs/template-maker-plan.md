@@ -40,14 +40,14 @@ Build this first. It is smaller, both tools need it, and the template maker uses
 
 **Milestones** (tick here and in `ROADMAP.md` as each lands)
 
-- [ ] SH1: the shape model. `src/shapes/shape.ts`, browser safe, no zod. Types `ShapePoint { x, y, r?, c? }` (0 to 1000 box, `r` roundness 0 to 500, `c` a curve handle for the line to the next point) and `Shape { points }`. `checkShape` (3 to `SHAPE_MAX_POINTS` = 64 points, whole numbers in range, returns a reason or null). `shapePath(shape, w, h)` builds the SVG path, rounding corners with a quadratic curve cut back along both edges. `mirrorShape`. `SHAPE_STARTS`: the starting points as data. `shapeSvg` (the piece's drawing) and `shapeClip` (an SVG clipPath in `objectBoundingBox` units plus the CSS that uses it, for shaped boxes). Tests: `src/test/shapes.test.ts`.
+- [x] SH1: the shape model. `src/shapes/shape.ts`, browser safe, no zod. Types `ShapePoint { x, y, r?, c? }` (0 to 1000 box, `r` roundness 0 to 500, `c` a curve handle for the line to the next point) and `Shape { points }`. `checkShape` (3 to `SHAPE_MAX_POINTS` = 64 points, whole numbers in range, returns a reason or null). `shapePath(shape, w, h)` builds the SVG path, rounding corners with a quadratic curve cut back along both edges. `flipShape(shape, "x" | "y")` turns a shape over (the editor's Mirror, which keeps both halves matched while dragging, comes in SH3). `SHAPE_STARTS`: the starting points as data. `shapeSvg` (the piece's drawing) and `shapeClip` (an SVG clipPath in `objectBoundingBox` units plus the CSS that uses it, for shaped boxes). Tests: `src/test/shapes.test.ts`.
 - [ ] SH2: the shape piece in skins. A piece kind `shapecustom` beside `SHAPE_BLOCKS` in `src/spec/sections.ts`, its settings `{ shape }` checked by `checkShape` in the zod schema and in `checkPiece`. Printed by the canvas renderer as `shapeSvg` with the piece's Style fill and border. Its CSS prints only in skins that use it. Add pieces, Shapes, Draw your own adds a square from `SHAPE_STARTS`. Unit tests: the paid skin and the preview print the same SVG, goldens unchanged.
 - [ ] SH3: the point editor in the preview frame (`src/editor/frame/`): Edit shape on the piece's card shows point handles, drag to move, click the outline to add, Delete removes, roundness per point, Curve switch with one handle, snap to 5% (Alt places freely), Mirror. Each change is one edit (`{ t: "shape" }` in `src/editor/edits.ts`), so Undo works. Starting points in a menu. Scenarios SH-E1 to SH-E3.
 - [ ] SH4: Custom shape on any box: Style, Shape and box, Custom shape, the same editor. Printed with `shapeClip` and a border SVG behind. Scenario on a header box and a post card.
 
 **Progress**
 
-- 2026-12-10: plan approved. SH1 started.
+- 2026-12-10: plan approved. SH1 done: `src/shapes/shape.ts`, 7 tests in `src/test/shapes.test.ts`. Nothing uses it yet, so skins are unchanged. Next: SH2.
 
 ## Part 2: the template maker
 
