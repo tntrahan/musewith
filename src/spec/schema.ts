@@ -6,6 +6,8 @@
 
 import { BOX_ID, BOX_MAX, CONTAINERS, MIN_HEIGHT_MAX, REGIONS, SIDE_MAX, SIDE_MIN, WIDTH_MAX, WIDTH_MIN, type Region } from "./page";
 import { z } from "zod";
+import { CANVAS_KEY } from "./canvas";
+import { CARD_COLS, cardParts, columnWidths } from "./card";
 
 export const SPEC_VERSION = 5;
 
@@ -469,9 +471,12 @@ export const canvasSchema = z
   .object({
     pieces: z.array(canvasPieceSchema).max(CANVAS_PIECES_MAX),
     height: z.number().int().min(1).max(CANVAS_ROWS_MAX).optional(),
+    // A sidebar's 12 (L1b), or a card's body column's share of 48 (L2).
+    cols: z.number().int().min(1).max(CANVAS_COLS).optional(),
   })
   .strict()
-  .refine((c) => new Set(c.pieces.map((p) => p.id)).size === c.pieces.length, "Two pieces on a canvas share an id");
+  .refine((c) => new Set(c.pieces.map((p) => p.id)).size === c.pieces.length, "Two pieces on a canvas share an id")
+  .refine((c) => c.pieces.every((p) => p.frame.x + p.frame.w <= (c.cols ?? CANVAS_COLS)), "A piece must stay on its canvas");
 
 export const partPickSchema = z
   .object({
@@ -504,9 +509,11 @@ export const layoutSchema = z
   .object({
     boxes: z.record(z.string().regex(/^(slot:[a-zA-Z]+\.[\w-]+\/[\w-]+|el:[\w.-]+(?:\/[\w-]+)?(?:~\d{1,2})?@\d{1,3}(?:\.\d{1,3}){0,15})$/), boxArrangementSchema),
     page: pagePlanSchema.optional(),
-    canvases: z.record(z.string().regex(/^[a-zA-Z]+\.[\w-]+\/main$/), canvasSchema).optional(),
+    canvases: z.record(z.string().regex(CANVAS_KEY), canvasSchema).optional(),
   })
-  .strict();
+  .strict()
+  // A card's body columns fill its width (L2): their columns add up to the card's.
+  .refine((l) => cardParts(l.canvases).every((part) => { const w = columnWidths(l.canvases, part); return !w.length || w.reduce((a, b) => a + b, 0) === CARD_COLS; }), "A card's columns must fill its width");
 export type PartPick = z.infer<typeof partPickSchema>;
 
 export const partsSchema = z.object(

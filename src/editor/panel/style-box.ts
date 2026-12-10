@@ -33,6 +33,9 @@ export interface StyleBoxDeps {
   set: (fn: (x: ElementStyle) => void, rebuild?: boolean) => void;
   // It holds the Jcink ad or copyright: nothing may hide, fade, blur, tilt or cut it.
   guarded: boolean;
+  // A piece on a canvas: its frame sets its size, so Size only says how to change it (Tracey's
+  // video, 2026-12-10: Least height grew a header image over the board name).
+  framed?: boolean;
   // The panel's remembered choices: "split:border", "split:corner" and "split:pad" keep each
   // side's own controls showing before any side has a value.
   memo: Set<string>;
@@ -255,6 +258,14 @@ export function styleBox(ui: StyleUi, d: StyleBoxDeps): HTMLElement {
   // ---------- Size ----------
   const sizeBox = ui.group("Size", false);
   const bx = now.box;
+  if (d.framed) {
+    sizeBox.append(el("p", { class: "tune-note" }, "Its frame on the page sets its size. Drag a handle to resize it, and the pieces under it move down to make room."));
+    if (bx) {
+      const back = el("button", { type: "button", class: "tune-link" }, "Clear the old size settings");
+      back.addEventListener("click", () => set((x) => delete x.box, true));
+      sizeBox.append(back);
+    }
+  } else {
   const putBox = (fn: (y: NonNullable<ElementStyle["box"]>) => void) => (x: ElementStyle) => {
     const y = { ...x.box };
     fn(y);
@@ -276,6 +287,7 @@ export function styleBox(ui: StyleUi, d: StyleBoxDeps): HTMLElement {
   num(sizeBox, "Least height", bx?.minH, 0, 0, ELEMENT_BOX_MAX, 1, pxs, (x, v) => putBox((y) => (y.minH = v))(x));
   num(sizeBox, "Most width", bx?.maxW, d.seen.width ?? 600, ELEMENT_WIDTH[0], ELEMENT_BOX_MAX, 1, pxs, (x, v) => putBox((y) => (y.maxW = v))(x));
   sizeBox.append(el("p", { class: "tune-note" }, "On phones nothing runs wider than the screen."));
+  }
 
   // ---------- Effects ----------
   const fx = ui.group("Effects", false);

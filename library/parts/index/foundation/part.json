@@ -158,5 +158,13 @@
       ],
       "axis": "column"
     }
+  },
+  "card": {
+    "template": "forum_row",
+    "openers": {},
+    "zones": {
+      "c1": "foundation-forum-row"
+    },
+    "root": "foundation-forum-row"
   }
 }

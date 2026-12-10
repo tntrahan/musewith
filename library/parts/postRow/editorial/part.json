@@ -147,5 +147,23 @@
       ],
       "axis": "column"
     }
+  },
+  "card": {
+    "template": "post_row",
+    "openers": {
+      "miniprofile": {
+        "class": "mwp-side"
+      },
+      "post": {
+        "class": "mwp-content"
+      }
+    },
+    "zones": {
+      "top": "mwe-head",
+      "c1": "mwp-side",
+      "c2": "mwp-content",
+      "bottom": "mwp-foot",
+      "mini": "mwm"
+    }
   }
 }

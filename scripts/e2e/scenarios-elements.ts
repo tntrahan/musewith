@@ -26,32 +26,26 @@ export const ELEMENTS: Scenario[] = [
   {
     id: "S25",
     name: "Inside the forum row, the forum description moves below the subforums and keeps its look",
-    // Lined up, so the drop shows an insertion bar (placed freely, it would land over the subforums).
-    seed: (() => {
-      const sp = structuredClone(BASE.spec);
-      const ids = ["forumtitle", "forumimage", "description", "subforums", "forumstats", "lastpost"];
-      sp.layout = { boxes: { ...(sp.layout?.boxes ?? {}), [`slot:${sp.parts.index!.part}/row`]: { pieces: ids.map((k) => ({ id: k, entry: k })), lined: true } } };
-      return sp;
-    })(),
     async run(b) {
-      const look = await lookOf(b, "data-mw-piece", "index/row/description");
-      await b.dragPiece("index/row/description", (r) => ({ x: r.x + r.w / 2, y: r.y + r.h - 2 }), "index/row/subforums");
+      const look = await lookOf(b, "data-mw-piece", "index/c1/description");
+      await b.dragPiece("index/c1/description", (r) => ({ x: r.x + r.w / 2, y: r.y + r.h - 2 }), "index/c1/subforums");
       await b.settle();
       const s = await b.spec();
-      const order = s.layout!.boxes[`slot:${s.parts.index!.part}/row`]!.pieces.map((p) => p.id);
-      expectEqual("forum row order", order.indexOf("description") > order.indexOf("subforums"), true);
+      // The forum row is a card (L4): the description sits under the subforums in its column.
+      const at = (id: string) => s.layout!.canvases![`${s.parts.index!.part}/c1`]!.pieces.find((p) => p.id === id)!.frame;
+      expectEqual("forum row order", at("description").y >= at("subforums").y + at("subforums").h, true);
       // In every forum row showing both, the description now sits under the subforums.
       const { frame } = await b.frame();
       const rows = await frame.evaluate(() =>
-        [...document.querySelectorAll('[data-mw-piece="index/row/description"]')].flatMap((d) => {
-          const subs = d.parentElement?.querySelector(':scope > [data-mw-piece="index/row/subforums"]');
+        [...document.querySelectorAll('[data-mw-piece="index/c1/description"]')].flatMap((d) => {
+          const subs = d.parentElement?.querySelector(':scope > [data-mw-piece="index/c1/subforums"]');
           const a = d.getBoundingClientRect();
           const c = subs?.getBoundingClientRect();
           return c && a.height > 0 && c.height > 0 ? [a.top >= c.bottom - 1] : [];
         }),
       );
       if (!rows.length || rows.includes(false)) throw new Error(`description under the subforums, per row: ${JSON.stringify(rows)}`);
-      expectEqual("description look", await lookOf(b, "data-mw-piece", "index/row/description"), look);
+      expectEqual("description look", await lookOf(b, "data-mw-piece", "index/c1/description"), look);
       await b.undoAll(1);
     },
   },
@@ -66,7 +60,9 @@ export const ELEMENTS: Scenario[] = [
       await b.dragEl(group, "postRow/mini/fields", (r) => ({ x: r.x + r.w / 2, y: r.y + 4 }));
       await b.settle();
       const s = await b.spec();
-      expectEqual("boxes holding the group", boxesWith(s, `el:${group}`), [`slot:${s.parts.postRow!.part}/mini`]);
+      // The mini profile is a canvas of its own (L2d): the element lands on it.
+      expectEqual("boxes holding the group", boxesWith(s, `el:${group}`), []);
+      expectEqual("the mini profile's canvas holds the group", (s.layout?.canvases?.[`${s.parts.postRow!.part}/mini`]?.pieces ?? []).some((p) => p.id === `el:${group}`), true);
       const { frame } = await b.frame();
       const inMini = await frame.evaluate((a) => !!document.querySelector(`.mini-profile [data-mw-el="${a}"], [data-mw-piece^="postRow/mini/"][data-mw-el="${a}"]`), group);
       expectEqual("the group shows in the mini profile", inMini, true);

@@ -21,7 +21,8 @@ import { markIcon } from "./menu-icons";
 import { bottom, gridOpen, phoneAttrs, pieceAttrs, PLAIN_GRID, rowsOfBox, type GridInfo } from "./grid";
 import { COPY_ID, defaultArrangement, isElId, type Piece, type SlotArrangement } from "../spec/arrangement";
 import { elPlaceholder } from "./boxes";
-import { canvasSource, printCanvas, type SlotChain } from "./canvas";
+import { canvasSource, findByClass, printCanvas, printCard, type SlotChain } from "./canvas";
+import { cardReady, sameTemplate, zoneTemplate, type Zone } from "../spec/card";
 import { PANEL_KINDS, isPanel, phoneOrder, type Canvas, type CanvasPiece } from "../spec/canvas";
 import { parseTree, printTree, type ElNode, type TNode } from "./tree";
 import { slotDefOf } from "../editor/library-index";
@@ -46,6 +47,9 @@ export interface SlotInfo {
   // Who sees what this slot holds when the part's own markup shows it only to members or guests
   // (inside an m- or g- box). Its pieces keep that on a canvas (L1). A test checks it.
   who?: "member" | "guest";
+  // A list a menu opens (the account menu's links, a dropdown's links): on a canvas it stays a
+  // list box inside its opener, never canvas pieces (L1a-3).
+  list?: true;
 }
 
 const wrapped = (info: SlotInfo, pieces: string[]): string =>
@@ -65,7 +69,7 @@ export interface LoadedBlock {
 }
 
 
-type Pick = { part: string; slots?: Record<string, SlotArrangement>; canvas?: Canvas };
+type Pick = { part: string; slots?: Record<string, SlotArrangement>; canvas?: Canvas; zones?: Partial<Record<Zone, Canvas>> };
 
 const kindOf = (e: SlotEntry) => (typeof e === "string" ? e : e.kind);
 
@@ -292,12 +296,37 @@ function slotFor(manifest: PartManifest, name: string, template: string): SlotIn
   return info;
 }
 
-// Paid skin: swaps each {{slot:x}} in one template for the buyer's blocks, in order.
-// mark: the preview's move mode marks each piece for dragging (never in the paid skin).
+// The part's card as one template sees it (L2d): its zones in that template, and the openers
+// only in the card's own template. Undefined when the template holds no zone.
+type CardDef = NonNullable<PartManifest["card"]>;
+function cardView(manifest: PartManifest, template: string): CardDef | undefined {
+  const c = manifest.card;
+  if (!c) return undefined;
+  const zones = Object.fromEntries(Object.entries(c.zones).filter(([z]) => zoneTemplate(c.template, z) === template)) as CardDef["zones"];
+  if (!Object.keys(zones).length) return undefined;
+  return { template, openers: template === c.template ? c.openers : {}, zones, ...(template === c.template && c.keep ? { keep: c.keep } : {}) };
+}
+// The buyer's zones in a card view: every zone of its template, the columns a buyer added too.
+function zonesIn(view: CardDef, zones: Partial<Record<Zone, Canvas>> | undefined): Partial<Record<Zone, Canvas>> | undefined {
+  const one = Object.keys(view.zones)[0]!;
+  const out = Object.fromEntries(Object.entries(zones ?? {}).filter(([z]) => sameTemplate(z, one))) as Partial<Record<Zone, Canvas>>;
+  return Object.keys(out).length ? out : undefined;
+}
+
 
 // Paid skin: swaps each {{slot:x}} in one template for the buyer's blocks, in order.
 // mark: the preview marks each piece for the editor (never in the paid skin).
 export function expandSlots(source: string, template: string, manifest: PartManifest, pick: Pick, blockHtml: (id: string) => string, mark = false): string {
+  // A card (L2): the template's zones print as canvases. Other templates' slots stay slots.
+  const card = cardView(manifest, template);
+  const zoned = card && zonesIn(card, pick.zones);
+  if (card && zoned) return expandCard(source, { ...manifest, card }, zoned, mark, (p, info) => {
+    const block = pieceBlockId(info, p as unknown as Piece);
+    const html = copyHtml(blockHtml(block), block, p.id);
+    if (typeof p.entry !== "string") return customHtml(html, p.entry, (n) => `<!-- |field_${n}| -->`);
+    if (p.settings) checkPiece(`${manifest.id} card ${p.entry}`, blockFacts(html), p.settings);
+    return applyPiece(html, p.settings);
+  });
   // A canvas prints the part's own element. Buyer boxes after it (S32) expand as slots below.
   const canvased = template === "wrapper" && !!pick.canvas;
   if (canvased) source = expandCanvas(source, manifest, pick.canvas!, blockHtml, mark);
@@ -305,12 +334,16 @@ export function expandSlots(source: string, template: string, manifest: PartMani
   // A header with no canvas yet: in the preview its pieces already carry canvas addresses and its
   // outer element marks the canvas, so the first drag turns it into one (canvas plan, K2).
   const pre = mark && !canvased && template === "wrapper" && canvasReady(manifest.section, manifest.id) && Object.keys(manifest.slots ?? {}).length > 0;
-  const own = (name: string) => pre && !/^box-/.test(name);
+  const own = (name: string) => pre && !/^box-/.test(name) && !manifest.slots?.[name]?.list;
   const canvasMark = `${manifest.section}/main`;
+  let preRoot = "";
   // A panel the part draws around a slot (the Arched window's plate) is a piece on the canvas, so
   // before the first edit its element carries the panel's address too.
   if (pre) {
-    const chains = canvasSource(source, manifest.id, []).chains;
+    const { chains, openers, open: rootOpen } = canvasSource(source, manifest.id, [], manifest.openers, manifest.canvasRoot);
+    preRoot = rootOpen;
+    // A menu that opens is a piece too (L1a-3).
+    for (const [name, o] of openers) if (source.includes(o.open)) source = source.replace(o.open, o.open.replace(/^<[a-zA-Z][\w-]*/, (m) => `${m} data-mw-piece="${canvasMark}/${name}" data-mw-kind="${name}"`));
     for (const name of Object.keys(manifest.slots ?? {})) {
       const el = PANEL_KINDS.includes(name) ? chains.get(name)?.at(-1) : undefined;
       if (el && source.includes(el.open)) source = source.replace(el.open, el.open.replace(/^<[a-zA-Z][\w-]*/, (m) => `${m} data-mw-piece="${canvasMark}/${name}" data-mw-kind="${name}"`));
@@ -328,7 +361,9 @@ export function expandSlots(source: string, template: string, manifest: PartMani
     });
     if (done.size > Object.keys(manifest.slots ?? {}).length + 1) throw new Error(`${manifest.id}: slots inside slots go too deep`);
   }
-  return pre ? out.replace(/<([a-zA-Z][\w-]*)/, (m) => `${m} data-mw-canvas="${canvasMark}" data-mw-canvas-pre`) : out;
+  if (!pre) return out;
+  const markRoot = (open: string) => open.replace(/^<([a-zA-Z][\w-]*)/, (m) => `${m} data-mw-canvas="${canvasMark}" data-mw-canvas-pre`);
+  return preRoot && out.includes(preRoot) ? out.replace(preRoot, markRoot(preRoot)) : out.replace(/<([a-zA-Z][\w-]*)/, (m) => markRoot(m));
   function expandOne(name: string): string {
     const info = slotFor(manifest, name, template);
     return arrange(
@@ -361,7 +396,7 @@ function expandCanvas(source: string, manifest: PartManifest, canvas: Canvas, bl
       const m = /\{\{slot:([\w-]+)\}\}/.exec(html);
       if (m) blockSlots.push({ slot: name, holds: m[1]!, html });
     }
-  const src = canvasSource(source, manifest.id, blockSlots);
+  const src = canvasSource(source, manifest.id, blockSlots, manifest.openers, manifest.canvasRoot);
   const homeOf = (kind: string): string | undefined =>
     Object.keys(slots).find((n) => slots[n]!.default.includes(kind as BlockKind)) ?? Object.keys(slots).find((n) => !!slots[n]!.blocks[kind as BlockKind]);
   const seen = new Set<string>();
@@ -372,6 +407,9 @@ function expandCanvas(source: string, manifest: PartManifest, canvas: Canvas, bl
   };
   const htmlOf = (p: CanvasPiece): { html: string; chain: SlotChain } => {
     const kind = entryKind(p.entry);
+    // A menu that opens, written in the wrapper (L1a-3): printed whole, its lists expand later.
+    const opener = src.openers.get(p.id);
+    if (opener && kind === p.id) return { html: opener.html, chain: opener.chain };
     // A panel named by the slot it held.
     if (kind === p.id && slots[p.id] && src.chains.get(p.id)?.length) {
       const chain = src.chains.get(p.id)!;
@@ -387,7 +425,8 @@ function expandCanvas(source: string, manifest: PartManifest, canvas: Canvas, bl
     if (p.block && !/^[\w-]+$/.test(p.block)) throw new Error(`Bad block id ${p.block}`);
     const piece = p as unknown as Piece;
     const block = pieceBlockId(info, piece);
-    let html = copyHtml(blockHtml(block), block, p.id).replace(/\s*\{\{slot:[\w-]+\}\}\s*/g, "");
+    // A block's own slot comes out (it is a panel), unless it is a list its menu opens (L1a-3).
+    let html = copyHtml(blockHtml(block), block, p.id).replace(/\s*\{\{slot:([\w-]+)\}\}\s*/g, (m: string, n: string) => (slots[n]?.list ? m : ""));
     if (isCustom(kind)) {
       checkCustom(p.entry);
       html = customHtml(html, p.entry, (n) => `<!-- |field_${n}| -->`);
@@ -400,6 +439,43 @@ function expandCanvas(source: string, manifest: PartManifest, canvas: Canvas, bl
   };
   if (manifest.phoneMenu) src.after = phoneMenu(src.after, manifest, canvas, (p) => htmlOf(p).html);
   return printCanvas(src, canvas, print, mark ? `${manifest.section}/main` : undefined);
+}
+
+// A card (L2, src/render/canvas.ts printCard): each zone's pieces on its own grid. A piece
+// prints with the block its home slot in the card's template gives its kind. The part's own
+// elements (the date, the mini profile, the post text) print whole. body: a slot piece's HTML,
+// from the paid skin's blocks or the preview's filled choices.
+function expandCard(source: string, manifest: PartManifest, zones: Partial<Record<Zone, Canvas>>, mark: boolean, body: (p: CanvasPiece, info: SlotInfo, slot: string) => string): string {
+  const card = manifest.card!;
+  const slots = Object.fromEntries(Object.entries(manifest.slots ?? {}).filter(([, d]) => d.template === card.template));
+  // Elements the card keeps whole beside its zones (the timeline's avatar marker and its
+  // moderator box, L5): out of the tree like an opener, printed before the body.
+  const keep = Object.fromEntries((card.keep ?? []).map((c) => [`keep:${c}`, { class: c, after: true as const }]));
+  const src = canvasSource(source, manifest.id, [], { ...card.openers, ...keep });
+  const homeOf = (kind: string): string | undefined =>
+    Object.keys(slots).find((n) => slots[n]!.default.includes(kind as BlockKind)) ?? Object.keys(slots).find((n) => !!slots[n]!.blocks[kind as BlockKind]);
+  const seen = new Set<string>();
+  const print = (p: CanvasPiece): { html: string; chain: SlotChain } => {
+    if (seen.has(p.id)) throw new Error(`${manifest.id} card holds "${p.id}" twice`);
+    seen.add(p.id);
+    const kind = entryKind(p.entry);
+    const opener = src.openers.get(p.id);
+    if (opener && kind === p.id) return { html: opener.html, chain: opener.chain };
+    if (isElId(p.id)) return { html: elPlaceholder(p.id.slice(3)), chain: [] };
+    if (!(kind in BLOCK_KINDS)) throw new Error(`Unknown piece "${kind}"`);
+    const name = p.block ? Object.keys(slots)[0] : homeOf(kind);
+    const info = name ? slots[name] : undefined;
+    if (!name || !info || (!p.block && !info.blocks[kind as BlockKind])) throw new Error(`${manifest.id} has no place for "${kind}"`);
+    if (p.block && !/^[\w-]+$/.test(p.block)) throw new Error(`Bad block id ${p.block}`);
+    if (isCustom(kind)) checkCustom(p.entry);
+    else if (typeof p.entry !== "string") throw new Error(`"${kind}" takes no settings`);
+    return { html: body(p, info, name), chain: src.chains.get(name) ?? [] };
+  };
+  // Jcink's post text is never left out (plan item 6): a card without it does not print.
+  for (const [name] of Object.entries(card.openers)) if (name === "post" && !Object.values(zones).some((c) => c?.pieces.some((q) => q.id === "post" && !q.hidden))) throw new Error(`${manifest.id}: the post text must stay on the card`);
+  // Each zone keeps its own element's look, unless that element is one of the card's pieces.
+  const boxes = Object.fromEntries(Object.entries(card.zones).flatMap(([z, cls]) => { const el = findByClass(src.kids, cls!); return el ? [[z, el]] : []; })) as Partial<Record<Zone, ElNode>>;
+  return printCard(src, zones, print, mark ? manifest.section : undefined, boxes);
 }
 
 // The part's phone menu, filled from the canvas (L1, council): its first `keep` boxes stay as
@@ -462,9 +538,54 @@ export function slotChoices(source: string, template: string, manifest: PartMani
 // slots, so a slot's markers do not nest.
 // free: a block that prints no macros, from the pack's shared list (F4), for blocks the slot
 // set does not carry.
-export function pickSlots(html: string, manifest: PartManifest, pick: Pick, mark = false, free: (id: string) => string | undefined = () => undefined): string {
+export function pickSlots(html: string, manifest: PartManifest, pick: Pick, mark = false, free: (id: string) => string | undefined = () => undefined, one = false): string {
   if (!html.includes("<mw-slotset")) return html;
+  // Cards printed inside another template (forum rows in a category, L4): each card on its own.
+  if (!one && manifest.card?.root) html = eachCard(html, manifest, (card) => pickSlots(card, manifest, pick, mark, free, true));
   const arrangement = slotArrangement(manifest, pick);
+  // A card (L2): its template's slot sets become its zones' pieces. The pack's choices hold
+  // tags inside attributes, so every slot set waits outside the tree while the card prints.
+  const whole = manifest.card;
+  const card = whole && cardView(manifest, whole.template);
+  const mainZones = card && zonesIn(card, pick.zones);
+  if (card && mainZones) {
+    const mine = Object.entries(manifest.slots ?? {}).filter(([, d]) => d.template === card.template).map(([n]) => n);
+    if (mine.some((n) => html.includes(`<mw-slotset n="${n}">`))) {
+      const sets = new Map<string, string>();
+      const held: string[] = [];
+      const source = html.replace(/<mw-slotset n="([\w-]+)">([\s\S]*?)<\/mw-slotset>/g, (m, name: string, body: string) => {
+        if (mine.includes(name)) {
+          sets.set(name, body);
+          return `{{slot:${name}}}`;
+        }
+        held.push(m);
+        return `<mw-hold i="${held.length - 1}"></mw-hold>`;
+      });
+      const printed = expandCard(source, { ...manifest, card }, mainZones, mark, (p, info, name) => {
+        const body = sets.get(name) ?? "";
+        const found = new Map<string, string>();
+        for (const b of body.matchAll(/<mw-b k="([\w:-]+)">([\s\S]*?)<\/mw-b>/g)) found.set(b[1]!, b[2]!);
+        const json = /<mw-fieldvals>([\s\S]*?)<\/mw-fieldvals>/.exec(body)?.[1];
+        const vals = (json ? JSON.parse(json) : {}) as Record<string, string>;
+        const piece = p as unknown as Piece;
+        const id = pieceBlockId(info, piece);
+        const block = copyHtml(found.get(choiceKey(piece)) ?? (p.block ? free(p.block) : undefined) ?? "", id, p.id);
+        if (typeof p.entry !== "string") return customHtml(block, p.entry, (n) => vals[n] ?? "");
+        if (p.settings) checkPiece(`${manifest.id} card ${p.entry}`, [...block.matchAll(/<mw-f k="(\w+)">/g)].map((m) => ({ role: m[1]!, label: "" })), p.settings);
+        return pickFacts(block, p.settings);
+      });
+      // The other templates' slot sets (the mini profile inside the post) pick as before.
+      // Without the card's own zones, so its other templates' zones (the mini profile) print there.
+      const rest = whole && { ...whole, zones: Object.fromEntries(Object.entries(whole.zones).filter(([z]) => !(z in card.zones))) };
+      return pickSlots(printed.replace(/<mw-hold i="(\d+)"><\/mw-hold>/g, (_m, i: string) => held[Number(i)]!), { ...manifest, card: rest && Object.keys(rest.zones).length ? rest : undefined }, pick, mark, free);
+    }
+  }
+  // A card before its first edit (L2): in the preview its zones' stand-ins and its own elements
+  // carry canvas addresses, and its slots' pieces carry their zone's, so the first drag turns it
+  // into zones (as a header's first drag does, K2).
+  const zoneOf = new Map<string, string>();
+  if (whole) html = singleZones(html, manifest, pick, mark, free, zoneOf);
+  if (mark && card && !mainZones && cardReady(manifest.id)) html = markCardPre(html, { ...manifest, card }, zoneOf);
   return html.replace(/<mw-slotset n="([\w-]+)">([\s\S]*?)<\/mw-slotset>/g, (_m, name: string, body: string) => {
     const found = new Map<string, string>();
     for (const b of body.matchAll(/<mw-b k="([\w:-]+)">([\s\S]*?)<\/mw-b>/g)) found.set(b[1]!, b[2]!);
@@ -484,9 +605,146 @@ export function pickSlots(html: string, manifest: PartManifest, pick: Pick, mark
         if (p.settings) checkPiece(`${manifest.id} slot "${name}" ${p.entry}`, [...block.matchAll(/<mw-f k="(\w+)">/g)].map((m) => ({ role: m[1]!, label: "" })), p.settings);
         return pickFacts(block, p.settings);
       },
-      mark ? `${manifest.section}/${name}` : undefined,
+      mark && !zoneOf.has(name) ? `${manifest.section}/${name}` : undefined,
+      zoneOf.has(name) ? `${manifest.section}/${zoneOf.get(name)}` : undefined,
     );
   });
+}
+
+// A card's zones in other templates (the mini profile, L2d), in the preview: each is its stand-in
+// element around that template's slots. With the buyer's zone, the stand-in prints as a card of
+// its own, as the paid skin prints the template (expandCard). Before the first edit, the stand-in
+// and the slots' pieces carry the zone's canvas addresses (zoneOf), as markCardPre does for the
+// card's own zones.
+function singleZones(html: string, manifest: PartManifest, pick: Pick, mark: boolean, free: (id: string) => string | undefined, zoneOf: Map<string, string>): string {
+  const card = manifest.card!;
+  for (const [z, cls] of Object.entries(card.zones) as [Zone, string][]) {
+    const t = zoneTemplate(card.template, z);
+    if (t === card.template) continue;
+    const names = Object.entries(manifest.slots ?? {}).filter(([, d]) => d.template === t).map(([n]) => n);
+    const at = Math.min(...names.map((n) => html.indexOf(`<mw-slotset n="${n}">`)).filter((i) => i >= 0));
+    if (!Number.isFinite(at)) continue;
+    // The stand-in: the last element with the zone's class that opens before its first slot set.
+    const opens = [...html.slice(0, at).matchAll(/<([a-zA-Z][\w-]*)\b[^>]*\sclass=(["'])([^"']*)\2[^>]*>/g)].filter((m) => m[3]!.split(/\s+/).includes(cls));
+    const open = opens[opens.length - 1];
+    if (!open || open[0].includes("data-mw-canvas") || open[0].includes("data-mw-card")) continue;
+    const zone = pick.zones?.[z];
+    const view = cardView(manifest, t);
+    if (zone && view) {
+      // Every slot set waits outside the tree (their choices hold tags inside attributes), the
+      // stand-in's own ones as {{slot:name}}.
+      const sets = new Map<string, string>();
+      const held: string[] = [];
+      const source = html.replace(/<mw-slotset n="([\w-]+)">([\s\S]*?)<\/mw-slotset>/g, (m, n: string, body: string) => {
+        if (names.includes(n) && !sets.has(n)) {
+          sets.set(n, body);
+          return `{{slot:${n}}}`;
+        }
+        held.push(m);
+        return `<mw-hold i="${held.length - 1}"></mw-hold>`;
+      });
+      const start = source.indexOf(open[0]);
+      const end = closeOf(source, start, open[1]!);
+      const printed = expandCard(source.slice(start, end), { ...manifest, card: view }, { [z]: zone }, mark, (p, info, name) => {
+        const body = sets.get(name) ?? "";
+        const found = new Map<string, string>();
+        for (const b of body.matchAll(/<mw-b k="([\w:-]+)">([\s\S]*?)<\/mw-b>/g)) found.set(b[1]!, b[2]!);
+        const json = /<mw-fieldvals>([\s\S]*?)<\/mw-fieldvals>/.exec(body)?.[1];
+        const vals = (json ? JSON.parse(json) : {}) as Record<string, string>;
+        const piece = p as unknown as Piece;
+        const id = pieceBlockId(info, piece);
+        const block = copyHtml(found.get(choiceKey(piece)) ?? (p.block ? free(p.block) : undefined) ?? "", id, p.id);
+        if (typeof p.entry !== "string") return customHtml(block, p.entry, (k) => vals[k] ?? "");
+        return pickFacts(block, p.settings);
+      });
+      html = (source.slice(0, start) + printed + source.slice(end)).replace(/<mw-hold i="(\d+)"><\/mw-hold>/g, (_m, i: string) => held[Number(i)]!);
+    } else if (mark && cardReady(manifest.id)) {
+      for (const n of names) zoneOf.set(n, z);
+      const i = open.index!;
+      html = html.slice(0, i) + open[0].replace(/^<[a-zA-Z][\w-]*/, (m) => `${m} data-mw-canvas="${manifest.section}/${z}" data-mw-canvas-pre`) + html.slice(i + open[0].length);
+    }
+  }
+  return html;
+}
+
+// Each card in the page (L4): the element with the card's root class around each of its
+// template's slot sets, given to fn whole. Slot sets wait outside the tree while the cards are
+// found, since their choices hold tags inside attributes.
+function eachCard(html: string, manifest: PartManifest, fn: (card: string) => string): string {
+  const card = manifest.card!;
+  const mine = Object.entries(manifest.slots ?? {}).filter(([, d]) => d.template === card.template).map(([n]) => n);
+  const held: string[] = [];
+  const source = html.replace(/<mw-slotset n="([\w-]+)">[\s\S]*?<\/mw-slotset>/g, (m, n: string) => {
+    held.push(m);
+    return `<mw-hold i="${held.length - 1}"${mine.includes(n) ? " mine" : ""}></mw-hold>`;
+  });
+  const back = (s: string) => s.replace(/<mw-hold i="(\d+)"( mine)?><\/mw-hold>/g, (_m, i: string) => held[Number(i)]!);
+  let out = "";
+  let rest = source;
+  for (;;) {
+    const at = rest.search(/<mw-hold i="\d+" mine>/);
+    if (at < 0) break;
+    const opens = [...rest.slice(0, at).matchAll(/<([a-zA-Z][\w-]*)\b[^>]*\sclass=(["'])([^"']*)\2[^>]*>/g)].filter((m) => m[3]!.split(/\s+/).includes(card.root!));
+    const open = opens[opens.length - 1];
+    if (!open) break;
+    const start = open.index!;
+    const end = closeOf(rest, start, open[1]!);
+    if (end <= at) break;
+    out += back(rest.slice(0, start)) + fn(back(rest.slice(start, end)));
+    rest = rest.slice(end);
+  }
+  return out + back(rest);
+}
+
+// The end of the element that opens at start: just past its matching close tag.
+function closeOf(html: string, start: number, tag: string): number {
+  const re = new RegExp(`<(/?)${tag}\\b[^>]*>`, "gi");
+  re.lastIndex = start;
+  let depth = 0;
+  for (let m = re.exec(html); m; m = re.exec(html)) {
+    depth += m[1] ? -1 : 1;
+    if (depth === 0) return m.index + m[0].length;
+  }
+  throw new Error(`no close for <${tag}>`);
+}
+
+// Marks a card's stand-ins before its first edit (preview only). zoneOf gets each of the card
+// template's slots' zone: the zone whose stand-in holds it.
+function markCardPre(html: string, manifest: PartManifest, zoneOf: Map<string, string>): string {
+  const card = manifest.card!;
+  const mine = Object.entries(manifest.slots ?? {}).filter(([, d]) => d.template === card.template).map(([n]) => n);
+  if (!mine.some((n) => html.includes(`<mw-slotset n="${n}">`))) return html;
+  const held: string[] = [];
+  const source = html.replace(/<mw-slotset n="([\w-]+)">[\s\S]*?<\/mw-slotset>/g, (m, name: string) => {
+    held.push(m);
+    return mine.includes(name) ? `{{slot:${name}}}<mw-hold i="${held.length - 1}"></mw-hold>` : `<mw-hold i="${held.length - 1}"></mw-hold>`;
+  });
+  const src = canvasSource(source, manifest.id, [], card.openers);
+  const zoneClass = new Map(Object.entries(card.zones).map(([z, c]) => [c!, z]));
+  const zoneIn = (chain: ElNode[]): string | undefined => {
+    for (let k = chain.length - 1; k >= 0; k--) for (const c of (/\sclass=(["'])([\s\S]*?)\1/.exec(chain[k]!.open)?.[2] ?? "").split(/\s+/)) if (zoneClass.has(c)) return zoneClass.get(c);
+    return undefined;
+  };
+  const add = new Map<string, string[]>();
+  const tag = (open: string, attrs: string) => add.set(open, [...(add.get(open) ?? []), attrs]);
+  // The card's own outer element may be its zone too (a forum row's, L4).
+  const outer = { t: "el", open: src.open } as ElNode;
+  for (const name of mine) {
+    const z = zoneIn([outer, ...(src.chains.get(name) ?? [])]);
+    if (z) zoneOf.set(name, z);
+  }
+  for (const [name, o] of src.openers) {
+    const self = parseTree(o.html, manifest.id)[0];
+    const z = zoneIn([outer, ...o.chain, ...(self && self.t === "el" ? [self] : [])]);
+    if (z) tag(o.open, `data-mw-piece="${manifest.section}/${z}/${name}" data-mw-kind="${name}"`);
+  }
+  for (const [z, cls] of Object.entries(card.zones)) {
+    const el = findByClass(parseTree(source, manifest.id), cls!);
+    if (el) tag(el.open, `data-mw-canvas="${manifest.section}/${z}" data-mw-canvas-pre`);
+  }
+  let out = source;
+  for (const [open, attrs] of add) out = out.replace(open, open.replace(/^<[a-zA-Z][\w-]*/, (m) => `${m} ${attrs.join(" ")}`));
+  return out.replace(/\{\{slot:[\w-]+\}\}/g, "").replace(/<mw-hold i="(\d+)"><\/mw-hold>/g, (_m, i: string) => held[Number(i)]!);
 }
 
 // The stylesheet a part brings: its own CSS, then the CSS of each block the buyer uses,

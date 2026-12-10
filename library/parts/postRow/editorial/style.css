@@ -356,3 +356,22 @@
     text-align: left;
   }
 }
+
+/* mw:card-zones */
+/* Card zones (L2): after a buyer's first edit the post's columns are zones. They keep the body's
+   spacing, and the mini profile's column (c1) sits on the right unless the side option says left. */
+.mwp > .mw-card-body {
+  gap: var(--spacing-lg);
+  padding: var(--spacing-lg);
+}
+
+@media (min-width: 769px) {
+  .mwp > .mw-card-body > .mw-zone-c1 {
+    order: 9;
+  }
+
+  .mw-postrow-side-left .mwp > .mw-card-body > .mw-zone-c1 {
+    order: 0;
+  }
+}
+/* mw:card-zones end */

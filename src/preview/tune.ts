@@ -7,12 +7,14 @@
 // change, free after purchase (CLAUDE.md section 8). The panel says which is which.
 
 import { canvasCard } from "../editor/panel/canvas-card";
-import { CANVAS_NAME } from "../spec/canvas";
+import { placeName } from "../editor/canvas-edits";
+import { CANVAS_NAME, isCanvasName } from "../spec/canvas";
+import { ZONE_NAMES, type Zone } from "../spec/card";
 import type { ButtonSetting, ColorRoles, ElementStyle, Gradient, LayoutSection, ThemeSpec } from "../spec/schema";
 import { checkLayout, componentOf, dropUnpicked, fitPage, layoutEmpty, slotKey, type LibraryIndex, withBuyerBoxes } from "../spec/arrangement";
 import type { PieceRef } from "../editor/edits";
 import { arrangementCard } from "../editor/panel/arrangement";
-import { layersList } from "../editor/panel/layers";
+import { canvasPhoneList, layersList } from "../editor/panel/layers";
 import { styleBox } from "../editor/panel/style-box";
 import type { Edit, EditResult } from "../editor/edits";
 
@@ -91,7 +93,7 @@ export interface PickedElement {
   address: string;
   name: string;
   parents: { address: string; name: string; seen?: Seen }[];
-  now: { size: number; weight: number; spacing: number; lineHeight: number; padX: number; padY: number; radius: number; opacity: number; color: string; background: string; width?: number; pic?: boolean; words?: boolean; guard?: boolean };
+  now: { size: number; weight: number; spacing: number; lineHeight: number; padX: number; padY: number; radius: number; opacity: number; color: string; background: string; width?: number; pic?: boolean; words?: boolean; guard?: boolean; framed?: boolean };
   // Its text color and the solid color behind it as the preview drew them, and the theme on
   // screen then, for the readability readout. Left out when the frame could not measure them.
   seen?: Seen;
@@ -653,9 +655,10 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       const part = ctx.parts.find((x) => x.id === ctx.spec().parts[sec]?.part);
       const slot = part?.slots?.[slotName];
       // A piece on a header canvas (K3) has no slot: its own small card.
-      if (!slot && slotName === CANVAS_NAME && part) {
+      const canvasKey = part ? `${part.id}/${slotName}` : "";
+      if (part && isCanvasName(slotName) && (!slot || ctx.spec().layout?.canvases?.[canvasKey] || ctx.lib.canvases?.[canvasKey])) {
         const place = el("div", { class: "tune-inspect-place" });
-        place.append(el("p", { class: "tune-inspect-sub" }, "Where it sits in the header"));
+        place.append(el("p", { class: "tune-inspect-sub" }, slotName === CANVAS_NAME ? "Where it sits in the header" : `Where it sits in the ${placeName(sec)}: ${ZONE_NAMES[slotName as Zone].toLowerCase()}`));
         canvasCard(place, { section: sec, slot: slotName, id }, { spec: ctx.spec, dispatch: (e) => ctx.dispatch(e) }, ctx.lib, {
           shade,
           shaded,
@@ -671,6 +674,14 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
             },
           },
         });
+        // A bundle piece on a card splits there too (L4).
+        const parts = slotName === CANVAS_NAME ? [] : (ctx.splitParts?.(p.piece) ?? []);
+        if (parts.length) {
+          const piece = p.piece;
+          const split = el("button", { type: "button", class: "pv-btn" }, "Split into pieces");
+          split.addEventListener("click", () => ctx.splitPiece?.(piece));
+          place.append(el("p", { class: "tune-note" }, `Split it into ${parts.join(", ")}, so each moves on its own.`), split);
+        }
         panes.layout.append(place);
       }
       if (slot) {
@@ -729,6 +740,12 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
           const layers = el("details", { class: "tune-inspect-layers", open: "" });
           layers.append(el("summary", {}, "Layers"));
           layersList(layers, componentOf(sec, tpl), { spec: ctx.spec, dispatch: (e) => ctx.dispatch(e), select: (ref) => ref && ctx.selectPiece?.(ref), selected: () => p.piece ?? null, phone: true }, withBuyerBoxes(ctx.spec(), ctx.lib));
+          panes.layout.append(layers);
+        } else if (isCanvasName(slotName) && slotName !== CANVAS_NAME && ctx.spec().parts[sec]) {
+          // A card's zone (L4): its pieces' phone rules.
+          const layers = el("details", { class: "tune-inspect-layers", open: "" });
+          layers.append(el("summary", {}, "Layers"));
+          canvasPhoneList(layers, { section: sec, slot: slotName, part: ctx.spec().parts[sec]!.part }, { spec: ctx.spec, dispatch: (e) => ctx.dispatch(e), select: (ref) => ref && ctx.selectPiece?.(ref), selected: () => p.piece ?? null, phone: true }, ctx.lib);
           panes.layout.append(layers);
         }
       }
@@ -900,7 +917,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         "Shape",
         select([{ value: "", label: "The layout's own" }, ...Object.entries(ELEMENT_RATIOS).map(([value, label]) => ({ value, label }))], now.ratio ?? "", (v) => set((x) => (x.ratio = own(v) as ElementStyle["ratio"]), true)),
       );
-      {
+      if (!p.now.framed) {
         const start = Math.round(Math.min(ELEMENT_WIDTH[1], Math.max(ELEMENT_WIDTH[0], p.now.width || 200)));
         const w = now.box?.w && now.box.w !== "auto" && "px" in now.box.w ? now.box.w.px : undefined;
         const r = row(box, "Width", slider(ELEMENT_WIDTH[0], ELEMENT_WIDTH[1], 1, w ?? start, (v) => `${v} px`, (v) => {
@@ -929,7 +946,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     // The box (F7, spec version 4): fill, border, corners, shadow, spacing, size and effects.
     box = styleBox(
       { el, row, select, slider, checkbox, group: (t, start) => group(t, start), color: (label, value, start, put) => colorControl(label, value, start, put), gradient: (parent, g, edit) => gradientEditor(parent, g, edit, skinColors) },
-      { now, seen: { padX: p.now.padX, padY: p.now.padY, radius: p.now.radius, width: p.now.width }, roles: { accent: roles.accent, surface: roles.surface, text: roles.text, border: roles.border }, set, guarded: !!p.now.guard, memo: open, id: addr },
+      { now, seen: { padX: p.now.padX, padY: p.now.padY, radius: p.now.radius, width: p.now.width }, roles: { accent: roles.accent, surface: roles.surface, text: roles.text, border: roles.border }, set, guarded: !!p.now.guard, framed: !!p.now.framed, memo: open, id: addr },
     );
     // Shaped edge and texture (Tracey, 2026-12-08). Off until the buyer picks one.
     row(box, "Edge shape", select([{ value: "", label: "Straight (the layout's own)" }, ...Object.entries(ELEMENT_EDGES).map(([value, label]) => ({ value, label }))], now.edge?.shape ?? "", (v) =>

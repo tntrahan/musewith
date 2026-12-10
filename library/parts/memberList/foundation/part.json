@@ -68,5 +68,14 @@
       ],
       "axis": "column"
     }
+  },
+  "card": {
+    "template": "memberlist_row",
+    "openers": {},
+    "zones": {
+      "top": "fmc-header",
+      "c1": "fmc-body"
+    },
+    "root": "foundation-member-card"
   }
 }

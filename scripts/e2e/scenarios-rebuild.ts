@@ -108,14 +108,17 @@ export const REBUILD: Scenario[] = [
     id: "S5",
     name: "Foundation forum row: split Last post, its picture to the first row",
     async run(b) {
-      await b.pick("index/row/lastpost");
+      const row = (sp: Spec) => sp.layout?.canvases?.[`${sp.parts.index!.part}/c1`];
+      await b.pick("index/c1/lastpost");
       await b.page.click('.tune-inspect-place button:has-text("Split into pieces")');
       await b.settle();
       const split = await b.spec();
-      if (!pieceOf(split, "index", "row", "lastavatar")) throw new Error(`the row holds ${JSON.stringify(ids(split, "index", "row"))}`);
-      await b.dragPiece("index/row/lastavatar", (r) => ({ x: r.x + 20, y: r.y + r.h / 2 }), "index/row/forumtitle");
+      if (!row(split)?.pieces.some((p) => p.id === "lastavatar")) throw new Error(`the row holds ${JSON.stringify(row(split)?.pieces.map((p) => p.id))}`);
+      await b.dragPiece("index/c1/lastavatar", (r) => ({ x: r.x + 20, y: r.y + 8 }), "index/c1/forumtitle");
       await b.settle();
-      expectEqual("picture row", pieceOf(await b.spec(), "index", "row", "lastavatar")?.cell?.r, 1);
+      const s = row(await b.spec())!;
+      const at = (id: string) => s.pieces.find((p) => p.id === id)!.frame;
+      expectEqual("picture on the title's row", at("lastavatar").y, at("forumtitle").y);
       await b.undoAll(2);
     },
   },

@@ -11,6 +11,7 @@
 // says which may and where to); one inside a buyer's piece still acts on the piece.
 
 import { isBox, nameOf as containerName, type Region } from "../../spec/page";
+import { startEdges } from "./edges";
 import { containerGrab, containerOf, sizeButton, sizeGrab } from "./page";
 import type { ChainItem, FrameBoot, FromFrame, SlotMeta } from "../protocol";
 import type { PieceRef } from "../edits";
@@ -78,6 +79,8 @@ export function start(win: Window & { __MW?: FrameBoot }): void {
   startProtect(doc, (k) => send({ t: "key", ...k }));
   startLinks(doc, (page) => send({ t: "go", page }), (text, y) => overlay.note(text, y));
   const picker = startPick(doc, boot, overlay, busy);
+  // A card's column edges drag (L2c).
+  if (editing) startEdges(doc, () => !busy(), (m) => send(m as Out));
 
   // ---------- Selection ----------
   let selected: SelectRef | null = null;

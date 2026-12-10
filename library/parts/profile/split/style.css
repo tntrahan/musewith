@@ -291,3 +291,11 @@ a.mwpf-tag-link:focus-visible {
     border-top: 2px solid var(--color-border-dark);
   }
 }
+
+/* mw:card-zones */
+/* Card zones (L3): after a buyer's first edit the two sides are zones. Both stay as tall as the
+   body, as the two sides were, so the writer's side keeps its color to the bottom. */
+.mwpf > .mw-card-body {
+  align-items: stretch;
+}
+/* mw:card-zones end */

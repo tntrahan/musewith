@@ -84,5 +84,26 @@
       ],
       "axis": "row"
     }
+  },
+  "card": {
+    "template": "post_row",
+    "openers": {
+      "date": {
+        "class": "post-date"
+      },
+      "miniprofile": {
+        "class": "post-miniprofile"
+      },
+      "post": {
+        "class": "post-content"
+      }
+    },
+    "zones": {
+      "top": "post-header",
+      "c1": "post-miniprofile",
+      "c2": "post-content-wrapper",
+      "bottom": "post-footer",
+      "mini": "mini-profile"
+    }
   }
 }

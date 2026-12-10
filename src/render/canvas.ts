@@ -17,7 +17,8 @@
 
 import { parseTree, printTree, type ElNode, type TNode } from "./tree";
 import { phoneAttrs } from "./grid";
-import { WORD_KINDS, carried, isPanel, layerOf, phoneOrder, printOrder, canvasRows, type Canvas, type CanvasPiece } from "../spec/canvas";
+import { WORD_KINDS, carried, colsOf, isPanel, layerOf, phoneOrder, printOrder, canvasRows, type Canvas, type CanvasPiece } from "../spec/canvas";
+import { BODY_ZONES, isLive, zoneRows, type Zone } from "../spec/card";
 import { CANVAS_COLS, CANVAS_DESIGN_WIDTH, CANVAS_ROW, LIVE_ROOM_MAX } from "../spec/sections";
 
 // Where one slot sits: the elements between the part's outer element and the slot, outermost first.
@@ -32,23 +33,45 @@ export interface CanvasSource {
   // Every slot the source or a block in it holds, with its chain.
   chains: Map<string, SlotChain>;
   // Elements under the outer element that hold a Jcink page macro and no slot (the breadcrumb,
-  // <% NAVIGATION %>): never pieces, they print whole after the canvas (L1).
+  // <% NAVIGATION %>), and openers marked after (tab panels): never pieces, they print whole
+  // after the canvas (L1).
   kept: string[];
+  // Menus that open, written in the wrapper (L1a-3): each one piece, printed whole with its list
+  // slots, with the chain of elements around it.
+  openers: Map<string, { html: string; open: string; chain: SlotChain }>;
+  // The outer element's children, after the openers came out (a card finds its zone boxes here).
+  kids: TNode[];
 }
 
 const SLOT_RE = /\{\{slot:([\w-]+)\}\}/;
 
 // The outer element and the chain to each slot. blockSlots: for a block that holds a slot (the
 // Hero's name panel), the slot it holds and the block's own chain to it, found the same way.
-export function canvasSource(source: string, id: string, blockSlots: { slot: string; holds: string; html: string }[]): CanvasSource {
+export function canvasSource(source: string, id: string, blockSlots: { slot: string; holds: string; html: string }[], openerDefs: Record<string, { class: string; after?: true }> = {}, rootClass?: string): CanvasSource {
   const nodes = parseTree(source, id);
-  const i = nodes.findIndex((n) => n.t === "el");
+  // The canvas's element: the first, or the one with the part's root class (the sidebar's aside,
+  // after its phone bar).
+  const i = nodes.findIndex((n) => n.t === "el" && (!rootClass || (classOf(n.open) ?? "").split(/\s+/).includes(rootClass)));
   if (i < 0) throw new Error(`${id}: the wrapper has no outer element`);
   const root = nodes[i] as ElNode;
+  // Openers come out of the tree first, so their list slots get no chain.
+  const openers = new Map<string, { html: string; open: string; chain: SlotChain }>();
+  const after: string[] = [];
+  for (const [name, def] of Object.entries(openerDefs)) {
+    for (;;) {
+      const hit = takeByClass(root.kids, def.class, []);
+      if (!hit) break;
+      if (def.after) after.push(printTree([hit.el]));
+      else openers.set(name, { html: printTree([hit.el]), open: hit.el.open, chain: hit.chain });
+      if (!def.after) break;
+    }
+    if (!def.after && !openers.has(name)) throw new Error(`${id}: no element of class ${def.class} for "${name}"`);
+  }
   const chains = new Map<string, SlotChain>();
   walk(root.kids, [], chains);
   const kept: string[] = [];
   keep(root.kids, kept);
+  kept.push(...after);
   // Slots inside blocks, as deep as they go.
   for (let round = 0; round < 4; round++) {
     for (const b of blockSlots) {
@@ -60,7 +83,41 @@ export function canvasSource(source: string, id: string, blockSlots: { slot: str
       if (tail) chains.set(b.holds, [...home, ...tail]);
     }
   }
-  return { open: root.open, close: root.close, before: printTree(nodes.slice(0, i)), after: printTree(nodes.slice(i + 1)), chains, kept };
+  return { open: root.open, close: root.close, before: printTree(nodes.slice(0, i)), after: printTree(nodes.slice(i + 1)), chains, kept, openers, kids: root.kids };
+}
+
+// The first element with this class, left in the tree.
+export function findByClass(list: TNode[], cls: string): ElNode | null {
+  for (const n of list) {
+    if (n.t === "el") {
+      if ((classOf(n.open) ?? "").split(/\s+/).includes(cls)) return n;
+      const hit = findByClass(n.kids, cls);
+      if (hit) return hit;
+    } else if (n.t === "if") {
+      const hit = findByClass(n.kids, cls);
+      if (hit) return hit;
+    }
+  }
+  return null;
+}
+
+// The first element with this class, taken out of the tree, with the elements around it.
+function takeByClass(list: TNode[], cls: string, chain: ElNode[]): { el: ElNode; chain: SlotChain } | null {
+  for (let k = 0; k < list.length; k++) {
+    const n = list[k]!;
+    if (n.t === "el") {
+      if ((classOf(n.open) ?? "").split(/\s+/).includes(cls)) {
+        list.splice(k, 1);
+        return { el: n, chain };
+      }
+      const hit = takeByClass(n.kids, cls, [...chain, n]);
+      if (hit) return hit;
+    } else if (n.t === "if") {
+      const hit = takeByClass(n.kids, cls, chain);
+      if (hit) return hit;
+    }
+  }
+  return null;
 }
 
 const hasSlot = (list: TNode[]): boolean => list.some((n) => n.t === "slot" || ((n.t === "el" || n.t === "if") && hasSlot(n.kids)));
@@ -70,6 +127,8 @@ function keep(list: TNode[], out: string[]): void {
     if (hasSlot(n.kids)) keep(n.kids, out);
     // A Jcink page macro, or the preview's stand-in for one ({{raw:core-NAVIGATION}}).
     else if (/<%\s*[A-Z]|\{\{raw:core-/.test(printTree(n.kids))) out.push(printTree([n]));
+    // Jcink's permalink anchor on a post (L2): it stays, at the top of the card.
+    else if (/\sname=(["'])entry/.test(n.open)) out.push(printTree([n]));
   }
 }
 
@@ -148,6 +207,14 @@ export function phoneRows(canvas: Canvas): Map<string, { row: number; span: numb
 // The canvas, printed. print(p) gives a piece's HTML and its home chain. mark: the preview's
 // "<section>/main" for the editor's data attributes. The paid skin never marks.
 export function printCanvas(src: CanvasSource, canvas: Canvas, print: (p: CanvasPiece) => CanvasPrint, mark?: string): string {
+  const open = src.open.replace(/^<([a-zA-Z][\w-]*)/, (m) => `${m} data-mw-canvas-root`);
+  const kept = src.kept.length ? `\n${src.kept.join("\n")}` : "";
+  return `${src.before}${open}\n${printGrid(canvas, print, mark)}${kept}\n${src.close}${src.after}`;
+}
+
+// One canvas's grid and its pieces. rows: a card zone's own row sizes (its live pieces grow, L2).
+// extra: more of the grid's style (a body column's share of the card).
+export function printGrid(canvas: Canvas, print: (p: CanvasPiece) => CanvasPrint, mark?: string, opts: { rows?: string; extra?: string; cls?: string } = {}): string {
   const shown = canvas.pieces.filter((p) => !p.hidden);
   const rows = phoneRows(canvas);
   const pieces = printOrder(shown).map((p) => {
@@ -164,7 +231,7 @@ export function printCanvas(src: CanvasSource, canvas: Canvas, print: (p: Canvas
     const clamp = room ? [`display: -webkit-box`, `-webkit-box-orient: vertical`, `-webkit-line-clamp: ${room}`, `overflow: hidden`, `overflow-wrap: anywhere`] : [];
     // A viewer box must keep Jcink's display: none, so the clamp goes on the piece inside it.
     if (!p.who) style.push(...clamp);
-    const attrs = [`data-mw-cp`, isPanel(p) ? "data-mw-panel" : "", WORD_KINDS.includes(kind) ? "data-mw-words" : "", room ? `data-mw-room="${room}"` : "", ph.attrs, mark ? `data-mw-piece="${mark}/${p.id}" data-mw-kind="${kind}"` : ""].filter(Boolean).join(" ");
+    const attrs = [`data-mw-cp`, isPanel(p) ? "data-mw-panel" : "", WORD_KINDS.includes(kind) ? "data-mw-words" : "", isLive(p) ? "data-mw-live" : "", room ? `data-mw-room="${room}"` : "", ph.attrs, mark ? `data-mw-piece="${mark}/${p.id}" data-mw-kind="${kind}"` : ""].filter(Boolean).join(" ");
     // A piece one viewer sees (L1) sits in a grid item that carries Jcink's viewer class, so
     // `.g-2 { display: block !important }` never touches the piece's own display (council).
     if (p.who) {
@@ -175,14 +242,56 @@ export function printCanvas(src: CanvasSource, canvas: Canvas, print: (p: Canvas
     }
     return carry(chain, onRoot(html, attrs, style.join("; ")));
   });
-  const open = src.open.replace(/^<([a-zA-Z][\w-]*)/, (m) => `${m} data-mw-canvas-root`);
   // With pieces for one viewer, the canvas is as tall as what each viewer sees: Jcink's group
   // number says who is looking (2 is a guest), and the CSS picks the guest's rows.
   const split = canvas.pieces.some((p) => p.who && !p.hidden);
   const height = split ? `--mw-rows: ${canvasRows(canvas, "member")}; --mw-rows-g: ${canvasRows(canvas, "guest")}` : `--mw-rows: ${canvasRows(canvas)}`;
-  const canvasOpen = `<div class="mw-canvas"${split ? ` data-mw-g="<!-- |g_id| -->"` : ""}${mark ? ` data-mw-canvas="${mark}"` : ""} style="${height}">`;
-  const kept = src.kept.length ? `\n${src.kept.join("\n")}` : "";
-  return `${src.before}${open}\n${canvasOpen}\n${pieces.join("\n")}\n</div>${kept}\n${src.close}${src.after}`;
+  const cols = canvas.cols ? `; --mw-cols: ${canvas.cols}` : "";
+  const tracks = opts.rows ? `; grid-template-rows: ${opts.rows}` : "";
+  const extra = opts.extra ? `; ${opts.extra}` : "";
+  const canvasOpen = `<div class="mw-canvas${opts.cls ? ` ${opts.cls}` : ""}"${split ? ` data-mw-g="<!-- |g_id| -->"` : ""}${mark ? ` data-mw-canvas="${mark}"` : ""} style="${height}${cols}${tracks}${extra}">`;
+  return `${canvasOpen}\n${pieces.join("\n")}\n</div>`;
+}
+
+// A card (L2): the part's outer element, what it keeps (the permalink anchor), then its zones in
+// order: the top bar, the body's columns side by side, the bottom bar. zones: each zone's canvas.
+// mark: the preview's "<section>" for the editor's data attributes.
+// boxes: a zone's own element from the part (the post header's bar), whose look it keeps: its
+// background, border and padding draw around the zone's grid.
+// One zone's grid: its own rows (a live piece's last row grows), a body column's share of the card.
+function printZone(c: Canvas, z: Zone, print: (p: CanvasPiece) => CanvasPrint, mark?: string, share = false): string {
+  return printGrid(c, print, mark ? `${mark}/${z}` : undefined, { rows: zoneRows(c, canvasRows(c), CANVAS_ROW), cls: `mw-zone mw-zone-${z}`, ...(share ? { extra: `--mw-share: ${colsOf(c)}` } : {}) });
+}
+
+export function printCard(src: CanvasSource, zones: Partial<Record<Zone, Canvas>>, print: (p: CanvasPiece) => CanvasPrint, mark?: string, boxes: Partial<Record<Zone, ElNode>> = {}): string {
+  const grid = (z: Zone) => {
+    const c = zones[z]!;
+    const body = (BODY_ZONES as readonly string[]).includes(z);
+    const g = printZone(c, z, print, mark, body && !boxes[z]);
+    const box = boxes[z];
+    if (!box) return g;
+    const open = box.open.replace(/^<([a-zA-Z][\w-]*)/, (m) => `${m} data-mw-zone-box${body ? ` style="--mw-share: ${colsOf(c)}"` : ""}`);
+    // An ornament divider in the zone's own element (the Editorial header's) stays, after the grid.
+    const orn = box.kids.filter((k): k is ElNode => k.t === "el" && /(^|\s)mw-orn(\s|$)/.test(classOf(k.open) ?? ""));
+    return `${open}\n${g}\n${orn.length ? `${printTree(orn)}\n` : ""}${box.close || `</${box.tag}>`}`;
+  };
+  const has = (z: Zone) => !!zones[z];
+  const out: string[] = [];
+  // A box frame's own element (data-mw-frame, hidden until a frame is picked) stays first.
+  const frames = src.kids.filter((k): k is ElNode => k.t === "el" && /\sdata-mw-frame(\s|>|=)/.test(k.open));
+  if (frames.length) out.push(printTree(frames));
+  if (src.kept.length) out.push(src.kept.join("\n"));
+  if (has("top")) out.push(grid("top"));
+  const cols = BODY_ZONES.filter(has);
+  // In a forum row (L4) the body is also the frame's words box, so base/frames.css places it
+  // beside, over or under the forum image as it placed the old .mw-frame-body.
+  const words = /\sdata-mw-frame-scope(\s|>|=)/.test(src.open) ? " mw-frame-body" : "";
+  if (cols.length) out.push(`<div class="mw-card-body${words}">\n${cols.map(grid).join("\n")}\n</div>`);
+  if (has("bottom")) out.push(grid("bottom"));
+  // The mini profile's one zone (L2d), in its own template.
+  if (has("mini")) out.push(grid("mini"));
+  const open = src.open.replace(/^<([a-zA-Z][\w-]*)/, (m) => `${m} data-mw-card`);
+  return `${src.before}${open}\n${out.join("\n")}\n${src.close}${src.after}`;
 }
 
 // Printed once in a skin that has a canvas. The renderer sets each piece's grid-area inline.
@@ -193,7 +302,7 @@ export const CANVAS_CSS = `/* Canvases: every piece at its own place and size (d
 
 .mw-canvas {
   display: grid;
-  grid-template-columns: repeat(${CANVAS_COLS}, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--mw-cols, ${CANVAS_COLS}), minmax(0, 1fr));
   grid-auto-rows: ${CANVAS_ROW}px;
   min-height: calc(var(--mw-rows) * ${CANVAS_ROW}px);
   max-width: ${CANVAS_DESIGN_WIDTH}px;
@@ -206,6 +315,59 @@ export const CANVAS_CSS = `/* Canvases: every piece at its own place and size (d
   min-height: calc(var(--mw-rows-g) * ${CANVAS_ROW}px);
 }
 
+/* Cards (L2): zones in normal flow, the body's columns side by side, each as tall as its own
+   pieces. A live piece's last row grows with its words (grid-template-rows on the zone). */
+[data-mw-card]:not([data-mw-frame-scope]) {
+  display: block !important;
+}
+
+/* A forum row (L4) keeps its own layout: its image frame and the card's body sit where the
+   part puts the frame and the words. */
+[data-mw-frame-scope][data-mw-card] > .mw-card-body {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Words over the forum image: the body keeps to its words, so the photo shows above them. */
+.mw-forumimg-place-behind [data-mw-frame-scope][data-mw-card] > .mw-card-body {
+  flex-grow: 0;
+}
+
+.mw-zone {
+  max-width: none;
+}
+
+.mw-card-body {
+  display: flex;
+  align-items: flex-start;
+}
+
+.mw-card-body > .mw-zone,
+.mw-card-body > [data-mw-zone-box] {
+  flex: var(--mw-share) 1 0%;
+  min-width: 0;
+}
+
+[data-mw-zone-box] {
+  display: block !important;
+  width: auto !important;
+  box-sizing: border-box;
+}
+
+@media (max-width: 767px), (max-device-width: 767px) {
+  .mw-card-body {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .mw-card-body > .mw-zone,
+  .mw-card-body > [data-mw-zone-box] {
+    flex: none;
+    width: 100% !important;
+  }
+}
+
 [data-mw-cp] {
   min-width: 0;
   width: auto !important;
@@ -214,6 +376,16 @@ export const CANVAS_CSS = `/* Canvases: every piece at its own place and size (d
   margin: 0 !important;
   box-sizing: border-box;
   position: relative;
+}
+
+/* A menu that opens (L1a-3) draws over the rest of the bar and the page under it while open. */
+details[data-mw-cp][open],
+[data-mw-cp]:has(details[open]) {
+  z-index: 1000 !important;
+}
+
+.mw-canvas:has(details[open]) {
+  z-index: 1000;
 }
 
 /* Words sit at the top of their rows at their own height. Their rows grow to fit them. */
@@ -231,6 +403,10 @@ export const CANVAS_CSS = `/* Canvases: every piece at its own place and size (d
     grid-template-columns: minmax(0, 1fr);
     grid-auto-rows: auto;
     min-height: 0;
+  }
+
+  .mw-zone {
+    grid-template-rows: none !important;
   }
 
   [data-mw-cp] {

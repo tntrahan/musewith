@@ -28,7 +28,8 @@ import { BLOCK_KINDS, LAYOUT_SECTIONS, SPLITS, type BlockKind, type LayoutSectio
 import { protect } from "./frame-script";
 import { migrate, MigrateError } from "../spec/migrate";
 import { canvasKey, isPanel, layerOf, PICTURE_START, seenBy } from "../spec/canvas";
-import { CANVAS_COLS, CANVAS_DESIGN_WIDTH, SHAPE_BLOCKS, canvasReady } from "../spec/sections";
+import { cardReady, cardZones, MINI_COLS, sameTemplate, zoneTemplate, ZONES } from "../spec/card";
+import { OWN_PIECE_NAMES, CANVAS_COLS, CANVAS_DESIGN_WIDTH, SHAPE_BLOCKS, canvasReady } from "../spec/sections";
 import { allPieces, arrangementOf, renderPick, startGrid, componentOf, componentSlots, isOwn, kindOf, pieceBlock, type LibraryIndex } from "../spec/arrangement";
 import { briefOf, type ScopeBriefs } from "../editor/scope-words";
 import { EditorSession, type ChangeWhy } from "../editor/session";
@@ -230,6 +231,9 @@ function fromFrame(m: FromFrame): void {
       } else finding = null;
       return;
     }
+    case "colWidth":
+      layoutEdit({ t: "zone", section: m.section, op: { op: "width", zone: m.zone, cols: m.cols } });
+      return;
     case "fit":
       if (lastWhy === "edit" || lastWhy === "look") session().amend({ t: "fit", section: m.section, sizes: m.sizes });
       return;
@@ -385,6 +389,18 @@ function splitParts(address: string): BlockKind[] {
   const ref = pieceRef(address);
   if (!ref) return [];
   const pick = current().parts[ref.section];
+  // On a card's zone (L4): the piece from the zone, the kinds its template's slots take.
+  const card = library.parts[pick.part]?.card;
+  if (card && cardReady(pick.part) && (ZONES as readonly string[]).includes(ref.slot)) {
+    const key = `${pick.part}/${ref.slot}`;
+    const canvas = current().layout?.canvases?.[key] ?? library.canvases?.[key];
+    const piece = canvas?.pieces.find((p) => p.id === ref.id);
+    if (!canvas || !piece || typeof piece.entry !== "string") return [];
+    const t = zoneTemplate(card, ref.slot);
+    const takes = new Set(Object.values(library.parts[pick.part]!.slots).filter((d) => d.template === t).flatMap((d) => d.kinds));
+    const held = new Set(canvas.pieces.map((p) => p.id));
+    return (SPLITS[piece.entry as BlockKind] ?? []).filter((k) => takes.has(k) && !held.has(k));
+  }
   const def = withBuyerBoxes(current(), library).parts[pick.part]?.slots[ref.slot];
   if (!def) return [];
   const piece = arrangementOf(current(), ref.section, def, ref.slot).pieces.find((p) => p.id === ref.id);
@@ -497,7 +513,7 @@ function pickedFrom(chain: ChainItem[], piece?: string): PickedElement {
     name: nameOf(first),
     parents: chain.slice(1).map((c) => ({ address: c.a, name: nameOf(c), seen: seenOf(c, first.theme) })),
     seen: seenOf(first, first.theme),
-    now: { size: num("size"), weight: num("weight"), spacing: num("spacing"), lineHeight: Math.round(num("lineHeight") * 20) / 20, padX: num("padX"), padY: num("padY"), radius: num("radius"), opacity: num("opacity"), color: toHex(String(now.color ?? "")), background: toHex(String(now.background ?? "")), width: num("width"), pic: now.pic === 1, words: now.words !== 0, guard: now.guard === 1 },
+    now: { size: num("size"), weight: num("weight"), spacing: num("spacing"), lineHeight: Math.round(num("lineHeight") * 20) / 20, padX: num("padX"), padY: num("padY"), radius: num("radius"), opacity: num("opacity"), color: toHex(String(now.color ?? "")), background: toHex(String(now.background ?? "")), width: num("width"), pic: now.pic === 1, words: now.words !== 0, guard: now.guard === 1, framed: now.framed === 1 },
     phone: state.width === "phone",
     ...(piece ? { piece } : {}),
   };
@@ -510,6 +526,54 @@ let frameGen = 0;
 // slots. Before the first edit its cells are the library's starting frames.
 function canvasBoot(spec: ThemeSpec, slots: Record<string, SlotMeta>): void {
   for (const section of ["header", "navigation"] as const) canvasBootOne(spec, slots, section);
+  cardBoot(spec, slots, "postRow");
+  cardBoot(spec, slots, "profile");
+  cardBoot(spec, slots, "index");
+  cardBoot(spec, slots, "topicList");
+  cardBoot(spec, slots, "memberList");
+  cardBoot(spec, slots, "boardStats");
+}
+// A card's zones (L2): each zone is a canvas, "<section>/<zone>", in place of the card
+// template's slots. Before the first edit its cells are the library's starting frames.
+function cardBoot(spec: ThemeSpec, slots: Record<string, SlotMeta>, section: LayoutSection): void {
+  const part = spec.parts[section]?.part;
+  const def = part ? library.parts[part] : undefined;
+  if (!part || !def?.card || !cardReady(part)) return;
+  const madeZones = cardZones(spec.layout?.canvases, part);
+  for (const z of ZONES) {
+    const key = `${part}/${z}`;
+    // A zone converts with the other zones of its template (the mini profile's on its own).
+    const made = madeZones.some((m) => sameTemplate(m, z));
+    const canvas = made ? spec.layout?.canvases?.[key] : library.canvases?.[key];
+    if (!canvas) continue;
+    const template = zoneTemplate(def.card, z);
+    const own = Object.entries(def.slots).filter(([, d]) => d.template === template);
+    for (const [n] of own) delete slots[`${section}/${n}`];
+    const seen = canvas.pieces.filter((p) => !p.hidden);
+    const layers = Object.fromEntries(seen.map((p) => [p.id, layerOf(p)]).filter(([, l]) => l !== 0));
+    const cols = canvas.cols ?? (z === "mini" ? MINI_COLS : CANVAS_COLS);
+    slots[`${section}/${z}`] = {
+      component: componentOf(section, template),
+      takes: [...new Set(own.flatMap(([, d]) => d.kinds).concat(template === def.card ? (def.openers ?? []) : []))],
+      template,
+      mode: "grid",
+      axis: "row",
+      part,
+      cols,
+      fine: true,
+      cells: seen.map((p) => ({ id: p.id, cell: { c: p.frame.x + 1, r: p.frame.y + 1, w: p.frame.w, h: p.frame.h } })),
+      sizes: Object.fromEntries(Object.keys(BLOCK_KINDS).map((k) => [k, { w: Math.max(1, Math.min(cols, k in SHAPE_BLOCKS ? 6 : 12)), h: 3 }])),
+      ...(Object.keys(layers).length ? { layers } : {}),
+      pieceBlocks: Object.fromEntries(
+        seen.flatMap((p) => {
+          const kind = typeof p.entry === "string" ? p.entry : p.entry.kind;
+          const block = p.block ?? own.map(([, d]) => d.blocks[kind]).find(Boolean);
+          return block ? [[p.id, block]] : [];
+        }),
+      ),
+      canvas: { ...(made ? {} : { pre: true as const }), panels: [] },
+    };
+  }
 }
 function canvasBootOne(spec: ThemeSpec, slots: Record<string, SlotMeta>, section: "header" | "navigation"): void {
   const part = spec.parts[section]?.part;
@@ -518,24 +582,27 @@ function canvasBootOne(spec: ThemeSpec, slots: Record<string, SlotMeta>, section
   const canvas = spec.layout?.canvases?.[key] ?? library.canvases?.[key];
   const def = library.parts[part];
   if (!canvas || !def) return;
-  const own = Object.entries(def.slots).filter(([n, d]) => d.template === "wrapper" && !/^box-/.test(n));
+  const own = Object.entries(def.slots).filter(([n, d]) => d.template === "wrapper" && !/^box-/.test(n) && !d.list);
   for (const [n] of own) delete slots[`${section}/${n}`];
+  // The lists a menu opens stay boxes of their own (L1a-3), and their links may come onto the canvas.
+  const lists = Object.entries(def.slots).filter(([, d]) => d.template === "wrapper" && d.list);
   // Only what the viewer on screen sees: pieces for the other viewer share its cells (L1).
   const seen = canvas.pieces.filter((p) => !p.hidden && seenBy(p, state.viewer));
   const layers = Object.fromEntries(seen.map((p) => [p.id, layerOf(p)]).filter(([, l]) => l !== 0));
   slots[`${section}/main`] = {
     component: componentOf(section, "wrapper"),
-    takes: [...new Set(own.flatMap(([, d]) => d.kinds))],
+    takes: [...new Set([...own, ...lists].flatMap(([, d]) => d.kinds).concat(def.openers ?? []))],
     template: "wrapper",
     mode: "grid",
     axis: "row",
     part,
-    cols: CANVAS_COLS,
+    cols: canvas.cols ?? CANVAS_COLS,
     fine: true,
     cells: seen.map((p) => ({ id: p.id, cell: { c: p.frame.x + 1, r: p.frame.y + 1, w: p.frame.w, h: p.frame.h } })),
     // A piece from Add pieces or another box starts this many columns wide on the canvas (its
     // rows come from its height): wide enough for a line of words, shapes a little smaller.
-    sizes: Object.fromEntries(Object.keys(BLOCK_KINDS).map((k) => [k, PICTURE_START[k] ? { w: PICTURE_START[k]!.w, h: Math.max(1, Math.round((PICTURE_START[k]!.w * CANVAS_DESIGN_WIDTH) / CANVAS_COLS / PICTURE_START[k]!.ratio / 8)) } : { w: k in SHAPE_BLOCKS ? 6 : 12, h: 1 }])),
+    // A sidebar's 12 columns take the same share of its width (L1b).
+    sizes: Object.fromEntries(Object.keys(BLOCK_KINDS).map((k) => [k, PICTURE_START[k] ? { w: PICTURE_START[k]!.w, h: Math.max(1, Math.round((PICTURE_START[k]!.w * CANVAS_DESIGN_WIDTH) / CANVAS_COLS / PICTURE_START[k]!.ratio / 8)) } : { w: k in SHAPE_BLOCKS ? 6 : 12, h: 1 }]).map(([k, z]) => [k, canvas.cols ? { w: Math.max(1, Math.round(((z as { w: number }).w * canvas.cols) / CANVAS_COLS)), h: (z as { h: number }).h } : z])),
     ...(Object.keys(layers).length ? { layers } : {}),
     // A piece borrowed from another part's block (the Welcome from the top bar) drags as that
     // block, so the header takes it back by scope (Tracey, 2026-12-09).
@@ -544,7 +611,7 @@ function canvasBootOne(spec: ThemeSpec, slots: Record<string, SlotMeta>, section
     pieceBlocks: Object.fromEntries(
       seen.flatMap((p) => {
         const kind = typeof p.entry === "string" ? p.entry : p.entry.kind;
-        const block = p.block ?? own.map(([, d]) => d.blocks[kind]).find(Boolean);
+        const block = p.block ?? [...own, ...lists].map(([, d]) => d.blocks[kind]).find(Boolean);
         return block ? [[p.id, block]] : [];
       }),
     ),
@@ -589,7 +656,7 @@ function frameBoot(spec: ThemeSpec, gen: number, html = ""): FrameBoot {
     ...(library.elements ? { elements: elementsOn(html) } : {}),
     page: pageOf(spec, library),
     nav: pageNavKind(spec, library),
-    names: BLOCK_KINDS as Record<string, string>,
+    names: { ...OWN_PIECE_NAMES, ...(BLOCK_KINDS as Record<string, string>) },
     selected: state.selectedRef ?? (state.selected ? { address: state.selected.address } : null),
     scroll: state.scroll,
     ...(landed ? { landed } : {}),

@@ -12,6 +12,7 @@ import { canvasSlots, placeName } from "../canvas-edits";
 import type { CardHost } from "./arrangement";
 import { pieceName, type Edit, type PieceRef } from "../edits";
 import { elementName } from "./layers";
+import { BODY_ZONES, CARD_COLS, cardZones, columnWidths, isZone, ZONE_MIN_COLS, ZONE_NAMES, type BodyZone } from "../../spec/card";
 
 // Kinds that show a picture.
 const PICTURE = /image|portrait|avatar|picture|photo/;
@@ -35,10 +36,11 @@ const h = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, 
 };
 
 // The piece as the canvas holds it now: the buyer's canvas, else the library's starting one.
-export function canvasPiece(spec: ReturnType<CardHost["spec"]>, lib: LibraryIndex, section: LayoutSection, id: string): CanvasPiece | null {
+export function canvasPiece(spec: ReturnType<CardHost["spec"]>, lib: LibraryIndex, section: LayoutSection, id: string, zone = "main"): CanvasPiece | null {
   const part = spec.parts[section]?.part;
   if (!part) return null;
-  const key = canvasKey(part);
+  // A card's zone (L2), or the header's one canvas.
+  const key = `${part}/${zone}`;
   const canvas = spec.layout?.canvases?.[key] ?? lib.canvases?.[key];
   return canvas?.pieces.find((p) => p.id === id) ?? null;
 }
@@ -67,7 +69,7 @@ export function canvasCard(root: HTMLElement, ref: PieceRef, host: CardHost, lib
   root.append(card);
   const draw = () => {
     card.replaceChildren();
-    const p = canvasPiece(host.spec(), lib, ref.section as LayoutSection, ref.id);
+    const p = canvasPiece(host.spec(), lib, ref.section as LayoutSection, ref.id, ref.slot);
     const kind = p ? (typeof p.entry === "string" ? p.entry : p.entry.kind) : ref.id;
     const place = placeName(ref.section as LayoutSection);
     card.append(h("p", { class: "tune-note" }, `Drag it anywhere in the ${place}. Drag a handle to resize it.`));
@@ -109,7 +111,8 @@ export function canvasCard(root: HTMLElement, ref: PieceRef, host: CardHost, lib
     }
     // Words over a picture: check it reads well, or add a shade behind the words.
     const part = host.spec().parts[ref.section]?.part;
-    const all = part ? (host.spec().layout?.canvases?.[canvasKey(part)] ?? lib.canvases?.[canvasKey(part)])?.pieces ?? [] : [];
+    const key = part ? `${part}/${ref.slot}` : "";
+    const all = part ? (host.spec().layout?.canvases?.[key] ?? lib.canvases?.[key])?.pieces ?? [] : [];
     if (p && part && !PICTURE.test(kind) && !isPanel(p) && all.some((o) => o !== p && !o.hidden && PICTURE.test(kindOf(o)) && !isPanel(o) && overlap(o.frame, p.frame))) {
       const advice = h("div", { class: "tune-slot-advice", role: "note" }, h("p", { class: "tune-note" }, "Words over a picture can be hard to read. Check them in light and dark."));
       const block = blockOf(lib, part, p);
@@ -137,6 +140,8 @@ export function canvasCard(root: HTMLElement, ref: PieceRef, host: CardHost, lib
       }
       card.append(row);
     }
+    // The card's zones (L2c): columns and bars change only here, never by a drop.
+    if (part && isZone(ref.slot) && lib.parts[part]?.card) zoneControls(card, host, lib, ref.section as LayoutSection, part, ref.slot, send);
     const layer = h("div", { class: "tune-row tune-canvas-layer" });
     const fwd = h("button", { type: "button", class: "pv-btn tune-small" }, "Bring forward");
     const back = h("button", { type: "button", class: "pv-btn tune-small" }, "Send back");
@@ -146,8 +151,8 @@ export function canvasCard(root: HTMLElement, ref: PieceRef, host: CardHost, lib
     card.append(layer);
     // Pieces taken off the header, each with Show (the slot card's hidden list).
     // Before the first edit the header still keeps them in its old slots.
-    const made = !!(part && host.spec().layout?.canvases?.[canvasKey(part)]);
-    const held: { id: string; entry: CanvasPiece["entry"] }[] = made || !part ? all.filter((o) => o.hidden) : canvasSlots(lib, part).flatMap(([name, def]) => hiddenPieces(arrangementOf(host.spec(), ref.section as LayoutSection, def, name)));
+    const made = !!(part && host.spec().layout?.canvases?.[key]);
+    const held: { id: string; entry: CanvasPiece["entry"] }[] = made || !part ? all.filter((o) => o.hidden) : canvasSlots(lib, part, ref.slot).flatMap(([name, def]) => hiddenPieces(arrangementOf(host.spec(), ref.section as LayoutSection, def, name)));
     if (held.length) {
       const list = h("ul", { class: "tune-slot-held" });
       for (const o of held) {
@@ -164,4 +169,54 @@ export function canvasCard(root: HTMLElement, ref: PieceRef, host: CardHost, lib
     }
   };
   draw();
+}
+
+// The card's columns and bars: the buyer's zones, else the library's starting ones.
+function zoneControls(card: HTMLElement, host: CardHost, lib: LibraryIndex, section: LayoutSection, part: string, zone: string, send: (edit: Edit, near: HTMLElement) => void): void {
+  const own = host.spec().layout?.canvases;
+  const canvases = cardZones(own, part).length ? own : lib.canvases;
+  const shown = cardZones(canvases, part);
+  const cols = BODY_ZONES.filter((z) => shown.includes(z));
+  const widths = columnWidths(canvases, part);
+  const op = (o: Extract<Edit, { t: "zone" }>["op"]): Edit => ({ t: "zone", section, op: o });
+  const box = h("div", { class: "tune-canvas-zones", role: "group", "aria-label": "Columns and bars" });
+  box.append(h("p", { class: "tune-slot-title" }, "Columns and bars"));
+  const i = cols.indexOf(zone as BodyZone);
+  if (i >= 0 && cols.length > 1) {
+    const row = h("div", { class: "tune-row tune-zone-width" });
+    const label = `Width of the ${ZONE_NAMES[zone as BodyZone].toLowerCase()}`;
+    const max = CARD_COLS - ZONE_MIN_COLS * (cols.length - 1);
+    const range = h("input", { type: "range", min: String(ZONE_MIN_COLS), max: String(max), step: "1", "aria-label": label }) as HTMLInputElement;
+    const num = h("input", { type: "number", min: String(ZONE_MIN_COLS), max: String(max), step: "1", "aria-label": `${label}, of ${CARD_COLS}`, class: "tune-num" }) as HTMLInputElement;
+    range.value = num.value = String(widths[i]);
+    const set = (v: number) => send(op({ op: "width", zone, cols: Math.max(ZONE_MIN_COLS, Math.min(max, Math.round(v))) }), row);
+    range.addEventListener("input", () => (num.value = range.value));
+    range.addEventListener("change", () => set(Number(range.value)));
+    num.addEventListener("change", () => set(Number(num.value)));
+    row.append(h("span", { class: "tune-slot-name" }, "Width"), range, num, h("span", { class: "tune-note" }, `of ${CARD_COLS}`));
+    box.append(row);
+  }
+  const buttons = h("div", { class: "tune-row" });
+  if (cols.length < BODY_ZONES.length) {
+    const add = h("button", { type: "button", class: "pv-btn tune-small", "data-zone-op": "add" }, "Add a column");
+    add.addEventListener("click", () => send(op({ op: "addColumn" }), box));
+    buttons.append(add);
+  }
+  // Every column can go, an empty one too (nothing in it to pick). Its pieces move beside it.
+  if (cols.length > 1)
+    for (const z of cols) {
+      const rm = h("button", { type: "button", class: "pv-btn tune-small", "data-zone-op": `remove-${z}` }, `Remove the ${ZONE_NAMES[z].toLowerCase()}`);
+      rm.addEventListener("click", () => send(op({ op: "removeColumn", zone: z }), box));
+      buttons.append(rm);
+    }
+  for (const bar of ["top", "bottom"] as const) {
+    const on = shown.includes(bar);
+    const name = ZONE_NAMES[bar].toLowerCase();
+    const b = h("button", { type: "button", class: "pv-btn tune-small", "data-zone-op": `${bar}-${on ? "hide" : "show"}` }, on ? `Hide the ${name}` : `Show the ${name}`);
+    b.addEventListener("click", () => send(op({ op: "bar", bar, show: !on }), box));
+    buttons.append(b);
+  }
+  box.append(buttons);
+  if (shown.some((z) => z === "top" || z === "bottom")) box.append(h("p", { class: "tune-note" }, "Only an empty bar can be hidden."));
+  card.append(box);
 }

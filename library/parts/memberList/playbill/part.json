@@ -100,5 +100,13 @@
       ],
       "axis": "column"
     }
+  },
+  "card": {
+    "template": "memberlist_row",
+    "openers": {},
+    "zones": {
+      "c1": "mmp-entry"
+    },
+    "root": "mmp-entry"
   }
 }

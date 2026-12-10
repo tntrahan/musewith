@@ -412,3 +412,18 @@
     letter-spacing: 0.08em;
   }
 }
+
+/* mw:card-zones */
+/* Card zones (L2): after a buyer's first edit the post's columns are zones. The mini profile's
+   column (c1) follows the side and alternate options, as the aside did. Phones stack it on top. */
+@media (min-width: 769px) {
+  .mw-postrow-side-right .mwp > .mw-card-body > .mw-zone-c1,
+  .mw-postrow-alternate-true .mwp:nth-of-type(even) > .mw-card-body > .mw-zone-c1 {
+    order: 9;
+  }
+
+  .mw-postrow-side-right.mw-postrow-alternate-true .mwp:nth-of-type(even) > .mw-card-body > .mw-zone-c1 {
+    order: 0;
+  }
+}
+/* mw:card-zones end */

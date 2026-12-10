@@ -258,3 +258,24 @@
     grid-column: 2;
   }
 }
+
+/* mw:card-zones */
+/* Topic row card (L5): the avatar marker, the card's body and the moderator box keep their
+   columns of the timeline. */
+.mtt-item.mtl-row[data-mw-card] {
+  display: grid !important;
+}
+
+.mtt-item.mtl-row[data-mw-card] > .mtt-marker {
+  grid-area: 1 / 1;
+}
+
+.mtt-item.mtl-row[data-mw-card] > .mw-card-body {
+  grid-area: 1 / 2;
+  min-width: 0;
+}
+
+.mtt-item.mtl-row[data-mw-card] > .mtl-mod {
+  grid-area: 1 / 3;
+}
+/* mw:card-zones end */

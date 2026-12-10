@@ -117,9 +117,9 @@ export const SCOPE: Scenario[] = [
     async run(b) {
       const stats = (await b.pieces("boardStats/"))[0];
       if (!stats) throw new Error("no board stats piece on the index");
-      await refused(b, "index/row/forumtitle", stats, "Can't go here. This piece shows forum details.");
-      await refused(b, "index/head/cattitle", "index/row/forumtitle", "Can't go here. This piece shows category details.");
-      await refused(b, "index/row/lastpost", "index/head/cattitle", "Can't go here. This piece shows forum details.");
+      await refused(b, "index/c1/forumtitle", stats, "Can't go here. This piece shows forum details.");
+      await refused(b, "index/head/cattitle", "index/c1/forumtitle", "Can't go here. This piece shows category details.");
+      await refused(b, "index/c1/lastpost", "index/head/cattitle", "Can't go here. This piece shows forum details.");
     },
   },
   {
@@ -132,12 +132,14 @@ export const SCOPE: Scenario[] = [
     }),
     async run(b) {
       await show(b, "topic");
-      await b.dragToSpot("postRow/mini/name", "postRow/head");
+      // The post header is the card's top bar since L2: drop on its free left side.
+      await b.dragPiece("postRow/mini/name", (r) => ({ x: r.x + r.w * 0.25, y: r.y + r.h / 2 }), "canvas:postRow/top");
       await b.settle();
       const s = await b.spec();
-      expectEqual("post header holds the name", (ids(s, "postRow", "head") ?? []).includes("name"), true);
+      const top = s.layout?.canvases?.["postRow.foundation/top"]?.pieces ?? [];
+      expectEqual("post header holds the name", top.some((p) => p.id === "name" && !p.hidden), true);
       expectEqual("mini profile lost it", (ids(s, "postRow", "mini") ?? []).includes("name"), false);
-      if (!(await b.pieces("postRow/head/name")).length) throw new Error("the name does not show in the post header");
+      if (!(await b.pieces("postRow/top/name")).length) throw new Error("the name does not show in the post header");
       await b.undoAll(1);
     },
   },

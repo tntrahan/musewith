@@ -11,7 +11,8 @@ import type { Overlay } from "./overlay";
 
 // A header image piece that prints nothing yet (no picture) shows as a striped box in the
 // editor only, so the buyer sees what it is. The paid skin and a plain preview stay as they are.
-const RULES = `[data-mw-hover]{outline:2px dashed #ff2e88!important;outline-offset:1px!important;cursor:pointer!important}[data-mw-piece][data-mw-kind="image"]:empty:not([role]){background:repeating-linear-gradient(135deg,rgba(255,46,136,.12) 0 8px,rgba(255,46,136,.03) 8px 16px)!important;outline:1px dashed rgba(255,46,136,.7);outline-offset:-1px;min-height:16px}`;
+const RULES = `[data-mw-hover]{outline:2px dashed #ff2e88!important;outline-offset:1px!important;cursor:pointer!important}[data-mw-piece][data-mw-kind="image"]:empty:not([role]){background:repeating-linear-gradient(135deg,rgba(255,46,136,.12) 0 8px,rgba(255,46,136,.03) 8px 16px)!important;outline:1px dashed rgba(255,46,136,.7);outline-offset:-1px;min-height:16px}[data-mw-card] [data-mw-canvas]{outline:1px dashed rgba(255,46,136,.28);outline-offset:-1px}`;
+// The last rule shows a card's zone edges faintly while editing (L2c).
 
 function alpha(c: string): number {
   if (c === "transparent") return 0;
@@ -101,6 +102,9 @@ export function chainOf(win: Window, el: Element): ChainItem[] {
     // It shows words (or takes typing): ornaments, pictures and shapes get no Words settings.
     words: (at.textContent ?? "").trim() || at.matches("input, textarea, select") || at.querySelector("input, textarea, select") ? 1 : 0,
     guard: at.querySelector('mw-mark[data-k="ad"], mw-mark[data-k="cr"]') ? 1 : 0,
+    // A canvas piece, or its block's own box: its frame on the canvas sets its size.
+    // A header not yet edited is still drawn from its part, marked as a canvas to be.
+    framed: at.matches("[data-mw-cp], [data-mw-cp] > *") || (at.hasAttribute("data-mw-piece") && !!at.closest("[data-mw-canvas]")) ? 1 : 0,
   };
   return chain;
 }

@@ -64,7 +64,9 @@ export type FromFrame =
   | { t: "lost"; gen: number; piece: PieceRef } // a dropped piece landed out of sight (T4)
   | { t: "go"; gen: number; page: PreviewPageId }
   // A canvas's words need more rows than their frames give (canvas plan): measured after a render.
-  | { t: "fit"; gen: number; section: LayoutSection; sizes: { id: string; h: number }[] };
+  | { t: "fit"; gen: number; section: LayoutSection; sizes: { id: string; h: number }[] }
+  // The edge between two of a card's body columns dragged (L2c): the left column's new width.
+  | { t: "colWidth"; gen: number; section: LayoutSection; zone: "c1" | "c2" | "c3"; cols: number };
 
 // ---------- Field checks ----------
 
@@ -214,6 +216,8 @@ export function readFromFrame(x: unknown): FromFrame | null {
         return { t: "lost", gen, piece: pieceRef(o.piece) };
       case "go":
         return { t: "go", gen, page: oneOf(o.page, PREVIEW_PAGE_IDS) };
+      case "colWidth":
+        return { t: "colWidth", gen, section: oneOf(o.section, LAYOUT_SECTIONS), zone: oneOf(o.zone, ["c1", "c2", "c3"] as const), cols: int(o.cols, 1, 48) };
       case "fit": {
         const list = Array.isArray(o.sizes) && o.sizes.length <= CANVAS_PIECES_MAX ? (o.sizes as unknown[]) : bad();
         return { t: "fit", gen, section: oneOf(o.section, LAYOUT_SECTIONS), sizes: list.map((x) => ({ id: pieceId(rec(x).id), h: int(rec(x).h, 1, CANVAS_ROWS_MAX) })) };

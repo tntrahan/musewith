@@ -15,7 +15,10 @@ import type { PhoneRule } from "./arrangement";
 
 export const CANVAS_NAME = "main";
 export const canvasKey = (part: string): string => `${part}/${CANVAS_NAME}`;
-export const CANVAS_KEY = /^[a-zA-Z]+\.[\w-]+\/main$/;
+// A card's zones are canvases too (L2): "<part>/top", "<part>/c1" to "c3", "<part>/bottom".
+export const CANVAS_KEY = /^[a-zA-Z]+\.[\w-]+\/(?:main|top|c[123]|bottom|mini)$/;
+// The spot names a canvas answers to in an edit's slot ref.
+export const isCanvasName = (slot: string | undefined): boolean => !!slot && /^(?:main|top|c[123]|bottom|mini)$/.test(slot);
 
 export interface CanvasFrame {
   x: number;
@@ -50,7 +53,11 @@ export interface Canvas {
   pieces: CanvasPiece[];
   // Rows the buyer gave the canvas beyond its lowest piece (a dragged bottom edge).
   height?: number;
+  // Columns, when not CANVAS_COLS: a sidebar's 12 (L1b).
+  cols?: number;
 }
+
+export const colsOf = (c: Canvas): number => c.cols ?? CANVAS_COLS;
 
 // Kinds that are panels: boxes that only draw a background under other pieces.
 // Pictures that start small and keep their shape when added to a canvas: columns wide and width
@@ -163,7 +170,7 @@ export function printOrder(pieces: CanvasPiece[]): CanvasPiece[] {
 
 // Phone order (council round 1): a panel, then the pieces it carries in reading order, then the
 // next piece or panel by its top, then its left. Hidden pieces are left out. A piece's own phone
-// order (F9) is applied on top of this by the renderer.
+// order (F9) goes on top.
 export function phoneOrder(canvas: Canvas): string[] {
   const shown = canvas.pieces.filter((p) => !p.hidden);
   const reading = (a: CanvasPiece, b: CanvasPiece) => a.frame.y - b.frame.y || a.frame.x - b.frame.x;
@@ -177,7 +184,10 @@ export function phoneOrder(canvas: Canvas): string[] {
     for (const c of shown.filter((q) => owner.get(q.id) === p.id).sort(reading)) place(c);
   };
   for (const p of shown.filter((q) => !owner.has(q.id)).sort(reading)) place(p);
-  return out;
+  // A piece's own phone place (F9, on a card from L4) goes on top of the reading order.
+  const at = new Map(shown.map((p) => [p.id, p.phone?.order]));
+  if (![...at.values()].some((v) => v !== undefined)) return out;
+  return out.map((id, i) => ({ id, k: at.get(id) ?? i, i })).sort((a, b) => a.k - b.k || a.i - b.i).map((x) => x.id);
 }
 
 // The canvas's height in rows: its lowest piece's bottom, or the buyer's height when larger.

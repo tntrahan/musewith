@@ -368,16 +368,31 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - [x] Tracey: approve merging `dev` into `main` to test the first-test fixes live (Test List group "Header canvas fixes"). Her next note (2026-12-09) is fixed on `dev` too: Your picture (menu) on the header showed an empty, stretched box (C16), and a tap on a chip did nothing (C17). Approved 2026-12-09, with the plain switch for the light and dark button added first. Her Jcink Default video (2026-12-09) is fixed too: a Header image piece takes a picture, taking a piece off closes its gap (C18, C19).
   - [ ] ▶ NOW L1: navigation canvas. Scenarios N1 to N8 written (`scripts/e2e/scenarios-nav.ts`).
     - [x] L1a-1: Foundation's top bar is a canvas: members and guests share cells (`who`), heights per viewer, the phone menu follows the bar, the breadcrumb stays off it. N1 to N5, N7, N8 pass and run in CI (2026-12-09).
-    - [ ] L1a-2: the other simple top bars (centered, two rows, ribbons, Jcink default, no navigation).
-    - [ ] L1a-3: dropdown and tabbed bars. The opener is a piece, the links it opens stay list boxes. N6 waits for this.
-    - [ ] L1b: sidebars and the icon rail, 12 columns.
-    - [x] Old scenarios that drag `navigation/<slot>/<id>` pieces on Foundation's bar: rewrite for `navigation/main/<id>` (S6, S21, S22, S32. S17 and S18 moved to the Jcink bar).
+    - [x] L1a-2: Jcink Default's and No navigation's account lines are canvases. N9 and N10 (2026-12-10).
+    - [x] L1a-3: the bars with menus that open (centered, two rows, ribbons, dropdown, tabbed). The opener is a piece, the links it opens stay list boxes. N6, N11, N12 (2026-12-10).
+    - [x] L1b: sidebars and the icon rail, 12 columns. N13, N14 (2026-12-10).
+    - [x] Old scenarios that drag `navigation/<slot>/<id>` pieces on Foundation's bar: rewrite for `navigation/main/<id>` (S6, S21, S22, S32. S17 and S18 moved to the Jcink bar, then to the sidebar in L1a-2).
   - [ ] L2: post_row and mini_profile.
+    - [x] L2a: Foundation's post is a card: top bar, mini profile and post columns, bottom bar. P1 to P6 (2026-12-10).
+    - [x] L2c: zone edits: add or remove a column, drag the edge between columns, hide or show a bar. P7, P8 (2026-12-10).
+    - [x] L2d: the mini profile as its own canvas, 12 columns, converted on its own. P9 (2026-12-10).
+    - [x] The other post row parts as cards: Side, Top and Editorial. P10 (2026-12-10).
+    - [ ] Dossier and Icon as cards. Dossier's header and footer sit inside a column, and Icon's mini profile is a details box. Jcink Default stays slots.
   - [ ] L3: profile.
+    - [x] Single and Split profiles are cards: the header is the top bar, the body's columns are zones, the profile's long words stay in columns. R1 to R4 (2026-12-10).
+    - [ ] Cover, Dossier, Foundation, Tabbed and Application profiles. Cover puts the profile fields in its header, Dossier its name inside a column, Foundation has no box around its sections, and Tabbed and Application use tabs. Jcink Default stays slots.
   - [ ] L4: forum_row with cat_head, subf_head and redirect_row.
+    - [x] Forum rows are cards in Foundation, Rows, Cards, Contents, Feature and Grid: one body column, each forum on the index page its own card, the forum image frame kept where the part puts it. Split into pieces and phone order work on cards. I1 to I3 (2026-12-10).
+    - [ ] cat_head, subf_head and redirect_row as canvases. The category heading sits beside the forum rows in the same template, so it has no box of its own yet. Jcink Default stays slots.
   - [ ] L5: topic_row and topic_list_head.
+    - [x] Topic rows are cards in Cards, Compact, Foundation and Timeline: one zone, each topic its own card. Timeline keeps its avatar marker and moderator box beside the card. T1 to T3 (2026-12-10).
+    - [ ] topic_list_head as a canvas. Jcink Default stays slots.
   - [ ] L6: memberlist_row and memberlist_head.
+    - [x] Member rows are cards in Foundation (a header bar and a body column), Playbill and Portraits. The profile fields stay out of the header. M1 to M3 (2026-12-10).
+    - [ ] memberlist_head as a canvas. The Table and Jcink Default rows are table rows and stay slots.
   - [ ] L7: board_stats.
+    - [x] Board stats are cards in Gazette, Medallions, Strip and Widget, one zone. The lists of names grow and push down what sits under them. B1, B2 (2026-12-10).
+    - [ ] Foundation's board stats. Its title sits outside the stats box, so one zone loses the box. Jcink Default stays slots.
 - [ ] Free template paste spots in the install guide (CLAUDE.md section 13, "Free templates in the install guide"), from the skin's own wrapper and CSS.
 - [ ] AI brief reader (Sonnet builds, Haiku tweaks), image palette extraction with local fallback
   - Plain-language tweaks with Haiku ("make it moodier"), changing look settings only.

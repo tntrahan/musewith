@@ -136,12 +136,23 @@ describe("library/canvases.json", () => {
   it("renders every canvas from its starting frames with no hard issue", () => {
     const base = JSON.parse(readFileSync("library/specs/foundation.json", "utf8")) as ReturnType<typeof makeSample>;
     for (const [key, c] of Object.entries(canvases)) {
+      if (!key.endsWith("/main")) continue;
       const part = key.slice(0, -"/main".length);
       const section = part.split(".")[0]!;
       const spec = { ...structuredClone(base), parts: { ...base.parts, [section]: { part, modifiers: {} } }, layout: { boxes: {}, canvases: { [key]: c } } };
       const out = renderJcinkSkin(themeSpecSchema.parse(spec));
       expect(out.issues.filter((i) => i.severity === "hard"), key).toEqual([]);
       expect(out.skin.wrapper, key).toContain('class="mw-canvas"');
+    }
+    // A card's zones render together (L2).
+    const cards = new Set(Object.keys(canvases).filter((k) => !k.endsWith("/main")).map((k) => k.slice(0, k.lastIndexOf("/"))));
+    for (const part of cards) {
+      const section = part.split(".")[0]!;
+      const zones = Object.fromEntries(Object.entries(canvases).filter(([k]) => k.startsWith(`${part}/`)));
+      const spec = { ...structuredClone(base), parts: { ...base.parts, [section]: { part, modifiers: {} } }, layout: { boxes: {}, canvases: zones } };
+      const out = renderJcinkSkin(themeSpecSchema.parse(spec));
+      expect(out.issues.filter((i) => i.severity === "hard"), part).toEqual([]);
+      expect(Object.values(out.skin.templates).join(""), part).toContain("data-mw-card");
     }
   });
 });
@@ -198,14 +209,20 @@ describe("navigation canvas", () => {
       const html = readFileSync(`library/parts/navigation/${id.slice("navigation.".length)}/wrapper.html`, "utf8");
       for (const [name, def] of Object.entries(part.slots)) {
         if (!NAV_CANVAS_PARTS.includes(id)) continue;
-        const at = html.indexOf(`{{slot:${name}}}`);
-        if (at < 0) continue;
-        // The nearest open m- or g- box before the slot that is not closed before it.
-        const before = html.slice(0, at);
-        const opens = [...before.matchAll(/<div class="([^"]*\b[mg]-<!-- \|g_id\| -->[^"]*)"/g)];
-        const last = opens.at(-1);
-        const open = last && before.slice(last.index!).split("<div").length - 1 > before.slice(last.index!).split("</div>").length - 1;
-        const want = open ? (/\bm-</.test(last![1]!) ? "member" : "guest") : undefined;
+        // Each place the slot prints: the nearest open m- or g- box before it that is not closed
+        // before it. A slot printed in both boxes (the Jcink bar's links) shows to everyone.
+        const wants = new Set<string | undefined>();
+        for (let at = html.indexOf(`{{slot:${name}}}`); at >= 0; at = html.indexOf(`{{slot:${name}}}`, at + 1)) {
+          const before = html.slice(0, at);
+          // Any element may be the box (the sidebar's Account nav), so open and close tags count by its tag.
+          const opens = [...before.matchAll(/<(\w+) class="([^"]*\b[mg]-<!-- \|g_id\| -->[^"]*)"/g)];
+          const last = opens.at(-1);
+          const tag = last?.[1];
+          const open = last && before.slice(last.index!).split(`<${tag}`).length - 1 > before.slice(last.index!).split(`</${tag}>`).length - 1;
+          wants.add(open ? (/\bm-</.test(last![2]!) ? "member" : "guest") : undefined);
+        }
+        if (!wants.size) continue;
+        const want = wants.size === 1 ? [...wants][0] : undefined;
         expect(def.who, `${id} ${name}`).toBe(want);
       }
     }

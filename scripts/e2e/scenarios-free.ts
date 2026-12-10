@@ -8,17 +8,37 @@ import { loadLibraryIndex } from "../../src/editor/library-index-node";
 import { renderJcinkSkin } from "../../src/render/jcink";
 import { migrate } from "../../src/spec/migrate";
 import { themeSpecSchema } from "../../src/spec/schema";
+import type { Builder } from "./harness";
 import { ARCH, BASE, boxOf, canon, diff, expectEqual, ids, onCanvas, Rect, Scenario, Spec, V2_HELD } from "./harness";
 
-// The Jcink default top bar keeps list boxes (its account links and an empty links box), so the
-// slot scenarios S17 and S18 run there now that Foundation's bar is a canvas (L1). Move them to
-// the dropdown bar's lists when this bar becomes a canvas too.
-const JCINK_BAR: Spec = (() => {
+// Every menu is a canvas since L1b, so the slot scenarios S17 and S18 run on the post row, which
+// keeps its slots until L2: its button bar (a row) and its post header, emptied here so S18 has an
+// empty box (its portrait shows on phones only).
+// S17 and S18 run on the mini profile, a slot box until the mini profile's own canvas (L2).
+// The mini profile became a card zone (L2d), so the flow box scenarios use a topic row's side box.
+const ROW_FLOW: Spec = (() => {
   const s = structuredClone(BASE.spec);
-  s.parts.navigation = { part: "navigation.jcink", modifiers: {} } as Spec["parts"][string];
-  s.parts.header = { part: "header.slim", modifiers: {} } as Spec["parts"][string];
+  s.layout = s.layout ?? ({ boxes: {} } as NonNullable<Spec["layout"]>);
+  s.parts.topicList = { part: "topicList.jcink", modifiers: {} } as Spec["parts"][string];
+  s.layout.boxes["slot:topicList.jcink/side"] = { pieces: ["starter", "lastpost", "modbox"].map((k) => ({ id: k, entry: k })) } as unknown as NonNullable<Spec["layout"]>["boxes"][string];
   return s;
 })();
+const SIDE_EMPTY: Spec = (() => {
+  const s = structuredClone(BASE.spec);
+  s.layout = s.layout ?? ({ boxes: {} } as NonNullable<Spec["layout"]>);
+  s.parts.topicList = { part: "topicList.jcink", modifiers: {} } as Spec["parts"][string];
+  s.layout.boxes["slot:topicList.jcink/side"] = { pieces: [] } as unknown as NonNullable<Spec["layout"]>["boxes"][string];
+  return s;
+})();
+
+async function forum(b: Builder): Promise<void> {
+  await b.page.click(`.pv-framebar button[data-page="forum"], .pv-tools button[data-page="forum"]`);
+  await b.settle();
+}
+async function topic(b: Builder): Promise<void> {
+  await b.page.click(`.pv-framebar button[data-page="topic"], .pv-tools button[data-page="topic"]`);
+  await b.settle();
+}
 
 const meet = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
@@ -67,7 +87,7 @@ export const FREE: Scenario[] = [
     id: "S14",
     name: "A forum title: click selects it, Escape steps out a level at a time, a click on empty page clears",
     async run(b) {
-      const r = await b.rectOf("index/row/forumtitle");
+      const r = await b.rectOf("index/c1/forumtitle");
       await b.page.mouse.click(r.x + Math.min(r.w / 2, 30), r.y + r.h / 2);
       await b.page.waitForTimeout(120);
       const first = await b.selRef();
@@ -176,46 +196,47 @@ export const FREE: Scenario[] = [
   },
   {
     id: "S17",
-    name: "The first drop into a flow box makes it a grid, one Undo brings the flow back, Line up makes it a flow (account links)",
-    seed: JCINK_BAR,
+    name: "The first drop into a flow box makes it a grid, one Undo brings the flow back, Line up makes it a flow (a topic row's side)",
+    seed: ROW_FLOW,
     async run(b) {
-      // The middle of the box: the empty links box sits just left of its first link and takes drops there.
-      const drop = () => b.dragPiece("navigation/member/logout", (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 }), "navigation/member/messages");
+      await forum(b);
+      const drop = () => b.dragPiece("topicList/side/lastpost", (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 }), "topicList/side/starter");
       await drop();
       let s = await b.spec();
-      expectEqual("the box is a grid", !!boxOf(s, "navigation", "member")?.grid, true);
+      expectEqual("the box is a grid", !!boxOf(s, "topicList", "side")?.grid, true);
       await b.undo();
       s = await b.spec();
       if (canon(s) !== canon(b.start)) throw new Error(`one Undo left ${diff(s, b.start)}`);
       await drop();
-      await b.pick("navigation/member/messages");
+      await b.pick("topicList/side/starter");
       await b.card(".tune-slot-free input");
       s = await b.spec();
-      const menu = boxOf(s, "navigation", "member")!;
-      expectEqual("a flow again", [!!menu.grid, menu.lined], [false, true]);
-      expectEqual("no cells", menu.pieces.some((p) => p.cell), false);
-      expectEqual("every link kept", menu.pieces.map((p) => p.id).sort(), ["admincp", "logout", "messages", "modcp", "settings", "switcher"]);
+      const box = boxOf(s, "topicList", "side")!;
+      expectEqual("a flow again", [!!box.grid, box.lined], [false, true]);
+      expectEqual("no cells", box.pieces.some((p) => p.cell), false);
+      expectEqual("every piece kept", box.pieces.map((p) => p.id).sort(), ["lastpost", "modbox", "starter"]);
       await b.undoAll(2);
     },
   },
   {
     id: "S18",
-    name: "An empty box shows a 48 px drop area while dragging and takes the piece, the page never shifts (the top bar's links box)",
-    seed: JCINK_BAR,
+    name: "An empty box shows a 48 px drop area while dragging and takes the piece, the page never shifts (a topic row's emptied side)",
+    seed: SIDE_EMPTY,
     async run(b) {
-      const watch = ["navigation/member/settings", "navigation/member/logout", "header/main/boardname"];
-      await b.dropArea("navigation/links");
+      await forum(b);
+      const watch = ["topicList/listhead/listtitle"];
+      await b.dropArea("topicList/side");
       const before = await b.layoutOf(watch);
       let during = "";
       let spots: Rect[] = [];
-      await b.dragToSpot("navigation/member/modcp", "navigation/links", async () => {
+      await b.dragToSpot("topicList/title/topictitle", "topicList/side", async () => {
         during = await b.layoutOf(watch);
         spots = (await b.feedback()).spots;
       });
       expectEqual("the page did not shift while dragging", during, before);
       if (!spots.some((r) => Math.abs(r.bottom - r.top - 48) < 1)) throw new Error(`drop areas ${JSON.stringify(spots)}`);
       const s = await b.spec();
-      expectEqual("in the empty box", ids(s, "navigation", "links"), ["modcp"]);
+      expectEqual("in the empty box", ids(s, "topicList", "side"), ["topictitle"]);
       await b.undoAll(1);
     },
   },

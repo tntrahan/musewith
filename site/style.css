@@ -868,6 +868,7 @@ main { margin-bottom: 56px; }
 /* Pieces drawer: pieces to drag onto the preview (src/preview/client.ts). */
 .pv-drawer { margin: 0 auto 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); max-height: 220px; overflow: auto; }
 .pv-drawer-note { margin: 0 0 8px; }
+.pv-drawer.pv-drawer-away { visibility: hidden; height: 0; min-height: 0; padding: 0; margin: 0; border: 0; overflow: hidden; }
 .pv-drawer-close { float: right; margin: 0 0 6px 10px; }
 .pv-drawer-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
 .pv-drawer-group > h3 { flex: 0 0 100%; margin: 4px 0 0; font-size: 0.85rem; letter-spacing: 0.04em; text-transform: uppercase; }

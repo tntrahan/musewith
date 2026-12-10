@@ -12,7 +12,7 @@
 // Runs in the browser: no zod, no Node imports.
 
 import { isPageRefusal, runPage, type PageEdit } from "./page-edits";
-import { BLOCK_KINDS, CELL_ALIGNS, GRID_COLS_MAX, LAYER_MAX, GRID_GAP_MAX, GRID_ROW_MIN_MAX, GRID_ROWS_MAX, SPLITS, isSafeHref, isSafeLabel, isSafeText, type CellAlign, type GridCell, type LayoutSection, type PieceSettings, type SlotEntry } from "../spec/sections";
+import { BLOCK_KINDS, OWN_PIECE_NAMES, CELL_ALIGNS, GRID_COLS_MAX, LAYER_MAX, GRID_GAP_MAX, GRID_ROW_MIN_MAX, GRID_ROWS_MAX, SPLITS, isSafeHref, isSafeLabel, isSafeText, type CellAlign, type GridCell, type LayoutSection, type PieceSettings, type SlotEntry } from "../spec/sections";
 import { cleanCell, overlaps, PLAIN_GRID } from "../render/grid";
 import {
   allPieces,
@@ -95,10 +95,15 @@ export type Edit =
   | { t: "ratio"; piece: PieceRef; ratio: number | null }
   // Who sees a canvas piece (L1): members, guests, or everyone (null).
   | { t: "who"; piece: PieceRef; who: "member" | "guest" | null }
+  // A card's zones (L2c): add or remove a body column, set a column's width (its edge with the
+  // next column moves), or show or hide a bar.
+  | { t: "zone"; section: LayoutSection; op: ZoneOp }
   | { t: "hideEl"; el: string }
   | { t: "showEl"; el: string }
   // The page (F6): src/editor/page-edits.ts.
   | PageEdit;
+
+export type ZoneOp = { op: "addColumn" } | { op: "removeColumn"; zone: string } | { op: "width"; zone: string; cols: number } | { op: "bar"; bar: "top" | "bottom"; show: boolean };
 
 export type EditableSpec = LayoutSpec;
 export type EditResult<S extends EditableSpec = EditableSpec> = { ok: true; spec: S; notes: string[] } | { ok: false; reason: string };
@@ -111,7 +116,7 @@ const refuse = (reason: string): never => {
 // A piece's name in plain words, for notes and the panel ("Link \"Rules\"").
 export function pieceName(p: { entry: SlotEntry }): string {
   const e = p.entry;
-  if (typeof e === "string") return (BLOCK_KINDS as Record<string, string>)[e] ?? e;
+  if (typeof e === "string") return (BLOCK_KINDS as Record<string, string>)[e] ?? OWN_PIECE_NAMES[e] ?? e;
   if (e.kind === "link") return `Link "${e.label}"`;
   if (e.kind === "fact") return `Fact "${e.label}"`;
   return "Your words";

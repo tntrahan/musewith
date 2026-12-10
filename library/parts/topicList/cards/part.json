@@ -179,5 +179,13 @@
         "</div>"
       ]
     }
+  },
+  "card": {
+    "template": "topic_row",
+    "openers": {},
+    "zones": {
+      "c1": "mtc-card"
+    },
+    "root": "mtc-card"
   }
 }

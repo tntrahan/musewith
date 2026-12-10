@@ -309,10 +309,14 @@ export class Builder {
   async chip(text: string | RegExp, to: () => Promise<{ x: number; y: number }>): Promise<void> {
     if (!(await this.page.isVisible("#pv-drawer"))) await this.page.click("#pv-add");
     const chip = this.page.locator("#pv-drawer .pv-chip", { hasText: text }).first();
-    const target = await to();
     const c = (await chip.boundingBox())!;
     await this.page.mouse.move(c.x + c.width / 2, c.y + c.height / 2);
     await this.page.mouse.down();
+    await this.page.mouse.move(c.x + c.width / 2 + 12, c.y + c.height / 2 + 12, { steps: 3 });
+    // Measure the target once the chip is held and the drawer has closed: measuring may scroll
+    // the builder page, and the drawer moved the page while it was open.
+    await this.page.waitForTimeout(150);
+    const target = await to();
     await this.page.mouse.move(target.x, target.y, { steps: 12 });
     await this.page.mouse.up();
     await this.settle();
@@ -375,7 +379,23 @@ export class Builder {
       const b = el.getBoundingClientRect();
       return { x: b.left, y: b.top, w: b.width, h: b.height };
     }, address);
-    return { x: x + again.x * scale, y: y + again.y * scale, w: again.w * scale, h: again.h * scale };
+    const out = { x: x + again.x * scale, y: y + again.y * scale, w: again.w * scale, h: again.h * scale };
+    // The frame may run past the bottom of the builder's window (a note above it pushes it down):
+    // scroll the builder page so the element shows, then measure once more.
+    const vh = this.page.viewportSize()?.height ?? 900;
+    if (out.y + Math.min(out.h, 120) > vh - 8 || out.y < 0) {
+      const by = Math.round(out.y + Math.min(out.h, 120) / 2 - vh / 2);
+      const moved = await this.page.evaluate((d) => {
+        const was = scrollY;
+        scrollBy(0, d);
+        return scrollY !== was;
+      }, by);
+      if (moved) {
+        await this.page.waitForTimeout(150);
+        return this.rectOf(address);
+      }
+    }
+    return out;
   }
 
   // Select the piece, press its toolbar's move button and move in 12 steps to `to` (page

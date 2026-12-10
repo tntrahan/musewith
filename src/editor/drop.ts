@@ -28,6 +28,7 @@ import type { GridCell } from "../spec/sections";
 import { familyOf, type PieceId } from "../spec/arrangement";
 import type { DropTarget, Fine, PieceRef, SlotRef } from "./edits";
 import { FINE_ROW } from "../spec/sections";
+import { isZone } from "../spec/card";
 import { CANT, reasonFor, type ScopeBriefs } from "./scope-words";
 
 export interface Rect {
@@ -170,14 +171,16 @@ export function resolveDropAt(scene: SlotScene[], p: { x: number; y: number }, d
   if (!found.length) return null;
   found.sort((a, b) => b.depth - a.depth || area(a.rect) - area(b.rect));
   const inRect = (r: Rect) => p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom;
-  // An empty box's drop area reaches past its marker. Where it spreads over a box with pieces at
-  // the same depth that the point is really in, the box with pieces wins: a drop on links lands
-  // among them, never in an invisible neighbor (the Jcink bar's empty links box). An empty box
-  // nested inside another (deeper) still wins there.
+  // An empty box's drop area reaches past its marker. Where it spreads sideways over a box with
+  // pieces in the same row (one that starts right of the marker and spans its top) at the same depth that the point is
+  // really in, the box with pieces wins: a drop on links lands among them, never in an invisible
+  // neighbor (an empty links box beside them). A box stacked under the marker loses, since the
+  // drop area shows over it. An empty box nested inside another (deeper) still wins there.
   let s = found[0]!;
   if (s.empty) {
     const e = s;
-    const real = found.find((o) => !o.empty && o.depth >= e.depth && inRect(o.base ?? o.rect));
+    const beside = (r: Rect) => r.left > e.rect.left + 2 && r.top <= e.rect.top + 2 && r.bottom > e.rect.top;
+    const real = found.find((o) => !o.empty && o.depth >= e.depth && inRect(o.base ?? o.rect) && beside(o.base ?? o.rect));
     if (real) s = real;
   }
   // A box reaches the point only by its spare rows (outside its base), and the box really under the point refuses
@@ -246,7 +249,11 @@ function gridTarget(s: SlotScene, p: { x: number; y: number }, drag: DragInfo): 
   const self = home ? drag.piece!.id : undefined;
   // In fine rows a piece from elsewhere keeps its height on the page (a chip: 40 px).
   const tall = drag.self?.[0] ? drag.self[0].bottom - drag.self[0].top : 40;
-  const size0 = home && drag.size ? drag.size : (s.sizes?.[drag.kind] ?? DEFAULT_SIZE);
+  // Between zones of one card (L2) a piece keeps its width on the page.
+  const sib = !home && !!drag.piece && !!drag.self?.[0] && drag.piece.section === s.slot.section && isZone(drag.piece.slot) && isZone(s.slot.slot);
+  const colW = xs[0] ? xs[0][1] - xs[0][0] : 0;
+  const keep = sib && colW > 0 ? { w: Math.max(1, Math.ceil((drag.self![0]!.right - drag.self![0]!.left - 1) / colW)), h: 1 } : null;
+  const size0 = home && drag.size ? drag.size : (keep ?? s.sizes?.[drag.kind] ?? DEFAULT_SIZE);
   const size = s.fineRows && !home ? { w: size0.w, h: Math.max(1, Math.round(tall / FINE_ROW)) } : size0;
   let w = Math.max(1, Math.min(cols, size.w));
   let h = Math.max(1, Math.min(rows, size.h));

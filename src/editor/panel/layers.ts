@@ -15,6 +15,7 @@
 
 import { componentSlots, factsOf, hiddenPieces, isElId, isOwn, readingOrder, shownPieces, CUSTOM_ID, COPY_ID, type LibraryIndex, type Piece } from "../../spec/arrangement";
 import { CUSTOM_KINDS, GRID_ROWS_MAX } from "../../spec/sections";
+import { phoneOrder } from "../../spec/canvas";
 import { pieceName, type DropTarget, type Edit, type EditResult, type EditableSpec, type PieceRef } from "../edits";
 
 export interface LayersHost {
@@ -169,4 +170,52 @@ export function layersList(root: HTMLElement, component: string, host: LayersHos
   draw();
   root.append(h("p", { class: "tune-note" }, "Phone ↑ and Phone ↓ change what phones show first. Screen readers keep the order the page has on a computer."));
   return { draw };
+}
+
+// A canvas zone's pieces on a phone (a card's zone, L4): in phone order, each with Hide on phones
+// and Phone ↑ and Phone ↓, the same edits as a box's rows. Before the first edit the pieces are
+// the library's starting frames, and the first edit makes the card's zones.
+export function canvasPhoneList(root: HTMLElement, ref: { section: PieceRef["section"]; slot: string; part: string }, host: LayersHost, lib: LibraryIndex): void {
+  const box = h("div", { class: "tune-layers", role: "tree", "aria-label": "Layers" });
+  root.append(box);
+  const draw = () => {
+    box.replaceChildren();
+    const key = `${ref.part}/${ref.slot}`;
+    const canvas = host.spec().layout?.canvases?.[key] ?? lib.canvases?.[key];
+    if (!canvas) return;
+    const list = h("ul", { role: "group" });
+    box.append(list);
+    const byId = new Map(canvas.pieces.map((p) => [p.id, p]));
+    const order = [...phoneOrder(canvas), ...canvas.pieces.filter((p) => !p.hidden && !phoneOrder(canvas).includes(p.id)).map((p) => p.id)];
+    const now = host.selected();
+    for (const id of order) {
+      const p = byId.get(id)!;
+      if (isElId(p.id)) continue;
+      const pref: PieceRef = { section: ref.section, slot: ref.slot, id };
+      const at = `${ref.section}/${ref.slot}/${id}`;
+      const name = nameOf(lib, p as unknown as Piece);
+      const row = h("li", { role: "treeitem", class: "tune-layers-row", "data-piece": at });
+      if (now === at) row.setAttribute("aria-selected", "true");
+      const send = (edit: Edit) => {
+        const r = host.dispatch(edit);
+        if (!r.ok) row.append(h("p", { class: "tune-note tune-slot-error", role: "alert" }, r.reason));
+        else draw();
+      };
+      const pick = h("button", { type: "button", class: "tune-link" }, name);
+      pick.addEventListener("click", () => host.select(pref));
+      const off = !!p.phone?.hide;
+      const ph = h("button", { type: "button", class: "pv-btn tune-small", "aria-pressed": String(off), "aria-label": `${off ? "Show" : "Hide"} ${name} on phones` }, off ? "Show on phones" : "Hide on phones");
+      ph.addEventListener("click", () => send({ t: "phoneHide", piece: pref, hide: !off }));
+      row.append(pick, ph);
+      if (!off) {
+        const pu = h("button", { type: "button", class: "pv-btn tune-small", "aria-label": `Move ${name} up on phones` }, "Phone ↑");
+        pu.addEventListener("click", () => send({ t: "phoneOrder", piece: pref, dir: "up" }));
+        const pd = h("button", { type: "button", class: "pv-btn tune-small", "aria-label": `Move ${name} down on phones` }, "Phone ↓");
+        pd.addEventListener("click", () => send({ t: "phoneOrder", piece: pref, dir: "down" }));
+        row.append(pu, pd);
+      }
+      list.append(row);
+    }
+  };
+  draw();
 }

@@ -222,7 +222,9 @@ export function canvasScene(el: HTMLElement, key: string, meta: SlotMeta, boot: 
   const w = (right - left) / cols;
   const s = base(key, meta, boot, { left, top, right, bottom: top + rows * CANVAS_ROW }, depthOf(el));
   s.base = { ...s.rect };
-  s.pieces = [...el.querySelectorAll(`[${PIECE}^="${key}/"]`)].flatMap((p) => {
+  // A card zone's stand-in may be a piece itself (the mini profile's column, L2).
+  const own = (): Element[] => [...(el.matches(`[${PIECE}^="${key}/"]`) ? [el] : []), ...el.querySelectorAll(`[${PIECE}^="${key}/"]`)];
+  s.pieces = own().flatMap((p) => {
     const rect = rectOf(p);
     return rect ? [{ id: p.getAttribute(PIECE)!.slice(key.length + 1), rect }] : [];
   });
@@ -234,7 +236,7 @@ export function canvasScene(el: HTMLElement, key: string, meta: SlotMeta, boot: 
   // Before the first edit: where every piece sits now, in canvas cells. The edit makes the canvas
   // from these (the library's frames for anything not shown), so nothing jumps (like fine rows).
   if (pre) {
-    const kinds = new Map([...el.querySelectorAll(`[${PIECE}^="${key}/"]`)].map((p) => [p.getAttribute(PIECE)!.slice(key.length + 1), p.getAttribute("data-mw-kind") ?? ""]));
+    const kinds = new Map(own().map((p) => [p.getAttribute(PIECE)!.slice(key.length + 1), p.getAttribute("data-mw-kind") ?? ""]));
     // Size first, so a piece keeps its size. A piece inside another (what a panel carries) is
     // then kept inside its cells.
     const cells = s.pieces.map(({ id, rect }) => {
@@ -251,8 +253,8 @@ export function canvasScene(el: HTMLElement, key: string, meta: SlotMeta, boot: 
       const h = (rect.bottom - rect.top) / CANVAS_ROW;
       return { id, cell: { c, w: cw, r, h: Math.max(1, words ? Math.ceil(h - 0.05) : Math.round(h)) } };
     });
-    for (const p of el.querySelectorAll(`[${PIECE}^="${key}/"]`)) {
-      const outer = p.parentElement?.closest(`[${PIECE}^="${key}/"]`);
+    for (const p of own()) {
+      const outer = p === el ? null : p.parentElement?.closest(`[${PIECE}^="${key}/"]`);
       const me = cells.find((x) => x.id === p.getAttribute(PIECE)!.slice(key.length + 1));
       const box = outer && cells.find((x) => x.id === outer.getAttribute(PIECE)!.slice(key.length + 1));
       if (me && box) me.cell = within(me.cell, box.cell);

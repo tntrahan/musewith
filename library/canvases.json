@@ -781,5 +781,3301 @@
       }
     ],
     "height": 12
+  },
+  "navigation.jcink/main": {
+    "pieces": [
+      {
+        "id": "toggle",
+        "entry": "toggle",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 2
+        }
+      },
+      {
+        "id": "settings",
+        "entry": "settings",
+        "frame": {
+          "x": 1,
+          "y": 0,
+          "w": 2,
+          "h": 2
+        },
+        "who": "member"
+      },
+      {
+        "id": "messages",
+        "entry": "messages",
+        "frame": {
+          "x": 4,
+          "y": 0,
+          "w": 2,
+          "h": 2
+        },
+        "who": "member"
+      },
+      {
+        "id": "admincp",
+        "entry": "admincp",
+        "frame": {
+          "x": 7,
+          "y": 0,
+          "w": 2,
+          "h": 2
+        },
+        "who": "member"
+      },
+      {
+        "id": "modcp",
+        "entry": "modcp",
+        "frame": {
+          "x": 10,
+          "y": 0,
+          "w": 2,
+          "h": 2
+        },
+        "who": "member"
+      },
+      {
+        "id": "switcher",
+        "entry": "switcher",
+        "frame": {
+          "x": 12,
+          "y": 0,
+          "w": 1,
+          "h": 2
+        },
+        "who": "member"
+      },
+      {
+        "id": "logout",
+        "entry": "logout",
+        "frame": {
+          "x": 13,
+          "y": 0,
+          "w": 2,
+          "h": 2
+        },
+        "who": "member"
+      },
+      {
+        "id": "login",
+        "entry": "login",
+        "frame": {
+          "x": 16,
+          "y": 0,
+          "w": 1,
+          "h": 2
+        },
+        "who": "guest"
+      },
+      {
+        "id": "register",
+        "entry": "register",
+        "frame": {
+          "x": 17,
+          "y": 0,
+          "w": 2,
+          "h": 2
+        },
+        "who": "guest"
+      }
+    ]
+  },
+  "navigation.none/main": {
+    "pieces": [
+      {
+        "id": "toggle",
+        "entry": "toggle",
+        "frame": {
+          "x": 32,
+          "y": 0,
+          "w": 1,
+          "h": 2
+        }
+      },
+      {
+        "id": "settings",
+        "entry": "settings",
+        "frame": {
+          "x": 34,
+          "y": 0,
+          "w": 2,
+          "h": 2
+        },
+        "who": "member"
+      },
+      {
+        "id": "messages",
+        "entry": "messages",
+        "frame": {
+          "x": 36,
+          "y": 0,
+          "w": 2,
+          "h": 2
+        },
+        "who": "member"
+      },
+      {
+        "id": "admincp",
+        "entry": "admincp",
+        "frame": {
+          "x": 39,
+          "y": 0,
+          "w": 2,
+          "h": 2
+        },
+        "who": "member"
+      },
+      {
+        "id": "modcp",
+        "entry": "modcp",
+        "frame": {
+          "x": 42,
+          "y": 0,
+          "w": 2,
+          "h": 2
+        },
+        "who": "member"
+      },
+      {
+        "id": "switcher",
+        "entry": "switcher",
+        "frame": {
+          "x": 45,
+          "y": 0,
+          "w": 1,
+          "h": 2
+        },
+        "who": "member"
+      },
+      {
+        "id": "logout",
+        "entry": "logout",
+        "frame": {
+          "x": 46,
+          "y": 0,
+          "w": 2,
+          "h": 2
+        },
+        "who": "member"
+      },
+      {
+        "id": "login",
+        "entry": "login",
+        "frame": {
+          "x": 44,
+          "y": 0,
+          "w": 1,
+          "h": 2
+        },
+        "who": "guest"
+      },
+      {
+        "id": "register",
+        "entry": "register",
+        "frame": {
+          "x": 46,
+          "y": 0,
+          "w": 2,
+          "h": 2
+        },
+        "who": "guest"
+      }
+    ]
+  },
+  "navigation.centered/main": {
+    "pieces": [
+      {
+        "id": "home",
+        "entry": "home",
+        "frame": {
+          "x": 12,
+          "y": 2,
+          "w": 1,
+          "h": 3
+        }
+      },
+      {
+        "id": "active",
+        "entry": "active",
+        "frame": {
+          "x": 14,
+          "y": 2,
+          "w": 2,
+          "h": 3
+        }
+      },
+      {
+        "id": "newposts",
+        "entry": "newposts",
+        "frame": {
+          "x": 17,
+          "y": 2,
+          "w": 3,
+          "h": 3
+        }
+      },
+      {
+        "id": "boardname",
+        "entry": "boardname",
+        "frame": {
+          "x": 20,
+          "y": 1,
+          "w": 8,
+          "h": 5
+        }
+      },
+      {
+        "id": "members",
+        "entry": "members",
+        "frame": {
+          "x": 28,
+          "y": 2,
+          "w": 2,
+          "h": 3
+        }
+      },
+      {
+        "id": "help",
+        "entry": "help",
+        "frame": {
+          "x": 32,
+          "y": 2,
+          "w": 1,
+          "h": 3
+        }
+      },
+      {
+        "id": "toggle",
+        "entry": "toggle",
+        "frame": {
+          "x": 34,
+          "y": 2,
+          "w": 1,
+          "h": 3
+        }
+      },
+      {
+        "id": "account",
+        "entry": "account",
+        "frame": {
+          "x": 36,
+          "y": 1,
+          "w": 4,
+          "h": 5
+        }
+      }
+    ],
+    "height": 7
+  },
+  "navigation.tworows/main": {
+    "pieces": [
+      {
+        "id": "boardname",
+        "entry": "boardname",
+        "frame": {
+          "x": 2,
+          "y": 1,
+          "w": 7,
+          "h": 4
+        }
+      },
+      {
+        "id": "toggle",
+        "entry": "toggle",
+        "frame": {
+          "x": 41,
+          "y": 2,
+          "w": 1,
+          "h": 3
+        }
+      },
+      {
+        "id": "account",
+        "entry": "account",
+        "frame": {
+          "x": 42,
+          "y": 1,
+          "w": 4,
+          "h": 5
+        }
+      },
+      {
+        "id": "home",
+        "entry": "home",
+        "frame": {
+          "x": 13,
+          "y": 7,
+          "w": 3,
+          "h": 5
+        }
+      },
+      {
+        "id": "active",
+        "entry": "active",
+        "frame": {
+          "x": 16,
+          "y": 7,
+          "w": 3,
+          "h": 5
+        }
+      },
+      {
+        "id": "newposts",
+        "entry": "newposts",
+        "frame": {
+          "x": 20,
+          "y": 7,
+          "w": 4,
+          "h": 5
+        }
+      },
+      {
+        "id": "members",
+        "entry": "members",
+        "frame": {
+          "x": 25,
+          "y": 7,
+          "w": 4,
+          "h": 5
+        }
+      },
+      {
+        "id": "statslink",
+        "entry": "statslink",
+        "frame": {
+          "x": 29,
+          "y": 7,
+          "w": 3,
+          "h": 5
+        }
+      },
+      {
+        "id": "help",
+        "entry": "help",
+        "frame": {
+          "x": 32,
+          "y": 7,
+          "w": 3,
+          "h": 5
+        }
+      }
+    ]
+  },
+  "navigation.ribbons/main": {
+    "pieces": [
+      {
+        "id": "boardname",
+        "entry": "boardname",
+        "frame": {
+          "x": 2,
+          "y": 0,
+          "w": 7,
+          "h": 8
+        }
+      },
+      {
+        "id": "home",
+        "entry": "home",
+        "frame": {
+          "x": 22,
+          "y": 0,
+          "w": 3,
+          "h": 12
+        }
+      },
+      {
+        "id": "active",
+        "entry": "active",
+        "frame": {
+          "x": 25,
+          "y": 0,
+          "w": 3,
+          "h": 12
+        }
+      },
+      {
+        "id": "newposts",
+        "entry": "newposts",
+        "frame": {
+          "x": 28,
+          "y": 0,
+          "w": 3,
+          "h": 12
+        }
+      },
+      {
+        "id": "members",
+        "entry": "members",
+        "frame": {
+          "x": 31,
+          "y": 0,
+          "w": 3,
+          "h": 12
+        }
+      },
+      {
+        "id": "statslink",
+        "entry": "statslink",
+        "frame": {
+          "x": 34,
+          "y": 0,
+          "w": 3,
+          "h": 12
+        }
+      },
+      {
+        "id": "help",
+        "entry": "help",
+        "frame": {
+          "x": 37,
+          "y": 0,
+          "w": 3,
+          "h": 12
+        }
+      },
+      {
+        "id": "searchlink",
+        "entry": "searchlink",
+        "frame": {
+          "x": 40,
+          "y": 0,
+          "w": 3,
+          "h": 12
+        }
+      },
+      {
+        "id": "account",
+        "entry": "account",
+        "frame": {
+          "x": 43,
+          "y": 0,
+          "w": 3,
+          "h": 12
+        }
+      },
+      {
+        "id": "toggle",
+        "entry": "toggle",
+        "frame": {
+          "x": 46,
+          "y": 0,
+          "w": 1,
+          "h": 3
+        }
+      }
+    ]
+  },
+  "navigation.dropdown/main": {
+    "pieces": [
+      {
+        "id": "boardname",
+        "entry": "boardname",
+        "frame": {
+          "x": 2,
+          "y": 1,
+          "w": 8,
+          "h": 5
+        }
+      },
+      {
+        "id": "boardmenu",
+        "entry": "boardmenu",
+        "frame": {
+          "x": 33,
+          "y": 1,
+          "w": 3,
+          "h": 5
+        }
+      },
+      {
+        "id": "moremenu",
+        "entry": "moremenu",
+        "frame": {
+          "x": 37,
+          "y": 1,
+          "w": 3,
+          "h": 5
+        }
+      },
+      {
+        "id": "toggle",
+        "entry": "toggle",
+        "frame": {
+          "x": 41,
+          "y": 2,
+          "w": 1,
+          "h": 3
+        }
+      },
+      {
+        "id": "account",
+        "entry": "account",
+        "frame": {
+          "x": 42,
+          "y": 1,
+          "w": 4,
+          "h": 5
+        }
+      }
+    ],
+    "height": 7
+  },
+  "navigation.tabbed/main": {
+    "pieces": [
+      {
+        "id": "boardname",
+        "entry": "boardname",
+        "frame": {
+          "x": 2,
+          "y": 1,
+          "w": 8,
+          "h": 5
+        }
+      },
+      {
+        "id": "tabs",
+        "entry": "tabs",
+        "frame": {
+          "x": 22,
+          "y": 1,
+          "w": 10,
+          "h": 5
+        }
+      },
+      {
+        "id": "toggle",
+        "entry": "toggle",
+        "frame": {
+          "x": 46,
+          "y": 2,
+          "w": 1,
+          "h": 3
+        }
+      }
+    ]
+  },
+  "navigation.sidebar/main": {
+    "pieces": [
+      {
+        "id": "boardname",
+        "entry": "boardname",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 8,
+          "h": 4
+        }
+      },
+      {
+        "id": "closebutton",
+        "entry": "closebutton",
+        "frame": {
+          "x": 10,
+          "y": 0,
+          "w": 2,
+          "h": 4
+        }
+      },
+      {
+        "id": "switchspot",
+        "entry": "switchspot",
+        "frame": {
+          "x": 0,
+          "y": 7,
+          "w": 1,
+          "h": 3
+        }
+      },
+      {
+        "id": "welcome",
+        "entry": "welcome",
+        "frame": {
+          "x": 0,
+          "y": 9,
+          "w": 12,
+          "h": 9
+        },
+        "who": "member"
+      },
+      {
+        "id": "search",
+        "entry": "search",
+        "frame": {
+          "x": 0,
+          "y": 20,
+          "w": 12,
+          "h": 8
+        }
+      },
+      {
+        "id": "heading",
+        "entry": "heading",
+        "frame": {
+          "x": 0,
+          "y": 29,
+          "w": 12,
+          "h": 3
+        }
+      },
+      {
+        "id": "home",
+        "entry": "home",
+        "frame": {
+          "x": 0,
+          "y": 33,
+          "w": 12,
+          "h": 6
+        }
+      },
+      {
+        "id": "active",
+        "entry": "active",
+        "frame": {
+          "x": 0,
+          "y": 38,
+          "w": 12,
+          "h": 6
+        }
+      },
+      {
+        "id": "newposts",
+        "entry": "newposts",
+        "frame": {
+          "x": 0,
+          "y": 43,
+          "w": 12,
+          "h": 6
+        }
+      },
+      {
+        "id": "members",
+        "entry": "members",
+        "frame": {
+          "x": 0,
+          "y": 48,
+          "w": 12,
+          "h": 6
+        }
+      },
+      {
+        "id": "statslink",
+        "entry": "statslink",
+        "frame": {
+          "x": 0,
+          "y": 53,
+          "w": 12,
+          "h": 6
+        }
+      },
+      {
+        "id": "help",
+        "entry": "help",
+        "frame": {
+          "x": 0,
+          "y": 58,
+          "w": 12,
+          "h": 6
+        }
+      },
+      {
+        "id": "switcher",
+        "entry": "switcher",
+        "frame": {
+          "x": 0,
+          "y": 70,
+          "w": 12,
+          "h": 3
+        },
+        "who": "member"
+      },
+      {
+        "id": "settings",
+        "entry": "settings",
+        "frame": {
+          "x": 0,
+          "y": 72,
+          "w": 12,
+          "h": 6
+        },
+        "who": "member"
+      },
+      {
+        "id": "messages",
+        "entry": "messages",
+        "frame": {
+          "x": 0,
+          "y": 77,
+          "w": 12,
+          "h": 6
+        },
+        "who": "member"
+      },
+      {
+        "id": "admincp",
+        "entry": "admincp",
+        "frame": {
+          "x": 0,
+          "y": 82,
+          "w": 12,
+          "h": 6
+        },
+        "who": "member"
+      },
+      {
+        "id": "modcp",
+        "entry": "modcp",
+        "frame": {
+          "x": 0,
+          "y": 87,
+          "w": 12,
+          "h": 6
+        },
+        "who": "member"
+      },
+      {
+        "id": "logout",
+        "entry": "logout",
+        "frame": {
+          "x": 0,
+          "y": 92,
+          "w": 12,
+          "h": 6
+        },
+        "who": "member"
+      },
+      {
+        "id": "statsspot",
+        "entry": "statsspot",
+        "frame": {
+          "x": 0,
+          "y": 99,
+          "w": 12,
+          "h": 3
+        }
+      },
+      {
+        "id": "guestbuttons",
+        "entry": "guestbuttons",
+        "frame": {
+          "x": 0,
+          "y": 9,
+          "w": 12,
+          "h": 5
+        },
+        "who": "guest"
+      }
+    ],
+    "height": 107,
+    "cols": 12
+  },
+  "navigation.rail/main": {
+    "pieces": [
+      {
+        "id": "boardname",
+        "entry": "boardname",
+        "frame": {
+          "x": 4,
+          "y": 0,
+          "w": 6,
+          "h": 21
+        }
+      },
+      {
+        "id": "home",
+        "entry": "home",
+        "frame": {
+          "x": 0,
+          "y": 21,
+          "w": 12,
+          "h": 6
+        }
+      },
+      {
+        "id": "active",
+        "entry": "active",
+        "frame": {
+          "x": 0,
+          "y": 27,
+          "w": 12,
+          "h": 6
+        }
+      },
+      {
+        "id": "newposts",
+        "entry": "newposts",
+        "frame": {
+          "x": 0,
+          "y": 33,
+          "w": 12,
+          "h": 6
+        }
+      },
+      {
+        "id": "members",
+        "entry": "members",
+        "frame": {
+          "x": 0,
+          "y": 39,
+          "w": 12,
+          "h": 6
+        }
+      },
+      {
+        "id": "statslink",
+        "entry": "statslink",
+        "frame": {
+          "x": 0,
+          "y": 45,
+          "w": 12,
+          "h": 6
+        }
+      },
+      {
+        "id": "help",
+        "entry": "help",
+        "frame": {
+          "x": 0,
+          "y": 51,
+          "w": 12,
+          "h": 6
+        }
+      },
+      {
+        "id": "searchlink",
+        "entry": "searchlink",
+        "frame": {
+          "x": 0,
+          "y": 57,
+          "w": 12,
+          "h": 6
+        }
+      },
+      {
+        "id": "account",
+        "entry": "account",
+        "frame": {
+          "x": 0,
+          "y": 98,
+          "w": 12,
+          "h": 7
+        }
+      },
+      {
+        "id": "toggle",
+        "entry": "toggle",
+        "frame": {
+          "x": 4,
+          "y": 106,
+          "w": 4,
+          "h": 3
+        }
+      }
+    ],
+    "cols": 12
+  },
+  "postRow.foundation/top": {
+    "pieces": [
+      {
+        "id": "name",
+        "entry": "name",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 7,
+          "h": 7
+        }
+      },
+      {
+        "id": "date",
+        "entry": "date",
+        "frame": {
+          "x": 43,
+          "y": 2,
+          "w": 5,
+          "h": 3
+        }
+      },
+      {
+        "id": "portrait",
+        "entry": "portrait",
+        "frame": {
+          "x": 37,
+          "y": 0,
+          "w": 6,
+          "h": 7
+        }
+      }
+    ]
+  },
+  "postRow.foundation/c1": {
+    "pieces": [
+      {
+        "id": "miniprofile",
+        "entry": "miniprofile",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 4
+        }
+      }
+    ],
+    "cols": 12
+  },
+  "postRow.foundation/c2": {
+    "pieces": [
+      {
+        "id": "post",
+        "entry": "post",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 36,
+          "h": 4
+        }
+      }
+    ],
+    "cols": 36
+  },
+  "postRow.foundation/bottom": {
+    "pieces": [
+      {
+        "id": "quote",
+        "entry": "quote",
+        "frame": {
+          "x": 43,
+          "y": 0,
+          "w": 5,
+          "h": 7
+        }
+      },
+      {
+        "id": "report",
+        "entry": "report",
+        "frame": {
+          "x": 38,
+          "y": 0,
+          "w": 5,
+          "h": 7
+        }
+      },
+      {
+        "id": "delete",
+        "entry": "delete",
+        "frame": {
+          "x": 33,
+          "y": 0,
+          "w": 5,
+          "h": 7
+        }
+      },
+      {
+        "id": "edit",
+        "entry": "edit",
+        "frame": {
+          "x": 28,
+          "y": 0,
+          "w": 5,
+          "h": 7
+        }
+      }
+    ]
+  },
+  "postRow.foundation/mini": {
+    "pieces": [
+      {
+        "id": "portrait",
+        "entry": "portrait",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 27
+        },
+        "ratio": 1
+      },
+      {
+        "id": "fields",
+        "entry": "fields",
+        "frame": {
+          "x": 0,
+          "y": 27,
+          "w": 12,
+          "h": 4
+        }
+      },
+      {
+        "id": "links",
+        "entry": "links",
+        "frame": {
+          "x": 0,
+          "y": 33,
+          "w": 12,
+          "h": 4
+        }
+      },
+      {
+        "id": "stats",
+        "entry": "stats",
+        "frame": {
+          "x": 2,
+          "y": 38,
+          "w": 8,
+          "h": 3
+        }
+      }
+    ],
+    "cols": 12
+  },
+  "postRow.side/top": {
+    "pieces": [
+      {
+        "id": "name",
+        "entry": "name",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 43,
+          "h": 6
+        }
+      },
+      {
+        "id": "date",
+        "entry": "date",
+        "frame": {
+          "x": 44,
+          "y": 2,
+          "w": 4,
+          "h": 2
+        }
+      }
+    ]
+  },
+  "postRow.side/c1": {
+    "pieces": [
+      {
+        "id": "miniprofile",
+        "entry": "miniprofile",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 13,
+          "h": 4
+        }
+      }
+    ],
+    "cols": 13
+  },
+  "postRow.side/c2": {
+    "pieces": [
+      {
+        "id": "post",
+        "entry": "post",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 35,
+          "h": 4
+        }
+      }
+    ],
+    "cols": 35
+  },
+  "postRow.side/bottom": {
+    "pieces": [
+      {
+        "id": "quote",
+        "entry": "quote",
+        "frame": {
+          "x": 45,
+          "y": 0,
+          "w": 3,
+          "h": 4
+        }
+      },
+      {
+        "id": "report",
+        "entry": "report",
+        "frame": {
+          "x": 42,
+          "y": 0,
+          "w": 3,
+          "h": 4
+        }
+      },
+      {
+        "id": "delete",
+        "entry": "delete",
+        "frame": {
+          "x": 39,
+          "y": 0,
+          "w": 3,
+          "h": 4
+        }
+      },
+      {
+        "id": "edit",
+        "entry": "edit",
+        "frame": {
+          "x": 36,
+          "y": 0,
+          "w": 3,
+          "h": 4
+        }
+      }
+    ]
+  },
+  "postRow.side/mini": {
+    "pieces": [
+      {
+        "id": "portrait",
+        "entry": "portrait",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 31
+        },
+        "ratio": 1
+      },
+      {
+        "id": "group",
+        "entry": "group",
+        "frame": {
+          "x": 0,
+          "y": 31,
+          "w": 12,
+          "h": 3
+        }
+      },
+      {
+        "id": "fields",
+        "entry": "fields",
+        "frame": {
+          "x": 0,
+          "y": 35,
+          "w": 12,
+          "h": 4
+        }
+      },
+      {
+        "id": "stats",
+        "entry": "stats",
+        "frame": {
+          "x": 0,
+          "y": 40,
+          "w": 12,
+          "h": 2
+        }
+      },
+      {
+        "id": "links",
+        "entry": "links",
+        "frame": {
+          "x": 0,
+          "y": 43,
+          "w": 12,
+          "h": 4
+        }
+      }
+    ],
+    "cols": 12
+  },
+  "postRow.top/top": {
+    "pieces": [
+      {
+        "id": "name",
+        "entry": "name",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 43,
+          "h": 6
+        }
+      },
+      {
+        "id": "date",
+        "entry": "date",
+        "frame": {
+          "x": 44,
+          "y": 2,
+          "w": 4,
+          "h": 2
+        }
+      }
+    ]
+  },
+  "postRow.top/c1": {
+    "pieces": [
+      {
+        "id": "miniprofile",
+        "entry": "miniprofile",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 48,
+          "h": 4
+        }
+      },
+      {
+        "id": "post",
+        "entry": "post",
+        "frame": {
+          "x": 0,
+          "y": 4,
+          "w": 48,
+          "h": 4
+        }
+      }
+    ],
+    "cols": 48
+  },
+  "postRow.top/bottom": {
+    "pieces": [
+      {
+        "id": "quote",
+        "entry": "quote",
+        "frame": {
+          "x": 45,
+          "y": 0,
+          "w": 3,
+          "h": 4
+        }
+      },
+      {
+        "id": "report",
+        "entry": "report",
+        "frame": {
+          "x": 42,
+          "y": 0,
+          "w": 3,
+          "h": 4
+        }
+      },
+      {
+        "id": "delete",
+        "entry": "delete",
+        "frame": {
+          "x": 39,
+          "y": 0,
+          "w": 3,
+          "h": 4
+        }
+      },
+      {
+        "id": "edit",
+        "entry": "edit",
+        "frame": {
+          "x": 36,
+          "y": 0,
+          "w": 3,
+          "h": 4
+        }
+      }
+    ]
+  },
+  "postRow.top/mini": {
+    "pieces": [
+      {
+        "id": "portrait",
+        "entry": "portrait",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 35
+        }
+      },
+      {
+        "id": "group",
+        "entry": "group",
+        "frame": {
+          "x": 0,
+          "y": 37,
+          "w": 11,
+          "h": 3
+        }
+      },
+      {
+        "id": "fields",
+        "entry": "fields",
+        "frame": {
+          "x": 0,
+          "y": 41,
+          "w": 11,
+          "h": 4
+        }
+      },
+      {
+        "id": "stats",
+        "entry": "stats",
+        "frame": {
+          "x": 0,
+          "y": 46,
+          "w": 11,
+          "h": 2
+        }
+      },
+      {
+        "id": "links",
+        "entry": "links",
+        "frame": {
+          "x": 0,
+          "y": 49,
+          "w": 11,
+          "h": 4
+        }
+      }
+    ],
+    "cols": 12
+  },
+  "postRow.editorial/top": {
+    "pieces": [
+      {
+        "id": "group",
+        "entry": "group",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 48,
+          "h": 3
+        }
+      },
+      {
+        "id": "name",
+        "entry": "name",
+        "frame": {
+          "x": 0,
+          "y": 3,
+          "w": 48,
+          "h": 7
+        }
+      },
+      {
+        "id": "date",
+        "entry": "date",
+        "frame": {
+          "x": 0,
+          "y": 10,
+          "w": 48,
+          "h": 3
+        }
+      }
+    ]
+  },
+  "postRow.editorial/c1": {
+    "pieces": [
+      {
+        "id": "miniprofile",
+        "entry": "miniprofile",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 13,
+          "h": 4
+        }
+      }
+    ],
+    "cols": 13
+  },
+  "postRow.editorial/c2": {
+    "pieces": [
+      {
+        "id": "post",
+        "entry": "post",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 35,
+          "h": 4
+        }
+      }
+    ],
+    "cols": 35
+  },
+  "postRow.editorial/bottom": {
+    "pieces": [
+      {
+        "id": "quote",
+        "entry": "quote",
+        "frame": {
+          "x": 45,
+          "y": 0,
+          "w": 3,
+          "h": 4
+        }
+      },
+      {
+        "id": "report",
+        "entry": "report",
+        "frame": {
+          "x": 42,
+          "y": 0,
+          "w": 3,
+          "h": 4
+        }
+      },
+      {
+        "id": "delete",
+        "entry": "delete",
+        "frame": {
+          "x": 39,
+          "y": 0,
+          "w": 3,
+          "h": 4
+        }
+      },
+      {
+        "id": "edit",
+        "entry": "edit",
+        "frame": {
+          "x": 36,
+          "y": 0,
+          "w": 3,
+          "h": 4
+        }
+      }
+    ]
+  },
+  "postRow.editorial/mini": {
+    "pieces": [
+      {
+        "id": "portrait",
+        "entry": "portrait",
+        "frame": {
+          "x": 0,
+          "y": 1,
+          "w": 12,
+          "h": 39
+        }
+      },
+      {
+        "id": "fields",
+        "entry": "fields",
+        "frame": {
+          "x": 0,
+          "y": 43,
+          "w": 12,
+          "h": 4
+        }
+      },
+      {
+        "id": "stats",
+        "entry": "stats",
+        "frame": {
+          "x": 0,
+          "y": 48,
+          "w": 12,
+          "h": 2
+        }
+      },
+      {
+        "id": "links",
+        "entry": "links",
+        "frame": {
+          "x": 0,
+          "y": 50,
+          "w": 12,
+          "h": 4
+        }
+      }
+    ],
+    "cols": 12
+  },
+  "profile.single/top": {
+    "pieces": [
+      {
+        "id": "portrait",
+        "entry": "portrait",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 40
+        }
+      },
+      {
+        "id": "name",
+        "entry": "name",
+        "frame": {
+          "x": 13,
+          "y": 14,
+          "w": 35,
+          "h": 7
+        }
+      },
+      {
+        "id": "group",
+        "entry": "group",
+        "frame": {
+          "x": 13,
+          "y": 22,
+          "w": 3,
+          "h": 4
+        }
+      },
+      {
+        "id": "status",
+        "entry": "status",
+        "frame": {
+          "x": 17,
+          "y": 22,
+          "w": 3,
+          "h": 4
+        }
+      },
+      {
+        "id": "stats",
+        "entry": "stats",
+        "frame": {
+          "x": 20,
+          "y": 22,
+          "w": 4,
+          "h": 4
+        }
+      },
+      {
+        "id": "pm",
+        "entry": "pm",
+        "frame": {
+          "x": 24,
+          "y": 22,
+          "w": 4,
+          "h": 4
+        }
+      },
+      {
+        "id": "divider",
+        "entry": "divider",
+        "frame": {
+          "x": 13,
+          "y": 26,
+          "w": 6,
+          "h": 3
+        }
+      },
+      {
+        "id": "quoteline",
+        "entry": "quoteline",
+        "frame": {
+          "x": 13,
+          "y": 29,
+          "w": 6,
+          "h": 3
+        }
+      }
+    ]
+  },
+  "profile.single/c1": {
+    "pieces": [
+      {
+        "id": "fields",
+        "entry": "fields",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 48,
+          "h": 4
+        }
+      },
+      {
+        "id": "about",
+        "entry": "about",
+        "frame": {
+          "x": 0,
+          "y": 7,
+          "w": 48,
+          "h": 4
+        }
+      },
+      {
+        "id": "history",
+        "entry": "history",
+        "frame": {
+          "x": 0,
+          "y": 13,
+          "w": 48,
+          "h": 4
+        }
+      },
+      {
+        "id": "writer",
+        "entry": "writer",
+        "frame": {
+          "x": 0,
+          "y": 19,
+          "w": 48,
+          "h": 4
+        }
+      },
+      {
+        "id": "allposts",
+        "entry": "allposts",
+        "frame": {
+          "x": 0,
+          "y": 25,
+          "w": 48,
+          "h": 5
+        }
+      }
+    ],
+    "cols": 48
+  },
+  "profile.split/top": {
+    "pieces": [
+      {
+        "id": "portrait",
+        "entry": "portrait",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 40
+        }
+      },
+      {
+        "id": "name",
+        "entry": "name",
+        "frame": {
+          "x": 13,
+          "y": 14,
+          "w": 35,
+          "h": 7
+        }
+      },
+      {
+        "id": "group",
+        "entry": "group",
+        "frame": {
+          "x": 13,
+          "y": 22,
+          "w": 3,
+          "h": 4
+        }
+      },
+      {
+        "id": "status",
+        "entry": "status",
+        "frame": {
+          "x": 17,
+          "y": 22,
+          "w": 3,
+          "h": 4
+        }
+      },
+      {
+        "id": "stats",
+        "entry": "stats",
+        "frame": {
+          "x": 20,
+          "y": 22,
+          "w": 4,
+          "h": 4
+        }
+      },
+      {
+        "id": "pm",
+        "entry": "pm",
+        "frame": {
+          "x": 24,
+          "y": 22,
+          "w": 4,
+          "h": 4
+        }
+      },
+      {
+        "id": "divider",
+        "entry": "divider",
+        "frame": {
+          "x": 13,
+          "y": 26,
+          "w": 6,
+          "h": 3
+        }
+      },
+      {
+        "id": "quoteline",
+        "entry": "quoteline",
+        "frame": {
+          "x": 13,
+          "y": 29,
+          "w": 6,
+          "h": 3
+        }
+      }
+    ]
+  },
+  "profile.split/c1": {
+    "pieces": [
+      {
+        "id": "iclabel",
+        "entry": "iclabel",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 32,
+          "h": 3
+        }
+      },
+      {
+        "id": "fields",
+        "entry": "fields",
+        "frame": {
+          "x": 0,
+          "y": 6,
+          "w": 32,
+          "h": 4
+        }
+      },
+      {
+        "id": "about",
+        "entry": "about",
+        "frame": {
+          "x": 0,
+          "y": 13,
+          "w": 32,
+          "h": 4
+        }
+      },
+      {
+        "id": "history",
+        "entry": "history",
+        "frame": {
+          "x": 0,
+          "y": 19,
+          "w": 32,
+          "h": 4
+        }
+      }
+    ],
+    "cols": 32
+  },
+  "profile.split/c2": {
+    "pieces": [
+      {
+        "id": "ooclabel",
+        "entry": "ooclabel",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 16,
+          "h": 3
+        }
+      },
+      {
+        "id": "accountfacts",
+        "entry": "accountfacts",
+        "frame": {
+          "x": 0,
+          "y": 6,
+          "w": 16,
+          "h": 4
+        }
+      },
+      {
+        "id": "linked",
+        "entry": "linked",
+        "frame": {
+          "x": 0,
+          "y": 12,
+          "w": 16,
+          "h": 12
+        }
+      },
+      {
+        "id": "allposts",
+        "entry": "allposts",
+        "frame": {
+          "x": 0,
+          "y": 26,
+          "w": 16,
+          "h": 5
+        }
+      },
+      {
+        "id": "oocnotes",
+        "entry": "oocnotes",
+        "frame": {
+          "x": 0,
+          "y": 31,
+          "w": 16,
+          "h": 4
+        }
+      }
+    ],
+    "cols": 16
+  },
+  "index.foundation/c1": {
+    "pieces": [
+      {
+        "id": "forumtitle",
+        "entry": "forumtitle",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 48,
+          "h": 5
+        }
+      },
+      {
+        "id": "forumimage",
+        "entry": "forumimage",
+        "frame": {
+          "x": 0,
+          "y": 5,
+          "w": 48,
+          "h": 36
+        }
+      },
+      {
+        "id": "subforums",
+        "entry": "subforums",
+        "frame": {
+          "x": 0,
+          "y": 44,
+          "w": 48,
+          "h": 3
+        }
+      },
+      {
+        "id": "forumstats",
+        "entry": "forumstats",
+        "frame": {
+          "x": 0,
+          "y": 48,
+          "w": 48,
+          "h": 4
+        }
+      },
+      {
+        "id": "lastpost",
+        "entry": "lastpost",
+        "frame": {
+          "x": 0,
+          "y": 52,
+          "w": 48,
+          "h": 7
+        }
+      },
+      {
+        "id": "description",
+        "entry": "description",
+        "frame": {
+          "x": 0,
+          "y": 41,
+          "w": 48,
+          "h": 1
+        }
+      }
+    ],
+    "cols": 48
+  },
+  "index.cards/c1": {
+    "pieces": [
+      {
+        "id": "forumtitle",
+        "entry": "forumtitle",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 48,
+          "h": 4
+        }
+      },
+      {
+        "id": "subforums",
+        "entry": "subforums",
+        "frame": {
+          "x": 0,
+          "y": 6,
+          "w": 48,
+          "h": 3
+        }
+      },
+      {
+        "id": "forumstats",
+        "entry": "forumstats",
+        "frame": {
+          "x": 0,
+          "y": 9,
+          "w": 48,
+          "h": 5
+        }
+      },
+      {
+        "id": "lastpost",
+        "entry": "lastpost",
+        "frame": {
+          "x": 0,
+          "y": 15,
+          "w": 48,
+          "h": 7
+        }
+      },
+      {
+        "id": "description",
+        "entry": "description",
+        "frame": {
+          "x": 0,
+          "y": 4,
+          "w": 48,
+          "h": 1
+        }
+      }
+    ],
+    "cols": 48
+  },
+  "index.contents/c1": {
+    "pieces": [
+      {
+        "id": "forumtitle",
+        "entry": "forumtitle",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 4
+        }
+      },
+      {
+        "id": "leader",
+        "entry": "leader",
+        "frame": {
+          "x": 24,
+          "y": 2,
+          "w": 14,
+          "h": 1
+        }
+      },
+      {
+        "id": "forumstats",
+        "entry": "forumstats",
+        "frame": {
+          "x": 38,
+          "y": 0,
+          "w": 10,
+          "h": 4
+        }
+      },
+      {
+        "id": "subforums",
+        "entry": "subforums",
+        "frame": {
+          "x": 0,
+          "y": 5,
+          "w": 48,
+          "h": 3
+        }
+      },
+      {
+        "id": "lastpost",
+        "entry": "lastpost",
+        "frame": {
+          "x": 0,
+          "y": 8,
+          "w": 48,
+          "h": 4
+        }
+      },
+      {
+        "id": "description",
+        "entry": "description",
+        "frame": {
+          "x": 0,
+          "y": 4,
+          "w": 48,
+          "h": 1
+        }
+      }
+    ],
+    "cols": 48
+  },
+  "index.feature/c1": {
+    "pieces": [
+      {
+        "id": "forumtitle",
+        "entry": "forumtitle",
+        "frame": {
+          "x": 0,
+          "y": 3,
+          "w": 46,
+          "h": 6
+        }
+      },
+      {
+        "id": "subforums",
+        "entry": "subforums",
+        "frame": {
+          "x": 0,
+          "y": 11,
+          "w": 46,
+          "h": 3
+        }
+      },
+      {
+        "id": "forumstats",
+        "entry": "forumstats",
+        "frame": {
+          "x": 0,
+          "y": 14,
+          "w": 46,
+          "h": 7
+        }
+      },
+      {
+        "id": "lastpost",
+        "entry": "lastpost",
+        "frame": {
+          "x": 0,
+          "y": 22,
+          "w": 46,
+          "h": 7
+        }
+      },
+      {
+        "id": "description",
+        "entry": "description",
+        "frame": {
+          "x": 0,
+          "y": 9,
+          "w": 46,
+          "h": 1
+        }
+      }
+    ],
+    "cols": 48
+  },
+  "index.grid/c1": {
+    "pieces": [
+      {
+        "id": "forumtitle",
+        "entry": "forumtitle",
+        "frame": {
+          "x": 3,
+          "y": 0,
+          "w": 42,
+          "h": 5
+        }
+      },
+      {
+        "id": "subforums",
+        "entry": "subforums",
+        "frame": {
+          "x": 3,
+          "y": 6,
+          "w": 42,
+          "h": 3
+        }
+      },
+      {
+        "id": "forumstats",
+        "entry": "forumstats",
+        "frame": {
+          "x": 3,
+          "y": 9,
+          "w": 42,
+          "h": 4
+        }
+      },
+      {
+        "id": "lastpost",
+        "entry": "lastpost",
+        "frame": {
+          "x": 3,
+          "y": 13,
+          "w": 42,
+          "h": 5
+        }
+      },
+      {
+        "id": "description",
+        "entry": "description",
+        "frame": {
+          "x": 3,
+          "y": 5,
+          "w": 42,
+          "h": 1
+        }
+      }
+    ],
+    "cols": 48
+  },
+  "index.rows/c1": {
+    "pieces": [
+      {
+        "id": "forumtitle",
+        "entry": "forumtitle",
+        "frame": {
+          "x": 0,
+          "y": 2,
+          "w": 23,
+          "h": 3
+        }
+      },
+      {
+        "id": "subforums",
+        "entry": "subforums",
+        "frame": {
+          "x": 0,
+          "y": 7,
+          "w": 23,
+          "h": 3
+        }
+      },
+      {
+        "id": "forumstats",
+        "entry": "forumstats",
+        "frame": {
+          "x": 25,
+          "y": 2,
+          "w": 8,
+          "h": 7
+        }
+      },
+      {
+        "id": "lastpost",
+        "entry": "lastpost",
+        "frame": {
+          "x": 33,
+          "y": 2,
+          "w": 15,
+          "h": 7
+        }
+      },
+      {
+        "id": "description",
+        "entry": "description",
+        "frame": {
+          "x": 0,
+          "y": 5,
+          "w": 23,
+          "h": 1
+        }
+      }
+    ],
+    "cols": 48
+  },
+  "topicList.cards/c1": {
+    "pieces": [
+      {
+        "id": "topictitle",
+        "entry": "topictitle",
+        "frame": {
+          "x": 0,
+          "y": 3,
+          "w": 48,
+          "h": 5
+        }
+      },
+      {
+        "id": "starter",
+        "entry": "starter",
+        "frame": {
+          "x": 0,
+          "y": 11,
+          "w": 48,
+          "h": 5
+        }
+      },
+      {
+        "id": "replies",
+        "entry": "replies",
+        "frame": {
+          "x": 0,
+          "y": 17,
+          "w": 10,
+          "h": 4
+        }
+      },
+      {
+        "id": "views",
+        "entry": "views",
+        "frame": {
+          "x": 11,
+          "y": 17,
+          "w": 10,
+          "h": 4
+        }
+      },
+      {
+        "id": "lastpost",
+        "entry": "lastpost",
+        "frame": {
+          "x": 0,
+          "y": 21,
+          "w": 48,
+          "h": 3
+        }
+      },
+      {
+        "id": "prefix",
+        "entry": "prefix",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 16,
+          "h": 3
+        }
+      },
+      {
+        "id": "newmark",
+        "entry": "newmark",
+        "frame": {
+          "x": 16,
+          "y": 0,
+          "w": 14,
+          "h": 3
+        }
+      },
+      {
+        "id": "modbox",
+        "entry": "modbox",
+        "frame": {
+          "x": 42,
+          "y": 0,
+          "w": 6,
+          "h": 3
+        }
+      },
+      {
+        "id": "topicdesc",
+        "entry": "topicdesc",
+        "frame": {
+          "x": 0,
+          "y": 8,
+          "w": 48,
+          "h": 3
+        }
+      },
+      {
+        "id": "pages",
+        "entry": "pages",
+        "frame": {
+          "x": 0,
+          "y": 24,
+          "w": 48,
+          "h": 3
+        }
+      }
+    ],
+    "cols": 48
+  },
+  "topicList.compact/c1": {
+    "pieces": [
+      {
+        "id": "topictitle",
+        "entry": "topictitle",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 20,
+          "h": 4
+        }
+      },
+      {
+        "id": "starter",
+        "entry": "starter",
+        "frame": {
+          "x": 0,
+          "y": 4,
+          "w": 14,
+          "h": 2
+        }
+      },
+      {
+        "id": "replies",
+        "entry": "replies",
+        "frame": {
+          "x": 32,
+          "y": 1,
+          "w": 5,
+          "h": 5
+        }
+      },
+      {
+        "id": "lastpost",
+        "entry": "lastpost",
+        "frame": {
+          "x": 37,
+          "y": 1,
+          "w": 10,
+          "h": 4
+        }
+      },
+      {
+        "id": "prefix",
+        "entry": "prefix",
+        "frame": {
+          "x": 20,
+          "y": 0,
+          "w": 4,
+          "h": 4
+        }
+      },
+      {
+        "id": "newmark",
+        "entry": "newmark",
+        "frame": {
+          "x": 24,
+          "y": 0,
+          "w": 3,
+          "h": 4
+        }
+      },
+      {
+        "id": "pages",
+        "entry": "pages",
+        "frame": {
+          "x": 27,
+          "y": 0,
+          "w": 5,
+          "h": 4
+        }
+      },
+      {
+        "id": "topicdesc",
+        "entry": "topicdesc",
+        "frame": {
+          "x": 14,
+          "y": 4,
+          "w": 14,
+          "h": 2
+        }
+      },
+      {
+        "id": "modbox",
+        "entry": "modbox",
+        "frame": {
+          "x": 47,
+          "y": 1,
+          "w": 1,
+          "h": 3
+        }
+      }
+    ],
+    "cols": 48
+  },
+  "topicList.foundation/c1": {
+    "pieces": [
+      {
+        "id": "topictitle",
+        "entry": "topictitle",
+        "frame": {
+          "x": 0,
+          "y": 1,
+          "w": 17,
+          "h": 4
+        }
+      },
+      {
+        "id": "starter",
+        "entry": "starter",
+        "frame": {
+          "x": 17,
+          "y": 0,
+          "w": 10,
+          "h": 7
+        }
+      },
+      {
+        "id": "topicstats",
+        "entry": "topicstats",
+        "frame": {
+          "x": 27,
+          "y": 1,
+          "w": 8,
+          "h": 5
+        }
+      },
+      {
+        "id": "lastpost",
+        "entry": "lastpost",
+        "frame": {
+          "x": 35,
+          "y": 0,
+          "w": 10,
+          "h": 7
+        }
+      },
+      {
+        "id": "topicdesc",
+        "entry": "topicdesc",
+        "frame": {
+          "x": 0,
+          "y": 5,
+          "w": 17,
+          "h": 2
+        }
+      },
+      {
+        "id": "pages",
+        "entry": "pages",
+        "frame": {
+          "x": 0,
+          "y": 7,
+          "w": 17,
+          "h": 2
+        }
+      },
+      {
+        "id": "modbox",
+        "entry": "modbox",
+        "frame": {
+          "x": 45,
+          "y": 2,
+          "w": 3,
+          "h": 3
+        }
+      }
+    ],
+    "cols": 48
+  },
+  "topicList.timeline/c1": {
+    "pieces": [
+      {
+        "id": "lastpost",
+        "entry": "lastpost",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 48,
+          "h": 3
+        }
+      },
+      {
+        "id": "topictitle",
+        "entry": "topictitle",
+        "frame": {
+          "x": 0,
+          "y": 3,
+          "w": 25,
+          "h": 4
+        }
+      },
+      {
+        "id": "starter",
+        "entry": "starter",
+        "frame": {
+          "x": 0,
+          "y": 7,
+          "w": 8,
+          "h": 2
+        }
+      },
+      {
+        "id": "replies",
+        "entry": "replies",
+        "frame": {
+          "x": 8,
+          "y": 7,
+          "w": 8,
+          "h": 2
+        }
+      },
+      {
+        "id": "prefix",
+        "entry": "prefix",
+        "frame": {
+          "x": 25,
+          "y": 3,
+          "w": 5,
+          "h": 4
+        }
+      },
+      {
+        "id": "newmark",
+        "entry": "newmark",
+        "frame": {
+          "x": 30,
+          "y": 3,
+          "w": 4,
+          "h": 4
+        }
+      },
+      {
+        "id": "pages",
+        "entry": "pages",
+        "frame": {
+          "x": 34,
+          "y": 3,
+          "w": 8,
+          "h": 4
+        }
+      },
+      {
+        "id": "topicdesc",
+        "entry": "topicdesc",
+        "frame": {
+          "x": 16,
+          "y": 7,
+          "w": 16,
+          "h": 2
+        }
+      }
+    ],
+    "cols": 48
+  },
+  "memberList.foundation/top": {
+    "pieces": [
+      {
+        "id": "portrait",
+        "entry": "portrait",
+        "frame": {
+          "x": 17,
+          "y": 0,
+          "w": 14,
+          "h": 16
+        }
+      },
+      {
+        "id": "name",
+        "entry": "name",
+        "frame": {
+          "x": 0,
+          "y": 18,
+          "w": 48,
+          "h": 4
+        }
+      },
+      {
+        "id": "group",
+        "entry": "group",
+        "frame": {
+          "x": 2,
+          "y": 23,
+          "w": 44,
+          "h": 4
+        }
+      }
+    ]
+  },
+  "memberList.foundation/c1": {
+    "pieces": [
+      {
+        "id": "stats",
+        "entry": "stats",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 48,
+          "h": 4
+        }
+      },
+      {
+        "id": "fields",
+        "entry": "fields",
+        "frame": {
+          "x": 0,
+          "y": 5,
+          "w": 48,
+          "h": 4
+        }
+      },
+      {
+        "id": "allposts",
+        "entry": "allposts",
+        "frame": {
+          "x": 0,
+          "y": 9,
+          "w": 48,
+          "h": 5
+        }
+      }
+    ],
+    "cols": 48
+  },
+  "memberList.playbill/c1": {
+    "pieces": [
+      {
+        "id": "portrait",
+        "entry": "portrait",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 4,
+          "h": 5
+        }
+      },
+      {
+        "id": "name",
+        "entry": "name",
+        "frame": {
+          "x": 5,
+          "y": 0,
+          "w": 43,
+          "h": 4
+        }
+      },
+      {
+        "id": "stats",
+        "entry": "stats",
+        "frame": {
+          "x": 5,
+          "y": 5,
+          "w": 43,
+          "h": 2
+        }
+      },
+      {
+        "id": "fields",
+        "entry": "fields",
+        "frame": {
+          "x": 5,
+          "y": 4,
+          "w": 43,
+          "h": 1
+        }
+      }
+    ],
+    "cols": 48
+  },
+  "memberList.portraits/c1": {
+    "pieces": [
+      {
+        "id": "portrait",
+        "entry": "portrait",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 48,
+          "h": 39
+        }
+      },
+      {
+        "id": "name",
+        "entry": "name",
+        "frame": {
+          "x": 2,
+          "y": 40,
+          "w": 44,
+          "h": 4
+        }
+      },
+      {
+        "id": "group",
+        "entry": "group",
+        "frame": {
+          "x": 2,
+          "y": 45,
+          "w": 44,
+          "h": 3
+        }
+      },
+      {
+        "id": "stats",
+        "entry": "stats",
+        "frame": {
+          "x": 2,
+          "y": 53,
+          "w": 44,
+          "h": 3
+        }
+      },
+      {
+        "id": "fields",
+        "entry": "fields",
+        "frame": {
+          "x": 2,
+          "y": 48,
+          "w": 44,
+          "h": 1
+        }
+      }
+    ],
+    "cols": 48
+  },
+  "boardStats.gazette/c1": {
+    "pieces": [
+      {
+        "id": "statstitle",
+        "entry": "statstitle",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 48,
+          "h": 8
+        }
+      },
+      {
+        "id": "totalposts",
+        "entry": "totalposts",
+        "frame": {
+          "x": 2,
+          "y": 9,
+          "w": 5,
+          "h": 9
+        }
+      },
+      {
+        "id": "totaltopics",
+        "entry": "totaltopics",
+        "frame": {
+          "x": 12,
+          "y": 9,
+          "w": 5,
+          "h": 9
+        }
+      },
+      {
+        "id": "totalmembers",
+        "entry": "totalmembers",
+        "frame": {
+          "x": 21,
+          "y": 9,
+          "w": 5,
+          "h": 9
+        }
+      },
+      {
+        "id": "onlinecount",
+        "entry": "onlinecount",
+        "frame": {
+          "x": 31,
+          "y": 9,
+          "w": 5,
+          "h": 9
+        }
+      },
+      {
+        "id": "recordonline",
+        "entry": "recordonline",
+        "frame": {
+          "x": 40,
+          "y": 9,
+          "w": 6,
+          "h": 9
+        }
+      },
+      {
+        "id": "onlinelist",
+        "entry": "onlinelist",
+        "frame": {
+          "x": 0,
+          "y": 22,
+          "w": 15,
+          "h": 4
+        }
+      },
+      {
+        "id": "onlinetoday",
+        "entry": "onlinetoday",
+        "frame": {
+          "x": 17,
+          "y": 22,
+          "w": 15,
+          "h": 4
+        }
+      },
+      {
+        "id": "newest",
+        "entry": "newest",
+        "frame": {
+          "x": 33,
+          "y": 22,
+          "w": 15,
+          "h": 6
+        }
+      },
+      {
+        "id": "members",
+        "entry": "members",
+        "frame": {
+          "x": 18,
+          "y": 31,
+          "w": 4,
+          "h": 2
+        }
+      },
+      {
+        "id": "active",
+        "entry": "active",
+        "frame": {
+          "x": 22,
+          "y": 31,
+          "w": 5,
+          "h": 2
+        }
+      },
+      {
+        "id": "stafflink",
+        "entry": "stafflink",
+        "frame": {
+          "x": 28,
+          "y": 31,
+          "w": 3,
+          "h": 2
+        }
+      },
+      {
+        "id": "listlinks",
+        "entry": "listlinks",
+        "frame": {
+          "x": 0,
+          "y": 33,
+          "w": 48,
+          "h": 2
+        }
+      },
+      {
+        "id": "divider",
+        "entry": "divider",
+        "frame": {
+          "x": 0,
+          "y": 35,
+          "w": 48,
+          "h": 3
+        }
+      },
+      {
+        "id": "birthdays",
+        "entry": "birthdays",
+        "frame": {
+          "x": 17,
+          "y": 26,
+          "w": 15,
+          "h": 1
+        }
+      }
+    ],
+    "cols": 48
+  },
+  "boardStats.medallions/c1": {
+    "pieces": [
+      {
+        "id": "statstitle",
+        "entry": "statstitle",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 48,
+          "h": 5
+        }
+      },
+      {
+        "id": "totalposts",
+        "entry": "totalposts",
+        "frame": {
+          "x": 8,
+          "y": 7,
+          "w": 6,
+          "h": 16
+        }
+      },
+      {
+        "id": "totaltopics",
+        "entry": "totaltopics",
+        "frame": {
+          "x": 15,
+          "y": 7,
+          "w": 6,
+          "h": 16
+        }
+      },
+      {
+        "id": "totalmembers",
+        "entry": "totalmembers",
+        "frame": {
+          "x": 21,
+          "y": 7,
+          "w": 6,
+          "h": 16
+        }
+      },
+      {
+        "id": "onlinecount",
+        "entry": "onlinecount",
+        "frame": {
+          "x": 28,
+          "y": 7,
+          "w": 6,
+          "h": 16
+        }
+      },
+      {
+        "id": "recordonline",
+        "entry": "recordonline",
+        "frame": {
+          "x": 34,
+          "y": 7,
+          "w": 6,
+          "h": 16
+        }
+      },
+      {
+        "id": "onlinelist",
+        "entry": "onlinelist",
+        "frame": {
+          "x": 0,
+          "y": 27,
+          "w": 24,
+          "h": 4
+        }
+      },
+      {
+        "id": "onlinetoday",
+        "entry": "onlinetoday",
+        "frame": {
+          "x": 24,
+          "y": 27,
+          "w": 24,
+          "h": 4
+        }
+      },
+      {
+        "id": "newest",
+        "entry": "newest",
+        "frame": {
+          "x": 0,
+          "y": 32,
+          "w": 24,
+          "h": 6
+        }
+      },
+      {
+        "id": "members",
+        "entry": "members",
+        "frame": {
+          "x": 18,
+          "y": 40,
+          "w": 4,
+          "h": 2
+        }
+      },
+      {
+        "id": "active",
+        "entry": "active",
+        "frame": {
+          "x": 22,
+          "y": 39,
+          "w": 5,
+          "h": 2
+        }
+      },
+      {
+        "id": "stafflink",
+        "entry": "stafflink",
+        "frame": {
+          "x": 28,
+          "y": 41,
+          "w": 3,
+          "h": 2
+        }
+      },
+      {
+        "id": "listlinks",
+        "entry": "listlinks",
+        "frame": {
+          "x": 0,
+          "y": 42,
+          "w": 48,
+          "h": 2
+        }
+      },
+      {
+        "id": "divider",
+        "entry": "divider",
+        "frame": {
+          "x": 0,
+          "y": 44,
+          "w": 48,
+          "h": 3
+        }
+      },
+      {
+        "id": "birthdays",
+        "entry": "birthdays",
+        "frame": {
+          "x": 24,
+          "y": 31,
+          "w": 24,
+          "h": 1
+        }
+      }
+    ],
+    "cols": 48
+  },
+  "boardStats.strip/c1": {
+    "pieces": [
+      {
+        "id": "statstitle",
+        "entry": "statstitle",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 48,
+          "h": 7
+        }
+      },
+      {
+        "id": "totalposts",
+        "entry": "totalposts",
+        "frame": {
+          "x": 0,
+          "y": 6,
+          "w": 10,
+          "h": 12
+        }
+      },
+      {
+        "id": "totaltopics",
+        "entry": "totaltopics",
+        "frame": {
+          "x": 10,
+          "y": 6,
+          "w": 9,
+          "h": 12
+        }
+      },
+      {
+        "id": "totalmembers",
+        "entry": "totalmembers",
+        "frame": {
+          "x": 19,
+          "y": 6,
+          "w": 10,
+          "h": 12
+        }
+      },
+      {
+        "id": "onlinecount",
+        "entry": "onlinecount",
+        "frame": {
+          "x": 29,
+          "y": 6,
+          "w": 9,
+          "h": 12
+        }
+      },
+      {
+        "id": "recordonline",
+        "entry": "recordonline",
+        "frame": {
+          "x": 38,
+          "y": 6,
+          "w": 10,
+          "h": 12
+        }
+      },
+      {
+        "id": "onlinelist",
+        "entry": "onlinelist",
+        "frame": {
+          "x": 1,
+          "y": 19,
+          "w": 46,
+          "h": 4
+        }
+      },
+      {
+        "id": "onlinetoday",
+        "entry": "onlinetoday",
+        "frame": {
+          "x": 1,
+          "y": 23,
+          "w": 46,
+          "h": 4
+        }
+      },
+      {
+        "id": "newest",
+        "entry": "newest",
+        "frame": {
+          "x": 1,
+          "y": 26,
+          "w": 46,
+          "h": 5
+        }
+      },
+      {
+        "id": "members",
+        "entry": "members",
+        "frame": {
+          "x": 1,
+          "y": 33,
+          "w": 4,
+          "h": 2
+        }
+      },
+      {
+        "id": "active",
+        "entry": "active",
+        "frame": {
+          "x": 5,
+          "y": 33,
+          "w": 6,
+          "h": 2
+        }
+      },
+      {
+        "id": "stafflink",
+        "entry": "stafflink",
+        "frame": {
+          "x": 12,
+          "y": 33,
+          "w": 3,
+          "h": 2
+        }
+      },
+      {
+        "id": "listlinks",
+        "entry": "listlinks",
+        "frame": {
+          "x": 35,
+          "y": 33,
+          "w": 13,
+          "h": 2
+        }
+      },
+      {
+        "id": "divider",
+        "entry": "divider",
+        "frame": {
+          "x": 0,
+          "y": 36,
+          "w": 48,
+          "h": 3
+        }
+      },
+      {
+        "id": "birthdays",
+        "entry": "birthdays",
+        "frame": {
+          "x": 1,
+          "y": 27,
+          "w": 46,
+          "h": 1
+        }
+      }
+    ],
+    "cols": 48
+  },
+  "boardStats.widget/c1": {
+    "pieces": [
+      {
+        "id": "statstitle",
+        "entry": "statstitle",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 48,
+          "h": 6
+        }
+      },
+      {
+        "id": "totalposts",
+        "entry": "totalposts",
+        "frame": {
+          "x": 0,
+          "y": 6,
+          "w": 24,
+          "h": 9
+        }
+      },
+      {
+        "id": "totaltopics",
+        "entry": "totaltopics",
+        "frame": {
+          "x": 24,
+          "y": 6,
+          "w": 24,
+          "h": 9
+        }
+      },
+      {
+        "id": "totalmembers",
+        "entry": "totalmembers",
+        "frame": {
+          "x": 0,
+          "y": 14,
+          "w": 24,
+          "h": 9
+        }
+      },
+      {
+        "id": "onlinecount",
+        "entry": "onlinecount",
+        "frame": {
+          "x": 24,
+          "y": 14,
+          "w": 24,
+          "h": 9
+        }
+      },
+      {
+        "id": "onlinelist",
+        "entry": "onlinelist",
+        "frame": {
+          "x": 2,
+          "y": 23,
+          "w": 44,
+          "h": 4
+        }
+      },
+      {
+        "id": "newest",
+        "entry": "newest",
+        "frame": {
+          "x": 2,
+          "y": 28,
+          "w": 44,
+          "h": 7
+        }
+      },
+      {
+        "id": "members",
+        "entry": "members",
+        "frame": {
+          "x": 2,
+          "y": 36,
+          "w": 11,
+          "h": 2
+        }
+      },
+      {
+        "id": "active",
+        "entry": "active",
+        "frame": {
+          "x": 15,
+          "y": 36,
+          "w": 13,
+          "h": 2
+        }
+      },
+      {
+        "id": "stafflink",
+        "entry": "stafflink",
+        "frame": {
+          "x": 30,
+          "y": 36,
+          "w": 7,
+          "h": 2
+        }
+      },
+      {
+        "id": "divider",
+        "entry": "divider",
+        "frame": {
+          "x": 0,
+          "y": 38,
+          "w": 48,
+          "h": 3
+        }
+      },
+      {
+        "id": "birthdays",
+        "entry": "birthdays",
+        "frame": {
+          "x": 2,
+          "y": 27,
+          "w": 44,
+          "h": 1
+        }
+      }
+    ],
+    "cols": 48
   }
 }

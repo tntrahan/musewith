@@ -127,5 +127,13 @@
       ],
       "axis": "row"
     }
+  },
+  "card": {
+    "template": "board_stats",
+    "openers": {},
+    "zones": {
+      "c1": "mbs"
+    },
+    "root": "mbs"
   }
 }

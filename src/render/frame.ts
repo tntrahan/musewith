@@ -11,6 +11,7 @@ import { fillTemplate } from "./template";
 import { googleFontsHref, tokensToCss } from "./tokens";
 import { PHONE_CSS, usesPhoneRules } from "./grid";
 import { CANVAS_CSS, usesCanvas } from "./canvas";
+import { cardZones } from "../spec/card";
 import { MINIPROFILE_CSS, usesMiniToggle } from "./miniprofile";
 import { TOGGLE_SWITCH_CSS, usesToggleSwitch } from "./toggle-switch";
 import { categoryCss } from "./categories";
@@ -56,6 +57,40 @@ export interface PartManifest {
   // keep: how many of its first child elements stay as written (the welcome, the search).
   // section: the class of the box the canvas's links print in.
   phoneMenu?: { list: string; keep: number; section: string };
+  // Menus that open, written in the wrapper (a dropdown's details, a tab strip): on a canvas each
+  // is one piece, printed whole with its list slots (L1a-3). class: a class of its outer element,
+  // the first not taken yet. after: never a piece, printed whole after the canvas (tab panels).
+  // who: a piece only members or guests see (the sidebar's guest buttons).
+  openers?: Record<string, { class: string; after?: true; who?: "member" | "guest" }>;
+  // The canvas's element, by a class, when it is not the wrapper's first (the sidebar, L1b).
+  canvasRoot?: string;
+  // A card canvas (L2): the template it fills, the elements written in it that become one piece
+  // each (the date, the mini profile, the post text), and before the first edit, the class of the
+  // element that stands in for each zone.
+  card?: {
+    template: string;
+    openers: Record<string, { class: string }>;
+    zones: Partial<Record<import("../spec/card").Zone, string>>;
+    // The class of each card's own outer element, when its template prints inside another's
+    // (a forum row inside its category, L4): each one is a card of its own.
+    root?: string;
+    // Classes of elements the card keeps whole beside its zones (L5).
+    keep?: string[];
+  };
+  // Columns of the part's canvas when not 48: a sidebar or the rail (L1b).
+  canvasCols?: number;
+}
+
+// A part's rules for its card zones (L2) sit between these lines in its style.css. They print only
+// once the buyer's zones exist, so a skin nobody edited stays byte for byte the same.
+export const CARD_CSS_MARK = "/* mw:card-zones */";
+const CARD_CSS_END = "/* mw:card-zones end */";
+function partCss(css: string, zoned: boolean): string {
+  const at = css.indexOf(`\n${CARD_CSS_MARK}\n`);
+  const end = css.indexOf(`${CARD_CSS_END}\n`, at);
+  if (at < 0 || end < 0) return css;
+  const rules = css.slice(at + CARD_CSS_MARK.length + 2, end);
+  return css.slice(0, at) + (zoned ? `\n${rules}` : "") + css.slice(end + CARD_CSS_END.length + 1);
 }
 
 // The shared files in library/base/ that every skin uses.
@@ -280,7 +315,7 @@ export function skinFrame(
     base.css.subforums,
     base.css.stock,
     ornamentCss + base.css.ornament,
-    ...LAYOUT_SECTIONS.map((s) => parts[s].css),
+    ...LAYOUT_SECTIONS.map((s) => partCss(parts[s].css, cardZones(spec.layout?.canvases, spec.parts[s].part).length > 0)),
     // Container sizes and side widths (F6). Nothing with no page plan.
     ...(spec.layout?.page ? [pageCss(spec.layout.page)] : []),
     // Pieces hidden or reordered on phones (F9). Nothing when no piece has a phone rule.
