@@ -510,7 +510,9 @@ export const ELEMENT_REPEATS = { none: "Once", both: "Tiled", x: "Across", y: "D
 export const ELEMENT_EFFECTS = {
   blur: { label: "Blur", min: 0, max: 20, unit: "px" },
   backdropBlur: { label: "Blur behind it", min: 0, max: 30, unit: "px" },
-  rotate: { label: "Tilt", min: -15, max: 15, unit: "°" },
+  // Shape pieces turn all the way round (Tracey, 2026-12-10). The Style card keeps every other
+  // element to TILT_MAX.
+  rotate: { label: "Tilt", min: -180, max: 180, unit: "°" },
   brightness: { label: "Brightness", min: 50, max: 150, unit: "%" },
   contrast: { label: "Contrast", min: 50, max: 150, unit: "%" },
   saturate: { label: "Color strength", min: 0, max: 200, unit: "%" },
@@ -518,6 +520,7 @@ export const ELEMENT_EFFECTS = {
   sepia: { label: "Sepia", min: 0, max: 100, unit: "%" },
 } as const;
 export type ElementEffect = keyof typeof ELEMENT_EFFECTS;
+export const TILT_MAX = 15;
 // An image layer's address: https only.
 export function isSafeImageUrl(v: string): boolean {
   return v.length <= 500 && /^https:\/\/[^\s]+$/.test(v) && !/["'<>\\`()]/.test(v);

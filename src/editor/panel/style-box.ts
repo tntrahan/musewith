@@ -4,7 +4,7 @@
 // copies of them. Every control can only produce a valid value. No zod: the browser runs this.
 
 import type { ElementStyle, Gradient } from "../../spec/schema";
-import { ELEMENT_BORDERS, ELEMENT_BORDER_MAX, ELEMENT_BOX_MAX, ELEMENT_EFFECTS, ELEMENT_IMAGE_SIZES, ELEMENT_LAYERS_MAX, ELEMENT_MARGIN_MAX, ELEMENT_PAD_MAX, ELEMENT_RADIUS_MAX, ELEMENT_REPEATS, ELEMENT_SHADOWS_MAX, ELEMENT_WIDTH, isSafeImageUrl, type ElementEffect } from "../../spec/sections";
+import { ELEMENT_BORDERS, ELEMENT_BORDER_MAX, ELEMENT_BOX_MAX, ELEMENT_EFFECTS, ELEMENT_IMAGE_SIZES, ELEMENT_LAYERS_MAX, ELEMENT_MARGIN_MAX, ELEMENT_PAD_MAX, ELEMENT_RADIUS_MAX, ELEMENT_REPEATS, ELEMENT_SHADOWS_MAX, ELEMENT_WIDTH, TILT_MAX, isSafeImageUrl, type ElementEffect } from "../../spec/sections";
 
 type Color = NonNullable<ElementStyle["color"]>;
 type Border = NonNullable<NonNullable<ElementStyle["borders"]>["all"]>;
@@ -36,6 +36,8 @@ export interface StyleBoxDeps {
   // A piece on a canvas: its frame sets its size, so Size only says how to change it (Tracey's
   // video, 2026-12-10: Least height grew a header image over the board name).
   framed?: boolean;
+  // A shape piece (Add pieces, Shapes): Tilt turns it all the way round, as Turn.
+  shape?: boolean;
   // The panel's remembered choices: "split:border", "split:corner" and "split:pad" keep each
   // side's own controls showing before any side has a value.
   memo: Set<string>;
@@ -296,7 +298,10 @@ export function styleBox(ui: StyleUi, d: StyleBoxDeps): HTMLElement {
   for (const [k, e] of Object.entries(ELEMENT_EFFECTS) as [ElementEffect, (typeof ELEMENT_EFFECTS)[ElementEffect]][]) {
     const off = d.guarded && banned.includes(k);
     const neutral = k === "brightness" || k === "contrast" || k === "saturate" ? 100 : 0;
-    num(fx, e.label, now.effects?.[k], neutral, e.min, e.max, 1, (v) => `${v} ${e.unit}`, (x, v) => (x.effects = drop({ ...x.effects, [k]: v })), off);
+    const turn = k === "rotate" && d.shape;
+    const lo = k === "rotate" && !turn ? -TILT_MAX : e.min;
+    const hi = k === "rotate" && !turn ? TILT_MAX : e.max;
+    num(fx, turn ? "Turn" : e.label, now.effects?.[k], neutral, lo, hi, 1, (v) => `${v} ${e.unit}`, (x, v) => (x.effects = drop({ ...x.effects, [k]: v })), off);
   }
   if (d.guarded) fx.append(el("p", { class: "tune-note" }, "This holds Jcink's ad or copyright notice, so it can't be hidden, faded, blurred, tilted or cut."));
   return fx;

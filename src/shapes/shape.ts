@@ -28,29 +28,51 @@ export interface ShapePoint {
 // An outline drawn just inside the shape's edge (SH3): its width in px and a skin color role
 // (ELEMENT_COLORS), so it follows every theme.
 export const SHAPE_LINE_MAX = 12;
+// Advanced outlines (Tracey, 2026-12-10): a style, a dash length for dashed lines and a strength.
+// Double needs 3 px or more, so each of its two lines and the gap between shows.
+export const SHAPE_LINE_STYLES = { solid: "Solid", dashed: "Dashed", dotted: "Dotted", double: "Double" } as const;
+export type ShapeLineStyle = keyof typeof SHAPE_LINE_STYLES;
+export const SHAPE_DASH = [2, 60] as const;
+export const SHAPE_OPACITY = [10, 100] as const;
 export interface ShapeLine {
   w: number;
   color: string;
+  style?: ShapeLineStyle;
+  dash?: number; // dashed only: each dash and each gap, in px
+  opacity?: number; // percent, 100 when left out
 }
 
+// Turn (Tracey, 2026-12-10): degrees clockwise, 0 to 359. The outline turns inside its frame and
+// shrinks only as far as it must to stay inside, so words in a shaped box stay upright.
+export const SHAPE_TURN_MAX = 359;
 export interface Shape {
   points: ShapePoint[];
   line?: ShapeLine;
+  rot?: number;
 }
 
 const inBox = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= SHAPE_SIZE;
 
 // Why a shape can't be used, or null when it can. The schema and the piece checks both call this.
-export function checkShape(shape: unknown): string | null {
+// colors: the color names an outline may take (the skin's ELEMENT_COLORS, or the template
+// maker's roles).
+const isIntIn = (v: unknown, lo: number, hi: number) => typeof v === "number" && Number.isInteger(v) && v >= lo && v <= hi;
+export function checkShape(shape: unknown, colors: readonly string[] = Object.keys(ELEMENT_COLORS)): string | null {
   if (!shape || typeof shape !== "object" || Array.isArray(shape)) return "A shape must be an object";
   const keys = Object.keys(shape);
-  if (!keys.includes("points") || keys.some((k) => k !== "points" && k !== "line")) return "A shape holds only its points and outline";
+  if (!keys.includes("points") || keys.some((k) => k !== "points" && k !== "line" && k !== "rot")) return "A shape holds only its points, outline and turn";
+  const rot = (shape as { rot?: unknown }).rot;
+  if (rot !== undefined && !isIntIn(rot, 0, SHAPE_TURN_MAX)) return `A shape turns 0 to ${SHAPE_TURN_MAX} degrees`;
   const line = (shape as { line?: unknown }).line;
   if (line !== undefined) {
     const l = line as Record<string, unknown> | null;
-    if (!l || typeof l !== "object" || Array.isArray(l) || Object.keys(l).some((k) => k !== "w" && k !== "color")) return "An outline holds only its width and color";
-    if (!(typeof l.w === "number" && Number.isInteger(l.w) && l.w >= 1 && l.w <= SHAPE_LINE_MAX)) return `An outline is 1 to ${SHAPE_LINE_MAX} px wide`;
-    if (typeof l.color !== "string" || !Object.hasOwn(ELEMENT_COLORS, l.color)) return "An outline takes one of the skin's colors";
+    if (!l || typeof l !== "object" || Array.isArray(l) || Object.keys(l).some((k) => !["w", "color", "style", "dash", "opacity"].includes(k))) return "An outline holds only its width, color, style, dash and strength";
+    if (!isIntIn(l.w, 1, SHAPE_LINE_MAX)) return `An outline is 1 to ${SHAPE_LINE_MAX} px wide`;
+    if (typeof l.color !== "string" || !colors.includes(l.color)) return "An outline takes one of the listed colors";
+    if (l.style !== undefined && !(typeof l.style === "string" && Object.hasOwn(SHAPE_LINE_STYLES, l.style))) return "An outline is solid, dashed, dotted or double";
+    if (l.style === "double" && (l.w as number) < 3) return "A double outline needs 3 px or more";
+    if (l.dash !== undefined && (l.style !== "dashed" || !isIntIn(l.dash, SHAPE_DASH[0], SHAPE_DASH[1]))) return `A dash is ${SHAPE_DASH[0]} to ${SHAPE_DASH[1]} px, on a dashed outline only`;
+    if (l.opacity !== undefined && !isIntIn(l.opacity, SHAPE_OPACITY[0], SHAPE_OPACITY[1])) return `An outline's strength is ${SHAPE_OPACITY[0]} to ${SHAPE_OPACITY[1]}%`;
   }
   const points = (shape as { points: unknown }).points;
   if (!Array.isArray(points)) return "A shape's points must be a list";
@@ -81,7 +103,7 @@ const toward = (from: XY, to: XY, d: number): XY => {
 // lines (by its roundness, at most half of either line) and joined with a curve through the corner.
 // dec: decimals kept (2 for a drawing, 4 for a clip path in 0 to 1 units).
 export function shapePath(shape: Shape, w = SHAPE_SIZE, h = SHAPE_SIZE, dec = 2): string {
-  const pts = shape.points;
+  const pts = turnedPoints(shape);
   const n = pts.length;
   const sx = w / SHAPE_SIZE;
   const sy = h / SHAPE_SIZE;
@@ -117,6 +139,29 @@ export function shapePath(shape: Shape, w = SHAPE_SIZE, h = SHAPE_SIZE, dec = 2)
   return out.join("");
 }
 
+// The points as the page draws them: turned by `rot` around the box's middle, then drawn in
+// toward the middle only as far as needed to keep every point and handle inside the box.
+export function turnedPoints(shape: Shape): ShapePoint[] {
+  const deg = shape.rot ?? 0;
+  if (!deg) return shape.points;
+  const a = (deg * Math.PI) / 180;
+  const cos = Math.cos(a);
+  const sin = Math.sin(a);
+  const mid = SHAPE_SIZE / 2;
+  const turn = (p: XY): XY => ({ x: (p.x - mid) * cos - (p.y - mid) * sin, y: (p.x - mid) * sin + (p.y - mid) * cos });
+  const out = shape.points.map((p) => ({ ...p, ...turn(p), ...(p.c ? { c: turn(p.c) } : {}) }));
+  let far = 0;
+  for (const p of out) for (const q of p.c ? [p, p.c] : [p]) far = Math.max(far, Math.abs(q.x), Math.abs(q.y));
+  const k = far > mid ? mid / far : 1;
+  const back = (q: XY): XY => ({ x: mid + q.x * k, y: mid + q.y * k });
+  return out.map((p) => {
+    const q: ShapePoint = { ...p, ...back(p) };
+    if (p.c) q.c = back(p.c);
+    if (p.r) q.r = Math.round(p.r * k);
+    return q;
+  });
+}
+
 // The shape turned over: "x" swaps left and right, "y" top and bottom. Point order reverses so the
 // outline keeps its direction, and each curve handle moves to the line it now belongs to.
 export function flipShape(shape: Shape, axis: "x" | "y"): Shape {
@@ -133,7 +178,10 @@ export function flipShape(shape: Shape, axis: "x" | "y"): Shape {
     if (before.c) q.c = f(before.c);
     out.push(q);
   }
-  return { points: out };
+  const flipped: Shape = { points: out };
+  if (shape.line) flipped.line = shape.line;
+  if (shape.rot) flipped.rot = (360 - shape.rot) % 360;
+  return flipped;
 }
 
 // Starting points to adjust (never to keep as they are). Each is just points, so every one edits
@@ -184,6 +232,33 @@ const maskUrl = (inner: string) =>
   `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SHAPE_SIZE} ${SHAPE_SIZE}" preserveAspectRatio="none">${inner}</svg>`).replace(/'/g, "%27")}")`;
 const mask = (url: string) => `-webkit-mask: ${url} center / 100% 100% no-repeat;\n  mask: ${url} center / 100% 100% no-repeat;`;
 
+// The mask for a shape's outline, drawn just inside its edge. The stroke is twice the outline's
+// width because the shape's edge hides its outer half. Dashes keep their length at any size
+// (non-scaling stroke). A double outline cuts its middle third out with a mask of its own.
+export function shapeLineMask(shape: Shape): string[] {
+  const l = shape.line;
+  if (!l) return [];
+  const d = shapePath(shape);
+  const w2 = l.w * 2;
+  const stroke = (sw: number, color: string, extra = "") => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${Number(sw.toFixed(2))}" vector-effect="non-scaling-stroke"${extra}/>`;
+  let inner: string;
+  const style = l.style ?? "solid";
+  if (style === "dashed") {
+    const dash = l.dash ?? Math.max(SHAPE_DASH[0], l.w * 3);
+    inner = stroke(w2, "#000", ` stroke-dasharray="${dash} ${dash}"`);
+  } else if (style === "dotted") inner = stroke(w2, "#000", ` stroke-linecap="round" stroke-dasharray="0 ${l.w * 3}"`);
+  else if (style === "double") inner = `<mask id="g"><rect x="-10" y="-10" width="${SHAPE_SIZE + 20}" height="${SHAPE_SIZE + 20}" fill="#fff"/>${stroke((w2 * 2) / 3, "#000")}</mask><g mask="url(#g)">${stroke(w2, "#fff")}</g>${stroke(w2 / 3, "#fff")}`;
+  else inner = stroke(w2, "#000");
+  return [mask(maskUrl(inner))];
+}
+// The outline's own declarations, for a ::after over the shaped element. color: a CSS color.
+export function shapeLineCss(shape: Shape, color: string): string {
+  const l = shape.line;
+  if (!l) return "";
+  const op = l.opacity !== undefined && l.opacity < 100 ? `\n  opacity: ${l.opacity / 100};` : "";
+  return `content: "";\n  position: absolute;\n  inset: 0;\n  pointer-events: none;\n  background: ${color};${op}\n  ${shapeLineMask(shape)[0]}`;
+}
+
 // The CSS for the drawn shapes a skin uses: each one masks its piece, so the piece's Style fill
 // (a color, a gradient or a picture) shows inside the shape only. An outline is a second mask
 // filled with its color, drawn twice as wide since the shape's edge hides its outer half.
@@ -197,10 +272,7 @@ export function shapeCss(shapes: Shape[]): string {
     const sel = `.mwb-shape-custom[data-mw-shape="${key}"]`;
     const d = shapePath(shape);
     out += `${sel} {\n  ${mask(maskUrl(`<path d="${d}"/>`))}\n}\n`;
-    if (shape.line) {
-      const color = ELEMENT_COLORS[shape.line.color as keyof typeof ELEMENT_COLORS].css;
-      out += `${sel}::after {\n  content: "";\n  position: absolute;\n  inset: 0;\n  background: ${color};\n  ${mask(maskUrl(`<path d="${d}" fill="none" stroke="#000" stroke-width="${shape.line.w * 2}" vector-effect="non-scaling-stroke"/>`))}\n}\n`;
-    }
+    if (shape.line) out += `${sel}::after {\n  ${shapeLineCss(shape, ELEMENT_COLORS[shape.line.color as keyof typeof ELEMENT_COLORS].css)}\n}\n`;
   }
   return out;
 }

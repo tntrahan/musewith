@@ -1,7 +1,7 @@
 // The shape creator's model (SH1, src/shapes/shape.ts): checks, paths, flips and starting points.
 
 import { describe, expect, it } from "vitest";
-import { SHAPE_MAX_POINTS, SHAPE_STARTS, checkShape, flipShape, shapeCss, shapeKey, shapeClip, shapePath, shapeSvg, type Shape } from "../shapes/shape";
+import { SHAPE_MAX_POINTS, SHAPE_STARTS, checkShape, flipShape, shapeCss, shapeLineMask, turnedPoints, shapeKey, shapeClip, shapePath, shapeSvg, type Shape } from "../shapes/shape";
 import { readFileSync } from "node:fs";
 import { renderJcinkSkin } from "../render/jcink";
 import { themeSpecSchema } from "../spec/schema";
@@ -119,5 +119,48 @@ describe("shape point editor (SH3)", () => {
     };
     expect(cleanSettings({ shape: sq }, "shapecustom~2", refuse)).toEqual({ shape: sq });
     expect(() => cleanSettings({ shape: sq }, "shaperect", refuse)).toThrow(/drawn shape/);
+  });
+});
+
+describe("outline styles and turn (Tracey, 2026-12-10)", () => {
+  it("checks outline styles, dashes, strength and turn", () => {
+    const pts = square.points;
+    expect(checkShape({ points: pts, rot: 45, line: { w: 4, color: "border", style: "dashed", dash: 10, opacity: 60 } })).toBeNull();
+    expect(checkShape({ points: pts, rot: 360 })).toMatch(/turns/);
+    expect(checkShape({ points: pts, line: { w: 2, color: "border", style: "double" } })).toMatch(/double/);
+    expect(checkShape({ points: pts, line: { w: 2, color: "border", dash: 10 } })).toMatch(/dash/);
+    expect(checkShape({ points: pts, line: { w: 2, color: "border", style: "wavy" } })).toMatch(/solid, dashed/);
+    expect(checkShape({ points: pts, line: { w: 2, color: "accent" } }, ["accent", "line"])).toBeNull();
+    expect(checkShape({ points: pts, line: { w: 2, color: "border" } }, ["accent", "line"])).toMatch(/listed colors/);
+  });
+  it("turns a shape inside its box, shrinking only as needed", () => {
+    const turned = turnedPoints({ points: square.points, rot: 45 });
+    for (const p of turned) {
+      expect(p.x).toBeGreaterThanOrEqual(-0.01);
+      expect(p.x).toBeLessThanOrEqual(1000.01);
+    }
+    // A square turned 45 degrees is a diamond touching every side.
+    expect(Math.min(...turned.map((p) => p.y))).toBeCloseTo(0, 1);
+    expect(turnedPoints({ points: square.points })).toBe(square.points);
+    expect(shapePath({ points: square.points, rot: 90 })).not.toBe(shapePath(square));
+    expect(shapeKey({ points: square.points, rot: 90 })).not.toBe(shapeKey(square));
+  });
+  it("draws each outline style in the mask", () => {
+    const m = (style?: "dashed" | "dotted" | "double") => decodeURIComponent(shapeLineMask({ points: square.points, line: { w: 4, color: "border", ...(style ? { style } : {}) } })[0]!.match(/data:image\/svg\+xml,([^"]+)/)![1]!);
+    expect(m()).toContain('stroke-width="8"');
+    expect(m("dashed")).toContain('stroke-dasharray="12 12"');
+    expect(m("dotted")).toContain('stroke-linecap="round"');
+    expect(m("double")).toContain("<mask");
+    expect(shapeLineMask(square)).toEqual([]);
+  });
+  it("the template maker prints a turned shape with a dashed outline in its own colors", async () => {
+    const { emptyTemplate, printTemplate, checkTemplate } = await import("../maker/spec");
+    const fonts = new Set(["Playfair Display", "Lora"]);
+    const t = emptyTemplate("post", "Shapes");
+    t.items.push({ id: "i1", kind: "shape", frame: { x: 0, y: 0, w: 6, h: 10 }, shape: { points: square.points, rot: 30, line: { w: 3, color: "accent", style: "dashed", opacity: 50 } } });
+    expect(checkTemplate(t, fonts)).toBeNull();
+    const css = printTemplate(t).css;
+    expect(css).toMatch(/-i1::after \{[^}]*opacity: 0\.5/);
+    expect(css).toContain("var(--mwt-shapes-accent)");
   });
 });

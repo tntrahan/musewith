@@ -12,7 +12,7 @@ import { CARD_COLS, cardParts, columnWidths } from "./card";
 
 export const SPEC_VERSION = 5;
 
-import { COPYRIGHT_SIZES, STAMP_FAMILIES, STAMP_SEED_MAX, EXTRA_THEMES_MAX, EXTRA_THEME_NAME_MAX, PAGE_WIDTHS, LAYER_MAX, PHONE_ORDER_MAX, AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_MAX_PX, FONT_SPOTS, isToggleFace, isButtonEmoji, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, TOGGLE_LOOKS, TOGGLE_SPOTS, LAYOUT_SECTIONS, SLOT_MAX, FIELD_NUMBER_MAX, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, GRADIENT_STOPS_MAX, ELEMENT_ADDRESS, ELEMENTS_MAX, ELEMENT_COLORS, ELEMENT_CASES, ELEMENT_ALIGNS, ELEMENT_BORDERS, ELEMENT_TEXT_SHADOWS, MENU_ICON_SHOWS, MENU_ICON_TILES, MENU_ICON_SIZE, ELEMENT_STROKE_MAX, ELEMENT_EDGES, ELEMENT_EDGE_SIDES, ELEMENT_EDGE_SIZE, ELEMENT_TEXTURES, ELEMENT_SIZE, ELEMENT_RATIOS, ELEMENT_WIDTH, ELEMENT_FOCUS, ELEMENT_PAD_MAX, ELEMENT_BORDER_MAX, ELEMENT_RADIUS_MAX, ELEMENT_SHADOWS_MAX, ELEMENT_LAYERS_MAX, ELEMENT_MARGIN_MAX, ELEMENT_BOX_MAX, ELEMENT_IMAGE_SIZES, ELEMENT_REPEATS, ELEMENT_EFFECTS, isSafeImageUrl, COVER_SPOTS, COVER_FILLS, FACT_STYLES, LINK_STYLES, GRID_COLS_MAX, GRID_ROWS_MAX, GRID_GAP_MAX, GRID_ROW_MIN_MAX, CELL_ALIGNS, CANVAS_COLS, CANVAS_ROWS_MAX, CANVAS_PIECES_MAX, type FactStyle, type LinkStyle, type FontSpot, type LayoutSection, type ButtonId as ButtonIdT } from "./sections";
+import { TILT_MAX, COPYRIGHT_SIZES, STAMP_FAMILIES, STAMP_SEED_MAX, EXTRA_THEMES_MAX, EXTRA_THEME_NAME_MAX, PAGE_WIDTHS, LAYER_MAX, PHONE_ORDER_MAX, AVATAR_FOCUS, AVATAR_FRAME_COLORS, AVATAR_FRAMES, AVATAR_SHAPES, AVATAR_SPOTS, BOX_KINDS, CORNER_MAX_PX, FONT_SPOTS, isToggleFace, isButtonEmoji, BUTTON_IDS, BUTTON_SHOWS, BUTTON_WORDS_MAX, TOGGLE_LOOKS, TOGGLE_SPOTS, LAYOUT_SECTIONS, SLOT_MAX, FIELD_NUMBER_MAX, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, GRADIENT_STOPS_MAX, ELEMENT_ADDRESS, ELEMENTS_MAX, ELEMENT_COLORS, ELEMENT_CASES, ELEMENT_ALIGNS, ELEMENT_BORDERS, ELEMENT_TEXT_SHADOWS, MENU_ICON_SHOWS, MENU_ICON_TILES, MENU_ICON_SIZE, ELEMENT_STROKE_MAX, ELEMENT_EDGES, ELEMENT_EDGE_SIDES, ELEMENT_EDGE_SIZE, ELEMENT_TEXTURES, ELEMENT_SIZE, ELEMENT_RATIOS, ELEMENT_WIDTH, ELEMENT_FOCUS, ELEMENT_PAD_MAX, ELEMENT_BORDER_MAX, ELEMENT_RADIUS_MAX, ELEMENT_SHADOWS_MAX, ELEMENT_LAYERS_MAX, ELEMENT_MARGIN_MAX, ELEMENT_BOX_MAX, ELEMENT_IMAGE_SIZES, ELEMENT_REPEATS, ELEMENT_EFFECTS, isSafeImageUrl, COVER_SPOTS, COVER_FILLS, FACT_STYLES, LINK_STYLES, GRID_COLS_MAX, GRID_ROWS_MAX, GRID_GAP_MAX, GRID_ROW_MIN_MAX, CELL_ALIGNS, CANVAS_COLS, CANVAS_ROWS_MAX, CANVAS_PIECES_MAX, type FactStyle, type LinkStyle, type FontSpot, type LayoutSection, type ButtonId as ButtonIdT } from "./sections";
 export { FONT_SPOTS, LAYOUT_SECTIONS, type FontSpot, type LayoutSection } from "./sections";
 
 const hexColor = z
@@ -250,7 +250,9 @@ export const elementStyleSchema = z.object({
 export type ElementStyle = z.infer<typeof elementStyleSchema>;
 export const elementsSchema = z
   .record(z.string().regex(ELEMENT_ADDRESS), elementStyleSchema)
-  .refine((r) => Object.keys(r).length <= ELEMENTS_MAX, { message: `At most ${ELEMENTS_MAX} styled elements` });
+  .refine((r) => Object.keys(r).length <= ELEMENTS_MAX, { message: `At most ${ELEMENTS_MAX} styled elements` })
+  // Only shape pieces (addresses sh-...) turn past a tilt (Tracey, 2026-12-10).
+  .refine((r) => Object.entries(r).every(([a, st]) => a.startsWith("sh-") || Math.abs(st.effects?.rotate ?? 0) <= TILT_MAX), { message: `Only shapes turn past ${TILT_MAX} degrees` });
 
 export const coverSchema = z.object({
   fill: z.enum(COVER_FILLS),
@@ -417,7 +419,8 @@ const shapeXY = z.object({ x: z.number().int(), y: z.number().int() }).strict();
 const drawnShapeSchema: z.ZodType<DrawnShape> = z
   .object({
     points: z.array(shapeXY.extend({ r: z.number().int().optional(), c: shapeXY.optional() }).strict()).min(SHAPE_MIN_POINTS).max(SHAPE_MAX_POINTS),
-    line: z.object({ w: z.number().int(), color: z.string() }).strict().optional(),
+    line: z.object({ w: z.number().int(), color: z.string(), style: z.enum(["solid", "dashed", "dotted", "double"]).optional(), dash: z.number().int().optional(), opacity: z.number().int().optional() }).strict().optional(),
+    rot: z.number().int().optional(),
   })
   .strict()
   .refine((v) => checkShape(v) === null, { message: "Bad shape" });
