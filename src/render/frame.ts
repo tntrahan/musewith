@@ -12,6 +12,7 @@ import { googleFontsHref, tokensToCss } from "./tokens";
 import { PHONE_CSS, usesPhoneRules } from "./grid";
 import { CANVAS_CSS, usesCanvas } from "./canvas";
 import { MINIPROFILE_CSS, usesMiniToggle } from "./miniprofile";
+import { TOGGLE_SWITCH_CSS, usesToggleSwitch } from "./toggle-switch";
 import { categoryCss } from "./categories";
 import { buildOrnaments, checkOrnamentSvg, ornamentPlaceClasses, ornamentPlaces, svgDataUrl } from "./ornaments";
 import type { JcinkTemplate } from "../checks/macros";
@@ -51,6 +52,10 @@ export interface PartManifest {
   fields: Record<string, FieldInfo>;
   // Spots in the templates that hold buyer-arranged blocks (src/render/blocks.ts).
   slots?: Record<string, SlotInfo>;
+  // Navigation on a canvas (L1): the phone menu's element (by class) is filled from the canvas.
+  // keep: how many of its first child elements stay as written (the welcome, the search).
+  // section: the class of the box the canvas's links print in.
+  phoneMenu?: { list: string; keep: number; section: string };
 }
 
 // The shared files in library/base/ that every skin uses.
@@ -238,7 +243,10 @@ export function skinFrame(
   // Ornaments: three SVG motifs as CSS variables, a body class for the family, and one body
   // class for each spot where the buyer wants ornaments (see ornamentPlaces).
   const ornament = spec.tokens.ornament;
-  const motifs = buildOrnaments(ornament);
+  // A divider the buyer placed on a canvas shows the skin's motif even when no ornament spot is
+  // on (Tracey, 2026-12-09: Celestial picked, the placed divider stayed empty).
+  const placed = Object.values(spec.layout?.canvases ?? {}).some((c) => c.pieces.some((p) => !p.hidden && (typeof p.entry === "string" ? p.entry : p.id) === "divider"));
+  const motifs = buildOrnaments(placed && ornament.amount <= 0 && !ornament.places ? { ...ornament, places: ornamentPlaces(ornament) } : ornament);
   if (motifs) bodyClasses.push(`mw-ornament-${ornament.family}`, ...ornamentPlaceClasses(ornamentPlaces(ornament)));
   for (const [name, markup] of Object.entries(motifs ?? {})) {
     const problem = checkOrnamentSvg(name, markup);
@@ -281,6 +289,8 @@ export function skinFrame(
     ...(usesCanvas(spec) ? [CANVAS_CSS] : []),
     // Mini profile on a toggle (part 8). Nothing unless the post row picks it.
     ...(usesMiniToggle(bodyClasses) ? [MINIPROFILE_CSS] : []),
+    // The light and dark button as a plain switch. Nothing unless the buyer picks it.
+    ...(usesToggleSwitch(spec) ? [TOGGLE_SWITCH_CSS] : []),
     // Tabbed or folding categories (part 7). Nothing unless the index picks one.
     ...categoryCss(bodyClasses),
   ].join("\n");

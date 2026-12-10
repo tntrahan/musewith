@@ -124,7 +124,7 @@ export const TOGGLE_SPOTS = ["corner", "nav", "header", "footer"] as const;
 export const MENU_ICON_SHOWS = { both: "Icons and words", icons: "Icons only" } as const;
 export const MENU_ICON_TILES = { none: "No tile", round: "Round tile", soft: "Rounded square", square: "Square tile" } as const;
 export const MENU_ICON_SIZE = [14, 32] as const;
-export const TOGGLE_LOOKS = ["icon", "words", "both", "custom"] as const;
+export const TOGGLE_LOOKS = ["icon", "words", "both", "switch", "custom"] as const;
 // Extra themes (library part 11, 2026-12-09): up to this many named
 // themes beyond light and dark. Each is built on light or dark and keeps that theme's
 // background, photo, gradient and group colors. Only its colors are its own.
@@ -191,6 +191,10 @@ export const BLOCK_KINDS = {
   search: "Search bar",
   toggle: "Light and dark switch",
   divider: "Ornament divider",
+  // Plain shapes (Tracey, 2026-12-09): colored by Style, placed anywhere the wrapper reaches.
+  shaperect: "Box shape",
+  shapecircle: "Circle shape",
+  shapeline: "Line",
   cattitle: "Category name",
   staff: "Staff team",
   // Menu pieces (Tracey, 2026-12-06): every link and box of a navigation bar.
@@ -309,6 +313,12 @@ export type BlockKind = keyof typeof BLOCK_KINDS;
 // Pieces the buyer makes: a fact shows any custom field under the buyer's own label, a link
 // goes where the buyer says with the buyer's words. Each can sit in a slot more than once.
 // "text" is a short note in the buyer's own words (a blurb beside the header image, say).
+// Plain shapes in Add pieces (Tracey, 2026-12-09), each with its library block.
+export const SHAPE_BLOCKS: Readonly<Record<string, string>> = { shaperect: "sh-rect", shapecircle: "sh-circle", shapeline: "sh-line" };
+// A kind that Add pieces borrows from another part always comes as this block: the ornament
+// divider as the plain motif, never a part's own line (Tracey, 2026-12-09: it showed no ornament).
+export const BORROW_BLOCKS: Readonly<Record<string, string>> = { divider: "hd-divider" };
+
 export const CUSTOM_KINDS = ["fact", "link", "text"] as const;
 export type CustomKind = (typeof CUSTOM_KINDS)[number];
 // How a buyer's piece looks. Left out, it takes the layout's own style (the part's fact or
@@ -386,6 +396,10 @@ export const GRID_GAP_MAX = 64;
 // Canvases (canvas plan, docs/editor-plan-canvas.md, 2026-12-09): one area of one template is one
 // canvas. Every piece has its own frame in CANVAS_COLS columns and CANVAS_ROW px rows, so its size
 // travels with it. Panels (decorative boxes) take layers below 0, other pieces 0 and up.
+// Navigation parts placed freely on a canvas (canvas zones plan, L1a). Every header part is.
+// Each needs its starting frames in library/canvases.json (scripts/canvas-layout.ts).
+export const NAV_CANVAS_PARTS: readonly string[] = ["navigation.foundation"];
+export const canvasReady = (section: string, part: string): boolean => section === "header" || (section === "navigation" && NAV_CANVAS_PARTS.includes(part));
 export const CANVAS_COLS = 48;
 export const CANVAS_ROW = FINE_ROW;
 export const CANVAS_ROWS_MAX = GRID_ROWS_MAX;

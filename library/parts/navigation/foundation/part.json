@@ -121,7 +121,8 @@
         "modcp",
         "logout"
       ],
-      "axis": "row"
+      "axis": "row",
+      "who": "member"
     },
     "links": {
       "label": "Your links",
@@ -157,7 +158,8 @@
       "default": [
         "welcome"
       ],
-      "axis": "column"
+      "axis": "column",
+      "who": "member"
     },
     "tail": {
       "label": "After the account links",
@@ -184,7 +186,8 @@
       "default": [
         "switcher"
       ],
-      "axis": "column"
+      "axis": "column",
+      "who": "member"
     },
     "guest": {
       "label": "Guest links",
@@ -198,7 +201,24 @@
         "login",
         "register"
       ],
+      "axis": "row",
+      "who": "guest"
+    },
+    "spot": {
+      "label": "Theme switch",
+      "template": "wrapper",
+      "blocks": {
+        "toggle": "mnn-toggle"
+      },
+      "default": [
+        "toggle"
+      ],
       "axis": "row"
     }
+  },
+  "phoneMenu": {
+    "list": "sticky-sidebar-content",
+    "keep": 2,
+    "section": "ss-section mw-f-nav"
   }
 }

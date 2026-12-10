@@ -168,8 +168,9 @@ describe("element styles", () => {
 
   it("looks the same in the preview as in the paid skin", () => {
     const quiet = new VirtualConsole();
+    // The pack's viewer picture marker (<!--mw:me-->) is the page's to fill, as in preview.test.ts.
     const normal = (html: string) => {
-      const w = new JSDOM(html, { virtualConsole: quiet }).window;
+      const w = new JSDOM(html.replaceAll("<!--mw:me-->", ""), { virtualConsole: quiet }).window;
       const out = w.document.documentElement.outerHTML;
       w.close();
       return out;

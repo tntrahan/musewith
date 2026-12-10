@@ -1,0 +1,10 @@
+/* A plain circle the buyer adds from Add pieces (Tracey, 2026-12-09). Its fill, border and
+   shadow come from Style. On a canvas it fills its frame (a circle when the frame is square,
+   an oval otherwise). */
+.mwb-shape-circle {
+  display: block;
+  min-width: 16px;
+  min-height: 16px;
+  border-radius: 50%;
+  background: var(--color-accent);
+}

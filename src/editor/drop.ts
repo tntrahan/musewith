@@ -169,10 +169,19 @@ export function resolveDropAt(scene: SlotScene[], p: { x: number; y: number }, d
   const found = scene.filter((s) => candidate(s, p, drag, scope));
   if (!found.length) return null;
   found.sort((a, b) => b.depth - a.depth || area(a.rect) - area(b.rect));
-  const s = found[0]!;
+  const inRect = (r: Rect) => p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom;
+  // An empty box's drop area reaches past its marker. Where it spreads over a box with pieces at
+  // the same depth that the point is really in, the box with pieces wins: a drop on links lands
+  // among them, never in an invisible neighbor (the Jcink bar's empty links box). An empty box
+  // nested inside another (deeper) still wins there.
+  let s = found[0]!;
+  if (s.empty) {
+    const e = s;
+    const real = found.find((o) => !o.empty && o.depth >= e.depth && inRect(o.base ?? o.rect));
+    if (real) s = real;
+  }
   // A box reaches the point only by its spare rows (outside its base), and the box really under the point refuses
   // the piece: the refusal wins, so a drop never lands in a box the buyer can't see there.
-  const inRect = (r: Rect) => p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom;
   if (!s.empty && !inRect(s.base ?? s.rect) && scene.some((o) => o !== s && o.depth >= s.depth && inRect(o.rect) && refusalAt(o, drag, scope))) return null;
   const target = s.mode === "grid" || s.xs ? gridTarget(s, p, drag) : flowTarget(s, p, drag);
   if (target.kind === "cell" && s.fine) target.fine = s.fine;

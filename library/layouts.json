@@ -2718,6 +2718,18 @@
    }
   }
  },
+ "navigation.foundation/spot": {
+  "cols": 12,
+  "rows": 1,
+  "cells": {
+   "toggle": {
+    "c": 1,
+    "w": 12,
+    "r": 1,
+    "h": 1
+   }
+  }
+ },
  "navigation.foundation/tail": {
   "cols": 12,
   "rows": 1,

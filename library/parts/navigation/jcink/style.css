@@ -1,5 +1,8 @@
 /* Jcink Default navigation: Jcink's default skin has no menu bar, its links sit in the board
    header. A user bar of account links stays, and the breadcrumb under it. */
+/* The id matches Jcink's own user bar, which library/base/base.css hides (#userlinks), so the
+   part's own bar needs the id in its rule to show. */
+#userlinks.jd-userlinks,
 .jd-userlinks {
   display: flex;
   flex-wrap: wrap;

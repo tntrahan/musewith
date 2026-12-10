@@ -10,7 +10,7 @@
 // frame draws the target as for any drag and answers `add` (a new piece) or `drop` (a hidden
 // one). Desktop and Tablet only.
 
-import { BLOCK_KINDS, CUSTOM_KINDS, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, type LayoutSection, type SlotEntry } from "../spec/sections";
+import { BLOCK_KINDS, BORROW_BLOCKS, CUSTOM_KINDS, SHAPE_BLOCKS, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, type LayoutSection, type SlotEntry } from "../spec/sections";
 import { allPieces, componentSlots, hiddenPieces, isOwn, kindOf, pieceBlock, type LibraryIndex } from "../spec/arrangement";
 import { pieceName, type PieceRef } from "../editor/edits";
 import type { ThemeSpec } from "../spec/schema";
@@ -49,6 +49,8 @@ const h = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, 
 };
 
 export class Drawer {
+  private note: HTMLElement | null = null;
+  private noteTimer: ReturnType<typeof setTimeout> | undefined;
   open = false;
   private form: { key: string; kind: string } | null = null;
   private made = new Map<string, SlotEntry>(); // per component and kind, an own piece ready to drag
@@ -83,7 +85,8 @@ export class Drawer {
       box.append(h("p", { class: "small pv-drawer-note" }, "Switch to Desktop or Tablet to add pieces. Phones get the look settings."));
       return;
     }
-    box.append(h("p", { class: "small pv-drawer-note" }, "Drag a piece onto the page. A pink bar or box shows where it lands. Let go anywhere else to stop."));
+    this.note = h("p", { class: "small pv-drawer-note", role: "status" }, "Drag a piece onto the page. A pink bar or box shows where it lands. Let go anywhere else to stop.");
+    box.append(this.note);
     const spec = this.host.spec();
     const lib = this.host.lib();
     const shown = new Set(PAGE_SECTIONS[this.host.page()]);
@@ -122,13 +125,23 @@ export class Drawer {
         for (const o of others)
           for (const p of o.arrangement.pieces) {
             const kind = kindOf(p.entry);
-            const block = pieceBlock(o.def, p);
+            const block = BORROW_BLOCKS[kind] ?? pieceBlock(o.def, p);
             const sc = block ? lib.scope?.[block] : undefined;
             if (!block || !sc || !isOwn(p.entry) || takes.includes(kind) || foreign.has(kind) || !sc.copyable || !(sc.fits as string[]).includes(template)) continue;
             foreign.set(kind, block);
           }
       for (const [kind, block] of foreign) {
         const chip = this.chip(words(kind), "pv-chip");
+        chip.dataset.kind = kind;
+        chip.dataset.block = block;
+        this.drag(chip, () => ({ entry: kind, kind, own: true, block }));
+        group.append(chip);
+      }
+      // 3b. Plain shapes, colored in Style, wherever their block fits (Tracey, 2026-12-09).
+      for (const [kind, block] of Object.entries(SHAPE_BLOCKS)) {
+        const sc = lib.scope?.[block];
+        if (!sc || takes.includes(kind) || !(sc.fits as string[]).includes(template)) continue;
+        const chip = this.chip(words(kind), "pv-chip pv-chip-shape");
         chip.dataset.kind = kind;
         chip.dataset.block = block;
         this.drag(chip, () => ({ entry: kind, kind, own: true, block }));
@@ -155,6 +168,17 @@ export class Drawer {
     }
     if (!groups.length) box.append(h("p", { class: "small" }, "Every piece on this page is in place."));
     box.append(...groups);
+  }
+
+  // The note at the top tells how to add the chip just tapped, and stands out for a moment.
+  private tapped(chip: HTMLElement): void {
+    const note = this.note;
+    if (!note) return;
+    note.textContent = `To add "${chip.textContent ?? ""}", hold it and drag it onto the page. A pink bar or box shows where it lands.`;
+    note.classList.add("pv-drawer-held");
+    note.scrollIntoView({ block: "nearest" });
+    clearTimeout(this.noteTimer);
+    this.noteTimer = setTimeout(() => note.classList.remove("pv-drawer-held"), 2500);
   }
 
   private chip(text: string, cls: string): HTMLButtonElement {
@@ -237,7 +261,11 @@ export class Drawer {
         chip.removeEventListener("pointercancel", cancel);
         removeEventListener("keydown", esc, true);
         removeEventListener("blur", blurred);
-        if (!ghost) return;
+        if (!ghost) {
+          // A tap places nothing: say how to add it (Tracey, 2026-12-09: a tap on a chip seemed broken).
+          if (ev) this.tapped(chip);
+          return;
+        }
         ghost.remove();
         if (ev) stage.post({ t: "pointer", phase: "up", ...at(ev.clientX, ev.clientY) });
         else {

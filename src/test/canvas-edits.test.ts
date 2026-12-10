@@ -117,3 +117,35 @@ describe("canvas edits", () => {
     expect(s3.layout!.boxes["slot:navigation.foundation/links"]?.pieces.some((q) => q.id === `el:${addr}`)).toBe(true);
   });
 });
+
+// The menu bar as a canvas (canvas zones plan, L1).
+describe("menu bar canvas", () => {
+  const nav = { section: "navigation" as const, slot: "main" };
+  const K = "navigation.foundation/main";
+  const s0 = base("header.custom");
+  it("starts with who sees each piece, and a piece changes who sees it", () => {
+    const s1 = ok(s0, { t: "drop", piece: { ...nav, id: "boardname" }, target: { kind: "cell", slot: nav, cell: { c: 30, r: 1, w: 1, h: 1 } } });
+    const c = s1.layout!.canvases![K]!;
+    expect(c.pieces.find((p) => p.id === "login")?.who).toBe("guest");
+    expect(c.pieces.find((p) => p.id === "settings")?.who).toBe("member");
+    const s2 = ok(s1, { t: "who", piece: { ...nav, id: "settings" }, who: null });
+    expect(s2.layout!.canvases![K]!.pieces.find((p) => p.id === "settings")?.who).toBeUndefined();
+    expect(applyEdit(s2, { t: "who", piece: { ...nav, id: "settings" }, who: null }, lib).ok).toBe(false);
+  });
+  it("moves a piece onto the header and back, keeping its id and who sees it", () => {
+    const head = { section: "header" as const, slot: "main" };
+    const s1 = ok(s0, { t: "drop", piece: { ...nav, id: "logout" }, target: { kind: "cell", slot: head, cell: { c: 2, r: 2, w: 1, h: 1 } } });
+    const on = s1.layout!.canvases!["header.custom/main"]!.pieces.find((p) => p.id === "logout");
+    expect(on?.who).toBe("member");
+    expect(s1.layout!.canvases![K]!.pieces.some((p) => p.id === "logout")).toBe(false);
+    const s2 = ok(s1, { t: "drop", piece: { ...head, id: "logout" }, target: { kind: "cell", slot: nav, cell: { c: 40, r: 1, w: 1, h: 1 } } });
+    expect(s2.layout!.canvases![K]!.pieces.find((p) => p.id === "logout")?.who).toBe("member");
+    expect(renderJcinkSkin(s2).issues.filter((i) => i.severity === "hard")).toEqual([]);
+  });
+  it("lays a guest piece over a member piece without raising its layer", () => {
+    const c = lib.canvases![K]!;
+    const settings = c.pieces.find((p) => p.id === "settings")!.frame;
+    const s1 = ok(s0, { t: "drop", piece: { ...nav, id: "login" }, target: { kind: "cell", slot: nav, cell: { c: settings.x + 1, r: settings.y + 1, w: 1, h: 1 } } });
+    expect(s1.layout!.canvases![K]!.pieces.find((p) => p.id === "login")?.layer).toBeUndefined();
+  });
+});

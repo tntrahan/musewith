@@ -1,0 +1,7 @@
+{
+  "id": "sh-circle",
+  "kind": "shapecircle",
+  "templates": [
+    "wrapper"
+  ]
+}

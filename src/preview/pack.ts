@@ -225,6 +225,9 @@ export function buildPack(libraryDir = "library", capturesDir = "reference/captu
     const html = fs.readFileSync(path.join(capturesDir, info.capture), "utf8");
     // The page's board, with every section's blocks swapped for region markers.
     const boardCap = readCapture(html);
+    // The sample pages are a guest's, who has no picture. Mark where the viewer's own picture
+    // prints, so the member view can show a sample one there (asMember in client.ts).
+    if (!boardCap.wrapperValues.get("avatar")) boardCap.wrapperValues.set("avatar", "<!--mw:me-->");
     for (const section of LAYOUT_SECTIONS) {
       for (const p of parts.filter((x) => x.manifest.section === section)) {
         const { regions, values } = pagePieces(html, p, sectionOf, all, scope);

@@ -16,7 +16,7 @@ import { createRequire } from "node:module";
 import { buildPack, listPartIds } from "../src/preview/pack";
 import { composePreview } from "../src/preview/compose";
 import { parseThemeSpec, type ThemeSpec } from "../src/spec/schema";
-import { CANVAS_COLS, CANVAS_DESIGN_WIDTH, CANVAS_ROW } from "../src/spec/sections";
+import { CANVAS_COLS, CANVAS_DESIGN_WIDTH, CANVAS_ROW, NAV_CANVAS_PARTS } from "../src/spec/sections";
 import { FIT_SLACK, WORD_KINDS, WORD_SPARE, cleanFrame, pushDown, type Canvas, type CanvasPiece } from "../src/spec/canvas";
 
 const require = createRequire(import.meta.url);
@@ -58,8 +58,8 @@ type Measured = { root: Box; pieces: { id: string; slot: string; kind: string; b
 // Pieces that draw nothing by default (the theme switch in a one-theme skin, a divider with no
 // ornament, a picture with no image) show and get a few letters, so their place can be measured,
 // as scripts/slot-layout.ts does.
-const REVEAL = `(() => {
-  for (const el of document.querySelectorAll('[data-mw-canvas="header/main"] [data-mw-piece]')) {
+const REVEAL = (section: string) => `(() => {
+  for (const el of document.querySelectorAll('[data-mw-canvas="${section}/main"] [data-mw-piece]')) {
     if (getComputedStyle(el).display === "none") el.style.setProperty("display", "revert", "important");
     const r = el.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) {
@@ -70,9 +70,9 @@ const REVEAL = `(() => {
   }
 })()`;
 
-const MEASURE = (panelSelectors: [string, string][]) => `(() => {
+const MEASURE = (section: string, panelSelectors: [string, string][]) => `(() => {
   // The element the canvas prints in (the part's outer element), as the preview marks it.
-  const root = document.querySelector('[data-mw-canvas="header/main"]');
+  const root = document.querySelector('[data-mw-canvas="${section}/main"]');
   if (!root) return null;
   const cs = getComputedStyle(root);
   const r = root.getBoundingClientRect();
@@ -81,7 +81,7 @@ const MEASURE = (panelSelectors: [string, string][]) => `(() => {
   const inner = { left: r.left + pl, top: r.top + pt, width: r.width - pl - pr, height: r.height - pt - pb };
   const box = (e) => { const b = e.getBoundingClientRect(); return { left: b.left, top: b.top, width: b.width, height: b.height }; };
   const pieces = [];
-  for (const el of root.querySelectorAll('[data-mw-piece^="header/"]')) {
+  for (const el of root.querySelectorAll('[data-mw-piece^="${section}/"]')) {
     const b = el.getBoundingClientRect();
     if (getComputedStyle(el).display === "none" || b.width < 1 || b.height < 1) continue;
     const [, slot, id] = el.getAttribute("data-mw-piece").split("/");
@@ -96,9 +96,9 @@ const MEASURE = (panelSelectors: [string, string][]) => `(() => {
 })()`;
 
 // Words that need more rows than their frame spans (the editor's wordsRoom, src/editor/frame/canvas.ts).
-const NEED = `(() => {
+const NEED = (section: string) => `(() => {
   const out = [];
-  for (const el of document.querySelectorAll('[data-mw-words][data-mw-piece^="header/main/"]')) {
+  for (const el of document.querySelectorAll('[data-mw-words][data-mw-piece^="${section}/main/"]')) {
     const box = el.getBoundingClientRect();
     if (!box.height) continue;
     const range = document.createRange();
@@ -108,48 +108,76 @@ const NEED = `(() => {
     const need = Math.ceil((low - box.top - ${FIT_SLACK}) / ${CANVAS_ROW});
     const span = /span\\s+(\\d+)/.exec(getComputedStyle(el).gridRowEnd);
     const has = span ? Number(span[1]) : Math.round(box.height / ${CANVAS_ROW});
-    if (need > has) out.push({ id: el.getAttribute("data-mw-piece").slice(12), h: need });
+    if (need > has) out.push({ id: el.getAttribute("data-mw-piece").slice(${section.length + "/main/".length}), h: need });
   }
   return out;
 })()`;
 
 const out: Record<string, Canvas> = {};
 const problems: string[] = [];
-for (const id of listPartIds("library").filter((x) => x.startsWith("header."))) {
+// The member view, as the builder's Member switch shows it (src/preview/client.ts, asMember):
+// Jcink's member, guest and staff classes swap to a member's group.
+const SWAP: Record<string, string> = { "m-2": "m-4", "g-2": "g-4", "acp-0": "acp-1", "mcp-0": "mcp-1", "group-2": "group-4" };
+const asMember = (html: string) =>
+  html.replace(/\bdata-mw-g="2"/g, 'data-mw-g="4"').replace(/\bclass=(["'])([^"']*)\1/g, (_m, q: string, v: string) => `class=${q}${v.split(/(\s+)/).map((t) => SWAP[t] ?? t).join("")}${q}`);
+// Navigation is measured under a header that hides none of its links (Foundation's header hides
+// the top bar's board links, since it shows its own).
+const NAV_HEADER = "header.slim";
+
+type Section = "header" | "navigation";
+const jobs: [Section, string][] = [
+  ...listPartIds("library").filter((x) => x.startsWith("header.")).map((x) => ["header", x] as [Section, string]),
+  ...NAV_CANVAS_PARTS.map((x) => ["navigation", x] as [Section, string]),
+];
+for (const [section, id] of jobs) {
   const part = pack.parts[id];
   if (!part || !part.manifest.slots || !Object.keys(part.manifest.slots).length) continue;
-  const spec = parseThemeSpec({ ...foundation, parts: { ...foundation.parts, header: { part: id, modifiers: {} } } });
-  const html = composePreview(spec, { base: pack.base, page: pack.pages.index, parts: pack.parts }, "index", { markPieces: true }).html;
-  await page.setContent(html, { waitUntil: "load" });
-  await settle();
-  await page.evaluate(REVEAL);
+  const parts = { ...foundation.parts, [section]: { part: id, modifiers: {} }, ...(section === "navigation" ? { header: { part: NAV_HEADER, modifiers: {} } } : {}) };
+  const spec = parseThemeSpec({ ...foundation, parts });
+  // Navigation has pieces only members or only guests see: measured once in each view.
+  const views: ("guest" | "member")[] = section === "navigation" ? ["member", "guest"] : ["guest"];
+  const show = async (s: ThemeSpec, view: "guest" | "member") => {
+    const html = composePreview(s, { base: pack.base, page: pack.pages.index, parts: pack.parts }, "index", { markPieces: true }).html;
+    await page.setContent(view === "member" ? asMember(html) : html, { waitUntil: "load" });
+    await settle();
+    await page.evaluate(REVEAL(section));
+  };
   // A panel is the element holding its slot's pieces: the nearest one with a class.
-  const wrapper = fs.readFileSync(`library/parts/header/${id.slice("header.".length)}/wrapper.html`, "utf8");
+  const wrapper = fs.readFileSync(`library/parts/${section}/${id.slice(section.length + 1)}/wrapper.html`, "utf8");
   const sels: [string, string][] = (PANELS[id] ?? []).map((slot) => {
     const m = new RegExp(`<\\w+[^>]*class="([^"]+)"[^>]*>\\s*\\{\\{slot:${slot}\\}\\}`).exec(wrapper);
     if (!m) throw new Error(`${id}: no element holds {{slot:${slot}}}`);
     return [slot, `.${m[1]!.split(/\s+/)[0]}`];
   });
-  const m = (await page.evaluate(MEASURE(sels))) as Measured | null;
-  if (!m) {
-    problems.push(`${id}: no header on the page`);
-    continue;
-  }
-  const width = Math.min(m.root.width, CANVAS_DESIGN_WIDTH);
-  const left = m.root.left + (m.root.width - width) / 2;
-  const col = width / CANVAS_COLS;
-  // Words never get narrower than they were: one pixel less can wrap a board name.
-  const frame = (b: Box, words = false) =>
-    cleanFrame({ x: Math.round((b.left - left) / col), y: Math.round((b.top - m.root.top) / CANVAS_ROW), w: Math.max(1, words ? Math.ceil((b.width + WORD_SPARE) / col) : Math.round(b.width / col)), h: Math.max(1, Math.ceil(b.height / CANVAS_ROW)) });
+  const whoOf = (kind: string) => Object.values(part.manifest.slots!).find((info) => info.default.includes(kind as never))?.who;
   const pieces: CanvasPiece[] = [];
-  for (const p of m.panels) pieces.push({ id: p.id, entry: p.id, frame: frame(p.box) });
   const seen = new Set<string>();
-  for (const p of m.pieces) {
-    if (seen.has(p.id) || m.panels.some((q) => q.id === p.id)) continue;
-    seen.add(p.id);
-    const piece: CanvasPiece = { id: p.id, entry: p.kind, frame: frame(p.box, WORD_KINDS.includes(p.kind)) };
-    if (PICTURES.has(p.kind) && p.box.height > 0) piece.ratio = Math.round((p.box.width / p.box.height) * 1000) / 1000;
-    pieces.push(piece);
+  let rootRows = 0;
+  for (const view of views) {
+    await show(spec, view);
+    const m = (await page.evaluate(MEASURE(section, sels))) as Measured | null;
+    if (!m) {
+      problems.push(`${id}: no ${section} on the page`);
+      break;
+    }
+    const width = Math.min(m.root.width, CANVAS_DESIGN_WIDTH);
+    const left = m.root.left + (m.root.width - width) / 2;
+    const col = width / CANVAS_COLS;
+    // Words never get narrower than they were: one pixel less can wrap a board name.
+    const frame = (b: Box, words = false) =>
+      cleanFrame({ x: Math.round((b.left - left) / col), y: Math.round((b.top - m.root.top) / CANVAS_ROW), w: Math.max(1, words ? Math.ceil((b.width + WORD_SPARE) / col) : Math.round(b.width / col)), h: Math.max(1, Math.ceil(b.height / CANVAS_ROW)) });
+    if (view === views[0]) for (const p of m.panels) pieces.push({ id: p.id, entry: p.id, frame: frame(p.box) });
+    for (const p of m.pieces) {
+      if (seen.has(p.id) || m.panels.some((q) => q.id === p.id)) continue;
+      const who = whoOf(p.kind);
+      // Each viewer's own pieces come from that viewer's view.
+      if (who && who !== view) continue;
+      seen.add(p.id);
+      const piece: CanvasPiece = { id: p.id, entry: p.kind, frame: frame(p.box, WORD_KINDS.includes(p.kind)), ...(who ? { who } : {}) };
+      if (PICTURES.has(p.kind) && p.box.height > 0) piece.ratio = Math.round((p.box.width / p.box.height) * 1000) / 1000;
+      pieces.push(piece);
+    }
+    rootRows = Math.max(rootRows, Math.ceil(m.root.height / CANVAS_ROW));
   }
   // Every default piece of every slot should be on the canvas.
   // One that never shows here (the Slim header's picture needs an image) goes full width under
@@ -159,20 +187,20 @@ for (const id of listPartIds("library").filter((x) => x.startsWith("header."))) 
     for (const kind of info.default) {
       if (seen.has(kind) || (PANELS[id] ?? []).includes(slot)) continue;
       seen.add(kind);
-      pieces.push({ id: kind, entry: kind, frame: cleanFrame({ x: 0, y: low, w: CANVAS_COLS, h: 8 }) });
+      pieces.push({ id: kind, entry: kind, frame: cleanFrame({ x: 0, y: low, w: CANVAS_COLS, h: 8 }), ...(info.who ? { who: info.who } : {}) });
       low += 8;
       problems.push(`${id}: ${slot}/${kind} did not show, placed under the rest`);
     }
-  const rows = Math.ceil(m.root.height / CANVAS_ROW);
-  const canvas: Canvas = rows > low ? { pieces, height: rows } : { pieces };
+  const canvas: Canvas = rootRows > low ? { pieces, height: rootRows } : { pieces };
   // Printed as a canvas, words may need a row or two more than they took in the slots: they
   // grow and push down what lies under them, as the editor does (canvas plan, push down).
   for (let round = 0; round < 4; round++) {
     const asCanvas = parseThemeSpec({ ...spec, specVersion: 5, layout: { boxes: {}, canvases: { [`${id}/main`]: canvas } } });
-    await page.setContent(composePreview(asCanvas, { base: pack.base, page: pack.pages.index, parts: pack.parts }, "index", { markPieces: true }).html, { waitUntil: "load" });
-    await settle();
-    await page.evaluate(REVEAL);
-    const grow = (await page.evaluate(NEED)) as { id: string; h: number }[];
+    const grow: { id: string; h: number }[] = [];
+    for (const view of views) {
+      await show(asCanvas, view);
+      grow.push(...((await page.evaluate(NEED(section))) as { id: string; h: number }[]));
+    }
     if (!grow.length) break;
     for (const g of grow) {
       const p = canvas.pieces.find((q) => q.id === g.id);
@@ -190,5 +218,5 @@ for (const [k, c] of Object.entries(out)) console.log(`${k}: ${c.pieces.map((p) 
 if (problems.length) console.log(`\nTo review:\n${problems.join("\n")}`);
 if (write) {
   fs.writeFileSync("library/canvases.json", `${JSON.stringify(out, null, 2)}\n`);
-  console.log(`\nWrote library/canvases.json (${Object.keys(out).length} headers).`);
+  console.log(`\nWrote library/canvases.json (${Object.keys(out).length} canvases).`);
 }

@@ -1,0 +1,8 @@
+/* A plain box the buyer adds from Add pieces (Tracey, 2026-12-09). Its fill, border, corners
+   and shadow come from Style. On a canvas it fills its frame. Elsewhere it keeps a small size. */
+.mwb-shape-rect {
+  display: block;
+  min-width: 16px;
+  min-height: 16px;
+  background: var(--color-accent);
+}

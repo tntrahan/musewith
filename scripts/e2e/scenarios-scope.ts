@@ -55,13 +55,14 @@ export const SCOPE: Scenario[] = [
     async run(b) {
       await viewer(b, "guest");
       // A copy beside the top bar's own link, with Ctrl+D.
-      await b.select("navigation/guest/login");
+      await b.select("navigation/main/login");
       await b.page.keyboard.press("Control+d");
       await b.settle();
       let s = await b.spec();
-      expectEqual("top bar after Ctrl+D", ids(s, "navigation", "guest"), ["login", "login~2", "register"]);
+      const onBar = (sp: Spec) => (canvasOf(sp, "navigation")?.pieces ?? []).filter((p) => /^login(~\d+)?$/.test(p.id)).map((p) => p.id).sort();
+      expectEqual("top bar after Ctrl+D", onBar(s), ["login", "login~2"]);
       // The copy moves onto the header, over the search bar.
-      await b.dragPiece("navigation/guest/login~2", (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 }), "header/main/search");
+      await b.dragPiece("navigation/main/login~2", (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 }), "header/main/search");
       await b.settle();
       // A third from Add pieces, onto the header right of the board name.
       await b.chip("Log in link (another)", async () => {
@@ -69,8 +70,8 @@ export const SCOPE: Scenario[] = [
         return { x: r.x + r.w + 40, y: r.y + r.h / 2 };
       });
       s = await b.spec();
-      // Back to its own pieces, so the top bar's box is left out again.
-      expectEqual("top bar", ids(s, "navigation", "guest"), null);
+      // The copy left the bar for the header.
+      expectEqual("top bar", onBar(s), ["login"]);
       expectEqual("login links on the header", onHeader(s, /^login$/).length, 2);
       expectEqual("three login links on the page", (await b.pieces("")).filter((a) => /\/login(~\d+)?$/.test(a)).length, 3);
       const paid = renderJcinkSkin(themeSpecSchema.parse(s) as never);
@@ -88,7 +89,7 @@ export const SCOPE: Scenario[] = [
     name: "The viewer's picture sits in the top bar and twice on the header",
     seed: structuredClone(BASE.spec),
     async run(b) {
-      const add = async (to: () => Promise<{ x: number; y: number }>, label: string) => b.chip(label, to);
+      const add = async (to: () => Promise<{ x: number; y: number }>, label: string | RegExp) => b.chip(label, to);
       const center = (address: string) => async () => {
         const r = await b.rectOf(address);
         return { x: r.x + r.w / 2, y: r.y + r.h / 2 };
@@ -96,15 +97,14 @@ export const SCOPE: Scenario[] = [
       // The first menu link that shows at this width.
       let first = "";
       for (const a of await b.pieces("navigation/")) if (!first && (await b.rectOf(a)).w > 0) first = a;
-      await add(center(first), "Your picture (menu)");
-      await add(center("header/main/search"), "Your picture (menu) (another)");
+      await add(center(first), /^Your picture \(menu\)/);
+      await add(center("header/main/search"), /^Your picture \(menu\)/);
       await add(async () => {
         const r = await b.rectOf("header/main/boardname");
         return { x: r.x + r.w + 40, y: r.y + r.h / 2 };
-      }, "Your picture (menu) (another)");
+      }, /^Your picture \(menu\)/);
       const s = await b.spec();
-      const nav = first.split("/")[1]!;
-      expectEqual("a picture in the top bar", (ids(s, "navigation", nav) ?? []).filter((id) => id.startsWith("myavatar")).length, 1);
+      expectEqual("a picture in the top bar", (canvasOf(s, "navigation")?.pieces ?? []).filter((p) => p.id.startsWith("myavatar")).length, 1);
       expectEqual("pictures on the header", onHeader(s, /^myavatar$/).length, 2);
       expectEqual("three pictures on the page", (await b.pieces("")).filter((a) => /\/myavatar(~\d+)?$/.test(a)).length, 3);
       await b.undoAll(3);

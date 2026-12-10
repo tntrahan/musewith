@@ -31,6 +31,9 @@ export interface CanvasSource {
   after: string;
   // Every slot the source or a block in it holds, with its chain.
   chains: Map<string, SlotChain>;
+  // Elements under the outer element that hold a Jcink page macro and no slot (the breadcrumb,
+  // <% NAVIGATION %>): never pieces, they print whole after the canvas (L1).
+  kept: string[];
 }
 
 const SLOT_RE = /\{\{slot:([\w-]+)\}\}/;
@@ -44,6 +47,8 @@ export function canvasSource(source: string, id: string, blockSlots: { slot: str
   const root = nodes[i] as ElNode;
   const chains = new Map<string, SlotChain>();
   walk(root.kids, [], chains);
+  const kept: string[] = [];
+  keep(root.kids, kept);
   // Slots inside blocks, as deep as they go.
   for (let round = 0; round < 4; round++) {
     for (const b of blockSlots) {
@@ -55,7 +60,17 @@ export function canvasSource(source: string, id: string, blockSlots: { slot: str
       if (tail) chains.set(b.holds, [...home, ...tail]);
     }
   }
-  return { open: root.open, close: root.close, before: printTree(nodes.slice(0, i)), after: printTree(nodes.slice(i + 1)), chains };
+  return { open: root.open, close: root.close, before: printTree(nodes.slice(0, i)), after: printTree(nodes.slice(i + 1)), chains, kept };
+}
+
+const hasSlot = (list: TNode[]): boolean => list.some((n) => n.t === "slot" || ((n.t === "el" || n.t === "if") && hasSlot(n.kids)));
+function keep(list: TNode[], out: string[]): void {
+  for (const n of list) {
+    if (n.t !== "el") continue;
+    if (hasSlot(n.kids)) keep(n.kids, out);
+    // A Jcink page macro, or the preview's stand-in for one ({{raw:core-NAVIGATION}}).
+    else if (/<%\s*[A-Z]|\{\{raw:core-/.test(printTree(n.kids))) out.push(printTree([n]));
+  }
 }
 
 function walk(list: TNode[], chain: ElNode[], out: Map<string, SlotChain>): void {
@@ -69,11 +84,17 @@ function walk(list: TNode[], chain: ElNode[], out: Map<string, SlotChain>): void
 const classOf = (open: string): string | undefined => /\sclass=(["'])([\s\S]*?)\1/.exec(open)?.[2]?.trim() || undefined;
 const INLINE = new Set(["a", "span", "strong", "em", "b", "i", "small", "label"]);
 
+// Jcink's viewer classes (members, guests, staff): a piece's who wrapper does their job (L1), so
+// copies of the elements around a slot never carry them. Each holds a macro, spaces and all.
+// The preview's pack has filled the macro already (m-2), the paid skin keeps it.
+const VIEWER_CLASS = /(?:^|\s)(?:m|g|acp|mcp)-(?:<!-- \|\w+\| -->|\d+)(?=\s|$)/g;
+const dropViewer = (cls: string | undefined): string | undefined => cls?.replace(VIEWER_CLASS, " ").replace(/\s+/g, " ").trim() || undefined;
+
 // display: contents copies of a chain, classes only. Never ids, links or data attributes.
 function carry(chain: SlotChain, inner: string): string {
   let out = inner;
   for (let k = chain.length - 1; k >= 0; k--) {
-    const cls = classOf(chain[k]!.open);
+    const cls = dropViewer(classOf(chain[k]!.open));
     if (!cls) continue;
     const tag = INLINE.has(chain[k]!.tag) ? "span" : "div";
     out = `<${tag} class="${cls}" style="display:contents">${out}</${tag}>`;
@@ -140,13 +161,28 @@ export function printCanvas(src: CanvasSource, canvas: Canvas, print: (p: Canvas
     const kind = typeof p.entry === "string" ? p.entry : p.entry.kind;
     // Live words (a member's name) get a room of whole lines and clamp to it (council round 1).
     const room = LIVE_KINDS.includes(kind) ? liveRoom(f.h) : 0;
-    if (room) style.push(`display: -webkit-box`, `-webkit-box-orient: vertical`, `-webkit-line-clamp: ${room}`, `overflow: hidden`, `overflow-wrap: anywhere`);
+    const clamp = room ? [`display: -webkit-box`, `-webkit-box-orient: vertical`, `-webkit-line-clamp: ${room}`, `overflow: hidden`, `overflow-wrap: anywhere`] : [];
+    // A viewer box must keep Jcink's display: none, so the clamp goes on the piece inside it.
+    if (!p.who) style.push(...clamp);
     const attrs = [`data-mw-cp`, isPanel(p) ? "data-mw-panel" : "", WORD_KINDS.includes(kind) ? "data-mw-words" : "", room ? `data-mw-room="${room}"` : "", ph.attrs, mark ? `data-mw-piece="${mark}/${p.id}" data-mw-kind="${kind}"` : ""].filter(Boolean).join(" ");
+    // A piece one viewer sees (L1) sits in a grid item that carries Jcink's viewer class, so
+    // `.g-2 { display: block !important }` never touches the piece's own display (council).
+    if (p.who) {
+      const who = p.who === "member" ? `m-<!-- |g_id| -->` : `g-<!-- |g_id| -->`;
+      const hide = p.who === "guest" ? "display: none; " : "";
+      const inner = clamp.length ? onRoot(html, "", clamp.join("; ")) : html;
+      return carry(chain, `<div class="mw-cv-who ${who}" ${attrs} style="${hide}${style.join("; ")}">${inner}</div>`);
+    }
     return carry(chain, onRoot(html, attrs, style.join("; ")));
   });
   const open = src.open.replace(/^<([a-zA-Z][\w-]*)/, (m) => `${m} data-mw-canvas-root`);
-  const canvasOpen = `<div class="mw-canvas"${mark ? ` data-mw-canvas="${mark}"` : ""} style="--mw-rows: ${canvasRows(canvas)}">`;
-  return `${src.before}${open}\n${canvasOpen}\n${pieces.join("\n")}\n</div>\n${src.close}${src.after}`;
+  // With pieces for one viewer, the canvas is as tall as what each viewer sees: Jcink's group
+  // number says who is looking (2 is a guest), and the CSS picks the guest's rows.
+  const split = canvas.pieces.some((p) => p.who && !p.hidden);
+  const height = split ? `--mw-rows: ${canvasRows(canvas, "member")}; --mw-rows-g: ${canvasRows(canvas, "guest")}` : `--mw-rows: ${canvasRows(canvas)}`;
+  const canvasOpen = `<div class="mw-canvas"${split ? ` data-mw-g="<!-- |g_id| -->"` : ""}${mark ? ` data-mw-canvas="${mark}"` : ""} style="${height}">`;
+  const kept = src.kept.length ? `\n${src.kept.join("\n")}` : "";
+  return `${src.before}${open}\n${canvasOpen}\n${pieces.join("\n")}\n</div>${kept}\n${src.close}${src.after}`;
 }
 
 // Printed once in a skin that has a canvas. The renderer sets each piece's grid-area inline.
@@ -164,6 +200,10 @@ export const CANVAS_CSS = `/* Canvases: every piece at its own place and size (d
   margin-inline: auto;
   position: relative;
   isolation: isolate;
+}
+
+.mw-canvas[data-mw-g='2'] {
+  min-height: calc(var(--mw-rows-g) * ${CANVAS_ROW}px);
 }
 
 [data-mw-cp] {

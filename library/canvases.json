@@ -293,6 +293,9 @@
     ],
     "height": 6
   },
+  "header.none/main": {
+    "pieces": []
+  },
   "header.overlay/main": {
     "pieces": [
       {
@@ -594,5 +597,189 @@
         }
       }
     ]
+  },
+  "navigation.foundation/main": {
+    "pieces": [
+      {
+        "id": "boardname",
+        "entry": "boardname",
+        "frame": {
+          "x": 2,
+          "y": 2,
+          "w": 6,
+          "h": 4
+        }
+      },
+      {
+        "id": "home",
+        "entry": "home",
+        "frame": {
+          "x": 8,
+          "y": 2,
+          "w": 2,
+          "h": 2
+        }
+      },
+      {
+        "id": "members",
+        "entry": "members",
+        "frame": {
+          "x": 10,
+          "y": 2,
+          "w": 3,
+          "h": 2
+        }
+      },
+      {
+        "id": "searchlink",
+        "entry": "searchlink",
+        "frame": {
+          "x": 14,
+          "y": 2,
+          "w": 2,
+          "h": 2
+        }
+      },
+      {
+        "id": "active",
+        "entry": "active",
+        "frame": {
+          "x": 8,
+          "y": 5,
+          "w": 4,
+          "h": 2
+        }
+      },
+      {
+        "id": "newposts",
+        "entry": "newposts",
+        "frame": {
+          "x": 13,
+          "y": 5,
+          "w": 3,
+          "h": 2
+        }
+      },
+      {
+        "id": "help",
+        "entry": "help",
+        "frame": {
+          "x": 17,
+          "y": 5,
+          "w": 1,
+          "h": 2
+        }
+      },
+      {
+        "id": "welcome",
+        "entry": "welcome",
+        "frame": {
+          "x": 21,
+          "y": 1,
+          "w": 5,
+          "h": 7
+        },
+        "who": "member"
+      },
+      {
+        "id": "settings",
+        "entry": "settings",
+        "frame": {
+          "x": 27,
+          "y": 2,
+          "w": 4,
+          "h": 5
+        },
+        "who": "member"
+      },
+      {
+        "id": "messages",
+        "entry": "messages",
+        "frame": {
+          "x": 31,
+          "y": 2,
+          "w": 4,
+          "h": 5
+        },
+        "who": "member"
+      },
+      {
+        "id": "admincp",
+        "entry": "admincp",
+        "frame": {
+          "x": 35,
+          "y": 1,
+          "w": 3,
+          "h": 7
+        },
+        "who": "member"
+      },
+      {
+        "id": "modcp",
+        "entry": "modcp",
+        "frame": {
+          "x": 38,
+          "y": 1,
+          "w": 3,
+          "h": 7
+        },
+        "who": "member"
+      },
+      {
+        "id": "logout",
+        "entry": "logout",
+        "frame": {
+          "x": 41,
+          "y": 3,
+          "w": 1,
+          "h": 4
+        },
+        "who": "member"
+      },
+      {
+        "id": "switcher",
+        "entry": "switcher",
+        "frame": {
+          "x": 43,
+          "y": 3,
+          "w": 1,
+          "h": 3
+        },
+        "who": "member"
+      },
+      {
+        "id": "toggle",
+        "entry": "toggle",
+        "frame": {
+          "x": 46,
+          "y": 3,
+          "w": 1,
+          "h": 3
+        }
+      },
+      {
+        "id": "login",
+        "entry": "login",
+        "frame": {
+          "x": 32,
+          "y": 1,
+          "w": 3,
+          "h": 5
+        },
+        "who": "guest"
+      },
+      {
+        "id": "register",
+        "entry": "register",
+        "frame": {
+          "x": 36,
+          "y": 1,
+          "w": 4,
+          "h": 5
+        },
+        "who": "guest"
+      }
+    ],
+    "height": 12
   }
 }

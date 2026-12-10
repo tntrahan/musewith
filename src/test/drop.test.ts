@@ -125,6 +125,14 @@ describe("grid", () => {
     expect(resolveDrop([empty], { x: 20, y: 640 }, { kind: "name", own: true })).toMatchObject({ kind: "cell", slot: empty.slot, cell: { c: 1, r: 1 } });
     expect(resolveDrop([empty], { x: 20, y: 700 }, { kind: "name", own: true })).toBeNull();
   });
+  it("an empty box's drop area never takes a drop on a neighbor box's pieces (the Jcink bar)", () => {
+    // The empty box's marker sits where the links start. Its area spreads over them.
+    const empty: SlotScene = { ...mini, slot: ref("postRow", "side"), rect: R(20, 600, 300, 648), pieces: [], empty: true };
+    const links: SlotScene = { ...mini, axis: "row", rect: R(20, 600, 200, 612), pieces: [{ id: "a", rect: R(20, 600, 60, 612) }, { id: "b", rect: R(80, 600, 120, 612) }] };
+    expect(resolveDrop([empty, links], { x: 100, y: 606 }, { kind: "name", own: true })).toMatchObject({ kind: "insert", slot: links.slot });
+    // Under the links, where only the empty box reaches, it still takes the drop.
+    expect(resolveDrop([empty, links], { x: 100, y: 640 }, { kind: "name", own: true })).toMatchObject({ slot: empty.slot });
+  });
 });
 
 describe("nesting, ownership and components", () => {

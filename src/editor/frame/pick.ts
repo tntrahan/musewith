@@ -9,7 +9,9 @@ import type { PieceRef } from "../edits";
 import type { LayoutSection } from "../../spec/sections";
 import type { Overlay } from "./overlay";
 
-const RULES = `[data-mw-hover]{outline:2px dashed #ff2e88!important;outline-offset:1px!important;cursor:pointer!important}`;
+// A header image piece that prints nothing yet (no picture) shows as a striped box in the
+// editor only, so the buyer sees what it is. The paid skin and a plain preview stay as they are.
+const RULES = `[data-mw-hover]{outline:2px dashed #ff2e88!important;outline-offset:1px!important;cursor:pointer!important}[data-mw-piece][data-mw-kind="image"]:empty:not([role]){background:repeating-linear-gradient(135deg,rgba(255,46,136,.12) 0 8px,rgba(255,46,136,.03) 8px 16px)!important;outline:1px dashed rgba(255,46,136,.7);outline-offset:-1px;min-height:16px}`;
 
 function alpha(c: string): number {
   if (c === "transparent") return 0;
@@ -51,7 +53,7 @@ function what(el: Element): string {
   if (/^h[1-6]$/.test(t)) return "Heading";
   if (t === "button") return "Button";
   if (t === "input" || t === "select" || t === "textarea") return "Box to type in";
-  if (["p", "span", "b", "i", "em", "strong"].includes(t)) return "Words";
+  if (["p", "span", "b", "i", "em", "strong"].includes(t)) return (el.textContent ?? "").trim() ? "Words" : "Box";
   if (t === "ul" || t === "ol") return "List";
   if (t === "li") return "List item";
   return "Box";
@@ -96,6 +98,8 @@ export function chainOf(win: Window, el: Element): ChainItem[] {
     pic: at.tagName === "IMG" || at.querySelector("img") || cs.backgroundImage.includes("url(") ? 1 : 0,
     // It holds Jcink's ad or copyright (the editor's markers around them): the Style card
     // greys out what could hide, fade, blur, tilt or cut them.
+    // It shows words (or takes typing): ornaments, pictures and shapes get no Words settings.
+    words: (at.textContent ?? "").trim() || at.matches("input, textarea, select") || at.querySelector("input, textarea, select") ? 1 : 0,
     guard: at.querySelector('mw-mark[data-k="ad"], mw-mark[data-k="cr"]') ? 1 : 0,
   };
   return chain;

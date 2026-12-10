@@ -354,7 +354,7 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - [x] T2. Fine 8px rows, so a piece can sit at any height, not only on another piece's row. The first drag in a box measures where everything sits, so nothing jumps.
   - [x] T3. Alignment guides: a thin blue line shows when the landing lines up with another piece's edge or middle, or the box's middle.
   - [x] T4. Never lost: a dropped piece comes to the front, and the builder checks it shows. If not, a note says so and Undo brings it back.
-- [ ] ▶ NOW Canvas editor: real free placement (Tracey, 2026-12-09: the frame shrank in a side box, the board name broke into one letter per line). Plan: `docs/editor-plan-canvas.md`. Gemini reviews it first through `npm run council` (`scripts/council.ts`), then Claude Code builds.
+- [x] Canvas editor: real free placement (Tracey, 2026-12-09: the frame shrank in a side box, the board name broke into one letter per line). Plan: `docs/editor-plan-canvas.md`. Gemini reviews it first through `npm run council` (`scripts/council.ts`), then Claude Code builds.
   - [x] Tracey: make a free Gemini API key in Google AI Studio and save it in the cloud environment.
   - [x] Council agrees on the plan (round 4, 2026-12-09, log in `docs/council/canvas.md`). Tracey's go: "come up with a plan ... and start rebuilding" (2026-12-09).
   - [x] K0: scenarios C1 to C11 written and failing (`scripts/e2e/scenarios-canvas.ts`, run with `npx tsx scripts/e2e-editor.ts --canvas`).
@@ -363,7 +363,21 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - Known failing on dev before the canvas (from the unfinished true drag work): S1, S4, S9, S13, S19, S23, S32, S34. S1, S4, S9, S13 and S19 test the old header slots, which the canvas replaces. K3 fixes or rewrites each.
   - After K2 (2026-12-09): every old scenario that drags a header piece fails, since header pieces are now `header/main/<id>`: S1 to S4, S7 to S13, S15 to S22, S27, S34, S36, S37. S23 (index) was failing before. K3 rewrites them for the canvas.
   - [x] K3: phones, the paid skin, pictures' shapes, pieces and elements from other boxes on the canvas. The old header scenarios rewritten for the canvas, S23 fixed, C1 to C11 run in CI with the rest (2026-12-09).
-  - [ ] K4: Tracey tests on the live builder after a merge she approves. Then the next canvas (post row).
+  - [x] K4: merged into `main` 2026-12-09 with Tracey's yes. Tracey's first live test (2026-12-09) found: the Welcome piece stuck to the top bar with no name, no ornament on the divider piece, word settings on pictures and ornaments, layer buttons that never dim. All fixed on `dev` (C12 to C15), plus plain shapes in Add pieces.
+- [ ] Canvases for the rest of the builder (Tracey's go, 2026-12-09). Plan: `docs/editor-plan-canvas-zones.md`, agreed with Gemini in five council rounds (`docs/council/canvas-all.md`).
+  - [x] Tracey: approve merging `dev` into `main` to test the first-test fixes live (Test List group "Header canvas fixes"). Her next note (2026-12-09) is fixed on `dev` too: Your picture (menu) on the header showed an empty, stretched box (C16), and a tap on a chip did nothing (C17). Approved 2026-12-09, with the plain switch for the light and dark button added first. Her Jcink Default video (2026-12-09) is fixed too: a Header image piece takes a picture, taking a piece off closes its gap (C18, C19).
+  - [ ] ▶ NOW L1: navigation canvas. Scenarios N1 to N8 written (`scripts/e2e/scenarios-nav.ts`).
+    - [x] L1a-1: Foundation's top bar is a canvas: members and guests share cells (`who`), heights per viewer, the phone menu follows the bar, the breadcrumb stays off it. N1 to N5, N7, N8 pass and run in CI (2026-12-09).
+    - [ ] L1a-2: the other simple top bars (centered, two rows, ribbons, Jcink default, no navigation).
+    - [ ] L1a-3: dropdown and tabbed bars. The opener is a piece, the links it opens stay list boxes. N6 waits for this.
+    - [ ] L1b: sidebars and the icon rail, 12 columns.
+    - [x] Old scenarios that drag `navigation/<slot>/<id>` pieces on Foundation's bar: rewrite for `navigation/main/<id>` (S6, S21, S22, S32. S17 and S18 moved to the Jcink bar).
+  - [ ] L2: post_row and mini_profile.
+  - [ ] L3: profile.
+  - [ ] L4: forum_row with cat_head, subf_head and redirect_row.
+  - [ ] L5: topic_row and topic_list_head.
+  - [ ] L6: memberlist_row and memberlist_head.
+  - [ ] L7: board_stats.
 - [ ] Free template paste spots in the install guide (CLAUDE.md section 13, "Free templates in the install guide"), from the skin's own wrapper and CSS.
 - [ ] AI brief reader (Sonnet builds, Haiku tweaks), image palette extraction with local fallback
   - Plain-language tweaks with Haiku ("make it moodier"), changing look settings only.
@@ -490,6 +504,7 @@ Fixed in the library. The originals in `reference/` stay untouched. Worth fixing
 - Userbar Register button (guests only): Foundation's general link color rule (`a:link`) is more specific than `.fub-btn-register`, so the button text is brown on green (about 1.3:1 in light). Fix: target `a.fub-btn-register:link` and `:visited` too.
 
 ## Parked ideas
+- Ask Tracey about ornaments becoming stamps (Tracey, 2026-12-09: ask when the navigation canvas run is done, before picking the next task).
 
 - Style gaps from skins buyers love (2026-12-08, details in the private repo's `inspiration/NOTES.md`). Our own versions only, never copies. Done 2026-12-08: gradient and outlined text, shaped box edges, pattern textures, icon menu buttons with message badges. Still open: a buyer's pick of icon per link, alert badges beyond messages, how bold and italic look inside descriptions and posts, more picture shapes (stamp, flower, arch, gradient rings), info pieces (weather line, announcement list, picture row, icon link grid), gradient borders and offset shadows, a doodle sticker ornament family, a window box style with folder-tab menus, a floating page tools stack, scrollbar colors and gradient group names.
 

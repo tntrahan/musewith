@@ -1,0 +1,9 @@
+/* A plain line the buyer adds from Add pieces (Tracey, 2026-12-09): a 2 px stroke across the
+   middle of its frame. Its color is the Fill color in Style. */
+.mwb-shape-line {
+  display: block;
+  min-width: 16px;
+  min-height: 8px;
+  background: var(--color-accent);
+  clip-path: inset(calc(50% - 1px) 0);
+}
