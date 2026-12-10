@@ -10,13 +10,15 @@ import { migrate } from "../../src/spec/migrate";
 import { themeSpecSchema } from "../../src/spec/schema";
 import { ARCH, BASE, boxOf, canon, diff, expectEqual, ids, onCanvas, Rect, Scenario, Spec, V2_HELD } from "./harness";
 
-// The Jcink default top bar keeps list boxes (its account links and an empty links box), so the
-// slot scenarios S17 and S18 run there now that Foundation's bar is a canvas (L1). Move them to
-// the dropdown bar's lists when this bar becomes a canvas too.
-const JCINK_BAR: Spec = (() => {
+// The sidebar keeps list boxes until L1b, so the slot scenarios S17 and S18 run there now that
+// the top bars are canvases (L1a). Its "who" box starts empty here (the welcome line taken off),
+// so S18 has an empty box to drop into. Move both to a card's slots when the sidebar becomes a canvas.
+const SIDEBAR: Spec = (() => {
   const s = structuredClone(BASE.spec);
-  s.parts.navigation = { part: "navigation.jcink", modifiers: {} } as Spec["parts"][string];
+  s.parts.navigation = { part: "navigation.sidebar", modifiers: {} } as Spec["parts"][string];
   s.parts.header = { part: "header.slim", modifiers: {} } as Spec["parts"][string];
+  s.layout = s.layout ?? ({ boxes: {} } as NonNullable<Spec["layout"]>);
+  s.layout.boxes["slot:navigation.sidebar/who"] = { pieces: [{ id: "welcome", entry: "welcome", hidden: true }] } as NonNullable<Spec["layout"]>["boxes"][string];
   return s;
 })();
 
@@ -176,46 +178,46 @@ export const FREE: Scenario[] = [
   },
   {
     id: "S17",
-    name: "The first drop into a flow box makes it a grid, one Undo brings the flow back, Line up makes it a flow (account links)",
-    seed: JCINK_BAR,
+    name: "The first drop into a flow box makes it a grid, one Undo brings the flow back, Line up makes it a flow (the sidebar's account links)",
+    seed: SIDEBAR,
     async run(b) {
       // The middle of the box: the empty links box sits just left of its first link and takes drops there.
-      const drop = () => b.dragPiece("navigation/member/logout", (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 }), "navigation/member/messages");
+      const drop = () => b.dragPiece("navigation/account/logout", (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 }), "navigation/account/messages");
       await drop();
       let s = await b.spec();
-      expectEqual("the box is a grid", !!boxOf(s, "navigation", "member")?.grid, true);
+      expectEqual("the box is a grid", !!boxOf(s, "navigation", "account")?.grid, true);
       await b.undo();
       s = await b.spec();
       if (canon(s) !== canon(b.start)) throw new Error(`one Undo left ${diff(s, b.start)}`);
       await drop();
-      await b.pick("navigation/member/messages");
+      await b.pick("navigation/account/messages");
       await b.card(".tune-slot-free input");
       s = await b.spec();
-      const menu = boxOf(s, "navigation", "member")!;
+      const menu = boxOf(s, "navigation", "account")!;
       expectEqual("a flow again", [!!menu.grid, menu.lined], [false, true]);
       expectEqual("no cells", menu.pieces.some((p) => p.cell), false);
-      expectEqual("every link kept", menu.pieces.map((p) => p.id).sort(), ["admincp", "logout", "messages", "modcp", "settings", "switcher"]);
+      expectEqual("every link kept", menu.pieces.map((p) => p.id).sort(), ["admincp", "heading", "logout", "messages", "modcp", "settings", "switcher"]);
       await b.undoAll(2);
     },
   },
   {
     id: "S18",
-    name: "An empty box shows a 48 px drop area while dragging and takes the piece, the page never shifts (the top bar's links box)",
-    seed: JCINK_BAR,
+    name: "An empty box shows a 48 px drop area while dragging and takes the piece, the page never shifts (the sidebar's emptied who box)",
+    seed: SIDEBAR,
     async run(b) {
-      const watch = ["navigation/member/settings", "navigation/member/logout", "header/main/boardname"];
-      await b.dropArea("navigation/links");
+      const watch = ["navigation/account/settings", "navigation/account/logout", "header/main/boardname"];
+      await b.dropArea("navigation/who");
       const before = await b.layoutOf(watch);
       let during = "";
       let spots: Rect[] = [];
-      await b.dragToSpot("navigation/member/modcp", "navigation/links", async () => {
+      await b.dragToSpot("navigation/account/modcp", "navigation/who", async () => {
         during = await b.layoutOf(watch);
         spots = (await b.feedback()).spots;
       });
       expectEqual("the page did not shift while dragging", during, before);
       if (!spots.some((r) => Math.abs(r.bottom - r.top - 48) < 1)) throw new Error(`drop areas ${JSON.stringify(spots)}`);
       const s = await b.spec();
-      expectEqual("in the empty box", ids(s, "navigation", "links"), ["modcp"]);
+      expectEqual("in the empty box", ids(s, "navigation", "who"), ["modcp"]);
       await b.undoAll(1);
     },
   },

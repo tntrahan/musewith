@@ -781,5 +781,209 @@
       }
     ],
     "height": 12
+  },
+  "navigation.jcink/main": {
+    "pieces": [
+      {
+        "id": "toggle",
+        "entry": "toggle",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 2
+        }
+      },
+      {
+        "id": "settings",
+        "entry": "settings",
+        "frame": {
+          "x": 1,
+          "y": 0,
+          "w": 2,
+          "h": 2
+        },
+        "who": "member"
+      },
+      {
+        "id": "messages",
+        "entry": "messages",
+        "frame": {
+          "x": 4,
+          "y": 0,
+          "w": 2,
+          "h": 2
+        },
+        "who": "member"
+      },
+      {
+        "id": "admincp",
+        "entry": "admincp",
+        "frame": {
+          "x": 7,
+          "y": 0,
+          "w": 2,
+          "h": 2
+        },
+        "who": "member"
+      },
+      {
+        "id": "modcp",
+        "entry": "modcp",
+        "frame": {
+          "x": 10,
+          "y": 0,
+          "w": 2,
+          "h": 2
+        },
+        "who": "member"
+      },
+      {
+        "id": "switcher",
+        "entry": "switcher",
+        "frame": {
+          "x": 12,
+          "y": 0,
+          "w": 1,
+          "h": 2
+        },
+        "who": "member"
+      },
+      {
+        "id": "logout",
+        "entry": "logout",
+        "frame": {
+          "x": 13,
+          "y": 0,
+          "w": 2,
+          "h": 2
+        },
+        "who": "member"
+      },
+      {
+        "id": "login",
+        "entry": "login",
+        "frame": {
+          "x": 16,
+          "y": 0,
+          "w": 1,
+          "h": 2
+        },
+        "who": "guest"
+      },
+      {
+        "id": "register",
+        "entry": "register",
+        "frame": {
+          "x": 17,
+          "y": 0,
+          "w": 2,
+          "h": 2
+        },
+        "who": "guest"
+      }
+    ]
+  },
+  "navigation.none/main": {
+    "pieces": [
+      {
+        "id": "toggle",
+        "entry": "toggle",
+        "frame": {
+          "x": 32,
+          "y": 0,
+          "w": 1,
+          "h": 2
+        }
+      },
+      {
+        "id": "settings",
+        "entry": "settings",
+        "frame": {
+          "x": 34,
+          "y": 0,
+          "w": 2,
+          "h": 2
+        },
+        "who": "member"
+      },
+      {
+        "id": "messages",
+        "entry": "messages",
+        "frame": {
+          "x": 36,
+          "y": 0,
+          "w": 2,
+          "h": 2
+        },
+        "who": "member"
+      },
+      {
+        "id": "admincp",
+        "entry": "admincp",
+        "frame": {
+          "x": 39,
+          "y": 0,
+          "w": 2,
+          "h": 2
+        },
+        "who": "member"
+      },
+      {
+        "id": "modcp",
+        "entry": "modcp",
+        "frame": {
+          "x": 42,
+          "y": 0,
+          "w": 2,
+          "h": 2
+        },
+        "who": "member"
+      },
+      {
+        "id": "switcher",
+        "entry": "switcher",
+        "frame": {
+          "x": 45,
+          "y": 0,
+          "w": 1,
+          "h": 2
+        },
+        "who": "member"
+      },
+      {
+        "id": "logout",
+        "entry": "logout",
+        "frame": {
+          "x": 46,
+          "y": 0,
+          "w": 2,
+          "h": 2
+        },
+        "who": "member"
+      },
+      {
+        "id": "login",
+        "entry": "login",
+        "frame": {
+          "x": 44,
+          "y": 0,
+          "w": 1,
+          "h": 2
+        },
+        "who": "guest"
+      },
+      {
+        "id": "register",
+        "entry": "register",
+        "frame": {
+          "x": 46,
+          "y": 0,
+          "w": 2,
+          "h": 2
+        },
+        "who": "guest"
+      }
+    ]
   }
 }

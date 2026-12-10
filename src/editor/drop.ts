@@ -170,14 +170,16 @@ export function resolveDropAt(scene: SlotScene[], p: { x: number; y: number }, d
   if (!found.length) return null;
   found.sort((a, b) => b.depth - a.depth || area(a.rect) - area(b.rect));
   const inRect = (r: Rect) => p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom;
-  // An empty box's drop area reaches past its marker. Where it spreads over a box with pieces at
-  // the same depth that the point is really in, the box with pieces wins: a drop on links lands
-  // among them, never in an invisible neighbor (the Jcink bar's empty links box). An empty box
-  // nested inside another (deeper) still wins there.
+  // An empty box's drop area reaches past its marker. Where it spreads sideways over a box with
+  // pieces in the same row (one that starts right of the marker and spans its top) at the same depth that the point is
+  // really in, the box with pieces wins: a drop on links lands among them, never in an invisible
+  // neighbor (an empty links box beside them). A box stacked under the marker loses, since the
+  // drop area shows over it. An empty box nested inside another (deeper) still wins there.
   let s = found[0]!;
   if (s.empty) {
     const e = s;
-    const real = found.find((o) => !o.empty && o.depth >= e.depth && inRect(o.base ?? o.rect));
+    const beside = (r: Rect) => r.left > e.rect.left + 2 && r.top <= e.rect.top + 2 && r.bottom > e.rect.top;
+    const real = found.find((o) => !o.empty && o.depth >= e.depth && inRect(o.base ?? o.rect) && beside(o.base ?? o.rect));
     if (real) s = real;
   }
   // A box reaches the point only by its spare rows (outside its base), and the box really under the point refuses

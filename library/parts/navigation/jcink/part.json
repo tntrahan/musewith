@@ -61,7 +61,8 @@
         "switcher",
         "logout"
       ],
-      "axis": "row"
+      "axis": "row",
+      "who": "member"
     },
     "guest": {
       "label": "Account links for guests",
@@ -82,7 +83,8 @@
         "login",
         "register"
       ],
-      "axis": "row"
+      "axis": "row",
+      "who": "guest"
     },
     "links": {
       "label": "Your links",

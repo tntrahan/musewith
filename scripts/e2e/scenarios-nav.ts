@@ -1,4 +1,4 @@
-// Acceptance scenarios N1 to N8: the navigation bar as a canvas (canvas zones plan, L1,
+// Acceptance scenarios N1 to N10: the navigation bar as a canvas (canvas zones plan, L1,
 // docs/editor-plan-canvas-zones.md, "L1 detail"). Written before the code, so they fail until L1a
 // lands. Navigation pieces are navigation/main/<id>, the bar's grid canvas:navigation/main.
 
@@ -57,6 +57,36 @@ const DROPDOWN: Spec = (() => {
   s.parts.navigation = { part: "navigation.dropdown", modifiers: {} } as Spec["parts"][string];
   return s;
 })();
+
+// The Jcink Default skin's account line and the No navigation bar's account line (L1a-2).
+const LINE = (part: string): Spec => {
+  const s = structuredClone(BASE.spec);
+  s.parts.header = { part: "header.slim", modifiers: {} } as Spec["parts"][string];
+  s.parts.navigation = { part, modifiers: {} } as Spec["parts"][string];
+  return s;
+};
+
+// Drag Settings along the account line, then check guests still see only Log in and Register.
+async function lineMoves(b: Builder): Promise<void> {
+  const bar = await b.rectOf("canvas:navigation/main");
+  const was = await b.rectOf(NAV("settings"));
+  const to = was.x + was.w / 2 > bar.x + bar.w / 2 ? bar.x + bar.w * 0.25 : bar.x + bar.w * 0.75;
+  await b.dragPiece(NAV("settings"), () => ({ x: to, y: was.y + was.h / 2 }), "canvas:navigation/main");
+  const s = await b.spec();
+  const p = onCanvas(s, "navigation", "settings");
+  if (!p) throw new Error("Settings is not on the account line's canvas");
+  expectEqual("Settings stays a member link", p.who, "member");
+  const now = await b.rectOf(NAV("settings"));
+  if (Math.abs(now.x + now.w / 2 - to) > bar.w * 0.1) throw new Error(`Settings landed at ${JSON.stringify(now)}, not near x ${to}`);
+  await viewer(b, "guest");
+  const words = await (await b.frame()).frame.evaluate(() =>
+    [...document.querySelectorAll('[data-mw-canvas="navigation/main"] a')].filter((a) => (a as HTMLElement).offsetParent).map((a) => (a.textContent ?? "").trim()),
+  );
+  if (!words.some((w) => /Log ?in/i.test(w))) throw new Error(`guests see no log in link: ${words.join(", ")}`);
+  if (words.some((w) => /Settings|Log ?out/i.test(w))) throw new Error(`guests see member links: ${words.join(", ")}`);
+  await viewer(b, "member");
+  await b.undoAll(1);
+}
 
 export const NAVS: Scenario[] = [
   {
@@ -215,5 +245,17 @@ export const NAVS: Scenario[] = [
       if (!/class="mw-cv-who g-<!-- \|g_id\| -->"/.test(w)) throw new Error("guest pieces have no who wrapper");
       await b.undoAll(1);
     },
+  },
+  {
+    id: "N9",
+    name: "Jcink Default's account line: Settings moves along it, and guests still see only their links",
+    seed: LINE("navigation.jcink"),
+    run: lineMoves,
+  },
+  {
+    id: "N10",
+    name: "No navigation bar's account line: Settings moves along it, and guests still see only their links",
+    seed: LINE("navigation.none"),
+    run: lineMoves,
   },
 ];

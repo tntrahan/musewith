@@ -126,12 +126,17 @@ describe("grid", () => {
     expect(resolveDrop([empty], { x: 20, y: 700 }, { kind: "name", own: true })).toBeNull();
   });
   it("an empty box's drop area never takes a drop on a neighbor box's pieces (the Jcink bar)", () => {
-    // The empty box's marker sits where the links start. Its area spreads over them.
+    // The empty box's marker sits just left of where the links start. Its area spreads over them.
     const empty: SlotScene = { ...mini, slot: ref("postRow", "side"), rect: R(20, 600, 300, 648), pieces: [], empty: true };
-    const links: SlotScene = { ...mini, axis: "row", rect: R(20, 600, 200, 612), pieces: [{ id: "a", rect: R(20, 600, 60, 612) }, { id: "b", rect: R(80, 600, 120, 612) }] };
+    const links: SlotScene = { ...mini, axis: "row", rect: R(24, 600, 200, 612), pieces: [{ id: "a", rect: R(24, 600, 60, 612) }, { id: "b", rect: R(80, 600, 120, 612) }] };
     expect(resolveDrop([empty, links], { x: 100, y: 606 }, { kind: "name", own: true })).toMatchObject({ kind: "insert", slot: links.slot });
     // Under the links, where only the empty box reaches, it still takes the drop.
     expect(resolveDrop([empty, links], { x: 100, y: 640 }, { kind: "name", own: true })).toMatchObject({ slot: empty.slot });
+  });
+  it("an empty box's drop area wins over a box stacked under its marker (the sidebar)", () => {
+    const empty: SlotScene = { ...mini, slot: ref("postRow", "side"), rect: R(20, 600, 300, 648), pieces: [], empty: true };
+    const below: SlotScene = { ...mini, rect: R(20, 600, 300, 660), pieces: [{ id: "a", rect: R(20, 604, 300, 640) }] };
+    expect(resolveDrop([empty, below], { x: 100, y: 624 }, { kind: "name", own: true })).toMatchObject({ slot: empty.slot });
   });
 });
 

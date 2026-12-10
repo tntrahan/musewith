@@ -398,7 +398,7 @@ export const GRID_GAP_MAX = 64;
 // travels with it. Panels (decorative boxes) take layers below 0, other pieces 0 and up.
 // Navigation parts placed freely on a canvas (canvas zones plan, L1a). Every header part is.
 // Each needs its starting frames in library/canvases.json (scripts/canvas-layout.ts).
-export const NAV_CANVAS_PARTS: readonly string[] = ["navigation.foundation"];
+export const NAV_CANVAS_PARTS: readonly string[] = ["navigation.foundation", "navigation.jcink", "navigation.none"];
 export const canvasReady = (section: string, part: string): boolean => section === "header" || (section === "navigation" && NAV_CANVAS_PARTS.includes(part));
 export const CANVAS_COLS = 48;
 export const CANVAS_ROW = FINE_ROW;

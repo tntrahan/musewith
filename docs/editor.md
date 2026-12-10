@@ -75,7 +75,7 @@ Alignment guides (T3): `guidesFor` in `src/editor/frame/drag.ts` draws a thin bl
 3. A grid shows snapped cells, with the piece's size and the cell it was grabbed by. Over taken cells it keeps its size and overlaps them. A piece from elsewhere takes the part's size for its kind, or 4 by 1, and shrinks to fit free cells.
 4. A flow that is not lined shows its starting grid faintly and snaps like a grid. The drop turns it into that grid.
 5. A lined flow shows an insertion bar. The index counts the pieces before the pointer along the slot's axis.
-6. An empty box shows a 48 px drop area at its marker while a drag is on. The page never moves. Where that area spreads over a box with pieces at the same depth and the point is inside that box, the box with pieces wins, so a drop on links never lands in an invisible neighbor (the Jcink bar's empty links box, S17). An empty box nested deeper still wins inside its parent.
+6. An empty box shows a 48 px drop area at its marker while a drag is on. The page never moves. Where that area spreads sideways over a box with pieces in the same row (one that starts right of the marker and spans its top), at the same depth, and the point is inside that box, the box with pieces wins, so a drop on links never lands in an invisible neighbor (an empty links box beside them). A box stacked under the marker loses, since the drop area shows over it (S18). An empty box nested deeper still wins inside its parent.
 7. No candidate: nothing shows, and release changes nothing.
 
 Never add a drop rule without writing its scenario first (in `src/test/drop.test.ts` or `scripts/e2e/`).
