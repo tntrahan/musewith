@@ -91,7 +91,7 @@ export interface PickedElement {
   address: string;
   name: string;
   parents: { address: string; name: string; seen?: Seen }[];
-  now: { size: number; weight: number; spacing: number; lineHeight: number; padX: number; padY: number; radius: number; opacity: number; color: string; background: string; width?: number; pic?: boolean; words?: boolean; guard?: boolean };
+  now: { size: number; weight: number; spacing: number; lineHeight: number; padX: number; padY: number; radius: number; opacity: number; color: string; background: string; width?: number; pic?: boolean; words?: boolean; guard?: boolean; framed?: boolean };
   // Its text color and the solid color behind it as the preview drew them, and the theme on
   // screen then, for the readability readout. Left out when the frame could not measure them.
   seen?: Seen;
@@ -900,7 +900,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         "Shape",
         select([{ value: "", label: "The layout's own" }, ...Object.entries(ELEMENT_RATIOS).map(([value, label]) => ({ value, label }))], now.ratio ?? "", (v) => set((x) => (x.ratio = own(v) as ElementStyle["ratio"]), true)),
       );
-      {
+      if (!p.now.framed) {
         const start = Math.round(Math.min(ELEMENT_WIDTH[1], Math.max(ELEMENT_WIDTH[0], p.now.width || 200)));
         const w = now.box?.w && now.box.w !== "auto" && "px" in now.box.w ? now.box.w.px : undefined;
         const r = row(box, "Width", slider(ELEMENT_WIDTH[0], ELEMENT_WIDTH[1], 1, w ?? start, (v) => `${v} px`, (v) => {
@@ -929,7 +929,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     // The box (F7, spec version 4): fill, border, corners, shadow, spacing, size and effects.
     box = styleBox(
       { el, row, select, slider, checkbox, group: (t, start) => group(t, start), color: (label, value, start, put) => colorControl(label, value, start, put), gradient: (parent, g, edit) => gradientEditor(parent, g, edit, skinColors) },
-      { now, seen: { padX: p.now.padX, padY: p.now.padY, radius: p.now.radius, width: p.now.width }, roles: { accent: roles.accent, surface: roles.surface, text: roles.text, border: roles.border }, set, guarded: !!p.now.guard, memo: open, id: addr },
+      { now, seen: { padX: p.now.padX, padY: p.now.padY, radius: p.now.radius, width: p.now.width }, roles: { accent: roles.accent, surface: roles.surface, text: roles.text, border: roles.border }, set, guarded: !!p.now.guard, framed: !!p.now.framed, memo: open, id: addr },
     );
     // Shaped edge and texture (Tracey, 2026-12-08). Off until the buyer picks one.
     row(box, "Edge shape", select([{ value: "", label: "Straight (the layout's own)" }, ...Object.entries(ELEMENT_EDGES).map(([value, label]) => ({ value, label }))], now.edge?.shape ?? "", (v) =>

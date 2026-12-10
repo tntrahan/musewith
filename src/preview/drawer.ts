@@ -250,6 +250,10 @@ export class Drawer {
           stage.post({ t: "armAdd", kind: w.kind, own: w.own, ...(w.block ? { block: w.block } : {}), ...(w.piece ? { piece: w.piece } : {}) });
           ghost = h("div", { class: "pv-ghost" }, chip.textContent ?? "");
           document.body.append(ghost);
+          // The drawer steps out of the way while the piece is carried (Tracey, 2026-12-10: it
+          // covered the spot she wanted). It folds to nothing but stays in the page, so the chip
+          // keeps the pointer.
+          this.box.classList.add("pv-drawer-away");
         }
         ghost.style.left = `${ev.clientX}px`;
         ghost.style.top = `${ev.clientY}px`;
@@ -267,10 +271,15 @@ export class Drawer {
           return;
         }
         ghost.remove();
-        if (ev) stage.post({ t: "pointer", phase: "up", ...at(ev.clientX, ev.clientY) });
-        else {
+        if (ev) {
+          stage.post({ t: "pointer", phase: "up", ...at(ev.clientX, ev.clientY) });
+          // Placed or let go: the drawer stays closed. Add pieces opens it again.
+          this.box.classList.remove("pv-drawer-away");
+          this.toggle(false);
+        } else {
           this.host.arm(null);
           stage.post({ t: "pointer", phase: "cancel", x: 0, y: 0 });
+          this.box.classList.remove("pv-drawer-away"); // Escape: the drawer comes back
         }
       };
       const up = (ev: PointerEvent) => ev.pointerId === id && end(ev);

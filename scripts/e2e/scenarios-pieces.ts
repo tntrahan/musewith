@@ -217,4 +217,45 @@ export const PIECES: Scenario[] = [
       await b.undoAll(3);
     },
   },
+  {
+    id: "C20",
+    name: "Add pieces folds away while a chip is carried and stays closed after the drop",
+    seed: CUSTOM,
+    async run(b) {
+      if (!(await b.page.isVisible("#pv-drawer"))) await b.page.click("#pv-add");
+      const chip = b.page.locator("#pv-drawer .pv-chip", { hasText: "Box shape" }).first();
+      const c = (await chip.boundingBox())!;
+      const target = await besideTagline(b, 150, 10)();
+      await b.page.mouse.move(c.x + c.width / 2, c.y + c.height / 2);
+      await b.page.mouse.down();
+      await b.page.mouse.move(target.x, target.y, { steps: 12 });
+      const during = await b.page.evaluate(() => {
+        const d = document.querySelector("#pv-drawer") as HTMLElement;
+        return { h: d.getBoundingClientRect().height, seen: getComputedStyle(d).visibility };
+      });
+      await b.page.mouse.up();
+      await b.settle();
+      if (during.h > 1 || during.seen !== "hidden") throw new Error(`the drawer stayed open while carrying: ${JSON.stringify(during)}`);
+      expectEqual("closed after the drop", await b.page.isVisible("#pv-drawer"), false);
+      const s = await b.spec();
+      if (!onCanvas(s, "header", "shaperect")) throw new Error("the box shape did not land");
+      await b.undoAll(1);
+    },
+  },
+  {
+    id: "C21",
+    name: "A piece on the canvas gets no size settings in Style: its frame sets its size",
+    seed: CUSTOM,
+    async run(b) {
+      await b.select("header/main/image");
+      if (await b.page.isVisible("#tune-tab-style")) await b.page.click("#tune-tab-style");
+      await b.page.waitForTimeout(150);
+      const size = await b.page.evaluate(() => {
+        const g = [...document.querySelectorAll(".tune-inspect-group")].find((d) => d.getAttribute("summary") === "Size");
+        return { found: !!g, text: g?.textContent ?? "" };
+      });
+      if (!size.found) throw new Error("no Size group");
+      if (/Least height|Most width|Width in pixels/.test(size.text) || !/Drag a handle/.test(size.text)) throw new Error(`Size still offers sizes: ${size.text.slice(0, 200)}`);
+    },
+  },
 ];

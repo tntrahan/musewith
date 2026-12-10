@@ -101,6 +101,9 @@ export function chainOf(win: Window, el: Element): ChainItem[] {
     // It shows words (or takes typing): ornaments, pictures and shapes get no Words settings.
     words: (at.textContent ?? "").trim() || at.matches("input, textarea, select") || at.querySelector("input, textarea, select") ? 1 : 0,
     guard: at.querySelector('mw-mark[data-k="ad"], mw-mark[data-k="cr"]') ? 1 : 0,
+    // A canvas piece, or its block's own box: its frame on the canvas sets its size.
+    // A header not yet edited is still drawn from its part, marked as a canvas to be.
+    framed: at.matches("[data-mw-cp], [data-mw-cp] > *") || (at.hasAttribute("data-mw-piece") && !!at.closest("[data-mw-canvas]")) ? 1 : 0,
   };
   return chain;
 }
