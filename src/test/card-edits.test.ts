@@ -10,6 +10,7 @@ import { migrate } from "../spec/migrate";
 import { parseThemeSpec, type ThemeSpec } from "../spec/schema";
 import { renderJcinkSkin } from "../render/jcink";
 import { cardReady } from "../spec/card";
+import { carried, isPanel } from "../spec/canvas";
 import { buildPack } from "../preview/pack";
 import { composePreview } from "../preview/compose";
 
@@ -423,8 +424,15 @@ describe("board stats cards (L7)", () => {
       expect(t).toContain("mw-zone-c1");
     });
   }
-  it("leaves Foundation's and Jcink Default's board stats as slots", () => {
-    expect(cardReady("boardStats.foundation")).toBe(false);
+  it("leaves Jcink Default's board stats as slots", () => {
     expect(cardReady("boardStats.jcink")).toBe(false);
+  });
+
+  it("gives Foundation's board stats card its box as a panel the blocks sit on", () => {
+    expect(cardReady("boardStats.foundation")).toBe(true);
+    const c = lib.canvases!["boardStats.foundation/c1"]!;
+    const box = c.pieces.find((p) => p.id === "blocks")!;
+    expect(isPanel(box)).toBe(true);
+    expect(carried(c, "blocks").sort()).toEqual(["activity", "onlinelist", "onlinetoday", "statlinks"]);
   });
 });

@@ -461,6 +461,12 @@ function expandCard(source: string, manifest: PartManifest, zones: Partial<Recor
     const kind = entryKind(p.entry);
     const opener = src.openers.get(p.id);
     if (opener && kind === p.id) return { html: opener.html, chain: opener.chain };
+    // A panel named by the slot it held (Foundation board stats' box): printed empty, under the rest.
+    if (isPanel(p) && kind === p.id && slots[p.id] && src.chains.get(p.id)?.length) {
+      const chain = src.chains.get(p.id)!;
+      const el = chain[chain.length - 1]!;
+      return { html: `${el.open}${el.close || `</${el.tag}>`}`, chain: chain.slice(0, -1) };
+    }
     if (isElId(p.id)) return { html: elPlaceholder(p.id.slice(3)), chain: [] };
     if (!(kind in BLOCK_KINDS)) throw new Error(`Unknown piece "${kind}"`);
     const name = p.block ? Object.keys(slots)[0] : homeOf(kind);

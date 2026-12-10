@@ -388,6 +388,12 @@ details[data-mw-cp][open],
   z-index: 1000;
 }
 
+/* A line (Foundation's divider) keeps its own thickness, centered in its rows. */
+[data-mw-cp].fc-divider {
+  height: 2px !important;
+  align-self: center;
+}
+
 /* Words sit at the top of their rows at their own height. Their rows grow to fit them. */
 [data-mw-words] {
   align-self: start;
