@@ -953,7 +953,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     // The box (F7, spec version 4): fill, border, corners, shadow, spacing, size and effects.
     box = styleBox(
       { el, row, select, slider, checkbox, group: (t, start) => group(t, start), color: (label, value, start, put) => colorControl(label, value, start, put), gradient: (parent, g, edit) => gradientEditor(parent, g, edit, skinColors) },
-      { now, seen: { padX: p.now.padX, padY: p.now.padY, radius: p.now.radius, width: p.now.width }, roles: { accent: roles.accent, surface: roles.surface, text: roles.text, border: roles.border }, set, guarded: !!p.now.guard, framed: !!p.now.framed, memo: open, id: addr },
+      { now, seen: { padX: p.now.padX, padY: p.now.padY, radius: p.now.radius, width: p.now.width }, roles: { accent: roles.accent, surface: roles.surface, text: roles.text, border: roles.border }, set, guarded: !!p.now.guard, framed: !!p.now.framed, shape: /^sh-/.test(addr), memo: open, id: addr },
     );
     // Shaped edge and texture (Tracey, 2026-12-08). Off until the buyer picks one.
     row(box, "Edge shape", select([{ value: "", label: "Straight (the layout's own)" }, ...Object.entries(ELEMENT_EDGES).map(([value, label]) => ({ value, label }))], now.edge?.shape ?? "", (v) =>

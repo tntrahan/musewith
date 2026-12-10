@@ -109,7 +109,7 @@ describe("the full style set", () => {
   it("refuses values outside the ranges", () => {
     const s = foundation();
     for (const bad of [
-      { effects: { rotate: 40 } },
+      { effects: { rotate: 40 } }, // only shape pieces turn past a tilt
       { shadows: Array.from({ length: 5 }, () => SHADOW_PRESETS.soft![0]) },
       { corners: { tl: -1 } },
       { borders: { top: { width: 30, style: "solid", color: "text" } } },
@@ -143,5 +143,15 @@ describe("the full style set", () => {
     expect(issues.every((i) => i.severity === "hard")).toBe(true);
     // Colors, borders and room stay free.
     expect(checkElementGuard(w, { "w@1": { fill: { color: "surface" }, padding: { all: 8 } } as never })).toEqual([]);
+  });
+});
+
+describe("shape pieces turn all the way round (Tracey, 2026-12-10)", () => {
+  it("lets a shape piece turn 120 degrees and keeps other elements to a tilt", () => {
+    const s = foundation();
+    s.tokens.elements = { "sh-rect@0": { effects: { rotate: 120 } } };
+    expect(() => parseThemeSpec(s)).not.toThrow();
+    s.tokens.elements = { "a@0": { effects: { rotate: 120 } } };
+    expect(() => parseThemeSpec(s)).toThrow();
   });
 });

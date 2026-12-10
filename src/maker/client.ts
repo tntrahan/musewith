@@ -421,10 +421,10 @@ function pieceCard(it: Item): HTMLElement {
         it.shape,
         (next) =>
           edit(it.id, (i) => {
-            if (next) i.shape = { points: next.points };
+            if (next) i.shape = next;
             else delete i.shape;
           }),
-        false,
+        ROLES,
       ),
     );
   }
@@ -458,7 +458,7 @@ function boxControls(it: Item): HTMLElement[] {
   ];
   if (b.shape)
     out.push(
-      shapeEditor(`mk-box-${it.id}`, b.shape, (next) => set((s) => (next ? (s.shape = { points: next.points }) : delete s.shape)), false),
+      shapeEditor(`mk-box-${it.id}`, b.shape, (next) => set((s) => (next ? (s.shape = next) : delete s.shape)), ROLES),
       h("p", { class: "small" }, "The shape trims the box, its border and shadow too. Keep pieces away from its edges."),
     );
   return out;

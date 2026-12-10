@@ -9,7 +9,7 @@
 // No AI writes or changes anything here (CLAUDE.md section 5). Every word, address and color is
 // the buyer's, checked by checkTemplate and escaped when printed.
 
-import { checkShape, shapeBoxMask, type Shape } from "../shapes/shape";
+import { checkShape, shapeBoxMask, shapeLineCss, type Shape } from "../shapes/shape";
 
 export const MAKER_COLS = 24;
 export const MAKER_ROWS_MAX = 800;
@@ -164,9 +164,9 @@ export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
       const b = i.box;
       const roleOrNone = (v: unknown) => v === undefined || v === "none" || isRole(v);
       if (!roleOrNone(b.fill) || !roleOrNone(b.line) || (b.lineW !== undefined && !isInt(b.lineW, 0, 12)) || (b.radius !== undefined && !isInt(b.radius, 0, 200)) || (b.picture !== undefined && b.picture !== "" && !isSafeImage(b.picture))) return "Bad box style";
-      if (b.shape && checkShape(b.shape)) return checkShape(b.shape);
+      if (b.shape && checkShape(b.shape, ROLE_KEYS)) return checkShape(b.shape, ROLE_KEYS);
     }
-    if (i.shape && checkShape(i.shape)) return checkShape(i.shape);
+    if (i.shape && checkShape(i.shape, ROLE_KEYS)) return checkShape(i.shape, ROLE_KEYS);
     if (i.repeat) {
       if (i.kind !== "listbox") return "Only a list box repeats";
       if (!isInt(i.repeat.cols, 1, 4) || !Array.isArray(i.repeat.entries) || i.repeat.entries.length < 1 || i.repeat.entries.length > MAKER_ENTRIES_MAX) return `A list holds 1 to ${MAKER_ENTRIES_MAX} entries, 1 to 4 side by side`;
@@ -331,6 +331,7 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
     if (st.color) d.push(`color: ${v(st.color)}`);
     if (i.kind === "shape" && i.shape) d.push(...shapeBoxMask(i.shape));
     if (d.length) css.push(`${sel} { ${d.join("; ")}; }`);
+    if (i.kind === "shape" && i.shape?.line) css.push(`${sel}::after { ${shapeLineCss(i.shape, v(i.shape.line.color as Role))} }`);
   };
   const boxLook = (i: Item, sel: string) => {
     const b = i.box ?? {};
@@ -342,7 +343,9 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
     if (b.radius !== undefined) d.push(`border-radius: ${b.radius}px`);
     if (b.shadow) d.push("box-shadow: 0 6px 18px rgba(0, 0, 0, .18)");
     if (b.shape) d.push(...shapeBoxMask(b.shape));
+    if (b.shape?.line) d.push("position: relative");
     if (d.length) css.push(`${sel} { ${d.join("; ")}; }`);
+    if (b.shape?.line) css.push(`${sel}::after { ${shapeLineCss(b.shape, v(b.shape.line.color as Role))} }`);
   };
   const mark = (i: Item) => (opts.edit ? ` data-mi="${i.id}"` : "");
   const pieceEl = (i: Item, words?: Record<string, string>) => `<div class="${P}-${i.id} ${P}-${i.kind}"${mark(i)}>${pieceHtml(i, P, words)}</div>`;

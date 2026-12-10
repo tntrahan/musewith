@@ -9,7 +9,7 @@
 // Plain DOM (no Web Awesome), so it runs in jsdom tests.
 
 import { ELEMENT_COLORS } from "../../spec/sections";
-import { checkShape, flipShape, SHAPE_LINE_MAX, SHAPE_MAX_POINTS, SHAPE_MAX_ROUND, SHAPE_MIN_POINTS, SHAPE_SIZE, SHAPE_STARTS, shapePath, type Shape, type ShapePoint } from "../../shapes/shape";
+import { checkShape, flipShape, SHAPE_DASH, SHAPE_LINE_MAX, SHAPE_LINE_STYLES, SHAPE_OPACITY, SHAPE_TURN_MAX, type ShapeLineStyle, SHAPE_MAX_POINTS, SHAPE_MAX_ROUND, SHAPE_MIN_POINTS, SHAPE_SIZE, SHAPE_STARTS, shapePath, type Shape, type ShapePoint } from "../../shapes/shape";
 
 const NS = "http://www.w3.org/2000/svg";
 export const SNAP = 50; // 5% of the box
@@ -86,14 +86,20 @@ export function toggleCurve(shape: Shape, i: number): Shape {
 }
 
 // The editor. put: saves a shape (null goes back to the plain box). near: where an error shows.
-export function shapeEditor(id: string, now: Shape | undefined, put: (next: Shape | null, near: HTMLElement) => void, outline = true): HTMLElement {
+// outline: true for the skin's colors, false for no outline (a shaped box in the Skin Builder,
+// whose own border the mask trims), or the template maker's colors as name to label.
+export function shapeEditor(id: string, now: Shape | undefined, put: (next: Shape | null, near: HTMLElement) => void, outline: boolean | Record<string, string> = true): HTMLElement {
+  const palette: Record<string, string> =
+    outline === true ? Object.fromEntries(Object.entries(ELEMENT_COLORS).filter(([k]) => k !== "transparent").map(([k, v]) => [k, v.label])) : outline || {};
+  const colorKeys = outline === true ? Object.keys(ELEMENT_COLORS) : Object.keys(palette);
+  const firstColor = outline === true ? "border" : Object.keys(palette).includes("line") ? "line" : (Object.keys(palette)[0] ?? "");
   const mem = memory.get(id) ?? { picked: 0, snap: true, mirror: false };
   memory.set(id, mem);
   let shape: Shape = now ?? SHAPE_STARTS.square!.shape;
   if (mem.picked >= shape.points.length) mem.picked = 0;
   const box = h("div", { class: "tune-shape", role: "group", "aria-label": "Shape" });
   const save = (next: Shape) => {
-    if (checkShape(next)) return;
+    if (checkShape(next, colorKeys)) return;
     put(next, box);
   };
 
@@ -106,7 +112,10 @@ export function shapeEditor(id: string, now: Shape | undefined, put: (next: Shap
     const st = SHAPE_STARTS[pick.value];
     if (st) {
       mem.picked = 0;
-      save(shape.line ? { ...st.shape, line: shape.line } : st.shape);
+      const next: Shape = { ...st.shape };
+      if (shape.line) next.line = shape.line;
+      if (shape.rot) next.rot = shape.rot;
+      save(next);
     }
   });
   start.append(pick);
@@ -122,8 +131,10 @@ export function shapeEditor(id: string, now: Shape | undefined, put: (next: Shap
   const paint = () => {
     board.replaceChildren(
       s("rect", { x: "0", y: "0", width: String(SHAPE_SIZE), height: String(SHAPE_SIZE), class: "tune-shape-frame" }),
-      s("path", { d: shapePath(shape), class: "tune-shape-fill" }),
+      // Points are drawn and moved unturned. A dashed line shows the shape as the page turns it.
+      s("path", { d: shapePath({ points: shape.points }), class: "tune-shape-fill" }),
     );
+    if (shape.rot) board.append(s("path", { d: shapePath({ points: shape.points, rot: shape.rot }), class: "tune-shape-turned" }));
     shape.points.forEach((p, i) => {
       const dot = s("circle", { cx: String(p.x), cy: String(p.y), r: i === mem.picked ? "34" : "26", class: `tune-shape-point${i === mem.picked ? " is-picked" : ""}`, "data-i": String(i) });
       board.append(dot);
@@ -244,31 +255,79 @@ export function shapeEditor(id: string, now: Shape | undefined, put: (next: Shap
     };
     tools.append(toggle("Snap to a 5% grid (hold Alt to place freely)", "tune-shape-snap", "snap"), toggle("Mirror: move the matching point on the other side too", "tune-shape-mirror", "mirror"));
 
-    // Outline.
+    // Turn (Tracey, 2026-12-10): the outline turns inside its frame. Words in a shaped box stay upright.
+    const turnRow = h("label", { class: "tune-row tune-shape-turn" }, h("span", { class: "tune-slot-name" }, "Turn"));
+    const turn = h("input", { type: "range", min: "0", max: String(SHAPE_TURN_MAX), step: "5", value: String(shape.rot ?? 0), "aria-label": "Turn in degrees" });
+    const turnNum = h("input", { type: "number", min: "0", max: String(SHAPE_TURN_MAX), step: "1", value: String(shape.rot ?? 0), class: "tune-num", "aria-label": "Turn in degrees" });
+    const putTurn = (v: number) => {
+      const r = ((Math.round(v) % 360) + 360) % 360;
+      const next: Shape = { ...shape };
+      if (r) next.rot = r;
+      else delete next.rot;
+      save(next);
+    };
+    turn.addEventListener("change", () => putTurn(Number(turn.value)));
+    turnNum.addEventListener("change", () => putTurn(Number(turnNum.value) || 0));
+    turnRow.append(turn, turnNum, " °");
+    tools.append(turnRow);
+
+    // Outline: width, color, style, dash length and strength.
     const line = h("div", { class: "tune-row tune-shape-line" }, h("span", { class: "tune-slot-name" }, "Outline"));
     const width = h("select", { "aria-label": "Outline width" });
-    for (const w of [0, 1, 2, 3, 4, 6, 8, SHAPE_LINE_MAX]) {
+    for (const w of [0, 1, 2, 3, 4, 6, 8, 10, SHAPE_LINE_MAX]) {
       const o = h("option", { value: String(w) }, w ? `${w} px` : "None");
       if ((shape.line?.w ?? 0) === w) o.selected = true;
       width.append(o);
     }
     const color = h("select", { "aria-label": "Outline color" });
-    for (const [k, v] of Object.entries(ELEMENT_COLORS)) {
-      if (k === "transparent") continue;
-      const o = h("option", { value: k }, v.label);
-      if ((shape.line?.color ?? "border") === k) o.selected = true;
+    for (const [k, label] of Object.entries(palette)) {
+      const o = h("option", { value: k }, label);
+      if ((shape.line?.color ?? firstColor) === k) o.selected = true;
       color.append(o);
     }
-    const putLine = () => {
+    const style = h("select", { "aria-label": "Outline style" });
+    for (const [k, label] of Object.entries(SHAPE_LINE_STYLES)) {
+      const o = h("option", { value: k }, label);
+      if ((shape.line?.style ?? "solid") === k) o.selected = true;
+      style.append(o);
+    }
+    const putLine = (more: { dash?: number; opacity?: number } = {}) => {
       const w = Number(width.value);
-      const next: Shape = { points: shape.points };
-      if (w) next.line = { w, color: color.value };
+      const next: Shape = { ...shape };
+      delete next.line;
+      if (w) {
+        const st = style.value as ShapeLineStyle;
+        const l: NonNullable<Shape["line"]> = { w: st === "double" ? Math.max(3, w) : w, color: color.value };
+        if (st !== "solid") l.style = st;
+        const dash = more.dash ?? shape.line?.dash;
+        if (st === "dashed" && dash) l.dash = dash;
+        const op = more.opacity ?? shape.line?.opacity;
+        if (op !== undefined && op < 100) l.opacity = op;
+        next.line = l;
+      }
       save(next);
     };
-    width.addEventListener("change", putLine);
-    color.addEventListener("change", putLine);
-    line.append(width, color);
-    if (outline) tools.append(line);
+    for (const sel of [width, color, style]) sel.addEventListener("change", () => putLine());
+    line.append(width, color, style);
+    if (outline) {
+      tools.append(line);
+      const l = shape.line;
+      if (l?.style === "dashed") {
+        const row = h("label", { class: "tune-row tune-shape-dash" }, h("span", { class: "tune-slot-name" }, "Dash length"));
+        const r = h("input", { type: "range", min: String(SHAPE_DASH[0]), max: String(SHAPE_DASH[1]), step: "1", value: String(l.dash ?? Math.max(SHAPE_DASH[0], l.w * 3)) });
+        r.addEventListener("change", () => putLine({ dash: Number(r.value) }));
+        row.append(r);
+        tools.append(row);
+      }
+      if (l) {
+        const row = h("label", { class: "tune-row tune-shape-strength" }, h("span", { class: "tune-slot-name" }, "Outline strength"));
+        const r = h("input", { type: "range", min: String(SHAPE_OPACITY[0]), max: String(SHAPE_OPACITY[1]), step: "5", value: String(l.opacity ?? 100) });
+        r.addEventListener("change", () => putLine({ opacity: Number(r.value) }));
+        row.append(r);
+        tools.append(row);
+      }
+      if (l?.style === "double") tools.append(h("p", { class: "tune-note" }, "A double outline needs 3 px or more."));
+    }
     if (now) tools.append(h("div", { class: "tune-row" }, btn("Back to a plain box", "tune-shape-reset", () => put(null, box))));
   };
   paint();
