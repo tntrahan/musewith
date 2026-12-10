@@ -503,3 +503,40 @@ export function lookFromSkin(skin: unknown, now: Look, fonts: Set<string>): Look
     size: typeof size === "number" ? Math.max(13, Math.min(18, Math.round(size))) : now.size,
   };
 }
+
+// Starting layouts (TM1, first step): one per template type, built from the maker's own pieces.
+// Starting from the free templates themselves waits for their split into pieces.
+type Seed = [kind: string, x: number, y: number, w: number, h: number, extra?: Partial<Item>];
+const seedItems = (seeds: Seed[]): Item[] => seeds.map(([kind, x, y, w, h, extra], n) => ({ id: `i${n + 1}`, kind, frame: { x, y, w, h }, ...(extra ?? {}) }));
+const listOf = (cols: number, n: number): Item["repeat"] => ({ cols, entries: Array.from({ length: n }, () => ({})) });
+export const STARTERS: Record<string, { label: string; kind: "post" | "page"; items: () => Item[] }> = {
+  post: {
+    label: "Post with a portrait and facts",
+    kind: "post",
+    items: () => seedItems([["heading", 9, 0, 15, 6, { text: "Character Name" }], ["subheading", 9, 6, 15, 4, { text: "Thread title" }], ["picture", 0, 0, 8, 26], ["facts", 9, 11, 15, 10], ["chips", 9, 22, 15, 4], ["divider", 0, 28, 24, 2], ["posttext", 0, 31, 24, 16]]),
+  },
+  faceclaims: {
+    label: "Face claim list",
+    kind: "page",
+    items: () => seedItems([["heading", 0, 0, 24, 6, { text: "Face claims", st: { align: "center" } }], ["search", 6, 7, 12, 5], ["groupbuttons", 0, 13, 24, 5], ["listbox", 0, 19, 24, 14, { repeat: listOf(3, 3), box: { fill: "panel" } }], ["avatar", 0, 19, 8, 14], ["faceclaim", 9, 20, 15, 4, { st: { font: "head", size: 18 } }], ["name", 9, 24, 15, 4, { st: { size: 14 } }], ["group", 9, 28, 8, 4]]),
+  },
+  directory: {
+    label: "Member directory",
+    kind: "page",
+    items: () => seedItems([["heading", 0, 0, 24, 6, { text: "Members", st: { align: "center" } }], ["search", 6, 7, 12, 5], ["listbox", 0, 13, 24, 22, { repeat: listOf(2, 2), box: { fill: "panel", line: "line" } }], ["avatar", 1, 14, 6, 18], ["name", 8, 14, 15, 5], ["occupation", 8, 19, 15, 3], ["facts", 8, 22, 15, 8], ["button", 8, 30, 8, 4, { text: "Profile" }]]),
+  },
+  guidebook: {
+    label: "Guidebook",
+    kind: "page",
+    items: () => seedItems([["heading", 0, 0, 24, 6, { text: "Guidebook", st: { align: "center" } }], ["text", 4, 7, 16, 8], ["box", 0, 16, 12, 22, { box: { fill: "panel" } }], ["subheading", 1, 17, 10, 4, { text: "The world" }], ["text", 1, 21, 10, 16], ["box", 12, 16, 12, 22, { box: { fill: "panel" } }], ["subheading", 13, 17, 10, 4, { text: "Groups" }], ["bullets", 13, 21, 10, 16]]),
+  },
+  rules: {
+    label: "Rules",
+    kind: "page",
+    items: () => seedItems([["heading", 0, 0, 24, 6, { text: "Rules", st: { align: "center" } }], ["text", 4, 7, 16, 6], ["box", 2, 14, 20, 26, { box: { fill: "panel" } }], ["rules", 3, 15, 18, 24]]),
+  },
+};
+export function starterTemplate(key: string, name = ""): TemplateSpec | null {
+  const s = STARTERS[key];
+  return s ? { ...emptyTemplate(s.kind, name), items: s.items() } : null;
+}

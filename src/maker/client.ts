@@ -33,6 +33,8 @@ import {
   nextId,
   parentsOf,
   lookFromSkin,
+  STARTERS,
+  starterTemplate,
   type Item,
   type Role,
   type TemplateSpec,
@@ -606,6 +608,14 @@ function wire(): void {
   root = $("#mk-host").attachShadow({ mode: "open" });
   wireStage();
   $("#mk-post").addEventListener("click", () => start("post"));
+  for (const [key, st] of Object.entries(STARTERS)) {
+    const b = h("button", { type: "button", class: "button button-quiet", "data-starter": key }, st.label);
+    b.addEventListener("click", () => {
+      start(st.kind);
+      if (spec) change({ ...starterTemplate(key, spec.name)! }, { quiet: true });
+    });
+    $("#mk-starters").append(b);
+  }
   $("#mk-page").addEventListener("click", () => start("page"));
   $("#mk-undo").addEventListener("click", undo);
   $("#mk-redo").addEventListener("click", redo);

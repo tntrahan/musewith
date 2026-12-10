@@ -74,3 +74,16 @@ describe("match my skin", () => {
     expect(lookFromSkin({ tokens: { themes: { light: { text: "red" } }, typography: { headingFont: "Nope" } } }, defaultLook(), FONTS)!.colors.text).toBe(defaultLook().colors.text);
   });
 });
+
+describe("starting layouts", () => {
+  it("every starter passes the checks, and its list pieces ride its list box", async () => {
+    const { STARTERS, starterTemplate, parentsOf } = await import("../maker/spec");
+    for (const key of Object.keys(STARTERS)) {
+      const t = starterTemplate(key, "Start")!;
+      expect(checkTemplate(t, FONTS), key).toBeNull();
+      const list = t.items.find((i) => i.kind === "listbox");
+      if (list) expect([...parentsOf(t.items).values()].filter((b) => b === list.id).length, key).toBeGreaterThanOrEqual(3);
+      expect(jcinkProblems(printTemplate(t).code), key).toEqual([]);
+    }
+  });
+});
