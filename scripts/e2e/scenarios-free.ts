@@ -20,7 +20,7 @@ const ROW_FLOW: Spec = (() => {
   const s = structuredClone(BASE.spec);
   s.layout = s.layout ?? ({ boxes: {} } as NonNullable<Spec["layout"]>);
   s.parts.topicList = { part: "topicList.jcink", modifiers: {} } as Spec["parts"][string];
-  s.layout.boxes["slot:topicList.jcink/side"] = { pieces: ["starter", "topicstats", "lastpost", "modbox"].map((k) => ({ id: k, entry: k })) } as unknown as NonNullable<Spec["layout"]>["boxes"][string];
+  s.layout.boxes["slot:topicList.jcink/side"] = { pieces: ["starter", "lastpost", "modbox"].map((k) => ({ id: k, entry: k })) } as unknown as NonNullable<Spec["layout"]>["boxes"][string];
   return s;
 })();
 const SIDE_EMPTY: Spec = (() => {
@@ -200,7 +200,7 @@ export const FREE: Scenario[] = [
     seed: ROW_FLOW,
     async run(b) {
       await forum(b);
-      const drop = () => b.dragPiece("topicList/side/topicstats", (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 }), "topicList/side/starter");
+      const drop = () => b.dragPiece("topicList/side/lastpost", (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 }), "topicList/side/starter");
       await drop();
       let s = await b.spec();
       expectEqual("the box is a grid", !!boxOf(s, "topicList", "side")?.grid, true);
@@ -214,7 +214,7 @@ export const FREE: Scenario[] = [
       const box = boxOf(s, "topicList", "side")!;
       expectEqual("a flow again", [!!box.grid, box.lined], [false, true]);
       expectEqual("no cells", box.pieces.some((p) => p.cell), false);
-      expectEqual("every piece kept", box.pieces.map((p) => p.id).sort(), ["lastpost", "modbox", "starter", "topicstats"]);
+      expectEqual("every piece kept", box.pieces.map((p) => p.id).sort(), ["lastpost", "modbox", "starter"]);
       await b.undoAll(2);
     },
   },
