@@ -515,6 +515,7 @@ let frameGen = 0;
 function canvasBoot(spec: ThemeSpec, slots: Record<string, SlotMeta>): void {
   for (const section of ["header", "navigation"] as const) canvasBootOne(spec, slots, section);
   cardBoot(spec, slots, "postRow");
+  cardBoot(spec, slots, "profile");
 }
 // A card's zones (L2): each zone is a canvas, "<section>/<zone>", in place of the card
 // template's slots. Before the first edit its cells are the library's starting frames.

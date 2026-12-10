@@ -48,7 +48,17 @@ const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 // Only the skin's own fonts load: the builder shows them, so frames measured with a stand-in font
 // would not fit the buyer's words. Nothing else leaves the page.
 const FONT_HOSTS = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
-await page.route("**/*", (r) => (r.request().url().startsWith("data:") || FONT_HOSTS.test(r.request().url()) ? r.continue() : r.abort()));
+// The profile cards (L3) are measured with a stand-in portrait, 3 wide by 4 tall, since their
+// header sizes itself to the picture. Other canvases are measured without pictures, as before.
+let standIn = false;
+let snug = false;
+const PORTRAIT = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800"><rect width="600" height="800" fill="#888"/></svg>`;
+await page.route("**/*", (r) => {
+  const url = r.request().url();
+  if (url.startsWith("data:") || FONT_HOSTS.test(url)) return r.continue();
+  if (standIn && r.request().resourceType() === "image") return r.fulfill({ status: 200, contentType: "image/svg+xml", body: PORTRAIT });
+  return r.abort();
+});
 const settle = async () => {
   await page.waitForTimeout(100);
   await page.evaluate(() => Promise.race([document.fonts.ready, new Promise((ok) => setTimeout(ok, 4000))]));
@@ -258,7 +268,11 @@ for (const id of CARD_CANVAS_PARTS) {
   }
   const section = part.manifest.section as LayoutSection;
   const spec = parseThemeSpec({ ...foundation, parts: { ...foundation.parts, [section]: { part: id, modifiers: {} } } });
-  const html = composePreview(spec, { base: pack.base, page: pack.pages.topic, parts: pack.parts }, "topic", { markPieces: true }).html;
+  const where = section === "profile" ? "profile" : "topic";
+  standIn = section === "profile";
+  // The cards after the post (L3 on) round widths up, so a short label never wraps.
+  snug = section !== "postRow";
+  const html = composePreview(spec, { base: pack.base, page: pack.pages[where], parts: pack.parts }, where, { markPieces: true }).html;
   await page.setContent(html, { waitUntil: "load" });
   await settle();
   type ZoneM = { outer: Box; inner: Box; pieces: { id: string; kind: string; box: Box; self: boolean }[] };
@@ -277,11 +291,19 @@ for (const id of CARD_CANVAS_PARTS) {
       seen.add(`${z}/${p.id}`);
       const frame = p.self
         ? { x: 0, y: 0, w: cols, h: rowsOf(p.box) }
-        : cleanFrame({ x: Math.round((p.box.left - zm.inner.left) / col), y: Math.round((p.box.top - zm.inner.top) / CANVAS_ROW), w: Math.max(1, Math.round(p.box.width / col)), h: rowsOf(p.box) }, cols);
+        : cleanFrame({ x: Math.round((p.box.left - zm.inner.left) / col), y: Math.round((p.box.top - zm.inner.top) / CANVAS_ROW), w: Math.max(1, snug && p.kind !== "portrait" && !PICTURES.has(p.kind) ? Math.ceil(p.box.width / col - 0.05) : Math.round(p.box.width / col)), h: rowsOf(p.box) }, cols);
       const piece: CanvasPiece = { id: p.id, entry: p.kind, frame };
       if (PICTURES.has(p.kind) && p.box.height > 0) piece.ratio = Math.round((p.box.width / p.box.height) * 1000) / 1000;
       return piece;
     });
+    // Rounded up, a piece may reach the next one on its row: that one moves right.
+    if (snug)
+      for (const p of [...pieces].sort((a, b) => a.frame.x - b.frame.x))
+        for (const q of pieces) {
+          if (q === p || q.frame.x <= p.frame.x || q.frame.y >= p.frame.y + p.frame.h || p.frame.y >= q.frame.y + q.frame.h) continue;
+          const over = p.frame.x + p.frame.w - q.frame.x;
+          if (over > 0) q.frame = cleanFrame({ ...q.frame, x: q.frame.x + over }, cols);
+        }
     // Live pieces start short, and what lay under them rises.
     for (const id of pieces.filter(isLive).map((q) => q.id)) {
       const p = pieces.find((q) => q.id === id)!;
@@ -320,11 +342,15 @@ for (const id of CARD_CANVAS_PARTS) {
         problems.push(`${id}: ${slot}/${kind} did not show, placed on top`);
         continue;
       }
-      const w = Math.min(row.w, 6);
+      // A piece of live words takes the row's width and starts LIVE_START rows tall.
+      const live = isLive({ id: kind, entry: kind, frame: row });
+      const w = live ? row.w : Math.min(row.w, 6);
+      const h = live ? LIVE_START : Math.min(row.h, 3);
       let x = -1;
-      for (let at = cols - w; at >= 0 && x < 0; at--) if (!hit(at, w, row.y, row.h)) x = at;
-      const low = Math.max(0, ...c.pieces.map((q) => q.frame.y + q.frame.h));
-      c.pieces.push({ id: kind, entry: kind, frame: x >= 0 ? { x, y: row.y, w, h: row.h } : { x: 0, y: low, w, h: row.h } });
+      if (!live) for (let at = cols - w; at >= 0 && x < 0; at--) if (!hit(at, w, row.y, h)) x = at;
+      // Else under the pieces in the row's own columns (the profile's quote under its name).
+      const low = Math.max(0, ...c.pieces.filter((q) => q.frame.x < row.x + w && row.x < q.frame.x + q.frame.w).map((q) => q.frame.y + q.frame.h));
+      c.pieces.push({ id: kind, entry: kind, frame: x >= 0 ? { x, y: row.y, w, h } : { x: row.x, y: low, w, h } });
       problems.push(`${id}: ${slot}/${kind} did not show, placed ${x >= 0 ? "beside" : "under"} the rest`);
     }
   }

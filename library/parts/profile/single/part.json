@@ -111,5 +111,13 @@
       ],
       "axis": "column"
     }
+  },
+  "card": {
+    "template": "profile",
+    "openers": {},
+    "zones": {
+      "top": "mwpf-head",
+      "c1": "mwpf-body"
+    }
   }
 }

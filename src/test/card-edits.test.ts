@@ -244,3 +244,49 @@ describe("slots named like canvases", () => {
     expect(r.spec.layout?.canvases?.["index.rows/main"]).toBeUndefined();
   });
 });
+
+// The profile as a card (L3): the header is the top bar, the body's columns are zones, the
+// profile's long words grow in their columns.
+describe("profile cards (L3)", () => {
+  const of = (part: string, modifiers: Record<string, unknown> = {}): ThemeSpec => {
+    const raw = JSON.parse(readFileSync("library/specs/foundation.json", "utf8"));
+    raw.parts.profile = { part, modifiers };
+    return parseThemeSpec(migrate(raw, lib).spec);
+  };
+  const at = (z: string) => ({ section: "profile" as const, slot: z });
+  const on = (z: string, c: number, r: number, w = 1, h = 1) => ({ kind: "cell" as const, slot: at(z), cell: { c, r, w, h } });
+  const has = (s: ThemeSpec, part: string, z: string, id: string) => s.layout?.canvases?.[`${part}/${z}`]?.pieces.some((p) => p.id === id);
+  for (const part of ["profile.single", "profile.split"]) {
+    it(`${part}: the first edit makes its zones and the skin prints them`, () => {
+      expect(cardReady(part)).toBe(true);
+      const g = lib.canvases![`${part}/top`]!.pieces.find((p) => p.id === "group")!.frame;
+      const s = ok(of(part), { t: "drop", piece: { ...at("top"), id: "group" }, target: on("top", 40, 1, g.w, g.h) });
+      expect(has(s, part, "top", "group")).toBe(true);
+      expect(s.layout!.canvases![`${part}/top`]!.pieces.find((p) => p.id === "group")!.frame.x).toBe(39);
+      const out = renderJcinkSkin(s);
+      expect(out.issues.filter((i) => i.severity === "hard")).toEqual([]);
+      const profile = Object.fromEntries(out.skin.templates).profile!;
+      expect(profile).toContain("data-mw-card");
+      expect(profile).toContain("mw-zone-c1");
+      expect(profile.match(/<!-- \|avatar\| -->/g)?.length).toBeGreaterThan(0);
+    });
+  }
+  it("keeps the profile's long words out of the header", () => {
+    const r = run(of("profile.single"), { t: "drop", piece: { ...at("c1"), id: "about" }, target: on("top", 1, 1, 12, 4) });
+    expect(r.ok).toBe(false);
+  });
+  it("moves the about text to the Split profile's second column", () => {
+    const s = ok(of("profile.split"), { t: "drop", piece: { ...at("c1"), id: "about" }, target: on("c2", 1, 40, 16, 4) });
+    expect(has(s, "profile.split", "c2", "about")).toBe(true);
+    expect(has(s, "profile.split", "c1", "about")).toBe(false);
+  });
+  it("leaves the paid skin as it was before the first edit", () => {
+    const html = Object.fromEntries(renderJcinkSkin(of("profile.split")).skin.templates).profile!;
+    expect(html).not.toContain("data-mw-card");
+  });
+  it("shows the profile page's zones in the preview before any edit", () => {
+    const pack = buildPack();
+    const html = composePreview(of("profile.split"), { base: pack.base, page: pack.pages.profile, parts: pack.parts }, "profile", { markPieces: true }).html;
+    for (const z of ["top", "c1", "c2"]) expect(html, z).toContain(`data-mw-canvas="profile/${z}"`);
+  }, 60000);
+});

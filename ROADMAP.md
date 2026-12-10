@@ -379,6 +379,8 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
     - [x] The other post row parts as cards: Side, Top and Editorial. P10 (2026-12-10).
     - [ ] Dossier and Icon as cards. Dossier's header and footer sit inside a column, and Icon's mini profile is a details box. Jcink Default stays slots.
   - [ ] L3: profile.
+    - [x] Single and Split profiles are cards: the header is the top bar, the body's columns are zones, the profile's long words stay in columns. R1 to R4 (2026-12-10).
+    - [ ] Cover, Dossier, Foundation, Tabbed and Application profiles. Cover puts the profile fields in its header, Dossier its name inside a column, Foundation has no box around its sections, and Tabbed and Application use tabs. Jcink Default stays slots.
   - [ ] L4: forum_row with cat_head, subf_head and redirect_row.
   - [ ] L5: topic_row and topic_list_head.
   - [ ] L6: memberlist_row and memberlist_head.
