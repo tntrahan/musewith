@@ -1371,7 +1371,6 @@
  "profile.tabbed/profile@0.2.2": "div.mwpf-panel",
  "sh-circle@0": "span.mwb-shape",
  "sh-custom@0": "span.mwb-shape",
- "sh-custom@0.0": "svg.mw-shape",
  "sh-line@0": "span.mwb-shape",
  "sh-rect@0": "span.mwb-shape",
  "st-avatar@0": "div.mwb-st-avatar",
