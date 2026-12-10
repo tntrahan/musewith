@@ -1,6 +1,6 @@
 # Plan: Custom Templates maker and the shape creator
 
-Status: draft for Tracey, 2026-12-10. Nothing here is built yet.
+Status: approved by Tracey, 2026-12-10. Nothing here is built yet. The template maker releases on its own, while the full Skin Builder keeps going.
 
 What Tracey asked for (CLAUDE.md section 8, "Custom Templates" and "Template maker and shapes"):
 
@@ -93,8 +93,8 @@ Search, sort, group buttons and tabs come with their own small script, as in tod
 2. SH1 to SH3: the shape creator.
 3. TM1 to TM6.
 
-## Questions for Tracey
+## Tracey's answers (2026-12-10)
 
-1. Shape creator first, then the template maker? I recommend yes. It is smaller, both tools need it, and the maker's frames use it.
-2. Blank page size: the buyer picks Post (fits inside a post, about 600 px wide) or Page (a full Webpage Maker page) at the start. I recommend asking at the start, since the two differ in width and how they install.
-3. Lists typed by hand: entries in a member list or face claim list are typed by the buyer, or pasted one per line, because Jcink's pages can't read the board's members without scraping. Is that fine for launch? I recommend yes. It matches today's free templates.
+1. Shape creator first, then the template maker. Keep token use low while building.
+2. A blank page starts with a choice: Post (fits inside a post, about 600 px wide) or Page (a full Webpage Maker page).
+3. List entries are typed or pasted by the buyer for now. Many scripts already automate member lists and face claims. A MuseWith script for that comes at the end of the project.
