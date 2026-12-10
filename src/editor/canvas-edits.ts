@@ -15,30 +15,34 @@
 //
 // Runs in the browser: no zod, no Node imports.
 
-import { CANVAS_COLS, CANVAS_DESIGN_WIDTH, CANVAS_ROW, CANVAS_PIECES_MAX, LAYER_MAX, isSafeLabel, type LayoutSection, type PieceSettings, type SlotEntry } from "../spec/sections";
+import { CANVAS_ROW, canvasWidth, CANVAS_PIECES_MAX, LAYER_MAX, isSafeLabel, type LayoutSection, type PieceSettings, type SlotEntry } from "../spec/sections";
 import { arrangementOf, EL_ENTRY, elementBox, elementMisfit, isElId, isOwn, misfit, slotKey, type LayoutSpec, type LibraryIndex, type Piece, type SlotDef } from "../spec/arrangement";
-import { bandLayer, bottom, PICTURE_START, canvasKey, CANVAS_NAME, carried, cleanFrame, inside, isPanel, layerOf, pullUp, pushDown, together, type Canvas, type CanvasFrame, type CanvasPiece } from "../spec/canvas";
+import { bandLayer, bottom, PICTURE_START, canvasKey, CANVAS_NAME, isCanvasName, carried, cleanFrame, colsOf, inside, isPanel, layerOf, pullUp, pushDown, together, type Canvas, type CanvasFrame, type CanvasPiece } from "../spec/canvas";
 import type { DropTarget, Edit, Fine, PieceRef, SlotRef } from "./edits";
+import { cardZones, clearOfLive, isLive, ZONE_NAMES, ZONES, type Zone } from "../spec/card";
 
 export class CanvasRefused extends Error {}
 const refuse = (reason: string): never => {
   throw new CanvasRefused(reason);
 };
 
-const onCanvas = (r: SlotRef | undefined): boolean => r?.slot === CANVAS_NAME;
+const onCanvas = (r: SlotRef | undefined): boolean => isCanvasName(r?.slot);
 // What the buyer calls a canvas in a note.
-export const placeName = (section: LayoutSection): string => (section === "navigation" ? "menu bar" : "header");
+export const placeName = (section: LayoutSection): string => (section === "navigation" ? "menu bar" : section === "header" ? "header" : section === "postRow" ? "post" : "card");
 const COPY_MAX = 19;
 // A picture's shape, width over height, stays between a tall strip and a wide banner.
 export const RATIO_MIN = 0.25;
 export const RATIO_MAX = 4;
 
 // One column's width at the design width, for a picture's height from its ratio.
-const COL_PX = CANVAS_DESIGN_WIDTH / CANVAS_COLS;
+// A column in px at the canvas's design width.
+const colPx = (c: Canvas): number => canvasWidth(colsOf(c)) / colsOf(c);
 
 // The section's own wrapper slots: what its canvas replaces. Buyer boxes (S32) stay slots.
-export function canvasSlots(lib: LibraryIndex, part: string): [string, SlotDef][] {
-  return Object.entries(lib.parts[part]?.slots ?? {}).filter(([n, d]) => d.template === "wrapper" && !/^box-/.test(n) && !d.list);
+// A card's zones (L2) replace the slots of its card template.
+export function canvasSlots(lib: LibraryIndex, part: string, zone: string = CANVAS_NAME): [string, SlotDef][] {
+  const template = zone === CANVAS_NAME ? "wrapper" : lib.parts[part]?.card;
+  return Object.entries(lib.parts[part]?.slots ?? {}).filter(([n, d]) => d.template === template && !/^box-/.test(n) && !d.list);
 }
 // A piece the part itself draws: a panel named by its slot, or a menu that opens (L1a-3). It
 // belongs to its own canvas: it never moves to another place or copies.
@@ -49,22 +53,76 @@ function ownDrawn(lib: LibraryIndex, part: string, p: CanvasPiece): "panel" | "m
 }
 
 // Slots whose pieces may sit on the canvas: its own, and the lists its menus open (L1a-3).
-const fitSlots = (lib: LibraryIndex, part: string): [string, SlotDef][] => Object.entries(lib.parts[part]?.slots ?? {}).filter(([n, d]) => d.template === "wrapper" && !/^box-/.test(n));
+const fitSlots = (lib: LibraryIndex, part: string, zone: string = CANVAS_NAME): [string, SlotDef][] =>
+  zone === CANVAS_NAME ? Object.entries(lib.parts[part]?.slots ?? {}).filter(([n, d]) => d.template === "wrapper" && !/^box-/.test(n)) : canvasSlots(lib, part, zone);
 
 interface Open {
   key: string;
   part: string;
   section: LayoutSection;
+  // "main", or a card's zone (L2).
+  zone: string;
   canvas: Canvas;
 }
 
 // The canvas a section shows, made from its slots when it has none yet.
-function open(spec: LayoutSpec, section: LayoutSection, lib: LibraryIndex, seen?: Fine): Open {
+function open(spec: LayoutSpec, section: LayoutSection, lib: LibraryIndex, seen?: Fine, zone: string = CANVAS_NAME): Open {
   const part = spec.parts[section]?.part;
   if (!part) return refuse("There is no part here");
-  const key = canvasKey(part);
+  const key = `${part}/${zone}`;
   const have = spec.layout?.canvases?.[key];
-  return { key, part, section, canvas: structuredClone(have ?? convert(spec, section, part, key, lib, seen)) };
+  if (!have && zone !== CANVAS_NAME && cardZones(spec.layout?.canvases, part).length) refuse(`The ${placeName(section)} has no ${ZONE_NAMES[zone as Zone]?.toLowerCase() ?? "such zone"}`);
+  const made = have ?? (zone === CANVAS_NAME ? convert(spec, section, part, key, lib, seen) : convertCard(spec, section, part, zone, lib, seen));
+  return { key, part, section, zone, canvas: structuredClone(made) };
+}
+// The canvas a piece ref or a target names.
+const openRef = (spec: LayoutSpec, r: SlotRef, lib: LibraryIndex, seen?: Fine): Open => open(spec, r.section, lib, seen, r.slot);
+
+// A card's slots to its zones (L2), all at once: every zone in the library's starting frames
+// becomes a canvas. A slot piece goes to the zone the library starts it in, else to the zone of
+// the first piece of its slot there, else the first zone. seen: the measured cells of the zone the
+// first edit is in. Returns that zone's canvas; the others are stored.
+function convertCard(spec: LayoutSpec, section: LayoutSection, part: string, zone: string, lib: LibraryIndex, seen?: Fine): Canvas {
+  const zones = ZONES.filter((z) => lib.canvases?.[`${part}/${z}`]);
+  if (!zones.length || !lib.parts[part]?.card) return refuse(`This ${placeName(section)} can't be placed freely yet`);
+  if (!zones.includes(zone as Zone)) return refuse(`The ${placeName(section)} has no such zone`);
+  const start = Object.fromEntries(zones.map((z) => [z, structuredClone(lib.canvases![`${part}/${z}`]!)])) as Record<Zone, Canvas>;
+  for (const m of seen?.cells ?? []) {
+    const c = start[zone as Zone];
+    const p = c.pieces.find((q) => q.id === m.id);
+    const frame = cleanFrame({ x: m.cell.c - 1, y: m.cell.r - 1, w: m.cell.w, h: m.cell.h }, colsOf(c));
+    if (p) p.frame = { ...frame, ...(isLive(p) ? { h: p.frame.h } : {}) };
+  }
+  const zoneOfPiece = (id: string) => zones.find((z) => start[z].pieces.some((p) => p.id === id));
+  const out = Object.fromEntries(zones.map((z) => [z, [] as CanvasPiece[]])) as Record<Zone, CanvasPiece[]>;
+  for (const [name, def] of canvasSlots(lib, part, zone)) {
+    const pieces = arrangementOf(spec, section, def, name).pieces;
+    const home = pieces.map((p) => zoneOfPiece(p.id)).find(Boolean) ?? def.default.map(zoneOfPiece).find(Boolean) ?? zones[0]!;
+    for (const p of pieces) {
+      if (isElId(p.id) || zones.some((z) => out[z].some((q) => q.id === p.id))) continue;
+      const z = zoneOfPiece(p.id) ?? home;
+      const st = start[z].pieces.find((q) => q.id === p.id);
+      const low = Math.max(0, ...start[z].pieces.map((q) => bottom(q.frame)), ...out[z].map((q) => bottom(q.frame)));
+      out[z].push({
+        id: p.id,
+        entry: structuredClone(p.entry),
+        frame: st ? { ...st.frame } : cleanFrame({ x: 0, y: low, w: 12, h: 4 }, colsOf(start[z])),
+        ...(st?.ratio ? { ratio: st.ratio } : {}),
+        ...(p.block ? { block: p.block } : {}),
+        ...(p.settings ? { settings: structuredClone(p.settings) } : {}),
+        ...(p.hidden ? { hidden: true as const } : {}),
+        ...(p.phone ? { phone: { ...p.phone } } : {}),
+        ...(p.layer ? { layer: p.layer } : {}),
+      });
+    }
+  }
+  // The card's own elements (the date, the mini profile, the post text).
+  for (const z of zones) for (const p of start[z].pieces) if (ownDrawn(lib, part, p) && !out[z].some((q) => q.id === p.id)) out[z].push(structuredClone(p));
+  for (const [name] of canvasSlots(lib, part, zone)) delete spec.layout?.boxes[slotKey(part, name)];
+  spec.layout ??= { boxes: {} };
+  spec.layout.canvases ??= {};
+  for (const z of zones) if (z !== zone) spec.layout.canvases[`${part}/${z}`] = { pieces: out[z], ...(start[z].cols ? { cols: start[z].cols } : {}) };
+  return { pieces: out[zone as Zone], ...(start[zone as Zone].cols ? { cols: start[zone as Zone].cols } : {}) };
 }
 
 // Slots to canvas: every piece takes the cells the frame measured where it sits now (seen), else its
@@ -76,7 +134,7 @@ function convert(spec: LayoutSpec, section: LayoutSection, part: string, key: st
   const start: Canvas = structuredClone(base);
   for (const m of seen?.cells ?? []) {
     const p = start.pieces.find((q) => q.id === m.id);
-    const frame = cleanFrame({ x: m.cell.c - 1, y: m.cell.r - 1, w: m.cell.w, h: m.cell.h });
+    const frame = cleanFrame({ x: m.cell.c - 1, y: m.cell.r - 1, w: m.cell.w, h: m.cell.h }, colsOf(start));
     if (p) p.frame = frame;
     else start.pieces.push({ id: m.id, entry: m.id, frame });
   }
@@ -109,7 +167,7 @@ function convert(spec: LayoutSpec, section: LayoutSection, part: string, key: st
   for (const p of start.pieces) if (ownDrawn(lib, part, p) && !out.some((q) => q.id === p.id)) out.push(structuredClone(p));
   // The slots' own boxes give way to the canvas.
   for (const [name] of canvasSlots(lib, part)) delete spec.layout?.boxes[slotKey(part, name)];
-  return { pieces: out };
+  return { pieces: out, ...(start.cols ? { cols: start.cols } : {}) };
 }
 
 function removeFrom(spec: LayoutSpec, key: string, id: string): void {
@@ -128,26 +186,28 @@ function find(o: Open, id: string): CanvasPiece {
 }
 
 // Why a piece may not sit on this canvas, or null. A panel named by its slot always may.
-function fitsCanvas(lib: LibraryIndex, part: string, p: CanvasPiece): string | null {
+function fitsCanvas(lib: LibraryIndex, part: string, p: CanvasPiece, zone: string = CANVAS_NAME): string | null {
   if (ownDrawn(lib, part, p)) return null;
-  const why = fitSlots(lib, part).map(([, d]) => misfit(lib, d, p as unknown as Piece));
+  const why = fitSlots(lib, part, zone).map(([, d]) => misfit(lib, d, p as unknown as Piece));
   return why.includes(null) ? null : (why[0] ?? "does not take it");
 }
 
 // A picture's rows from its columns, at the design width.
-const ratioRows = (p: CanvasPiece, w: number) => (p.ratio ? Math.max(1, Math.round((w * COL_PX) / p.ratio / CANVAS_ROW)) : undefined);
+const ratioRows = (p: CanvasPiece, w: number, c: Canvas) => (p.ratio ? Math.max(1, Math.round((w * colPx(c)) / p.ratio / CANVAS_ROW)) : undefined);
 
 // Moves a piece's corner, keeping its size. A panel takes what it carried before the move.
 function place(o: Open, id: string, x: number, y: number): void {
   const p = find(o, id);
   const kids = isPanel(p) ? carried(o.canvas, id) : [];
   const was = p.frame;
-  p.frame = cleanFrame({ ...was, x, y });
+  p.frame = cleanFrame({ ...was, x, y }, colsOf(o.canvas));
+  // Never over a live piece or on its growing row (L2): it moves to the first row below.
+  if (!kids.length) p.frame = clearOfLive(o.canvas, p.id, p.frame, isLive(p)).frame;
   const dx = p.frame.x - was.x;
   const dy = p.frame.y - was.y;
   for (const k of kids) {
     const c = find(o, k);
-    c.frame = cleanFrame({ ...c.frame, x: c.frame.x + dx, y: c.frame.y + dy });
+    c.frame = cleanFrame({ ...c.frame, x: c.frame.x + dx, y: c.frame.y + dy }, colsOf(o.canvas));
   }
   // A piece dropped over others goes on top of them, in its own band (R2).
   const under = o.canvas.pieces.filter((q) => q !== p && !q.hidden && !kids.includes(q.id) && isPanel(q) === isPanel(p) && together(q, p) && overlap(q.frame, p.frame)).map(layerOf);
@@ -174,11 +234,14 @@ function newId(o: Open, entry: SlotEntry): string {
 
 function put(o: Open, lib: LibraryIndex, p: CanvasPiece, target: DropTarget): void {
   if (target.kind !== "cell") refuse(`Drop it on the ${placeName(o.section)} where it shows`);
-  const why = fitsCanvas(lib, o.part, p);
+  const why = fitsCanvas(lib, o.part, p, o.zone);
   if (why) refuse(`The ${placeName(o.section)} ${why}`);
   if (o.canvas.pieces.length >= CANVAS_PIECES_MAX) refuse(`The ${placeName(o.section)} holds as many pieces as it can`);
+  // Live words (the post text, the mini profile) sit only in a card's body columns (L2).
+  if (isLive(p) && (o.zone === "top" || o.zone === "bottom")) refuse(`The ${ZONE_NAMES[o.zone as Zone].toLowerCase()} is for short pieces. Put this in a column.`);
   const c = (target as Extract<DropTarget, { kind: "cell" }>).cell;
-  p.frame = cleanFrame({ x: c.c - 1, y: c.r - 1, w: c.w, h: ratioRows(p, c.w) ?? c.h });
+  p.frame = cleanFrame({ x: c.c - 1, y: c.r - 1, w: c.w, h: ratioRows(p, c.w, o.canvas) ?? c.h }, colsOf(o.canvas));
+  p.frame = clearOfLive(o.canvas, p.id, p.frame, isLive(p)).frame;
   p.layer = bandLayer(p, Math.max(-1, ...o.canvas.pieces.filter((q) => !q.hidden && !isPanel(q) && together(q, p) && overlap(q.frame, p.frame)).map(layerOf)) + 1);
   if (p.layer === 0 || (isPanel(p) && p.layer === -1)) delete p.layer;
   o.canvas.pieces.push(p);
@@ -193,17 +256,19 @@ export type SlotPieceOf = (ref: PieceRef) => Piece | null;
 function elementOnCanvas(spec: LayoutSpec, address: string): { section: LayoutSection; key: string; piece: CanvasPiece } | null {
   for (const [section, pick] of Object.entries(spec.parts) as [LayoutSection, { part: string }][]) {
     if (!pick) continue;
-    const key = canvasKey(pick.part);
-    const piece = spec.layout?.canvases?.[key]?.pieces.find((p) => p.id === `el:${address}`);
-    if (piece) return { section, key, piece };
+    for (const name of [CANVAS_NAME, ...ZONES]) {
+      const key = `${pick.part}/${name}`;
+      const piece = spec.layout?.canvases?.[key]?.pieces.find((p) => p.id === `el:${address}`);
+      if (piece) return { section, key, piece };
+    }
   }
   return null;
 }
 
 // Why a library element can't go on this header, or null when it can: it must fit one of the
 // header's spots by its macros, and never hold one of them (it would move inside itself).
-function elementCanvasMisfit(spec: LayoutSpec, lib: LibraryIndex, address: string, part: string): string | null {
-  const slots = canvasSlots(lib, part);
+function elementCanvasMisfit(spec: LayoutSpec, lib: LibraryIndex, address: string, part: string, zone: string = CANVAS_NAME): string | null {
+  const slots = canvasSlots(lib, part, zone);
   const facts = lib.elements?.[address.replace(/~\d{1,2}@/, "@")];
   if (slots.some(([n]) => facts?.inner?.includes(`${part}/${n}`))) return "That spot is inside it";
   const why = slots.map(([n, d]) => elementMisfit(spec, lib, address, part, n, d));
@@ -234,19 +299,19 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
     if (edit.t === "dropEl" && onCanvas(edit.target.slot)) {
       if (edit.target.kind !== "cell") refuse(`Drop it on the ${placeName(edit.target.slot.section)} where it shows`);
       const t = edit.target as Extract<DropTarget, { kind: "cell" }>;
-      const o = open(spec, t.slot.section, lib, t.fine);
+      const o = openRef(spec, t.slot, lib, t.fine);
       if (on && on.key === o.key) {
         place(o, `el:${edit.el}`, t.cell.c - 1, t.cell.r - 1);
         store(spec, o);
         return true;
       }
       if (!lib.elements) refuse("This library cannot move elements");
-      const why = elementCanvasMisfit(spec, lib, edit.el, o.part);
+      const why = elementCanvasMisfit(spec, lib, edit.el, o.part, o.zone);
       if (why) refuse(why);
       if (o.canvas.pieces.length >= CANVAS_PIECES_MAX) refuse(`The ${placeName(o.section)} holds as many pieces as it can`);
       if (on) removeFrom(spec, on.key, `el:${edit.el}`);
       leaveBox(spec, edit.el);
-      const p: CanvasPiece = { id: `el:${edit.el}`, entry: EL_ENTRY, frame: cleanFrame({ x: t.cell.c - 1, y: t.cell.r - 1, w: t.cell.w, h: t.cell.h }) };
+      const p: CanvasPiece = { id: `el:${edit.el}`, entry: EL_ENTRY, frame: cleanFrame({ x: t.cell.c - 1, y: t.cell.r - 1, w: t.cell.w, h: t.cell.h }, colsOf(o.canvas)) };
       p.layer = bandLayer(p, Math.max(-1, ...o.canvas.pieces.filter((q) => !q.hidden && !isPanel(q) && overlap(q.frame, p.frame)).map(layerOf)) + 1);
       if (p.layer === 0) delete p.layer;
       o.canvas.pieces.push(p);
@@ -270,18 +335,19 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
       if (onCanvas(piece) && onCanvas(target!.slot)) {
         if (target!.kind !== "cell") refuse(`Drop it on the ${placeName(target!.slot.section)} where it shows`);
         const t = target as Extract<DropTarget, { kind: "cell" }>;
-        if (piece!.section !== target!.slot.section) {
-          // From one canvas onto another (the menu bar and the header, L1): it keeps its id when
-          // the new canvas has none like it, and who sees it.
-          const from = open(spec, piece!.section, lib);
+        if (piece!.section !== target!.slot.section || piece!.slot !== target!.slot.slot) {
+          // From one canvas onto another (the menu bar and the header, L1, or one zone of a card
+          // to another, L2): it keeps its id when the new canvas has none like it, and who sees it.
+          const from = openRef(spec, piece!, lib);
           const p = find(from, piece!.id);
-          if (ownDrawn(lib, from.part, p)) refuse(`This ${ownDrawn(lib, from.part, p)} belongs to the ${placeName(from.section)}`);
-          const o = open(spec, target!.slot.section, lib, t.fine);
+          const sameCard = piece!.section === target!.slot.section;
+          if (ownDrawn(lib, from.part, p) && !sameCard) refuse(`This ${ownDrawn(lib, from.part, p)} belongs to the ${placeName(from.section)}`);
+          const o = openRef(spec, target!.slot, lib, t.fine);
           const id = idsOf(o).has(p.id) ? newId(o, p.entry) : p.id;
           // A piece keeps its own block on a canvas without one for its kind (F4).
           const kind = typeof p.entry === "string" ? p.entry : p.entry.kind;
-          const own = canvasSlots(lib, o.part).some(([, d]) => d.blocks[kind as keyof typeof d.blocks]);
-          const home = canvasSlots(lib, from.part).find(([, d]) => d.blocks[kind as keyof typeof d.blocks])?.[1];
+          const own = canvasSlots(lib, o.part, o.zone).some(([, d]) => d.blocks[kind as keyof typeof d.blocks]);
+          const home = canvasSlots(lib, from.part, from.zone).find(([, d]) => d.blocks[kind as keyof typeof d.blocks])?.[1];
           const block = p.block ?? (own ? undefined : home?.blocks[kind as keyof typeof home.blocks]);
           const moved: CanvasPiece = { ...structuredClone(p), id, ...(block ? { block } : {}) };
           delete moved.layer;
@@ -292,7 +358,7 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
           store(spec, o);
           return true;
         }
-        const o = open(spec, piece!.section, lib, t.fine);
+        const o = openRef(spec, piece!, lib, t.fine);
         place(o, piece!.id, t.cell.c - 1, t.cell.r - 1);
         store(spec, o);
         return true;
@@ -301,11 +367,11 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
         // From a slot elsewhere onto the canvas: it leaves its old spot.
         const from = slotPiece(edit.piece);
         if (!from) refuse("That piece is gone");
-        const o = open(spec, target!.slot.section, lib, target!.kind === "cell" ? target!.fine : undefined);
+        const o = openRef(spec, target!.slot, lib, target!.kind === "cell" ? target!.fine : undefined);
         // A piece keeps its own block on a header without one for its kind (as in slots, F4).
         const kind = typeof from!.entry === "string" ? from!.entry : from!.entry.kind;
         const home = lib.parts[spec.parts[edit.piece.section]?.part ?? ""]?.slots[edit.piece.slot];
-        const own = canvasSlots(lib, o.part).some(([, d]) => d.blocks[kind as keyof typeof d.blocks]);
+        const own = canvasSlots(lib, o.part, o.zone).some(([, d]) => d.blocks[kind as keyof typeof d.blocks]);
         const block = from!.block ?? (own ? undefined : home?.blocks[kind as keyof typeof home.blocks]);
         const p: CanvasPiece = { id: newId(o, from!.entry), entry: structuredClone(from!.entry), frame: { x: 0, y: 0, w: 1, h: 1 }, ...(block ? { block } : {}), ...(from!.settings ? { settings: structuredClone(from!.settings) } : {}), ...(home?.who ? { who: home.who } : {}) };
         put(o, lib, p, target!);
@@ -314,7 +380,7 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
         return true;
       }
       // Off the canvas into a slot: it leaves the canvas.
-      const o = open(spec, piece!.section, lib);
+      const o = openRef(spec, piece!, lib);
       const p = find(o, piece!.id);
       if (isElId(p.id)) {
         o.canvas.pieces = o.canvas.pieces.filter((q) => q !== p);
@@ -329,7 +395,7 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
       return true;
     }
     case "add": {
-      const o = open(spec, edit.target.slot.section, lib, edit.target.kind === "cell" ? edit.target.fine : undefined);
+      const o = openRef(spec, edit.target.slot, lib, edit.target.kind === "cell" ? edit.target.fine : undefined);
       const entry = structuredClone(edit.entry);
       const kind = typeof entry === "string" ? entry : entry.kind;
       const start = PICTURE_START[kind];
@@ -340,13 +406,13 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
       return true;
     }
     case "resize": {
-      const o = open(spec, edit.piece.section, lib, edit.fine);
+      const o = openRef(spec, edit.piece, lib, edit.fine);
       const p = find(o, edit.piece.id);
       const c = edit.c ?? p.frame.x + 1;
       const r = edit.r ?? p.frame.y + 1;
-      let f = cleanFrame({ x: c - 1, y: r - 1, w: edit.w, h: edit.h });
-      const rows = ratioRows(p, f.w);
-      if (rows) f = cleanFrame({ ...f, h: rows });
+      let f = cleanFrame({ x: c - 1, y: r - 1, w: edit.w, h: edit.h }, colsOf(o.canvas));
+      const rows = ratioRows(p, f.w, o.canvas);
+      if (rows) f = cleanFrame({ ...f, h: rows }, colsOf(o.canvas));
       // A panel stops at the pieces it carries.
       if (isPanel(p)) {
         const kids = carried(o.canvas, p.id).map((k) => find(o, k).frame);
@@ -355,7 +421,7 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
           const y0 = Math.min(f.y, ...kids.map((k) => k.y));
           const x1 = Math.max(f.x + f.w, ...kids.map((k) => k.x + k.w));
           const y1 = Math.max(f.y + f.h, ...kids.map((k) => k.y + k.h));
-          f = cleanFrame({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
+          f = cleanFrame({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, colsOf(o.canvas));
         }
       }
       p.frame = f;
@@ -364,22 +430,27 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
     }
     case "fit": {
       const pick = spec.parts[edit.section]?.part;
-      if (!pick || !spec.layout?.canvases?.[canvasKey(pick)]) return true; // nothing to fit
-      const o = open(spec, edit.section, lib);
-      let pieces = o.canvas.pieces;
-      for (const { id, h } of edit.sizes) {
-        const p = pieces.find((q) => q.id === id);
-        if (!p || !Number.isInteger(h) || h <= p.frame.h) continue;
-        const was = p.frame;
-        pieces = pieces.map((q) => (q === p ? { ...q, frame: cleanFrame({ ...was, h }) } : q));
-        pieces = pushDown(pieces, id, was);
+      if (!pick) return true;
+      // The header's canvas, or each zone of a card that holds a piece to fit (L2).
+      for (const name of [CANVAS_NAME, ...ZONES]) {
+        if (!spec.layout?.canvases?.[`${pick}/${name}`]) continue; // nothing to fit
+        const o = open(spec, edit.section, lib, undefined, name);
+        let pieces = o.canvas.pieces;
+        for (const { id, h } of edit.sizes) {
+          const p = pieces.find((q) => q.id === id);
+          // A live piece grows by itself, row and all.
+          if (!p || isLive(p) || !Number.isInteger(h) || h <= p.frame.h) continue;
+          const was = p.frame;
+          pieces = pieces.map((q) => (q === p ? { ...q, frame: cleanFrame({ ...was, h }, colsOf(o.canvas)) } : q));
+          pieces = pushDown(pieces, id, was);
+        }
+        o.canvas.pieces = pieces.map((q) => ({ ...q, frame: cleanFrame(q.frame, colsOf(o.canvas)) }));
+        store(spec, o);
       }
-      o.canvas.pieces = pieces.map((q) => ({ ...q, frame: cleanFrame(q.frame) }));
-      store(spec, o);
       return true;
     }
     case "who": {
-      const o = open(spec, edit.piece.section, lib);
+      const o = openRef(spec, edit.piece, lib);
       const p = find(o, edit.piece.id);
       if (isPanel(p)) refuse("A panel shows to everyone");
       if ((p.who ?? null) === edit.who) refuse("It shows to them already");
@@ -389,24 +460,26 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
       return true;
     }
     case "ratio": {
-      const o = open(spec, edit.piece.section, lib);
+      const o = openRef(spec, edit.piece, lib);
       const p = find(o, edit.piece.id);
       if (isPanel(p)) refuse("A panel takes its shape from its frame");
       const was = p.frame;
       if (edit.ratio === null) delete p.ratio;
       else if (!(edit.ratio >= RATIO_MIN && edit.ratio <= RATIO_MAX)) refuse("That shape is too narrow or too wide");
       else p.ratio = edit.ratio;
-      const rows = ratioRows(p, was.w);
+      const rows = ratioRows(p, was.w, o.canvas);
       if (rows) {
-        p.frame = cleanFrame({ ...was, h: rows });
-        o.canvas.pieces = pushDown(o.canvas.pieces, p.id, was).map((q) => ({ ...q, frame: cleanFrame(q.frame) }));
+        p.frame = cleanFrame({ ...was, h: rows }, colsOf(o.canvas));
+        o.canvas.pieces = pushDown(o.canvas.pieces, p.id, was).map((q) => ({ ...q, frame: cleanFrame(q.frame, colsOf(o.canvas)) }));
       }
       store(spec, o);
       return true;
     }
     case "remove": {
-      const o = open(spec, edit.piece.section, lib);
+      const o = openRef(spec, edit.piece, lib);
       const p = find(o, edit.piece.id);
+      // Jcink needs the post text and signature on every post (plan item 6).
+      if (p.id === "post" && o.zone !== CANVAS_NAME) refuse("Jcink needs the post text on every post, so it stays");
       // A library element is never deleted: it hides, and Layers can show it again (F5c). So does
       // a menu the part writes (L1a-3).
       if (isElId(p.id) || ownDrawn(lib, o.part, p) === "menu") p.hidden = true;
@@ -418,7 +491,7 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
     }
     case "hide":
     case "show": {
-      const o = open(spec, edit.piece.section, lib);
+      const o = openRef(spec, edit.piece, lib);
       const p = find(o, edit.piece.id);
       if (edit.t === "hide") p.hidden = true;
       else delete p.hidden;
@@ -426,7 +499,7 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
       return true;
     }
     case "layer": {
-      const o = open(spec, edit.piece.section, lib);
+      const o = openRef(spec, edit.piece, lib);
       const p = find(o, edit.piece.id);
       const band = o.canvas.pieces.filter((q) => q !== p && !q.hidden && isPanel(q) === isPanel(p)).map(layerOf);
       const now = layerOf(p);
@@ -443,16 +516,16 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
       return true;
     }
     case "copy": {
-      const o = open(spec, edit.piece.section, lib);
+      const o = openRef(spec, edit.piece, lib);
       const p = find(o, edit.piece.id);
       if (ownDrawn(lib, o.part, p)) refuse(`This ${ownDrawn(lib, o.part, p)} belongs to the ${placeName(o.section)}, so it can't be copied`);
       const id = newId(o, p.entry);
-      o.canvas.pieces.push({ ...structuredClone(p), id, frame: cleanFrame({ ...p.frame, x: p.frame.x + 2, y: p.frame.y + 2 }) });
+      o.canvas.pieces.push({ ...structuredClone(p), id, frame: cleanFrame({ ...p.frame, x: p.frame.x + 2, y: p.frame.y + 2 }, colsOf(o.canvas)) });
       store(spec, o);
       return true;
     }
     case "settings": {
-      const o = open(spec, edit.piece.section, lib);
+      const o = openRef(spec, edit.piece, lib);
       const p = find(o, edit.piece.id);
       if (!isOwn(p.entry)) refuse("Edit this piece's words instead");
       const set = edit.settings;
@@ -469,7 +542,7 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
       return true;
     }
     case "phoneHide": {
-      const o = open(spec, edit.piece.section, lib);
+      const o = openRef(spec, edit.piece, lib);
       const p = find(o, edit.piece.id);
       if (edit.hide) p.phone = { ...p.phone, hide: true };
       else if (p.phone) {
@@ -481,7 +554,7 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
     }
     case "reset": {
       const part = spec.parts[edit.slot.section]?.part;
-      if (part) delete spec.layout?.canvases?.[canvasKey(part)];
+      if (part) for (const name of [CANVAS_NAME, ...ZONES]) delete spec.layout?.canvases?.[`${part}/${name}`];
       if (spec.layout?.canvases && !Object.keys(spec.layout.canvases).length) delete spec.layout.canvases;
       return true;
     }

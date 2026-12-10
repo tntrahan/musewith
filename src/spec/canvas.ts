@@ -15,7 +15,10 @@ import type { PhoneRule } from "./arrangement";
 
 export const CANVAS_NAME = "main";
 export const canvasKey = (part: string): string => `${part}/${CANVAS_NAME}`;
-export const CANVAS_KEY = /^[a-zA-Z]+\.[\w-]+\/main$/;
+// A card's zones are canvases too (L2): "<part>/top", "<part>/c1" to "c3", "<part>/bottom".
+export const CANVAS_KEY = /^[a-zA-Z]+\.[\w-]+\/(?:main|top|c[123]|bottom)$/;
+// The spot names a canvas answers to in an edit's slot ref.
+export const isCanvasName = (slot: string | undefined): boolean => !!slot && /^(?:main|top|c[123]|bottom)$/.test(slot);
 
 export interface CanvasFrame {
   x: number;
@@ -50,7 +53,11 @@ export interface Canvas {
   pieces: CanvasPiece[];
   // Rows the buyer gave the canvas beyond its lowest piece (a dragged bottom edge).
   height?: number;
+  // Columns, when not CANVAS_COLS: a sidebar's 12 (L1b).
+  cols?: number;
 }
+
+export const colsOf = (c: Canvas): number => c.cols ?? CANVAS_COLS;
 
 // Kinds that are panels: boxes that only draw a background under other pieces.
 // Pictures that start small and keep their shape when added to a canvas: columns wide and width

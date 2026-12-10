@@ -7,7 +7,8 @@
 // change, free after purchase (CLAUDE.md section 8). The panel says which is which.
 
 import { canvasCard } from "../editor/panel/canvas-card";
-import { CANVAS_NAME } from "../spec/canvas";
+import { CANVAS_NAME, isCanvasName } from "../spec/canvas";
+import { ZONE_NAMES, type Zone } from "../spec/card";
 import type { ButtonSetting, ColorRoles, ElementStyle, Gradient, LayoutSection, ThemeSpec } from "../spec/schema";
 import { checkLayout, componentOf, dropUnpicked, fitPage, layoutEmpty, slotKey, type LibraryIndex, withBuyerBoxes } from "../spec/arrangement";
 import type { PieceRef } from "../editor/edits";
@@ -653,9 +654,9 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       const part = ctx.parts.find((x) => x.id === ctx.spec().parts[sec]?.part);
       const slot = part?.slots?.[slotName];
       // A piece on a header canvas (K3) has no slot: its own small card.
-      if (!slot && slotName === CANVAS_NAME && part) {
+      if (!slot && isCanvasName(slotName) && part) {
         const place = el("div", { class: "tune-inspect-place" });
-        place.append(el("p", { class: "tune-inspect-sub" }, "Where it sits in the header"));
+        place.append(el("p", { class: "tune-inspect-sub" }, slotName === CANVAS_NAME ? "Where it sits in the header" : `Where it sits in the post: ${ZONE_NAMES[slotName as Zone].toLowerCase()}`));
         canvasCard(place, { section: sec, slot: slotName, id }, { spec: ctx.spec, dispatch: (e) => ctx.dispatch(e) }, ctx.lib, {
           shade,
           shaded,

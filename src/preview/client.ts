@@ -28,7 +28,8 @@ import { BLOCK_KINDS, LAYOUT_SECTIONS, SPLITS, type BlockKind, type LayoutSectio
 import { protect } from "./frame-script";
 import { migrate, MigrateError } from "../spec/migrate";
 import { canvasKey, isPanel, layerOf, PICTURE_START, seenBy } from "../spec/canvas";
-import { CANVAS_COLS, CANVAS_DESIGN_WIDTH, SHAPE_BLOCKS, canvasReady } from "../spec/sections";
+import { cardReady, cardZones, ZONES } from "../spec/card";
+import { OWN_PIECE_NAMES, CANVAS_COLS, CANVAS_DESIGN_WIDTH, SHAPE_BLOCKS, canvasReady } from "../spec/sections";
 import { allPieces, arrangementOf, renderPick, startGrid, componentOf, componentSlots, isOwn, kindOf, pieceBlock, type LibraryIndex } from "../spec/arrangement";
 import { briefOf, type ScopeBriefs } from "../editor/scope-words";
 import { EditorSession, type ChangeWhy } from "../editor/session";
@@ -510,6 +511,46 @@ let frameGen = 0;
 // slots. Before the first edit its cells are the library's starting frames.
 function canvasBoot(spec: ThemeSpec, slots: Record<string, SlotMeta>): void {
   for (const section of ["header", "navigation"] as const) canvasBootOne(spec, slots, section);
+  cardBoot(spec, slots, "postRow");
+}
+// A card's zones (L2): each zone is a canvas, "<section>/<zone>", in place of the card
+// template's slots. Before the first edit its cells are the library's starting frames.
+function cardBoot(spec: ThemeSpec, slots: Record<string, SlotMeta>, section: LayoutSection): void {
+  const part = spec.parts[section]?.part;
+  const def = part ? library.parts[part] : undefined;
+  if (!part || !def?.card || !cardReady(part)) return;
+  const own = Object.entries(def.slots).filter(([, d]) => d.template === def.card);
+  for (const [n] of own) delete slots[`${section}/${n}`];
+  const made = cardZones(spec.layout?.canvases, part).length > 0;
+  for (const z of ZONES) {
+    const key = `${part}/${z}`;
+    const canvas = made ? spec.layout?.canvases?.[key] : library.canvases?.[key];
+    if (!canvas) continue;
+    const seen = canvas.pieces.filter((p) => !p.hidden);
+    const layers = Object.fromEntries(seen.map((p) => [p.id, layerOf(p)]).filter(([, l]) => l !== 0));
+    const cols = canvas.cols ?? CANVAS_COLS;
+    slots[`${section}/${z}`] = {
+      component: componentOf(section, def.card),
+      takes: [...new Set(own.flatMap(([, d]) => d.kinds).concat(def.openers ?? []))],
+      template: def.card,
+      mode: "grid",
+      axis: "row",
+      part,
+      cols,
+      fine: true,
+      cells: seen.map((p) => ({ id: p.id, cell: { c: p.frame.x + 1, r: p.frame.y + 1, w: p.frame.w, h: p.frame.h } })),
+      sizes: Object.fromEntries(Object.keys(BLOCK_KINDS).map((k) => [k, { w: Math.max(1, Math.min(cols, k in SHAPE_BLOCKS ? 6 : 12)), h: 3 }])),
+      ...(Object.keys(layers).length ? { layers } : {}),
+      pieceBlocks: Object.fromEntries(
+        seen.flatMap((p) => {
+          const kind = typeof p.entry === "string" ? p.entry : p.entry.kind;
+          const block = p.block ?? own.map(([, d]) => d.blocks[kind]).find(Boolean);
+          return block ? [[p.id, block]] : [];
+        }),
+      ),
+      canvas: { ...(made ? {} : { pre: true as const }), panels: [] },
+    };
+  }
 }
 function canvasBootOne(spec: ThemeSpec, slots: Record<string, SlotMeta>, section: "header" | "navigation"): void {
   const part = spec.parts[section]?.part;
@@ -532,12 +573,13 @@ function canvasBootOne(spec: ThemeSpec, slots: Record<string, SlotMeta>, section
     mode: "grid",
     axis: "row",
     part,
-    cols: CANVAS_COLS,
+    cols: canvas.cols ?? CANVAS_COLS,
     fine: true,
     cells: seen.map((p) => ({ id: p.id, cell: { c: p.frame.x + 1, r: p.frame.y + 1, w: p.frame.w, h: p.frame.h } })),
     // A piece from Add pieces or another box starts this many columns wide on the canvas (its
     // rows come from its height): wide enough for a line of words, shapes a little smaller.
-    sizes: Object.fromEntries(Object.keys(BLOCK_KINDS).map((k) => [k, PICTURE_START[k] ? { w: PICTURE_START[k]!.w, h: Math.max(1, Math.round((PICTURE_START[k]!.w * CANVAS_DESIGN_WIDTH) / CANVAS_COLS / PICTURE_START[k]!.ratio / 8)) } : { w: k in SHAPE_BLOCKS ? 6 : 12, h: 1 }])),
+    // A sidebar's 12 columns take the same share of its width (L1b).
+    sizes: Object.fromEntries(Object.keys(BLOCK_KINDS).map((k) => [k, PICTURE_START[k] ? { w: PICTURE_START[k]!.w, h: Math.max(1, Math.round((PICTURE_START[k]!.w * CANVAS_DESIGN_WIDTH) / CANVAS_COLS / PICTURE_START[k]!.ratio / 8)) } : { w: k in SHAPE_BLOCKS ? 6 : 12, h: 1 }]).map(([k, z]) => [k, canvas.cols ? { w: Math.max(1, Math.round(((z as { w: number }).w * canvas.cols) / CANVAS_COLS)), h: (z as { h: number }).h } : z])),
     ...(Object.keys(layers).length ? { layers } : {}),
     // A piece borrowed from another part's block (the Welcome from the top bar) drags as that
     // block, so the header takes it back by scope (Tracey, 2026-12-09).
@@ -591,7 +633,7 @@ function frameBoot(spec: ThemeSpec, gen: number, html = ""): FrameBoot {
     ...(library.elements ? { elements: elementsOn(html) } : {}),
     page: pageOf(spec, library),
     nav: pageNavKind(spec, library),
-    names: BLOCK_KINDS as Record<string, string>,
+    names: { ...OWN_PIECE_NAMES, ...(BLOCK_KINDS as Record<string, string>) },
     selected: state.selectedRef ?? (state.selected ? { address: state.selected.address } : null),
     scroll: state.scroll,
     ...(landed ? { landed } : {}),

@@ -1,4 +1,4 @@
-// Acceptance scenarios N1 to N12: the navigation bar as a canvas (canvas zones plan, L1,
+// Acceptance scenarios N1 to N14: the navigation bar as a canvas (canvas zones plan, L1,
 // docs/editor-plan-canvas-zones.md, "L1 detail"). Written before the code, so they fail until L1a
 // lands. Navigation pieces are navigation/main/<id>, the bar's grid canvas:navigation/main.
 
@@ -97,6 +97,18 @@ const CENTERED: Spec = (() => {
 const TABBED: Spec = (() => {
   const s = structuredClone(BASE.spec);
   s.parts.navigation = { part: "navigation.tabbed", modifiers: {} } as Spec["parts"][string];
+  return s;
+})();
+
+const SIDEBAR: Spec = (() => {
+  const s = structuredClone(BASE.spec);
+  s.parts.navigation = { part: "navigation.sidebar", modifiers: {} } as Spec["parts"][string];
+  return s;
+})();
+
+const RAIL: Spec = (() => {
+  const s = structuredClone(BASE.spec);
+  s.parts.navigation = { part: "navigation.rail", modifiers: {} } as Spec["parts"][string];
   return s;
 })();
 
@@ -317,6 +329,47 @@ export const NAVS: Scenario[] = [
         return { shown: !!p && !p.hidden && p.getBoundingClientRect().height > 0, under: !!p && !!c && p.getBoundingClientRect().top >= c.getBoundingClientRect().bottom - 1 };
       });
       expectEqual("the Board panel", out, { shown: true, under: true });
+      await b.undoAll(1);
+    },
+  },
+  {
+    id: "N13",
+    name: "Sidebar: a link moves down the sidebar on its 12 columns, and guests still see only the guest buttons",
+    seed: SIDEBAR,
+    async run(b) {
+      const bar = await b.rectOf("canvas:navigation/main");
+      const was = await b.rectOf(NAV("home"));
+      await b.dragPiece(NAV("home"), () => ({ x: was.x + was.w / 2, y: Math.min(bar.y + bar.h - 20, was.y + 160) }), "canvas:navigation/main");
+      const s = await b.spec();
+      const c = canvasOf(s, "navigation");
+      expectEqual("12 columns", c?.cols, 12);
+      const p = onCanvas(s, "navigation", "home");
+      if (!p) throw new Error("Home is not on the sidebar's canvas");
+      if (p.frame.x + p.frame.w > 12) throw new Error(`Home runs past the sidebar: ${JSON.stringify(p.frame)}`);
+      const now = await b.rectOf(NAV("home"));
+      if (now.y < was.y + 80) throw new Error(`Home did not move down: ${JSON.stringify(was)} to ${JSON.stringify(now)}`);
+      await viewer(b, "guest");
+      const words = await (await b.frame()).frame.evaluate(() =>
+        [...document.querySelectorAll('[data-mw-canvas="navigation/main"] a')].filter((a) => (a as HTMLElement).offsetParent).map((a) => (a.textContent ?? "").trim()),
+      );
+      if (!words.some((w) => /Log ?in/i.test(w))) throw new Error(`guests see no log in button: ${words.join(", ")}`);
+      if (words.some((w) => /Log ?out|Settings/i.test(w))) throw new Error(`guests see member links: ${words.join(", ")}`);
+      await viewer(b, "member");
+      await b.undoAll(1);
+    },
+  },
+  {
+    id: "N14",
+    name: "Icon rail: a link moves onto the header canvas and takes a share of its 48 columns",
+    seed: RAIL,
+    async run(b) {
+      const head = await b.rectOf("canvas:header/main");
+      await b.dragPiece(NAV("members"), () => ({ x: head.x + head.w * 0.1, y: head.y + 12 }), "canvas:header/main");
+      const s = await b.spec();
+      const p = onCanvas(s, "header", "members");
+      if (!p) throw new Error("Members is not on the header");
+      if (p.frame.w > 24) throw new Error(`Members came over too wide: ${JSON.stringify(p.frame)}`);
+      if (onCanvas(s, "navigation", "members")) throw new Error("Members is still on the rail");
       await b.undoAll(1);
     },
   },

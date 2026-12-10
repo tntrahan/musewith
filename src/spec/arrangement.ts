@@ -23,6 +23,7 @@ import { cleanCell, overlaps, PLAIN_GRID, type GridInfo } from "../render/grid";
 import { axisLayout, type SlotLayout } from "./layouts";
 import { fits, type Scope } from "./scope";
 import type { Canvas } from "./canvas";
+import { CARD_TEMPLATE, ZONES, type Zone } from "./card";
 
 export type { CellAlign, GridCell, PieceSettings };
 
@@ -125,6 +126,7 @@ export interface PartDef {
   slots: Record<string, SlotDef>;
   options?: string[]; // its option names ("side" makes a navigation part a side column, F6)
   openers?: string[]; // menus that open, written in its wrapper: canvas pieces of its own (L1a-3)
+  card?: string; // the template its card zones fill (L2)
 }
 
 export interface Migration {
@@ -257,13 +259,16 @@ export function storedSlots(spec: LayoutSpec, section: LayoutSection): Record<st
 }
 
 // The part pick as the renderer reads it: the stored slots, hidden pieces left out.
-export function renderPick(spec: LayoutSpec, section: LayoutSection): PartPick & { slots?: Record<string, SlotArrangement>; canvas?: Canvas } {
+export function renderPick(spec: LayoutSpec, section: LayoutSection): PartPick & { slots?: Record<string, SlotArrangement>; canvas?: Canvas; zones?: Partial<Record<Zone, Canvas>> } {
   const pick = spec.parts[section]!;
   const slots = Object.fromEntries(Object.entries(storedSlots(spec, section)).map(([k, a]) => [k, shown(a)]));
   // A canvas (spec version 5) replaces the part's slots where it has one.
   const canvas = spec.layout?.canvases?.[`${pick.part}/main`];
   const out = Object.keys(slots).length ? { ...pick, slots } : pick;
-  return canvas ? { ...out, canvas } : out;
+  // A card's zones (L2) replace its template's slots.
+  const zones = Object.fromEntries(ZONES.flatMap((z) => { const c = spec.layout?.canvases?.[`${pick.part}/${z}`]; return c ? [[z, c]] : []; })) as Partial<Record<Zone, Canvas>>;
+  const withZones = Object.keys(zones).length ? { ...out, zones } : out;
+  return canvas ? { ...withZones, canvas } : withZones;
 }
 
 // Stores a box, or leaves it out when it equals the part's default.
@@ -502,9 +507,12 @@ export function fitPage(spec: LayoutSpec, lib: LibraryIndex): void {
 // clashes with a link moved into a header box).
 export function splitDrawn(spec: LayoutSpec, places: SlotPlace[]): { kept: SlotPlace[]; drawn: string[] } {
   const canvasOf = (section: LayoutSection) => spec.layout?.canvases?.[`${spec.parts[section]?.part}/main`];
-  const drawnSlot = (p: SlotPlace) => !!canvasOf(p.section) && p.def.template === "wrapper" && !/^box-/.test(p.slot) && !p.def.list;
+  // A card's zones (L2) hold the pieces of its template's slots.
+  const zonesOf = (section: LayoutSection) => ZONES.flatMap((z) => spec.layout?.canvases?.[`${spec.parts[section]?.part}/${z}`] ?? []);
+  const zoned = (p: SlotPlace) => zonesOf(p.section).length > 0 && p.def.template === CARD_TEMPLATE[p.section];
+  const drawnSlot = (p: SlotPlace) => zoned(p) || (!!canvasOf(p.section) && p.def.template === "wrapper" && !/^box-/.test(p.slot) && !p.def.list);
   const sections = [...new Set(places.filter(drawnSlot).map((p) => p.section))];
-  return { kept: places.filter((p) => !drawnSlot(p)), drawn: sections.flatMap((sec) => canvasOf(sec)!.pieces.map((q) => q.id)) };
+  return { kept: places.filter((p) => !drawnSlot(p)), drawn: sections.flatMap((sec) => [...(canvasOf(sec)?.pieces ?? []), ...zonesOf(sec).flatMap((c) => c.pieces)].map((q) => q.id)) };
 }
 
 export function checkComponent(key: string, places: SlotPlace[], lib: LibraryIndex, allowFrom: SlotPlace[] = places): string[] {

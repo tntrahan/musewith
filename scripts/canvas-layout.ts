@@ -18,6 +18,8 @@ import { composePreview } from "../src/preview/compose";
 import { parseThemeSpec, type ThemeSpec } from "../src/spec/schema";
 import { CANVAS_COLS, CANVAS_DESIGN_WIDTH, CANVAS_ROW, NAV_CANVAS_PARTS } from "../src/spec/sections";
 import { FIT_SLACK, WORD_KINDS, WORD_SPARE, cleanFrame, pushDown, type Canvas, type CanvasPiece } from "../src/spec/canvas";
+import { BODY_ZONES, CARD_CANVAS_PARTS, ZONES, fitWidths, isLive } from "../src/spec/card";
+import type { LayoutSection } from "../src/spec/sections";
 
 const require = createRequire(import.meta.url);
 function loadPlaywright(): typeof import("playwright") {
@@ -150,7 +152,10 @@ for (const [section, id] of jobs) {
     if (!m) throw new Error(`${id}: no element holds {{slot:${slot}}}`);
     return [slot, `.${m[1]!.split(/\s+/)[0]}`];
   });
-  const whoOf = (kind: string) => Object.values(part.manifest.slots!).find((info) => info.default.includes(kind as never))?.who;
+  // A piece the part writes in its wrapper says who sees it there (the sidebar's guest buttons).
+  const whoOf = (kind: string) => part.manifest.openers?.[kind]?.who ?? Object.values(part.manifest.slots!).find((info) => info.default.includes(kind as never))?.who;
+  // A sidebar or the rail has 12 columns (L1b).
+  const cols = part.manifest.canvasCols ?? CANVAS_COLS;
   const pieces: CanvasPiece[] = [];
   const seen = new Set<string>();
   let rootRows = 0;
@@ -163,10 +168,10 @@ for (const [section, id] of jobs) {
     }
     const width = Math.min(m.root.width, CANVAS_DESIGN_WIDTH);
     const left = m.root.left + (m.root.width - width) / 2;
-    const col = width / CANVAS_COLS;
+    const col = width / cols;
     // Words never get narrower than they were: one pixel less can wrap a board name.
     const frame = (b: Box, words = false) =>
-      cleanFrame({ x: Math.round((b.left - left) / col), y: Math.round((b.top - m.root.top) / CANVAS_ROW), w: Math.max(1, words ? Math.ceil((b.width + WORD_SPARE) / col) : Math.round(b.width / col)), h: Math.max(1, Math.ceil(b.height / CANVAS_ROW)) });
+      cleanFrame({ x: Math.round((b.left - left) / col), y: Math.round((b.top - m.root.top) / CANVAS_ROW), w: Math.max(1, words ? Math.ceil((b.width + WORD_SPARE) / col) : Math.round(b.width / col)), h: Math.max(1, Math.ceil(b.height / CANVAS_ROW)) }, cols);
     if (view === views[0]) for (const p of m.panels) pieces.push({ id: p.id, entry: p.id, frame: frame(p.box) });
     for (const p of m.pieces) {
       if (seen.has(p.id) || m.panels.some((q) => q.id === p.id)) continue;
@@ -189,11 +194,11 @@ for (const [section, id] of jobs) {
     for (const kind of info.default) {
       if (seen.has(kind) || (PANELS[id] ?? []).includes(slot) || info.list) continue;
       seen.add(kind);
-      pieces.push({ id: kind, entry: kind, frame: cleanFrame({ x: 0, y: low, w: CANVAS_COLS, h: 8 }), ...(info.who ? { who: info.who } : {}) });
+      pieces.push({ id: kind, entry: kind, frame: cleanFrame({ x: 0, y: low, w: cols, h: 8 }, cols), ...(info.who ? { who: info.who } : {}) });
       low += 8;
       problems.push(`${id}: ${slot}/${kind} did not show, placed under the rest`);
     }
-  const canvas: Canvas = rootRows > low ? { pieces, height: rootRows } : { pieces };
+  const canvas: Canvas = { pieces, ...(rootRows > low ? { height: rootRows } : {}), ...(cols !== CANVAS_COLS ? { cols } : {}) };
   // Printed as a canvas, words may need a row or two more than they took in the slots: they
   // grow and push down what lies under them, as the editor does (canvas plan, push down).
   for (let round = 0; round < 4; round++) {
@@ -208,11 +213,87 @@ for (const [section, id] of jobs) {
       const p = canvas.pieces.find((q) => q.id === g.id);
       if (!p || g.h <= p.frame.h) continue;
       const was = p.frame;
-      p.frame = cleanFrame({ ...was, h: g.h });
+      p.frame = cleanFrame({ ...was, h: g.h }, cols);
       canvas.pieces = pushDown(canvas.pieces, p.id, was);
     }
   }
   out[`${id}/main`] = canvas;
+}
+
+// Cards (L2): each card part on the topic page, measured on its first post. Every zone's
+// stand-in (the post header, the post body's columns, the footer) is a zone canvas: the bars 48
+// columns, the body columns their share of the card. A piece is measured against its zone's
+// content box, or fills its zone when it is the stand-in itself (the mini profile's aside).
+// A live piece (the post text, the mini profile) starts LIVE_START rows tall: its last row grows
+// with its words, so a short post never leaves a gap, and what sat under it rises by the rest.
+const LIVE_START = 4;
+const ZONE_MEASURE = (section: string, zones: string[]) => `(() => {
+  const out = {};
+  const box = (e) => { const b = e.getBoundingClientRect(); return { left: b.left, top: b.top, width: b.width, height: b.height }; };
+  for (const z of ${JSON.stringify(zones)}) {
+    const root = document.querySelector('[data-mw-canvas="${section}/' + z + '"]');
+    if (!root) continue;
+    const cs = getComputedStyle(root);
+    const r = root.getBoundingClientRect();
+    const pl = parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth), pr = parseFloat(cs.paddingRight) + parseFloat(cs.borderRightWidth);
+    const pt = parseFloat(cs.paddingTop) + parseFloat(cs.borderTopWidth), pb = parseFloat(cs.paddingBottom) + parseFloat(cs.borderBottomWidth);
+    const pieces = [];
+    const list = [...(root.matches('[data-mw-piece^="${section}/' + z + '/"]') ? [root] : []), ...root.querySelectorAll('[data-mw-piece^="${section}/' + z + '/"]')];
+    for (const el of list) {
+      const b = el.getBoundingClientRect();
+      if (getComputedStyle(el).display === "none" || b.width < 1 || b.height < 1) continue;
+      const id = el.getAttribute("data-mw-piece").split("/")[2];
+      pieces.push({ id, kind: el.getAttribute("data-mw-kind") || id, box: box(el), self: el === root });
+    }
+    out[z] = { outer: box(root), inner: { left: r.left + pl, top: r.top + pt, width: r.width - pl - pr, height: r.height - pt - pb }, pieces };
+  }
+  return out;
+})()`;
+for (const id of CARD_CANVAS_PARTS) {
+  const part = pack.parts[id];
+  const card = part?.manifest.card;
+  if (!part || !card) {
+    problems.push(`${id}: no card in part.json`);
+    continue;
+  }
+  const section = part.manifest.section as LayoutSection;
+  const spec = parseThemeSpec({ ...foundation, parts: { ...foundation.parts, [section]: { part: id, modifiers: {} } } });
+  const html = composePreview(spec, { base: pack.base, page: pack.pages.topic, parts: pack.parts }, "topic", { markPieces: true }).html;
+  await page.setContent(html, { waitUntil: "load" });
+  await settle();
+  type ZoneM = { outer: Box; inner: Box; pieces: { id: string; kind: string; box: Box; self: boolean }[] };
+  const m = (await page.evaluate(ZONE_MEASURE(section, Object.keys(card.zones)))) as Record<string, ZoneM>;
+  const body = BODY_ZONES.filter((z) => m[z]);
+  const widths = fitWidths(body.map((z) => m[z]!.outer.width));
+  const seen = new Set<string>();
+  for (const z of ZONES) {
+    const zm = m[z];
+    if (!zm) continue;
+    const cols = (BODY_ZONES as readonly string[]).includes(z) ? widths[body.indexOf(z as never)]! : CANVAS_COLS;
+    const col = zm.inner.width / cols;
+    const rowsOf = (b: Box) => Math.max(1, Math.ceil(b.height / CANVAS_ROW));
+    let pieces: CanvasPiece[] = zm.pieces.map((p) => {
+      seen.add(p.id);
+      const frame = p.self
+        ? { x: 0, y: 0, w: cols, h: rowsOf(p.box) }
+        : cleanFrame({ x: Math.round((p.box.left - zm.inner.left) / col), y: Math.round((p.box.top - zm.inner.top) / CANVAS_ROW), w: Math.max(1, Math.round(p.box.width / col)), h: rowsOf(p.box) }, cols);
+      const piece: CanvasPiece = { id: p.id, entry: p.kind, frame };
+      if (PICTURES.has(p.kind) && p.box.height > 0) piece.ratio = Math.round((p.box.width / p.box.height) * 1000) / 1000;
+      return piece;
+    });
+    // Live pieces start short, and what lay under them rises.
+    for (const p of pieces.filter(isLive)) {
+      const by = p.frame.h - LIVE_START;
+      if (by <= 0) continue;
+      const low = p.frame.y + p.frame.h;
+      pieces = pieces.map((q) => (q !== p && q.frame.y >= low && q.frame.x < p.frame.x + p.frame.w && p.frame.x < q.frame.x + q.frame.w ? { ...q, frame: { ...q.frame, y: q.frame.y - by } } : q));
+      p.frame = { ...p.frame, h: LIVE_START };
+    }
+    out[`${id}/${z}`] = { pieces, ...(cols !== CANVAS_COLS || (BODY_ZONES as readonly string[]).includes(z) ? { cols } : {}) };
+  }
+  for (const [slot, info] of Object.entries(part.manifest.slots ?? {}))
+    if (info.template === card.template) for (const kind of info.default) if (!seen.has(kind)) problems.push(`${id}: ${slot}/${kind} did not show`);
+  for (const name of Object.keys(card.openers)) if (!seen.has(name)) problems.push(`${id}: ${name} did not show`);
 }
 await browser.close();
 

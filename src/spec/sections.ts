@@ -398,13 +398,21 @@ export const GRID_GAP_MAX = 64;
 // travels with it. Panels (decorative boxes) take layers below 0, other pieces 0 and up.
 // Navigation parts placed freely on a canvas (canvas zones plan, L1a). Every header part is.
 // Each needs its starting frames in library/canvases.json (scripts/canvas-layout.ts).
-export const NAV_CANVAS_PARTS: readonly string[] = ["navigation.foundation", "navigation.jcink", "navigation.none", "navigation.centered", "navigation.tworows", "navigation.ribbons", "navigation.dropdown", "navigation.tabbed"];
+export const NAV_CANVAS_PARTS: readonly string[] = ["navigation.foundation", "navigation.jcink", "navigation.none", "navigation.centered", "navigation.tworows", "navigation.ribbons", "navigation.dropdown", "navigation.tabbed", "navigation.sidebar", "navigation.rail"];
 export const canvasReady = (section: string, part: string): boolean => section === "header" || (section === "navigation" && NAV_CANVAS_PARTS.includes(part));
+// Names for pieces a part draws itself (menus that open, L1a-3, and a card's own elements, L2).
+export const OWN_PIECE_NAMES: Readonly<Record<string, string>> = { post: "Post text and signature", miniprofile: "Mini profile", boardmenu: "Board menu", moremenu: "More menu", tabs: "Tabs", closebutton: "Close button", guestbuttons: "Guest buttons", switchspot: "Account switcher", statsspot: "Stats" };
 export const CANVAS_COLS = 48;
 export const CANVAS_ROW = FINE_ROW;
 export const CANVAS_ROWS_MAX = GRID_ROWS_MAX;
 export const CANVAS_PIECES_MAX = 60;
 export const CANVAS_DESIGN_WIDTH = 1280;
+// A sidebar or the icon rail is a canvas of SIDE_CANVAS_COLS columns (L1b), measured at
+// SIDE_DESIGN_WIDTH px. A piece moving between a 48 column canvas and a 12 column one scales.
+export const SIDE_CANVAS_COLS = 12;
+export const SIDE_DESIGN_WIDTH = 280;
+// The design width of a canvas with this many columns.
+export const canvasWidth = (cols: number): number => (cols === CANVAS_COLS ? CANVAS_DESIGN_WIDTH : SIDE_DESIGN_WIDTH);
 export const PANEL_LAYER = -1;
 export const LIVE_ROOM_MAX = 6;
 export const GRID_ROW_MIN_MAX = 400;

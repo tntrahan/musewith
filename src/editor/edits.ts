@@ -12,7 +12,7 @@
 // Runs in the browser: no zod, no Node imports.
 
 import { isPageRefusal, runPage, type PageEdit } from "./page-edits";
-import { BLOCK_KINDS, CELL_ALIGNS, GRID_COLS_MAX, LAYER_MAX, GRID_GAP_MAX, GRID_ROW_MIN_MAX, GRID_ROWS_MAX, SPLITS, isSafeHref, isSafeLabel, isSafeText, type CellAlign, type GridCell, type LayoutSection, type PieceSettings, type SlotEntry } from "../spec/sections";
+import { BLOCK_KINDS, OWN_PIECE_NAMES, CELL_ALIGNS, GRID_COLS_MAX, LAYER_MAX, GRID_GAP_MAX, GRID_ROW_MIN_MAX, GRID_ROWS_MAX, SPLITS, isSafeHref, isSafeLabel, isSafeText, type CellAlign, type GridCell, type LayoutSection, type PieceSettings, type SlotEntry } from "../spec/sections";
 import { cleanCell, overlaps, PLAIN_GRID } from "../render/grid";
 import {
   allPieces,
@@ -111,7 +111,7 @@ const refuse = (reason: string): never => {
 // A piece's name in plain words, for notes and the panel ("Link \"Rules\"").
 export function pieceName(p: { entry: SlotEntry }): string {
   const e = p.entry;
-  if (typeof e === "string") return (BLOCK_KINDS as Record<string, string>)[e] ?? e;
+  if (typeof e === "string") return (BLOCK_KINDS as Record<string, string>)[e] ?? OWN_PIECE_NAMES[e] ?? e;
   if (e.kind === "link") return `Link "${e.label}"`;
   if (e.kind === "fact") return `Fact "${e.label}"`;
   return "Your words";

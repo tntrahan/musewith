@@ -13,6 +13,7 @@ export interface ManifestLike {
   modifiers?: Record<string, unknown>;
   slots?: Record<string, { label: string; template: string; blocks: Record<string, string | undefined>; default: readonly string[]; grid?: GridInfo; axis?: "row" | "column"; who?: "member" | "guest"; list?: true }>;
   openers?: Record<string, { class: string; after?: true }>;
+  card?: { template: string; openers: Record<string, { class: string }> };
 }
 
 type SlotLike = NonNullable<ManifestLike["slots"]>[string];
@@ -29,8 +30,9 @@ export function buildLibraryIndex(manifests: ManifestLike[], migrations: Migrati
   for (const m of manifests) {
     const slots: Record<string, SlotDef> = {};
     for (const [name, s] of Object.entries(m.slots ?? {})) slots[name] = slotDefOf(s, layouts[layoutKey(m.id, name)]);
-    const openers = Object.entries(m.openers ?? {}).filter(([, o]) => !o.after).map(([n]) => n);
-    parts[m.id] = { section: m.section, slots, ...(m.modifiers && Object.keys(m.modifiers).length ? { options: Object.keys(m.modifiers) } : {}), ...(openers.length ? { openers } : {}) };
+    // A card's own elements (L2) are pieces the part draws, as menus are (L1a-3).
+    const openers = [...Object.entries(m.openers ?? {}).filter(([, o]) => !o.after).map(([n]) => n), ...Object.keys(m.card?.openers ?? {})];
+    parts[m.id] = { section: m.section, slots, ...(m.modifiers && Object.keys(m.modifiers).length ? { options: Object.keys(m.modifiers) } : {}), ...(openers.length ? { openers } : {}), ...(m.card ? { card: m.card.template } : {}) };
   }
   const version = migrations.reduce((v, m) => Math.max(v, m.version), 2);
   return { version, parts, migrations: [...migrations].sort((a, b) => a.version - b.version), ...(scope ? { scope } : {}), ...(elements ? { elements } : {}) };

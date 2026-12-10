@@ -35,10 +35,11 @@ const h = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, 
 };
 
 // The piece as the canvas holds it now: the buyer's canvas, else the library's starting one.
-export function canvasPiece(spec: ReturnType<CardHost["spec"]>, lib: LibraryIndex, section: LayoutSection, id: string): CanvasPiece | null {
+export function canvasPiece(spec: ReturnType<CardHost["spec"]>, lib: LibraryIndex, section: LayoutSection, id: string, zone = "main"): CanvasPiece | null {
   const part = spec.parts[section]?.part;
   if (!part) return null;
-  const key = canvasKey(part);
+  // A card's zone (L2), or the header's one canvas.
+  const key = `${part}/${zone}`;
   const canvas = spec.layout?.canvases?.[key] ?? lib.canvases?.[key];
   return canvas?.pieces.find((p) => p.id === id) ?? null;
 }
@@ -67,7 +68,7 @@ export function canvasCard(root: HTMLElement, ref: PieceRef, host: CardHost, lib
   root.append(card);
   const draw = () => {
     card.replaceChildren();
-    const p = canvasPiece(host.spec(), lib, ref.section as LayoutSection, ref.id);
+    const p = canvasPiece(host.spec(), lib, ref.section as LayoutSection, ref.id, ref.slot);
     const kind = p ? (typeof p.entry === "string" ? p.entry : p.entry.kind) : ref.id;
     const place = placeName(ref.section as LayoutSection);
     card.append(h("p", { class: "tune-note" }, `Drag it anywhere in the ${place}. Drag a handle to resize it.`));
@@ -109,7 +110,8 @@ export function canvasCard(root: HTMLElement, ref: PieceRef, host: CardHost, lib
     }
     // Words over a picture: check it reads well, or add a shade behind the words.
     const part = host.spec().parts[ref.section]?.part;
-    const all = part ? (host.spec().layout?.canvases?.[canvasKey(part)] ?? lib.canvases?.[canvasKey(part)])?.pieces ?? [] : [];
+    const key = part ? `${part}/${ref.slot}` : "";
+    const all = part ? (host.spec().layout?.canvases?.[key] ?? lib.canvases?.[key])?.pieces ?? [] : [];
     if (p && part && !PICTURE.test(kind) && !isPanel(p) && all.some((o) => o !== p && !o.hidden && PICTURE.test(kindOf(o)) && !isPanel(o) && overlap(o.frame, p.frame))) {
       const advice = h("div", { class: "tune-slot-advice", role: "note" }, h("p", { class: "tune-note" }, "Words over a picture can be hard to read. Check them in light and dark."));
       const block = blockOf(lib, part, p);
@@ -146,8 +148,8 @@ export function canvasCard(root: HTMLElement, ref: PieceRef, host: CardHost, lib
     card.append(layer);
     // Pieces taken off the header, each with Show (the slot card's hidden list).
     // Before the first edit the header still keeps them in its old slots.
-    const made = !!(part && host.spec().layout?.canvases?.[canvasKey(part)]);
-    const held: { id: string; entry: CanvasPiece["entry"] }[] = made || !part ? all.filter((o) => o.hidden) : canvasSlots(lib, part).flatMap(([name, def]) => hiddenPieces(arrangementOf(host.spec(), ref.section as LayoutSection, def, name)));
+    const made = !!(part && host.spec().layout?.canvases?.[key]);
+    const held: { id: string; entry: CanvasPiece["entry"] }[] = made || !part ? all.filter((o) => o.hidden) : canvasSlots(lib, part, ref.slot).flatMap(([name, def]) => hiddenPieces(arrangementOf(host.spec(), ref.section as LayoutSection, def, name)));
     if (held.length) {
       const list = h("ul", { class: "tune-slot-held" });
       for (const o of held) {

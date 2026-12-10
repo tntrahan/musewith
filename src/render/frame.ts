@@ -59,7 +59,20 @@ export interface PartManifest {
   // Menus that open, written in the wrapper (a dropdown's details, a tab strip): on a canvas each
   // is one piece, printed whole with its list slots (L1a-3). class: a class of its outer element,
   // the first not taken yet. after: never a piece, printed whole after the canvas (tab panels).
-  openers?: Record<string, { class: string; after?: true }>;
+  // who: a piece only members or guests see (the sidebar's guest buttons).
+  openers?: Record<string, { class: string; after?: true; who?: "member" | "guest" }>;
+  // The canvas's element, by a class, when it is not the wrapper's first (the sidebar, L1b).
+  canvasRoot?: string;
+  // A card canvas (L2): the template it fills, the elements written in it that become one piece
+  // each (the date, the mini profile, the post text), and before the first edit, the class of the
+  // element that stands in for each zone.
+  card?: {
+    template: string;
+    openers: Record<string, { class: string }>;
+    zones: Partial<Record<import("../spec/card").Zone, string>>;
+  };
+  // Columns of the part's canvas when not 48: a sidebar or the rail (L1b).
+  canvasCols?: number;
 }
 
 // The shared files in library/base/ that every skin uses.
