@@ -509,7 +509,14 @@ export function lookFromSkin(skin: unknown, now: Look, fonts: Set<string>): Look
 type Seed = [kind: string, x: number, y: number, w: number, h: number, extra?: Partial<Item>];
 const seedItems = (seeds: Seed[]): Item[] => seeds.map(([kind, x, y, w, h, extra], n) => ({ id: `i${n + 1}`, kind, frame: { x, y, w, h }, ...(extra ?? {}) }));
 const listOf = (cols: number, n: number): Item["repeat"] => ({ cols, entries: Array.from({ length: n }, () => ({})) });
-export const STARTERS: Record<string, { label: string; kind: "post" | "page"; items: () => Item[] }> = {
+export interface Starter {
+  label: string;
+  kind: "post" | "page";
+  items: () => Item[];
+  look?: Look; // a free template's own colors and fonts
+  free?: boolean; // listed under "Start from a free template"
+}
+export const STARTERS: Record<string, Starter> = {
   post: {
     label: "Post with a portrait and facts",
     kind: "post",
@@ -536,7 +543,65 @@ export const STARTERS: Record<string, { label: string; kind: "post" | "page"; it
     items: () => seedItems([["heading", 0, 0, 24, 6, { text: "Rules", st: { align: "center" } }], ["text", 4, 7, 16, 6], ["box", 2, 14, 20, 26, { box: { fill: "panel" } }], ["rules", 3, 15, 18, 24]]),
   },
 };
+// The free post templates as starts (TM1, 2026-12-10): each keeps its template's colors and fonts
+// (from its variable block and lite.json) and its layout, built from the maker's own pieces.
+// Fredoka (Jinglehoof's names) is not in library/fonts.json, so its start uses Nunito.
+const lookOf = (c: [string, string, string, string, string, string], head: string, body: string, radius: number, size = 15): Look => ({
+  colors: { bg: c[0], panel: c[1], text: c[2], muted: c[3], accent: c[4], line: c[5] },
+  head,
+  body,
+  size,
+  radius,
+});
+const CENTER: PieceStyle = { align: "center" };
+const FREE: Record<string, Starter> = {
+  mistletoe: {
+    label: "Mistletoe",
+    kind: "post",
+    free: true,
+    look: lookOf(["#f8f0e6", "#ecd9d2", "#3a2a2c", "#6b5456", "#6e1f33", "#b8955a"], "Pinyon Script", "Libre Baskerville", 6),
+    items: () => seedItems([["picture", 4, 0, 7, 22], ["picture", 13, 0, 7, 22], ["heading", 0, 23, 24, 7, { text: "Character Name", st: { align: "center", size: 40, color: "accent" } }], ["divider", 6, 30, 12, 2], ["chips", 2, 33, 20, 4, { st: CENTER }], ["box", 2, 38, 20, 10, { box: { fill: "panel" } }], ["quote", 3, 40, 18, 6], ["posttext", 0, 49, 24, 16], ["label", 0, 66, 24, 3, { st: { size: 12, color: "muted", align: "center" } }]]),
+  },
+  jinglehoof: {
+    label: "Jinglehoof",
+    kind: "post",
+    free: true,
+    look: lookOf(["#fff7ea", "#f1e2cc", "#4a2e22", "#6e5444", "#c32f38", "#2f6b4f"], "Nunito", "Nunito", 16),
+    items: () => seedItems([["box", 0, 0, 24, 2, { box: { fill: "accent" } }], ["picture", 8, 3, 8, 18], ["heading", 0, 22, 24, 6, { text: "Character Name", st: { align: "center", size: 32, bold: true, color: "accent" } }], ["chips", 3, 28, 18, 4, { st: CENTER }], ["box", 4, 33, 16, 10, { box: { fill: "panel" } }], ["bars", 5, 34, 14, 8, { text: "Meter: 70" }], ["posttext", 0, 44, 24, 16], ["label", 0, 61, 24, 3, { st: { size: 12, color: "muted", align: "center" } }]]),
+  },
+  hearthside: {
+    label: "Hearthside",
+    kind: "post",
+    free: true,
+    look: lookOf(["#fbf6ec", "#e9dfcc", "#2a2622", "#5f5649", "#9d2235", "#c9a25a"], "Fraunces", "Karla", 10),
+    items: () => seedItems([["picture", 0, 0, 24, 20], ["heading", 0, 21, 15, 6, { text: "Character Name", st: { size: 32 } }], ["box", 16, 21, 8, 8, { box: { fill: "panel", line: "line" } }], ["label", 17, 22, 6, 3, { text: "Label" }], ["subheading", 17, 25, 6, 3, { text: "Name", st: { size: 14, color: "accent" } }], ["divider", 0, 30, 24, 2], ["chips", 0, 33, 24, 4], ["posttext", 0, 38, 24, 16], ["label", 0, 55, 24, 3, { st: { size: 12, color: "muted", align: "center" } }]]),
+  },
+  afterhours: {
+    label: "Afterhours",
+    kind: "post",
+    free: true,
+    look: lookOf(["#121015", "#1c1820", "#e9e4ec", "#aca3b5", "#ff5fae", "#7fd6ff"], "Bebas Neue", "Lora", 0),
+    items: () => seedItems([["picture", 0, 0, 24, 22], ["heading", 0, 23, 24, 7, { text: "Character Name", st: { size: 46, upper: true, color: "accent" } }], ["divider", 0, 30, 24, 2], ["subheading", 0, 33, 24, 4, { text: "Mood line" }], ["chips", 0, 37, 24, 4], ["posttext", 0, 42, 24, 16], ["box", 0, 59, 24, 5, { box: { fill: "panel" } }], ["label", 1, 60, 22, 3, { st: { size: 12, color: "muted" } }]]),
+  },
+  fieldlog: {
+    label: "Field Log",
+    kind: "post",
+    free: true,
+    look: lookOf(["#ebe2cc", "#f7f3ea", "#2a2620", "#5a5040", "#9e4520", "#2a2620"], "Special Elite", "Courier Prime", 0, 14),
+    items: () => seedItems([["box", 0, 0, 24, 2, { box: { fill: "line" } }], ["box", 0, 3, 9, 26, { box: { fill: "panel", shadow: true } }], ["picture", 1, 4, 7, 24], ["label", 10, 3, 14, 3, { text: "Entry 001" }], ["heading", 10, 6, 14, 6, { text: "Character Name", st: { size: 26 } }], ["facts", 10, 12, 14, 9], ["bars", 10, 21, 14, 8], ["posttext", 0, 31, 24, 16], ["label", 18, 48, 6, 4, { text: "Stamp", st: { size: 14, upper: true, color: "accent", align: "center", font: "head" } }]]),
+  },
+  parlour: {
+    label: "Parlour",
+    kind: "post",
+    free: true,
+    look: lookOf(["#f8f2e4", "#e8dcc4", "#2e2520", "#6a5a4c", "#7b2335", "#a8874f"], "Playfair Display", "EB Garamond", 4, 16),
+    items: () => seedItems([["picture", 8, 0, 8, 26], ["heading", 0, 27, 24, 6, { text: "Character Name", st: { align: "center", size: 34, italic: true } }], ["divider", 8, 33, 8, 2], ["chips", 2, 36, 20, 4, { st: CENTER }], ["posttext", 0, 41, 24, 16], ["group", 10, 58, 4, 4, { text: "P", st: { align: "center" } }]]),
+  },
+};
+Object.assign(STARTERS, FREE);
 export function starterTemplate(key: string, name = ""): TemplateSpec | null {
   const s = STARTERS[key];
-  return s ? { ...emptyTemplate(s.kind, name), items: s.items() } : null;
+  if (!s) return null;
+  const t = emptyTemplate(s.kind, name);
+  return { ...t, look: s.look ? structuredClone(s.look) : t.look, items: s.items() };
 }

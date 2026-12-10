@@ -88,7 +88,7 @@ Search, sort, group buttons and tabs come with their own small script, as in tod
 
 **Milestones**
 
-- [ ] TM1: split the six post templates into pieces, so a free template can be the start. Moved last (2026-12-10): the blank maker ships first, and it needs no screenshot matching. First step done 2026-12-10: starting layouts (post, face claims, directory, guidebook, rules) built from our own pieces, `STARTERS` and `starterTemplate` in `src/maker/spec.ts`, buttons under "Or start from a layout". Exact free template starts come later.
+- [ ] TM1: split the six post templates into pieces, so a free template can be the start. Moved last (2026-12-10): the blank maker ships first, and it needs no screenshot matching. First step done 2026-12-10: starting layouts (post, face claims, directory, guidebook, rules) built from our own pieces, `STARTERS` and `starterTemplate` in `src/maker/spec.ts`, buttons under "Or start from a layout". Free template starts done 2026-12-10: the six post templates (Mistletoe, Jinglehoof, Hearthside, Afterhours, Field Log, Parlour) under "Or start from a free post template". Each keeps its template's colors and fonts (from its variable block and `lite.json`) and its layout, built from the maker's own pieces (`FREE` in `src/maker/spec.ts`). Jinglehoof uses Nunito for names, since Fredoka is not in `library/fonts.json`. Not built: drawn decorations (sprig, antlers, lights), which the buyer can draw with Your own shape. Page templates (face claims, directories, guidebooks, rules) start from the layouts above.
 - [x] TM2: the template spec and renderer (`src/maker/spec.ts`).
 - [x] TM3: the maker page (`/templates/maker/`, `src/maker/client.ts`). Built as its own page, so it can release before the Skin Builder. The template shows on its own stage, at post or page width, not inside a sample post yet.
 - [x] TM4: list boxes, the entries table, pasted lists, search box and group buttons.
@@ -105,7 +105,8 @@ Search, sort, group buttons and tabs come with their own small script, as in tod
   - Tests: `src/test/maker.test.ts`. Browser check: `npx tsx scripts/e2e-maker.ts` (passes).
   - 2026-12-10, TM6 part: Match my skin (`lookFromSkin` in `src/maker/spec.ts`) reads the Skin Builder draft in the same browser (`musewith-preview-draft`) and takes its opening theme's colors, fonts and text size. The button shows only when a draft exists. Saving: Worker routes `/api/made` (GET list, POST save, GET and DELETE by id), table `made_templates`, checked with `checkTemplate`, 25 per member, removed with the account. The page shows Log in, or Save to my account, Open and Delete. The Worker routes typecheck but were not run under `wrangler dev` yet: test them there before release. Privacy policy updated (effective 2026-12-10).
   - Starting layouts added 2026-12-10 (TM1 first step).
-  - Next: TM1 exact free template starts, show post templates inside a sample post, the install guide paste spots, then link the page from Free templates when Tracey says so (2026-12-10: wait until she has tested it).
+  - Free post template starts added 2026-12-10.
+  - Next: show post templates inside a sample post, the install guide paste spots, then link the page from Free templates when Tracey says so (2026-12-10: wait until she has tested it).
 
 ## Order
 

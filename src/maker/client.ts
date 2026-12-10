@@ -614,7 +614,7 @@ function wire(): void {
       start(st.kind);
       if (spec) change({ ...starterTemplate(key, spec.name)! }, { quiet: true });
     });
-    $("#mk-starters").append(b);
+    $(st.free ? "#mk-free-starts" : "#mk-starters").append(b);
   }
   $("#mk-page").addEventListener("click", () => start("page"));
   $("#mk-undo").addEventListener("click", undo);
