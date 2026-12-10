@@ -291,8 +291,28 @@ for (const id of CARD_CANVAS_PARTS) {
     }
     out[`${id}/${z}`] = { pieces, ...(cols !== CANVAS_COLS || (BODY_ZONES as readonly string[]).includes(z) ? { cols } : {}) };
   }
-  for (const [slot, info] of Object.entries(part.manifest.slots ?? {}))
-    if (info.template === card.template) for (const kind of info.default) if (!seen.has(kind)) problems.push(`${id}: ${slot}/${kind} did not show`);
+  // A default piece that draws nothing for the sample's guest (the post buttons need a member,
+  // the portrait an avatar) goes in its slot's zone, in the first free spot along the row its
+  // slot's pieces sit in, so the first drag never loses it. Listed for review.
+  for (const [slot, info] of Object.entries(part.manifest.slots ?? {})) {
+    if (info.template !== card.template) continue;
+    const home = ZONES.find((z) => info.default.some((k) => out[`${id}/${z}`]?.pieces.some((p) => p.id === k)));
+    const c = home && out[`${id}/${home}`];
+    if (!c) continue;
+    const cols = c.cols ?? CANVAS_COLS;
+    const row = c.pieces.find((p) => info.default.includes(p.id as never))!.frame;
+    const hit = (x: number, w: number, y: number, h: number) => c.pieces.some((q) => q.frame.x < x + w && x < q.frame.x + q.frame.w && q.frame.y < y + h && y < q.frame.y + q.frame.h);
+    for (const kind of info.default) {
+      if (seen.has(kind)) continue;
+      seen.add(kind);
+      const w = Math.min(row.w, 6);
+      let x = -1;
+      for (let at = cols - w; at >= 0 && x < 0; at--) if (!hit(at, w, row.y, row.h)) x = at;
+      const low = Math.max(0, ...c.pieces.map((q) => q.frame.y + q.frame.h));
+      c.pieces.push({ id: kind, entry: kind, frame: x >= 0 ? { x, y: row.y, w, h: row.h } : { x: 0, y: low, w, h: row.h } });
+      problems.push(`${id}: ${slot}/${kind} did not show, placed ${x >= 0 ? "beside" : "under"} the rest`);
+    }
+  }
   for (const name of Object.keys(card.openers)) if (!seen.has(name)) problems.push(`${id}: ${name} did not show`);
 }
 await browser.close();

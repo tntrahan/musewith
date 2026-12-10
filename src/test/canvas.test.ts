@@ -203,10 +203,12 @@ describe("navigation canvas", () => {
         const wants = new Set<string | undefined>();
         for (let at = html.indexOf(`{{slot:${name}}}`); at >= 0; at = html.indexOf(`{{slot:${name}}}`, at + 1)) {
           const before = html.slice(0, at);
-          const opens = [...before.matchAll(/<div class="([^"]*\b[mg]-<!-- \|g_id\| -->[^"]*)"/g)];
+          // Any element may be the box (the sidebar's Account nav), so open and close tags count by its tag.
+          const opens = [...before.matchAll(/<(\w+) class="([^"]*\b[mg]-<!-- \|g_id\| -->[^"]*)"/g)];
           const last = opens.at(-1);
-          const open = last && before.slice(last.index!).split("<div").length - 1 > before.slice(last.index!).split("</div>").length - 1;
-          wants.add(open ? (/\bm-</.test(last![1]!) ? "member" : "guest") : undefined);
+          const tag = last?.[1];
+          const open = last && before.slice(last.index!).split(`<${tag}`).length - 1 > before.slice(last.index!).split(`</${tag}>`).length - 1;
+          wants.add(open ? (/\bm-</.test(last![2]!) ? "member" : "guest") : undefined);
         }
         if (!wants.size) continue;
         const want = wants.size === 1 ? [...wants][0] : undefined;

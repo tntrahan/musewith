@@ -123,7 +123,8 @@
         "modcp",
         "logout"
       ],
-      "axis": "column"
+      "axis": "column",
+      "who": "member"
     },
     "who": {
       "label": "Welcome",
@@ -152,7 +153,8 @@
       "default": [
         "welcome"
       ],
-      "axis": "column"
+      "axis": "column",
+      "who": "member"
     },
     "find": {
       "label": "Search",
@@ -182,6 +184,23 @@
         "search"
       ],
       "axis": "column"
+    }
+  },
+  "canvasRoot": "msb",
+  "canvasCols": 12,
+  "openers": {
+    "closebutton": {
+      "class": "msb-close"
+    },
+    "guestbuttons": {
+      "class": "msb-guest",
+      "who": "guest"
+    },
+    "switchspot": {
+      "class": "msb-toggle"
+    },
+    "statsspot": {
+      "class": "msb-stats"
     }
   }
 }

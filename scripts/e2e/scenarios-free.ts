@@ -14,11 +14,18 @@ import { ARCH, BASE, boxOf, canon, diff, expectEqual, ids, onCanvas, Rect, Scena
 // Every menu is a canvas since L1b, so the slot scenarios S17 and S18 run on the post row, which
 // keeps its slots until L2: its button bar (a row) and its post header, emptied here so S18 has an
 // empty box (its portrait shows on phones only).
+// S17 and S18 run on the mini profile, a slot box until the mini profile's own canvas (L2).
 const POST: Spec = (() => {
   const s = structuredClone(BASE.spec);
   s.layout = s.layout ?? ({ boxes: {} } as NonNullable<Spec["layout"]>);
-  s.layout.boxes["slot:postRow.foundation/head"] = { pieces: [] } as unknown as NonNullable<Spec["layout"]>["boxes"][string];
   s.layout.boxes["slot:postRow.foundation/mini"] = { pieces: ["portrait", "name", "fields", "links", "stats"].map((k) => ({ id: k, entry: k })) } as unknown as NonNullable<Spec["layout"]>["boxes"][string];
+  return s;
+})();
+const MINI_EMPTY: Spec = (() => {
+  const s = structuredClone(BASE.spec);
+  s.layout = s.layout ?? ({ boxes: {} } as NonNullable<Spec["layout"]>);
+  s.layout.boxes["slot:postRow.foundation/mini"] = { pieces: [] } as unknown as NonNullable<Spec["layout"]>["boxes"][string];
+  s.layout.boxes["slot:postRow.foundation/head"] = { pieces: ["portrait", "name", "group"].map((k) => ({ id: k, entry: k })) } as unknown as NonNullable<Spec["layout"]>["boxes"][string];
   return s;
 })();
 
@@ -183,48 +190,47 @@ export const FREE: Scenario[] = [
   },
   {
     id: "S17",
-    name: "The first drop into a flow box makes it a grid, one Undo brings the flow back, Line up makes it a flow (the post's buttons)",
+    name: "The first drop into a flow box makes it a grid, one Undo brings the flow back, Line up makes it a flow (the mini profile)",
     seed: POST,
     async run(b) {
-      // The middle of the box: the empty links box sits just left of its first link and takes drops there.
       await topic(b);
-      const drop = () => b.dragPiece("postRow/foot/report", (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 }), "postRow/foot/edit");
+      const drop = () => b.dragPiece("postRow/mini/stats", (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 }), "postRow/mini/fields");
       await drop();
       let s = await b.spec();
-      expectEqual("the box is a grid", !!boxOf(s, "postRow", "foot")?.grid, true);
+      expectEqual("the box is a grid", !!boxOf(s, "postRow", "mini")?.grid, true);
       await b.undo();
       s = await b.spec();
       if (canon(s) !== canon(b.start)) throw new Error(`one Undo left ${diff(s, b.start)}`);
       await drop();
-      await b.pick("postRow/foot/edit");
+      await b.pick("postRow/mini/fields");
       await b.card(".tune-slot-free input");
       s = await b.spec();
-      const menu = boxOf(s, "postRow", "foot")!;
-      expectEqual("a flow again", [!!menu.grid, menu.lined], [false, true]);
-      expectEqual("no cells", menu.pieces.some((p) => p.cell), false);
-      expectEqual("every link kept", menu.pieces.map((p) => p.id).sort(), ["delete", "edit", "quote", "report"]);
+      const box = boxOf(s, "postRow", "mini")!;
+      expectEqual("a flow again", [!!box.grid, box.lined], [false, true]);
+      expectEqual("no cells", box.pieces.some((p) => p.cell), false);
+      expectEqual("every piece kept", box.pieces.map((p) => p.id).sort(), ["fields", "links", "name", "portrait", "stats"]);
       await b.undoAll(2);
     },
   },
   {
     id: "S18",
-    name: "An empty box shows a 48 px drop area while dragging and takes the piece, the page never shifts (the emptied post header)",
-    seed: POST,
+    name: "An empty box shows a 48 px drop area while dragging and takes the piece, the page never shifts (the emptied mini profile)",
+    seed: MINI_EMPTY,
     async run(b) {
       await topic(b);
-      const watch = ["postRow/foot/edit", "postRow/mini/name"];
-      await b.dropArea("postRow/head");
+      const watch = ["postRow/head/name"];
+      await b.dropArea("postRow/mini");
       const before = await b.layoutOf(watch);
       let during = "";
       let spots: Rect[] = [];
-      await b.dragToSpot("postRow/foot/quote", "postRow/head", async () => {
+      await b.dragToSpot("postRow/head/group", "postRow/mini", async () => {
         during = await b.layoutOf(watch);
         spots = (await b.feedback()).spots;
       });
       expectEqual("the page did not shift while dragging", during, before);
       if (!spots.some((r) => Math.abs(r.bottom - r.top - 48) < 1)) throw new Error(`drop areas ${JSON.stringify(spots)}`);
       const s = await b.spec();
-      expectEqual("in the empty box", ids(s, "postRow", "head"), ["quote"]);
+      expectEqual("in the empty box", ids(s, "postRow", "mini"), ["group"]);
       await b.undoAll(1);
     },
   },

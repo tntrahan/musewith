@@ -9,6 +9,7 @@ import { loadLibraryIndex } from "../editor/library-index-node";
 import { migrate } from "../spec/migrate";
 import { parseThemeSpec, type ThemeSpec } from "../spec/schema";
 import { renderJcinkSkin } from "../render/jcink";
+import { cardReady } from "../spec/card";
 
 const lib = loadLibraryIndex();
 const PART = "postRow.foundation";
@@ -27,7 +28,7 @@ const zone = (z: string) => ({ section: "postRow" as const, slot: z });
 const pieceIn = (s: ThemeSpec, z: string, id: string) => s.layout?.canvases?.[`${PART}/${z}`]?.pieces.find((p) => p.id === id);
 const cell = (z: string, c: number, r: number) => ({ kind: "cell" as const, slot: zone(z), cell: { c, r, w: 1, h: 1 } });
 
-describe("card canvases (L2)", () => {
+describe.skipIf(!cardReady("postRow.foundation"))("card canvases (L2)", () => {
   it("has starting zones in the library", () => {
     for (const z of ["top", "c1", "c2", "bottom"]) expect(lib.canvases?.[`${PART}/${z}`], z).toBeTruthy();
     const widths = ["c1", "c2"].map((z) => lib.canvases![`${PART}/${z}`]!.cols!);

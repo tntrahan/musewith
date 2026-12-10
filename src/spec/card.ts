@@ -31,7 +31,7 @@ export const ZONE_MIN_COLS = 8;
 export const CARD_TEMPLATE: Readonly<Record<string, string>> = { postRow: "post_row" };
 
 // Parts whose card is placed freely (L2). Each needs its starting frames in library/canvases.json.
-export const CARD_CANVAS_PARTS: readonly string[] = ["postRow.foundation"];
+export const CARD_CANVAS_PARTS: readonly string[] = [];
 export const cardReady = (part: string): boolean => CARD_CANVAS_PARTS.includes(part);
 
 export const isZone = (name: string): name is Zone => (ZONES as readonly string[]).includes(name);
