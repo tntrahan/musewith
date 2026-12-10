@@ -32,7 +32,7 @@ import { POSTS } from "./e2e/scenarios-post";
 const NAV_ALL = process.argv.includes("--nav") || process.argv.includes("--only");
 const NAV_WAITING = new Set<string>([]);
 // Post card scenarios wait for L2 (canvas zones plan).
-const POST_WAITING = new Set<string>(["P1", "P2", "P3", "P4", "P5", "P6"]);
+const POST_WAITING = new Set<string>([]);
 const SCENARIOS: Scenario[] = [...REBUILD, ...FREE, ...SCOPE, ...ELEMENTS, ...PAGE, ...STYLE, ...PHONE, ...TRUE, ...CANVAS, ...PIECES, ...NAVS.filter((n) => NAV_ALL || !NAV_WAITING.has(n.id)), ...POSTS.filter((p) => NAV_ALL || !POST_WAITING.has(p.id))];
 
 async function main(): Promise<void> {

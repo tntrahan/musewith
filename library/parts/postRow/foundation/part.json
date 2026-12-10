@@ -102,7 +102,8 @@
       "top": "post-header",
       "c1": "post-miniprofile",
       "c2": "post-content-wrapper",
-      "bottom": "post-footer"
+      "bottom": "post-footer",
+      "mini": "mini-profile"
     }
   }
 }

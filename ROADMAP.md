@@ -373,6 +373,11 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
     - [x] L1b: sidebars and the icon rail, 12 columns. N13, N14 (2026-12-10).
     - [x] Old scenarios that drag `navigation/<slot>/<id>` pieces on Foundation's bar: rewrite for `navigation/main/<id>` (S6, S21, S22, S32. S17 and S18 moved to the Jcink bar, then to the sidebar in L1a-2).
   - [ ] L2: post_row and mini_profile.
+    - [x] L2a: Foundation's post is a card: top bar, mini profile and post columns, bottom bar. P1 to P6 (2026-12-10).
+    - [x] L2c: zone edits: add or remove a column, drag the edge between columns, hide or show a bar. P7, P8 (2026-12-10).
+    - [x] L2d: the mini profile as its own canvas, 12 columns, converted on its own. P9 (2026-12-10).
+    - [x] The other post row parts as cards: Side, Top and Editorial. P10 (2026-12-10).
+    - [ ] Dossier and Icon as cards. Dossier's header and footer sit inside a column, and Icon's mini profile is a details box. Jcink Default stays slots.
   - [ ] L3: profile.
   - [ ] L4: forum_row with cat_head, subf_head and redirect_row.
   - [ ] L5: topic_row and topic_list_head.

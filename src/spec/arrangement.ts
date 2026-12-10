@@ -23,7 +23,7 @@ import { cleanCell, overlaps, PLAIN_GRID, type GridInfo } from "../render/grid";
 import { axisLayout, type SlotLayout } from "./layouts";
 import { fits, type Scope } from "./scope";
 import type { Canvas } from "./canvas";
-import { CARD_TEMPLATE, ZONES, type Zone } from "./card";
+import { CARD_TEMPLATE, zoneTemplate, ZONES, type Zone } from "./card";
 
 export type { CellAlign, GridCell, PieceSettings };
 
@@ -509,7 +509,8 @@ export function splitDrawn(spec: LayoutSpec, places: SlotPlace[]): { kept: SlotP
   const canvasOf = (section: LayoutSection) => spec.layout?.canvases?.[`${spec.parts[section]?.part}/main`];
   // A card's zones (L2) hold the pieces of its template's slots.
   const zonesOf = (section: LayoutSection) => ZONES.flatMap((z) => spec.layout?.canvases?.[`${spec.parts[section]?.part}/${z}`] ?? []);
-  const zoned = (p: SlotPlace) => zonesOf(p.section).length > 0 && p.def.template === CARD_TEMPLATE[p.section];
+  // A slot is drawn by the zones of its template (the mini profile's zone holds the mini slot).
+  const zoned = (p: SlotPlace) => !!CARD_TEMPLATE[p.section] && ZONES.some((z) => !!spec.layout?.canvases?.[`${spec.parts[p.section]?.part}/${z}`] && zoneTemplate(CARD_TEMPLATE[p.section]!, z) === p.def.template);
   const drawnSlot = (p: SlotPlace) => zoned(p) || (!!canvasOf(p.section) && p.def.template === "wrapper" && !/^box-/.test(p.slot) && !p.def.list);
   const sections = [...new Set(places.filter(drawnSlot).map((p) => p.section))];
   return { kept: places.filter((p) => !drawnSlot(p)), drawn: sections.flatMap((sec) => [...(canvasOf(sec)?.pieces ?? []), ...zonesOf(sec).flatMap((c) => c.pieces)].map((q) => q.id)) };

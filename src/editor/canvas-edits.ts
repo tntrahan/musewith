@@ -18,15 +18,24 @@
 import { CANVAS_ROW, canvasWidth, CANVAS_PIECES_MAX, LAYER_MAX, isSafeLabel, type LayoutSection, type PieceSettings, type SlotEntry } from "../spec/sections";
 import { arrangementOf, EL_ENTRY, elementBox, elementMisfit, isElId, isOwn, misfit, slotKey, type LayoutSpec, type LibraryIndex, type Piece, type SlotDef } from "../spec/arrangement";
 import { bandLayer, bottom, PICTURE_START, canvasKey, CANVAS_NAME, isCanvasName, carried, cleanFrame, colsOf, inside, isPanel, layerOf, pullUp, pushDown, together, type Canvas, type CanvasFrame, type CanvasPiece } from "../spec/canvas";
-import type { DropTarget, Edit, Fine, PieceRef, SlotRef } from "./edits";
-import { cardZones, clearOfLive, isLive, ZONE_NAMES, ZONES, type Zone } from "../spec/card";
+import { fits } from "../spec/scope";
+import { CANT } from "./scope-words";
+import type { DropTarget, Edit, Fine, PieceRef, SlotRef, ZoneOp } from "./edits";
+import { sameTemplate, zoneTemplate, BODY_ZONES, CARD_COLS, cardZones, clearOfLive, columnWidths, holdIn, isLive, moveEdge, ZONE_MIN_COLS, ZONE_NAMES, ZONES, type BodyZone, type Zone } from "../spec/card";
 
 export class CanvasRefused extends Error {}
 const refuse = (reason: string): never => {
   throw new CanvasRefused(reason);
 };
 
-const onCanvas = (r: SlotRef | undefined): boolean => isCanvasName(r?.slot);
+// A ref is on a canvas when its name is a canvas name and the part has that canvas, the buyer's
+// or the library's. Slots of other parts share some of those names (an index part's "main", the
+// post row's "mini" before L2d), so the name alone never decides.
+const canvasOn = (spec: LayoutSpec, lib: LibraryIndex) => (r: SlotRef | undefined): boolean => {
+  if (!r || !isCanvasName(r.slot)) return false;
+  const part = spec.parts[r.section]?.part;
+  return !!part && (!!spec.layout?.canvases?.[`${part}/${r.slot}`] || !!lib.canvases?.[`${part}/${r.slot}`]);
+};
 // What the buyer calls a canvas in a note.
 export const placeName = (section: LayoutSection): string => (section === "navigation" ? "menu bar" : section === "header" ? "header" : section === "postRow" ? "post" : "card");
 const COPY_MAX = 19;
@@ -41,7 +50,8 @@ const colPx = (c: Canvas): number => canvasWidth(colsOf(c)) / colsOf(c);
 // The section's own wrapper slots: what its canvas replaces. Buyer boxes (S32) stay slots.
 // A card's zones (L2) replace the slots of its card template.
 export function canvasSlots(lib: LibraryIndex, part: string, zone: string = CANVAS_NAME): [string, SlotDef][] {
-  const template = zone === CANVAS_NAME ? "wrapper" : lib.parts[part]?.card;
+  const card = lib.parts[part]?.card;
+  const template = zone === CANVAS_NAME ? "wrapper" : card ? zoneTemplate(card, zone) : undefined;
   return Object.entries(lib.parts[part]?.slots ?? {}).filter(([n, d]) => d.template === template && !/^box-/.test(n) && !d.list);
 }
 // A piece the part itself draws: a panel named by its slot, or a menu that opens (L1a-3). It
@@ -71,7 +81,7 @@ function open(spec: LayoutSpec, section: LayoutSection, lib: LibraryIndex, seen?
   if (!part) return refuse("There is no part here");
   const key = `${part}/${zone}`;
   const have = spec.layout?.canvases?.[key];
-  if (!have && zone !== CANVAS_NAME && cardZones(spec.layout?.canvases, part).length) refuse(`The ${placeName(section)} has no ${ZONE_NAMES[zone as Zone]?.toLowerCase() ?? "such zone"}`);
+  if (!have && zone !== CANVAS_NAME && cardZones(spec.layout?.canvases, part).some((z) => sameTemplate(z, zone))) refuse(`The ${placeName(section)} has no ${ZONE_NAMES[zone as Zone]?.toLowerCase() ?? "such zone"}`);
   const made = have ?? (zone === CANVAS_NAME ? convert(spec, section, part, key, lib, seen) : convertCard(spec, section, part, zone, lib, seen));
   return { key, part, section, zone, canvas: structuredClone(made) };
 }
@@ -83,7 +93,7 @@ const openRef = (spec: LayoutSpec, r: SlotRef, lib: LibraryIndex, seen?: Fine): 
 // the first piece of its slot there, else the first zone. seen: the measured cells of the zone the
 // first edit is in. Returns that zone's canvas; the others are stored.
 function convertCard(spec: LayoutSpec, section: LayoutSection, part: string, zone: string, lib: LibraryIndex, seen?: Fine): Canvas {
-  const zones = ZONES.filter((z) => lib.canvases?.[`${part}/${z}`]);
+  const zones = ZONES.filter((z) => lib.canvases?.[`${part}/${z}`] && sameTemplate(z, zone));
   if (!zones.length || !lib.parts[part]?.card) return refuse(`This ${placeName(section)} can't be placed freely yet`);
   if (!zones.includes(zone as Zone)) return refuse(`The ${placeName(section)} has no such zone`);
   const start = Object.fromEntries(zones.map((z) => [z, structuredClone(lib.canvases![`${part}/${z}`]!)])) as Record<Zone, Canvas>;
@@ -291,6 +301,7 @@ function leaveBox(spec: LayoutSpec, address: string): void {
 // True when the edit belongs to a canvas (and was applied to spec). run: applyEdit's own step,
 // for the half of a move that lands in or leaves a slot.
 export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run: (e: Edit) => void, slotPiece: SlotPieceOf): boolean {
+  const onCanvas = canvasOn(spec, lib);
   const piece = "piece" in edit ? edit.piece : undefined;
   const target = "target" in edit ? edit.target : undefined;
   // A library element on a canvas, moved, hidden or shown from outside it (F5c, K3).
@@ -329,7 +340,7 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
     else delete on.piece.hidden;
     return true;
   }
-  if (!onCanvas(piece) && !onCanvas(target?.slot) && !(edit.t === "reset" && onCanvas(edit.slot)) && edit.t !== "fit") return false;
+  if (!onCanvas(piece) && !onCanvas(target?.slot) && !(edit.t === "reset" && onCanvas(edit.slot)) && edit.t !== "fit" && edit.t !== "zone") return false;
   switch (edit.t) {
     case "drop": {
       if (onCanvas(piece) && onCanvas(target!.slot)) {
@@ -340,7 +351,7 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
           // to another, L2): it keeps its id when the new canvas has none like it, and who sees it.
           const from = openRef(spec, piece!, lib);
           const p = find(from, piece!.id);
-          const sameCard = piece!.section === target!.slot.section;
+          const sameCard = piece!.section === target!.slot.section && sameTemplate(piece!.slot, target!.slot.slot);
           if (ownDrawn(lib, from.part, p) && !sameCard) refuse(`This ${ownDrawn(lib, from.part, p)} belongs to the ${placeName(from.section)}`);
           const o = openRef(spec, target!.slot, lib, t.fine);
           const id = idsOf(o).has(p.id) ? newId(o, p.entry) : p.id;
@@ -349,6 +360,10 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
           const own = canvasSlots(lib, o.part, o.zone).some(([, d]) => d.blocks[kind as keyof typeof d.blocks]);
           const home = canvasSlots(lib, from.part, from.zone).find(([, d]) => d.blocks[kind as keyof typeof d.blocks])?.[1];
           const block = p.block ?? (own ? undefined : home?.blocks[kind as keyof typeof home.blocks]);
+          // Into another template (the mini profile's zone, L2d): its macros must work there.
+          const toT = canvasSlots(lib, o.part, o.zone)[0]?.[1].template;
+          const fromT = home?.template;
+          if (block && toT && fromT && toT !== fromT && !isElId(p.id) && !fits(lib.scope ?? {}, block, toT, [fromT])) refuse(CANT);
           const moved: CanvasPiece = { ...structuredClone(p), id, ...(block ? { block } : {}) };
           delete moved.layer;
           delete moved.phone;
@@ -552,6 +567,9 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
       store(spec, o);
       return true;
     }
+    case "zone":
+      zoneEdit(spec, edit.section, edit.op, lib);
+      return true;
     case "reset": {
       const part = spec.parts[edit.slot.section]?.part;
       if (part) for (const name of [CANVAS_NAME, ...ZONES]) delete spec.layout?.canvases?.[`${part}/${name}`];
@@ -564,3 +582,81 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
 }
 
 
+
+// A card's zones (L2c). The card is converted first when it is not yet. Body columns keep their
+// names (a zone's box in the template stays with its pieces), print in name order and fill the
+// card's 48 columns.
+const NEW_ZONE_ROWS = 5;
+function zoneEdit(spec: LayoutSpec, section: LayoutSection, op: ZoneOp, lib: LibraryIndex): void {
+  const part = spec.parts[section]?.part;
+  if (!part || !lib.parts[part]?.card) return refuse(`This ${placeName(section)} has no zones`);
+  if (!cardZones(spec.layout?.canvases, part).some((z) => z !== "mini")) {
+    const first = ZONES.find((z) => z !== "mini" && lib.canvases?.[`${part}/${z}`]);
+    if (!first) return refuse(`This ${placeName(section)} can't be placed freely yet`);
+    store(spec, open(spec, section, lib, undefined, first));
+  }
+  const all = spec.layout!.canvases!;
+  const key = (z: Zone) => `${part}/${z}`;
+  const cols = BODY_ZONES.filter((z) => all[key(z)]);
+  const widths = columnWidths(all, part);
+  const setWidths = (names: BodyZone[], w: number[]) => names.forEach((z, i) => (all[key(z)] = holdIn(all[key(z)]!, w[i]!)));
+  switch (op.op) {
+    case "addColumn": {
+      if (cols.length >= BODY_ZONES.length) return refuse(`A ${placeName(section)} has at most ${BODY_ZONES.length} columns`);
+      const widest = widths.indexOf(Math.max(...widths));
+      const half = Math.floor(widths[widest]! / 2);
+      if (half < ZONE_MIN_COLS) return refuse("No column is wide enough to share");
+      const free = BODY_ZONES.filter((z) => !all[key(z)]);
+      // After the last column when a name is free there, else before the first.
+      const last = cols[cols.length - 1];
+      const name = free.find((z) => !last || z > last) ?? free[0]!;
+      all[key(name)] = { pieces: [], height: NEW_ZONE_ROWS };
+      const names = BODY_ZONES.filter((z) => all[key(z)]);
+      const w = names.map((z) => (z === name ? half : z === cols[widest] ? widths[widest]! - half : widths[cols.indexOf(z)]!));
+      setWidths(names, w);
+      return;
+    }
+    case "removeColumn": {
+      const i = cols.indexOf(op.zone as BodyZone);
+      if (i < 0) return refuse("That column is gone");
+      if (cols.length === 1) return refuse(`A ${placeName(section)} needs at least one column`);
+      // Its pieces go to the column beside it (the one before, or the next for the first), under
+      // what is there.
+      const to = cols[i > 0 ? i - 1 : 1]!;
+      const from = all[key(cols[i]!)]!;
+      const into = all[key(to)]!;
+      if (from.pieces.some((p) => into.pieces.some((q) => q.id === p.id))) return refuse("The column beside it holds the same piece");
+      const low = Math.max(0, ...into.pieces.map((q) => bottom(q.frame)));
+      const top = Math.min(...from.pieces.map((p) => p.frame.y), Infinity);
+      into.pieces = [...into.pieces, ...from.pieces.map((p) => ({ ...p, frame: { ...p.frame, y: p.frame.y - (Number.isFinite(top) ? top : 0) + low } }))];
+      delete all[key(cols[i]!)];
+      const names = cols.filter((_z, k) => k !== i);
+      setWidths(names, names.map((z) => widths[cols.indexOf(z)]! + (z === to ? widths[i]! : 0)));
+      return;
+    }
+    case "width": {
+      const i = cols.indexOf(op.zone as BodyZone);
+      if (i < 0) return refuse("That column is gone");
+      if (cols.length === 1) return refuse(`One column fills the ${placeName(section)}`);
+      const by = Math.round(op.cols) - widths[i]!;
+      // The edge on its right moves, or on its left for the last column.
+      const w = i < cols.length - 1 ? moveEdge(widths, i, by) : moveEdge(widths, i - 1, -by);
+      if (w.every((x, k) => x === widths[k])) return refuse(`Each column is at least ${ZONE_MIN_COLS} of ${CARD_COLS} wide`);
+      setWidths(cols, w);
+      return;
+    }
+    case "bar": {
+      const k = key(op.bar);
+      if (op.show) {
+        if (all[k]) return refuse("It shows already");
+        all[k] = { pieces: [], height: NEW_ZONE_ROWS };
+        return;
+      }
+      const bar = all[k];
+      if (!bar) return refuse("It is hidden already");
+      if (bar.pieces.some((p) => !p.hidden)) return refuse(`Move its pieces out first: only an empty ${ZONE_NAMES[op.bar].toLowerCase()} can be hidden`);
+      delete all[k];
+      return;
+    }
+  }
+}

@@ -136,12 +136,23 @@ describe("library/canvases.json", () => {
   it("renders every canvas from its starting frames with no hard issue", () => {
     const base = JSON.parse(readFileSync("library/specs/foundation.json", "utf8")) as ReturnType<typeof makeSample>;
     for (const [key, c] of Object.entries(canvases)) {
+      if (!key.endsWith("/main")) continue;
       const part = key.slice(0, -"/main".length);
       const section = part.split(".")[0]!;
       const spec = { ...structuredClone(base), parts: { ...base.parts, [section]: { part, modifiers: {} } }, layout: { boxes: {}, canvases: { [key]: c } } };
       const out = renderJcinkSkin(themeSpecSchema.parse(spec));
       expect(out.issues.filter((i) => i.severity === "hard"), key).toEqual([]);
       expect(out.skin.wrapper, key).toContain('class="mw-canvas"');
+    }
+    // A card's zones render together (L2).
+    const cards = new Set(Object.keys(canvases).filter((k) => !k.endsWith("/main")).map((k) => k.slice(0, k.lastIndexOf("/"))));
+    for (const part of cards) {
+      const section = part.split(".")[0]!;
+      const zones = Object.fromEntries(Object.entries(canvases).filter(([k]) => k.startsWith(`${part}/`)));
+      const spec = { ...structuredClone(base), parts: { ...base.parts, [section]: { part, modifiers: {} } }, layout: { boxes: {}, canvases: zones } };
+      const out = renderJcinkSkin(themeSpecSchema.parse(spec));
+      expect(out.issues.filter((i) => i.severity === "hard"), part).toEqual([]);
+      expect(Object.values(out.skin.templates).join(""), part).toContain("data-mw-card");
     }
   });
 });

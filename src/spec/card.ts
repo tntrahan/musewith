@@ -20,10 +20,17 @@ export const CARD_COLS = CANVAS_COLS;
 export const BAR_ZONES = ["top", "bottom"] as const;
 export const BODY_ZONES = ["c1", "c2", "c3"] as const;
 export type BodyZone = (typeof BODY_ZONES)[number];
-export type Zone = "top" | BodyZone | "bottom";
+// "mini": a card of its own in another template, the mini profile (L2d). It is one zone, as wide
+// as its box, MINI_COLS columns.
+export type Zone = "top" | BodyZone | "bottom" | "mini";
 // Print order: the top bar, the body columns left to right, the bottom bar.
-export const ZONES: readonly Zone[] = ["top", "c1", "c2", "c3", "bottom"];
-export const ZONE_NAMES: Record<Zone, string> = { top: "Top bar", c1: "First column", c2: "Second column", c3: "Third column", bottom: "Bottom bar" };
+export const ZONES: readonly Zone[] = ["top", "c1", "c2", "c3", "bottom", "mini"];
+export const ZONE_NAMES: Record<Zone, string> = { top: "Top bar", c1: "First column", c2: "Second column", c3: "Third column", bottom: "Bottom bar", mini: "Mini profile" };
+export const MINI_COLS = 12;
+// The template a zone fills: the mini profile's own, else the card's. A zone converts with the
+// other zones of its template, all at once.
+export const zoneTemplate = (cardTemplate: string, zone: string): string => (zone === "mini" ? "mini_profile" : cardTemplate);
+export const sameTemplate = (a: string, b: string): boolean => (a === "mini") === (b === "mini");
 // A body column is never narrower than this many columns.
 export const ZONE_MIN_COLS = 8;
 
@@ -31,14 +38,14 @@ export const ZONE_MIN_COLS = 8;
 export const CARD_TEMPLATE: Readonly<Record<string, string>> = { postRow: "post_row" };
 
 // Parts whose card is placed freely (L2). Each needs its starting frames in library/canvases.json.
-export const CARD_CANVAS_PARTS: readonly string[] = [];
+export const CARD_CANVAS_PARTS: readonly string[] = ["postRow.foundation", "postRow.side", "postRow.top", "postRow.editorial"];
 export const cardReady = (part: string): boolean => CARD_CANVAS_PARTS.includes(part);
 
 export const isZone = (name: string): name is Zone => (ZONES as readonly string[]).includes(name);
 export const zoneKey = (part: string, zone: Zone): string => `${part}/${zone}`;
 
 // Kinds that print live words of any length: they sit only in body columns and grow.
-export const LIVE_CARD_KINDS: readonly string[] = ["post", "miniprofile"];
+export const LIVE_CARD_KINDS: readonly string[] = ["post", "miniprofile", "fields"];
 const kindOf = (p: CanvasPiece): string => (typeof p.entry === "string" ? p.entry : p.entry.kind);
 export const isLive = (p: CanvasPiece): boolean => LIVE_CARD_KINDS.includes(kindOf(p));
 
@@ -49,7 +56,7 @@ export function cardZones(canvases: Record<string, Canvas> | undefined, part: st
 
 // Every part with a card zone among these canvases.
 export function cardParts(canvases: Record<string, Canvas> | undefined): string[] {
-  return [...new Set(Object.keys(canvases ?? {}).flatMap((k) => { const m = /^(.+)\/(top|c[123]|bottom)$/.exec(k); return m ? [m[1]!] : []; }))];
+  return [...new Set(Object.keys(canvases ?? {}).flatMap((k) => { const m = /^(.+)\/(top|c[123]|bottom|mini)$/.exec(k); return m ? [m[1]!] : []; }))];
 }
 
 // The body columns' widths, left to right.

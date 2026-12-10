@@ -18,7 +18,7 @@ import { composePreview } from "../src/preview/compose";
 import { parseThemeSpec, type ThemeSpec } from "../src/spec/schema";
 import { CANVAS_COLS, CANVAS_DESIGN_WIDTH, CANVAS_ROW, NAV_CANVAS_PARTS } from "../src/spec/sections";
 import { FIT_SLACK, WORD_KINDS, WORD_SPARE, cleanFrame, pushDown, type Canvas, type CanvasPiece } from "../src/spec/canvas";
-import { BODY_ZONES, CARD_CANVAS_PARTS, ZONES, fitWidths, isLive } from "../src/spec/card";
+import { BODY_ZONES, CARD_CANVAS_PARTS, MINI_COLS, ZONES, fitWidths, isLive, zoneTemplate, type Zone } from "../src/spec/card";
 import type { LayoutSection } from "../src/spec/sections";
 
 const require = createRequire(import.meta.url);
@@ -269,11 +269,12 @@ for (const id of CARD_CANVAS_PARTS) {
   for (const z of ZONES) {
     const zm = m[z];
     if (!zm) continue;
-    const cols = (BODY_ZONES as readonly string[]).includes(z) ? widths[body.indexOf(z as never)]! : CANVAS_COLS;
+    const cols = z === "mini" ? MINI_COLS : (BODY_ZONES as readonly string[]).includes(z) ? widths[body.indexOf(z as never)]! : CANVAS_COLS;
     const col = zm.inner.width / cols;
     const rowsOf = (b: Box) => Math.max(1, Math.ceil(b.height / CANVAS_ROW));
     let pieces: CanvasPiece[] = zm.pieces.map((p) => {
       seen.add(p.id);
+      seen.add(`${z}/${p.id}`);
       const frame = p.self
         ? { x: 0, y: 0, w: cols, h: rowsOf(p.box) }
         : cleanFrame({ x: Math.round((p.box.left - zm.inner.left) / col), y: Math.round((p.box.top - zm.inner.top) / CANVAS_ROW), w: Math.max(1, Math.round(p.box.width / col)), h: rowsOf(p.box) }, cols);
@@ -282,29 +283,43 @@ for (const id of CARD_CANVAS_PARTS) {
       return piece;
     });
     // Live pieces start short, and what lay under them rises.
-    for (const p of pieces.filter(isLive)) {
+    for (const id of pieces.filter(isLive).map((q) => q.id)) {
+      const p = pieces.find((q) => q.id === id)!;
       const by = p.frame.h - LIVE_START;
       if (by <= 0) continue;
       const low = p.frame.y + p.frame.h;
       pieces = pieces.map((q) => (q !== p && q.frame.y >= low && q.frame.x < p.frame.x + p.frame.w && p.frame.x < q.frame.x + q.frame.w ? { ...q, frame: { ...q.frame, y: q.frame.y - by } } : q));
       p.frame = { ...p.frame, h: LIVE_START };
     }
-    out[`${id}/${z}`] = { pieces, ...(cols !== CANVAS_COLS || (BODY_ZONES as readonly string[]).includes(z) ? { cols } : {}) };
+    out[`${id}/${z}`] = { pieces, ...(cols !== CANVAS_COLS || z === "mini" || (BODY_ZONES as readonly string[]).includes(z) ? { cols } : {}) };
   }
   // A default piece that draws nothing for the sample's guest (the post buttons need a member,
   // the portrait an avatar) goes in its slot's zone, in the first free spot along the row its
   // slot's pieces sit in, so the first drag never loses it. Listed for review.
   for (const [slot, info] of Object.entries(part.manifest.slots ?? {})) {
-    if (info.template !== card.template) continue;
-    const home = ZONES.find((z) => info.default.some((k) => out[`${id}/${z}`]?.pieces.some((p) => p.id === k)));
+    if (!Object.keys(card.zones).some((z) => zoneTemplate(card.template, z) === info.template)) continue;
+    const mine = (z: Zone) => !!card.zones[z] && zoneTemplate(card.template, z) === info.template;
+    // A slot none of whose pieces showed goes in its template's first zone (the mini profile's picture).
+    const home = ZONES.find((z) => mine(z) && info.default.some((k) => out[`${id}/${z}`]?.pieces.some((p) => p.id === k))) ?? ZONES.find((z) => mine(z) && out[`${id}/${z}`]);
     const c = home && out[`${id}/${home}`];
     if (!c) continue;
     const cols = c.cols ?? CANVAS_COLS;
-    const row = c.pieces.find((p) => info.default.includes(p.id as never))!.frame;
+    const row = (c.pieces.find((p) => info.default.includes(p.id as never)) ?? c.pieces[0] ?? { frame: { x: 0, y: 0, w: cols, h: 3 } }).frame;
     const hit = (x: number, w: number, y: number, h: number) => c.pieces.some((q) => q.frame.x < x + w && x < q.frame.x + q.frame.w && q.frame.y < y + h && y < q.frame.y + q.frame.h);
+    const shown = info.default.filter((k) => seen.has(`${home}/${k}`));
     for (const kind of info.default) {
-      if (seen.has(kind)) continue;
-      seen.add(kind);
+      if (seen.has(`${home}/${kind}`)) continue;
+      seen.add(`${home}/${kind}`);
+      // A picture that leads the mini profile (its portrait) goes on top, a square the
+      // zone's width, and the rest moves down under it.
+      if (home === "mini" && (kind === "portrait" || PICTURES.has(kind)) && (!shown.length || info.default.indexOf(kind) < info.default.indexOf(shown[0]!))) {
+        const h = Math.round(m[home]!.inner.width / CANVAS_ROW);
+        const top = Math.min(...c.pieces.map((q) => q.frame.y));
+        for (const q of c.pieces) q.frame = { ...q.frame, y: q.frame.y - top + h };
+        c.pieces.unshift({ id: kind, entry: kind, frame: { x: 0, y: 0, w: cols, h }, ratio: 1 });
+        problems.push(`${id}: ${slot}/${kind} did not show, placed on top`);
+        continue;
+      }
       const w = Math.min(row.w, 6);
       let x = -1;
       for (let at = cols - w; at >= 0 && x < 0; at--) if (!hit(at, w, row.y, row.h)) x = at;

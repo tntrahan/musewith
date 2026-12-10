@@ -28,7 +28,7 @@ import { BLOCK_KINDS, LAYOUT_SECTIONS, SPLITS, type BlockKind, type LayoutSectio
 import { protect } from "./frame-script";
 import { migrate, MigrateError } from "../spec/migrate";
 import { canvasKey, isPanel, layerOf, PICTURE_START, seenBy } from "../spec/canvas";
-import { cardReady, cardZones, ZONES } from "../spec/card";
+import { cardReady, cardZones, MINI_COLS, sameTemplate, zoneTemplate, ZONES } from "../spec/card";
 import { OWN_PIECE_NAMES, CANVAS_COLS, CANVAS_DESIGN_WIDTH, SHAPE_BLOCKS, canvasReady } from "../spec/sections";
 import { allPieces, arrangementOf, renderPick, startGrid, componentOf, componentSlots, isOwn, kindOf, pieceBlock, type LibraryIndex } from "../spec/arrangement";
 import { briefOf, type ScopeBriefs } from "../editor/scope-words";
@@ -231,6 +231,9 @@ function fromFrame(m: FromFrame): void {
       } else finding = null;
       return;
     }
+    case "colWidth":
+      layoutEdit({ t: "zone", section: m.section, op: { op: "width", zone: m.zone, cols: m.cols } });
+      return;
     case "fit":
       if (lastWhy === "edit" || lastWhy === "look") session().amend({ t: "fit", section: m.section, sizes: m.sizes });
       return;
@@ -519,20 +522,23 @@ function cardBoot(spec: ThemeSpec, slots: Record<string, SlotMeta>, section: Lay
   const part = spec.parts[section]?.part;
   const def = part ? library.parts[part] : undefined;
   if (!part || !def?.card || !cardReady(part)) return;
-  const own = Object.entries(def.slots).filter(([, d]) => d.template === def.card);
-  for (const [n] of own) delete slots[`${section}/${n}`];
-  const made = cardZones(spec.layout?.canvases, part).length > 0;
+  const madeZones = cardZones(spec.layout?.canvases, part);
   for (const z of ZONES) {
     const key = `${part}/${z}`;
+    // A zone converts with the other zones of its template (the mini profile's on its own).
+    const made = madeZones.some((m) => sameTemplate(m, z));
     const canvas = made ? spec.layout?.canvases?.[key] : library.canvases?.[key];
     if (!canvas) continue;
+    const template = zoneTemplate(def.card, z);
+    const own = Object.entries(def.slots).filter(([, d]) => d.template === template);
+    for (const [n] of own) delete slots[`${section}/${n}`];
     const seen = canvas.pieces.filter((p) => !p.hidden);
     const layers = Object.fromEntries(seen.map((p) => [p.id, layerOf(p)]).filter(([, l]) => l !== 0));
-    const cols = canvas.cols ?? CANVAS_COLS;
+    const cols = canvas.cols ?? (z === "mini" ? MINI_COLS : CANVAS_COLS);
     slots[`${section}/${z}`] = {
-      component: componentOf(section, def.card),
-      takes: [...new Set(own.flatMap(([, d]) => d.kinds).concat(def.openers ?? []))],
-      template: def.card,
+      component: componentOf(section, template),
+      takes: [...new Set(own.flatMap(([, d]) => d.kinds).concat(template === def.card ? (def.openers ?? []) : []))],
+      template,
       mode: "grid",
       axis: "row",
       part,

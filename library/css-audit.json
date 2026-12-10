@@ -96,12 +96,22 @@
   },
   {
     "file": "parts/postRow/side/style.css",
+    "selector": ".mw-postrow-alternate-true .mwp:nth-of-type(even) > .mw-card-body > .mw-zone-c1",
+    "why": "Jcink repeats this element once per row, forum, post or member, and the editor never reorders those repeats."
+  },
+  {
+    "file": "parts/postRow/side/style.css",
     "selector": ".mw-postrow-side-right.mw-postrow-alternate-true .mwp:nth-of-type(even) .mwp-body",
     "why": "Jcink repeats this element once per row, forum, post or member, and the editor never reorders those repeats."
   },
   {
     "file": "parts/postRow/side/style.css",
     "selector": ".mw-postrow-side-right.mw-postrow-alternate-true .mwp:nth-of-type(even) .mwp-side",
+    "why": "Jcink repeats this element once per row, forum, post or member, and the editor never reorders those repeats."
+  },
+  {
+    "file": "parts/postRow/side/style.css",
+    "selector": ".mw-postrow-side-right.mw-postrow-alternate-true .mwp:nth-of-type(even) > .mw-card-body > .mw-zone-c1",
     "why": "Jcink repeats this element once per row, forum, post or member, and the editor never reorders those repeats."
   },
   {

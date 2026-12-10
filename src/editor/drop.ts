@@ -28,6 +28,7 @@ import type { GridCell } from "../spec/sections";
 import { familyOf, type PieceId } from "../spec/arrangement";
 import type { DropTarget, Fine, PieceRef, SlotRef } from "./edits";
 import { FINE_ROW } from "../spec/sections";
+import { isZone } from "../spec/card";
 import { CANT, reasonFor, type ScopeBriefs } from "./scope-words";
 
 export interface Rect {
@@ -248,7 +249,11 @@ function gridTarget(s: SlotScene, p: { x: number; y: number }, drag: DragInfo): 
   const self = home ? drag.piece!.id : undefined;
   // In fine rows a piece from elsewhere keeps its height on the page (a chip: 40 px).
   const tall = drag.self?.[0] ? drag.self[0].bottom - drag.self[0].top : 40;
-  const size0 = home && drag.size ? drag.size : (s.sizes?.[drag.kind] ?? DEFAULT_SIZE);
+  // Between zones of one card (L2) a piece keeps its width on the page.
+  const sib = !home && !!drag.piece && !!drag.self?.[0] && drag.piece.section === s.slot.section && isZone(drag.piece.slot) && isZone(s.slot.slot);
+  const colW = xs[0] ? xs[0][1] - xs[0][0] : 0;
+  const keep = sib && colW > 0 ? { w: Math.max(1, Math.ceil((drag.self![0]!.right - drag.self![0]!.left - 1) / colW)), h: 1 } : null;
+  const size0 = home && drag.size ? drag.size : (keep ?? s.sizes?.[drag.kind] ?? DEFAULT_SIZE);
   const size = s.fineRows && !home ? { w: size0.w, h: Math.max(1, Math.round(tall / FINE_ROW)) } : size0;
   let w = Math.max(1, Math.min(cols, size.w));
   let h = Math.max(1, Math.min(rows, size.h));

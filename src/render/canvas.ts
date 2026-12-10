@@ -258,15 +258,22 @@ export function printGrid(canvas: Canvas, print: (p: CanvasPiece) => CanvasPrint
 // mark: the preview's "<section>" for the editor's data attributes.
 // boxes: a zone's own element from the part (the post header's bar), whose look it keeps: its
 // background, border and padding draw around the zone's grid.
+// One zone's grid: its own rows (a live piece's last row grows), a body column's share of the card.
+function printZone(c: Canvas, z: Zone, print: (p: CanvasPiece) => CanvasPrint, mark?: string, share = false): string {
+  return printGrid(c, print, mark ? `${mark}/${z}` : undefined, { rows: zoneRows(c, canvasRows(c), CANVAS_ROW), cls: `mw-zone mw-zone-${z}`, ...(share ? { extra: `--mw-share: ${colsOf(c)}` } : {}) });
+}
+
 export function printCard(src: CanvasSource, zones: Partial<Record<Zone, Canvas>>, print: (p: CanvasPiece) => CanvasPrint, mark?: string, boxes: Partial<Record<Zone, ElNode>> = {}): string {
   const grid = (z: Zone) => {
     const c = zones[z]!;
     const body = (BODY_ZONES as readonly string[]).includes(z);
-    const g = printGrid(c, print, mark ? `${mark}/${z}` : undefined, { rows: zoneRows(c, canvasRows(c), CANVAS_ROW), cls: `mw-zone mw-zone-${z}`, ...(body && !boxes[z] ? { extra: `--mw-share: ${colsOf(c)}` } : {}) });
+    const g = printZone(c, z, print, mark, body && !boxes[z]);
     const box = boxes[z];
     if (!box) return g;
     const open = box.open.replace(/^<([a-zA-Z][\w-]*)/, (m) => `${m} data-mw-zone-box${body ? ` style="--mw-share: ${colsOf(c)}"` : ""}`);
-    return `${open}\n${g}\n${box.close || `</${box.tag}>`}`;
+    // An ornament divider in the zone's own element (the Editorial header's) stays, after the grid.
+    const orn = box.kids.filter((k): k is ElNode => k.t === "el" && /(^|\s)mw-orn(\s|$)/.test(classOf(k.open) ?? ""));
+    return `${open}\n${g}\n${orn.length ? `${printTree(orn)}\n` : ""}${box.close || `</${box.tag}>`}`;
   };
   const has = (z: Zone) => !!zones[z];
   const out: string[] = [];
@@ -275,6 +282,8 @@ export function printCard(src: CanvasSource, zones: Partial<Record<Zone, Canvas>
   const cols = BODY_ZONES.filter(has);
   if (cols.length) out.push(`<div class="mw-card-body">\n${cols.map(grid).join("\n")}\n</div>`);
   if (has("bottom")) out.push(grid("bottom"));
+  // The mini profile's one zone (L2d), in its own template.
+  if (has("mini")) out.push(grid("mini"));
   const open = src.open.replace(/^<([a-zA-Z][\w-]*)/, (m) => `${m} data-mw-card`);
   return `${src.before}${open}\n${out.join("\n")}\n${src.close}${src.after}`;
 }

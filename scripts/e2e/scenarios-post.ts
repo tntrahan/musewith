@@ -1,4 +1,4 @@
-// Acceptance scenarios P1 to P7: the post as a card canvas with zones (canvas zones plan, L2,
+// Acceptance scenarios P1 to P10: the post as a card canvas with zones (canvas zones plan, L2,
 // docs/editor-plan-canvas-zones.md, "Card canvases"). Written before the editor work, so they fail
 // until L2 lands. Post pieces are postRow/<zone>/<id>: zones top, c1 to c3 and bottom, each a grid
 // canvas:postRow/<zone>. Every post on the topic page prints the same card.
@@ -41,6 +41,11 @@ async function belowPost(b: Builder, id: string): Promise<{ post: number; piece:
 }
 
 const POST: Spec = structuredClone(BASE.spec);
+const SIDE_RIGHT: Spec = (() => {
+  const s = structuredClone(BASE.spec);
+  s.parts.postRow = { part: "postRow.side", modifiers: { side: "right" } } as Spec["parts"]["postRow"];
+  return s;
+})();
 
 export const POSTS: Scenario[] = [
   {
@@ -57,7 +62,7 @@ export const POSTS: Scenario[] = [
       const p = pieceIn(s, "bottom", "date");
       if (!p) throw new Error("the date is not in the bottom bar");
       const now = await b.rectOf(AT("bottom", "date"));
-      if (Math.abs(now.w - was.w) > 24) throw new Error(`the date changed size: ${was.w} to ${now.w}`);
+      if (Math.abs(now.w - was.w) > 24) throw new Error(`the date changed size: ${was.w} to ${now.w} ${JSON.stringify(zoneOf(s, "top"))} ${JSON.stringify(zoneOf(s, "bottom"))}`);
       await b.undoAll(1);
     },
   },
@@ -90,7 +95,7 @@ export const POSTS: Scenario[] = [
       const s = await b.spec();
       if (pieceIn(s, "top", "post")) throw new Error("the post text went into the top bar");
       if (zoneOf(s, "c2") && !pieceIn(s, "c2", "post")) throw new Error("the post text left its column");
-      expectEqual("pieces in the top bar", (zoneOf(s, "top") ?? zoneOf(before, "top"))?.pieces.some((p) => p.id === "post"), false);
+      expectEqual("pieces in the top bar", (zoneOf(s, "top") ?? zoneOf(before, "top"))?.pieces.some((p) => p.id === "post") ?? false, false);
     },
   },
   {
@@ -142,12 +147,127 @@ export const POSTS: Scenario[] = [
       const { frame } = await b.frame();
       const cols = await frame.evaluate(() => {
         const card = document.querySelector("[data-mw-card]")!;
-        return [...card.querySelectorAll(".mw-card-body > *")].map((c) => { const r = c.getBoundingClientRect(); return { left: Math.round(r.left), top: Math.round(r.top), w: Math.round(r.width) }; });
+        // The preview renames classes: find each body column by its zone.
+        const body = [...card.querySelectorAll('[data-mw-canvas$="/c1"], [data-mw-canvas$="/c2"], [data-mw-canvas$="/c3"]')].map((z) => z.closest("[data-mw-zone-box]") ?? z);
+        return body.map((c) => { const r = c.getBoundingClientRect(); return { left: Math.round(r.left), top: Math.round(r.top), w: Math.round(r.width) }; });
       });
-      if (cols.length < 2) throw new Error(`expected two columns, found ${cols.length}`);
+      if (cols.length < 2) throw new Error(`expected two columns, found ${cols.length} ${await frame.evaluate(() => (document.querySelector("[data-mw-card]")?.outerHTML ?? "no card").replace(/\s+/g, " ").slice(0, 1500))}`);
       if (!(cols[1]!.top > cols[0]!.top)) throw new Error(`the columns do not stack: ${JSON.stringify(cols)}`);
       if (Math.abs(cols[0]!.w - cols[1]!.w) > 2) throw new Error(`the columns are not full width: ${JSON.stringify(cols)}`);
       await width(b, "desktop");
+      await b.undoAll(1);
+    },
+  },
+  {
+    id: "P7",
+    name: "Post card: add a column, set its width, remove it, and a bar with pieces won't hide",
+    seed: POST,
+    async run(b) {
+      await topic(b);
+      await b.select(AT("c2", "post"));
+      await b.card('button[data-zone-op="add"]');
+      let s = await b.spec();
+      const widths = () => ["c1", "c2", "c3"].map((z) => zoneOf(s, z)?.cols ?? 0);
+      if (!zoneOf(s, "c3")) throw new Error("no third column");
+      expectEqual("columns fill the card", widths().reduce((a, c) => a + c, 0), 48);
+      const cards = await (await b.frame()).frame.evaluate(() => [...document.querySelectorAll("[data-mw-card]")].filter((c) => c.querySelector('[data-mw-canvas$="/c3"]')).length);
+      if (cards < 2) throw new Error(`the new column shows in ${cards} posts`);
+      // The post's column narrows by its width box.
+      await b.select(AT("c2", "post"));
+      await b.page.fill(".tune-inspect-place .tune-zone-width input[type=number]", "20");
+      await b.page.press(".tune-inspect-place .tune-zone-width input[type=number]", "Enter");
+      await b.settle();
+      s = await b.spec();
+      expectEqual("the post's column", zoneOf(s, "c2")?.cols, 20);
+      expectEqual("columns fill the card", widths().reduce((a, c) => a + c, 0), 48);
+      await b.select(AT("c2", "post"));
+      await b.card('button[data-zone-op="remove-c3"]');
+      s = await b.spec();
+      if (zoneOf(s, "c3")) throw new Error("the third column is still there");
+      // The bottom bar holds the buttons: it stays, with why.
+      await b.select(AT("c2", "post"));
+      await b.page.click('.tune-inspect-place button[data-zone-op="bottom-hide"]');
+      await b.page.waitForSelector(".tune-inspect-place .tune-slot-error");
+      if (!zoneOf(await b.spec(), "bottom")) throw new Error("the bottom bar was hidden with its pieces");
+      await b.undoAll(3);
+    },
+  },
+  {
+    id: "P8",
+    name: "Post card: drag the edge between the columns, the mini profile column widens in every post",
+    seed: POST,
+    async run(b) {
+      await topic(b);
+      await b.rectOf("canvas:postRow/c2");
+      const { frame, x, y, scale } = await b.frame();
+      // The edge in the first post on screen: between the two column boxes.
+      const e = await frame.evaluate(() => {
+        const [a, c] = ["postRow/c1", "postRow/c2"].map((k) => {
+          const z = [...document.querySelectorAll(`[data-mw-canvas="${k}"]`)].find((n) => n.getBoundingClientRect().top >= 0 && n.getBoundingClientRect().top < innerHeight - 60)!;
+          return (z.closest("[data-mw-zone-box]") ?? z).getBoundingClientRect();
+        }) as [DOMRect, DOMRect];
+        return { x: (a.right + c.left) / 2, y: Math.max(a.top, c.top) + 30, step: (c.right - a.left) / 48 };
+      });
+      const px = x + e.x * scale;
+      const py = y + e.y * scale;
+      const before = zoneOf(await b.spec(), "c1")?.cols ?? 12;
+      await b.page.mouse.move(px, py);
+      await b.page.mouse.down();
+      await b.page.mouse.move(px + 4 * e.step * scale, py, { steps: 8 });
+      await b.page.mouse.up();
+      await b.settle();
+      const s = await b.spec();
+      expectEqual("the first column's width", zoneOf(s, "c1")?.cols, before + 4);
+      expectEqual("columns fill the card", (zoneOf(s, "c1")?.cols ?? 0) + (zoneOf(s, "c2")?.cols ?? 0), 48);
+      if (await b.selRef()) throw new Error(`the edge drag selected ${await b.selRef()}`);
+      await b.undoAll(1);
+    },
+  },
+  {
+    id: "P9",
+    name: "Mini profile zone: the stats move inside the mini profile, the post stays as it was, and the Quote button never goes in",
+    seed: POST,
+    async run(b) {
+      await topic(b);
+      const was = await b.rectOf(AT("mini", "stats"));
+      const zone = await b.rectOf("canvas:postRow/mini");
+      await b.dragPiece(AT("mini", "stats"), () => ({ x: zone.x + was.w / 2 + 2, y: zone.y + zone.h - was.h / 2 - 2 }), "canvas:postRow/mini");
+      let s = await b.spec();
+      const made = Object.keys(s.layout?.canvases ?? {}).filter((k) => k.startsWith(`${s.parts.postRow!.part}/`)).map((k) => k.split("/")[1]);
+      expectEqual("only the mini profile's zone is made", made, ["mini"]);
+      expectEqual("12 columns", zoneOf(s, "mini")?.cols, 12);
+      const p = pieceIn(s, "mini", "stats")!;
+      const start = zoneOf(BASE.spec, "mini");
+      if (start && JSON.stringify(start.pieces.find((q) => q.id === "stats")?.frame) === JSON.stringify(p.frame)) throw new Error("the stats did not move");
+      const { frame } = await b.frame();
+      const every = await frame.evaluate(`[...document.querySelectorAll('[data-mw-canvas="postRow/mini"]')].map((z) => !!z.querySelector('[data-mw-piece="postRow/mini/stats"]'))`);
+      if (!(every as boolean[]).length || (every as boolean[]).some((x) => !x)) throw new Error(`stats in every mini profile: ${JSON.stringify(every)}`);
+      // The mini profile doesn't take the Quote button (its macros work only in the post): a drop
+      // over it goes to the column around it, or nowhere.
+      const q = await b.rectOf(AT("bottom", "quote"));
+      const mini = await b.rectOf("canvas:postRow/mini");
+      await b.dragPiece(AT("bottom", "quote"), () => ({ x: mini.x + q.w / 2 + 2, y: mini.y + 10 }), "canvas:postRow/mini").catch(() => undefined);
+      s = await b.spec();
+      if (pieceIn(s, "mini", "quote")) throw new Error("the Quote button went into the mini profile");
+      const undo = pieceIn(s, "bottom", "quote") ? 1 : 2;
+      await b.undoAll(undo);
+    },
+  },
+  {
+    id: "P10",
+    name: "Side post with the mini profile on the right: the first edit keeps it on the right",
+    seed: SIDE_RIGHT,
+    async run(b) {
+      await topic(b);
+      const left = async () => ({ mini: (await b.rectOf("canvas:postRow/c1")).x, post: (await b.rectOf("canvas:postRow/c2")).x });
+      const was = await left();
+      if (!(was.mini > was.post)) throw new Error(`before the edit the mini profile is not on the right: ${JSON.stringify(was)}`);
+      const d = await b.rectOf(AT("top", "date"));
+      await b.dragPiece(AT("top", "date"), (bar) => ({ x: bar.x + 40 + d.w / 2, y: bar.y + bar.h / 2 }), "canvas:postRow/bottom");
+      const s = await b.spec();
+      if (!pieceIn(s, "bottom", "date")) throw new Error("the date did not move to the bottom bar");
+      const now = await left();
+      if (!(now.mini > now.post)) throw new Error(`after the edit the mini profile moved left: ${JSON.stringify(now)}`);
       await b.undoAll(1);
     },
   },

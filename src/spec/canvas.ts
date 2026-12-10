@@ -16,9 +16,9 @@ import type { PhoneRule } from "./arrangement";
 export const CANVAS_NAME = "main";
 export const canvasKey = (part: string): string => `${part}/${CANVAS_NAME}`;
 // A card's zones are canvases too (L2): "<part>/top", "<part>/c1" to "c3", "<part>/bottom".
-export const CANVAS_KEY = /^[a-zA-Z]+\.[\w-]+\/(?:main|top|c[123]|bottom)$/;
+export const CANVAS_KEY = /^[a-zA-Z]+\.[\w-]+\/(?:main|top|c[123]|bottom|mini)$/;
 // The spot names a canvas answers to in an edit's slot ref.
-export const isCanvasName = (slot: string | undefined): boolean => !!slot && /^(?:main|top|c[123]|bottom)$/.test(slot);
+export const isCanvasName = (slot: string | undefined): boolean => !!slot && /^(?:main|top|c[123]|bottom|mini)$/.test(slot);
 
 export interface CanvasFrame {
   x: number;

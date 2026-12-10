@@ -66,7 +66,9 @@ export const ELEMENTS: Scenario[] = [
       await b.dragEl(group, "postRow/mini/fields", (r) => ({ x: r.x + r.w / 2, y: r.y + 4 }));
       await b.settle();
       const s = await b.spec();
-      expectEqual("boxes holding the group", boxesWith(s, `el:${group}`), [`slot:${s.parts.postRow!.part}/mini`]);
+      // The mini profile is a canvas of its own (L2d): the element lands on it.
+      expectEqual("boxes holding the group", boxesWith(s, `el:${group}`), []);
+      expectEqual("the mini profile's canvas holds the group", (s.layout?.canvases?.[`${s.parts.postRow!.part}/mini`]?.pieces ?? []).some((p) => p.id === `el:${group}`), true);
       const { frame } = await b.frame();
       const inMini = await frame.evaluate((a) => !!document.querySelector(`.mini-profile [data-mw-el="${a}"], [data-mw-piece^="postRow/mini/"][data-mw-el="${a}"]`), group);
       expectEqual("the group shows in the mini profile", inMini, true);

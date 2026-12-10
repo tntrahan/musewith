@@ -11,6 +11,7 @@ import { fillTemplate } from "./template";
 import { googleFontsHref, tokensToCss } from "./tokens";
 import { PHONE_CSS, usesPhoneRules } from "./grid";
 import { CANVAS_CSS, usesCanvas } from "./canvas";
+import { cardZones } from "../spec/card";
 import { MINIPROFILE_CSS, usesMiniToggle } from "./miniprofile";
 import { TOGGLE_SWITCH_CSS, usesToggleSwitch } from "./toggle-switch";
 import { categoryCss } from "./categories";
@@ -73,6 +74,18 @@ export interface PartManifest {
   };
   // Columns of the part's canvas when not 48: a sidebar or the rail (L1b).
   canvasCols?: number;
+}
+
+// A part's rules for its card zones (L2) sit between these lines in its style.css. They print only
+// once the buyer's zones exist, so a skin nobody edited stays byte for byte the same.
+export const CARD_CSS_MARK = "/* mw:card-zones */";
+const CARD_CSS_END = "/* mw:card-zones end */";
+function partCss(css: string, zoned: boolean): string {
+  const at = css.indexOf(`\n${CARD_CSS_MARK}\n`);
+  const end = css.indexOf(`${CARD_CSS_END}\n`, at);
+  if (at < 0 || end < 0) return css;
+  const rules = css.slice(at + CARD_CSS_MARK.length + 2, end);
+  return css.slice(0, at) + (zoned ? `\n${rules}` : "") + css.slice(end + CARD_CSS_END.length + 1);
 }
 
 // The shared files in library/base/ that every skin uses.
@@ -297,7 +310,7 @@ export function skinFrame(
     base.css.subforums,
     base.css.stock,
     ornamentCss + base.css.ornament,
-    ...LAYOUT_SECTIONS.map((s) => parts[s].css),
+    ...LAYOUT_SECTIONS.map((s) => partCss(parts[s].css, cardZones(spec.layout?.canvases, spec.parts[s].part).length > 0)),
     // Container sizes and side widths (F6). Nothing with no page plan.
     ...(spec.layout?.page ? [pageCss(spec.layout.page)] : []),
     // Pieces hidden or reordered on phones (F9). Nothing when no piece has a phone rule.

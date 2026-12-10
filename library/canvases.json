@@ -1676,5 +1676,614 @@
       }
     ],
     "cols": 12
+  },
+  "postRow.foundation/top": {
+    "pieces": [
+      {
+        "id": "name",
+        "entry": "name",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 7,
+          "h": 7
+        }
+      },
+      {
+        "id": "date",
+        "entry": "date",
+        "frame": {
+          "x": 43,
+          "y": 2,
+          "w": 5,
+          "h": 3
+        }
+      },
+      {
+        "id": "portrait",
+        "entry": "portrait",
+        "frame": {
+          "x": 37,
+          "y": 0,
+          "w": 6,
+          "h": 7
+        }
+      }
+    ]
+  },
+  "postRow.foundation/c1": {
+    "pieces": [
+      {
+        "id": "miniprofile",
+        "entry": "miniprofile",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 4
+        }
+      }
+    ],
+    "cols": 12
+  },
+  "postRow.foundation/c2": {
+    "pieces": [
+      {
+        "id": "post",
+        "entry": "post",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 36,
+          "h": 4
+        }
+      }
+    ],
+    "cols": 36
+  },
+  "postRow.foundation/bottom": {
+    "pieces": [
+      {
+        "id": "quote",
+        "entry": "quote",
+        "frame": {
+          "x": 43,
+          "y": 0,
+          "w": 5,
+          "h": 7
+        }
+      },
+      {
+        "id": "report",
+        "entry": "report",
+        "frame": {
+          "x": 38,
+          "y": 0,
+          "w": 5,
+          "h": 7
+        }
+      },
+      {
+        "id": "delete",
+        "entry": "delete",
+        "frame": {
+          "x": 33,
+          "y": 0,
+          "w": 5,
+          "h": 7
+        }
+      },
+      {
+        "id": "edit",
+        "entry": "edit",
+        "frame": {
+          "x": 28,
+          "y": 0,
+          "w": 5,
+          "h": 7
+        }
+      }
+    ]
+  },
+  "postRow.foundation/mini": {
+    "pieces": [
+      {
+        "id": "portrait",
+        "entry": "portrait",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 27
+        },
+        "ratio": 1
+      },
+      {
+        "id": "fields",
+        "entry": "fields",
+        "frame": {
+          "x": 0,
+          "y": 27,
+          "w": 12,
+          "h": 4
+        }
+      },
+      {
+        "id": "links",
+        "entry": "links",
+        "frame": {
+          "x": 0,
+          "y": 33,
+          "w": 12,
+          "h": 4
+        }
+      },
+      {
+        "id": "stats",
+        "entry": "stats",
+        "frame": {
+          "x": 2,
+          "y": 38,
+          "w": 8,
+          "h": 3
+        }
+      }
+    ],
+    "cols": 12
+  },
+  "postRow.side/top": {
+    "pieces": [
+      {
+        "id": "name",
+        "entry": "name",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 43,
+          "h": 6
+        }
+      },
+      {
+        "id": "date",
+        "entry": "date",
+        "frame": {
+          "x": 44,
+          "y": 2,
+          "w": 4,
+          "h": 2
+        }
+      }
+    ]
+  },
+  "postRow.side/c1": {
+    "pieces": [
+      {
+        "id": "miniprofile",
+        "entry": "miniprofile",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 13,
+          "h": 4
+        }
+      }
+    ],
+    "cols": 13
+  },
+  "postRow.side/c2": {
+    "pieces": [
+      {
+        "id": "post",
+        "entry": "post",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 35,
+          "h": 4
+        }
+      }
+    ],
+    "cols": 35
+  },
+  "postRow.side/bottom": {
+    "pieces": [
+      {
+        "id": "quote",
+        "entry": "quote",
+        "frame": {
+          "x": 45,
+          "y": 0,
+          "w": 3,
+          "h": 4
+        }
+      },
+      {
+        "id": "report",
+        "entry": "report",
+        "frame": {
+          "x": 42,
+          "y": 0,
+          "w": 3,
+          "h": 4
+        }
+      },
+      {
+        "id": "delete",
+        "entry": "delete",
+        "frame": {
+          "x": 39,
+          "y": 0,
+          "w": 3,
+          "h": 4
+        }
+      },
+      {
+        "id": "edit",
+        "entry": "edit",
+        "frame": {
+          "x": 36,
+          "y": 0,
+          "w": 3,
+          "h": 4
+        }
+      }
+    ]
+  },
+  "postRow.side/mini": {
+    "pieces": [
+      {
+        "id": "portrait",
+        "entry": "portrait",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 31
+        },
+        "ratio": 1
+      },
+      {
+        "id": "group",
+        "entry": "group",
+        "frame": {
+          "x": 0,
+          "y": 31,
+          "w": 12,
+          "h": 3
+        }
+      },
+      {
+        "id": "fields",
+        "entry": "fields",
+        "frame": {
+          "x": 0,
+          "y": 35,
+          "w": 12,
+          "h": 4
+        }
+      },
+      {
+        "id": "stats",
+        "entry": "stats",
+        "frame": {
+          "x": 0,
+          "y": 40,
+          "w": 12,
+          "h": 2
+        }
+      },
+      {
+        "id": "links",
+        "entry": "links",
+        "frame": {
+          "x": 0,
+          "y": 43,
+          "w": 12,
+          "h": 4
+        }
+      }
+    ],
+    "cols": 12
+  },
+  "postRow.top/top": {
+    "pieces": [
+      {
+        "id": "name",
+        "entry": "name",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 43,
+          "h": 6
+        }
+      },
+      {
+        "id": "date",
+        "entry": "date",
+        "frame": {
+          "x": 44,
+          "y": 2,
+          "w": 4,
+          "h": 2
+        }
+      }
+    ]
+  },
+  "postRow.top/c1": {
+    "pieces": [
+      {
+        "id": "miniprofile",
+        "entry": "miniprofile",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 48,
+          "h": 4
+        }
+      },
+      {
+        "id": "post",
+        "entry": "post",
+        "frame": {
+          "x": 0,
+          "y": 4,
+          "w": 48,
+          "h": 4
+        }
+      }
+    ],
+    "cols": 48
+  },
+  "postRow.top/bottom": {
+    "pieces": [
+      {
+        "id": "quote",
+        "entry": "quote",
+        "frame": {
+          "x": 45,
+          "y": 0,
+          "w": 3,
+          "h": 4
+        }
+      },
+      {
+        "id": "report",
+        "entry": "report",
+        "frame": {
+          "x": 42,
+          "y": 0,
+          "w": 3,
+          "h": 4
+        }
+      },
+      {
+        "id": "delete",
+        "entry": "delete",
+        "frame": {
+          "x": 39,
+          "y": 0,
+          "w": 3,
+          "h": 4
+        }
+      },
+      {
+        "id": "edit",
+        "entry": "edit",
+        "frame": {
+          "x": 36,
+          "y": 0,
+          "w": 3,
+          "h": 4
+        }
+      }
+    ]
+  },
+  "postRow.top/mini": {
+    "pieces": [
+      {
+        "id": "portrait",
+        "entry": "portrait",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 35
+        }
+      },
+      {
+        "id": "group",
+        "entry": "group",
+        "frame": {
+          "x": 0,
+          "y": 37,
+          "w": 11,
+          "h": 3
+        }
+      },
+      {
+        "id": "fields",
+        "entry": "fields",
+        "frame": {
+          "x": 0,
+          "y": 41,
+          "w": 11,
+          "h": 4
+        }
+      },
+      {
+        "id": "stats",
+        "entry": "stats",
+        "frame": {
+          "x": 0,
+          "y": 46,
+          "w": 11,
+          "h": 2
+        }
+      },
+      {
+        "id": "links",
+        "entry": "links",
+        "frame": {
+          "x": 0,
+          "y": 49,
+          "w": 11,
+          "h": 4
+        }
+      }
+    ],
+    "cols": 12
+  },
+  "postRow.editorial/top": {
+    "pieces": [
+      {
+        "id": "group",
+        "entry": "group",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 48,
+          "h": 3
+        }
+      },
+      {
+        "id": "name",
+        "entry": "name",
+        "frame": {
+          "x": 0,
+          "y": 3,
+          "w": 48,
+          "h": 7
+        }
+      },
+      {
+        "id": "date",
+        "entry": "date",
+        "frame": {
+          "x": 0,
+          "y": 10,
+          "w": 48,
+          "h": 3
+        }
+      }
+    ]
+  },
+  "postRow.editorial/c1": {
+    "pieces": [
+      {
+        "id": "miniprofile",
+        "entry": "miniprofile",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 13,
+          "h": 4
+        }
+      }
+    ],
+    "cols": 13
+  },
+  "postRow.editorial/c2": {
+    "pieces": [
+      {
+        "id": "post",
+        "entry": "post",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 35,
+          "h": 4
+        }
+      }
+    ],
+    "cols": 35
+  },
+  "postRow.editorial/bottom": {
+    "pieces": [
+      {
+        "id": "quote",
+        "entry": "quote",
+        "frame": {
+          "x": 45,
+          "y": 0,
+          "w": 3,
+          "h": 4
+        }
+      },
+      {
+        "id": "report",
+        "entry": "report",
+        "frame": {
+          "x": 42,
+          "y": 0,
+          "w": 3,
+          "h": 4
+        }
+      },
+      {
+        "id": "delete",
+        "entry": "delete",
+        "frame": {
+          "x": 39,
+          "y": 0,
+          "w": 3,
+          "h": 4
+        }
+      },
+      {
+        "id": "edit",
+        "entry": "edit",
+        "frame": {
+          "x": 36,
+          "y": 0,
+          "w": 3,
+          "h": 4
+        }
+      }
+    ]
+  },
+  "postRow.editorial/mini": {
+    "pieces": [
+      {
+        "id": "portrait",
+        "entry": "portrait",
+        "frame": {
+          "x": 0,
+          "y": 1,
+          "w": 12,
+          "h": 39
+        }
+      },
+      {
+        "id": "fields",
+        "entry": "fields",
+        "frame": {
+          "x": 0,
+          "y": 43,
+          "w": 12,
+          "h": 4
+        }
+      },
+      {
+        "id": "stats",
+        "entry": "stats",
+        "frame": {
+          "x": 0,
+          "y": 48,
+          "w": 12,
+          "h": 2
+        }
+      },
+      {
+        "id": "links",
+        "entry": "links",
+        "frame": {
+          "x": 0,
+          "y": 50,
+          "w": 12,
+          "h": 4
+        }
+      }
+    ],
+    "cols": 12
   }
 }

@@ -15,20 +15,24 @@ import { ARCH, BASE, boxOf, canon, diff, expectEqual, ids, onCanvas, Rect, Scena
 // keeps its slots until L2: its button bar (a row) and its post header, emptied here so S18 has an
 // empty box (its portrait shows on phones only).
 // S17 and S18 run on the mini profile, a slot box until the mini profile's own canvas (L2).
-const POST: Spec = (() => {
+// The mini profile became a card zone (L2d), so the flow box scenarios use a topic row's side box.
+const ROW_FLOW: Spec = (() => {
   const s = structuredClone(BASE.spec);
   s.layout = s.layout ?? ({ boxes: {} } as NonNullable<Spec["layout"]>);
-  s.layout.boxes["slot:postRow.foundation/mini"] = { pieces: ["portrait", "name", "fields", "links", "stats"].map((k) => ({ id: k, entry: k })) } as unknown as NonNullable<Spec["layout"]>["boxes"][string];
+  s.layout.boxes["slot:topicList.foundation/side"] = { pieces: ["starter", "topicstats", "lastpost", "modbox"].map((k) => ({ id: k, entry: k })) } as unknown as NonNullable<Spec["layout"]>["boxes"][string];
   return s;
 })();
-const MINI_EMPTY: Spec = (() => {
+const SIDE_EMPTY: Spec = (() => {
   const s = structuredClone(BASE.spec);
   s.layout = s.layout ?? ({ boxes: {} } as NonNullable<Spec["layout"]>);
-  s.layout.boxes["slot:postRow.foundation/mini"] = { pieces: [] } as unknown as NonNullable<Spec["layout"]>["boxes"][string];
-  s.layout.boxes["slot:postRow.foundation/head"] = { pieces: ["portrait", "name", "group"].map((k) => ({ id: k, entry: k })) } as unknown as NonNullable<Spec["layout"]>["boxes"][string];
+  s.layout.boxes["slot:topicList.foundation/side"] = { pieces: [] } as unknown as NonNullable<Spec["layout"]>["boxes"][string];
   return s;
 })();
 
+async function forum(b: Builder): Promise<void> {
+  await b.page.click(`.pv-framebar button[data-page="forum"], .pv-tools button[data-page="forum"]`);
+  await b.settle();
+}
 async function topic(b: Builder): Promise<void> {
   await b.page.click(`.pv-framebar button[data-page="topic"], .pv-tools button[data-page="topic"]`);
   await b.settle();
@@ -190,47 +194,47 @@ export const FREE: Scenario[] = [
   },
   {
     id: "S17",
-    name: "The first drop into a flow box makes it a grid, one Undo brings the flow back, Line up makes it a flow (the mini profile)",
-    seed: POST,
+    name: "The first drop into a flow box makes it a grid, one Undo brings the flow back, Line up makes it a flow (a topic row's side)",
+    seed: ROW_FLOW,
     async run(b) {
-      await topic(b);
-      const drop = () => b.dragPiece("postRow/mini/stats", (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 }), "postRow/mini/fields");
+      await forum(b);
+      const drop = () => b.dragPiece("topicList/side/topicstats", (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 }), "topicList/side/starter");
       await drop();
       let s = await b.spec();
-      expectEqual("the box is a grid", !!boxOf(s, "postRow", "mini")?.grid, true);
+      expectEqual("the box is a grid", !!boxOf(s, "topicList", "side")?.grid, true);
       await b.undo();
       s = await b.spec();
       if (canon(s) !== canon(b.start)) throw new Error(`one Undo left ${diff(s, b.start)}`);
       await drop();
-      await b.pick("postRow/mini/fields");
+      await b.pick("topicList/side/starter");
       await b.card(".tune-slot-free input");
       s = await b.spec();
-      const box = boxOf(s, "postRow", "mini")!;
+      const box = boxOf(s, "topicList", "side")!;
       expectEqual("a flow again", [!!box.grid, box.lined], [false, true]);
       expectEqual("no cells", box.pieces.some((p) => p.cell), false);
-      expectEqual("every piece kept", box.pieces.map((p) => p.id).sort(), ["fields", "links", "name", "portrait", "stats"]);
+      expectEqual("every piece kept", box.pieces.map((p) => p.id).sort(), ["lastpost", "modbox", "starter", "topicstats"]);
       await b.undoAll(2);
     },
   },
   {
     id: "S18",
-    name: "An empty box shows a 48 px drop area while dragging and takes the piece, the page never shifts (the emptied mini profile)",
-    seed: MINI_EMPTY,
+    name: "An empty box shows a 48 px drop area while dragging and takes the piece, the page never shifts (a topic row's emptied side)",
+    seed: SIDE_EMPTY,
     async run(b) {
-      await topic(b);
-      const watch = ["postRow/head/name"];
-      await b.dropArea("postRow/mini");
+      await forum(b);
+      const watch = ["topicList/listhead/listtitle"];
+      await b.dropArea("topicList/side");
       const before = await b.layoutOf(watch);
       let during = "";
       let spots: Rect[] = [];
-      await b.dragToSpot("postRow/head/group", "postRow/mini", async () => {
+      await b.dragToSpot("topicList/main/topictitle", "topicList/side", async () => {
         during = await b.layoutOf(watch);
         spots = (await b.feedback()).spots;
       });
       expectEqual("the page did not shift while dragging", during, before);
       if (!spots.some((r) => Math.abs(r.bottom - r.top - 48) < 1)) throw new Error(`drop areas ${JSON.stringify(spots)}`);
       const s = await b.spec();
-      expectEqual("in the empty box", ids(s, "postRow", "mini"), ["group"]);
+      expectEqual("in the empty box", ids(s, "topicList", "side"), ["topictitle"]);
       await b.undoAll(1);
     },
   },

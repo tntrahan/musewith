@@ -72,28 +72,30 @@ describe("drop", () => {
 
 describe("library elements (F5c)", () => {
   const at = (section: LayoutSection, s: string, index = 0): DropTarget => ({ kind: "insert", slot: ref(section, s), index });
-  const avatar = "foundation-head-avatar@0";
+  // The Foundation post is a card (L2): its spots are zones. The side post keeps slots.
+  const side = withPart(foundation, "postRow", "postRow.side");
+  const avatar = "mwp-names@0.1";
   it("an element moves from the post row into the mini profile, then back, and Undo-equal specs come back", () => {
-    const r = ok(foundation, { t: "dropEl", el: avatar, target: at("postRow", "mini") });
-    expect(ids(r.spec as Spec, "postRow", "mini")[0]).toBe(`el:${avatar}`);
+    const r = ok(side, { t: "dropEl", el: avatar, target: at("postRow", "details") });
+    expect(ids(r.spec as Spec, "postRow", "details")[0]).toBe(`el:${avatar}`);
     // Once in a spot it is a piece: it moves like one.
-    const back = ok(r.spec as Spec, { t: "dropEl", el: avatar, target: at("postRow", "head", 2) });
-    expect(ids(back.spec as Spec, "postRow", "mini")).not.toContain(`el:${avatar}`);
+    const back = ok(r.spec as Spec, { t: "dropEl", el: avatar, target: at("postRow", "head", 1) });
+    expect(ids(back.spec as Spec, "postRow", "details")).not.toContain(`el:${avatar}`);
     expect(ids(back.spec as Spec, "postRow", "head")).toContain(`el:${avatar}`);
   });
   it("refuses an element whose macros do not work there, a spot inside it, and other templates", () => {
-    expect(no(foundation, { t: "dropEl", el: "postRow.foundation/post_row@0.1.1.0", target: at("postRow", "mini") })).toMatch(/Can't go here/);
-    expect(no(foundation, { t: "dropEl", el: "postRow.foundation/post_row@0.1", target: at("postRow", "head") })).toMatch(/inside it/);
-    expect(no(foundation, { t: "dropEl", el: avatar, target: at("header", "branding") })).toMatch(/Can't go here/);
+    expect(no(side, { t: "dropEl", el: "mwp-date@0", target: at("postRow", "details") })).toMatch(/Can't go here/);
+    expect(no(side, { t: "dropEl", el: "postRow.side/post_row@0.1", target: at("postRow", "head") })).toMatch(/inside it/);
+    expect(no(side, { t: "dropEl", el: avatar, target: at("header", "branding") })).toMatch(/Can't go here/);
   });
   it("hides an element where it sits and shows it again. A moved element hides in its spot. Delete hides", () => {
-    const date = "postRow.foundation/post_row@0.1.1.0";
-    const hidden = ok(foundation, { t: "hideEl", el: date });
-    expect((hidden.spec as Spec).layout?.boxes["el:postRow.foundation/post_row@0.1.1"]).toEqual({ pieces: [{ id: `el:${date}`, entry: "el", hidden: true }] });
-    expect(ok(hidden.spec as Spec, { t: "showEl", el: date }).spec).toEqual(foundation);
-    const moved = ok(foundation, { t: "dropEl", el: avatar, target: at("postRow", "mini") }).spec as Spec;
-    const gone = ok(moved, { t: "remove", piece: { ...ref("postRow", "mini"), id: `el:${avatar}` } }).spec as Spec;
-    expect(slot(gone, "postRow", "mini").pieces.find((p) => p.id === `el:${avatar}`)?.hidden).toBe(true);
+    const date = "postRow.side/post_row@0.1";
+    const hidden = ok(side, { t: "hideEl", el: date });
+    expect((hidden.spec as Spec).layout?.boxes["el:postRow.side/post_row@0"]).toEqual({ pieces: [{ id: `el:${date}`, entry: "el", hidden: true }] });
+    expect(ok(hidden.spec as Spec, { t: "showEl", el: date }).spec).toEqual(side);
+    const moved = ok(side, { t: "dropEl", el: avatar, target: at("postRow", "details") }).spec as Spec;
+    const gone = ok(moved, { t: "remove", piece: { ...ref("postRow", "details"), id: `el:${avatar}` } }).spec as Spec;
+    expect(slot(gone, "postRow", "details").pieces.find((p) => p.id === `el:${avatar}`)?.hidden).toBe(true);
     expect(ok(gone, { t: "showEl", el: avatar }).spec).toEqual(moved);
   });
   it("a part switch takes the old part's elements out of every box", () => {
@@ -107,7 +109,7 @@ describe("library elements (F5c)", () => {
     expect(left[0]![1].pieces.some((p) => p.id.startsWith("el:"))).toBe(false);
   });
   it("a saved element move passes the spec schema", () => {
-    const r = ok(foundation, { t: "dropEl", el: avatar, target: at("postRow", "mini") });
+    const r = ok(withPart(foundation, "postRow", "postRow.side"), { t: "dropEl", el: "mwp-names@0.1", target: at("postRow", "details") });
     expect(themeSpecSchema.safeParse(r.spec).success).toBe(true);
   });
 });
@@ -308,10 +310,11 @@ describe("split, settings and reset", () => {
     expect(no(foundation, { t: "split", piece: { ...ref("header", "branding"), id: "search" } })).toMatch(/does not split/);
   });
   it("settings go on own pieces only", () => {
-    const s = ok(foundation, { t: "settings", piece: { ...ref("postRow", "mini"), id: "fields" }, settings: { hide: ["age"] } }).spec as Spec;
-    expect(slot(s, "postRow", "mini").pieces[1]!.settings).toEqual({ hide: ["age"] });
-    expect(ok(s, { t: "settings", piece: { ...ref("postRow", "mini"), id: "fields" }, settings: null }).spec).toEqual(foundation);
-    expect(no(s, { t: "settings", piece: { ...ref("postRow", "mini"), id: "fields" }, settings: { labels: { age: "<x>" } } })).toMatch(/label/);
+    const side = withPart(foundation, "postRow", "postRow.side");
+    const s = ok(side, { t: "settings", piece: { ...ref("postRow", "details"), id: "fields" }, settings: { hide: ["age"] } }).spec as Spec;
+    expect(slot(s, "postRow", "details").pieces[1]!.settings).toEqual({ hide: ["age"] });
+    expect(ok(s, { t: "settings", piece: { ...ref("postRow", "details"), id: "fields" }, settings: null }).spec).toEqual(side);
+    expect(no(s, { t: "settings", piece: { ...ref("postRow", "details"), id: "fields" }, settings: { labels: { age: "<x>" } } })).toMatch(/label/);
     const withLink = ok(foundation, { t: "add", entry: link("L"), target: { kind: "insert", slot: ref("header", "links"), index: 0 } }).spec as Spec;
     expect(no(withLink, { t: "settings", piece: { ...ref("header", "links"), id: "c1" }, settings: { hide: ["x"] } })).toMatch(/words/);
   });

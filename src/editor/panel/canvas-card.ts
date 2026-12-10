@@ -12,6 +12,7 @@ import { canvasSlots, placeName } from "../canvas-edits";
 import type { CardHost } from "./arrangement";
 import { pieceName, type Edit, type PieceRef } from "../edits";
 import { elementName } from "./layers";
+import { BODY_ZONES, CARD_COLS, cardZones, columnWidths, isZone, ZONE_MIN_COLS, ZONE_NAMES, type BodyZone } from "../../spec/card";
 
 // Kinds that show a picture.
 const PICTURE = /image|portrait|avatar|picture|photo/;
@@ -139,6 +140,8 @@ export function canvasCard(root: HTMLElement, ref: PieceRef, host: CardHost, lib
       }
       card.append(row);
     }
+    // The card's zones (L2c): columns and bars change only here, never by a drop.
+    if (part && isZone(ref.slot) && lib.parts[part]?.card) zoneControls(card, host, lib, ref.section as LayoutSection, part, ref.slot, send);
     const layer = h("div", { class: "tune-row tune-canvas-layer" });
     const fwd = h("button", { type: "button", class: "pv-btn tune-small" }, "Bring forward");
     const back = h("button", { type: "button", class: "pv-btn tune-small" }, "Send back");
@@ -166,4 +169,54 @@ export function canvasCard(root: HTMLElement, ref: PieceRef, host: CardHost, lib
     }
   };
   draw();
+}
+
+// The card's columns and bars: the buyer's zones, else the library's starting ones.
+function zoneControls(card: HTMLElement, host: CardHost, lib: LibraryIndex, section: LayoutSection, part: string, zone: string, send: (edit: Edit, near: HTMLElement) => void): void {
+  const own = host.spec().layout?.canvases;
+  const canvases = cardZones(own, part).length ? own : lib.canvases;
+  const shown = cardZones(canvases, part);
+  const cols = BODY_ZONES.filter((z) => shown.includes(z));
+  const widths = columnWidths(canvases, part);
+  const op = (o: Extract<Edit, { t: "zone" }>["op"]): Edit => ({ t: "zone", section, op: o });
+  const box = h("div", { class: "tune-canvas-zones", role: "group", "aria-label": "Columns and bars" });
+  box.append(h("p", { class: "tune-slot-title" }, "Columns and bars"));
+  const i = cols.indexOf(zone as BodyZone);
+  if (i >= 0 && cols.length > 1) {
+    const row = h("div", { class: "tune-row tune-zone-width" });
+    const label = `Width of the ${ZONE_NAMES[zone as BodyZone].toLowerCase()}`;
+    const max = CARD_COLS - ZONE_MIN_COLS * (cols.length - 1);
+    const range = h("input", { type: "range", min: String(ZONE_MIN_COLS), max: String(max), step: "1", "aria-label": label }) as HTMLInputElement;
+    const num = h("input", { type: "number", min: String(ZONE_MIN_COLS), max: String(max), step: "1", "aria-label": `${label}, of ${CARD_COLS}`, class: "tune-num" }) as HTMLInputElement;
+    range.value = num.value = String(widths[i]);
+    const set = (v: number) => send(op({ op: "width", zone, cols: Math.max(ZONE_MIN_COLS, Math.min(max, Math.round(v))) }), row);
+    range.addEventListener("input", () => (num.value = range.value));
+    range.addEventListener("change", () => set(Number(range.value)));
+    num.addEventListener("change", () => set(Number(num.value)));
+    row.append(h("span", { class: "tune-slot-name" }, "Width"), range, num, h("span", { class: "tune-note" }, `of ${CARD_COLS}`));
+    box.append(row);
+  }
+  const buttons = h("div", { class: "tune-row" });
+  if (cols.length < BODY_ZONES.length) {
+    const add = h("button", { type: "button", class: "pv-btn tune-small", "data-zone-op": "add" }, "Add a column");
+    add.addEventListener("click", () => send(op({ op: "addColumn" }), box));
+    buttons.append(add);
+  }
+  // Every column can go, an empty one too (nothing in it to pick). Its pieces move beside it.
+  if (cols.length > 1)
+    for (const z of cols) {
+      const rm = h("button", { type: "button", class: "pv-btn tune-small", "data-zone-op": `remove-${z}` }, `Remove the ${ZONE_NAMES[z].toLowerCase()}`);
+      rm.addEventListener("click", () => send(op({ op: "removeColumn", zone: z }), box));
+      buttons.append(rm);
+    }
+  for (const bar of ["top", "bottom"] as const) {
+    const on = shown.includes(bar);
+    const name = ZONE_NAMES[bar].toLowerCase();
+    const b = h("button", { type: "button", class: "pv-btn tune-small", "data-zone-op": `${bar}-${on ? "hide" : "show"}` }, on ? `Hide the ${name}` : `Show the ${name}`);
+    b.addEventListener("click", () => send(op({ op: "bar", bar, show: !on }), box));
+    buttons.append(b);
+  }
+  box.append(buttons);
+  if (shown.some((z) => z === "top" || z === "bottom")) box.append(h("p", { class: "tune-note" }, "Only an empty bar can be hidden."));
+  card.append(box);
 }
