@@ -93,7 +93,7 @@ Search, sort, group buttons and tabs come with their own small script, as in tod
 - [x] TM3: the maker page (`/templates/maker/`, `src/maker/client.ts`). Built as its own page, so it can release before the Skin Builder. The template shows on its own stage, at post or page width, not inside a sample post yet.
 - [x] TM4: list boxes, the entries table, pasted lists, search box and group buttons.
 - [x] TM5: blank start: Post or Page, empty canvas, boxes, every type's pieces in the drawer.
-- [ ] TM6: Match my skin, the install guide paste spots, saving to the account. Payment gates ($5 and $8) wait for checkout (Phase 4). Today the draft stays in the browser.
+- [ ] TM6: Match my skin (done), saving to the account (done), the install guide paste spots (waits for the paid package to list templates). Payment gates ($5 and $8) wait for checkout (Phase 4).
 
 **Progress (template maker)**
 
@@ -103,7 +103,8 @@ Search, sort, group buttons and tabs come with their own small script, as in tod
   - `src/maker/client.ts`: the page. The template draws in a shadow root with the same code the buyer copies, plus edit marks. Click to pick, drag to move, the corner dot resizes, arrows move, Shift and arrows resize, Delete removes, Ctrl+Z and Ctrl+Y, Ctrl+D copies. Side panel: words, picture and link addresses, color, font, size, line up, bold, italic, capitals, exact position, box fill, border, corners, shadow, background picture, Draw my own shape (the SH3 editor), the list's entries table and Paste a list. Look: name, six colors, heading and text fonts, text size, box corners. See it as it will look, Phone width, Get the code (with Jcink's smiley and symbol warnings from `jcinkProblems`), Copy, Download. The draft is kept in the browser (`musewith-maker-draft`).
   - Page source `scripts/site-pages/maker.html`, noindex, not linked yet. `scripts/build-template-pages.ts` bundles `site/templates/maker/maker.js`. It wipes `site/templates/` first, so run `scripts/build-site.ts` after it. Styles: `site/style.css`, "Template maker".
   - Tests: `src/test/maker.test.ts`. Browser check: `npx tsx scripts/e2e-maker.ts` (passes).
-  - Next: TM6 (Match my skin once the Skin Builder can hand over its colors, saving to the account through the Worker), then TM1 (free templates as starts), then show post templates inside a sample post.
+  - 2026-12-10, TM6 part: Match my skin (`lookFromSkin` in `src/maker/spec.ts`) reads the Skin Builder draft in the same browser (`musewith-preview-draft`) and takes its opening theme's colors, fonts and text size. The button shows only when a draft exists. Saving: Worker routes `/api/made` (GET list, POST save, GET and DELETE by id), table `made_templates`, checked with `checkTemplate`, 25 per member, removed with the account. The page shows Log in, or Save to my account, Open and Delete. The Worker routes typecheck but were not run under `wrangler dev` yet: test them there before release. Privacy policy updated (effective 2026-12-10).
+  - Next: TM1 (free templates as starts), show post templates inside a sample post, the install guide paste spots, then link the page from Free templates when Tracey says so.
 
 ## Order
 

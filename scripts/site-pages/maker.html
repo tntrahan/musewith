@@ -25,6 +25,14 @@
         <button type="button" class="button" id="mk-get">Get the code</button>
         <button type="button" class="button button-quiet" id="mk-new">New template</button>
       </div>
+      <div class="mk-bar mk-account">
+        <span class="small" id="mk-login" hidden><a href="/account/?next=/templates/maker/">Log in</a> to keep your templates in your account. Your draft stays in this browser until then.</span>
+        <span id="mk-saved" hidden>
+          <button type="button" class="button button-quiet" id="mk-save">Save to my account</button>
+          <label class="small">Open <select id="mk-open"><option value="">My templates</option></select></label>
+          <button type="button" class="button button-quiet" id="mk-delete" hidden>Delete this saved template</button>
+        </span>
+      </div>
       <p id="mk-note" class="small mk-note" role="status" hidden></p>
       <div class="mk-main">
         <aside id="mk-drawer" class="mk-drawer" aria-label="Add pieces"></aside>

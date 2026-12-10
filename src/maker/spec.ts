@@ -484,3 +484,22 @@ export function pasteEntries(text: string, cols: { key: string }[]): Record<stri
       return e;
     });
 }
+
+// Match my skin (TM6): the look from a Skin Builder spec, in the theme it opens with. Colors and
+// fonts the maker can't use are kept as they are. Returns null when it holds nothing usable.
+export function lookFromSkin(skin: unknown, now: Look, fonts: Set<string>): Look | null {
+  const t = (skin as { tokens?: { themes?: Record<string, unknown> & { defaultTheme?: string }; typography?: Record<string, unknown> } })?.tokens;
+  const theme = t?.themes?.[t.themes.defaultTheme === "dark" ? "dark" : "light"] as Record<string, unknown> | undefined;
+  if (!theme) return null;
+  const pick = (k: string, fall: string) => (typeof theme[k] === "string" && HEX.test(theme[k] as string) ? (theme[k] as string).toLowerCase() : fall);
+  const c = now.colors;
+  const font = (v: unknown, fall: string) => (typeof v === "string" && fonts.has(v) ? v : fall);
+  const size = t?.typography?.baseSizePx;
+  return {
+    ...now,
+    colors: { bg: pick("background", c.bg), panel: pick("surface", c.panel), text: pick("text", c.text), muted: pick("textMuted", c.muted), accent: pick("accent", c.accent), line: pick("border", c.line) },
+    head: font(t?.typography?.headingFont, now.head),
+    body: font(t?.typography?.bodyFont, now.body),
+    size: typeof size === "number" ? Math.max(13, Math.min(18, Math.round(size))) : now.size,
+  };
+}

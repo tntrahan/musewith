@@ -32,6 +32,7 @@ import {
   setFrame,
   nextId,
   parentsOf,
+  lookFromSkin,
   type Item,
   type Role,
   type TemplateSpec,
@@ -50,6 +51,7 @@ const h = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, 
 };
 
 let spec: TemplateSpec | null = null;
+let savedId: string | null = null; // the account copy this draft came from, if any
 let picked: string | null = null;
 let view: "edit" | "look" = "edit";
 let phone = false;
@@ -500,6 +502,20 @@ function lookCard(): HTMLElement {
   const name = h("input", { type: "text", maxlength: String(MAKER_NAME_MAX), value: t.name });
   name.addEventListener("change", () => change({ ...t, name: name.value.replace(/[<>]/g, "").trim() }));
   card.append(field("Template name (names its code, so two templates never clash)", name));
+  // Match my skin (TM6): the colors and fonts of the skin open in the Skin Builder in this browser.
+  const skin = (() => {
+    try {
+      return (JSON.parse(localStorage.getItem("musewith-preview-draft") ?? "null") as { spec?: unknown } | null)?.spec ?? null;
+    } catch {
+      return null;
+    }
+  })();
+  const matched = skin ? lookFromSkin(skin, t.look, FONT_SET) : null;
+  if (matched) {
+    const b = h("button", { type: "button", class: "button button-quiet", id: "mk-match" }, "Match my skin");
+    b.addEventListener("click", () => change({ ...t, look: matched }));
+    card.append(b, h("p", { class: "small" }, "Uses the colors and fonts of the skin you have open in the Skin Builder."));
+  }
   const colors = h("div", { class: "mk-colors" });
   for (const r of ROLE_KEYS) {
     const c = h("input", { type: "color", value: t.look.colors[r] });
@@ -532,6 +548,58 @@ function open(): void {
   $("#mk-app").hidden = false;
   drawer();
   draw();
+  void account();
+}
+
+// ---------- Saving to the account (TM6) ----------
+
+async function api(path: string, init?: RequestInit): Promise<{ ok: boolean; status: number; data: Record<string, unknown> }> {
+  try {
+    const r = await fetch(path, { credentials: "same-origin", ...init, headers: { "content-type": "application/json", ...(init?.headers ?? {}) } });
+    return { ok: r.ok, status: r.status, data: (await r.json().catch(() => ({}))) as Record<string, unknown> };
+  } catch {
+    return { ok: false, status: 0, data: { error: "No connection" } };
+  }
+}
+async function account(): Promise<void> {
+  const r = await api("/api/made");
+  $("#mk-login").hidden = r.status !== 401;
+  $("#mk-saved").hidden = !r.ok;
+  if (!r.ok) return;
+  const pick = $("#mk-open") as HTMLSelectElement;
+  pick.replaceChildren(h("option", { value: "" }, "My templates"));
+  for (const t of (r.data.templates as { id: string; name: string }[]) ?? []) {
+    const o = h("option", { value: t.id }, t.name);
+    if (t.id === savedId) o.selected = true;
+    pick.append(o);
+  }
+  $("#mk-delete").hidden = !savedId;
+}
+async function save(): Promise<void> {
+  if (!spec) return;
+  const name = spec.name || prompt("Name this template") || "";
+  if (!name.trim()) return;
+  if (!spec.name) change({ ...spec, name: name.replace(/[<>]/g, "").trim().slice(0, MAKER_NAME_MAX) }, { quiet: true });
+  const r = await api("/api/made", { method: "POST", body: JSON.stringify({ id: savedId ?? undefined, name: spec!.name, spec }) });
+  if (!r.ok) return note(String(r.data.error ?? "It could not be saved."));
+  savedId = String(r.data.id);
+  note("Saved to your account.");
+  await account();
+}
+async function openSaved(id: string): Promise<void> {
+  if (!id) return;
+  if (spec?.items.length && !confirm("Open this saved template? The one on screen stays only if you saved it.")) return;
+  const r = await api(`/api/made/${encodeURIComponent(id)}`);
+  if (!r.ok) return note(String(r.data.error ?? "It could not be opened."));
+  const t = r.data.spec as TemplateSpec;
+  if (checkTemplate(t, FONT_SET)) return note("This template can't be opened here.");
+  savedId = id;
+  past.length = 0;
+  future.length = 0;
+  picked = null;
+  spec = t;
+  keepDraft();
+  open();
 }
 
 function wire(): void {
@@ -544,6 +612,7 @@ function wire(): void {
   $("#mk-new").addEventListener("click", () => {
     if (spec?.items.length && !confirm("Start a new template? This one will be gone from this browser.")) return;
     spec = null;
+    savedId = null;
     keepDraft();
     $("#mk-app").hidden = true;
     $("#mk-start").hidden = false;
@@ -588,6 +657,16 @@ function wire(): void {
     const a = h("a", { href: URL.createObjectURL(blob), download: `${(spec.name || "template").replace(/[^\w-]+/g, "-").toLowerCase()}.txt` });
     a.click();
     URL.revokeObjectURL(a.href);
+  });
+  $("#mk-save").addEventListener("click", () => void save());
+  $("#mk-open").addEventListener("change", () => void openSaved(($("#mk-open") as HTMLSelectElement).value));
+  $("#mk-delete").addEventListener("click", async () => {
+    if (!savedId || !confirm("Delete the saved copy from your account? The one on screen stays.")) return;
+    const r = await api(`/api/made/${encodeURIComponent(savedId)}`, { method: "DELETE" });
+    if (!r.ok) return note(String(r.data.error ?? "It could not be deleted."));
+    savedId = null;
+    note("Deleted from your account.");
+    await account();
   });
   const draft = readDraft();
   if (draft) {

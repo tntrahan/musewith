@@ -61,3 +61,16 @@ describe("template maker", () => {
     expect(edit.html).not.toContain("<script");
   });
 });
+
+describe("match my skin", () => {
+  it("takes the skin's opening theme colors and fonts, and keeps what it can't use", async () => {
+    const { lookFromSkin, defaultLook } = await import("../maker/spec");
+    const fs = await import("node:fs");
+    const skin = JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8"));
+    const look = lookFromSkin(skin, defaultLook(), FONTS)!;
+    expect(look.colors).toMatchObject({ bg: "#f1f2f4", text: "#222222", accent: "#636d62" });
+    expect(look.head).toBe("Ephesis");
+    expect(lookFromSkin({}, defaultLook(), FONTS)).toBeNull();
+    expect(lookFromSkin({ tokens: { themes: { light: { text: "red" } }, typography: { headingFont: "Nope" } } }, defaultLook(), FONTS)!.colors.text).toBe(defaultLook().colors.text);
+  });
+});

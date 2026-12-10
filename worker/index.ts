@@ -25,6 +25,8 @@
 
 import { EmailMessage } from "cloudflare:email";
 import { themeSpecSchema } from "../src/spec/schema";
+import { checkTemplate } from "../src/maker/spec";
+import fontsFile from "../library/fonts.json";
 import { migrate, MigrateError } from "../src/spec/migrate";
 import type { LibraryIndex } from "../src/spec/arrangement";
 // Written by scripts/build-preview.ts. Saved skins move to the current spec version with it.
@@ -81,6 +83,8 @@ const SCHEMA = [
   // Every admin change, so it can be traced later.
   `CREATE TABLE IF NOT EXISTS skins (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, name TEXT NOT NULL, spec TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS skins_user ON skins (user_id, updated_at)`,
+  `CREATE TABLE IF NOT EXISTS made_templates (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, name TEXT NOT NULL, spec TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS made_templates_user ON made_templates (user_id, updated_at)`,
   // Affiliation requests from /affiliates/ (Tracey, 2026-12-09). Members only. emailed is 1 once
   // the request reached the inbox.
   `CREATE TABLE IF NOT EXISTS affiliate_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, name TEXT NOT NULL, site TEXT NOT NULL, button TEXT NOT NULL, note TEXT, at TEXT NOT NULL, emailed INTEGER NOT NULL DEFAULT 0)`,
@@ -176,6 +180,10 @@ export default {
       if (p === "/api/skins" && req.method === "POST") return saveSkin(req, env);
       if ((m = p.match(/^\/api\/skins\/([\w-]{1,40})$/)) && req.method === "GET") return getSkin(req, env, m[1]!);
       if ((m = p.match(/^\/api\/skins\/([\w-]{1,40})$/)) && req.method === "DELETE") return deleteSkin(req, env, m[1]!);
+      if (p === "/api/made" && req.method === "GET") return listMade(req, env);
+      if (p === "/api/made" && req.method === "POST") return saveMade(req, env);
+      if ((m = p.match(/^\/api\/made\/([\w-]{1,40})$/)) && req.method === "GET") return getMade(req, env, m[1]!);
+      if ((m = p.match(/^\/api\/made\/([\w-]{1,40})$/)) && req.method === "DELETE") return deleteMade(req, env, m[1]!);
       return json({ error: "Not found" }, 404);
     } catch (e) {
       console.error(e);
@@ -445,6 +453,67 @@ async function removeFromList(req: Request, env: Env): Promise<Response> {
 
 // Deletes the account, its logins, sessions and saved templates. Copy counts stay, with
 // the name taken off them, so the totals do not drop.
+// ---------- Templates from the template maker ----------
+
+// Templates a member builds in the template maker (src/maker/spec.ts, TM6), checked with
+// checkTemplate before they are stored. Same limits and rules as saved skins.
+const MADE_FONTS = new Set((fontsFile as { groups: { fonts: string[] }[] }).groups.flatMap((g) => g.fonts));
+
+async function listMade(req: Request, env: Env): Promise<Response> {
+  const user = await currentUser(req, env);
+  if (!user) return json({ error: "Not logged in" }, 401);
+  const rows = await env.DB.prepare(`SELECT id, name, updated_at FROM made_templates WHERE user_id = ? ORDER BY updated_at DESC`).bind(user.id).all<{ id: string; name: string; updated_at: string }>();
+  return json({ templates: rows.results.map((r) => ({ id: r.id, name: r.name, updated: r.updated_at })), max: MAX_SKINS });
+}
+
+async function getMade(req: Request, env: Env, id: string): Promise<Response> {
+  const user = await currentUser(req, env);
+  if (!user) return json({ error: "Not logged in" }, 401);
+  const row = await env.DB.prepare(`SELECT id, name, spec, updated_at FROM made_templates WHERE id = ? AND user_id = ?`).bind(id, user.id).first<{ id: string; name: string; spec: string; updated_at: string }>();
+  if (!row) return json({ error: "No such template" }, 404);
+  return json({ id: row.id, name: row.name, updated: row.updated_at, spec: JSON.parse(row.spec) });
+}
+
+// Body: { name, spec, id? }. With an id, updates that template (it must be the member's own).
+async function saveMade(req: Request, env: Env): Promise<Response> {
+  if (!sameOrigin(req)) return json({ error: "Forbidden" }, 403);
+  const user = await currentUser(req, env);
+  if (!user) return json({ error: "Log in to save templates" }, 401);
+  const text = await req.text();
+  if (text.length > MAX_SPEC_BYTES) return json({ error: "That template is too big to save" }, 413);
+  let body: { id?: unknown; name?: unknown; spec?: unknown } = {};
+  try {
+    body = JSON.parse(text) as typeof body;
+  } catch {
+    return json({ error: "Bad request" }, 400);
+  }
+  const name = cleanName(body.name);
+  if (!name) return json({ error: "Give your template a name" }, 400);
+  const bad = checkTemplate(body.spec, MADE_FONTS);
+  if (bad) return json({ error: bad }, 400);
+  const spec = JSON.stringify(body.spec);
+  const at = now();
+  if (typeof body.id === "string" && body.id) {
+    const owned = await env.DB.prepare(`SELECT id FROM made_templates WHERE id = ? AND user_id = ?`).bind(body.id, user.id).first();
+    if (!owned) return json({ error: "No such template" }, 404);
+    await env.DB.prepare(`UPDATE made_templates SET name = ?, spec = ?, updated_at = ? WHERE id = ? AND user_id = ?`).bind(name, spec, at, body.id, user.id).run();
+    return json({ id: body.id, name, updated: at });
+  }
+  const count = await env.DB.prepare(`SELECT COUNT(*) AS n FROM made_templates WHERE user_id = ?`).bind(user.id).first<{ n: number }>();
+  if ((count?.n ?? 0) >= MAX_SKINS) return json({ error: `You can keep ${MAX_SKINS} templates. Delete one to save another.` }, 409);
+  const id = randomToken(12);
+  await env.DB.prepare(`INSERT INTO made_templates (id, user_id, name, spec, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)`).bind(id, user.id, name, spec, at, at).run();
+  return json({ id, name, updated: at });
+}
+
+async function deleteMade(req: Request, env: Env, id: string): Promise<Response> {
+  if (!sameOrigin(req)) return json({ error: "Forbidden" }, 403);
+  const user = await currentUser(req, env);
+  if (!user) return json({ error: "Not logged in" }, 401);
+  await env.DB.prepare(`DELETE FROM made_templates WHERE id = ? AND user_id = ?`).bind(id, user.id).run();
+  return json({ ok: true });
+}
+
 async function deleteAccount(req: Request, env: Env): Promise<Response> {
   if (!sameOrigin(req)) return json({ error: "Forbidden" }, 403);
   const user = await currentUser(req, env);
@@ -452,6 +521,7 @@ async function deleteAccount(req: Request, env: Env): Promise<Response> {
   await env.DB.batch([
     env.DB.prepare(`DELETE FROM favorites WHERE user_id = ?`).bind(user.id),
     env.DB.prepare(`DELETE FROM skins WHERE user_id = ?`).bind(user.id),
+    env.DB.prepare(`DELETE FROM made_templates WHERE user_id = ?`).bind(user.id),
     env.DB.prepare(`DELETE FROM affiliate_requests WHERE user_id = ?`).bind(user.id),
     env.DB.prepare(`DELETE FROM copies_cleared WHERE user_id = ?`).bind(user.id),
     env.DB.prepare(`DELETE FROM user_flags WHERE user_id = ?`).bind(user.id),

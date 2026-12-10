@@ -4,7 +4,7 @@ What's done, what's next, and what Tracey can do while Claude writes code. No da
 
 > **Where things are**
 > - Another LLM or agent picking up? Read `AGENTS.md` first.
-> - ▶ NOW: the template maker. First version built (TM2 to TM5), at /templates/maker/, not linked yet. Next TM6 then TM1. The shape creator (SH1 to SH4) is done. Plan and progress: `docs/template-maker-plan.md`.
+> - ▶ NOW: the template maker. First version built (TM2 to TM5, most of TM6), at /templates/maker/, not linked yet. Next TM1. The shape creator (SH1 to SH4) is done. Plan and progress: `docs/template-maker-plan.md`.
 > - Parked until Sunday 2026-12-13: the canvas heads (cat_head, subf_head, redirect_row, topic_list_head, memberlist_head). Approach in `docs/decisions-log.md`, "Canvas leftovers".
 > - Working branch: **`dev`**. All new work and test skins are here. `main` holds only what you approved.
 > - Test on the live builder: https://musewith.app/skin-builder/preview/. Test list: https://claude.ai/artifact/7mnoU8MRDV4xWfxqTqVSia. (The old review gallery is retired, 2026-12-05.)
