@@ -1,0 +1,100 @@
+# Plan: Custom Templates maker and the shape creator
+
+Status: draft for Tracey, 2026-12-10. Nothing here is built yet.
+
+What Tracey asked for (CLAUDE.md section 8, "Custom Templates" and "Template maker and shapes"):
+
+- A Custom Templates maker inside the Skin Builder. Start from a free template, then move, swap, add and delete pieces, and change frame shapes. $5 with a skin, $8 alone.
+- A blank page creator. The buyer adds boxes and fills them from a drawer of pieces sorted by template type. Every piece drops anywhere, so one page can mix kinds (a member list that is also the face claim and occupation list).
+- A robust custom shape creator in both the template maker and the Skin Builder: blank shapes the buyer draws and adjusts, then styles.
+- No AI writes or changes template code or text (section 5).
+
+## The idea in one line
+
+A template is a canvas, like a header in the Skin Builder. The same editor, the same pieces engine, the same Style card. Only the output differs: template code to paste instead of a skin.
+
+## Part 1: the shape creator (both tools)
+
+Build this first. It is smaller, both tools need it, and the template maker uses it for its frames.
+
+**What the buyer does**
+
+1. Add pieces, Shapes, Draw your own. A plain box lands on the canvas.
+2. Click it, then Edit shape. Points show on its outline.
+3. Drag a point to move it. Click the outline to add a point. Delete removes the picked point.
+4. Each point has a roundness slider (0 is a sharp corner), and a Curve switch that turns the line after it into a smooth curve with one handle.
+5. Snap to a grid of 5% steps, on by default, so shapes stay tidy. Hold Alt to place freely.
+6. Mirror left to right, so a symmetric shape needs half the work.
+7. Starting points to adjust, never to keep as they are: ticket, arch, banner, tab, hexagon, star, speech bubble, wave edge. Each is just points, so every one edits the same way.
+8. Style it like any piece: fill (color, gradient or picture), border (color, width, dashed), shadow, see-through.
+9. Shape any box: the same editor on a box's Style card, Shape and box, Custom shape. Its words stay inside.
+
+**How it works**
+
+- A shape is a list of points in a 0 to 1000 box, each with an optional roundness and curve handle. Numbers only, at most 64 points. The schema rejects anything else, so no buyer-typed SVG or CSS ever reaches a skin.
+- One module, `src/shapes/`, turns points into an SVG path. The paid skin and the preview both use it (what you preview is what you get).
+- A shape piece prints as an inline SVG that stretches to its frame, with `vector-effect: non-scaling-stroke` so borders keep their width. A shaped box uses `clip-path: path()` for its fill and a matching SVG behind it for its border, since clip-path cuts borders off.
+- CSS for shapes prints only in skins that use one. Golden skins stay byte for byte the same.
+- Phones: the shape scales with its frame. Editing points needs Desktop or Tablet, like dragging (R8). Phones can restyle.
+- Checks: a shape behind words gets the contrast advice like any fill. The Jcink ad and copyright stay out of reach, as for every piece (R5 and the ad safety check).
+
+**Milestones**
+
+- SH1: the shape model, schema, path builder and renderer, with tests. Starting points as data.
+- SH2: the point editor in the preview frame: handles, add, delete, roundness, curve handle, snap, mirror. Undo for each step.
+- SH3: the Shape and box card: custom shape on any box. Scenarios for drawing, shaping a header box and a post card.
+
+## Part 2: the template maker
+
+**What the buyer does**
+
+1. Skin Builder, Custom Templates. Pick a type: post, face claim list, member directory, guidebook, rules, or Blank page.
+2. Pick a free template as the start, or start blank.
+3. The template shows where it lives: a post template inside a post on the Topic page, a page template on a sample Webpage Maker page in the skin's frame.
+4. Move, resize, swap, add and delete pieces, exactly like the header canvas. Add boxes (panels) and drop pieces on them. Pieces ride on their box.
+5. The drawer lists pieces by template type. Every piece drops anywhere.
+6. Match my skin fills colors and fonts from the skin being built.
+7. Fill in the words: titles, labels, entries. The buyer types them. No AI.
+8. Download the code, or add it to the skin's install guide (the free template paste spots).
+
+**Pieces**
+
+Each free template is split into pieces, like the skin parts: the post template's name, header image, lights, gift tag, meta chips, post text, footer. The face claim list's entry, the directory's card, the guidebook's section and tabs, the rules list's rule. Each piece carries its own small CSS and keeps its template's look. Pieces sit in `library/template-pieces/<type>/<id>/`.
+
+**Lists that repeat**
+
+A member list, face claim list or directory is a list of entries. A Repeat box holds one entry's pieces. The buyer designs the entry once, then adds entries and types each one's words in a simple table (name, face claim, occupation, group). That is how a member list doubles as the face claim and occupation list: one entry holds all three pieces.
+
+Jcink's Webpage Maker pages are static HTML. They can't ask the board for its members without scraping, which our rules forbid. So entries are typed by the buyer, as in today's free templates. A pasted list (one entry per line) fills the table faster.
+
+**Pieces with a script**
+
+Search, sort, group buttons and tabs come with their own small script, as in today's templates. They work on any entry in a Repeat box, whatever pieces it holds. They read the words a piece shows, never the board.
+
+**How it works**
+
+- A template spec, stored like a skin's: its type, the canvas (pieces, boxes, frames), its look tokens and the buyer's entries. Saved on the buyer's account with the skin.
+- The output is plain HTML and CSS, scoped by a class prefix, wrapped in `[dohtml]` for posts. The canvas prints as a CSS grid with the same rules as the Skin Builder's canvases. On phones, pieces stack in reading order.
+- The Jcink post checks, the macro checks and the contrast advice run on every output.
+- The free Lite Edits stay as they are. The maker is the paid tool beside them.
+
+**Milestones**
+
+- TM1: split the six post templates into pieces. Rebuilt from pieces, each looks the same as its free version (a screenshot test).
+- TM2: the template spec, schema and renderer.
+- TM3: the maker page: type and start pick, the template in its spot in the preview, the editor and the drawer by type.
+- TM4: Repeat boxes, the entries table, and the page types (face claims, directories, guidebooks, rules). Pieces with scripts.
+- TM5: Blank page: empty canvas, add boxes, every type's pieces in the drawer.
+- TM6: Match my skin, the install guide paste spots, saving. Payment gates ($5 and $8) wait for checkout (Phase 4).
+
+## Order
+
+1. Canvas leftovers merged (done first, 2026-12-10).
+2. SH1 to SH3: the shape creator.
+3. TM1 to TM6.
+
+## Questions for Tracey
+
+1. Shape creator first, then the template maker? I recommend yes. It is smaller, both tools need it, and the maker's frames use it.
+2. Blank page size: the buyer picks Post (fits inside a post, about 600 px wide) or Page (a full Webpage Maker page) at the start. I recommend asking at the start, since the two differ in width and how they install.
+3. Lists typed by hand: entries in a member list or face claim list are typed by the buyer, or pasted one per line, because Jcink's pages can't read the board's members without scraping. Is that fine for launch? I recommend yes. It matches today's free templates.
