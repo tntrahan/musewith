@@ -160,6 +160,8 @@ Commissions page (Tracey, 2026-12-04): offer custom post template requests at $1
 
 Custom Templates (Tracey, 2026-12-06): free templates edited inside the Skin Builder. Pieces can move, swap, be added or deleted, and frame shapes can change. $5 as an add-on to a skin the buyer is building or already bought, $8 for the template code alone. Shape changes stay paid: Free Lite Edits (section 12) only changes frame sizes. No AI writes or changes template code or text here either (section 5).
 
+Template maker and shapes (Tracey, 2026-12-10): the Custom Templates builder also gets a blank page creator. The buyer adds boxes and fills them from a drawer of pieces sorted by template type, but every piece may drop anywhere, so one page can mix kinds (a member list that is also the face claim and occupation list). Both the template maker and the Skin Builder get a robust custom shape creator: blank shapes the buyer draws and adjusts, then styles. Next after the canvas leftovers merge.
+
 ## 9. Pricing and policies
 
 Pricing:
