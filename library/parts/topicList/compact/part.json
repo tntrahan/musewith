@@ -134,5 +134,13 @@
         "</div>"
       ]
     }
+  },
+  "card": {
+    "template": "topic_row",
+    "openers": {},
+    "zones": {
+      "c1": "mtl-row"
+    },
+    "root": "mtl-row"
   }
 }

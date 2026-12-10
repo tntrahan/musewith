@@ -304,7 +304,7 @@ function cardView(manifest: PartManifest, template: string): CardDef | undefined
   if (!c) return undefined;
   const zones = Object.fromEntries(Object.entries(c.zones).filter(([z]) => zoneTemplate(c.template, z) === template)) as CardDef["zones"];
   if (!Object.keys(zones).length) return undefined;
-  return { template, openers: template === c.template ? c.openers : {}, zones };
+  return { template, openers: template === c.template ? c.openers : {}, zones, ...(template === c.template && c.keep ? { keep: c.keep } : {}) };
 }
 // The buyer's zones in a card view: every zone of its template, the columns a buyer added too.
 function zonesIn(view: CardDef, zones: Partial<Record<Zone, Canvas>> | undefined): Partial<Record<Zone, Canvas>> | undefined {
@@ -448,7 +448,10 @@ function expandCanvas(source: string, manifest: PartManifest, canvas: Canvas, bl
 function expandCard(source: string, manifest: PartManifest, zones: Partial<Record<Zone, Canvas>>, mark: boolean, body: (p: CanvasPiece, info: SlotInfo, slot: string) => string): string {
   const card = manifest.card!;
   const slots = Object.fromEntries(Object.entries(manifest.slots ?? {}).filter(([, d]) => d.template === card.template));
-  const src = canvasSource(source, manifest.id, [], card.openers);
+  // Elements the card keeps whole beside its zones (the timeline's avatar marker and its
+  // moderator box, L5): out of the tree like an opener, printed before the body.
+  const keep = Object.fromEntries((card.keep ?? []).map((c) => [`keep:${c}`, { class: c, after: true as const }]));
+  const src = canvasSource(source, manifest.id, [], { ...card.openers, ...keep });
   const homeOf = (kind: string): string | undefined =>
     Object.keys(slots).find((n) => slots[n]!.default.includes(kind as BlockKind)) ?? Object.keys(slots).find((n) => !!slots[n]!.blocks[kind as BlockKind]);
   const seen = new Set<string>();

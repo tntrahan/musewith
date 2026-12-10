@@ -74,6 +74,8 @@ export interface PartManifest {
     // The class of each card's own outer element, when its template prints inside another's
     // (a forum row inside its category, L4): each one is a card of its own.
     root?: string;
+    // Classes of elements the card keeps whole beside its zones (L5).
+    keep?: string[];
   };
   // Columns of the part's canvas when not 48: a sidebar or the rail (L1b).
   canvasCols?: number;

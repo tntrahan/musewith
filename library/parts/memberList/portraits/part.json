@@ -102,5 +102,13 @@
       ],
       "axis": "column"
     }
+  },
+  "card": {
+    "template": "memberlist_row",
+    "openers": {},
+    "zones": {
+      "c1": "mmw-card"
+    },
+    "root": "mmw-card"
   }
 }

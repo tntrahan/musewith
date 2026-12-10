@@ -90,5 +90,13 @@
       ],
       "axis": "column"
     }
+  },
+  "card": {
+    "template": "topic_row",
+    "openers": {},
+    "zones": {
+      "c1": "foundation-topic-row"
+    },
+    "root": "foundation-topic-row"
   }
 }

@@ -19,13 +19,15 @@ import { ARCH, BASE, boxOf, canon, diff, expectEqual, ids, onCanvas, Rect, Scena
 const ROW_FLOW: Spec = (() => {
   const s = structuredClone(BASE.spec);
   s.layout = s.layout ?? ({ boxes: {} } as NonNullable<Spec["layout"]>);
-  s.layout.boxes["slot:topicList.foundation/side"] = { pieces: ["starter", "topicstats", "lastpost", "modbox"].map((k) => ({ id: k, entry: k })) } as unknown as NonNullable<Spec["layout"]>["boxes"][string];
+  s.parts.topicList = { part: "topicList.jcink", modifiers: {} } as Spec["parts"][string];
+  s.layout.boxes["slot:topicList.jcink/side"] = { pieces: ["starter", "topicstats", "lastpost", "modbox"].map((k) => ({ id: k, entry: k })) } as unknown as NonNullable<Spec["layout"]>["boxes"][string];
   return s;
 })();
 const SIDE_EMPTY: Spec = (() => {
   const s = structuredClone(BASE.spec);
   s.layout = s.layout ?? ({ boxes: {} } as NonNullable<Spec["layout"]>);
-  s.layout.boxes["slot:topicList.foundation/side"] = { pieces: [] } as unknown as NonNullable<Spec["layout"]>["boxes"][string];
+  s.parts.topicList = { part: "topicList.jcink", modifiers: {} } as Spec["parts"][string];
+  s.layout.boxes["slot:topicList.jcink/side"] = { pieces: [] } as unknown as NonNullable<Spec["layout"]>["boxes"][string];
   return s;
 })();
 
@@ -227,7 +229,7 @@ export const FREE: Scenario[] = [
       const before = await b.layoutOf(watch);
       let during = "";
       let spots: Rect[] = [];
-      await b.dragToSpot("topicList/main/topictitle", "topicList/side", async () => {
+      await b.dragToSpot("topicList/title/topictitle", "topicList/side", async () => {
         during = await b.layoutOf(watch);
         spots = (await b.feedback()).spots;
       });

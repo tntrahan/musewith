@@ -529,6 +529,9 @@ function canvasBoot(spec: ThemeSpec, slots: Record<string, SlotMeta>): void {
   cardBoot(spec, slots, "postRow");
   cardBoot(spec, slots, "profile");
   cardBoot(spec, slots, "index");
+  cardBoot(spec, slots, "topicList");
+  cardBoot(spec, slots, "memberList");
+  cardBoot(spec, slots, "boardStats");
 }
 // A card's zones (L2): each zone is a canvas, "<section>/<zone>", in place of the card
 // template's slots. Before the first edit its cells are the library's starting frames.

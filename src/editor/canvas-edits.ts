@@ -37,7 +37,7 @@ const canvasOn = (spec: LayoutSpec, lib: LibraryIndex) => (r: SlotRef | undefine
   return !!part && (!!spec.layout?.canvases?.[`${part}/${r.slot}`] || !!lib.canvases?.[`${part}/${r.slot}`]);
 };
 // What the buyer calls a canvas in a note.
-export const placeName = (section: LayoutSection): string => (section === "navigation" ? "menu bar" : section === "header" ? "header" : section === "postRow" ? "post" : section === "index" ? "forum row" : section === "profile" ? "profile" : "card");
+export const placeName = (section: LayoutSection): string => (section === "navigation" ? "menu bar" : section === "header" ? "header" : section === "postRow" ? "post" : section === "index" ? "forum row" : section === "profile" ? "profile" : section === "topicList" ? "topic row" : section === "memberList" ? "member row" : section === "boardStats" ? "board stats" : "card");
 const COPY_MAX = 19;
 // A picture's shape, width over height, stays between a tall strip and a wide banner.
 export const RATIO_MIN = 0.25;

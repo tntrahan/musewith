@@ -385,8 +385,14 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
     - [x] Forum rows are cards in Foundation, Rows, Cards, Contents, Feature and Grid: one body column, each forum on the index page its own card, the forum image frame kept where the part puts it. Split into pieces and phone order work on cards. I1 to I3 (2026-12-10).
     - [ ] cat_head, subf_head and redirect_row as canvases. The category heading sits beside the forum rows in the same template, so it has no box of its own yet. Jcink Default stays slots.
   - [ ] L5: topic_row and topic_list_head.
+    - [x] Topic rows are cards in Cards, Compact, Foundation and Timeline: one zone, each topic its own card. Timeline keeps its avatar marker and moderator box beside the card. T1 to T3 (2026-12-10).
+    - [ ] topic_list_head as a canvas. Jcink Default stays slots.
   - [ ] L6: memberlist_row and memberlist_head.
+    - [x] Member rows are cards in Foundation (a header bar and a body column), Playbill and Portraits. The profile fields stay out of the header. M1 to M3 (2026-12-10).
+    - [ ] memberlist_head as a canvas. The Table and Jcink Default rows are table rows and stay slots.
   - [ ] L7: board_stats.
+    - [x] Board stats are cards in Gazette, Medallions, Strip and Widget, one zone. The lists of names grow and push down what sits under them. B1, B2 (2026-12-10).
+    - [ ] Foundation's board stats. Its title sits outside the stats box, so one zone loses the box. Jcink Default stays slots.
 - [ ] Free template paste spots in the install guide (CLAUDE.md section 13, "Free templates in the install guide"), from the skin's own wrapper and CSS.
 - [ ] AI brief reader (Sonnet builds, Haiku tweaks), image palette extraction with local fallback
   - Plain-language tweaks with Haiku ("make it moodier"), changing look settings only.

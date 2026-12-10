@@ -268,9 +268,9 @@ for (const id of CARD_CANVAS_PARTS) {
   }
   const section = part.manifest.section as LayoutSection;
   const spec = parseThemeSpec({ ...foundation, parts: { ...foundation.parts, [section]: { part: id, modifiers: {} } } });
-  const where = section === "profile" ? "profile" : section === "index" ? "index" : "topic";
+  const where = section === "profile" ? "profile" : section === "index" || section === "boardStats" ? "index" : section === "topicList" ? "forum" : section === "memberList" ? "members" : "topic";
   // The forum rows (L4) take a wide stand-in, as a forum image is.
-  standIn = section === "profile" ? STAND_IN(600, 800) : section === "index" ? STAND_IN(1200, 400) : "";
+  standIn = section === "profile" || section === "memberList" ? STAND_IN(600, 800) : section === "index" ? STAND_IN(1200, 400) : "";
   // The cards after the post (L3 on) round widths up, so a short label never wraps.
   snug = section !== "postRow";
   const html = composePreview(spec, { base: pack.base, page: pack.pages[where], parts: pack.parts }, where, { markPieces: true }).html;

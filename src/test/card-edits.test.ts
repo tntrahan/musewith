@@ -342,3 +342,89 @@ describe("forum row cards (L4)", () => {
     expect(zoneOf(back, "index.rows").pieces.every((q) => q.phone?.order === undefined)).toBe(true);
   });
 });
+
+describe("topic row cards (L5)", () => {
+  const of = (part: string): ThemeSpec => {
+    const raw = JSON.parse(readFileSync("library/specs/foundation.json", "utf8"));
+    raw.parts.topicList = { part, modifiers: {} };
+    return parseThemeSpec(migrate(raw, lib).spec);
+  };
+  const at = { section: "topicList" as const, slot: "c1" };
+  const on = (c: number, r: number, w = 1, h = 1) => ({ kind: "cell" as const, slot: at, cell: { c, r, w, h } });
+  const zoneOf = (s: ThemeSpec, part: string) => s.layout!.canvases![`${part}/c1`]!;
+  for (const part of ["topicList.cards", "topicList.compact", "topicList.foundation", "topicList.timeline"]) {
+    it(`${part}: the first edit makes its card, and the skin prints it`, () => {
+      expect(cardReady(part)).toBe(true);
+      const f = lib.canvases![`${part}/c1`]!.pieces.find((p) => p.id === "lastpost")!.frame;
+      const s = ok(of(part), { t: "drop", piece: { ...at, id: "lastpost" }, target: on(f.x, f.y + 30, f.w, f.h) });
+      expect(zoneOf(s, part).pieces.find((p) => p.id === "lastpost")!.frame.y).toBeGreaterThan(f.y);
+      const out = renderJcinkSkin(s);
+      expect(out.issues.filter((i) => i.severity === "hard")).toEqual([]);
+      const row = Object.fromEntries(out.skin.templates).topic_row!;
+      expect(row).toContain("data-mw-card");
+      expect(row).toContain("mw-zone-c1");
+    });
+  }
+  it("leaves Jcink Default's table row as slots", () => {
+    expect(cardReady("topicList.jcink")).toBe(false);
+  });
+  it("keeps the timeline's avatar marker and moderator box beside the card's body", () => {
+    const s = ok(of("topicList.timeline"), { t: "phoneHide", piece: { ...at, id: "lastpost" }, hide: true });
+    const row = Object.fromEntries(renderJcinkSkin(s).skin.templates).topic_row!;
+    expect(row).toContain("<!-- |last_poster_avatar| -->");
+    expect(row).toContain("<!-- |mod_checkbox| -->");
+    expect(row.indexOf("mtt-marker")).toBeLessThan(row.indexOf("mw-card-body"));
+  });
+});
+
+describe("member list cards (L6)", () => {
+  const of = (part: string): ThemeSpec => {
+    const raw = JSON.parse(readFileSync("library/specs/foundation.json", "utf8"));
+    raw.parts.memberList = { part, modifiers: {} };
+    return parseThemeSpec(migrate(raw, lib).spec);
+  };
+  const at = { section: "memberList" as const, slot: "c1" };
+  const on = (c: number, r: number, w = 1, h = 1) => ({ kind: "cell" as const, slot: at, cell: { c, r, w, h } });
+  for (const part of ["memberList.foundation", "memberList.playbill", "memberList.portraits"]) {
+    it(`${part}: the first edit makes its card, and the skin prints it`, () => {
+      expect(cardReady(part)).toBe(true);
+      const f = lib.canvases![`${part}/c1`]!.pieces.find((p) => p.id === "stats")!.frame;
+      const s = ok(of(part), { t: "drop", piece: { ...at, id: "stats" }, target: on(f.x, f.y + 30, f.w, f.h) });
+      expect(s.layout!.canvases![`${part}/c1`]!.pieces.find((p) => p.id === "stats")!.frame.y).toBeGreaterThan(f.y);
+      const out = renderJcinkSkin(s);
+      expect(out.issues.filter((i) => i.severity === "hard")).toEqual([]);
+      const row = Object.fromEntries(out.skin.templates).memberlist_row!;
+      expect(row).toContain("data-mw-card");
+      expect(row).toContain("mw-zone-c1");
+    });
+  }
+  it("leaves the table rows as slots", () => {
+    expect(cardReady("memberList.table")).toBe(false);
+    expect(cardReady("memberList.jcink")).toBe(false);
+  });
+});
+
+describe("board stats cards (L7)", () => {
+  const of = (part: string): ThemeSpec => {
+    const raw = JSON.parse(readFileSync("library/specs/foundation.json", "utf8"));
+    raw.parts.boardStats = { part, modifiers: {} };
+    return parseThemeSpec(migrate(raw, lib).spec);
+  };
+  const at = { section: "boardStats" as const, slot: "c1" };
+  for (const part of ["boardStats.gazette", "boardStats.medallions", "boardStats.strip", "boardStats.widget"]) {
+    it(`${part}: the first edit makes its card, and the skin prints it`, () => {
+      expect(cardReady(part)).toBe(true);
+      const s = ok(of(part), { t: "phoneHide", piece: { ...at, id: "newest" }, hide: true });
+      expect(s.layout!.canvases![`${part}/c1`]!.pieces.find((p) => p.id === "newest")!.phone?.hide).toBe(true);
+      const out = renderJcinkSkin(s);
+      expect(out.issues.filter((i) => i.severity === "hard")).toEqual([]);
+      const t = Object.fromEntries(out.skin.templates).board_stats!;
+      expect(t).toContain("data-mw-card");
+      expect(t).toContain("mw-zone-c1");
+    });
+  }
+  it("leaves Foundation's and Jcink Default's board stats as slots", () => {
+    expect(cardReady("boardStats.foundation")).toBe(false);
+    expect(cardReady("boardStats.jcink")).toBe(false);
+  });
+});
