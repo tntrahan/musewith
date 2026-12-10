@@ -113,13 +113,29 @@ const EDIT_CSS = `
 .mk-grid-lines { background-image: linear-gradient(to right, rgba(37, 99, 235, .07) 1px, transparent 1px); background-size: calc(100% / ${MAKER_COLS}) 100%; }
 .mk-empty { padding: 40px 16px; text-align: center; color: #666; font: 15px/1.5 system-ui, sans-serif; }
 `;
+// A post template shows inside a plain sample post when the buyer looks at it (TM3 follow-up,
+// 2026-12-10): a mini profile beside the post, like most Jcink skins. Neutral colors, so the
+// template's own look stands out. No real board content.
+const POST_CSS = `
+.mk-post { display: grid; grid-template-columns: 170px 1fr; border: 1px solid #c9ccd3; background: #f3f4f6; font: 13px/1.4 system-ui, sans-serif; color: #33363d; }
+.mk-post-head { grid-column: 1 / -1; display: flex; justify-content: space-between; padding: 8px 12px; background: #dfe2e8; border-bottom: 1px solid #c9ccd3; }
+.mk-post-head b { font-size: 14px; }
+.mk-post-mini { padding: 12px; border-right: 1px solid #c9ccd3; text-align: center; }
+.mk-post-av { width: 120px; height: 150px; margin: 0 auto 8px; background: #d5d8de; border-radius: 4px; }
+.mk-post-body { padding: 16px; background: #fff; min-width: 0; }
+.mk-post-foot { grid-column: 1 / -1; padding: 6px 12px; text-align: right; border-top: 1px solid #c9ccd3; color: #5b606a; }
+.mk-post.mk-phone { grid-template-columns: 1fr; } .mk-phone .mk-post-mini { border-right: 0; border-bottom: 1px solid #c9ccd3; } .mk-phone .mk-post-av { width: 80px; height: 100px; }
+`;
+const inPost = (html: string) =>
+  `<div class="mk-post${phone ? " mk-phone" : ""}"><div class="mk-post-head"><b>Character Name</b><span>Posted today</span></div><div class="mk-post-mini"><div class="mk-post-av"></div>Group<br>Posts: 12</div><div class="mk-post-body">${html}</div><div class="mk-post-foot">Quote · Edit</div></div>`;
 let root: ShadowRoot;
 let fontsLink: HTMLLinkElement | null = null;
 
 function draw(): void {
   if (!spec) return;
   const host = $("#mk-host");
-  host.style.width = phone ? "375px" : `${MAKER_WIDTH[spec.kind] + 2}px`;
+  const sample = view === "look" && spec.kind === "post";
+  host.style.width = phone ? "375px" : `${MAKER_WIDTH[spec.kind] + (sample ? 206 : 2)}px`;
   const out = printTemplate(spec, { edit: view === "edit" });
   // Fonts load in the page: a shadow root ignores @font-face from its own styles.
   const href = `https://fonts.googleapis.com/css2?${[...new Set([spec.look.head, spec.look.body])].map((f) => `family=${f.replace(/ /g, "+")}:ital,wght@0,400;0,700;1,400`).join("&")}&display=swap`;
@@ -128,7 +144,8 @@ function draw(): void {
     document.head.append(fontsLink);
   } else if (fontsLink.href !== href) fontsLink.href = href;
   const empty = spec.items.length ? "" : `<p class="mk-empty">Your ${spec.kind === "post" ? "post" : "page"} is empty. Add a box or a piece from the list on the left.</p>`;
-  root.innerHTML = `<style>${out.css}\n${view === "edit" ? EDIT_CSS : ""}</style>${out.html.replace(`<div class="${prefix()}-grid">`, `<div class="${prefix()}-grid${view === "edit" ? " mk-grid-lines" : ""}">${empty}`)}`;
+  const html = out.html.replace(`<div class="${prefix()}-grid">`, `<div class="${prefix()}-grid${view === "edit" ? " mk-grid-lines" : ""}">${empty}`);
+  root.innerHTML = `<style>${out.css}\n${view === "edit" ? EDIT_CSS : sample ? POST_CSS : ""}</style>${sample ? inPost(html) : html}`;
   if (view === "edit" && picked) {
     const el = root.querySelector(`[data-mi="${picked}"]`);
     if (el) {
@@ -614,7 +631,7 @@ function wire(): void {
       start(st.kind);
       if (spec) change({ ...starterTemplate(key, spec.name)! }, { quiet: true });
     });
-    $("#mk-starters").append(b);
+    $(st.free ? "#mk-free-starts" : "#mk-starters").append(b);
   }
   $("#mk-page").addEventListener("click", () => start("page"));
   $("#mk-undo").addEventListener("click", undo);
