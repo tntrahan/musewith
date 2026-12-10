@@ -353,6 +353,9 @@ main { margin-bottom: 56px; }
 .footer-name { margin-bottom: 8px !important; }
 .site-footer nav { display: flex; flex-direction: column; gap: 4px; }
 .footer-label { font-weight: 600; }
+/* Tip on Ko-fi (Tracey, 2026-12-10): a plain link to ko-fi.com/musewith, where Ko-fi's own Tip window opens. */
+.footer-tip { margin-top: 12px !important; }
+.button-tip { padding: 8px 18px; font-size: 0.9rem; }
 .footer-affiliates {
   width: min(calc(100% - 32px), 1100px);
   margin: 24px auto 0;
