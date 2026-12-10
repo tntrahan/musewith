@@ -393,8 +393,10 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - [ ] L7: board_stats.
     - [x] Board stats are cards in Gazette, Medallions, Strip and Widget, one zone. The lists of names grow and push down what sits under them. B1, B2 (2026-12-10).
     - [x] Foundation's board stats (Tracey's pick, 2026-12-10: fix 2). The stats box is a panel piece under the stat blocks, so buyers can move, resize, hide or empty it. B3. Jcink Default stays slots.
-  - [x] Merged into `main` 2026-12-10 with Tracey's yes (L1 to L7 cards). Test List group "Canvas cards" (cz1 to cz8).
-- [ ] ▶ NOW Ornament stamps (Tracey, 2026-12-10): each part of each ornament (divider line, motif, mark, every corner) becomes a stamp the buyer places freely on any canvas, so parts mix and match across ornament families. Plan first, then build.
+  - [x] Merged into `main` 2026-12-10 with Tracey's yes (L1 to L7 cards). Test List group "Canvas cards" (cz1 to cz9). Foundation's board stats box merged 2026-12-10.
+- [ ] ▶ NOW Ornament stamps (Tracey, 2026-12-10): each part of each ornament (divider line, motif, mark, every corner) becomes a stamp the buyer places freely on any canvas, so parts mix and match across ornament families. Plan: `docs/editor-plan-stamps.md`, approved 2026-12-10 (spots stay, any skin color, arms stretch).
+  - [x] S1 to S4 built on `dev` 2026-12-10: four stamps (line arm, centerpiece, mark, corner) in Add pieces with an Ornaments style menu, their settings in the piece card and on phones, scenarios O1 to O3. Test List group "Ornament stamps" (os1 to os5).
+  - [ ] Tracey tests on the live builder, then says whether to merge into `main`.
 - [ ] Free template paste spots in the install guide (CLAUDE.md section 13, "Free templates in the install guide"), from the skin's own wrapper and CSS.
 - [ ] AI brief reader (Sonnet builds, Haiku tweaks), image palette extraction with local fallback
   - Plain-language tweaks with Haiku ("make it moodier"), changing look settings only.

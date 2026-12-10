@@ -1,0 +1,7 @@
+{
+  "id": "orn-center",
+  "kind": "orncenter",
+  "templates": [
+    "wrapper"
+  ]
+}

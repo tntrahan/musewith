@@ -309,6 +309,16 @@ export class Builder {
   async chip(text: string | RegExp, to: () => Promise<{ x: number; y: number }>): Promise<void> {
     if (!(await this.page.isVisible("#pv-drawer"))) await this.page.click("#pv-add");
     const chip = this.page.locator("#pv-drawer .pv-chip", { hasText: text }).first();
+    // A chip low in the drawer may sit below the drawer's own scroll: scroll the drawer only, as a
+    // buyer would, so the page and the preview stay where they are.
+    await chip.evaluate((el) => {
+      const box = el.closest("#pv-drawer") as HTMLElement | null;
+      if (!box) return;
+      const c = el.getBoundingClientRect();
+      const b = box.getBoundingClientRect();
+      if (c.bottom > b.bottom) box.scrollTop += c.bottom - b.bottom + 8;
+      else if (c.top < b.top) box.scrollTop -= b.top - c.top + 8;
+    });
     const c = (await chip.boundingBox())!;
     await this.page.mouse.move(c.x + c.width / 2, c.y + c.height / 2);
     await this.page.mouse.down();

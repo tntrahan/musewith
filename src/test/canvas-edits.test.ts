@@ -149,3 +149,24 @@ describe("menu bar canvas", () => {
     expect(s1.layout!.canvases![K]!.pieces.find((p) => p.id === "login")?.layer).toBeUndefined();
   });
 });
+
+// Ornament stamps (R12): added with their own drawing, restyled, turned, and checked.
+describe("ornament stamps on a canvas", () => {
+  const at = { kind: "cell" as const, slot: main, cell: { c: 1, r: 20, w: 12, h: 3 } };
+  it("add with a family, then restyle and turn", () => {
+    const s1 = ok(base("header.arch"), { t: "add", entry: "ornline", block: "orn-line", settings: { stamp: { family: "deco" } }, target: at });
+    const p = () => s1.layout!.canvases!["header.arch/main"]!.pieces.find((x) => x.id === "ornline")!;
+    expect(p().settings).toEqual({ stamp: { family: "deco" } });
+    const s2 = ok(s1, { t: "settings", piece: { ...main, id: "ornline" }, settings: { stamp: { family: "botanical", seed: 12, ornate: 0.354, turn: 1 } } });
+    expect(s2.layout!.canvases!["header.arch/main"]!.pieces.find((x) => x.id === "ornline")!.settings).toEqual({ stamp: { family: "botanical", seed: 12, ornate: 0.35, turn: 1 } });
+    expect(renderJcinkSkin(s2).skin.wrapper).toContain('data-mw-stamp="botanical-12-35" data-mw-turn="1"');
+    const s3 = ok(s2, { t: "settings", piece: { ...main, id: "ornline" }, settings: null });
+    expect(s3.layout!.canvases!["header.arch/main"]!.pieces.find((x) => x.id === "ornline")!.settings).toBeUndefined();
+  });
+  it("refuse a line turned to a corner, stamp settings on another piece, and an unknown style", () => {
+    const s1 = ok(base("header.arch"), { t: "add", entry: "ornline", block: "orn-line", target: at });
+    expect(applyEdit(s1, { t: "settings", piece: { ...main, id: "ornline" }, settings: { stamp: { turn: 2 } } }, lib).ok).toBe(false);
+    expect(applyEdit(s1, { t: "settings", piece: { ...main, id: "boardname" }, settings: { stamp: { family: "deco" } } }, lib).ok).toBe(false);
+    expect(applyEdit(s1, { t: "settings", piece: { ...main, id: "ornline" }, settings: { stamp: { family: "gothic" as never } } }, lib).ok).toBe(false);
+  });
+});

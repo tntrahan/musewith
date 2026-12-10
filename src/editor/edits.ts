@@ -12,6 +12,7 @@
 // Runs in the browser: no zod, no Node imports.
 
 import { isPageRefusal, runPage, type PageEdit } from "./page-edits";
+import { cleanSettings } from "./settings";
 import { BLOCK_KINDS, OWN_PIECE_NAMES, CELL_ALIGNS, GRID_COLS_MAX, LAYER_MAX, GRID_GAP_MAX, GRID_ROW_MIN_MAX, GRID_ROWS_MAX, SPLITS, isSafeHref, isSafeLabel, isSafeText, type CellAlign, type GridCell, type LayoutSection, type PieceSettings, type SlotEntry } from "../spec/sections";
 import { cleanCell, overlaps, PLAIN_GRID } from "../render/grid";
 import {
@@ -69,7 +70,7 @@ export type DropTarget = { kind: "insert"; slot: SlotRef; index: number } | { ki
 
 export type Edit =
   | { t: "drop"; piece: PieceRef; target: DropTarget }
-  | { t: "add"; entry: SlotEntry; block?: string; target: DropTarget }
+  | { t: "add"; entry: SlotEntry; block?: string; settings?: PieceSettings; target: DropTarget }
   | { t: "copy"; piece: PieceRef }
   | { t: "resize"; piece: PieceRef; w: number; h: number; c?: number; r?: number; fine?: Fine }
   | { t: "align"; piece: PieceRef; x?: CellAlign; y?: CellAlign }
@@ -106,6 +107,7 @@ export type Edit =
 export type ZoneOp = { op: "addColumn" } | { op: "removeColumn"; zone: string } | { op: "width"; zone: string; cols: number } | { op: "bar"; bar: "top" | "bottom"; show: boolean };
 
 export type EditableSpec = LayoutSpec;
+
 export type EditResult<S extends EditableSpec = EditableSpec> = { ok: true; spec: S; notes: string[] } | { ok: false; reason: string };
 
 class Refused extends Error {}
@@ -400,7 +402,8 @@ function run(spec: EditableSpec, edit: Edit, lib: LibraryIndex, notes: string[],
       // borrows the one another spot of the component uses.
       const borrowed = to.def.blocks[kind] ? undefined : (edit.block ?? places.map((p) => p.def.blocks[kind]).find((b) => b));
       const block = borrowed ? { block: borrowed } : {};
-      put(to, { id, entry, ...block }, edit.target);
+      const settings = edit.settings ? cleanSettings(edit.settings, kind, refuse) : undefined;
+      put(to, { id, entry, ...block, ...(settings ? { settings } : {}) }, edit.target);
       save(to);
       return;
     }
@@ -604,16 +607,9 @@ function run(spec: EditableSpec, edit: Edit, lib: LibraryIndex, notes: string[],
       const s = open(spec, edit.piece, lib, touched);
       const at = find(s, edit.piece.id);
       if (!isOwn(at.piece.entry)) refuse("Edit this piece's words instead");
-      const set = edit.settings;
-      if (!set || (!set.hide?.length && !(set.labels && Object.keys(set.labels).length))) delete at.piece.settings;
-      else {
-        if (set.hide && !set.hide.every((r) => /^\w+$/.test(r))) refuse("Unknown fact");
-        if (set.labels && !Object.entries(set.labels).every(([r, w]) => /^\w+$/.test(r) && isSafeLabel(w))) refuse("A label needs 1 to 40 characters, with no < or >");
-        const clean: PieceSettings = {};
-        if (set.hide?.length) clean.hide = [...set.hide];
-        if (set.labels && Object.keys(set.labels).length) clean.labels = { ...set.labels };
-        at.piece.settings = clean;
-      }
+      const clean = cleanSettings(edit.settings, kindOf(at.piece.entry), refuse);
+      if (clean) at.piece.settings = clean;
+      else delete at.piece.settings;
       save(s);
       return;
     }

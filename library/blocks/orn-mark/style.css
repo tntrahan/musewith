@@ -1,0 +1,9 @@
+/* Ornament stamp: the small mark beside headings, fitted to its frame (R12). */
+.mwb-stamp-mark {
+  display: block;
+  min-width: 12px;
+  min-height: 12px;
+  background: var(--color-primary);
+  -webkit-mask: var(--st-mark) center / contain no-repeat;
+  mask: var(--st-mark) center / contain no-repeat;
+}

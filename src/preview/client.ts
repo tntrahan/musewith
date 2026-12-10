@@ -29,7 +29,7 @@ import { protect } from "./frame-script";
 import { migrate, MigrateError } from "../spec/migrate";
 import { canvasKey, isPanel, layerOf, PICTURE_START, seenBy } from "../spec/canvas";
 import { cardReady, cardZones, MINI_COLS, sameTemplate, zoneTemplate, ZONES } from "../spec/card";
-import { OWN_PIECE_NAMES, CANVAS_COLS, CANVAS_DESIGN_WIDTH, SHAPE_BLOCKS, canvasReady } from "../spec/sections";
+import { OWN_PIECE_NAMES, CANVAS_COLS, CANVAS_DESIGN_WIDTH, SHAPE_BLOCKS, canvasReady, type PieceSettings } from "../spec/sections";
 import { allPieces, arrangementOf, renderPick, startGrid, componentOf, componentSlots, isOwn, kindOf, pieceBlock, type LibraryIndex } from "../spec/arrangement";
 import { briefOf, type ScopeBriefs } from "../editor/scope-words";
 import { EditorSession, type ChangeWhy } from "../editor/session";
@@ -158,7 +158,10 @@ function upgrade(raw: unknown, notes: string[] = []): ThemeSpec | null {
 // arrive here, already checked.
 let stage!: Stage;
 // A chip from Add pieces being dragged onto the page (src/preview/drawer.ts).
-let adding: { entry: SlotEntry; block?: string } | null = null;
+// Where a dropped ornament stamp starts on a canvas (48 columns, 8 px rows): a line arm wide and
+// short, the rest about square on a desktop canvas (R12).
+const STAMP_START: Record<string, { w: number; h: number }> = { ornline: { w: 12, h: 3 }, orncenter: { w: 3, h: 4 }, ornmark: { w: 2, h: 3 }, orncorner: { w: 4, h: 6 } };
+let adding: { entry: SlotEntry; block?: string; settings?: PieceSettings } | null = null;
 let drawer: Drawer | null = null;
 let historyKeyFn: (e: { key: string; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }) => boolean = () => false;
 const refText = (r: PieceRef) => `${r.section}/${r.slot}/${r.id}`;
@@ -187,7 +190,7 @@ function fromFrame(m: FromFrame): void {
       return;
     }
     case "add":
-      if (adding && m.target) layoutEdit({ t: "add", entry: adding.entry, ...(adding.block ? { block: adding.block } : {}), target: m.target });
+      if (adding && m.target) layoutEdit({ t: "add", entry: adding.entry, ...(adding.block ? { block: adding.block } : {}), ...(adding.settings ? { settings: adding.settings } : {}), target: m.target });
       adding = null;
       return;
     case "resize":
@@ -457,6 +460,7 @@ const TAG_WORDS: Record<string, string> = {
   h5: "heading",
   h6: "heading",
 };
+const WORDLESS = new Set(["span", "p", "em", "i"]);
 function sourceWords(address: string): string {
   const source = address.split("@")[0]!;
   if (source === "zones/wrapper") return "Page zone";
@@ -473,7 +477,9 @@ const SECTION_WORDS: Record<string, string> = { header: "Header", navigation: "M
 function nameOf(x: { a: string; tag: string; text?: string }): string {
   const words = (x.text ?? "").replace(/\s+/g, " ").trim();
   const short = words.length > 28 ? `${words.slice(0, 26)}…` : words;
-  return `${sourceWords(x.a)}: ${TAG_WORDS[x.tag] ?? "box"}${short ? ` "${short}"` : ""}`;
+  // An empty span or paragraph holds no words: a shape or an ornament, so it says so.
+  const what = !short && WORDLESS.has(x.tag) ? "shape" : (TAG_WORDS[x.tag] ?? "box");
+  return `${sourceWords(x.a)}: ${what}${short ? ` "${short}"` : ""}`;
 }
 // A computed color as hex: "rgb(...)", "rgba(...)" or "color(srgb r g b / a)" (color-mix
 // results). See-through colors give "".
@@ -563,7 +569,7 @@ function cardBoot(spec: ThemeSpec, slots: Record<string, SlotMeta>, section: Lay
       cols,
       fine: true,
       cells: seen.map((p) => ({ id: p.id, cell: { c: p.frame.x + 1, r: p.frame.y + 1, w: p.frame.w, h: p.frame.h } })),
-      sizes: Object.fromEntries(Object.keys(BLOCK_KINDS).map((k) => [k, { w: Math.max(1, Math.min(cols, k in SHAPE_BLOCKS ? 6 : 12)), h: 3 }])),
+      sizes: Object.fromEntries(Object.keys(BLOCK_KINDS).map((k) => [k, { w: Math.max(1, Math.min(cols, STAMP_START[k]?.w ?? (k in SHAPE_BLOCKS ? 6 : 12))), h: 3 }])),
       ...(Object.keys(layers).length ? { layers } : {}),
       pieceBlocks: Object.fromEntries(
         seen.flatMap((p) => {
@@ -603,7 +609,7 @@ function canvasBootOne(spec: ThemeSpec, slots: Record<string, SlotMeta>, section
     // A piece from Add pieces or another box starts this many columns wide on the canvas (its
     // rows come from its height): wide enough for a line of words, shapes a little smaller.
     // A sidebar's 12 columns take the same share of its width (L1b).
-    sizes: Object.fromEntries(Object.keys(BLOCK_KINDS).map((k) => [k, PICTURE_START[k] ? { w: PICTURE_START[k]!.w, h: Math.max(1, Math.round((PICTURE_START[k]!.w * CANVAS_DESIGN_WIDTH) / CANVAS_COLS / PICTURE_START[k]!.ratio / 8)) } : { w: k in SHAPE_BLOCKS ? 6 : 12, h: 1 }]).map(([k, z]) => [k, canvas.cols ? { w: Math.max(1, Math.round(((z as { w: number }).w * canvas.cols) / CANVAS_COLS)), h: (z as { h: number }).h } : z])),
+    sizes: Object.fromEntries(Object.keys(BLOCK_KINDS).map((k) => [k, PICTURE_START[k] ? { w: PICTURE_START[k]!.w, h: Math.max(1, Math.round((PICTURE_START[k]!.w * CANVAS_DESIGN_WIDTH) / CANVAS_COLS / PICTURE_START[k]!.ratio / 8)) } : (STAMP_START[k] ?? { w: k in SHAPE_BLOCKS ? 6 : 12, h: 1 })]).map(([k, z]) => [k, canvas.cols ? { w: Math.max(1, Math.round(((z as { w: number }).w * canvas.cols) / CANVAS_COLS)), h: (z as { h: number }).h } : z])),
     ...(Object.keys(layers).length ? { layers } : {}),
     // A piece borrowed from another part's block (the Welcome from the top bar) drags as that
     // block, so the header takes it back by scope (Tracey, 2026-12-09).
@@ -888,7 +894,7 @@ async function start(): Promise<void> {
     phone: () => state.width === "phone" || onPhone.matches,
     stage: () => stage,
     componentName: (key, section) => (key === "wrapper" ? "Header and menu" : (TEMPLATE_WORDS[key.split(":")[1] ?? ""] ?? SECTION_LABELS[section])),
-    arm: (entry, block) => (adding = entry ? { entry, ...(block ? { block } : {}) } : null),
+    arm: (entry, block, settings) => (adding = entry ? { entry, ...(block ? { block } : {}), ...(settings ? { settings } : {}) } : null),
   });
   // Back to saved, or Start over: the saved version or the base skin. Undo brings the changes back.
   tunerCtxReset = () => {

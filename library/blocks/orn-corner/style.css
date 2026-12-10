@@ -1,0 +1,19 @@
+/* Ornament stamp: a corner flourish in the corner of its frame (R12). Drawn for the top left,
+   turned to the top right (1), bottom right (2) or bottom left (3). */
+.mwb-stamp-corner {
+  display: block;
+  min-width: 16px;
+  min-height: 16px;
+  background: var(--color-primary);
+  -webkit-mask: var(--st-corner) left top / contain no-repeat;
+  mask: var(--st-corner) left top / contain no-repeat;
+}
+.mwb-stamp-corner[data-mw-turn="1"] {
+  transform: scaleX(-1);
+}
+.mwb-stamp-corner[data-mw-turn="2"] {
+  transform: scale(-1, -1);
+}
+.mwb-stamp-corner[data-mw-turn="3"] {
+  transform: scaleY(-1);
+}

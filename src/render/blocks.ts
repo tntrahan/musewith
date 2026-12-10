@@ -15,6 +15,7 @@
 // (slotChoices), and the browser picks and orders them (pickSlots). Both end in the same HTML.
 // No zod and no Node imports here: the preview runs this code in the browser.
 
+import { STAMP_SPOT, stampKey } from "./stamps";
 import { BLOCK_KINDS, canvasReady, CUSTOM_KINDS, FACT_STYLES, FIELD_NUMBER_MAX, LINK_STYLES, isSafeHref, isSafeLabel, isSafeText, SLOT_MAX, type BlockKind, type PieceSettings, type SlotEntry } from "../spec/sections";
 import { escapeHtml } from "./template";
 import { markIcon } from "./menu-icons";
@@ -148,10 +149,20 @@ function checkPiece(where: string, facts: BlockFact[], set: PieceSettings): void
   for (const l of Object.values(set.labels ?? {})) if (!isSafeLabel(l)) throw new Error(`${where}: bad words for a fact`);
   if (facts.length && facts.every((f) => set.hide?.includes(f.role))) throw new Error(`${where} hides every fact. Take the piece out instead.`);
 }
+// An ornament stamp names its drawing (R12): data-mw-stamp holds its key (stampKey), which the
+// skin's stamp styles fill (src/render/stamps.ts), and data-mw-turn which way it points.
+function stampAttrs(html: string, set: PieceSettings | undefined): string {
+  if (!html.includes(STAMP_SPOT)) {
+    if (set?.stamp) throw new Error("Only an ornament stamp takes stamp settings");
+    return html;
+  }
+  const turn = set?.stamp?.turn;
+  return html.replace(STAMP_SPOT, `data-mw-stamp="${stampKey(set?.stamp)}"${turn ? ` data-mw-turn="${turn}"` : ""}`);
+}
 // Paid skin, before placeholders are filled.
 function applyPiece(html: string, set: PieceSettings | undefined): string {
   const hide = new Set(set?.hide ?? []);
-  return html
+  return stampAttrs(html, set)
     .replace(FACT_IF, (m, role: string) => (hide.has(role) && m.includes(`{{label:${role}|`) ? "" : m))
     .replace(LABEL, (_m, role: string, dflt: string) => (set?.labels?.[role] !== undefined ? escapeHtml(set.labels[role]!) : dflt));
 }
@@ -164,7 +175,7 @@ function markFacts(html: string): string {
 // Browser: drops hidden facts and puts in the buyer's words.
 function pickFacts(html: string, set: PieceSettings | undefined): string {
   const hide = new Set(set?.hide ?? []);
-  return html
+  return stampAttrs(html, set)
     .replace(/<mw-f k="(\w+)">([\s\S]*?)<\/mw-f>/g, (_m, role: string, body: string) => (hide.has(role) ? "" : body))
     .replace(/<mw-l k="(\w+)">([\s\S]*?)<\/mw-l>/g, (_m, role: string, dflt: string) => (set?.labels?.[role] !== undefined ? escapeHtml(set.labels[role]!) : dflt));
 }
@@ -761,7 +772,7 @@ export function partCss(manifest: PartManifest, css: string, pick: Pick, blockCs
   const ids = new Set<string>();
   for (const [name, a] of Object.entries(arrangement)) for (const p of a.pieces) if (!isElId(p.id)) ids.add(pieceBlockId(manifest.slots[name]!, p));
   // A canvas piece borrowed from another part's block (the Welcome, a shape) brings its CSS too.
-  for (const p of pick.canvas?.pieces ?? []) if (p.block && !p.hidden && /^[\w-]+$/.test(p.block)) ids.add(p.block);
+  for (const c of [pick.canvas, ...Object.values(pick.zones ?? {})]) for (const p of c?.pieces ?? []) if (p.block && !p.hidden && /^[\w-]+$/.test(p.block)) ids.add(p.block);
   const extra = [...ids].sort().map(blockCss).filter((c) => c.trim());
   return extra.length ? [css, ...extra].join("\n") : css;
 }

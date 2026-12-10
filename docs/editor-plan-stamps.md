@@ -1,4 +1,6 @@
-# Plan: ornament stamps (draft, 2026-12-10)
+# Plan: ornament stamps (approved 2026-12-10, built 2026-12-10)
+
+How it works now: `docs/editor.md`, "Ornament stamps". Scenarios O1 to O3.
 
 Tracey's decision (R12, 2026-12-10): each part of each ornament becomes a stamp with free
 placement, so buyers mix and match parts across families.
@@ -37,8 +39,8 @@ Size comes from its frame, like any canvas piece. The stamp keeps its shape (a r
 The automatic ornament spots (header divider, heading dividers, post dividers, marks, card
 corners) stay as they are. Stamps add to them.
 
-## Open questions for Tracey
+## Tracey's answers (2026-12-10)
 
-1. Should the automatic ornament spots stay beside stamps? Recommended: yes. Buyers who don't want to place stamps keep today's easy picks.
-2. Should a stamp's color be any skin color, or the ornament color only? Recommended: any skin color role, picked from the same list as text and borders.
-3. Should the line arm also stretch to any length? Recommended: yes, the arm's line stretches with its frame and its details keep their size.
+1. The automatic ornament spots stay beside stamps.
+2. A stamp's color is any skin color role, from the same list as text and borders.
+3. The line arm stretches with its frame, and its details keep their size.

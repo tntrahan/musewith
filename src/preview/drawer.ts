@@ -10,7 +10,7 @@
 // frame draws the target as for any drag and answers `add` (a new piece) or `drop` (a hidden
 // one). Desktop and Tablet only.
 
-import { BLOCK_KINDS, BORROW_BLOCKS, CUSTOM_KINDS, SHAPE_BLOCKS, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, type LayoutSection, type SlotEntry } from "../spec/sections";
+import { BLOCK_KINDS, BORROW_BLOCKS, CUSTOM_KINDS, SHAPE_BLOCKS, STAMP_BLOCKS, STAMP_FAMILIES, STAMP_FAMILY_WORDS, type PieceSettings, type StampSettings, isSafeHref, isSafeLabel, isSafeText, TEXT_MAX, type LayoutSection, type SlotEntry } from "../spec/sections";
 import { allPieces, componentSlots, hiddenPieces, isOwn, kindOf, pieceBlock, type LibraryIndex } from "../spec/arrangement";
 import { pieceName, type PieceRef } from "../editor/edits";
 import type { ThemeSpec } from "../spec/schema";
@@ -38,7 +38,8 @@ export interface DrawerHost {
   // A chip picked up: the new piece the frame's `add` answer places (null for a hidden piece,
   // which the frame moves with `drop`).
   // block: the block it prints with, for a piece from another part (F4).
-  arm(entry: SlotEntry | null, block?: string): void;
+  // settings: an ornament stamp's own drawing (R12).
+  arm(entry: SlotEntry | null, block?: string, settings?: PieceSettings): void;
 }
 
 const h = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, ...kids: (Node | string)[]): HTMLElementTagNameMap[K] => {
@@ -54,6 +55,7 @@ export class Drawer {
   open = false;
   private form: { key: string; kind: string } | null = null;
   private made = new Map<string, SlotEntry>(); // per component and kind, an own piece ready to drag
+  private stampFamily = ""; // the ornament style new stamps take: "" is the skin's own (R12)
 
   constructor(
     private button: HTMLButtonElement,
@@ -147,6 +149,25 @@ export class Drawer {
         this.drag(chip, () => ({ entry: kind, kind, own: true, block }));
         group.append(chip);
       }
+      // 3c. Ornament stamps (R12): each part of an ornament, in the skin's own style or another.
+      const stamps = Object.entries(STAMP_BLOCKS).filter(([kind, block]) => !takes.includes(kind) && (lib.scope?.[block]?.fits as string[] | undefined)?.includes(template));
+      if (stamps.length) {
+        const pick = h("select", { class: "pv-stamp-family", "aria-label": "Ornament style for new stamps" });
+        for (const [v, words] of [["", "Ornaments: the skin's own"], ...STAMP_FAMILIES.map((f) => [f, `Ornaments: ${STAMP_FAMILY_WORDS[f]}`])] as const) {
+          const o = h("option", { value: v }, words);
+          if (v === this.stampFamily) o.selected = true;
+          pick.append(o);
+        }
+        pick.addEventListener("change", () => (this.stampFamily = pick.value));
+        group.append(pick);
+        for (const [kind, block] of stamps) {
+          const chip = this.chip(words(kind), "pv-chip pv-chip-shape pv-chip-stamp");
+          chip.dataset.kind = kind;
+          chip.dataset.block = block;
+          this.drag(chip, () => ({ entry: kind, kind, own: true, block, ...(this.stampFamily ? { settings: { stamp: { family: this.stampFamily as StampSettings["family"] } } } : {}) }));
+          group.append(chip);
+        }
+      }
       // 4. The buyer's own pieces.
       for (const kind of CUSTOM_KINDS) {
         if (!takes.includes(kind)) continue;
@@ -221,7 +242,7 @@ export class Drawer {
   }
 
   // A chip drags once the pointer moves 4 px. Positions go to the frame in its own pixels.
-  private drag(chip: HTMLElement, what: () => { entry: SlotEntry | null; kind: string; own: boolean; block?: string; piece?: PieceRef }): void {
+  private drag(chip: HTMLElement, what: () => { entry: SlotEntry | null; kind: string; own: boolean; block?: string; piece?: PieceRef; settings?: PieceSettings }): void {
     chip.style.touchAction = "none";
     chip.addEventListener("pointerdown", (e) => {
       if (e.button !== 0) return;
@@ -246,7 +267,7 @@ export class Drawer {
         if (!ghost) {
           if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 4) return;
           const w = what();
-          this.host.arm(w.entry, w.block);
+          this.host.arm(w.entry, w.block, w.settings);
           stage.post({ t: "armAdd", kind: w.kind, own: w.own, ...(w.block ? { block: w.block } : {}), ...(w.piece ? { piece: w.piece } : {}) });
           ghost = h("div", { class: "pv-ghost" }, chip.textContent ?? "");
           document.body.append(ghost);

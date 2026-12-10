@@ -6,7 +6,7 @@
 // Layout picks (parts and their options) are layout changes. Everything else is a look
 // change, free after purchase (CLAUDE.md section 8). The panel says which is which.
 
-import { canvasCard } from "../editor/panel/canvas-card";
+import { canvasCard, stampCard } from "../editor/panel/canvas-card";
 import { placeName } from "../editor/canvas-edits";
 import { CANVAS_NAME, isCanvasName } from "../spec/canvas";
 import { ZONE_NAMES, type Zone } from "../spec/card";
@@ -730,6 +730,11 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     const own = (v: string) => (v === "" ? undefined : v);
 
     row(panes.layout, "Hide it", checkbox(!!now.hide, (v) => set((x) => (x.hide = v || undefined))));
+    if (p.phone && p.piece) {
+      // An ornament stamp keeps its own drawing settings on phones (R12, R8).
+      const [sec, slotName, ...rest] = p.piece.split("/") as [LayoutSection, string, ...string[]];
+      if (isCanvasName(slotName)) stampCard(panes.style, { section: sec, slot: slotName, id: rest.join("/") }, { spec: ctx.spec, dispatch: (e) => ctx.dispatch(e) }, ctx.lib);
+    }
     if (p.phone) {
       panes.layout.append(el("p", { class: "tune-note" }, "Dragging and resizing need a tablet or computer. Here you can hide pieces, hide them on phones, change their phone order, copy and delete."));
       // The phone set (F9): the Layers list with only safe edits.
@@ -775,7 +780,7 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
     group("Colors", false);
     if (p.now.words !== false) colorControl("Text color", now.color, p.now.color, (x, c) => (x.color = c));
     // An ornament is a stencil: its Fill color is the color it shows in.
-    box.append(el("p", { class: "tune-note" }, /ornament/i.test(p.name) ? (ctx.spec().tokens.ornament.family === "none" ? "Pick an ornament style in Whole skin, Ornaments, and the motif shows here. It shows in its Fill color." : "The ornament shows in its Fill color. Pick it under Fill.") : "The fill, its gradients and pictures are under Fill."));
+    box.append(el("p", { class: "tune-note" }, /ornament/i.test(p.name) ? (ctx.spec().tokens.ornament.family === "none" && !/^Ornament (line|centerpiece|mark|corner)/.test(p.name) ? "Pick an ornament style in Whole skin, Ornaments, and the motif shows here. It shows in its Fill color." : "The ornament shows in its Fill color. Pick it under Fill.") : "The fill, its gradients and pictures are under Fill."));
 
     // Readability of this element's own text and fill, in the theme on screen. Advice, like
     // the skin's other colors: the buyer picks a fix or keeps their colors (CLAUDE.md section 14).
