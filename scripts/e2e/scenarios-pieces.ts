@@ -18,6 +18,13 @@ const CUSTOM: Spec = (() => {
 
 const JCINK = (JSON.parse(fs.readFileSync(path.join(ROOT, "skin-builder/preview/pack/specs.json"), "utf8")) as { id: string; spec: Spec }[]).find((x) => x.id === "jcink-default")!.spec;
 
+// Split cover (Tracey, 2026-12-10: a picture address on its image half showed no picture).
+const SPLIT: Spec = (() => {
+  const s = structuredClone(BASE.spec);
+  s.parts.header = { part: "header.split", modifiers: {} } as Spec["parts"][string];
+  return s;
+})();
+
 const closeDrawer = async (b: Builder) => {
   if (await b.page.isVisible("#pv-drawer")) await b.page.click("#pv-add");
   await b.page.waitForTimeout(200);
@@ -256,6 +263,23 @@ export const PIECES: Scenario[] = [
       });
       if (!size.found) throw new Error("no Size group");
       if (/Least height|Most width|Width in pixels/.test(size.text) || !/Drag a handle/.test(size.text)) throw new Error(`Size still offers sizes: ${size.text.slice(0, 200)}`);
+    },
+  },
+  {
+    id: "C22",
+    name: "Split cover: a picture address on the image half shows the picture",
+    seed: SPLIT,
+    async run(b) {
+      await b.select("header/main/image");
+      await b.page.fill(".tune-canvas-pic", "https://picsum.photos/200/300");
+      await b.page.locator(".tune-canvas-pic").evaluate((e) => e.dispatchEvent(new Event("change")));
+      await b.settle();
+      const look = await (await b.frame()).frame.evaluate(() => {
+        const e = document.querySelector('[data-mw-piece="header/main/image"]') as HTMLElement | null;
+        const all = e ? [e, ...e.querySelectorAll<HTMLElement>("*")] : [];
+        return { piece: !!e, w: e?.offsetWidth ?? 0, h: e?.offsetHeight ?? 0, bgs: all.map((x) => getComputedStyle(x).backgroundImage).filter((x) => x !== "none"), html: e?.outerHTML.slice(0, 300) ?? "" };
+      });
+      if (!look.bgs.some((x) => x.includes("picsum.photos"))) throw new Error(`the image half shows no picture: ${JSON.stringify(look)}`);
     },
   },
 ];
