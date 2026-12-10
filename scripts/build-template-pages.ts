@@ -645,6 +645,8 @@ for (const t of all) {
 }
 // The Free Lite Edits script, shared by every edit page.
 buildSync({ entryPoints: [path.join(root, "src", "lite", "client.ts")], bundle: true, minify: true, format: "iife", target: "es2019", outfile: path.join(outDir, "lite.js"), legalComments: "none" });
+// The template maker page's script (src/maker/client.ts). Its page source is scripts/site-pages/maker.html.
+buildSync({ entryPoints: [path.join(root, "src", "maker", "client.ts")], bundle: true, minify: true, format: "iife", target: "es2019", outfile: path.join(outDir, "maker", "maker.js"), legalComments: "none" });
 fs.writeFileSync(path.join(outDir, "index.html"), indexPage(all));
 // Names and addresses for the account page and the numbers page.
 fs.writeFileSync(

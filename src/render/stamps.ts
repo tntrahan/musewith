@@ -1,3 +1,4 @@
+import type { Shape } from "../shapes/shape";
 // Ornament stamps (R12, docs/editor-plan-stamps.md): the styles that draw them. Every stamp
 // prints data-mw-stamp with its key, and the skin prints the drawings for each key it uses as
 // --st-* variables, so two stamps with the same drawing share one copy. No zod: the browser
@@ -33,7 +34,14 @@ interface LaidPiece {
   id: string;
   entry: unknown;
   hidden?: true;
-  settings?: { stamp?: StampSettings };
+  settings?: { stamp?: StampSettings; shape?: Shape };
+}
+// Every drawn shape a layout shows (SH2).
+export function shapesIn(layout: { canvases?: Record<string, { pieces: LaidPiece[] }>; boxes?: Record<string, { pieces: LaidPiece[] }> } | undefined): Shape[] {
+  const out: Shape[] = [];
+  for (const group of [layout?.canvases, layout?.boxes])
+    for (const box of Object.values(group ?? {})) for (const p of box.pieces) if (!p.hidden && p.settings?.shape) out.push(p.settings.shape);
+  return out;
 }
 // Every stamp a layout shows: its key and kind.
 export function stampsIn(layout: { canvases?: Record<string, { pieces: LaidPiece[] }>; boxes?: Record<string, { pieces: LaidPiece[] }> } | undefined): { key: string; kind: string }[] {

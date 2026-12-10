@@ -353,6 +353,9 @@ main { margin-bottom: 56px; }
 .footer-name { margin-bottom: 8px !important; }
 .site-footer nav { display: flex; flex-direction: column; gap: 4px; }
 .footer-label { font-weight: 600; }
+/* Tip on Ko-fi (Tracey, 2026-12-10): a plain link to ko-fi.com/musewith, where Ko-fi's own Tip window opens. */
+.footer-tip { margin-top: 12px !important; }
+.button-tip { padding: 8px 18px; font-size: 0.9rem; }
 .footer-affiliates {
   width: min(calc(100% - 32px), 1100px);
   margin: 24px auto 0;
@@ -500,6 +503,15 @@ main { margin-bottom: 56px; }
 .tune-num { width: 5.5em; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font: inherit; font-variant-numeric: tabular-nums; }
 .tune-spots { margin: 10px 0 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; }
 .tune-spots legend { padding: 0 4px; font-weight: 600; font-size: 0.9rem; }
+/* Shape creator point editor (SH3, src/editor/panel/shape-editor.ts). */
+.tune-shape-board { display: block; width: 100%; max-width: 260px; aspect-ratio: 1; margin: 8px 0; touch-action: none; cursor: crosshair; }
+.tune-shape-board:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.tune-shape-frame { fill: none; stroke: var(--border); stroke-width: 4; stroke-dasharray: 16 12; }
+.tune-shape-fill { fill: color-mix(in srgb, var(--link) 22%, transparent); stroke: var(--link); stroke-width: 6; }
+.tune-shape-point { fill: var(--bg, #fff); stroke: var(--link); stroke-width: 8; cursor: grab; }
+.tune-shape-point.is-picked { fill: var(--link); }
+.tune-shape-handle { fill: var(--bg, #fff); stroke: var(--text, #333); stroke-width: 6; cursor: grab; }
+.tune-shape-tools .tune-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .tune-slot { margin: 8px 0 4px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; }
 .tune-slot-title { margin: 0 0 6px; font-weight: 600; font-size: 0.9rem; }
 .tune-slot-list { list-style: none; margin: 0; padding: 0; }
@@ -981,3 +993,41 @@ main { margin-bottom: 56px; }
 .tune-search-where { font-size: 0.8rem; color: var(--muted); }
 .tune-found { outline: 3px solid var(--link); outline-offset: 3px; border-radius: 6px; }
 @media (max-width: 699px) { .tune-search input, .tune-search-hit { min-height: 44px; } }
+
+/* ---------- Template maker (src/maker/client.ts) ---------- */
+.mk-start { max-width: 640px; }
+.mk-field { display: grid; gap: 4px; margin: 0 0 10px; font-size: .92rem; }
+.mk-field input:not([type="checkbox"]), .mk-field select, .mk-field textarea { width: 100%; font: inherit; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; }
+.mk-field input[type="color"] { height: 34px; padding: 2px; }
+.mk-check { display: inline-flex; gap: 6px; align-items: center; margin: 0 12px 8px 0; font-size: .92rem; }
+.mk-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.mk-row .mk-field { flex: 1 1 90px; }
+.mk-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.mk-bar .button { padding: 8px 16px; }
+.mk-bar .button[aria-pressed="true"] { background: var(--link); color: var(--on-link); }
+.mk-note { padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; }
+.mk-main { display: grid; grid-template-columns: 180px minmax(0, 1fr) 290px; gap: 16px; align-items: start; }
+.mk-drawer, .mk-side { position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow: auto; }
+.mk-drawer details { margin-bottom: 8px; }
+.mk-drawer summary { cursor: pointer; font-weight: 600; margin-bottom: 6px; }
+.mk-drawer-group { display: grid; gap: 6px; }
+.mk-add { padding: 6px 12px; font-size: .9rem; text-align: left; }
+.mk-stage { overflow: auto; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: repeating-conic-gradient(rgba(0, 0, 0, .03) 0 25%, transparent 0 50%) 0 0 / 20px 20px; min-height: 420px; }
+.mk-stage:focus-visible { outline: 2px solid var(--link); }
+.mk-host { margin: 0 auto; }
+main:has(.mk-app) { width: min(calc(100% - 32px), 1600px); }
+.mk-h { font-size: 1.05rem; margin: 0 0 8px; }
+.mk-card { padding: 12px; margin-bottom: 12px; border: 1px solid var(--border); border-radius: 8px; }
+.mk-colors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 8px; }
+.mk-table-wrap { overflow-x: auto; margin-bottom: 8px; }
+.mk-table { border-collapse: collapse; font-size: .85rem; }
+.mk-table th { text-align: left; padding: 2px 4px; font-weight: 600; }
+.mk-table input { width: 120px; font: inherit; padding: 3px 6px; border: 1px solid var(--border); border-radius: 4px; }
+.mk-x { border: 0; background: none; font-size: 1.1rem; cursor: pointer; color: inherit; }
+.mk-code textarea { width: 100%; font: 13px/1.4 ui-monospace, monospace; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 1100px) {
+  .mk-main { grid-template-columns: minmax(0, 1fr); }
+  .mk-drawer, .mk-side { position: static; max-height: none; }
+  .mk-drawer-group { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+}

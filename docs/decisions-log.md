@@ -8,7 +8,7 @@ History, kept for reference. How the editor works today is in `docs/editor.md`. 
 - Cover's header holds the profile fields, so it lists itself in `growBars`. Other headers still refuse long words.
 - Tabbed and Application keep their tabs and sections whole after the header zone (`rest`, `restSlots`). Making every tab panel a zone would hide pieces in closed tabs while editing. Their pieces stay slot pieces.
 - `canvas-layout.ts --only=a,b` measures just those parts and merges them into `library/canvases.json`, because many starting frames there were set by hand. Never rerun the whole file blindly.
-- The cards' heads (cat_head, subf_head, redirect_row, topic_list_head, memberlist_head) are separate Jcink templates. They come as their own step.
+- The cards' heads (cat_head, subf_head, redirect_row, topic_list_head, memberlist_head) are separate Jcink templates. Parked until 2026-12-13 (Tracey). They already move freely as slot grids. Why they are harder: their slots sit straight in the template's outer element with no wrapper (a flex heading, or Jcink's rows between a list head and foot), and `printCard` drops everything that is not a zone. Planned approach: new zone names (`head`, `foot`, `sub`, `redir`) mapped to templates by the card's template in `zoneTemplate`, the way `mini` maps to `mini_profile`, each printed in place of its one slot so the rest of the template stays. The preview needs an element to mark as the zone before the first edit. Goldens must not change. redirect_row has two or three slots in separate elements, so it needs one zone per slot.
 
 ## Canvas editor, Tracey's first live test (2026-12-09)
 

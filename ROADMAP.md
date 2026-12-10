@@ -3,13 +3,16 @@
 What's done, what's next, and what Tracey can do while Claude writes code. No dates. Work top to bottom.
 
 > **Where things are**
+> - Another LLM or agent picking up? Read `AGENTS.md` first.
+> - ▶ NOW: the template maker. First version built (TM2 to TM6, plus starting layouts), at /templates/maker/, not linked yet. Next: exact free template starts (rest of TM1), then link the page once you have tested it. The shape creator (SH1 to SH4) is done. Plan and progress: `docs/template-maker-plan.md`.
+> - Parked until Sunday 2026-12-13: the canvas heads (cat_head, subf_head, redirect_row, topic_list_head, memberlist_head). Approach in `docs/decisions-log.md`, "Canvas leftovers".
 > - Working branch: **`dev`**. All new work and test skins are here. `main` holds only what you approved.
 > - Test on the live builder: https://musewith.app/skin-builder/preview/. Test list: https://claude.ai/artifact/7mnoU8MRDV4xWfxqTqVSia. (The old review gallery is retired, 2026-12-05.)
 > - Test skins: you test in the live builder now. The old test skin files were removed 2026-12-05 (still in git history). `samples/foundation-port.xml` stays for the capture workflow. To get a fresh file for the test board, ask for one: `npm run build:skin -- <spec> samples/<name>.xml --test`.
 > - Free templates: a separate session builds them in `templates/`. Its starting prompt is `reference/handoffs/free-templates-session.md`. Round 1 is done: 15 templates, listed in `templates/README.md`. Each folder has a `preview.png`.
 > - Editor rebuild done and live (M0 to M8, merged into `main` 2026-12-08 after your approval). How it works: `docs/editor.md`.
 > - Free placement editor done and live (F0 to F10, merged into `main` 2026-12-08 after your approval). How it works: `docs/editor.md`.
-> - Waiting on you: test the Canvas cards group (cz1 to cz9) in the test list on the live builder. Notes become scenarios.
+> - Waiting on you: test the Canvas cards groups (cz1 to cz9, cl1 to cl5) in the test list on the live builder. Notes become scenarios.
 > - Library breadth done and live (all 11 parts merged into `main` 2026-12-08 and 2026-12-09). Test them from the "New library parts" group (lp1 to lp11) in the test list.
 
 **How to use this file**
@@ -176,7 +179,7 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [ ] Paid Custom Templates in the Skin Builder (Tracey, 2026-12-06). A "Custom Templates" button: pick a template type, then a free template as the base. The template shows in its spot in the preview (post templates in a post on the Topic page, page templates on a new sample Webpage Maker page in the skin's frame). Move, swap, add and delete pieces, plus frame shapes (shape changes stay paid). "Match my skin" fills colors and fonts from the skin. $5 as an add-on to a skin being built or already bought, $8 for the template code alone. Needs each template split into pieces, like the skin parts. Post templates first.
   - [ ] Blank page creator (Tracey, 2026-12-10): add boxes, fill them from a drawer of pieces sorted by template type. Every piece drops anywhere, so one page can mix kinds (a member list that is also the face claim and occupation list).
   - [ ] Custom shape creator in the template maker and the Skin Builder (Tracey, 2026-12-10): blank shapes the buyer draws and adjusts, then styles. Robust, not just presets.
-  - [ ] Plan drafted 2026-12-10: `docs/template-maker-plan.md` (shape creator SH1 to SH3 first, then the maker TM1 to TM6). Waiting on Tracey's answers to its three questions.
+  - [ ] ▶ NOW Plan approved 2026-12-10: `docs/template-maker-plan.md`. Shape creator SH1 to SH3 first, then the maker TM1 to TM6. The template maker releases on its own, while the full Skin Builder keeps going.
   - Order (Tracey, 2026-12-10): starts once the canvas leftovers are merged into `main`. Plan first, then build.
 - [x] Affiliates (Tracey, 2026-12-09, on `dev`): footer row of affiliate buttons (RPG-Directory, jCodes, She Returns) with a "Request affiliation" link to `/affiliates/`. That page has our buttons (88x31 and 100x35, light and dark) and icons (100 and 50) from the brand colors, each with copy code, and a members-only form: name, site link, button link, note, and two checkboxes for the rules. Requests are kept and listed on /admin/, and emailed to the inbox in `AFFILIATE_EMAIL_TO`.
 - [ ] Later, Tracey (email is off for now): in Cloudflare (Workers, musewith, Settings, Variables and Secrets), add the secret `AFFILIATE_EMAIL_TO` with the Gmail that hello@musewith.app forwards to. Then ask Claude to turn on the `send_email` line in `wrangler.jsonc`. Until then, check requests on /admin/.
@@ -368,7 +371,7 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - After K2 (2026-12-09): every old scenario that drags a header piece fails, since header pieces are now `header/main/<id>`: S1 to S4, S7 to S13, S15 to S22, S27, S34, S36, S37. S23 (index) was failing before. K3 rewrites them for the canvas.
   - [x] K3: phones, the paid skin, pictures' shapes, pieces and elements from other boxes on the canvas. The old header scenarios rewritten for the canvas, S23 fixed, C1 to C11 run in CI with the rest (2026-12-09).
   - [x] K4: merged into `main` 2026-12-09 with Tracey's yes. Tracey's first live test (2026-12-09) found: the Welcome piece stuck to the top bar with no name, no ornament on the divider piece, word settings on pictures and ornaments, layer buttons that never dim. All fixed on `dev` (C12 to C15), plus plain shapes in Add pieces.
-- [ ] ▶ NOW Canvas leftovers: the unchecked L2 to L6 items below. Canvases for the rest of the builder (Tracey's go, 2026-12-09). Plan: `docs/editor-plan-canvas-zones.md`, agreed with Gemini in five council rounds (`docs/council/canvas-all.md`).
+- [ ] Canvas leftovers (posts and profiles merged into `main` 2026-12-10). Heads parked until Sunday 2026-12-13 (Tracey): the unchecked L2 to L6 items below. Canvases for the rest of the builder (Tracey's go, 2026-12-09). Plan: `docs/editor-plan-canvas-zones.md`, agreed with Gemini in five council rounds (`docs/council/canvas-all.md`).
   - [x] Tracey: approve merging `dev` into `main` to test the first-test fixes live (Test List group "Header canvas fixes"). Her next note (2026-12-09) is fixed on `dev` too: Your picture (menu) on the header showed an empty, stretched box (C16), and a tap on a chip did nothing (C17). Approved 2026-12-09, with the plain switch for the light and dark button added first. Her Jcink Default video (2026-12-09) is fixed too: a Header image piece takes a picture, taking a piece off closes its gap (C18, C19).
   - [x] L1: navigation canvas. Scenarios N1 to N8 written (`scripts/e2e/scenarios-nav.ts`).
     - [x] L1a-1: Foundation's top bar is a canvas: members and guests share cells (`who`), heights per viewer, the phone menu follows the bar, the breadcrumb stays off it. N1 to N5, N7, N8 pass and run in CI (2026-12-09).

@@ -6,6 +6,7 @@
 
 import { BOX_ID, BOX_MAX, CONTAINERS, MIN_HEIGHT_MAX, REGIONS, SIDE_MAX, SIDE_MIN, WIDTH_MAX, WIDTH_MIN, type Region } from "./page";
 import { z } from "zod";
+import { checkShape, SHAPE_MAX_POINTS, SHAPE_MIN_POINTS, type Shape as DrawnShape } from "../shapes/shape";
 import { CANVAS_KEY } from "./canvas";
 import { CARD_COLS, cardParts, columnWidths } from "./card";
 
@@ -239,6 +240,8 @@ export const elementStyleSchema = z.object({
   textShadow: z.enum(keyList(ELEMENT_TEXT_SHADOWS)).optional(),
   // A shaped edge on the box (a mask), and a texture over its fill.
   edge: z.object({ shape: z.enum(keyList(ELEMENT_EDGES)), side: z.enum(keyList(ELEMENT_EDGE_SIDES)), size: z.number().int().min(ELEMENT_EDGE_SIZE[0]).max(ELEMENT_EDGE_SIZE[1]) }).optional(),
+  // A custom shape the buyer draws (SH4): the box is masked to it. Wins over a shaped edge.
+  shape: z.lazy(() => drawnShapeSchema).optional(),
   texture: z.object({ kind: z.enum(keyList(ELEMENT_TEXTURES)), strength: z.number().min(0.03).max(0.5) }).optional(),
   opacity: z.number().min(0.1).max(1).optional(),
   ratio: z.enum(keyList(ELEMENT_RATIOS)).optional(),
@@ -409,12 +412,22 @@ const stampSettingsSchema = z
     turn: z.number().int().min(1).max(3).optional(),
   })
   .strict();
+// A drawn shape (SH2): checkShape holds the rules, so the editor and the schema agree.
+const shapeXY = z.object({ x: z.number().int(), y: z.number().int() }).strict();
+const drawnShapeSchema: z.ZodType<DrawnShape> = z
+  .object({
+    points: z.array(shapeXY.extend({ r: z.number().int().optional(), c: shapeXY.optional() }).strict()).min(SHAPE_MIN_POINTS).max(SHAPE_MAX_POINTS),
+    line: z.object({ w: z.number().int(), color: z.string() }).strict().optional(),
+  })
+  .strict()
+  .refine((v) => checkShape(v) === null, { message: "Bad shape" });
 const pieceSettingsSchema = z
   .object({
     hide: z.array(z.string().regex(/^\w+$/)).max(20).optional(),
     labels: z.record(z.string().regex(/^\w+$/), customLabel).optional(),
     // Ornament stamps only (R12): their own family, design, detail and turn.
     stamp: stampSettingsSchema.optional(),
+    shape: drawnShapeSchema.optional(),
   })
   .strict();
 export const pieceSchema = z

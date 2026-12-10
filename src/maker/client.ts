@@ -1,0 +1,688 @@
+// The template maker page (docs/template-maker-plan.md, TM3 to TM6): musewith.app/templates/maker/.
+// Page source: scripts/site-pages/maker.html. Bundled by scripts/build-template-pages.ts into
+// site/templates/maker/maker.js.
+//
+// The template draws in a shadow root with the exact code the buyer copies (printTemplate), plus
+// edit marks. Click a piece to pick it, drag it to move, drag its corner dot to resize. Arrow
+// keys move the picked piece one step, Shift and an arrow resizes it. Everything snaps to the
+// grid. A box carries the pieces on it. The draft stays in this browser.
+
+import fontsFile from "../../library/fonts.json";
+import { jcinkProblems } from "../lite/edit";
+import { shapeEditor } from "../editor/panel/shape-editor";
+import { SHAPE_STARTS } from "../shapes/shape";
+import {
+  addPiece,
+  checkTemplate,
+  DRAWER_GROUPS,
+  emptyTemplate,
+  FONT_SIZE,
+  isBox,
+  listColumns,
+  MAKER_COLS,
+  MAKER_ENTRIES_MAX,
+  MAKER_NAME_MAX,
+  MAKER_WIDTH,
+  pasteEntries,
+  PIECES,
+  printTemplate,
+  removeItem,
+  ROLE_KEYS,
+  ROLES,
+  setFrame,
+  nextId,
+  parentsOf,
+  lookFromSkin,
+  STARTERS,
+  starterTemplate,
+  type Item,
+  type Role,
+  type TemplateSpec,
+} from "./spec";
+
+const FONTS: string[] = (fontsFile as { groups: { fonts: string[] }[] }).groups.flatMap((g) => g.fonts);
+const FONT_SET = new Set(FONTS);
+const DRAFT = "musewith-maker-draft";
+
+const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
+const h = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, ...kids: (Node | string)[]): HTMLElementTagNameMap[K] => {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  el.append(...kids);
+  return el;
+};
+
+let spec: TemplateSpec | null = null;
+let savedId: string | null = null; // the account copy this draft came from, if any
+let picked: string | null = null;
+let view: "edit" | "look" = "edit";
+let phone = false;
+const past: string[] = [];
+const future: string[] = [];
+
+function readDraft(): TemplateSpec | null {
+  try {
+    const raw = localStorage.getItem(DRAFT);
+    if (!raw) return null;
+    const t = JSON.parse(raw) as TemplateSpec;
+    return checkTemplate(t, FONT_SET) ? null : t;
+  } catch {
+    return null;
+  }
+}
+function keepDraft(): void {
+  try {
+    if (spec) localStorage.setItem(DRAFT, JSON.stringify(spec));
+    else localStorage.removeItem(DRAFT);
+  } catch {
+    /* storage may be off: the maker still works */
+  }
+}
+
+// Every change goes through here: checked, kept for Undo, drawn.
+function change(next: TemplateSpec, opts: { quiet?: boolean } = {}): boolean {
+  const bad = checkTemplate(next, FONT_SET);
+  if (bad) {
+    note(bad);
+    return false;
+  }
+  if (spec && !opts.quiet) {
+    past.push(JSON.stringify(spec));
+    if (past.length > 100) past.shift();
+    future.length = 0;
+  }
+  spec = next;
+  keepDraft();
+  draw();
+  return true;
+}
+function note(words: string): void {
+  const n = $("#mk-note");
+  n.textContent = words;
+  n.hidden = !words;
+}
+const item = (id: string | null) => spec?.items.find((i) => i.id === id) ?? null;
+
+// ---------- The template ----------
+
+const EDIT_CSS = `
+:host { display: block; }
+[data-mi] { outline: 1px dashed rgba(60, 60, 60, .25); outline-offset: -1px; cursor: move; touch-action: none; }
+[data-mi].mk-sel { outline: 2px solid #2563eb; outline-offset: -2px; z-index: 5; }
+.mk-handle { position: absolute; right: -7px; bottom: -7px; width: 14px; height: 14px; border-radius: 50%; background: #2563eb; border: 2px solid #fff; cursor: nwse-resize; z-index: 6; }
+.mk-grid-lines { background-image: linear-gradient(to right, rgba(37, 99, 235, .07) 1px, transparent 1px); background-size: calc(100% / ${MAKER_COLS}) 100%; }
+.mk-empty { padding: 40px 16px; text-align: center; color: #666; font: 15px/1.5 system-ui, sans-serif; }
+`;
+let root: ShadowRoot;
+let fontsLink: HTMLLinkElement | null = null;
+
+function draw(): void {
+  if (!spec) return;
+  const host = $("#mk-host");
+  host.style.width = phone ? "375px" : `${MAKER_WIDTH[spec.kind] + 2}px`;
+  const out = printTemplate(spec, { edit: view === "edit" });
+  // Fonts load in the page: a shadow root ignores @font-face from its own styles.
+  const href = `https://fonts.googleapis.com/css2?${[...new Set([spec.look.head, spec.look.body])].map((f) => `family=${f.replace(/ /g, "+")}:ital,wght@0,400;0,700;1,400`).join("&")}&display=swap`;
+  if (!fontsLink) {
+    fontsLink = h("link", { rel: "stylesheet", href });
+    document.head.append(fontsLink);
+  } else if (fontsLink.href !== href) fontsLink.href = href;
+  const empty = spec.items.length ? "" : `<p class="mk-empty">Your ${spec.kind === "post" ? "post" : "page"} is empty. Add a box or a piece from the list on the left.</p>`;
+  root.innerHTML = `<style>${out.css}\n${view === "edit" ? EDIT_CSS : ""}</style>${out.html.replace(`<div class="${prefix()}-grid">`, `<div class="${prefix()}-grid${view === "edit" ? " mk-grid-lines" : ""}">${empty}`)}`;
+  if (view === "edit" && picked) {
+    const el = root.querySelector(`[data-mi="${picked}"]`);
+    if (el) {
+      el.classList.add("mk-sel");
+      el.append(h("span", { class: "mk-handle", "data-handle": "1", "aria-hidden": "true" }));
+    } else picked = null;
+  }
+  side();
+  ($("#mk-undo") as HTMLButtonElement).disabled = !past.length;
+  ($("#mk-redo") as HTMLButtonElement).disabled = !future.length;
+  const code = $("#mk-code-out") as HTMLTextAreaElement;
+  if (!$("#mk-code").hidden) code.value = printTemplate(spec).code;
+}
+const prefix = () => printTemplate({ ...spec!, items: [] }).html.match(/class="([^"]+)"/)![1]!;
+
+// The grid's columns and rows, measured, so a pointer maps to a cell.
+function gridAt(): { left: number; top: number; col: number; rows: number[] } | null {
+  const grid = root.querySelector(`.${prefix()}-grid`) as HTMLElement | null;
+  if (!grid) return null;
+  const r = grid.getBoundingClientRect();
+  const rows: number[] = [];
+  let y = 0;
+  for (const t of getComputedStyle(grid).gridTemplateRows.split(" ")) {
+    const n = parseFloat(t);
+    if (!Number.isNaN(n)) {
+      rows.push(y);
+      y += n;
+    }
+  }
+  return { left: r.left, top: r.top, col: r.width / MAKER_COLS, rows };
+}
+function rowAt(g: { top: number; rows: number[] }, clientY: number): number {
+  const y = clientY - g.top;
+  if (y < 0) return 0;
+  let i = 0;
+  while (i + 1 < g.rows.length && g.rows[i + 1]! <= y) i++;
+  // Past the last row: count on in 8 px steps.
+  const last = g.rows.length ? g.rows[g.rows.length - 1]! : 0;
+  return y > last + 8 && i === g.rows.length - 1 ? i + Math.floor((y - last) / 8) : i;
+}
+
+function wireStage(): void {
+  let drag: { id: string; resize: boolean; sx: number; sy: number; row0: number; f0: Item["frame"]; g: NonNullable<ReturnType<typeof gridAt>>; base: TemplateSpec; moved: boolean } | null = null;
+  root.addEventListener("pointerdown", (ev) => {
+    const e = ev as PointerEvent;
+    if (view !== "edit" || !spec) return;
+    const t = e.target as Element;
+    const el = t.closest("[data-mi]");
+    if (!el) {
+      picked = null;
+      draw();
+      return;
+    }
+    const id = el.getAttribute("data-mi")!;
+    const g = gridAt();
+    const it = item(id);
+    if (!g || !it) return;
+    e.preventDefault();
+    picked = id;
+    drag = { id, resize: !!t.closest("[data-handle]"), sx: e.clientX, sy: e.clientY, row0: rowAt(g, e.clientY), f0: { ...it.frame }, g, base: spec, moved: false };
+    ($("#mk-host") as HTMLElement).setPointerCapture?.(e.pointerId);
+    draw();
+    $("#mk-stage").focus({ preventScroll: true });
+  });
+  const host = $("#mk-host");
+  host.addEventListener("pointermove", (e) => {
+    if (!drag || !spec) return;
+    const dc = Math.round((e.clientX - drag.sx) / drag.g.col);
+    const dr = rowAt(drag.g, e.clientY) - drag.row0;
+    const f = drag.f0;
+    const next = drag.resize ? { ...f, w: Math.max(1, f.w + dc), h: Math.max(1, f.h + dr) } : { ...f, x: Math.max(0, Math.min(MAKER_COLS - f.w, f.x + dc)), y: Math.max(0, f.y + dr) };
+    const cur = item(drag.id)!.frame;
+    if (next.x === cur.x && next.y === cur.y && next.w === cur.w && next.h === cur.h) return;
+    drag.moved = true;
+    spec = setFrame(drag.base, drag.id, next);
+    draw();
+  });
+  const end = () => {
+    if (!drag || !spec) return;
+    const d = drag;
+    drag = null;
+    if (!d.moved) return;
+    const done = spec;
+    spec = d.base;
+    change(done);
+  };
+  host.addEventListener("pointerup", end);
+  host.addEventListener("pointercancel", end);
+  $("#mk-stage").addEventListener("keydown", (e) => {
+    if (!spec) return;
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod && e.key.toLowerCase() === "z") {
+      e.preventDefault();
+      e.shiftKey ? redo() : undo();
+      return;
+    }
+    if (mod && e.key.toLowerCase() === "y") {
+      e.preventDefault();
+      redo();
+      return;
+    }
+    const it = item(picked);
+    if (!it) return;
+    if (mod && e.key.toLowerCase() === "d") {
+      e.preventDefault();
+      duplicate(it);
+      return;
+    }
+    if (e.key === "Delete" || e.key === "Backspace") {
+      e.preventDefault();
+      remove(it);
+      return;
+    }
+    if (e.key === "Escape") {
+      picked = null;
+      draw();
+      return;
+    }
+    const step: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    const s = step[e.key];
+    if (!s) return;
+    e.preventDefault();
+    const f = it.frame;
+    change(setFrame(spec, it.id, e.shiftKey ? { ...f, w: f.w + s[0], h: f.h + s[1] } : { ...f, x: f.x + s[0], y: f.y + s[1] }));
+  });
+}
+
+function undo(): void {
+  const prev = past.pop();
+  if (!prev || !spec) return;
+  future.push(JSON.stringify(spec));
+  spec = JSON.parse(prev) as TemplateSpec;
+  keepDraft();
+  draw();
+}
+function redo(): void {
+  const next = future.pop();
+  if (!next || !spec) return;
+  past.push(JSON.stringify(spec));
+  spec = JSON.parse(next) as TemplateSpec;
+  keepDraft();
+  draw();
+}
+function remove(it: Item): void {
+  if (!spec) return;
+  picked = null;
+  change(removeItem(spec, it.id));
+}
+function duplicate(it: Item): void {
+  if (!spec || isBox(it)) return note("Copy the pieces one by one. A box copies empty.");
+  const id = nextId(spec);
+  const copy: Item = { ...structuredClone(it), id, frame: { ...it.frame, y: it.frame.y + it.frame.h } };
+  if (change({ ...spec, items: [...spec.items, copy] })) picked = id;
+  draw();
+}
+
+// ---------- Drawer ----------
+
+function drawer(): void {
+  const box = $("#mk-drawer");
+  box.replaceChildren(h("h2", { class: "mk-h" }, "Add"));
+  for (const g of DRAWER_GROUPS) {
+    const list = h("div", { class: "mk-drawer-group" });
+    for (const [kind, k] of Object.entries(PIECES)) {
+      if (!k.groups.includes(g)) continue;
+      const b = h("button", { type: "button", class: "button button-quiet mk-add", "data-kind": kind }, k.label);
+      b.addEventListener("click", () => {
+        if (!spec) return;
+        // Into the picked box, or the box the picked piece rides on.
+        const at = item(picked);
+        const into = at && isBox(at) ? at : item(parentsOf(spec.items).get(picked ?? "") ?? null);
+        const { t, id } = addPiece(spec, kind, into);
+        if (change(t)) {
+          picked = id;
+          draw();
+        }
+      });
+      list.append(b);
+    }
+    box.append(h("details", { open: "" }, h("summary", {}, g), list));
+  }
+  box.append(h("p", { class: "small" }, "Pick a box first to add pieces into it. Every piece works in any kind of template."));
+}
+
+// ---------- Side panel ----------
+
+const field = (label: string, control: HTMLElement, cls = "") => h("label", { class: `mk-field ${cls}` }, h("span", {}, label), control);
+function select(options: [string, string][], value: string, on: (v: string) => void): HTMLSelectElement {
+  const s = h("select", {});
+  for (const [v, words] of options) {
+    const o = h("option", { value: v }, words);
+    if (v === value) o.selected = true;
+    s.append(o);
+  }
+  s.addEventListener("change", () => on(s.value));
+  return s;
+}
+function number(value: number, lo: number, hi: number, on: (v: number) => void): HTMLInputElement {
+  const n = h("input", { type: "number", min: String(lo), max: String(hi), value: String(value) });
+  n.addEventListener("change", () => {
+    const v = Math.round(Number(n.value));
+    if (Number.isFinite(v)) on(Math.max(lo, Math.min(hi, v)));
+  });
+  return n;
+}
+function check(label: string, on: boolean, put: (v: boolean) => void): HTMLLabelElement {
+  const c = h("input", { type: "checkbox" });
+  c.checked = on;
+  c.addEventListener("change", () => put(c.checked));
+  return h("label", { class: "mk-check" }, c, ` ${label}`);
+}
+const roleOptions = (none: boolean): [string, string][] => [...(none ? ([["none", "None"]] as [string, string][]) : []), ...ROLE_KEYS.map((r) => [r, ROLES[r]] as [string, string])];
+function edit(id: string, fn: (i: Item) => void): void {
+  if (!spec) return;
+  const next = structuredClone(spec);
+  const it = next.items.find((i) => i.id === id);
+  if (!it) return;
+  fn(it);
+  change(next);
+}
+
+function side(): void {
+  const panel = $("#mk-side");
+  const keep = panel.scrollTop;
+  panel.replaceChildren();
+  if (!spec) return;
+  const it = item(picked);
+  panel.append(it ? pieceCard(it) : h("p", { class: "small mk-hint" }, "Click a piece or a box to change it. Drag it to move it. Drag its corner dot to resize it."));
+  panel.append(lookCard());
+  panel.scrollTop = keep;
+}
+
+function pieceCard(it: Item): HTMLElement {
+  const k = PIECES[it.kind]!;
+  const card = h("section", { class: "mk-card", "aria-label": k.label });
+  card.append(h("h2", { class: "mk-h" }, k.label));
+  if (k.holds === "words" || k.holds === "lines" || k.holds === "link") {
+    const area = h("textarea", { rows: k.holds === "lines" || it.kind === "text" || it.kind === "posttext" ? "5" : "2", maxlength: "4000" });
+    area.value = it.text ?? k.text ?? "";
+    area.addEventListener("change", () => edit(it.id, (i) => (i.text = area.value)));
+    const hint = { lines: " One per line.", words: it.kind === "chips" ? " Split them with commas." : "", link: "", picture: "", none: "" }[k.holds];
+    card.append(field(`Words.${hint}`, area));
+    if (it.kind === "bars") card.append(h("p", { class: "small" }, 'Write each bar as "Label: 70" for 70%.'));
+    if (it.kind === "facts") card.append(h("p", { class: "small" }, 'Write each fact as "Label: words".'));
+  }
+  if (k.holds === "picture") {
+    const src = h("input", { type: "url", placeholder: "https://", value: it.src ?? "" });
+    src.addEventListener("change", () => edit(it.id, (i) => (i.src = src.value.trim())));
+    card.append(field("Picture address", src));
+  }
+  if (k.holds === "link") {
+    const href = h("input", { type: "url", placeholder: "https://", value: it.href ?? "" });
+    href.addEventListener("change", () => edit(it.id, (i) => (i.href = href.value.trim())));
+    card.append(field("Link address", href));
+  }
+  if (!isBox(it) && it.kind !== "picture" && it.kind !== "avatar") {
+    const st = { ...(k.st ?? {}), ...(it.st ?? {}) };
+    const set = (fn: (s: NonNullable<Item["st"]>) => void) => edit(it.id, (i) => fn((i.st ??= {})));
+    card.append(field("Color", select(ROLE_KEYS.map((r) => [r, ROLES[r]]), st.color ?? "text", (v) => set((s) => (s.color = v as Role)))));
+    if (k.holds !== "none" || it.kind === "search" || it.kind === "groupbuttons") {
+      card.append(
+        field("Font", select([["body", `Text font (${spec!.look.body})`], ["head", `Heading font (${spec!.look.head})`]], st.font ?? "body", (v) => set((s) => (s.font = v as "head" | "body")))),
+        field("Size (px)", number(st.size ?? spec!.look.size, FONT_SIZE[0], FONT_SIZE[1], (v) => set((s) => (s.size = v)))),
+        field("Line up", select([["left", "Left"], ["center", "Center"], ["right", "Right"]], st.align ?? "left", (v) => set((s) => (s.align = v as "left")))),
+        h("div", { class: "mk-row" }, check("Bold", !!st.bold, (v) => set((s) => (s.bold = v || undefined))), check("Italic", !!st.italic, (v) => set((s) => (s.italic = v || undefined))), check("Capitals", !!st.upper, (v) => set((s) => (s.upper = v || undefined)))),
+      );
+    }
+  }
+  if (it.kind === "shape") {
+    card.append(
+      shapeEditor(
+        `mk-${it.id}`,
+        it.shape,
+        (next) =>
+          edit(it.id, (i) => {
+            if (next) i.shape = { points: next.points };
+            else delete i.shape;
+          }),
+        false,
+      ),
+    );
+  }
+  if (isBox(it)) card.append(...boxControls(it));
+  if (it.repeat) card.append(listCard(it));
+  // Where it sits, for keyboard users and exact numbers.
+  const f = it.frame;
+  const pos = h("div", { class: "mk-row mk-pos" });
+  for (const [key, label, hi] of [["x", "Across", MAKER_COLS - 1], ["y", "Down", 800], ["w", "Wide", MAKER_COLS], ["h", "Tall", 800]] as const) pos.append(field(label, number(f[key], key === "w" || key === "h" ? 1 : 0, hi, (v) => change(setFrame(spec!, it.id, { ...f, [key]: v })))));
+  card.append(pos);
+  const del = h("button", { type: "button", class: "button button-quiet" }, isBox(it) ? "Remove box and its pieces" : "Remove");
+  del.addEventListener("click", () => remove(it));
+  const dup = h("button", { type: "button", class: "button button-quiet" }, "Copy");
+  dup.addEventListener("click", () => duplicate(it));
+  card.append(h("div", { class: "mk-row" }, ...(isBox(it) ? [] : [dup]), del));
+  return card;
+}
+
+function boxControls(it: Item): HTMLElement[] {
+  const b = it.box ?? {};
+  const set = (fn: (s: NonNullable<Item["box"]>) => void) => edit(it.id, (i) => fn((i.box ??= {})));
+  const pic = h("input", { type: "url", placeholder: "https://", value: b.picture ?? "" });
+  pic.addEventListener("change", () => set((s) => (s.picture = pic.value.trim() || undefined)));
+  const out: HTMLElement[] = [
+    field("Fill", select(roleOptions(true), b.fill ?? "panel", (v) => set((s) => (s.fill = v as Role)))),
+    field("Background picture", pic),
+    h("div", { class: "mk-row" }, field("Border", select(roleOptions(true), b.line ?? "none", (v) => set((s) => (s.line = v as Role)))), field("Border width", number(b.lineW ?? 1, 0, 12, (v) => set((s) => (s.lineW = v))))),
+    field("Corners (px)", number(b.radius ?? spec!.look.radius, 0, 200, (v) => set((s) => (s.radius = v)))),
+    check("Shadow", !!b.shadow, (v) => set((s) => (s.shadow = v || undefined))),
+    check("Draw my own shape", !!b.shape, (v) => set((s) => (v ? (s.shape = structuredClone(SHAPE_STARTS.square!.shape)) : delete s.shape))),
+  ];
+  if (b.shape)
+    out.push(
+      shapeEditor(`mk-box-${it.id}`, b.shape, (next) => set((s) => (next ? (s.shape = { points: next.points }) : delete s.shape)), false),
+      h("p", { class: "small" }, "The shape trims the box, its border and shadow too. Keep pieces away from its edges."),
+    );
+  return out;
+}
+
+// A list box's entries (TM4): one row per entry, one column per piece in it.
+function listCard(it: Item): HTMLElement {
+  const rep = it.repeat!;
+  const card = h("div", { class: "mk-list" });
+  card.append(h("h3", { class: "mk-h" }, `Entries (${rep.entries.length})`));
+  card.append(field("Side by side", select([["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]], String(rep.cols), (v) => edit(it.id, (i) => (i.repeat!.cols = Number(v))))));
+  const cols = listColumns(spec!, it.id);
+  if (!cols.length) {
+    card.append(h("p", { class: "small" }, "Add pieces into this box first, like a name, a face claim and a picture. Each one becomes a column here."));
+    return card;
+  }
+  card.append(h("p", { class: "small" }, "The page shows the first entry while you edit. See it as it will look shows them all."));
+  const table = h("table", { class: "mk-table" });
+  table.append(h("thead", {}, h("tr", {}, ...cols.map((c) => h("th", { scope: "col" }, c.label)), h("th", {}, h("span", { class: "sr-only" }, "Remove")))));
+  const body = h("tbody", {});
+  rep.entries.forEach((e, n) => {
+    const tr = h("tr", {});
+    for (const c of cols) {
+      const inp = h("input", { type: "text", value: e[c.key] ?? "", "aria-label": `Entry ${n + 1}, ${c.label}` });
+      inp.addEventListener("change", () =>
+        edit(it.id, (i) => {
+          const v = inp.value.trim();
+          if (v) i.repeat!.entries[n]![c.key] = v;
+          else delete i.repeat!.entries[n]![c.key];
+        }),
+      );
+      tr.append(h("td", {}, inp));
+    }
+    const x = h("button", { type: "button", class: "mk-x", "aria-label": `Remove entry ${n + 1}` }, "×");
+    if (rep.entries.length <= 1) x.disabled = true;
+    x.addEventListener("click", () => edit(it.id, (i) => i.repeat!.entries.splice(n, 1)));
+    tr.append(h("td", {}, x));
+    body.append(tr);
+  });
+  table.append(body);
+  card.append(h("div", { class: "mk-table-wrap" }, table));
+  const add = h("button", { type: "button", class: "button button-quiet" }, "Add an entry");
+  if (rep.entries.length >= MAKER_ENTRIES_MAX) add.disabled = true;
+  add.addEventListener("click", () => edit(it.id, (i) => i.repeat!.entries.push({})));
+  const paste = h("textarea", { rows: "4", placeholder: cols.map((c) => c.label).join(" | ") });
+  const fill = h("button", { type: "button", class: "button button-quiet" }, "Fill the table from this list");
+  fill.addEventListener("click", () => {
+    const list = pasteEntries(paste.value, cols);
+    if (!list.length) return note("Paste one entry per line first.");
+    edit(it.id, (i) => (i.repeat!.entries = list));
+  });
+  card.append(add, field(`Paste a list: one entry per line, its parts split by | or a tab, in this order: ${cols.map((c) => c.label).join(", ")}.`, paste), fill);
+  return card;
+}
+
+function lookCard(): HTMLElement {
+  const t = spec!;
+  const card = h("section", { class: "mk-card", "aria-label": "Look" });
+  card.append(h("h2", { class: "mk-h" }, "Look"));
+  const name = h("input", { type: "text", maxlength: String(MAKER_NAME_MAX), value: t.name });
+  name.addEventListener("change", () => change({ ...t, name: name.value.replace(/[<>]/g, "").trim() }));
+  card.append(field("Template name (names its code, so two templates never clash)", name));
+  // Match my skin (TM6): the colors and fonts of the skin open in the Skin Builder in this browser.
+  const skin = (() => {
+    try {
+      return (JSON.parse(localStorage.getItem("musewith-preview-draft") ?? "null") as { spec?: unknown } | null)?.spec ?? null;
+    } catch {
+      return null;
+    }
+  })();
+  const matched = skin ? lookFromSkin(skin, t.look, FONT_SET) : null;
+  if (matched) {
+    const b = h("button", { type: "button", class: "button button-quiet", id: "mk-match" }, "Match my skin");
+    b.addEventListener("click", () => change({ ...t, look: matched }));
+    card.append(b, h("p", { class: "small" }, "Uses the colors and fonts of the skin you have open in the Skin Builder."));
+  }
+  const colors = h("div", { class: "mk-colors" });
+  for (const r of ROLE_KEYS) {
+    const c = h("input", { type: "color", value: t.look.colors[r] });
+    c.addEventListener("change", () => change({ ...t, look: { ...t.look, colors: { ...t.look.colors, [r]: c.value } } }));
+    colors.append(field(ROLES[r], c));
+  }
+  card.append(colors);
+  const fontPick = (value: string, put: (v: string) => void) => select(FONTS.map((f) => [f, f]), value, put);
+  card.append(
+    field("Heading font", fontPick(t.look.head, (v) => change({ ...t, look: { ...t.look, head: v } }))),
+    field("Text font", fontPick(t.look.body, (v) => change({ ...t, look: { ...t.look, body: v } }))),
+    h("div", { class: "mk-row" }, field("Text size (px)", number(t.look.size, 13, 18, (v) => change({ ...t, look: { ...t.look, size: v } }))), field("Box corners (px)", number(t.look.radius, 0, 40, (v) => change({ ...t, look: { ...t.look, radius: v } })))),
+  );
+  return card;
+}
+
+// ---------- Start and output ----------
+
+function start(kind: "post" | "page"): void {
+  const name = ($("#mk-name") as HTMLInputElement).value.replace(/[<>]/g, "").trim().slice(0, MAKER_NAME_MAX);
+  past.length = 0;
+  future.length = 0;
+  picked = null;
+  spec = emptyTemplate(kind, name);
+  keepDraft();
+  open();
+}
+function open(): void {
+  $("#mk-start").hidden = true;
+  $("#mk-app").hidden = false;
+  drawer();
+  draw();
+  void account();
+}
+
+// ---------- Saving to the account (TM6) ----------
+
+async function api(path: string, init?: RequestInit): Promise<{ ok: boolean; status: number; data: Record<string, unknown> }> {
+  try {
+    const r = await fetch(path, { credentials: "same-origin", ...init, headers: { "content-type": "application/json", ...(init?.headers ?? {}) } });
+    return { ok: r.ok, status: r.status, data: (await r.json().catch(() => ({}))) as Record<string, unknown> };
+  } catch {
+    return { ok: false, status: 0, data: { error: "No connection" } };
+  }
+}
+async function account(): Promise<void> {
+  const r = await api("/api/made");
+  $("#mk-login").hidden = r.status !== 401;
+  $("#mk-saved").hidden = !r.ok;
+  if (!r.ok) return;
+  const pick = $("#mk-open") as HTMLSelectElement;
+  pick.replaceChildren(h("option", { value: "" }, "My templates"));
+  for (const t of (r.data.templates as { id: string; name: string }[]) ?? []) {
+    const o = h("option", { value: t.id }, t.name);
+    if (t.id === savedId) o.selected = true;
+    pick.append(o);
+  }
+  $("#mk-delete").hidden = !savedId;
+}
+async function save(): Promise<void> {
+  if (!spec) return;
+  const name = spec.name || prompt("Name this template") || "";
+  if (!name.trim()) return;
+  if (!spec.name) change({ ...spec, name: name.replace(/[<>]/g, "").trim().slice(0, MAKER_NAME_MAX) }, { quiet: true });
+  const r = await api("/api/made", { method: "POST", body: JSON.stringify({ id: savedId ?? undefined, name: spec!.name, spec }) });
+  if (!r.ok) return note(String(r.data.error ?? "It could not be saved."));
+  savedId = String(r.data.id);
+  note("Saved to your account.");
+  await account();
+}
+async function openSaved(id: string): Promise<void> {
+  if (!id) return;
+  if (spec?.items.length && !confirm("Open this saved template? The one on screen stays only if you saved it.")) return;
+  const r = await api(`/api/made/${encodeURIComponent(id)}`);
+  if (!r.ok) return note(String(r.data.error ?? "It could not be opened."));
+  const t = r.data.spec as TemplateSpec;
+  if (checkTemplate(t, FONT_SET)) return note("This template can't be opened here.");
+  savedId = id;
+  past.length = 0;
+  future.length = 0;
+  picked = null;
+  spec = t;
+  keepDraft();
+  open();
+}
+
+function wire(): void {
+  root = $("#mk-host").attachShadow({ mode: "open" });
+  wireStage();
+  $("#mk-post").addEventListener("click", () => start("post"));
+  for (const [key, st] of Object.entries(STARTERS)) {
+    const b = h("button", { type: "button", class: "button button-quiet", "data-starter": key }, st.label);
+    b.addEventListener("click", () => {
+      start(st.kind);
+      if (spec) change({ ...starterTemplate(key, spec.name)! }, { quiet: true });
+    });
+    $("#mk-starters").append(b);
+  }
+  $("#mk-page").addEventListener("click", () => start("page"));
+  $("#mk-undo").addEventListener("click", undo);
+  $("#mk-redo").addEventListener("click", redo);
+  $("#mk-new").addEventListener("click", () => {
+    if (spec?.items.length && !confirm("Start a new template? This one will be gone from this browser.")) return;
+    spec = null;
+    savedId = null;
+    keepDraft();
+    $("#mk-app").hidden = true;
+    $("#mk-start").hidden = false;
+  });
+  const viewBtn = $("#mk-view");
+  viewBtn.addEventListener("click", () => {
+    view = view === "edit" ? "look" : "edit";
+    viewBtn.setAttribute("aria-pressed", String(view === "look"));
+    viewBtn.textContent = view === "look" ? "Back to editing" : "See it as it will look";
+    draw();
+  });
+  const phoneBtn = $("#mk-phone");
+  phoneBtn.addEventListener("click", () => {
+    phone = !phone;
+    phoneBtn.setAttribute("aria-pressed", String(phone));
+    draw();
+  });
+  $("#mk-get").addEventListener("click", () => {
+    if (!spec) return;
+    const code = printTemplate(spec).code;
+    ($("#mk-code-out") as HTMLTextAreaElement).value = code;
+    const problems = jcinkProblems(code);
+    const p = $("#mk-problems");
+    p.textContent = problems.length ? `Jcink may change these on save: ${problems.join(", ")}. Reword them to be safe.` : "";
+    p.hidden = !problems.length;
+    $("#mk-code").hidden = false;
+    $("#mk-code").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  $("#mk-copy").addEventListener("click", async () => {
+    const code = ($("#mk-code-out") as HTMLTextAreaElement).value;
+    try {
+      await navigator.clipboard.writeText(code);
+      note("Copied.");
+    } catch {
+      ($("#mk-code-out") as HTMLTextAreaElement).select();
+      note("Select all and copy.");
+    }
+  });
+  $("#mk-download").addEventListener("click", () => {
+    if (!spec) return;
+    const blob = new Blob([printTemplate(spec).code], { type: "text/plain" });
+    const a = h("a", { href: URL.createObjectURL(blob), download: `${(spec.name || "template").replace(/[^\w-]+/g, "-").toLowerCase()}.txt` });
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+  $("#mk-save").addEventListener("click", () => void save());
+  $("#mk-open").addEventListener("change", () => void openSaved(($("#mk-open") as HTMLSelectElement).value));
+  $("#mk-delete").addEventListener("click", async () => {
+    if (!savedId || !confirm("Delete the saved copy from your account? The one on screen stays.")) return;
+    const r = await api(`/api/made/${encodeURIComponent(savedId)}`, { method: "DELETE" });
+    if (!r.ok) return note(String(r.data.error ?? "It could not be deleted."));
+    savedId = null;
+    note("Deleted from your account.");
+    await account();
+  });
+  const draft = readDraft();
+  if (draft) {
+    spec = draft;
+    open();
+  }
+}
+
+if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded", wire);

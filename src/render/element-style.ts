@@ -1,3 +1,4 @@
+import { shapeBoxMask } from "../shapes/shape";
 // The CSS for every element the buyer styled (tokens.elements, CLAUDE.md section 13,
 // "Every element"). Elements are addressed by src/render/elements.ts.
 // Rules use !important because each part styles its elements with more specific selectors,
@@ -83,7 +84,7 @@ function fixed(s: ElementStyle): string[] {
   if (s.ratio === "circle") out.push("border-radius: 50%");
   else if (s.ratio && !s.corners) out.push("border-radius: 0");
   if (s.focus) out.push(`object-position: ${s.focus}`, `background-position: ${s.focus}`);
-  out.push(...edgeCss(s));
+  out.push(...(s.shape ? shapeBoxMask(s.shape) : edgeCss(s)));
   return out;
 }
 

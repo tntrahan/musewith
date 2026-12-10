@@ -1,6 +1,6 @@
 # Plan: Custom Templates maker and the shape creator
 
-Status: draft for Tracey, 2026-12-10. Nothing here is built yet.
+Status: approved by Tracey, 2026-12-10. Shape creator done. Template maker first version built 2026-12-10 (see Part 2, Progress). The template maker releases on its own, while the full Skin Builder keeps going.
 
 What Tracey asked for (CLAUDE.md section 8, "Custom Templates" and "Template maker and shapes"):
 
@@ -38,11 +38,19 @@ Build this first. It is smaller, both tools need it, and the template maker uses
 - Phones: the shape scales with its frame. Editing points needs Desktop or Tablet, like dragging (R8). Phones can restyle.
 - Checks: a shape behind words gets the contrast advice like any fill. The Jcink ad and copyright stay out of reach, as for every piece (R5 and the ad safety check).
 
-**Milestones**
+**Milestones** (tick here and in `ROADMAP.md` as each lands)
 
-- SH1: the shape model, schema, path builder and renderer, with tests. Starting points as data.
-- SH2: the point editor in the preview frame: handles, add, delete, roundness, curve handle, snap, mirror. Undo for each step.
-- SH3: the Shape and box card: custom shape on any box. Scenarios for drawing, shaping a header box and a post card.
+- [x] SH1: the shape model. `src/shapes/shape.ts`, browser safe, no zod. Types `ShapePoint { x, y, r?, c? }` (0 to 1000 box, `r` roundness 0 to 500, `c` a curve handle for the line to the next point) and `Shape { points }`. `checkShape` (3 to `SHAPE_MAX_POINTS` = 64 points, whole numbers in range, returns a reason or null). `shapePath(shape, w, h)` builds the SVG path, rounding corners with a quadratic curve cut back along both edges. `flipShape(shape, "x" | "y")` turns a shape over (the editor's Mirror, which keeps both halves matched while dragging, comes in SH3). `SHAPE_STARTS`: the starting points as data. `shapeSvg` (the piece's drawing) and `shapeClip` (an SVG clipPath in `objectBoundingBox` units plus the CSS that uses it, for shaped boxes). Tests: `src/test/shapes.test.ts`.
+- [x] SH2: the shape piece in skins. A piece kind `shapecustom` beside `SHAPE_BLOCKS` in `src/spec/sections.ts`, its settings `{ shape }` checked by `checkShape` in the zod schema and in `checkPiece`. Printed by the canvas renderer as `shapeSvg` with the piece's Style fill and border. Its CSS prints only in skins that use it. Add pieces, Shapes, Draw your own adds a square from `SHAPE_STARTS`. Unit tests: the paid skin and the preview print the same SVG, goldens unchanged.
+- [x] SH3: the point editor (built in the piece card, not the frame, see Progress) (`src/editor/frame/`): Edit shape on the piece's card shows point handles, drag to move, click the outline to add, Delete removes, roundness per point, Curve switch with one handle, snap to 5% (Alt places freely), Mirror. Each change is one edit (`{ t: "shape" }` in `src/editor/edits.ts`), so Undo works. Starting points in a menu. The Style card's fill and border feed `--mw-shape-fill`, `--mw-shape-line` and `--mw-shape-line-width` (left over from SH2). Scenarios SH-E1 to SH-E3.
+- [x] SH4: Custom shape on any box: Style, Shape and box, Custom shape, the same editor. Printed with `shapeClip` and a border SVG behind. Scenario on a header box and a post card.
+
+**Progress**
+
+- 2026-12-10: plan approved. SH1 done: `src/shapes/shape.ts`, 7 tests in `src/test/shapes.test.ts`. Nothing uses it yet, so skins are unchanged.
+- 2026-12-10: SH2 done. Block `library/blocks/sh-custom/` (kind `shapecustom`, "Your own shape" in Add pieces, Shapes, through `SHAPE_BLOCKS`). Its SVG carries `data-mw-shape=""`. `shapeAttrs` in `src/render/blocks.ts` swaps in the buyer's points for both the paid skin (`applyPiece`) and the preview (`pickFacts`), and throws on shape settings on any other piece. Schema: `drawnShapeSchema` in `src/spec/schema.ts` (named so to avoid the token `shapeSchema`). The fill reads `--mw-shape-fill`, then the accent. Line: `--mw-shape-line` and `--mw-shape-line-width`. Not yet done, moved to SH3: Style fill and border feeding those variables. Tests: 2 more in `src/test/shapes.test.ts`. Next: SH3, the point editor.
+- 2026-12-10: SH2 changed and SH3 done. A drawn shape now masks its piece (`shapeCss` and `shapeKey` in `src/shapes/shape.ts`, printed by `src/render/frame.ts` through `shapesIn` in `src/render/stamps.ts`, only in skins with a drawn shape). So the Style fill, color, gradient or picture, shows inside the shape. The piece carries `data-mw-shape="<key>"`, empty for a plain box. Outline: `shape.line` `{ w: 1 to 12, color: an ELEMENT_COLORS role }`, a second mask on `::after`. The box border and shadow stay off on drawn shapes (block `style.css`), since a mask would cut them. The point editor lives on the piece's card (`src/editor/panel/shape-editor.ts`, hooked in `canvas-card.ts`), on a small drawing board, not on the preview itself: less code, same edits. Start from, drag points (snap 5%, Alt frees), click the outline to add, Remove point, Curve the line after it with a handle, Roundness, Flip both ways, Mirror while dragging, Outline width and color, Back to a plain box, keyboard arrows, Tab and Delete. Each change is one settings Edit (`cleanSettings` in `src/editor/settings.ts` checks it), so Undo works. Tests: 4 more in `src/test/shapes.test.ts`. Scenarios SH-E1 and SH-E2 in `scripts/e2e/scenarios-shapes.ts`, both pass. Next: SH4, custom shape on any box.
+- 2026-12-10: SH4 done. `ElementStyle.shape` (`src/spec/schema.ts`, the same `drawnShapeSchema`). `elementCss` in `src/render/element-style.ts` masks the box with `shapeBoxMask` (`src/shapes/shape.ts`), and a custom shape wins over an edge shape. The Style card (`src/preview/tune.ts`, after Edge shape) has "Draw my own shape" and then the same point editor, without the Outline row: on a box the mask also trims the box's border and shadow, and the card says so. The ad safety check refuses a custom shape on an element that holds the ad or the copyright (`src/checks/adsafety.ts`). Scenario SH-E3 passes. Not built (later, if Tracey asks): an outline that follows a shaped box. Shape creator done. Next: TM1.
 
 ## Part 2: the template maker
 
@@ -80,21 +88,33 @@ Search, sort, group buttons and tabs come with their own small script, as in tod
 
 **Milestones**
 
-- TM1: split the six post templates into pieces. Rebuilt from pieces, each looks the same as its free version (a screenshot test).
-- TM2: the template spec, schema and renderer.
-- TM3: the maker page: type and start pick, the template in its spot in the preview, the editor and the drawer by type.
-- TM4: Repeat boxes, the entries table, and the page types (face claims, directories, guidebooks, rules). Pieces with scripts.
-- TM5: Blank page: empty canvas, add boxes, every type's pieces in the drawer.
-- TM6: Match my skin, the install guide paste spots, saving. Payment gates ($5 and $8) wait for checkout (Phase 4).
+- [ ] TM1: split the six post templates into pieces, so a free template can be the start. Moved last (2026-12-10): the blank maker ships first, and it needs no screenshot matching. First step done 2026-12-10: starting layouts (post, face claims, directory, guidebook, rules) built from our own pieces, `STARTERS` and `starterTemplate` in `src/maker/spec.ts`, buttons under "Or start from a layout". Exact free template starts come later.
+- [x] TM2: the template spec and renderer (`src/maker/spec.ts`).
+- [x] TM3: the maker page (`/templates/maker/`, `src/maker/client.ts`). Built as its own page, so it can release before the Skin Builder. The template shows on its own stage, at post or page width, not inside a sample post yet.
+- [x] TM4: list boxes, the entries table, pasted lists, search box and group buttons.
+- [x] TM5: blank start: Post or Page, empty canvas, boxes, every type's pieces in the drawer.
+- [ ] TM6: Match my skin (done), saving to the account (done), the install guide paste spots (waits for the paid package to list templates). Payment gates ($5 and $8) wait for checkout (Phase 4).
+
+**Progress (template maker)**
+
+- 2026-12-10: first version built, TM2 to TM5. How it works:
+  - `src/maker/spec.ts` (browser safe, no zod): `TemplateSpec { v, kind: post|page, name, look, items }`. Items sit on a 24 column grid with 8 px rows that grow with their words. Boxes (`box`, `listbox`) are drawn under the rest. A piece rides the smallest box that holds its frame (`parentsOf`), prints inside it, and moves with it (`setFrame`). `checkTemplate` checks everything: colors #rrggbb, fonts from `library/fonts.json`, https pictures, safe links, frames on the grid, list entries. `printTemplate` prints the code: a `<style>` block scoped by `mwt-<name>`, the HTML, and a small script only when a list has a search box or group buttons. Posts are wrapped in `[dohtml]`. Boxes use CSS subgrid, so pieces inside line up with the page grid. A list box prints one entry per row of the entries table, 1 to 4 side by side. Under 640 px everything stacks in reading order. Every output ends with a small "made with MuseWith" link, like the free templates. Decided (Tracey, 2026-12-10): free use always keeps it. Paid output may turn it off, built with checkout in Phase 4.
+  - `PIECES` is the drawer: Basics, Posts, Lists and face claims, Guidebooks and rules. Every piece drops anywhere. Search box and group buttons never go inside a list.
+  - `src/maker/client.ts`: the page. The template draws in a shadow root with the same code the buyer copies, plus edit marks. Click to pick, drag to move, the corner dot resizes, arrows move, Shift and arrows resize, Delete removes, Ctrl+Z and Ctrl+Y, Ctrl+D copies. Side panel: words, picture and link addresses, color, font, size, line up, bold, italic, capitals, exact position, box fill, border, corners, shadow, background picture, Draw my own shape (the SH3 editor), the list's entries table and Paste a list. Look: name, six colors, heading and text fonts, text size, box corners. See it as it will look, Phone width, Get the code (with Jcink's smiley and symbol warnings from `jcinkProblems`), Copy, Download. The draft is kept in the browser (`musewith-maker-draft`).
+  - Page source `scripts/site-pages/maker.html`, noindex, not linked yet. `scripts/build-template-pages.ts` bundles `site/templates/maker/maker.js`. It wipes `site/templates/` first, so run `scripts/build-site.ts` after it. Styles: `site/style.css`, "Template maker".
+  - Tests: `src/test/maker.test.ts`. Browser check: `npx tsx scripts/e2e-maker.ts` (passes).
+  - 2026-12-10, TM6 part: Match my skin (`lookFromSkin` in `src/maker/spec.ts`) reads the Skin Builder draft in the same browser (`musewith-preview-draft`) and takes its opening theme's colors, fonts and text size. The button shows only when a draft exists. Saving: Worker routes `/api/made` (GET list, POST save, GET and DELETE by id), table `made_templates`, checked with `checkTemplate`, 25 per member, removed with the account. The page shows Log in, or Save to my account, Open and Delete. The Worker routes typecheck but were not run under `wrangler dev` yet: test them there before release. Privacy policy updated (effective 2026-12-10).
+  - Starting layouts added 2026-12-10 (TM1 first step).
+  - Next: TM1 exact free template starts, show post templates inside a sample post, the install guide paste spots, then link the page from Free templates when Tracey says so (2026-12-10: wait until she has tested it).
 
 ## Order
 
 1. Canvas leftovers merged (done first, 2026-12-10).
-2. SH1 to SH3: the shape creator.
+2. SH1 to SH4: the shape creator.
 3. TM1 to TM6.
 
-## Questions for Tracey
+## Tracey's answers (2026-12-10)
 
-1. Shape creator first, then the template maker? I recommend yes. It is smaller, both tools need it, and the maker's frames use it.
-2. Blank page size: the buyer picks Post (fits inside a post, about 600 px wide) or Page (a full Webpage Maker page) at the start. I recommend asking at the start, since the two differ in width and how they install.
-3. Lists typed by hand: entries in a member list or face claim list are typed by the buyer, or pasted one per line, because Jcink's pages can't read the board's members without scraping. Is that fine for launch? I recommend yes. It matches today's free templates.
+1. Shape creator first, then the template maker. Keep token use low while building.
+2. A blank page starts with a choice: Post (fits inside a post, about 600 px wide) or Page (a full Webpage Maker page).
+3. List entries are typed or pasted by the buyer for now. Many scripts already automate member lists and face claims. A MuseWith script for that comes at the end of the project.

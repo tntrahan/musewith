@@ -1,0 +1,123 @@
+// The shape creator's model (SH1, src/shapes/shape.ts): checks, paths, flips and starting points.
+
+import { describe, expect, it } from "vitest";
+import { SHAPE_MAX_POINTS, SHAPE_STARTS, checkShape, flipShape, shapeCss, shapeKey, shapeClip, shapePath, shapeSvg, type Shape } from "../shapes/shape";
+import { readFileSync } from "node:fs";
+import { renderJcinkSkin } from "../render/jcink";
+import { themeSpecSchema } from "../spec/schema";
+import type { Canvas } from "../spec/canvas";
+import { addPoint, movePoint, removePoint, toggleCurve } from "../editor/panel/shape-editor";
+import { cleanSettings } from "../editor/settings";
+
+const square: Shape = SHAPE_STARTS.square!.shape;
+
+describe("shape model (SH1)", () => {
+  it("accepts every starting shape", () => {
+    for (const [name, s] of Object.entries(SHAPE_STARTS)) expect(checkShape(s.shape), name).toBeNull();
+  });
+
+  it("refuses anything but whole numbers inside the box", () => {
+    expect(checkShape({ points: [{ x: 0, y: 0 }, { x: 10, y: 0 }] })).toMatch(/at least/);
+    expect(checkShape({ points: Array.from({ length: SHAPE_MAX_POINTS + 1 }, (_, i) => ({ x: i, y: 0 })) })).toMatch(/at most/);
+    expect(checkShape({ points: [{ x: 0, y: 0 }, { x: 1001, y: 0 }, { x: 0, y: 5 }] })).toMatch(/inside the box/);
+    expect(checkShape({ points: [{ x: 0, y: 0 }, { x: 1.5, y: 0 }, { x: 0, y: 5 }] })).toMatch(/inside the box/);
+    expect(checkShape({ points: [{ x: 0, y: 0, d: "M0 0" }, { x: 1, y: 0 }, { x: 0, y: 5 }] })).toMatch(/unknown setting/);
+    expect(checkShape({ points: [{ x: 0, y: 0, r: 501 }, { x: 1, y: 0 }, { x: 0, y: 5 }] })).toMatch(/roundness/);
+    expect(checkShape({ points: [{ x: 0, y: 0, c: { x: 5, y: "9" } }, { x: 1, y: 0 }, { x: 0, y: 5 }] })).toMatch(/curve handle/);
+    expect(checkShape({ points: square.points, svg: "<script>" })).toMatch(/only its points/);
+    expect(checkShape("M0 0 L10 10")).toMatch(/object/);
+  });
+
+  it("draws straight lines, scaled to the box", () => {
+    expect(shapePath(square)).toBe("M0 0L1000 0L1000 1000L0 1000L0 0Z");
+    expect(shapePath(square, 200, 100)).toBe("M0 0L200 0L200 100L0 100L0 0Z");
+  });
+
+  it("rounds a corner by cutting back both lines, never past half of either", () => {
+    const s: Shape = { points: [{ x: 0, y: 0, r: 100 }, { x: 1000, y: 0 }, { x: 1000, y: 1000 }, { x: 0, y: 1000 }] };
+    expect(shapePath(s)).toBe("M100 0L1000 0L1000 1000L0 1000L0 100Q0 0 100 0Z");
+    const tiny: Shape = { points: [{ x: 0, y: 0, r: 500 }, { x: 100, y: 0 }, { x: 100, y: 100 }] };
+    expect(shapePath(tiny).startsWith("M50 0")).toBe(true);
+  });
+
+  it("curves a line with its handle, and keeps a corner beside a curve sharp", () => {
+    const s: Shape = { points: [{ x: 0, y: 1000 }, { x: 0, y: 500, c: { x: 0, y: 0 }, r: 200 }, { x: 500, y: 0 }] };
+    expect(shapePath(s)).toBe("M0 1000L0 500Q0 0 500 0L0 1000Z");
+  });
+
+  it("flips a shape and flips it back", () => {
+    for (const [name, s] of Object.entries(SHAPE_STARTS)) {
+      for (const axis of ["x", "y"] as const) {
+        const f = flipShape(s.shape, axis);
+        expect(checkShape(f), name).toBeNull();
+        expect(flipShape(f, axis), `${name} ${axis}`).toEqual(s.shape);
+      }
+    }
+    const banner = flipShape(SHAPE_STARTS.banner!.shape, "x");
+    expect(banner.points.some((p) => p.x === 120 && p.y === 500)).toBe(true);
+  });
+
+  it("draws a piece as an SVG that stretches, and a box clip in 0 to 1 units", () => {
+    const svg = shapeSvg(square);
+    expect(svg).toContain('preserveAspectRatio="none"');
+    expect(svg).toContain('vector-effect="non-scaling-stroke"');
+    const clip = shapeClip(square, "mw-sh-1");
+    expect(clip.svg).toContain('clipPathUnits="objectBoundingBox"');
+    expect(clip.svg).toContain('d="M0 0L1 0L1 1L0 1L0 0Z"');
+    expect(clip.css).toBe("clip-path: url(#mw-sh-1)");
+    expect(() => shapeClip(square, '"><script>')).toThrow();
+  });
+});
+
+describe("drawn shape piece in a skin (SH2)", () => {
+  const base = JSON.parse(readFileSync("library/specs/foundation.json", "utf8")) as Record<string, unknown>;
+  const canvases = JSON.parse(readFileSync("library/canvases.json", "utf8")) as Record<string, Canvas>;
+  const key = "navigation.foundation/main";
+  const spec = (pieces: Canvas["pieces"]) => {
+    const c = structuredClone(canvases[key]!);
+    c.pieces.push(...pieces);
+    return { ...structuredClone(base), layout: { boxes: {}, canvases: { [key]: c } } };
+  };
+  const at = { x: 0, y: 40, w: 10, h: 3 };
+  const star: Shape = { ...SHAPE_STARTS.star!.shape, line: { w: 2, color: "border" } };
+
+  it("masks the piece to the buyer's drawing, and leaves a plain box without settings", () => {
+    const out = renderJcinkSkin(themeSpecSchema.parse(spec([{ id: "shapecustom", entry: "shapecustom", block: "sh-custom", frame: at, settings: { shape: star } }] as Canvas["pieces"]))).skin;
+    expect(out.wrapper).toContain(`data-mw-shape="${shapeKey(star)}"`);
+    expect(out.stylesheet).toContain(shapeCss([star]));
+    expect(shapeCss([star])).toContain("::after");
+    const plain = renderJcinkSkin(themeSpecSchema.parse(spec([{ id: "shapecustom", entry: "shapecustom", block: "sh-custom", frame: at }] as Canvas["pieces"]))).skin;
+    expect(plain.wrapper).toContain('data-mw-shape=""');
+    expect(plain.stylesheet).not.toContain(".mwb-shape-custom[data-mw-shape=");
+  });
+
+  it("refuses shape settings on another piece and bad points", () => {
+    expect(() => renderJcinkSkin(themeSpecSchema.parse(spec([{ id: "shaperect", entry: "shaperect", block: "sh-rect", frame: at, settings: { shape: star } }] as Canvas["pieces"])))).toThrow(/shape/);
+    expect(checkShape({ ...star, line: { w: 2, color: "red;}" } })).toMatch(/color/);
+    const bad = { points: [{ x: 0, y: 0 }, { x: 5000, y: 0 }, { x: 0, y: 9 }] };
+    expect(() => themeSpecSchema.parse(spec([{ id: "shapecustom", entry: "shapecustom", block: "sh-custom", frame: at, settings: { shape: bad } }] as Canvas["pieces"]))).toThrow();
+  });
+});
+
+describe("shape point editor (SH3)", () => {
+  const sq = SHAPE_STARTS.square!.shape;
+  it("adds a point on the nearest line, and keeps at least three", () => {
+    const { shape, index } = addPoint(sq, { x: 500, y: 10 });
+    expect(index).toBe(1);
+    expect(shape.points[1]).toEqual({ x: 500, y: 10 });
+    const tri = { points: sq.points.slice(0, 3) };
+    expect(removePoint(tri, 0)).toBe(tri);
+    expect(removePoint(sq, 0).points).toHaveLength(3);
+  });
+  it("moves the mirror point, curves a line, and the settings check holds", () => {
+    const moved = movePoint(sq, 0, { x: 100, y: 50 }, true);
+    expect(moved.points[1]).toEqual({ x: 900, y: 50 });
+    expect(toggleCurve(sq, 0).points[0]!.c).toBeDefined();
+    expect(toggleCurve(toggleCurve(sq, 0), 0).points[0]!.c).toBeUndefined();
+    const refuse = (why: string): never => {
+      throw new Error(why);
+    };
+    expect(cleanSettings({ shape: sq }, "shapecustom~2", refuse)).toEqual({ shape: sq });
+    expect(() => cleanSettings({ shape: sq }, "shaperect", refuse)).toThrow(/drawn shape/);
+  });
+});

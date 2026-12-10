@@ -51,7 +51,7 @@ export function guardedElements(wrapper: string): Set<string> {
   return out;
 }
 
-type Guarded = { hide?: boolean; opacity?: number; effects?: { blur?: number; rotate?: number }; edge?: unknown; ratio?: string; box?: { h?: unknown } };
+type Guarded = { hide?: boolean; opacity?: number; effects?: { blur?: number; rotate?: number }; edge?: unknown; shape?: unknown; ratio?: string; box?: { h?: unknown } };
 export function checkElementGuard(wrapper: string, elements: Record<string, Guarded> | undefined): CheckIssue[] {
   const out: CheckIssue[] = [];
   for (const a of guardedElements(wrapper)) {
@@ -63,6 +63,7 @@ export function checkElementGuard(wrapper: string, elements: Record<string, Guar
       s.effects?.blur && "blurred",
       s.effects?.rotate && "tilted",
       s.edge && "given a shaped edge",
+      s.shape && "given a custom shape",
       s.ratio && "given a picture shape",
       s.box?.h !== undefined && s.box.h !== "auto" && "given a fixed height",
     ].filter(Boolean);

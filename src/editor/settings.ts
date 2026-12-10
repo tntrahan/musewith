@@ -1,5 +1,6 @@
 // Piece settings, checked the same way in a slot and on a canvas.
 
+import { checkShape } from "../shapes/shape";
 import { STAMP_BLOCKS, STAMP_FAMILIES, STAMP_SEED_MAX, isSafeLabel, type PieceSettings, type StampSettings } from "../spec/sections";
 
 // A piece's settings, checked, or undefined when nothing is left. Facts and labels for library
@@ -22,6 +23,12 @@ export function cleanSettings(set: PieceSettings | null | undefined, kind: strin
     if (kind !== "orncorner" && (stamp.turn ?? 0) > 1) refuse("Only a corner turns to every corner");
     if (kind === "orncenter" || kind === "ornmark") delete stamp.turn;
     if (Object.keys(stamp).length) clean.stamp = stamp;
+  }
+  if (set.shape) {
+    if (kind.replace(/~\d+$/, "") !== "shapecustom") refuse("Only a drawn shape takes a shape");
+    const bad = checkShape(set.shape);
+    if (bad) refuse(bad);
+    clean.shape = structuredClone(set.shape);
   }
   return Object.keys(clean).length ? clean : undefined;
 }

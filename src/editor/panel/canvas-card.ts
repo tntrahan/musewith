@@ -12,6 +12,7 @@ import { canvasSlots, placeName } from "../canvas-edits";
 import type { CardHost } from "./arrangement";
 import { pieceName, type Edit, type PieceRef } from "../edits";
 import { elementName } from "./layers";
+import { shapeEditor } from "./shape-editor";
 import { BODY_ZONES, CARD_COLS, cardZones, columnWidths, isZone, ZONE_MIN_COLS, ZONE_NAMES, type BodyZone } from "../../spec/card";
 
 // Kinds that show a picture.
@@ -95,6 +96,7 @@ export function canvasCard(root: HTMLElement, ref: PieceRef, host: CardHost, lib
       card.append(row);
     }
     if (p && kind in STAMP_BLOCKS) card.append(stampSettings(p, kind, ref, send));
+    if (p && kind.replace(/~\d+$/, "") === "shapecustom") card.append(shapeSettings(p, ref, send));
     // The header image piece shows the skin's header image: its address lives here, so a buyer who
     // adds one can give it a picture (Tracey's video, 2026-12-09: it showed only a blank box).
     if (kind === "image" && ref.section === "header" && opts.headerImage) {
@@ -264,6 +266,15 @@ const TURNS: Record<string, { v: number | undefined; label: string }[]> = {
     { v: 3, label: "Bottom left" },
   ],
 };
+// A drawn shape's points and outline (SH3): the point editor, one settings Edit per change.
+function shapeSettings(p: CanvasPiece, ref: PieceRef, send: (e: Edit, near: HTMLElement) => void): HTMLElement {
+  return shapeEditor(`${ref.section}/${ref.slot ?? ""}/${p.id}`, p.settings?.shape, (next, near) => {
+    const rest = { ...(p.settings ?? {}) };
+    delete rest.shape;
+    const set = next ? { ...rest, shape: next } : rest;
+    send({ t: "settings", piece: ref, settings: Object.keys(set).length ? set : null }, near);
+  });
+}
 function stampSettings(p: CanvasPiece, kind: string, ref: PieceRef, send: (e: Edit, near: HTMLElement) => void): HTMLElement {
   const box = h("div", { class: "tune-stamp", role: "group", "aria-label": "Ornament" });
   const now: StampSettings = { ...(p.settings?.stamp ?? {}) };

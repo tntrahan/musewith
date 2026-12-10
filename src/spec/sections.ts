@@ -1,3 +1,4 @@
+import type { Shape } from "../shapes/shape";
 // The major sections of a skin. Each one carries its own share of the
 // layout weight in the uniqueness score (CLAUDE.md section 13).
 // Kept apart from schema.ts so browser code (the live preview) can use it without zod.
@@ -195,6 +196,7 @@ export const BLOCK_KINDS = {
   shaperect: "Box shape",
   shapecircle: "Circle shape",
   shapeline: "Line",
+  shapecustom: "Your own shape",
   // Ornament stamps (R12, Tracey 2026-12-10): one part of an ornament each, any family.
   ornline: "Ornament line",
   orncenter: "Ornament centerpiece",
@@ -319,7 +321,7 @@ export type BlockKind = keyof typeof BLOCK_KINDS;
 // goes where the buyer says with the buyer's words. Each can sit in a slot more than once.
 // "text" is a short note in the buyer's own words (a blurb beside the header image, say).
 // Plain shapes in Add pieces (Tracey, 2026-12-09), each with its library block.
-export const SHAPE_BLOCKS: Readonly<Record<string, string>> = { shaperect: "sh-rect", shapecircle: "sh-circle", shapeline: "sh-line" };
+export const SHAPE_BLOCKS: Readonly<Record<string, string>> = { shaperect: "sh-rect", shapecircle: "sh-circle", shapeline: "sh-line", shapecustom: "sh-custom" };
 // Ornament stamps in Add pieces (R12, docs/editor-plan-stamps.md), each with its library block.
 export const STAMP_BLOCKS: Readonly<Record<string, string>> = { ornline: "orn-line", orncenter: "orn-center", ornmark: "orn-mark", orncorner: "orn-corner" };
 // A stamp's own drawing: another family, design (seed) or detail than the skin's ornaments, and
@@ -371,6 +373,7 @@ export interface PieceSettings {
   hide?: string[];
   labels?: Record<string, string>;
   stamp?: StampSettings; // ornament stamps only
+  shape?: Shape; // drawn shapes only (SH2)
 }
 // Most pieces one slot may hold.
 export const SLOT_MAX = 24;

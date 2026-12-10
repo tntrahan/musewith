@@ -1,0 +1,12 @@
+/* A shape the buyer draws (docs/template-maker-plan.md, SH2 and SH3). Each drawing masks the piece
+   (shapeCss in src/shapes/shape.ts), so the Style fill, a color, gradient or picture, shows inside
+   the shape. Its outline is the shape's own Outline, so the box border and shadow stay off. */
+.mwb-shape-custom {
+  position: relative;
+  display: block;
+  min-width: 16px;
+  min-height: 16px;
+  background: var(--color-primary);
+  border: 0 !important;
+  box-shadow: none !important;
+}

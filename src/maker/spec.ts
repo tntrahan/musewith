@@ -1,0 +1,542 @@
+// The template maker (docs/template-maker-plan.md, TM2): a template the buyer builds from boxes
+// and pieces on a grid, and the code it prints. Browser safe: no Node imports, no zod.
+//
+// A template is one flat list of items on a 24 column grid, like a Skin Builder canvas. Boxes are
+// items drawn under the rest. A piece belongs to the smallest box whose frame holds its frame,
+// and prints inside it, so pieces ride on their box. A box marked as a list repeats: the buyer
+// designs one entry, then types each entry's words in a table (TM4).
+//
+// No AI writes or changes anything here (CLAUDE.md section 5). Every word, address and color is
+// the buyer's, checked by checkTemplate and escaped when printed.
+
+import { checkShape, shapeBoxMask, type Shape } from "../shapes/shape";
+
+export const MAKER_COLS = 24;
+export const MAKER_ROWS_MAX = 800;
+export const MAKER_ITEMS_MAX = 120;
+export const MAKER_ENTRIES_MAX = 200;
+export const MAKER_WORDS_MAX = 4000;
+export const MAKER_NAME_MAX = 40;
+export const MAKER_WIDTH = { post: 600, page: 1000 } as const;
+export const MAKER_PHONE = 640; // under this width, pieces stack in reading order
+
+export const ROLES = { bg: "Background", panel: "Boxes", text: "Text", muted: "Quiet text", accent: "Accent", line: "Lines" } as const;
+export type Role = keyof typeof ROLES;
+export const ROLE_KEYS = Object.keys(ROLES) as Role[];
+
+export interface Look {
+  colors: Record<Role, string>;
+  head: string; // a font from library/fonts.json
+  body: string;
+  size: number; // body text px, 13 to 18
+  radius: number; // box corners px, 0 to 40
+}
+export interface Frame {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+export interface PieceStyle {
+  size?: number;
+  bold?: boolean;
+  italic?: boolean;
+  upper?: boolean;
+  align?: "left" | "center" | "right";
+  color?: Role;
+  font?: "head" | "body";
+}
+export interface BoxStyle {
+  fill?: Role | "none";
+  line?: Role | "none";
+  lineW?: number;
+  radius?: number;
+  shadow?: boolean;
+  picture?: string;
+  shape?: Shape;
+}
+export interface Item {
+  id: string;
+  kind: string;
+  frame: Frame;
+  text?: string;
+  src?: string;
+  href?: string;
+  st?: PieceStyle;
+  box?: BoxStyle;
+  shape?: Shape; // a drawn shape piece
+  // A list box (TM4): how many side by side, and each entry's words by piece id. A picture's
+  // address is "<id>.src", a link's "<id>.href".
+  repeat?: { cols: number; entries: Record<string, string>[] };
+}
+export interface TemplateSpec {
+  v: 1;
+  kind: "post" | "page";
+  name: string;
+  look: Look;
+  items: Item[];
+}
+
+// What a piece holds: words, words on lines, a picture, a link, or nothing.
+type Holds = "words" | "lines" | "picture" | "link" | "none";
+export interface PieceKind {
+  label: string;
+  groups: string[];
+  holds: Holds;
+  text?: string;
+  w: number;
+  h: number;
+  st?: PieceStyle;
+}
+// The drawer: every piece by template type. Every piece drops anywhere (Tracey, 2026-12-10).
+export const DRAWER_GROUPS = ["Basics", "Posts", "Lists and face claims", "Guidebooks and rules"] as const;
+export const PIECES: Record<string, PieceKind> = {
+  box: { label: "Box", groups: ["Basics"], holds: "none", w: 12, h: 20 },
+  listbox: { label: "List box (repeats)", groups: ["Lists and face claims"], holds: "none", w: 24, h: 14 },
+  heading: { label: "Heading", groups: ["Basics", "Guidebooks and rules"], holds: "words", text: "Heading", w: 16, h: 6, st: { font: "head", size: 30 } },
+  subheading: { label: "Subheading", groups: ["Basics", "Posts"], holds: "words", text: "Subheading", w: 12, h: 4, st: { size: 13, upper: true, color: "muted" } },
+  text: { label: "Text", groups: ["Basics", "Guidebooks and rules"], holds: "words", text: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore.", w: 24, h: 10 },
+  label: { label: "Small label", groups: ["Basics", "Lists and face claims"], holds: "words", text: "Label", w: 6, h: 3, st: { size: 12, upper: true, color: "muted" } },
+  picture: { label: "Picture", groups: ["Basics", "Posts"], holds: "picture", w: 8, h: 24 },
+  divider: { label: "Divider line", groups: ["Basics", "Posts", "Guidebooks and rules"], holds: "none", w: 24, h: 2, st: { color: "line" } },
+  shape: { label: "Your own shape", groups: ["Basics"], holds: "none", w: 6, h: 10, st: { color: "accent" } },
+  button: { label: "Link button", groups: ["Basics", "Lists and face claims"], holds: "link", text: "Link", w: 6, h: 5 },
+  quote: { label: "Quote", groups: ["Basics", "Posts"], holds: "words", text: "A line worth quoting.", w: 20, h: 6, st: { italic: true, align: "center", font: "head", size: 20 } },
+  posttext: { label: "Post text", groups: ["Posts"], holds: "words", text: "Your post goes here. Lorem ipsum dolor sit amet, consectetur adipiscing elit.", w: 24, h: 16 },
+  chips: { label: "Chips", groups: ["Posts", "Lists and face claims"], holds: "words", text: "Location, Time, With", w: 16, h: 4 },
+  bars: { label: "Stat bars", groups: ["Posts"], holds: "lines", text: "Health: 80\nMood: 55\nEnergy: 30", w: 10, h: 12 },
+  facts: { label: "Facts", groups: ["Posts", "Lists and face claims"], holds: "lines", text: "Age: 27\nHome: Somewhere\nPlayed by: Writer", w: 12, h: 10 },
+  name: { label: "Name", groups: ["Lists and face claims"], holds: "words", text: "Character Name", w: 12, h: 5, st: { font: "head", size: 22 } },
+  faceclaim: { label: "Face claim", groups: ["Lists and face claims"], holds: "words", text: "Face Claim", w: 10, h: 3, st: { color: "muted" } },
+  occupation: { label: "Occupation", groups: ["Lists and face claims"], holds: "words", text: "Occupation", w: 10, h: 3 },
+  group: { label: "Group tag", groups: ["Lists and face claims"], holds: "words", text: "Group", w: 5, h: 4 },
+  avatar: { label: "Small picture", groups: ["Lists and face claims"], holds: "picture", w: 4, h: 12 },
+  search: { label: "Search box", groups: ["Lists and face claims"], holds: "none", w: 10, h: 5 },
+  groupbuttons: { label: "Group buttons", groups: ["Lists and face claims"], holds: "none", w: 24, h: 5 },
+  rules: { label: "Numbered rules", groups: ["Guidebooks and rules"], holds: "lines", text: "Be kind to every writer.\nAsk before you play someone else's character.\nKeep the board PG-13 outside marked forums.", w: 24, h: 14 },
+  bullets: { label: "Bullet list", groups: ["Guidebooks and rules"], holds: "lines", text: "First point\nSecond point\nThird point", w: 24, h: 10 },
+};
+export const isBox = (i: Item) => i.kind === "box" || i.kind === "listbox";
+
+export const FONT_SIZE = [10, 64] as const;
+const HEX = /^#[0-9a-f]{6}$/i;
+
+export function defaultLook(): Look {
+  return { colors: { bg: "#f6f1e9", panel: "#ffffff", text: "#2b2622", muted: "#6b625a", accent: "#8a4b3c", line: "#d8cfc4" }, head: "Playfair Display", body: "Lora", size: 15, radius: 8 };
+}
+export function emptyTemplate(kind: "post" | "page", name = ""): TemplateSpec {
+  return { v: 1, kind, name, look: defaultLook(), items: [] };
+}
+
+// Safe words for addresses (the same rules as the Skin Builder's).
+export const isSafeImage = (v: string) => v.length <= 500 && /^https:\/\/[^\s]+$/.test(v) && !/["'<>\\`()]/.test(v);
+export const isSafeLink = (v: string) => v.length <= 300 && /^(https:\/\/|\/|index\.php|\?|#)/.test(v) && !/["'<>\s\\`]/.test(v);
+const isInt = (v: unknown, lo: number, hi: number): v is number => typeof v === "number" && Number.isInteger(v) && v >= lo && v <= hi;
+const isRole = (v: unknown): v is Role => typeof v === "string" && (ROLE_KEYS as string[]).includes(v);
+
+// Why a template can't be used, or null. fonts: the names the buyer may pick.
+export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
+  const s = t as TemplateSpec;
+  if (!s || typeof s !== "object" || s.v !== 1) return "Not a template";
+  if (s.kind !== "post" && s.kind !== "page") return "A template is a post or a page";
+  if (typeof s.name !== "string" || s.name.length > MAKER_NAME_MAX || /[<>]/.test(s.name)) return `A name is up to ${MAKER_NAME_MAX} characters, with no < or >`;
+  const l = s.look;
+  if (!l || !ROLE_KEYS.every((r) => typeof l.colors?.[r] === "string" && HEX.test(l.colors[r]))) return "Colors are #rrggbb";
+  if (!fonts.has(l.head) || !fonts.has(l.body)) return "Pick fonts from the list";
+  if (!isInt(l.size, 13, 18) || !isInt(l.radius, 0, 40)) return "Text size or corners out of range";
+  if (!Array.isArray(s.items) || s.items.length > MAKER_ITEMS_MAX) return `A template holds up to ${MAKER_ITEMS_MAX} pieces`;
+  const ids = new Set<string>();
+  for (const i of s.items) {
+    if (!i || typeof i.id !== "string" || !/^i\d{1,4}$/.test(i.id) || ids.has(i.id)) return "Bad piece id";
+    ids.add(i.id);
+    const k = PIECES[i.kind];
+    if (!k) return `Unknown piece "${String(i.kind)}"`;
+    const f = i.frame;
+    if (!f || !isInt(f.x, 0, MAKER_COLS - 1) || !isInt(f.w, 1, MAKER_COLS) || f.x + f.w > MAKER_COLS || !isInt(f.y, 0, MAKER_ROWS_MAX) || !isInt(f.h, 1, MAKER_ROWS_MAX)) return "A piece sits off the grid";
+    if (i.text !== undefined && (typeof i.text !== "string" || i.text.length > MAKER_WORDS_MAX)) return "Too many words in one piece";
+    if (i.src !== undefined && (typeof i.src !== "string" || (i.src && !isSafeImage(i.src)))) return "A picture address must start with https://";
+    if (i.href !== undefined && (typeof i.href !== "string" || (i.href && !isSafeLink(i.href)))) return "A link must start with https://, / or #";
+    if (i.st) {
+      const st = i.st;
+      if ((st.size !== undefined && !isInt(st.size, FONT_SIZE[0], FONT_SIZE[1])) || (st.color !== undefined && !isRole(st.color)) || (st.align !== undefined && !["left", "center", "right"].includes(st.align)) || (st.font !== undefined && st.font !== "head" && st.font !== "body")) return "Bad words style";
+    }
+    if (i.box) {
+      const b = i.box;
+      const roleOrNone = (v: unknown) => v === undefined || v === "none" || isRole(v);
+      if (!roleOrNone(b.fill) || !roleOrNone(b.line) || (b.lineW !== undefined && !isInt(b.lineW, 0, 12)) || (b.radius !== undefined && !isInt(b.radius, 0, 200)) || (b.picture !== undefined && b.picture !== "" && !isSafeImage(b.picture))) return "Bad box style";
+      if (b.shape && checkShape(b.shape)) return checkShape(b.shape);
+    }
+    if (i.shape && checkShape(i.shape)) return checkShape(i.shape);
+    if (i.repeat) {
+      if (i.kind !== "listbox") return "Only a list box repeats";
+      if (!isInt(i.repeat.cols, 1, 4) || !Array.isArray(i.repeat.entries) || i.repeat.entries.length < 1 || i.repeat.entries.length > MAKER_ENTRIES_MAX) return `A list holds 1 to ${MAKER_ENTRIES_MAX} entries, 1 to 4 side by side`;
+      for (const e of i.repeat.entries) {
+        if (!e || typeof e !== "object") return "Bad list entry";
+        for (const [key, v] of Object.entries(e)) {
+          if (!/^i\d{1,4}(\.(src|href))?$/.test(key) || typeof v !== "string" || v.length > MAKER_WORDS_MAX) return "Bad list entry";
+          if (key.endsWith(".src") && v && !isSafeImage(v)) return "A picture address must start with https://";
+          if (key.endsWith(".href") && v && !isSafeLink(v)) return "A link must start with https://, / or #";
+        }
+      }
+    }
+  }
+  return null;
+}
+
+const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+// The class prefix: "mwt-" and the buyer's name in plain letters, so two templates never clash.
+export function prefixOf(name: string): string {
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 20);
+  return `mwt-${slug || "template"}`;
+}
+const inside = (a: Frame, b: Frame) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
+// The box each piece rides on: the smallest box that holds its frame, or none.
+export function parentsOf(items: Item[]): Map<string, string> {
+  const boxes = items.filter(isBox);
+  const out = new Map<string, string>();
+  for (const i of items) {
+    if (isBox(i)) continue;
+    const holders = boxes.filter((b) => inside(i.frame, b.frame)).sort((a, b) => a.frame.w * a.frame.h - b.frame.w * b.frame.h);
+    if (holders[0]) out.set(i.id, holders[0].id);
+  }
+  return out;
+}
+// Reading order: top to bottom, then left to right.
+const byReading = (a: Item, b: Item) => a.frame.y - b.frame.y || a.frame.x - b.frame.x;
+
+function linesOf(v: string): string[] {
+  return v.split("\n").map((l) => l.trim()).filter(Boolean);
+}
+function wordsHtml(v: string): string {
+  return v
+    .split(/\n\s*\n/)
+    .map((p) => `<p>${esc(p.trim()).replace(/\n/g, "<br>")}</p>`)
+    .join("");
+}
+// One piece's inner markup, with an entry's words when it sits in a list.
+function pieceHtml(i: Item, P: string, words: Record<string, string> | undefined): string {
+  const text = words?.[i.id] ?? i.text ?? PIECES[i.kind]?.text ?? "";
+  const src = words?.[`${i.id}.src`] ?? i.src ?? "";
+  const href = words?.[`${i.id}.href`] ?? i.href ?? "";
+  switch (i.kind) {
+    case "heading":
+      return `<h2>${esc(text)}</h2>`;
+    case "text":
+    case "posttext":
+      return wordsHtml(text);
+    case "quote":
+      return `<blockquote>${wordsHtml(text)}</blockquote>`;
+    case "picture":
+    case "avatar":
+      return src ? `<img src="${esc(src)}" alt="">` : `<span class="${P}-noimg">Picture</span>`;
+    case "divider":
+      return `<hr>`;
+    case "shape":
+      return `<span class="${P}-shape"></span>`;
+    case "button":
+      return `<a class="${P}-btn" href="${esc(href || "#")}">${esc(text)}</a>`;
+    case "chips":
+      return text
+        .split(",")
+        .map((c) => c.trim())
+        .filter(Boolean)
+        .map((c) => `<span class="${P}-chip">${esc(c)}</span>`)
+        .join("");
+    case "group":
+      return `<span class="${P}-chip" data-group="${esc(text)}">${esc(text)}</span>`;
+    case "bars":
+      return linesOf(text)
+        .map((l) => {
+          const m = /^(.*?):\s*(\d{1,3})\s*%?$/.exec(l);
+          const v = m ? Math.min(100, Number(m[2])) : 0;
+          return `<div class="${P}-bar"><span>${esc(m ? m[1]! : l)}</span><i><b style="width:${v}%"></b></i></div>`;
+        })
+        .join("");
+    case "facts":
+      return `<dl>${linesOf(text)
+        .map((l) => {
+          const at = l.indexOf(":");
+          return at > 0 ? `<dt>${esc(l.slice(0, at).trim())}</dt><dd>${esc(l.slice(at + 1).trim())}</dd>` : `<dd>${esc(l)}</dd>`;
+        })
+        .join("")}</dl>`;
+    case "rules":
+      return `<ol>${linesOf(text).map((l) => `<li>${esc(l)}</li>`).join("")}</ol>`;
+    case "bullets":
+      return `<ul>${linesOf(text).map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`;
+    case "search":
+      return `<input type="search" class="${P}-search" placeholder="Search" aria-label="Search the list">`;
+    case "groupbuttons":
+      return `<div class="${P}-groups" role="group" aria-label="Show a group"></div>`;
+    default:
+      return esc(text);
+  }
+}
+
+export interface Printed {
+  code: string; // what the buyer pastes
+  css: string;
+  html: string;
+}
+// The template's code. edit: the maker's own view, with every item marked (data-mi), lists
+// showing their first entry laid on the page grid, so dragging maps one to one.
+export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): Printed {
+  const P = prefixOf(t.name);
+  const { colors, head, body, size, radius } = t.look;
+  const parents = parentsOf(t.items);
+  const kids = (boxId: string) => t.items.filter((i) => parents.get(i.id) === boxId).sort(byReading);
+  const top = t.items.filter((i) => !parents.has(i.id)).sort(byReading);
+  const css: string[] = [];
+  const fonts = [...new Set([head, body])].map((f) => `family=${f.replace(/ /g, "+")}:ital,wght@0,400;0,700;1,400`).join("&");
+  css.push(`@import url('https://fonts.googleapis.com/css2?${fonts}&display=swap');`);
+  css.push(`/* EDIT COLORS HERE. */\n.${P} {\n${ROLE_KEYS.map((r) => `  --${P}-${r}: ${colors[r]};`).join("\n")}\n}`);
+  const v = (r: Role) => `var(--${P}-${r})`;
+  css.push(
+    `.${P} { max-width: ${MAKER_WIDTH[t.kind]}px; margin: 24px auto; padding: 16px; background: ${v("bg")}; color: ${v("text")}; font: ${size}px/1.6 '${body}', serif; text-align: left; box-sizing: border-box; }`,
+    `.${P} * { box-sizing: border-box; }`,
+    `.${P} p { margin: 0 0 .7em; } .${P} p:last-child { margin-bottom: 0; }`,
+    `.${P} h2 { margin: 0; font: inherit; }`,
+    `.${P}-grid { display: grid; grid-template-columns: repeat(${MAKER_COLS}, minmax(0, 1fr)); grid-auto-rows: minmax(8px, auto); }`,
+    `.${P}-grid > * { min-width: 0; position: relative; z-index: 1; }`,
+    `.${P}-grid > .${P}-box, .${P}-grid > .${P}-list { z-index: 0; }`,
+    `.${P}-box { display: grid; grid-template-columns: subgrid; grid-template-rows: subgrid; border-radius: ${radius}px; }`,
+    `.${P}-list { display: grid; gap: 12px; align-content: start; }`,
+    `.${P}-entry { display: grid; grid-auto-rows: minmax(8px, auto); border-radius: ${radius}px; }`,
+    `.${P} img { display: block; width: 100%; height: 100%; object-fit: cover; margin: 0; border: 0; max-width: none; border-radius: inherit; }`,
+    `.${P}-noimg { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; min-height: 40px; background: ${v("line")}; color: ${v("muted")}; font-size: 12px; }`,
+    `.${P} hr { border: 0; border-top: 1px solid currentColor; margin: 8px 0; }`,
+    `.${P} blockquote { margin: 0; }`,
+    `.${P}-shape { display: block; width: 100%; height: 100%; min-height: 8px; background: currentColor; }`,
+    `.${P}-btn { display: inline-block; padding: 6px 16px; border-radius: 999px; background: ${v("accent")}; color: ${v("panel")}; text-decoration: none; font-weight: bold; }`,
+    `.${P}-chip { display: inline-block; margin: 0 6px 6px 0; padding: 2px 10px; border: 1px solid ${v("line")}; border-radius: 999px; font-size: 12px; }`,
+    `.${P}-bar { display: grid; gap: 2px; margin-bottom: 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: ${v("muted")}; }`,
+    `.${P}-bar i { display: block; height: 8px; background: ${v("line")}; border-radius: 4px; overflow: hidden; } .${P}-bar b { display: block; height: 100%; background: ${v("accent")}; }`,
+    `.${P} dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; } .${P} dt { color: ${v("muted")}; } .${P} dd { margin: 0; }`,
+    `.${P} ol, .${P} ul { margin: 0; padding-left: 1.4em; } .${P} li { margin-bottom: .4em; }`,
+    `.${P}-search { width: 100%; padding: 6px 10px; border: 1px solid ${v("line")}; border-radius: 999px; background: ${v("panel")}; color: ${v("text")}; font: inherit; }`,
+    `.${P}-groups button { margin: 0 6px 6px 0; padding: 4px 12px; border: 1px solid ${v("line")}; border-radius: 999px; background: ${v("panel")}; color: ${v("text")}; font: inherit; font-size: 13px; cursor: pointer; } .${P}-groups button[aria-pressed="true"] { background: ${v("accent")}; color: ${v("panel")}; }`,
+    `.${P}-credit { margin-top: 12px; text-align: right; font-size: 12px; } .${P}-credit a { color: ${v("muted")}; }`,
+  );
+  const place = (i: Item, ox: number, oy: number) => `grid-column: ${i.frame.x - ox + 1} / span ${i.frame.w}; grid-row: ${i.frame.y - oy + 1} / span ${i.frame.h};`;
+  const desk: string[] = [];
+  const styleOf = (i: Item, sel: string) => {
+    const k = PIECES[i.kind]!;
+    const st = { ...(k.st ?? {}), ...(i.st ?? {}) };
+    const d: string[] = [];
+    if (st.font === "head") d.push(`font-family: '${head}', serif`);
+    if (st.size) d.push(`font-size: ${st.size}px`, "line-height: 1.25");
+    if (st.bold) d.push("font-weight: bold");
+    if (st.italic) d.push("font-style: italic");
+    if (st.upper) d.push("text-transform: uppercase", "letter-spacing: .08em");
+    if (st.align) d.push(`text-align: ${st.align}`);
+    if (st.color) d.push(`color: ${v(st.color)}`);
+    if (i.kind === "shape" && i.shape) d.push(...shapeBoxMask(i.shape));
+    if (d.length) css.push(`${sel} { ${d.join("; ")}; }`);
+  };
+  const boxLook = (i: Item, sel: string) => {
+    const b = i.box ?? {};
+    const d: string[] = [];
+    const fill = b.fill ?? "panel";
+    if (fill !== "none") d.push(`background-color: ${v(fill)}`);
+    if (b.picture) d.push(`background-image: url('${b.picture}')`, "background-size: cover", "background-position: center");
+    if (b.line && b.line !== "none" && (b.lineW ?? 1) > 0) d.push(`border: ${b.lineW ?? 1}px solid ${v(b.line)}`);
+    if (b.radius !== undefined) d.push(`border-radius: ${b.radius}px`);
+    if (b.shadow) d.push("box-shadow: 0 6px 18px rgba(0, 0, 0, .18)");
+    if (b.shape) d.push(...shapeBoxMask(b.shape));
+    if (d.length) css.push(`${sel} { ${d.join("; ")}; }`);
+  };
+  const mark = (i: Item) => (opts.edit ? ` data-mi="${i.id}"` : "");
+  const pieceEl = (i: Item, words?: Record<string, string>) => `<div class="${P}-${i.id} ${P}-${i.kind}"${mark(i)}>${pieceHtml(i, P, words)}</div>`;
+  const out: string[] = [];
+  for (const i of top) {
+    desk.push(`.${P}-${i.id} { ${place(i, 0, 0)} }`);
+    if (!isBox(i)) {
+      styleOf(i, `.${P}-${i.id}`);
+      out.push(pieceEl(i));
+      continue;
+    }
+    const inner = kids(i.id);
+    for (const k of inner) {
+      desk.push(`.${P}-${i.id} .${P}-${k.id} { ${place(k, i.frame.x, i.frame.y)} }`);
+      styleOf(k, `.${P}-${k.id}`);
+    }
+    if (!i.repeat || opts.edit) {
+      boxLook(i, `.${P}-${i.id}`);
+      out.push(`<div class="${P}-${i.id} ${P}-box"${mark(i)}>${inner.map((k) => pieceEl(k, i.repeat?.entries[0])).join("")}</div>`);
+      continue;
+    }
+    // A list: each entry is the box, its pieces on the box's own grid.
+    boxLook(i, `.${P}-${i.id} > .${P}-entry`);
+    css.push(`.${P}-${i.id} { grid-template-columns: repeat(${i.repeat.cols}, minmax(0, 1fr)); }`, `.${P}-${i.id} > .${P}-entry { grid-template-columns: repeat(${i.frame.w}, minmax(0, 1fr)); }`);
+    // In a list, rows sit inside each entry: the box's own row count.
+    const entries = i.repeat.entries.map((e) => `<div class="${P}-entry">${inner.map((k) => pieceEl(k, e)).join("")}</div>`).join("");
+    out.push(`<div class="${P}-${i.id} ${P}-list">${entries}</div>`);
+    desk.push(`.${P}-${i.id} { grid-row: ${i.frame.y + 1} / span 1; }`);
+  }
+  css.push(`@media (min-width: ${MAKER_PHONE + 1}px) {\n${desk.map((d) => `  ${d}`).join("\n")}\n}`);
+  css.push(`@media (max-width: ${MAKER_PHONE}px) {\n  .${P}-grid, .${P}-box, .${P}-entry { display: flex; flex-direction: column; gap: 8px; }\n  .${P}-list { grid-template-columns: 1fr !important; }\n  .${P} img { height: auto; aspect-ratio: 1; }\n}`);
+  const hasScript = t.items.some((i) => i.kind === "search" || i.kind === "groupbuttons");
+  const script = hasScript && !opts.edit ? `\n<script>${listScript(P)}</script>` : "";
+  const html = `<div class="${P}"><div class="${P}-grid">${out.join("")}</div><div class="${P}-credit"><a href="https://musewith.app">made with MuseWith</a></div></div>`;
+  const styles = css.join("\n");
+  const inner = `<style>\n${styles}\n</style>\n${html}${script}`;
+  return { css: styles, html, code: t.kind === "post" ? `[dohtml]\n${inner}\n[/dohtml]` : inner };
+}
+
+// Search and group buttons for lists (TM4): they read the words each entry shows, never the board.
+// No one-letter name before a ")": Jcink turns "b)" and the like into smileys (jcinkProblems).
+function listScript(P: string): string {
+  return `(function(){document.querySelectorAll(".${P}").forEach(function(root){var q="",g="";var entries=root.querySelectorAll(".${P}-entry");function show(){entries.forEach(function(e){var t=e.textContent.toLowerCase();var tag=e.querySelector("[data-group]");var ok=(!q||t.indexOf(q)>-1)&&(!g||(tag&&tag.getAttribute("data-group")===g));e.hidden=!ok;});}root.querySelectorAll(".${P}-search").forEach(function(s){s.addEventListener("input",function(){q=s.value.toLowerCase().trim();show();});});root.querySelectorAll(".${P}-groups").forEach(function(box){var seen=[];root.querySelectorAll("[data-group]").forEach(function(t){var n=t.getAttribute("data-group");if(n&&seen.indexOf(n)<0)seen.push(n);});["All"].concat(seen).forEach(function(n,k){var btn=document.createElement("button");btn.type="button";btn.textContent=n;btn.setAttribute("aria-pressed",k?"false":"true");btn.addEventListener("click",function(){g=k?n:"";box.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed",x===btn?"true":"false");});show();});box.appendChild(btn);});});});})();`;
+}
+
+// The next free id.
+export function nextId(t: TemplateSpec): string {
+  let n = 1;
+  for (const i of t.items) n = Math.max(n, Number(i.id.slice(1)) + 1);
+  return `i${n}`;
+}
+// The lowest row a new piece can take inside a frame without covering another piece there.
+export function freeRow(t: TemplateSpec, within: Frame | null): number {
+  const parents = parentsOf(t.items);
+  let y = within ? within.y : 0;
+  for (const i of t.items) {
+    if (within ? inside(i.frame, within) && !(i.frame.x === within.x && i.frame.y === within.y && i.frame.w === within.w && i.frame.h === within.h) : !parents.has(i.id)) y = Math.max(y, i.frame.y + i.frame.h);
+  }
+  return y;
+}
+// Adds a piece: inside the picked box when there is room, else under everything.
+export function addPiece(t: TemplateSpec, kind: string, box: Item | null): { t: TemplateSpec; id: string } {
+  const k = PIECES[kind];
+  if (!k) throw new Error(`Unknown piece ${kind}`);
+  const id = nextId(t);
+  const item: Item = { id, kind, frame: { x: 0, y: 0, w: k.w, h: k.h } };
+  if (kind === "listbox") {
+    item.repeat = { cols: 1, entries: [{}] };
+    item.box = { fill: "panel" };
+  }
+  if (kind === "box") item.box = { fill: "panel" };
+  // Search and group buttons work on a whole list, so they never go inside one.
+  if (box && isBox(box) && !isBox(item) && !(box.repeat && (kind === "search" || kind === "groupbuttons"))) {
+    const w = Math.min(k.w, box.frame.w);
+    const y = freeRow(t, box.frame);
+    item.frame = { x: box.frame.x, y, w, h: k.h };
+    const grow = y + k.h - (box.frame.y + box.frame.h);
+    const items = t.items.map((i) => (i.id === box.id && grow > 0 ? { ...i, frame: { ...i.frame, h: i.frame.h + grow } } : i));
+    return { t: { ...t, items: [...items, item] }, id };
+  }
+  item.frame.y = freeRow(t, null);
+  return { t: { ...t, items: [...t.items, item] }, id };
+}
+// Moves or resizes an item. A box carries the pieces that ride on it.
+export function setFrame(t: TemplateSpec, id: string, f: Frame): TemplateSpec {
+  const it = t.items.find((i) => i.id === id);
+  if (!it) return t;
+  const x = Math.max(0, Math.min(MAKER_COLS - 1, f.x));
+  const w = Math.max(1, Math.min(MAKER_COLS - x, f.w));
+  const y = Math.max(0, Math.min(MAKER_ROWS_MAX, f.y));
+  const h = Math.max(1, Math.min(MAKER_ROWS_MAX, f.h));
+  const dx = x - it.frame.x;
+  const dy = y - it.frame.y;
+  const moving = dx || dy;
+  const riders = isBox(it) && moving ? new Set([...parentsOf(t.items)].filter(([, b]) => b === id).map(([k]) => k)) : new Set<string>();
+  return {
+    ...t,
+    items: t.items.map((i) => {
+      if (i.id === id) return { ...i, frame: { x, y, w, h } };
+      if (riders.has(i.id)) return { ...i, frame: { ...i.frame, x: Math.max(0, Math.min(MAKER_COLS - i.frame.w, i.frame.x + dx)), y: Math.max(0, i.frame.y + dy) } };
+      return i;
+    }),
+  };
+}
+// Takes an item out. A box takes its riders with it.
+export function removeItem(t: TemplateSpec, id: string): TemplateSpec {
+  const it = t.items.find((i) => i.id === id);
+  if (!it) return t;
+  const gone = new Set([id]);
+  if (isBox(it)) for (const [k, b] of parentsOf(t.items)) if (b === id) gone.add(k);
+  return { ...t, items: t.items.filter((i) => !gone.has(i.id)) };
+}
+// The columns of a list's table: what each piece in its entry holds.
+export function listColumns(t: TemplateSpec, boxId: string): { key: string; label: string }[] {
+  const parents = parentsOf(t.items);
+  const cols: { key: string; label: string }[] = [];
+  for (const i of t.items.filter((x) => parents.get(x.id) === boxId).sort(byReading)) {
+    const k = PIECES[i.kind]!;
+    if (k.holds === "words" || k.holds === "lines") cols.push({ key: i.id, label: k.label });
+    if (k.holds === "picture") cols.push({ key: `${i.id}.src`, label: `${k.label} address` });
+    if (k.holds === "link") cols.push({ key: i.id, label: `${k.label} words` }, { key: `${i.id}.href`, label: `${k.label} address` });
+  }
+  return cols;
+}
+// A pasted list: one entry per line, its fields split by tabs or " | ", in the table's order.
+export function pasteEntries(text: string, cols: { key: string }[]): Record<string, string>[] {
+  return text
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .slice(0, MAKER_ENTRIES_MAX)
+    .map((l) => {
+      const parts = l.includes("\t") ? l.split("\t") : l.split(/\s*\|\s*/);
+      const e: Record<string, string> = {};
+      cols.forEach((c, n) => {
+        const v = (parts[n] ?? "").trim();
+        if (v) e[c.key] = v;
+      });
+      return e;
+    });
+}
+
+// Match my skin (TM6): the look from a Skin Builder spec, in the theme it opens with. Colors and
+// fonts the maker can't use are kept as they are. Returns null when it holds nothing usable.
+export function lookFromSkin(skin: unknown, now: Look, fonts: Set<string>): Look | null {
+  const t = (skin as { tokens?: { themes?: Record<string, unknown> & { defaultTheme?: string }; typography?: Record<string, unknown> } })?.tokens;
+  const theme = t?.themes?.[t.themes.defaultTheme === "dark" ? "dark" : "light"] as Record<string, unknown> | undefined;
+  if (!theme) return null;
+  const pick = (k: string, fall: string) => (typeof theme[k] === "string" && HEX.test(theme[k] as string) ? (theme[k] as string).toLowerCase() : fall);
+  const c = now.colors;
+  const font = (v: unknown, fall: string) => (typeof v === "string" && fonts.has(v) ? v : fall);
+  const size = t?.typography?.baseSizePx;
+  return {
+    ...now,
+    colors: { bg: pick("background", c.bg), panel: pick("surface", c.panel), text: pick("text", c.text), muted: pick("textMuted", c.muted), accent: pick("accent", c.accent), line: pick("border", c.line) },
+    head: font(t?.typography?.headingFont, now.head),
+    body: font(t?.typography?.bodyFont, now.body),
+    size: typeof size === "number" ? Math.max(13, Math.min(18, Math.round(size))) : now.size,
+  };
+}
+
+// Starting layouts (TM1, first step): one per template type, built from the maker's own pieces.
+// Starting from the free templates themselves waits for their split into pieces.
+type Seed = [kind: string, x: number, y: number, w: number, h: number, extra?: Partial<Item>];
+const seedItems = (seeds: Seed[]): Item[] => seeds.map(([kind, x, y, w, h, extra], n) => ({ id: `i${n + 1}`, kind, frame: { x, y, w, h }, ...(extra ?? {}) }));
+const listOf = (cols: number, n: number): Item["repeat"] => ({ cols, entries: Array.from({ length: n }, () => ({})) });
+export const STARTERS: Record<string, { label: string; kind: "post" | "page"; items: () => Item[] }> = {
+  post: {
+    label: "Post with a portrait and facts",
+    kind: "post",
+    items: () => seedItems([["heading", 9, 0, 15, 6, { text: "Character Name" }], ["subheading", 9, 6, 15, 4, { text: "Thread title" }], ["picture", 0, 0, 8, 26], ["facts", 9, 11, 15, 10], ["chips", 9, 22, 15, 4], ["divider", 0, 28, 24, 2], ["posttext", 0, 31, 24, 16]]),
+  },
+  faceclaims: {
+    label: "Face claim list",
+    kind: "page",
+    items: () => seedItems([["heading", 0, 0, 24, 6, { text: "Face claims", st: { align: "center" } }], ["search", 6, 7, 12, 5], ["groupbuttons", 0, 13, 24, 5], ["listbox", 0, 19, 24, 14, { repeat: listOf(3, 3), box: { fill: "panel" } }], ["avatar", 0, 19, 8, 14], ["faceclaim", 9, 20, 15, 4, { st: { font: "head", size: 18 } }], ["name", 9, 24, 15, 4, { st: { size: 14 } }], ["group", 9, 28, 8, 4]]),
+  },
+  directory: {
+    label: "Member directory",
+    kind: "page",
+    items: () => seedItems([["heading", 0, 0, 24, 6, { text: "Members", st: { align: "center" } }], ["search", 6, 7, 12, 5], ["listbox", 0, 13, 24, 22, { repeat: listOf(2, 2), box: { fill: "panel", line: "line" } }], ["avatar", 1, 14, 6, 18], ["name", 8, 14, 15, 5], ["occupation", 8, 19, 15, 3], ["facts", 8, 22, 15, 8], ["button", 8, 30, 8, 4, { text: "Profile" }]]),
+  },
+  guidebook: {
+    label: "Guidebook",
+    kind: "page",
+    items: () => seedItems([["heading", 0, 0, 24, 6, { text: "Guidebook", st: { align: "center" } }], ["text", 4, 7, 16, 8], ["box", 0, 16, 12, 22, { box: { fill: "panel" } }], ["subheading", 1, 17, 10, 4, { text: "The world" }], ["text", 1, 21, 10, 16], ["box", 12, 16, 12, 22, { box: { fill: "panel" } }], ["subheading", 13, 17, 10, 4, { text: "Groups" }], ["bullets", 13, 21, 10, 16]]),
+  },
+  rules: {
+    label: "Rules",
+    kind: "page",
+    items: () => seedItems([["heading", 0, 0, 24, 6, { text: "Rules", st: { align: "center" } }], ["text", 4, 7, 16, 6], ["box", 2, 14, 20, 26, { box: { fill: "panel" } }], ["rules", 3, 15, 18, 24]]),
+  },
+};
+export function starterTemplate(key: string, name = ""): TemplateSpec | null {
+  const s = STARTERS[key];
+  return s ? { ...emptyTemplate(s.kind, name), items: s.items() } : null;
+}
