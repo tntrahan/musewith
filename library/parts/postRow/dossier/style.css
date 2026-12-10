@@ -444,3 +444,13 @@
     padding: var(--spacing-md);
   }
 }
+
+/* mw:card-zones */
+/* Card zones (L2): after a buyer's first edit the card's columns are zones. The card's column
+   (c1) follows the side option, as the aside did. Phones stack it on top. */
+@media (min-width: 769px) {
+  .mw-postrow-side-right .mwd > .mw-card-body > .mw-zone-c1 {
+    order: 9;
+  }
+}
+/* mw:card-zones end */

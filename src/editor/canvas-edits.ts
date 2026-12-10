@@ -53,7 +53,8 @@ const colPx = (c: Canvas): number => canvasWidth(colsOf(c)) / colsOf(c);
 export function canvasSlots(lib: LibraryIndex, part: string, zone: string = CANVAS_NAME): [string, SlotDef][] {
   const card = lib.parts[part]?.card;
   const template = zone === CANVAS_NAME ? "wrapper" : card ? zoneTemplate(card, zone) : undefined;
-  return Object.entries(lib.parts[part]?.slots ?? {}).filter(([n, d]) => d.template === template && !/^box-/.test(n) && !d.list);
+  const rest = zone === CANVAS_NAME ? [] : (lib.parts[part]?.restSlots ?? []);
+  return Object.entries(lib.parts[part]?.slots ?? {}).filter(([n, d]) => d.template === template && !/^box-/.test(n) && !d.list && !rest.includes(n));
 }
 // A piece the part itself draws: a panel named by its slot, or a menu that opens (L1a-3). It
 // belongs to its own canvas: it never moves to another place or copies.
@@ -98,7 +99,10 @@ function convertCard(spec: LayoutSpec, section: LayoutSection, part: string, zon
   if (!zones.length || !lib.parts[part]?.card) return refuse(`This ${placeName(section)} can't be placed freely yet`);
   if (!zones.includes(zone as Zone)) return refuse(`The ${placeName(section)} has no such zone`);
   const start = Object.fromEntries(zones.map((z) => [z, structuredClone(lib.canvases![`${part}/${z}`]!)])) as Record<Zone, Canvas>;
-  for (const m of seen?.cells ?? []) {
+  // A zone with a panel (the Dossier post's header box) keeps the library's frames: the frame
+  // can't measure a panel before the first edit, so measured pieces would leave their panel.
+  const panelled = start[zone as Zone]?.pieces.some(isPanel);
+  for (const m of panelled ? [] : (seen?.cells ?? [])) {
     const c = start[zone as Zone];
     const p = c.pieces.find((q) => q.id === m.id);
     const frame = cleanFrame({ x: m.cell.c - 1, y: m.cell.r - 1, w: m.cell.w, h: m.cell.h }, colsOf(c));
@@ -252,7 +256,7 @@ function put(o: Open, lib: LibraryIndex, p: CanvasPiece, target: DropTarget): vo
   if (why) refuse(`The ${placeName(o.section)} ${why}`);
   if (o.canvas.pieces.length >= CANVAS_PIECES_MAX) refuse(`The ${placeName(o.section)} holds as many pieces as it can`);
   // Live words (the post text, the mini profile) sit only in a card's body columns (L2).
-  if (isLive(p) && (o.zone === "top" || o.zone === "bottom")) refuse(`The ${ZONE_NAMES[o.zone as Zone].toLowerCase()} is for short pieces. Put this in a column.`);
+  if (isLive(p) && (o.zone === "top" || o.zone === "bottom") && !lib.parts[o.part]?.growBars?.includes(o.zone)) refuse(`The ${ZONE_NAMES[o.zone as Zone].toLowerCase()} is for short pieces. Put this in a column.`);
   const c = (target as Extract<DropTarget, { kind: "cell" }>).cell;
   p.frame = cleanFrame({ x: c.c - 1, y: c.r - 1, w: c.w, h: ratioRows(p, c.w, o.canvas) ?? c.h }, colsOf(o.canvas));
   p.frame = clearOfLive(o.canvas, p.id, p.frame, isLive(p)).frame;

@@ -17,7 +17,7 @@ import { buildPack, listPartIds } from "../src/preview/pack";
 import { composePreview } from "../src/preview/compose";
 import { parseThemeSpec, type ThemeSpec } from "../src/spec/schema";
 import { CANVAS_COLS, CANVAS_DESIGN_WIDTH, CANVAS_ROW, NAV_CANVAS_PARTS } from "../src/spec/sections";
-import { FIT_SLACK, WORD_KINDS, WORD_SPARE, cleanFrame, pushDown, type Canvas, type CanvasPiece } from "../src/spec/canvas";
+import { FIT_SLACK, WORD_KINDS, WORD_SPARE, cleanFrame, isPanel, pushDown, type Canvas, type CanvasPiece } from "../src/spec/canvas";
 import { BODY_ZONES, CARD_CANVAS_PARTS, MINI_COLS, ZONES, fitWidths, isLive, zoneTemplate, type Zone } from "../src/spec/card";
 import type { LayoutSection } from "../src/spec/sections";
 
@@ -41,6 +41,11 @@ export const PANELS: Record<string, string[]> = {
 const PICTURES = new Set(["image", "cover", "badge"]);
 
 const write = process.argv.includes("--write");
+// --only=a,b: measure only these parts, and with --write replace only their canvases, keeping the
+// others as they are (some were set by hand from the measured ones).
+const onlyArg = process.argv.find((a) => a.startsWith("--only="));
+const only = onlyArg ? new Set(onlyArg.slice("--only=".length).split(",").filter(Boolean)) : undefined;
+const wanted = (id: string) => !only || only.has(id);
 const pack = buildPack();
 const foundation = JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8")) as ThemeSpec;
 const browser = await loadPlaywright().chromium.launch();
@@ -143,6 +148,7 @@ const jobs: [Section, string][] = [
   ...NAV_CANVAS_PARTS.map((x) => ["navigation", x] as [Section, string]),
 ];
 for (const [section, id] of jobs) {
+  if (!wanted(id)) continue;
   const part = pack.parts[id];
   if (!part || !part.manifest.slots || !Object.keys(part.manifest.slots).length) continue;
   const parts = { ...foundation.parts, [section]: { part: id, modifiers: {} }, ...(section === "navigation" ? { header: { part: NAV_HEADER, modifiers: {} } } : {}) };
@@ -237,7 +243,7 @@ for (const [section, id] of jobs) {
 // A live piece (the post text, the mini profile) starts LIVE_START rows tall: its last row grows
 // with its words, so a short post never leaves a gap, and what sat under it rises by the rest.
 const LIVE_START = 4;
-const ZONE_MEASURE = (section: string, zones: string[]) => `(() => {
+const ZONE_MEASURE = (section: string, zones: string[], panels: [string, string][] = []) => `(() => {
   const out = {};
   const box = (e) => { const b = e.getBoundingClientRect(); return { left: b.left, top: b.top, width: b.width, height: b.height }; };
   for (const z of ${JSON.stringify(zones)}) {
@@ -255,11 +261,17 @@ const ZONE_MEASURE = (section: string, zones: string[]) => `(() => {
       const id = el.getAttribute("data-mw-piece").split("/")[2];
       pieces.push({ id, kind: el.getAttribute("data-mw-kind") || id, box: box(el), self: el === root });
     }
+    // A slot's box inside the zone (the Dossier post's header): a panel piece named after the slot.
+    for (const [slot, cls] of ${JSON.stringify(panels)}) {
+      const el = root.querySelector("." + cls);
+      if (el) pieces.unshift({ id: slot, kind: slot, box: box(el), self: false });
+    }
     out[z] = { outer: box(root), inner: { left: r.left + pl, top: r.top + pt, width: r.width - pl - pr, height: r.height - pt - pb }, pieces };
   }
   return out;
 })()`;
 for (const id of CARD_CANVAS_PARTS) {
+  if (!wanted(id)) continue;
   const part = pack.parts[id];
   const card = part?.manifest.card;
   if (!part || !card) {
@@ -277,7 +289,7 @@ for (const id of CARD_CANVAS_PARTS) {
   await page.setContent(html, { waitUntil: "load" });
   await settle();
   type ZoneM = { outer: Box; inner: Box; pieces: { id: string; kind: string; box: Box; self: boolean }[] };
-  const m = (await page.evaluate(ZONE_MEASURE(section, Object.keys(card.zones)))) as Record<string, ZoneM>;
+  const m = (await page.evaluate(ZONE_MEASURE(section, Object.keys(card.zones), Object.entries(card.panels ?? {})))) as Record<string, ZoneM>;
   const body = BODY_ZONES.filter((z) => m[z]);
   const widths = fitWidths(body.map((z) => m[z]!.outer.width));
   const seen = new Set<string>();
@@ -301,7 +313,8 @@ for (const id of CARD_CANVAS_PARTS) {
     if (snug)
       for (const p of [...pieces].sort((a, b) => a.frame.x - b.frame.x))
         for (const q of pieces) {
-          if (q === p || q.frame.x <= p.frame.x || q.frame.y >= p.frame.y + p.frame.h || p.frame.y >= q.frame.y + q.frame.h) continue;
+          // A panel holds pieces on purpose: what sits on it stays.
+          if (q === p || isPanel(p) || isPanel(q) || q.frame.x <= p.frame.x || q.frame.y >= p.frame.y + p.frame.h || p.frame.y >= q.frame.y + q.frame.h) continue;
           const over = p.frame.x + p.frame.w - q.frame.x;
           if (over > 0) q.frame = cleanFrame({ ...q.frame, x: q.frame.x + over }, cols);
         }
@@ -321,6 +334,8 @@ for (const id of CARD_CANVAS_PARTS) {
   // slot's pieces sit in, so the first drag never loses it. Listed for review.
   for (const [slot, info] of Object.entries(part.manifest.slots ?? {})) {
     if (!Object.keys(card.zones).some((z) => zoneTemplate(card.template, z) === info.template)) continue;
+    // Slots in the elements kept whole after the zones (the Tabbed profile's panels) stay slots.
+    if (card.restSlots?.includes(slot)) continue;
     const mine = (z: Zone) => !!card.zones[z] && zoneTemplate(card.template, z) === info.template;
     // A slot none of whose pieces showed goes in its template's first zone (the mini profile's picture).
     const home = ZONES.find((z) => mine(z) && info.default.some((k) => out[`${id}/${z}`]?.pieces.some((p) => p.id === k))) ?? ZONES.find((z) => mine(z) && out[`${id}/${z}`]);
@@ -374,6 +389,12 @@ await browser.close();
 for (const [k, c] of Object.entries(out)) console.log(`${k}: ${c.pieces.map((p) => `${p.id} ${p.frame.x},${p.frame.y} ${p.frame.w}x${p.frame.h}${p.ratio ? ` r${p.ratio}` : ""}`).join(" | ")}${c.height ? ` | height ${c.height}` : ""}`);
 if (problems.length) console.log(`\nTo review:\n${problems.join("\n")}`);
 if (write) {
-  fs.writeFileSync("library/canvases.json", `${JSON.stringify(out, null, 2)}\n`);
+  let all: Record<string, Canvas> = out;
+  if (only) {
+    const was = JSON.parse(fs.readFileSync("library/canvases.json", "utf8")) as Record<string, Canvas>;
+    const mine = (k: string) => only.has(k.slice(0, k.lastIndexOf("/")));
+    all = { ...Object.fromEntries(Object.entries(was).filter(([k]) => !mine(k))), ...out };
+  }
+  fs.writeFileSync("library/canvases.json", `${JSON.stringify(all, null, 2)}\n`);
   console.log(`\nWrote library/canvases.json (${Object.keys(out).length} canvases).`);
 }

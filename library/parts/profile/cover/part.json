@@ -177,5 +177,20 @@
       ],
       "axis": "column"
     }
+  },
+  "card": {
+    "template": "profile",
+    "openers": {},
+    "panels": {
+      "id": "mwpf-id"
+    },
+    "growBars": [
+      "top"
+    ],
+    "zones": {
+      "top": "mwpf-head",
+      "c1": "mwpc-main",
+      "c2": "mwpc-aside"
+    }
   }
 }

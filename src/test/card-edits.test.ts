@@ -13,6 +13,8 @@ import { cardReady } from "../spec/card";
 import { carried, isPanel } from "../spec/canvas";
 import { buildPack } from "../preview/pack";
 import { composePreview } from "../preview/compose";
+import { parseTree, printTree } from "../render/tree";
+import { findByClass } from "../render/canvas";
 
 const lib = loadLibraryIndex();
 const PART = "postRow.foundation";
@@ -223,6 +225,32 @@ describe("other post row cards", () => {
     expect(css).toContain(".mw-postrow-side-right .mwp > .mw-card-body > .mw-zone-c1");
     expect(css).not.toContain("mw:card-zones");
   });
+  it("postRow.icon: its details box sits in the column, and the first edit makes its zones", () => {
+    const d = date("postRow.icon");
+    const s = ok(of("postRow.icon"), { t: "drop", piece: { ...zone("top"), id: "date" }, target: cell("bottom", 1, 1, d.w, d.h) });
+    expect(s.layout!.canvases!["postRow.icon/c1"]!.pieces.map((p) => p.id).sort()).toEqual(["miniprofile", "post"]);
+    const out = renderJcinkSkin(s);
+    expect(out.issues.filter((i) => i.severity === "hard")).toEqual([]);
+    const row = Object.fromEntries(out.skin.templates).post_row!;
+    expect(row.match(/id="pid_/g)?.length).toBe(1);
+    expect(row.match(/<!-- \|mini_profile\| -->/g)?.length).toBe(1);
+    expect(row).toContain("<summary>Character info</summary>");
+  });
+  it("postRow.dossier: its header and footer are panels in the post's column, and stay on its card", () => {
+    expect(cardReady("postRow.dossier")).toBe(true);
+    const c2 = lib.canvases!["postRow.dossier/c2"]!;
+    expect(isPanel(c2.pieces.find((p) => p.id === "head")!)).toBe(true);
+    expect(carried(c2, "head").sort()).toEqual(["date", "entrytab", "name"]);
+    expect(carried(c2, "foot").sort()).toEqual(["delete", "edit", "quote", "report"]);
+    const f = c2.pieces.find((p) => p.id === "date")!.frame;
+    const s = ok(of("postRow.dossier", { side: "right" }), { t: "drop", piece: { ...zone("c2"), id: "date" }, target: cell("c2", f.x + 1, f.y + 1, f.w, f.h) });
+    const out = renderJcinkSkin(s);
+    expect(out.issues.filter((i) => i.severity === "hard")).toEqual([]);
+    const row = Object.fromEntries(out.skin.templates).post_row!;
+    expect(row.match(/id="pid_/g)?.length).toBe(1);
+    expect(row).toMatch(/<header data-mw-cp data-mw-panel [^>]*class="mwp-head"><\/header>/);
+    expect(out.skin.stylesheet).toContain(".mw-postrow-side-right .mwd > .mw-card-body > .mw-zone-c1");
+  });
   it("keeps the Editorial header's ornament divider", () => {
     const d = date("postRow.editorial");
     const s = ok(of("postRow.editorial"), { t: "drop", piece: { ...zone("top"), id: "date" }, target: cell("bottom", 1, 1, d.w, d.h) });
@@ -272,6 +300,51 @@ describe("profile cards (L3)", () => {
       expect(profile.match(/<!-- \|avatar\| -->/g)?.length).toBeGreaterThan(0);
     });
   }
+  for (const [part, z, id] of [["profile.cover", "c2", "pm"], ["profile.dossier", "c1", "pm"], ["profile.foundation", "c1", "pm"]] as const) {
+    it(`${part}: the first edit makes its zones and the skin prints them`, () => {
+      expect(cardReady(part)).toBe(true);
+      const f = lib.canvases![`${part}/${z}`]!.pieces.find((p) => p.id === id)!.frame;
+      const s = ok(of(part), { t: "drop", piece: { ...at(z), id }, target: on(z, 0, f.y, f.w, f.h) });
+      expect(s.layout!.canvases![`${part}/${z}`]!.pieces.find((p) => p.id === id)!.frame.x).toBe(0);
+      const out = renderJcinkSkin(s);
+      expect(out.issues.filter((i) => i.severity === "hard")).toEqual([]);
+      const profile = Object.fromEntries(out.skin.templates).profile!;
+      expect(profile).toContain("data-mw-card");
+      expect(profile).toContain(`mw-zone-${z}`);
+    });
+  }
+  it("profile.cover: its name card is a panel that carries the name, group, fields and quote", () => {
+    const s = ok(of("profile.cover"), { t: "drop", piece: { ...at("c2"), id: "pm" }, target: on("c2", 0, 2, 5, 4) });
+    const top = s.layout!.canvases!["profile.cover/top"]!;
+    expect(isPanel(top.pieces.find((p) => p.id === "id")!)).toBe(true);
+    expect(carried(top, "id").sort()).toEqual(["fields", "group", "name", "quoteline"]);
+  });
+  for (const [part, kept] of [["profile.tabbed", ["mwpf-tablist", "mwpf-body"]], ["profile.application", ["mwpa-wrap"]]] as const) {
+    it(`${part}: the header becomes a zone, the tabs and sections stay whole after it with their slots`, () => {
+      expect(cardReady(part)).toBe(true);
+      const g = lib.canvases![`${part}/top`]!.pieces.find((p) => p.id === "group")!.frame;
+      const s = ok(of(part), { t: "drop", piece: { ...at("top"), id: "group" }, target: on("top", 40, 1, g.w, g.h) });
+      expect(Object.keys(s.layout!.canvases!).filter((k) => k.startsWith(part))).toEqual([`${part}/top`]);
+      expect(has(s, part, "top", "about")).toBeFalsy();
+      const out = renderJcinkSkin(s);
+      expect(out.issues.filter((i) => i.severity === "hard")).toEqual([]);
+      const html = Object.fromEntries(out.skin.templates).profile!;
+      expect(html).toContain("data-mw-card");
+      expect(html).not.toContain("{{slot:");
+      // The kept elements print after the header's zone, the about text inside them.
+      const zone = html.indexOf("mw-zone-top");
+      for (const cls of kept) expect(html.indexOf(`class="${cls}`), cls).toBeGreaterThan(zone);
+      expect(html.indexOf("mwpf-facts")).toBeGreaterThan(html.indexOf(`class="${kept[0]}`));
+    });
+  }
+  it("lists every slot inside a card's kept elements, and no other", () => {
+    for (const id of ["profile.tabbed", "profile.application"]) {
+      const m = JSON.parse(readFileSync(`library/parts/profile/${id.split(".")[1]}/part.json`, "utf8"));
+      const tree = parseTree(readFileSync(`library/parts/profile/${id.split(".")[1]}/profile.html`, "utf8"), id);
+      const inRest = (m.card.rest as string[]).flatMap((c) => [...printTree([findByClass(tree, c)!]).matchAll(/\{\{slot:([\w-]+)\}\}/g)].map((x) => x[1]));
+      expect([...inRest].sort(), id).toEqual([...m.card.restSlots].sort());
+    }
+  });
   it("keeps the profile's long words out of the header", () => {
     const r = run(of("profile.single"), { t: "drop", piece: { ...at("c1"), id: "about" }, target: on("top", 1, 1, 12, 4) });
     expect(r.ok).toBe(false);

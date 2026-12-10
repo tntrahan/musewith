@@ -174,6 +174,10 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
 - [x] Peeking reindeer and Fireflies packaged for Ko-fi, sold one at a time (2026-12-07). The reindeer zip includes the Openclipart reindeer for the buyer to upload.
 - [x] Genre template bundles moved to Phase 4 (Tracey, 2026-12-08): they sell through MuseWith with Stripe, not Ko-fi, and unlock in the Lite Editor. The modern draft is done.
 - [ ] Paid Custom Templates in the Skin Builder (Tracey, 2026-12-06). A "Custom Templates" button: pick a template type, then a free template as the base. The template shows in its spot in the preview (post templates in a post on the Topic page, page templates on a new sample Webpage Maker page in the skin's frame). Move, swap, add and delete pieces, plus frame shapes (shape changes stay paid). "Match my skin" fills colors and fonts from the skin. $5 as an add-on to a skin being built or already bought, $8 for the template code alone. Needs each template split into pieces, like the skin parts. Post templates first.
+  - [ ] Blank page creator (Tracey, 2026-12-10): add boxes, fill them from a drawer of pieces sorted by template type. Every piece drops anywhere, so one page can mix kinds (a member list that is also the face claim and occupation list).
+  - [ ] Custom shape creator in the template maker and the Skin Builder (Tracey, 2026-12-10): blank shapes the buyer draws and adjusts, then styles. Robust, not just presets.
+  - [ ] Plan drafted 2026-12-10: `docs/template-maker-plan.md` (shape creator SH1 to SH3 first, then the maker TM1 to TM6). Waiting on Tracey's answers to its three questions.
+  - Order (Tracey, 2026-12-10): starts once the canvas leftovers are merged into `main`. Plan first, then build.
 - [x] Affiliates (Tracey, 2026-12-09, on `dev`): footer row of affiliate buttons (RPG-Directory, jCodes, She Returns) with a "Request affiliation" link to `/affiliates/`. That page has our buttons (88x31 and 100x35, light and dark) and icons (100 and 50) from the brand colors, each with copy code, and a members-only form: name, site link, button link, note, and two checkboxes for the rules. Requests are kept and listed on /admin/, and emailed to the inbox in `AFFILIATE_EMAIL_TO`.
 - [ ] Later, Tracey (email is off for now): in Cloudflare (Workers, musewith, Settings, Variables and Secrets), add the secret `AFFILIATE_EMAIL_TO` with the Gmail that hello@musewith.app forwards to. Then ask Claude to turn on the `send_email` line in `wrangler.jsonc`. Until then, check requests on /admin/.
 
@@ -364,7 +368,7 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
   - After K2 (2026-12-09): every old scenario that drags a header piece fails, since header pieces are now `header/main/<id>`: S1 to S4, S7 to S13, S15 to S22, S27, S34, S36, S37. S23 (index) was failing before. K3 rewrites them for the canvas.
   - [x] K3: phones, the paid skin, pictures' shapes, pieces and elements from other boxes on the canvas. The old header scenarios rewritten for the canvas, S23 fixed, C1 to C11 run in CI with the rest (2026-12-09).
   - [x] K4: merged into `main` 2026-12-09 with Tracey's yes. Tracey's first live test (2026-12-09) found: the Welcome piece stuck to the top bar with no name, no ornament on the divider piece, word settings on pictures and ornaments, layer buttons that never dim. All fixed on `dev` (C12 to C15), plus plain shapes in Add pieces.
-- [ ] Canvases for the rest of the builder (Tracey's go, 2026-12-09). Plan: `docs/editor-plan-canvas-zones.md`, agreed with Gemini in five council rounds (`docs/council/canvas-all.md`).
+- [ ] ▶ NOW Canvas leftovers: the unchecked L2 to L6 items below. Canvases for the rest of the builder (Tracey's go, 2026-12-09). Plan: `docs/editor-plan-canvas-zones.md`, agreed with Gemini in five council rounds (`docs/council/canvas-all.md`).
   - [x] Tracey: approve merging `dev` into `main` to test the first-test fixes live (Test List group "Header canvas fixes"). Her next note (2026-12-09) is fixed on `dev` too: Your picture (menu) on the header showed an empty, stretched box (C16), and a tap on a chip did nothing (C17). Approved 2026-12-09, with the plain switch for the light and dark button added first. Her Jcink Default video (2026-12-09) is fixed too: a Header image piece takes a picture, taking a piece off closes its gap (C18, C19).
   - [x] L1: navigation canvas. Scenarios N1 to N8 written (`scripts/e2e/scenarios-nav.ts`).
     - [x] L1a-1: Foundation's top bar is a canvas: members and guests share cells (`who`), heights per viewer, the phone menu follows the bar, the breadcrumb stays off it. N1 to N5, N7, N8 pass and run in CI (2026-12-09).
@@ -377,10 +381,10 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
     - [x] L2c: zone edits: add or remove a column, drag the edge between columns, hide or show a bar. P7, P8 (2026-12-10).
     - [x] L2d: the mini profile as its own canvas, 12 columns, converted on its own. P9 (2026-12-10).
     - [x] The other post row parts as cards: Side, Top and Editorial. P10 (2026-12-10).
-    - [ ] Dossier and Icon as cards. Dossier's header and footer sit inside a column, and Icon's mini profile is a details box. Jcink Default stays slots.
-  - [ ] L3: profile.
+    - [x] Dossier and Icon as cards. Dossier's header and footer are panels in the post's column, carrying the date, name and buttons. Icon's details box is a piece in its column. Jcink Default stays slots. P11, P12 (2026-12-10).
+  - [x] L3: profile.
     - [x] Single and Split profiles are cards: the header is the top bar, the body's columns are zones, the profile's long words stay in columns. R1 to R4 (2026-12-10).
-    - [ ] Cover, Dossier, Foundation, Tabbed and Application profiles. Cover puts the profile fields in its header, Dossier its name inside a column, Foundation has no box around its sections, and Tabbed and Application use tabs. Jcink Default stays slots.
+    - [x] Cover, Dossier, Foundation, Tabbed and Application profiles (2026-12-10). Cover's name card is a panel in its header that carries the name, group, fields and quote, and its header takes long words. Dossier's side card and file are columns. Foundation is one column. Tabbed and Application: the header is the zone, the tabs and sections stay whole after it with their pieces. Jcink Default stays slots. R5 to R8.
   - [ ] L4: forum_row with cat_head, subf_head and redirect_row.
     - [x] Forum rows are cards in Foundation, Rows, Cards, Contents, Feature and Grid: one body column, each forum on the index page its own card, the forum image frame kept where the part puts it. Split into pieces and phone order work on cards. I1 to I3 (2026-12-10).
     - [ ] cat_head, subf_head and redirect_row as canvases. The category heading sits beside the forum rows in the same template, so it has no box of its own yet. Jcink Default stays slots.
@@ -394,9 +398,9 @@ The free templates bring traffic, so this site work moves ahead of Phase 3. This
     - [x] Board stats are cards in Gazette, Medallions, Strip and Widget, one zone. The lists of names grow and push down what sits under them. B1, B2 (2026-12-10).
     - [x] Foundation's board stats (Tracey's pick, 2026-12-10: fix 2). The stats box is a panel piece under the stat blocks, so buyers can move, resize, hide or empty it. B3. Jcink Default stays slots.
   - [x] Merged into `main` 2026-12-10 with Tracey's yes (L1 to L7 cards). Test List group "Canvas cards" (cz1 to cz9). Foundation's board stats box merged 2026-12-10.
-- [ ] ▶ NOW Ornament stamps (Tracey, 2026-12-10): each part of each ornament (divider line, motif, mark, every corner) becomes a stamp the buyer places freely on any canvas, so parts mix and match across ornament families. Plan: `docs/editor-plan-stamps.md`, approved 2026-12-10 (spots stay, any skin color, arms stretch).
+- [x] Ornament stamps (Tracey, 2026-12-10): each part of each ornament (divider line, motif, mark, every corner) becomes a stamp the buyer places freely on any canvas, so parts mix and match across ornament families. Plan: `docs/editor-plan-stamps.md`, approved 2026-12-10 (spots stay, any skin color, arms stretch).
   - [x] S1 to S4 built on `dev` 2026-12-10: four stamps (line arm, centerpiece, mark, corner) in Add pieces with an Ornaments style menu, their settings in the piece card and on phones, scenarios O1 to O3. Test List group "Ornament stamps" (os1 to os5).
-  - [ ] Tracey tests on the live builder, then says whether to merge into `main`.
+  - [x] Merged into `main` 2026-12-10 with Tracey's yes. Tracey tests os1 to os5 on the live builder.
 - [ ] Free template paste spots in the install guide (CLAUDE.md section 13, "Free templates in the install guide"), from the skin's own wrapper and CSS.
 - [ ] AI brief reader (Sonnet builds, Haiku tweaks), image palette extraction with local fallback
   - Plain-language tweaks with Haiku ("make it moodier"), changing look settings only.

@@ -151,5 +151,25 @@
       ],
       "axis": "column"
     }
+  },
+  "card": {
+    "template": "post_row",
+    "openers": {
+      "miniprofile": {
+        "class": "mwp-side"
+      },
+      "post": {
+        "class": "mwp-content"
+      }
+    },
+    "panels": {
+      "head": "mwp-head",
+      "foot": "mwp-foot"
+    },
+    "zones": {
+      "c1": "mwp-side",
+      "c2": "mwd-main",
+      "mini": "mwm"
+    }
   }
 }
