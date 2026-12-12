@@ -18,6 +18,7 @@ import {
   emptyTemplate,
   FONT_SIZE,
   isBox,
+  BUTTON_KINDS,
   listColumns,
   MAKER_COLS,
   MAKER_ROW,
@@ -119,7 +120,7 @@ const EDIT_CSS = `
 .mk-tools [data-tool="grip"] { cursor: grab; touch-action: none; }
 [data-mi] { outline: 1px dashed rgba(60, 60, 60, .25); outline-offset: -1px; cursor: move; touch-action: none; }
 [data-mi].mk-sel { outline: 2px solid #2563eb; outline-offset: -2px; z-index: 5; }
-.mk-handle { position: absolute; right: -7px; bottom: -7px; width: 14px; height: 14px; border-radius: 50%; background: #2563eb; border: 2px solid #fff; cursor: nwse-resize; z-index: 6; }
+.mk-handle { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: #2563eb; border: 2px solid #fff; cursor: nwse-resize; z-index: 6; }
 .mk-grid-lines { background-image: linear-gradient(to right, rgba(37, 99, 235, .07) 1px, transparent 1px); background-size: calc(100% / ${MAKER_COLS}) 100%; }
 .mk-empty { padding: 40px 16px; text-align: center; color: #666; font: 15px/1.5 system-ui, sans-serif; }
 `;
@@ -160,7 +161,13 @@ function draw(): void {
     const el = root.querySelector(`[data-mi="${picked}"]`);
     if (el) {
       el.classList.add("mk-sel");
-      el.append(h("span", { class: "mk-handle", "data-handle": "1", "aria-hidden": "true" }));
+      // Outside the piece, like the toolbar: a shaped piece has a mask that would cut it off.
+      const host = $("#mk-host").getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      const dot = h("span", { class: "mk-handle", "data-handle": "1", "aria-hidden": "true" });
+      dot.style.left = `${r.right - host.left - 7}px`;
+      dot.style.top = `${r.bottom - host.top - 7}px`;
+      root.append(dot);
       root.append(toolbar(el, item(picked)!));
     } else picked = null;
   }
@@ -254,12 +261,23 @@ function rowAt(g: { top: number; rows: number[] }, clientY: number): number {
 function framed(t: TemplateSpec, id: string): TemplateSpec {
   const pic = t.items.find((i) => i.id === id);
   if (!pic || PIECES[pic.kind]?.holds !== "picture") return t;
-  const cx = pic.frame.x + pic.frame.w / 2;
-  const cy = pic.frame.y + pic.frame.h / 2;
   const home = (i: Item) => parentsOf(t.items).get(i.id);
-  const under = t.items.filter((i) => i.kind === "shape" && home(i) === home(pic) && cx >= i.frame.x && cx <= i.frame.x + i.frame.w && cy >= i.frame.y && cy <= i.frame.y + i.frame.h);
+  // The shape the picture covers most, when it covers at least a quarter of it. Not the
+  // picture's middle: a picture taller than a small shape near the top of the page is held on
+  // the page, so its middle lands below the shape (Tracey, 2026-12-12).
+  const f = pic.frame;
+  const cover = (i: Item) => Math.max(0, Math.min(f.x + f.w, i.frame.x + i.frame.w) - Math.max(f.x, i.frame.x)) * Math.max(0, Math.min(f.y + f.h, i.frame.y + i.frame.h) - Math.max(f.y, i.frame.y));
+  const under = t.items
+    .filter((i) => (i.kind === "shape" || (i.kind === "frame" && i.id !== pic.id)) && home(i) === home(pic) && cover(i) >= (i.frame.w * i.frame.h) / 4)
+    .sort((a, b) => cover(a) - cover(b));
   const sh = under[under.length - 1];
   if (!sh) return t;
+  // A frame keeps its shape and size and takes the picture in.
+  if (sh.kind === "frame") {
+    if (pic.kind === "frame") return t;
+    note("Your picture now fills the frame.");
+    return { ...t, items: t.items.filter((i) => i.id !== pic.id).map((i) => (i.id === sh.id ? { ...i, ...(pic.src ? { src: pic.src } : {}) } : i)) };
+  }
   // A shape piece not drawn yet is a plain box: the picture takes its place and size only.
   const next: Item = { ...pic, frame: { ...sh.frame } };
   if (sh.shape) next.shape = structuredClone(sh.shape);
@@ -290,7 +308,7 @@ function wireStage(): void {
       ($("#mk-host") as HTMLElement).setPointerCapture?.(e.pointerId);
       return;
     }
-    const el = t.closest("[data-mi]");
+    const el = t.closest("[data-handle]") && picked ? root.querySelector(`[data-mi="${picked}"]`) : t.closest("[data-mi]");
     if (!el) {
       picked = null;
       draw();
@@ -536,10 +554,10 @@ function pieceCard(it: Item): HTMLElement {
     href.addEventListener("change", () => edit(it.id, (i) => (i.href = href.value.trim())));
     card.append(field("Link address", href));
   }
-  if (!isBox(it) && it.kind !== "picture" && it.kind !== "avatar") {
+  if (!isBox(it) && it.kind !== "picture" && it.kind !== "avatar" && it.kind !== "frame") {
     const st = { ...(k.st ?? {}), ...(it.st ?? {}) };
     const set = (fn: (s: NonNullable<Item["st"]>) => void) => edit(it.id, (i) => fn((i.st ??= {})));
-    card.append(field("Color", select(ROLE_KEYS.map((r) => [r, ROLES[r]]), st.color ?? "text", (v) => set((s) => (s.color = v as Role)))));
+    card.append(field("Color", select(ROLE_KEYS.map((r) => [r, ROLES[r]]), st.color ?? (BUTTON_KINDS.has(it.kind) ? "panel" : "text"), (v) => set((s) => (s.color = v as Role)))));
     if (k.holds !== "none" || it.kind === "search" || it.kind === "groupbuttons") {
       card.append(
         field("Font", select([["body", `Text font (${spec!.look.body})`], ["head", `Heading font (${spec!.look.head})`]], st.font ?? "body", (v) => set((s) => (s.font = v as "head" | "body")))),
@@ -550,8 +568,9 @@ function pieceCard(it: Item): HTMLElement {
     }
   }
   // A picture framed by a shape keeps the shape editor, and can drop the shape.
-  if (it.kind === "shape" || (it.shape && PIECES[it.kind]?.holds === "picture")) {
-    if (it.kind !== "shape") card.append(h("p", { class: "mk-hint" }, "This picture is framed by your shape. Remove the shape to show the whole picture."));
+  if (it.kind === "shape" || it.kind === "frame" || (it.shape && PIECES[it.kind]?.holds === "picture")) {
+    if (it.kind === "frame") card.append(h("p", { class: "mk-hint" }, "The frame cuts your picture to its shape. Drag its points to change it. Drop a picture on it to fill it."));
+    else if (it.kind !== "shape") card.append(h("p", { class: "mk-hint" }, "This picture is framed by your shape. Remove the shape to show the whole picture."));
     card.append(
       shapeEditor(
         `mk-${it.id}`,
@@ -567,6 +586,7 @@ function pieceCard(it: Item): HTMLElement {
     );
   }
   if (isBox(it)) card.append(...boxControls(it));
+  if (BUTTON_KINDS.has(it.kind)) card.append(...buttonControls(it));
   if (it.repeat) card.append(listCard(it));
   // Its size in pixels (Tracey, 2026-12-10: grid units confused, and dragging places it, so
   // there is no place box). Sizes snap to the grid: a column across, 8 px down. Arrow keys
@@ -589,6 +609,20 @@ function pieceCard(it: Item): HTMLElement {
   return card;
 }
 
+// A button's look (Tracey, 2026-12-12): its fill, words color (Color above), border, corners and
+// shadow. Left as they are, it keeps the template's accent pill.
+function buttonControls(it: Item): HTMLElement[] {
+  const b = it.box ?? {};
+  const set = (fn: (s: NonNullable<Item["box"]>) => void) => edit(it.id, (i) => fn((i.box ??= {})));
+  return [
+    h("h3", { class: "mk-h" }, "Button look"),
+    field("Fill", select(roleOptions(true), b.fill ?? "accent", (v) => set((s) => (s.fill = v as Role)))),
+    h("div", { class: "mk-row" }, field("Border", select(roleOptions(true), b.line ?? "none", (v) => set((s) => (s.line = v as Role)))), field("Border width", number(b.lineW ?? 1, 0, 12, (v) => set((s) => (s.lineW = v))))),
+    field("Corners (px)", number(b.radius ?? 200, 0, 200, (v) => set((s) => (s.radius = v)))),
+    check("Shadow", !!b.shadow, (v) => set((s) => (s.shadow = v || undefined))),
+    h("p", { class: "small" }, "Color above sets the words. 200 px corners make a pill, 0 a square button."),
+  ];
+}
 function boxControls(it: Item): HTMLElement[] {
   const b = it.box ?? {};
   const set = (fn: (s: NonNullable<Item["box"]>) => void) => edit(it.id, (i) => fn((i.box ??= {})));

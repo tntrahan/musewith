@@ -198,6 +198,8 @@ export const SHAPE_STARTS: Readonly<Record<string, { label: string; shape: Shape
   arch: { label: "Arch", shape: { points: [{ x: 0, y: 1000 }, { x: 0, y: 500, c: { x: 0, y: 0 } }, { x: 500, y: 0, c: { x: 1000, y: 0 } }, { x: 1000, y: 500 }, { x: 1000, y: 1000 }] } },
   banner: { label: "Banner", shape: { points: [{ x: 0, y: 0 }, { x: 1000, y: 0 }, { x: 880, y: 500 }, { x: 1000, y: 1000 }, { x: 0, y: 1000 }] } },
   tab: { label: "Folder tab", shape: { points: [{ x: 0, y: 1000 }, { x: 0, y: 150 }, { x: 60, y: 0, r: 30 }, { x: 400, y: 0, r: 30 }, { x: 460, y: 150 }, { x: 1000, y: 150 }, { x: 1000, y: 1000 }] } },
+  // A wide manila folder (Tracey, 2026-12-12): a short tab on the left, the rest one body.
+  folder: { label: "Manila folder", shape: { points: [{ x: 0, y: 1000 }, { x: 0, y: 100 }, { x: 30, y: 0, r: 20 }, { x: 230, y: 0, r: 20 }, { x: 260, y: 100 }, { x: 1000, y: 100 }, { x: 1000, y: 1000 }] } },
   hexagon: { label: "Hexagon", shape: { points: [{ x: 250, y: 0 }, { x: 750, y: 0 }, { x: 1000, y: 500 }, { x: 750, y: 1000 }, { x: 250, y: 1000 }, { x: 0, y: 500 }] } },
   star: { label: "Star", shape: { points: star() } },
   bubble: { label: "Speech bubble", shape: { points: [{ x: 0, y: 0, r: 60 }, { x: 1000, y: 0, r: 60 }, { x: 1000, y: 750, r: 60 }, { x: 380, y: 750 }, { x: 200, y: 1000 }, { x: 220, y: 750 }, { x: 0, y: 750, r: 60 }] } },

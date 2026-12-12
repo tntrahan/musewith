@@ -90,6 +90,32 @@ describe("Profile and Message buttons", () => {
   });
 });
 
+describe("button looks and frames", () => {
+  it("a button's own fill, words color, border and corners print on the link", () => {
+    let t: TemplateSpec = emptyTemplate("page", "Btn");
+    const b = addPiece(t, "profilebtn", null);
+    t = b.t;
+    const it = t.items.find((i) => i.id === b.id)!;
+    it.box = { fill: "panel", line: "accent", lineW: 2, radius: 0 };
+    it.st = { color: "accent" };
+    expect(checkTemplate(t, FONTS)).toBeNull();
+    const { css } = printTemplate(t);
+    expect(css).toMatch(new RegExp(`\\.mwt-btn-${b.id} \\.mwt-btn-btn \\{[^}]*background-color: var\\([^)]*panel[^}]*color: var\\([^)]*accent[^}]*border: 2px solid[^}]*border-radius: 0px`));
+  });
+  it("a frame starts as a drawn shape and cuts its picture to it", () => {
+    let t: TemplateSpec = emptyTemplate("page", "Fr");
+    const f = addPiece(t, "frame", null);
+    t = f.t;
+    const it = t.items.find((i) => i.id === f.id)!;
+    expect(it.shape).toBeTruthy();
+    it.src = "https://example.com/a.png";
+    expect(checkTemplate(t, FONTS)).toBeNull();
+    const { css, html } = printTemplate(t);
+    expect(html).toContain('<img src="https://example.com/a.png"');
+    expect(css).toMatch(/mask/);
+  });
+});
+
 describe("match my skin", () => {
   it("takes the skin's opening theme colors and fonts, and keeps what it can't use", async () => {
     const { lookFromSkin, defaultLook } = await import("../maker/spec");

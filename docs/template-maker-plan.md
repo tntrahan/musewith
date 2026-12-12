@@ -84,6 +84,13 @@ Built so far: search and group buttons. Sort and tabs are not built yet. A list 
 
 **Profile and Message buttons (Tracey, 2026-12-12).** Two pieces in Lists and face claims. Each builds Jcink's own link from a member number: `/index.php?showuser=N` for the profile and `/index.php?act=Msg&CODE=04&MID=N` for a new message, the forms the test board prints (`reference/captures/`). The links are board-relative, so they work on any board. In a list, each entry has one Member number column, shared by both buttons. Outside a list, the piece card takes the number. Digits only. An entry with no number links to `#`. The Members start uses them in place of a plain Link button.
 
+**Button looks, frames and wide shapes (Tracey, 2026-12-12).**
+- Button look: every button piece (Link, Profile, Message) has Fill, Border and width, Corners (200 px is a pill, 0 a square) and Shadow. Color sets its words. Stored on the piece's `box` and `st.color`, printed on its link (`buttonLook` in `src/maker/spec.ts`). Left alone, a button keeps the accent pill.
+- Your own frame (`frame`): a picture piece that starts as an arch and keeps the shape editor. A frame cuts its picture to its shape. Your own shape stays a filled drawing. A picture let go over a frame fills it: the frame keeps its shape and size and takes the picture's address.
+- A picture let go over a shape or frame now goes to the one it covers most, when it covers at least a quarter of it. Before, only the picture's middle counted, and a tall picture held on the page near the top missed a small shape.
+- The resize dot sits outside the picked piece, like the toolbar. Inside a shaped piece the mask cut it off, so shapes could not be resized.
+- New start in both tools: Manila folder, a short tab on the left and a wide body.
+
 **How it works**
 
 - A template spec, stored like a skin's: its type, the canvas (pieces, boxes, frames), its look tokens and the buyer's entries. Saved on the buyer's account with the skin.

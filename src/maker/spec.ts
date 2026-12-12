@@ -9,7 +9,7 @@
 // No AI writes or changes anything here (CLAUDE.md section 5). Every word, address and color is
 // the buyer's, checked by checkTemplate and escaped when printed.
 
-import { checkShape, shapeBoxMask, shapeLineCss, type Shape } from "../shapes/shape";
+import { checkShape, SHAPE_STARTS, shapeBoxMask, shapeLineCss, type Shape } from "../shapes/shape";
 
 export const MAKER_COLS = 24;
 export const MAKER_ROWS_MAX = 800;
@@ -112,6 +112,9 @@ export const PIECES: Record<string, PieceKind> = {
   picture: { label: "Picture", groups: ["Basics", "Posts"], holds: "picture", w: 8, h: 24 },
   divider: { label: "Divider line", groups: ["Basics", "Posts", "Guidebooks and rules"], holds: "none", w: 24, h: 2, st: { color: "line" } },
   shape: { label: "Your own shape", groups: ["Basics"], holds: "none", w: 6, h: 10, st: { color: "accent" } },
+  // A picture cut to a shape the buyer draws (Tracey, 2026-12-12). A shape is a filled drawing,
+  // a frame holds a picture.
+  frame: { label: "Your own frame", groups: ["Basics", "Posts", "Lists and face claims"], holds: "picture", w: 8, h: 24 },
   button: { label: "Link button", groups: ["Basics", "Lists and face claims"], holds: "link", text: "Link", w: 6, h: 5 },
   // Jcink's own addresses for a member's profile and a new message to them, as the test board
   // prints them (reference/captures): index.php?showuser=N and index.php?act=Msg&CODE=04&MID=N.
@@ -133,6 +136,8 @@ export const PIECES: Record<string, PieceKind> = {
   bullets: { label: "Bullet list", groups: ["Guidebooks and rules"], holds: "lines", text: "First point\nSecond point\nThird point", w: 24, h: 10 },
 };
 export const isBox = (i: Item) => i.kind === "box" || i.kind === "listbox";
+// Pieces drawn as a button: the button look (Item.box) styles the link itself.
+export const BUTTON_KINDS = new Set(["button", "profilebtn", "messagebtn"]);
 
 export const FONT_SIZE = [10, 64] as const;
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -251,6 +256,7 @@ function pieceHtml(i: Item, P: string, words: Record<string, string> | undefined
     case "quote":
       return `<blockquote>${wordsHtml(text)}</blockquote>`;
     case "picture":
+    case "frame":
     case "avatar":
       return src ? `<img src="${esc(src)}" alt="">` : `<span class="${P}-noimg">Picture</span>`;
     case "divider":
@@ -370,7 +376,20 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
     if (shaped) d.push(...shapeBoxMask(i.shape!));
     if (shaped && i.shape!.line) d.push("position: relative");
     if (d.length) css.push(`${sel} { ${d.join("; ")}; }`);
+    if (BUTTON_KINDS.has(i.kind)) buttonLook(i, `${sel} .${P}-btn`);
     if (shaped && i.shape?.line) css.push(`${sel}::after { ${shapeLineCss(i.shape, v(i.shape.line.color as Role))} }`);
+  };
+  // A button's own look (Tracey, 2026-12-12): fill, words color, border, corners, shadow.
+  const buttonLook = (i: Item, sel: string) => {
+    const b = i.box ?? {};
+    const d: string[] = [];
+    if (b.fill) d.push(b.fill === "none" ? "background: none" : `background-color: ${v(b.fill)}`);
+    if (i.st?.color) d.push(`color: ${v(i.st.color)}`);
+    if (b.line && b.line !== "none" && (b.lineW ?? 1) > 0) d.push(`border: ${b.lineW ?? 1}px solid ${v(b.line)}`);
+    if (b.radius !== undefined) d.push(`border-radius: ${b.radius}px`);
+    if (b.shadow) d.push("box-shadow: 0 4px 12px rgba(0, 0, 0, .18)");
+    if (i.st?.size) d.push(`font-size: ${i.st.size}px`);
+    if (d.length) css.push(`${sel} { ${d.join("; ")}; }`);
   };
   const boxLook = (i: Item, sel: string) => {
     const b = i.box ?? {};
@@ -456,6 +475,7 @@ export function addPiece(t: TemplateSpec, kind: string, box: Item | null): { t: 
     item.box = { fill: "panel" };
   }
   if (kind === "box") item.box = { fill: "panel" };
+  if (kind === "frame") item.shape = structuredClone(SHAPE_STARTS.arch!.shape);
   // Search and group buttons work on a whole list, so they never go inside one.
   if (box && isBox(box) && !isBox(item) && !(box.repeat && (kind === "search" || kind === "groupbuttons"))) {
     const w = Math.min(k.w, box.frame.w);
