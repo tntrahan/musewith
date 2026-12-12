@@ -169,4 +169,27 @@ describe("ornament stamps on a canvas", () => {
     expect(applyEdit(s1, { t: "settings", piece: { ...main, id: "boardname" }, settings: { stamp: { family: "deco" } } }, lib).ok).toBe(false);
     expect(applyEdit(s1, { t: "settings", piece: { ...main, id: "ornline" }, settings: { stamp: { family: "gothic" as never } } }, lib).ok).toBe(false);
   });
+
+  it("a picture let go over a drawn shape fills it, framed by the drawing (Tracey, 2026-12-10)", () => {
+    const s0 = base("header.arch");
+    const key = "header.arch/main";
+    const s1 = structuredClone(ok(s0, { t: "drop", piece: { ...main, id: "image" }, target: { kind: "cell", slot: main, cell: { c: 1, r: 1, w: 3, h: 3 } } }));
+    const star = { points: [{ x: 500, y: 0 }, { x: 1000, y: 1000 }, { x: 0, y: 1000 }], line: { w: 2, color: "border" } };
+    s1.layout!.canvases![key]!.pieces.push({ id: "shapecustom", entry: "shapecustom", block: "sh-custom", frame: { x: 30, y: 4, w: 12, h: 44 }, layer: 2, settings: { shape: star } } as never);
+    const s2 = parseThemeSpec(s1);
+    const img = s2.layout!.canvases![key]!.pieces.find((p) => p.id === "image")!;
+    const c = 35 - Math.floor(img.frame.w / 2) + 1;
+    const r = 1;
+    const s3 = ok(s2, { t: "drop", piece: { ...main, id: "image" }, target: { kind: "cell", slot: main, cell: { c, r, w: img.frame.w, h: img.frame.h } } });
+    const pieces = s3.layout!.canvases![key]!.pieces;
+    expect(pieces.some((p) => p.id === "shapecustom")).toBe(false);
+    const framed = pieces.find((p) => p.id === "image")!;
+    expect(framed.frame).toEqual({ x: 30, y: 4, w: 12, h: 44 });
+    expect(framed.settings?.shape).toEqual(star);
+    const out = renderJcinkSkin(s3);
+    expect(out.issues.filter((i) => i.severity === "hard")).toEqual([]);
+    const key2 = /data-mw-shape="([^"]+)" class="mha-window"/.exec(out.skin.wrapper)?.[1];
+    expect(key2).toBeTruthy();
+    expect(out.skin.wrapper + out.skin.stylesheet).toContain(`[data-mw-shape="${key2}"]`);
+  });
 });

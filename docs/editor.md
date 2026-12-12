@@ -121,3 +121,10 @@ Every element of every part and block has an address, `<source>@<path>` (`src/re
 
 - Unit: `drop.test.ts`, `edits.test.ts`, `arrangement.test.ts` (the card, jsdom), `frame.test.ts` (the drag machine and the scene, jsdom), `migrate.test.ts`, `addresses.test.ts`, and `preview.test.ts` (the preview equals the paid skin).
 - Acceptance: `npm run build:site`, then `npx tsx scripts/e2e-editor.ts [--only S1,S2]`. Scenarios S1 to S35 (`scripts/e2e/scenarios-*.ts`, on the harness in `scripts/e2e/harness.ts`) drag pieces in a real browser, check the saved spec, and end with Undo back to the starting spec. `E2E_SLOW=4` slows the page down 4 times to catch timing slips. CI runs it on every push to `dev`.
+
+## Pictures framed by drawn shapes (Tracey, 2026-12-10)
+
+- A picture piece (kind matches `isPictureKind` in `src/spec/canvas.ts`) let go over a drawn shape on the same canvas fills it: `framedBy` in `src/editor/canvas-edits.ts` gives the picture the shape's frame and layer, moves the drawing to the picture's `settings.shape` and removes the shape piece. A shape not drawn yet gives the frame only.
+- The printer puts `data-mw-shape` on the picture block's outer element (`shapeAttrs` in `src/render/blocks.ts`, which now takes the piece's kind) and `shapeCss` masks any `[data-mw-shape]`. Only drawn shapes and pictures take a shape (`src/editor/settings.ts`, and the printer refuses others).
+- The picture's canvas card keeps the shape editor. Scenario C24.
+- Page zones (above, under the header, left, right, footer) are page slots (`page: true` in `library/base/zones/zones.json`): they stay slots beside a header canvas, like buyer boxes. Scenario C23. A piece dropped into an empty box keeps its page width, up to the whole box.

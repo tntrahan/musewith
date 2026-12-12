@@ -1,5 +1,6 @@
 // Piece settings, checked the same way in a slot and on a canvas.
 
+import { isPictureKind } from "../spec/canvas";
 import { checkShape } from "../shapes/shape";
 import { STAMP_BLOCKS, STAMP_FAMILIES, STAMP_SEED_MAX, isSafeLabel, type PieceSettings, type StampSettings } from "../spec/sections";
 
@@ -25,7 +26,7 @@ export function cleanSettings(set: PieceSettings | null | undefined, kind: strin
     if (Object.keys(stamp).length) clean.stamp = stamp;
   }
   if (set.shape) {
-    if (kind.replace(/~\d+$/, "") !== "shapecustom") refuse("Only a drawn shape takes a shape");
+    if (kind.replace(/~\d+$/, "") !== "shapecustom" && !isPictureKind(kind)) refuse("Only a drawn shape or a picture takes a shape");
     const bad = checkShape(set.shape);
     if (bad) refuse(bad);
     clean.shape = structuredClone(set.shape);

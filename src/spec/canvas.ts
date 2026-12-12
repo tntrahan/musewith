@@ -62,6 +62,8 @@ export const colsOf = (c: Canvas): number => c.cols ?? CANVAS_COLS;
 // Kinds that are panels: boxes that only draw a background under other pieces.
 // Pictures that start small and keep their shape when added to a canvas: columns wide and width
 // over height (Tracey, 2026-12-09: Your picture (menu) started 12 columns wide, stretched).
+// A picture piece, by kind (a header image, a portrait, an avatar). A drawn shape frames it.
+export const isPictureKind = (kind: string): boolean => /image|portrait|avatar|picture|photo/.test(kind.replace(/~\d+$/, ""));
 export const PICTURE_START: Readonly<Record<string, { w: number; ratio: number }>> = { myavatar: { w: 2, ratio: 1 } };
 
 // "blocks": Foundation board stats' box around its stat blocks, a panel on its card (Tracey,

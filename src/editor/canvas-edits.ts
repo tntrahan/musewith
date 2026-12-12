@@ -17,7 +17,7 @@
 
 import { CANVAS_ROW, canvasWidth, CANVAS_PIECES_MAX, LAYER_MAX, SPLITS, isSafeLabel, type LayoutSection, type PieceSettings, type SlotEntry } from "../spec/sections";
 import { arrangementOf, EL_ENTRY, elementBox, elementMisfit, isElId, isOwn, misfit, slotKey, type LayoutSpec, type LibraryIndex, type Piece, type SlotDef } from "../spec/arrangement";
-import { bandLayer, bottom, PICTURE_START, canvasKey, CANVAS_NAME, isCanvasName, carried, cleanFrame, colsOf, inside, isPanel, layerOf, phoneOrder, pullUp, pushDown, together, type Canvas, type CanvasFrame, type CanvasPiece } from "../spec/canvas";
+import { bandLayer, bottom, isPictureKind, PICTURE_START, canvasKey, CANVAS_NAME, isCanvasName, carried, cleanFrame, colsOf, inside, isPanel, layerOf, phoneOrder, pullUp, pushDown, together, type Canvas, type CanvasFrame, type CanvasPiece } from "../spec/canvas";
 import { fits } from "../spec/scope";
 import { CANT } from "./scope-words";
 import { cleanSettings } from "./settings";
@@ -235,6 +235,32 @@ function place(o: Open, id: string, x: number, y: number): void {
   }
 }
 
+// A picture let go over a drawn shape fills it (Tracey, 2026-12-10): the picture takes the
+// shape's frame and layer, the drawing becomes its frame, and the shape piece goes. The
+// picture's own ratio gives way to the shape's.
+function framedBy(o: Open, id: string): void {
+  const p = find(o, id);
+  const kind = typeof p.entry === "string" ? p.entry : p.entry.kind;
+  if (!isPictureKind(kind) || isPanel(p)) return;
+  const cx = p.frame.x + p.frame.w / 2;
+  const cy = p.frame.y + p.frame.h / 2;
+  const sh = o.canvas.pieces
+    .filter((q) => q !== p && !q.hidden && (typeof q.entry === "string" ? q.entry : q.entry.kind).replace(/~\d+$/, "") === "shapecustom")
+    .filter((q) => cx >= q.frame.x && cx <= q.frame.x + q.frame.w && cy >= q.frame.y && cy <= q.frame.y + q.frame.h)
+    .sort((a, b) => layerOf(b) - layerOf(a))[0];
+  if (!sh) return;
+  p.frame = { ...sh.frame };
+  delete p.ratio;
+  if (sh.layer) p.layer = sh.layer;
+  else delete p.layer;
+  const rest = { ...(p.settings ?? {}) };
+  delete rest.shape;
+  const set = sh.settings?.shape ? { ...rest, shape: structuredClone(sh.settings.shape) } : rest;
+  if (Object.keys(set).length) p.settings = set;
+  else delete p.settings;
+  o.canvas.pieces = o.canvas.pieces.filter((q) => q !== sh);
+}
+
 const idsOf = (o: Open) => new Set(o.canvas.pieces.map((p) => p.id));
 
 // A new piece's id: its kind for the library's own (a copy kind~2 and on), c1 and on for the
@@ -383,6 +409,7 @@ export function canvasEdit(spec: LayoutSpec, edit: Edit, lib: LibraryIndex, run:
         }
         const o = openRef(spec, piece!, lib, t.fine);
         place(o, piece!.id, t.cell.c - 1, t.cell.r - 1);
+        framedBy(o, piece!.id);
         store(spec, o);
         return true;
       }

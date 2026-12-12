@@ -301,5 +301,33 @@ export const PIECES: Scenario[] = [
       if (!shownOf(s, "header", "under")?.some((p) => p.entry === "boardname")) throw new Error(`the zone under the header holds ${JSON.stringify(boxOf(s, "header", "under"))}`);
     },
   },
+  {
+    id: "C24",
+    name: "The header image let go over a drawn shape fills it, and the drawing frames it",
+    seed: CUSTOM,
+    async run(b) {
+      // Tracey, 2026-12-10: a picture dragged into a custom shape means the shape is its frame.
+      await b.chip("Your own shape", besideTagline(b, 200, -60));
+      await closeDrawer(b);
+      // Draw it: an arch from the shape's starting shapes.
+      await b.select("header/main/shapecustom");
+      await b.page.selectOption(".tune-shape-start select", "arch");
+      await b.settle();
+      const shape = onCanvas(await b.spec(), "header", "shapecustom");
+      if (!shape?.settings) throw new Error("no drawn shape on the header");
+      await b.dragPiece("header/main/image", (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 }), "header/main/shapecustom");
+      const s = await b.spec();
+      if (onCanvas(s, "header", "shapecustom")) throw new Error("the drawn shape is still on the header");
+      const img = onCanvas(s, "header", "image");
+      expectEqual("the picture takes the shape's frame", img?.frame, shape.frame);
+      const mask = await (await b.frame()).frame.evaluate(() => {
+        const e = document.querySelector('[data-mw-piece="header/main/image"]');
+        const el = e?.matches("[data-mw-shape]") ? e : e?.querySelector("[data-mw-shape]");
+        return el ? getComputedStyle(el).maskImage || getComputedStyle(el).webkitMaskImage : "";
+      });
+      if (!mask.includes("url(")) throw new Error(`the framed picture has no mask (${mask})`);
+      expectEqual("the picture keeps the drawing", JSON.stringify(img?.settings?.shape), JSON.stringify(shape.settings.shape));
+    },
+  },
 ];
 

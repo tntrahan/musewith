@@ -25,7 +25,7 @@ import { COPY_ID, defaultArrangement, isElId, type Piece, type SlotArrangement }
 import { elPlaceholder } from "./boxes";
 import { canvasSource, findByClass, printCanvas, printCard, type SlotChain } from "./canvas";
 import { cardReady, sameTemplate, zoneTemplate, type Zone } from "../spec/card";
-import { PANEL_KINDS, isPanel, phoneOrder, type Canvas, type CanvasPiece } from "../spec/canvas";
+import { PANEL_KINDS, isPanel, isPictureKind, phoneOrder, type Canvas, type CanvasPiece } from "../spec/canvas";
 import { parseTree, printTree, type ElNode, type TNode } from "./tree";
 import { slotDefOf } from "../editor/library-index";
 import type { MacroScope } from "../checks/macros";
@@ -166,17 +166,21 @@ function stampAttrs(html: string, set: PieceSettings | undefined): string {
 // A drawn shape (SH2, docs/template-maker-plan.md): the piece names its drawing by key. The
 // skin's shape styles (shapeCss) mask it to the buyer's points. No settings: a plain box.
 const SHAPE_SPOT = 'data-mw-shape=""';
-function shapeAttrs(html: string, set: PieceSettings | undefined): string {
+function shapeAttrs(html: string, set: PieceSettings | undefined, kind?: string): string {
   if (!set?.shape) return html;
-  if (!html.includes(SHAPE_SPOT)) throw new Error("Only a drawn shape takes shape settings");
   const bad = checkShape(set.shape);
   if (bad) throw new Error(`Bad shape: ${bad}`);
-  return html.replace(SHAPE_SPOT, `data-mw-shape="${shapeKey(set.shape)}"`);
+  const at = `data-mw-shape="${shapeKey(set.shape)}"`;
+  if (html.includes(SHAPE_SPOT)) return html.replace(SHAPE_SPOT, at);
+  // A picture framed by a drawn shape (Tracey, 2026-12-10): its outer element takes the mask.
+  const root = /^\s*<([a-zA-Z][\w-]*)\b[^>]*>/.exec(html);
+  if (!root || !kind || !isPictureKind(kind)) throw new Error("Only a drawn shape or a picture takes shape settings");
+  return html.replace(root[0], root[0].replace(/^(\s*<[a-zA-Z][\w-]*)/, `$1 ${at}`));
 }
 // Paid skin, before placeholders are filled.
-function applyPiece(html: string, set: PieceSettings | undefined): string {
+function applyPiece(html: string, set: PieceSettings | undefined, kind?: string): string {
   const hide = new Set(set?.hide ?? []);
-  return shapeAttrs(stampAttrs(html, set), set)
+  return shapeAttrs(stampAttrs(html, set), set, kind)
     .replace(FACT_IF, (m, role: string) => (hide.has(role) && m.includes(`{{label:${role}|`) ? "" : m))
     .replace(LABEL, (_m, role: string, dflt: string) => (set?.labels?.[role] !== undefined ? escapeHtml(set.labels[role]!) : dflt));
 }
@@ -187,9 +191,9 @@ function markFacts(html: string): string {
     .replace(LABEL, (_m, role: string, dflt: string) => `<mw-l k="${role}">${dflt}</mw-l>`);
 }
 // Browser: drops hidden facts and puts in the buyer's words.
-function pickFacts(html: string, set: PieceSettings | undefined): string {
+function pickFacts(html: string, set: PieceSettings | undefined, kind?: string): string {
   const hide = new Set(set?.hide ?? []);
-  return shapeAttrs(stampAttrs(html, set), set)
+  return shapeAttrs(stampAttrs(html, set), set, kind)
     .replace(/<mw-f k="(\w+)">([\s\S]*?)<\/mw-f>/g, (_m, role: string, body: string) => (hide.has(role) ? "" : body))
     .replace(/<mw-l k="(\w+)">([\s\S]*?)<\/mw-l>/g, (_m, role: string, dflt: string) => (set?.labels?.[role] !== undefined ? escapeHtml(set.labels[role]!) : dflt));
 }
@@ -351,7 +355,7 @@ export function expandSlots(source: string, template: string, manifest: PartMani
       const html = copyHtml(blockHtml(block), block, p.id);
       if (typeof p.entry !== "string") return customHtml(html, p.entry, (n) => `<!-- |field_${n}| -->`);
       if (p.settings) checkPiece(`${manifest.id} card ${p.entry}`, blockFacts(html), p.settings);
-      return applyPiece(html, p.settings);
+      return applyPiece(html, p.settings, p.entry);
     });
     // The elements after the zones (card.rest) keep their slots: those expand as slots below.
     if (!card.rest?.length) return printed;
@@ -405,7 +409,7 @@ export function expandSlots(source: string, template: string, manifest: PartMani
         const html = copyHtml(blockHtml(block), block, p.id);
         if (typeof p.entry !== "string") return customHtml(html, p.entry, (n) => `<!-- |field_${n}| -->`);
         if (p.settings) checkPiece(`${manifest.id} slot "${name}" ${p.entry}`, blockFacts(html), p.settings);
-        return applyPiece(html, p.settings);
+        return applyPiece(html, p.settings, p.entry);
       },
       mark && !own(name) ? `${manifest.section}/${name}` : undefined,
       own(name) ? canvasMark : undefined,
@@ -463,7 +467,7 @@ function expandCanvas(source: string, manifest: PartManifest, canvas: Canvas, bl
     } else {
       if (typeof p.entry !== "string") throw new Error(`"${kind}" takes no settings`);
       if (p.settings) checkPiece(`${manifest.id} canvas ${p.entry}`, blockFacts(html), p.settings);
-      html = applyPiece(html, p.settings);
+      html = applyPiece(html, p.settings, p.entry);
     }
     return { html: markIcon(html, kind), chain: src.chains.get(name) ?? [] };
   };
@@ -609,7 +613,7 @@ export function pickSlots(html: string, manifest: PartManifest, pick: Pick, mark
         const block = copyHtml(found.get(choiceKey(piece)) ?? (p.block ? free(p.block) : undefined) ?? "", id, p.id);
         if (typeof p.entry !== "string") return customHtml(block, p.entry, (n) => vals[n] ?? "");
         if (p.settings) checkPiece(`${manifest.id} card ${p.entry}`, [...block.matchAll(/<mw-f k="(\w+)">/g)].map((m) => ({ role: m[1]!, label: "" })), p.settings);
-        return pickFacts(block, p.settings);
+        return pickFacts(block, p.settings, p.entry);
       });
       // The other templates' slot sets (the mini profile inside the post) pick as before.
       // Without the card's own zones, so its other templates' zones (the mini profile) print there.
@@ -642,7 +646,7 @@ export function pickSlots(html: string, manifest: PartManifest, pick: Pick, mark
         const block = copyHtml(found.get(choiceKey(p)) ?? (p.block ? free(p.block) : undefined) ?? "", id, p.id);
         if (typeof p.entry !== "string") return customHtml(block, p.entry, (n) => vals[n] ?? "");
         if (p.settings) checkPiece(`${manifest.id} slot "${name}" ${p.entry}`, [...block.matchAll(/<mw-f k="(\w+)">/g)].map((m) => ({ role: m[1]!, label: "" })), p.settings);
-        return pickFacts(block, p.settings);
+        return pickFacts(block, p.settings, p.entry);
       },
       mark && !zoneOf.has(name) ? `${manifest.section}/${name}` : undefined,
       zoneOf.has(name) ? `${manifest.section}/${zoneOf.get(name)}` : undefined,
@@ -694,7 +698,7 @@ function singleZones(html: string, manifest: PartManifest, pick: Pick, mark: boo
         const id = pieceBlockId(info, piece);
         const block = copyHtml(found.get(choiceKey(piece)) ?? (p.block ? free(p.block) : undefined) ?? "", id, p.id);
         if (typeof p.entry !== "string") return customHtml(block, p.entry, (k) => vals[k] ?? "");
-        return pickFacts(block, p.settings);
+        return pickFacts(block, p.settings, p.entry);
       });
       html = (source.slice(0, start) + printed + source.slice(end)).replace(/<mw-hold i="(\d+)"><\/mw-hold>/g, (_m, i: string) => held[Number(i)]!);
     } else if (mark && cardReady(manifest.id)) {
