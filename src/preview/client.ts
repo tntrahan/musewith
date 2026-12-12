@@ -589,7 +589,7 @@ function canvasBootOne(spec: ThemeSpec, slots: Record<string, SlotMeta>, section
   const canvas = spec.layout?.canvases?.[key] ?? library.canvases?.[key];
   const def = library.parts[part];
   if (!canvas || !def) return;
-  const own = Object.entries(def.slots).filter(([n, d]) => d.template === "wrapper" && !/^box-/.test(n) && !d.list);
+  const own = Object.entries(def.slots).filter(([n, d]) => d.template === "wrapper" && !/^box-/.test(n) && !d.page && !d.list);
   for (const [n] of own) delete slots[`${section}/${n}`];
   // The lists a menu opens stay boxes of their own (L1a-3), and their links may come onto the canvas.
   const lists = Object.entries(def.slots).filter(([, d]) => d.template === "wrapper" && d.list);
@@ -638,6 +638,7 @@ function frameBoot(spec: ThemeSpec, gen: number, html = ""): FrameBoot {
       const blocks = Object.fromEntries(a.pieces.flatMap((p) => { const b = pieceBlock(def, p); return b ? [[p.id, b]] : []; }));
       if (Object.keys(blocks).length) meta.pieceBlocks = blocks;
       if (a.lined) meta.lined = true;
+      if (def.page) meta.page = true;
       if (a.grid?.fine) meta.fine = true;
       // A flow that is not lined sends its starting grid: the first drop snaps to it (F3 rule 4).
       const g = a.grid || a.lined ? a : startGrid(a, def);

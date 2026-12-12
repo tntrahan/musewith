@@ -18,6 +18,11 @@ export const MAKER_ENTRIES_MAX = 200;
 export const MAKER_WORDS_MAX = 4000;
 export const MAKER_NAME_MAX = 40;
 export const MAKER_WIDTH = { post: 600, page: 1000 } as const;
+export const MAKER_TURN_MAX = 180;
+export const MAKER_LAYER_MAX = 10;
+export const MAKER_ROW = 8; // one grid row, in px (rows grow with their words)
+// One column in px: the template's width less its 16 px padding each side, over the columns.
+export const colPx = (kind: keyof typeof MAKER_WIDTH): number => (MAKER_WIDTH[kind] - 32) / MAKER_COLS;
 export const MAKER_PHONE = 640; // under this width, pieces stack in reading order
 
 export const ROLES = { bg: "Background", panel: "Boxes", text: "Text", muted: "Quiet text", accent: "Accent", line: "Lines" } as const;
@@ -65,6 +70,8 @@ export interface Item {
   st?: PieceStyle;
   box?: BoxStyle;
   shape?: Shape; // a drawn shape piece
+  turn?: number; // degrees, -180 to 180: the whole piece turns, its shape kept (Tracey, 2026-12-10)
+  layer?: number; // -10 to 10: higher draws on top of pieces it overlaps
   // A list box (TM4): how many side by side, and each entry's words by piece id. A picture's
   // address is "<id>.src", a link's "<id>.href".
   repeat?: { cols: number; entries: Record<string, string>[] };
@@ -153,6 +160,8 @@ export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
     if (!k) return `Unknown piece "${String(i.kind)}"`;
     const f = i.frame;
     if (!f || !isInt(f.x, 0, MAKER_COLS - 1) || !isInt(f.w, 1, MAKER_COLS) || f.x + f.w > MAKER_COLS || !isInt(f.y, 0, MAKER_ROWS_MAX) || !isInt(f.h, 1, MAKER_ROWS_MAX)) return "A piece sits off the grid";
+    if (i.turn !== undefined && !isInt(i.turn, -MAKER_TURN_MAX, MAKER_TURN_MAX)) return `A piece turns ${-MAKER_TURN_MAX} to ${MAKER_TURN_MAX} degrees`;
+    if (i.layer !== undefined && !isInt(i.layer, -MAKER_LAYER_MAX, MAKER_LAYER_MAX)) return `A layer is ${-MAKER_LAYER_MAX} to ${MAKER_LAYER_MAX}`;
     if (i.text !== undefined && (typeof i.text !== "string" || i.text.length > MAKER_WORDS_MAX)) return "Too many words in one piece";
     if (i.src !== undefined && (typeof i.src !== "string" || (i.src && !isSafeImage(i.src)))) return "A picture address must start with https://";
     if (i.href !== undefined && (typeof i.href !== "string" || (i.href && !isSafeLink(i.href)))) return "A link must start with https://, / or #";
@@ -166,6 +175,7 @@ export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
       if (!roleOrNone(b.fill) || !roleOrNone(b.line) || (b.lineW !== undefined && !isInt(b.lineW, 0, 12)) || (b.radius !== undefined && !isInt(b.radius, 0, 200)) || (b.picture !== undefined && b.picture !== "" && !isSafeImage(b.picture))) return "Bad box style";
       if (b.shape && checkShape(b.shape, ROLE_KEYS)) return checkShape(b.shape, ROLE_KEYS);
     }
+    if (i.shape && i.kind !== "shape" && k.holds !== "picture") return "Only shapes and pictures take a drawn shape";
     if (i.shape && checkShape(i.shape, ROLE_KEYS)) return checkShape(i.shape, ROLE_KEYS);
     if (i.repeat) {
       if (i.kind !== "listbox") return "Only a list box repeats";
@@ -316,7 +326,12 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
     `.${P}-groups button { margin: 0 6px 6px 0; padding: 4px 12px; border: 1px solid ${v("line")}; border-radius: 999px; background: ${v("panel")}; color: ${v("text")}; font: inherit; font-size: 13px; cursor: pointer; } .${P}-groups button[aria-pressed="true"] { background: ${v("accent")}; color: ${v("panel")}; }`,
     `.${P}-credit { margin-top: 12px; text-align: right; font-size: 12px; } .${P}-credit a { color: ${v("muted")}; }`,
   );
-  const place = (i: Item, ox: number, oy: number) => `grid-column: ${i.frame.x - ox + 1} / span ${i.frame.w}; grid-row: ${i.frame.y - oy + 1} / span ${i.frame.h};`;
+  // Where a piece sits, its turn and its layer. Pieces start at layer 1, boxes at 0. On phones
+  // pieces stack in reading order, upright.
+  const place = (i: Item, ox: number, oy: number) =>
+    `grid-column: ${i.frame.x - ox + 1} / span ${i.frame.w}; grid-row: ${i.frame.y - oy + 1} / span ${i.frame.h};` +
+    (i.turn ? ` transform: rotate(${i.turn}deg);` : "") +
+    (i.layer ? ` z-index: ${(isBox(i) ? 0 : 1) + i.layer};` : "");
   const desk: string[] = [];
   const styleOf = (i: Item, sel: string) => {
     const k = PIECES[i.kind]!;
@@ -329,9 +344,12 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
     if (st.upper) d.push("text-transform: uppercase", "letter-spacing: .08em");
     if (st.align) d.push(`text-align: ${st.align}`);
     if (st.color) d.push(`color: ${v(st.color)}`);
-    if (i.kind === "shape" && i.shape) d.push(...shapeBoxMask(i.shape));
+    // A shape piece, or a picture framed by a shape dropped on it (Tracey, 2026-12-10).
+    const shaped = !!i.shape && (i.kind === "shape" || k.holds === "picture");
+    if (shaped) d.push(...shapeBoxMask(i.shape!));
+    if (shaped && i.shape!.line) d.push("position: relative");
     if (d.length) css.push(`${sel} { ${d.join("; ")}; }`);
-    if (i.kind === "shape" && i.shape?.line) css.push(`${sel}::after { ${shapeLineCss(i.shape, v(i.shape.line.color as Role))} }`);
+    if (shaped && i.shape?.line) css.push(`${sel}::after { ${shapeLineCss(i.shape, v(i.shape.line.color as Role))} }`);
   };
   const boxLook = (i: Item, sel: string) => {
     const b = i.box ?? {};

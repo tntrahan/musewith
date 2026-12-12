@@ -5,6 +5,7 @@
 //
 // Plain DOM (no Web Awesome), so it runs in jsdom tests.
 
+import { isPictureKind } from "../../spec/canvas";
 import { canvasKey, isPanel, type CanvasPiece } from "../../spec/canvas";
 import { STAMP_BLOCKS, STAMP_FAMILIES, STAMP_FAMILY_WORDS, STAMP_SEED_MAX, type LayoutSection, type StampSettings } from "../../spec/sections";
 import { arrangementOf, hiddenPieces, type LibraryIndex } from "../../spec/arrangement";
@@ -16,7 +17,7 @@ import { shapeEditor } from "./shape-editor";
 import { BODY_ZONES, CARD_COLS, cardZones, columnWidths, isZone, ZONE_MIN_COLS, ZONE_NAMES, type BodyZone } from "../../spec/card";
 
 // Kinds that show a picture.
-const PICTURE = /image|portrait|avatar|picture|photo/;
+const PICTURE = { test: isPictureKind };
 
 // The shapes offered, width over height. Their words match the Style card's picture shapes.
 export const CANVAS_SHAPES: { ratio: number | null; label: string }[] = [
@@ -97,6 +98,8 @@ export function canvasCard(root: HTMLElement, ref: PieceRef, host: CardHost, lib
     }
     if (p && kind in STAMP_BLOCKS) card.append(stampSettings(p, kind, ref, send));
     if (p && kind.replace(/~\d+$/, "") === "shapecustom") card.append(shapeSettings(p, ref, send));
+    // A picture framed by a drawn shape (dropped on it, Tracey 2026-12-10) keeps the shape editor.
+    else if (p?.settings?.shape && isPictureKind(kind)) card.append(h("p", { class: "tune-note" }, "Your drawn shape frames this picture. Remove the shape to show the whole picture."), shapeSettings(p, ref, send));
     // The header image piece shows the skin's header image: its address lives here, so a buyer who
     // adds one can give it a picture (Tracey's video, 2026-12-09: it showed only a blank box).
     if (kind === "image" && ref.section === "header" && opts.headerImage) {

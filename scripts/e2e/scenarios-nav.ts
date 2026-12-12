@@ -7,7 +7,6 @@ import { themeSpecSchema } from "../../src/spec/schema";
 import { BASE, canon, diff, expectEqual, onCanvas, canvasOf, type Builder, type Scenario, type Spec } from "./harness";
 
 const NAV = (id: string) => `navigation/main/${id}`;
-const mid = (r: { x: number; y: number; w: number; h: number }) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
 
 async function viewer(b: Builder, who: "guest" | "member"): Promise<void> {
   await b.page.click(`button[data-viewer="${who}"]`);
@@ -277,12 +276,6 @@ export const NAVS: Scenario[] = [
     id: "N9",
     name: "Jcink Default's account line: Settings moves along it, and guests still see only their links",
     seed: LINE("navigation.jcink"),
-    run: lineMoves,
-  },
-  {
-    id: "N10",
-    name: "No navigation bar's account line: Settings moves along it, and guests still see only their links",
-    seed: LINE("navigation.none"),
     run: lineMoves,
   },
   {

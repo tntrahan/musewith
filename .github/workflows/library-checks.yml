@@ -83,8 +83,7 @@ jobs:
         run: |
           if [ -d last-gallery ] && [ -f gallery/shots.json ]; then npx tsx scripts/visual-diff.ts last-gallery gallery; else echo "Nothing to compare yet."; fi
 
-      # The drag and drop editor's acceptance scenarios (S1 to S12, docs/editor-rebuild-plan.md
-      # M7): the builder in a real browser, checked by the saved spec, each ending with Undo.
+      # The drag and drop editor's acceptance scenarios (docs/editor.md, "Tests"): the builder in a real browser, checked by the saved spec, each ending with Undo.
       - name: Editor scenarios
         run: |
           npm run build:site

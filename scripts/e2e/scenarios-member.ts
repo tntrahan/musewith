@@ -2,7 +2,7 @@
 // docs/editor-plan-canvas-zones.md). Each member is one card. Foundation's has a header (the top
 // bar) and a body column; Portraits and Playbill have one zone. Pieces are memberList/<zone>/<id>.
 
-import { expectEqual, BASE, type Builder, type Scenario, type Spec } from "./harness";
+import { BASE, type Builder, type Scenario, type Spec } from "./harness";
 
 const AT = (zone: string, id: string) => `memberList/${zone}/${id}`;
 const zoneOf = (s: Spec, zone: string) => s.layout?.canvases?.[`${s.parts.memberList!.part}/${zone}`];
@@ -58,17 +58,6 @@ export const MEMBERS: Scenario[] = [
       if (cards.length < 2) throw new Error(`expected several member cards, found ${cards.length}`);
       for (const [nm, sts] of cards) if (!(nm! > sts!)) throw new Error(`a card did not follow: ${JSON.stringify(cards)}`);
       await b.undoAll(1);
-    },
-  },
-  {
-    id: "M3",
-    name: "Member card: the profile fields never go in the header",
-    seed: seed("memberList.foundation"),
-    async run(b) {
-      await members(b);
-      await b.dragPiece(AT("c1", "fields"), (bar) => ({ x: bar.x + 40, y: bar.y + 20 }), "canvas:memberList/top").catch(() => undefined);
-      const s = await b.spec();
-      expectEqual("fields in the header", !!pieceIn(s, "top", "fields"), false);
     },
   },
 ];

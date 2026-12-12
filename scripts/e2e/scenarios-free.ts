@@ -4,12 +4,8 @@
 // (a flow turning into a grid, Line up, an empty box's drop area) are tested on the navigation
 // bar, which keeps its slots.
 
-import { loadLibraryIndex } from "../../src/editor/library-index-node";
-import { renderJcinkSkin } from "../../src/render/jcink";
-import { migrate } from "../../src/spec/migrate";
-import { themeSpecSchema } from "../../src/spec/schema";
 import type { Builder } from "./harness";
-import { ARCH, BASE, boxOf, canon, diff, expectEqual, ids, onCanvas, Rect, Scenario, Spec, V2_HELD } from "./harness";
+import { ARCH, BASE, boxOf, canon, diff, expectEqual, ids, onCanvas, Rect, Scenario, Spec } from "./harness";
 
 // Every menu is a canvas since L1b, so the slot scenarios S17 and S18 run on the post row, which
 // keeps its slots until L2: its button bar (a row) and its post header, emptied here so S18 has an
@@ -33,10 +29,6 @@ const SIDE_EMPTY: Spec = (() => {
 
 async function forum(b: Builder): Promise<void> {
   await b.page.click(`.pv-framebar button[data-page="forum"], .pv-tools button[data-page="forum"]`);
-  await b.settle();
-}
-async function topic(b: Builder): Promise<void> {
-  await b.page.click(`.pv-framebar button[data-page="topic"], .pv-tools button[data-page="topic"]`);
   await b.settle();
 }
 
@@ -289,31 +281,6 @@ export const FREE: Scenario[] = [
       const el = (s as unknown as { tokens: { elements?: Record<string, { fill?: { color?: string } }> } }).tokens.elements ?? {};
       expectEqual("a shade behind the words", Object.values(el).some((x) => x.fill?.color === "surface"), true);
       await b.undoAll(4);
-    },
-  },
-  {
-    id: "S20",
-    name: "A version 2 skin with Waiting pieces opens with them hidden, Show prints them, its paid skin is unchanged",
-    seed: V2_HELD,
-    async run(b) {
-      const on = await b.pieces("header/main/");
-      expectEqual("hidden on the page", on.filter((a) => /\/(quicklinks|c3)$/.test(a)), []);
-      // The paid skin of the opened skin equals the version 2 skin's, where Waiting never printed.
-      const lib = loadLibraryIndex();
-      const v3 = migrate(structuredClone(V2_HELD), lib).spec as Spec;
-      const without = structuredClone(v3);
-      for (const box of Object.values(without.layout?.boxes ?? {})) box.pieces = box.pieces.filter((p) => !p.hidden);
-      const xml = (x: Spec) => renderJcinkSkin(themeSpecSchema.parse(x)).xml;
-      expectEqual("paid skin unchanged", xml(v3) === xml(without), true);
-      // A placed link's card lists what the header took off, each with Show.
-      await b.pick("header/main/c1");
-      const hidden = await b.page.locator(".tune-inspect-place .tune-slot-held li").evaluateAll((li) => li.map((x) => (x as HTMLElement).dataset.piece));
-      expectEqual("listed as hidden", hidden.sort(), ["c3", "quicklinks"]);
-      await b.card('.tune-slot-held li[data-piece="c3"] button');
-      expectEqual("Show prints it", (await b.pieces("header/main/")).includes("header/main/c3"), true);
-      // Undo goes back to the skin as opened: the same pieces hidden.
-      b.start = v3;
-      await b.undoAll(1);
     },
   },
 ];

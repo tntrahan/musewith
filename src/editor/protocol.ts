@@ -243,6 +243,7 @@ export interface SlotMeta {
   mode: "flow" | "grid";
   axis: "row" | "column";
   lined?: true; // a flow the buyer lined up: drops insert (rule 5)
+  page?: true; // a page zone (above, under, left, right, footer): its empty spot gives way to boxes with pieces
   // Grid mode: its columns and the visible pieces' cells. A flow that is not lined: its starting
   // grid (startGrid), which the first drop turns it into (rule 4).
   cols?: number;

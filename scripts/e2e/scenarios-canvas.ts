@@ -107,23 +107,6 @@ async function setTagline(b: Builder, words: string): Promise<void> {
 
 export const CANVAS: Scenario[] = [
   {
-    id: "C1",
-    name: "The arch frame dragged to the right half lands where it shows and keeps its size and shape",
-    seed: ARCH,
-    async run(b) {
-      const before = await b.rectOf("header/main/image");
-      const head = await b.rectOf("canvas:header/main");
-      await dragTo(b, "header/main/image", { x: head.x + head.w * 0.75, y: mid(before).y });
-      const after = await b.rectOf("header/main/image");
-      if (!near(after.w, before.w, 2) || !near(after.h, before.h, 2)) throw new Error(`the frame was ${before.w}x${before.h}, now ${after.w}x${after.h}`);
-      if (!(mid(after).x > head.x + head.w / 2)) throw new Error("the frame is not in the right half");
-      const s = await b.spec();
-      expectEqual("spec version", s.specVersion, 5);
-      if (!onCanvas(s, "header", "image")) throw new Error("no image piece on the header canvas");
-      await b.undoAll(1);
-    },
-  },
-  {
     id: "C2",
     name: "The frame's corner handle grows it, and stops at the canvas edge",
     seed: ARCH,

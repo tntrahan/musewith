@@ -269,9 +269,11 @@ export function shapeCss(shapes: Shape[]): string {
     const key = shapeKey(shape);
     if (seen.has(key)) continue;
     seen.add(key);
-    const sel = `.mwb-shape-custom[data-mw-shape="${key}"]`;
+    // A drawn shape piece, or a picture it frames.
+    const sel = `[data-mw-shape="${key}"]`;
     const d = shapePath(shape);
     out += `${sel} {\n  ${mask(maskUrl(`<path d="${d}"/>`))}\n}\n`;
+    if (shape.line) out += `${sel}:not(.mwb-shape) {\n  position: relative;\n}\n`;
     if (shape.line) out += `${sel}::after {\n  ${shapeLineCss(shape, ELEMENT_COLORS[shape.line.color as keyof typeof ELEMENT_COLORS].css)}\n}\n`;
   }
   return out;

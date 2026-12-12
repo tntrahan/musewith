@@ -20,6 +20,11 @@ import {
   isBox,
   listColumns,
   MAKER_COLS,
+  MAKER_ROW,
+  MAKER_ROWS_MAX,
+  MAKER_TURN_MAX,
+  MAKER_LAYER_MAX,
+  colPx,
   MAKER_ENTRIES_MAX,
   MAKER_NAME_MAX,
   MAKER_WIDTH,
@@ -106,7 +111,12 @@ const item = (id: string | null) => spec?.items.find((i) => i.id === id) ?? null
 // ---------- The template ----------
 
 const EDIT_CSS = `
-:host { display: block; }
+:host { display: block; position: relative; }
+.mk-tools { position: absolute; z-index: 20; display: flex; gap: 2px; padding: 3px; background: #1f2937; border-radius: 8px; box-shadow: 0 4px 12px rgba(0, 0, 0, .25); font: 13px/1 system-ui, sans-serif; }
+.mk-tools button { min-width: 30px; height: 28px; padding: 0 7px; border: 0; border-radius: 5px; background: transparent; color: #fff; font: inherit; cursor: pointer; }
+.mk-tools button:hover:not(:disabled), .mk-tools button:focus-visible { background: #374151; }
+.mk-tools button:disabled { opacity: .35; cursor: default; }
+.mk-tools [data-tool="grip"] { cursor: grab; touch-action: none; }
 [data-mi] { outline: 1px dashed rgba(60, 60, 60, .25); outline-offset: -1px; cursor: move; touch-action: none; }
 [data-mi].mk-sel { outline: 2px solid #2563eb; outline-offset: -2px; z-index: 5; }
 .mk-handle { position: absolute; right: -7px; bottom: -7px; width: 14px; height: 14px; border-radius: 50%; background: #2563eb; border: 2px solid #fff; cursor: nwse-resize; z-index: 6; }
@@ -151,6 +161,7 @@ function draw(): void {
     if (el) {
       el.classList.add("mk-sel");
       el.append(h("span", { class: "mk-handle", "data-handle": "1", "aria-hidden": "true" }));
+      root.append(toolbar(el, item(picked)!));
     } else picked = null;
   }
   side();
@@ -160,6 +171,56 @@ function draw(): void {
   if (!$("#mk-code").hidden) code.value = printTemplate(spec).code;
 }
 const prefix = () => printTemplate({ ...spec!, items: [] }).html.match(/class="([^"]+)"/)![1]!;
+
+// The picked piece's toolbar (Tracey, 2026-12-10, like the Skin Builder's): turn, layers, copy
+// and remove. It sits above the piece, upright even when the piece is turned. Drag the middle
+// turn button to turn freely (5 degree steps, Shift for 1).
+function toolbar(el: Element, it: Item): HTMLElement {
+  const b = (tool: string, words: string, label: string, off = false) => {
+    const x = h("button", { type: "button", "data-tool": tool, "aria-label": label, title: label }, words);
+    if (off) x.disabled = true;
+    return x;
+  };
+  const turn = it.turn ?? 0;
+  const layer = it.layer ?? 0;
+  const bar = h(
+    "div",
+    { class: "mk-tools", role: "toolbar", "aria-label": "Piece tools" },
+    b("left", "↺", "Turn left 15 degrees"),
+    b("grip", `${turn}°`, "Drag to turn. Hold Shift for small steps"),
+    b("right", "↻", "Turn right 15 degrees"),
+    b("forward", "▲", "Bring forward", layer >= MAKER_LAYER_MAX),
+    b("back", "▼", "Send back", layer <= -MAKER_LAYER_MAX),
+    ...(isBox(it) ? [] : [b("copy", "⧉", "Copy")]),
+    b("delete", "🗑", isBox(it) ? "Remove box and its pieces" : "Remove"),
+  );
+  const host = $("#mk-host").getBoundingClientRect();
+  const r = el.getBoundingClientRect();
+  bar.style.left = `${Math.max(0, r.left - host.left)}px`;
+  bar.style.top = `${Math.max(0, r.top - host.top - 40)}px`;
+  return bar;
+}
+const turnTo = (t: TemplateSpec, id: string, deg: number): TemplateSpec => {
+  const next = structuredClone(t);
+  const it = next.items.find((i) => i.id === id)!;
+  // Into -180 to 180.
+  const d = ((((Math.round(deg) + 180) % 360) + 360) % 360) - 180;
+  if (d) it.turn = d;
+  else delete it.turn;
+  return next;
+};
+function useTool(tool: string, it: Item): void {
+  if (!spec) return;
+  if (tool === "left" || tool === "right") change(turnTo(spec, it.id, (it.turn ?? 0) + (tool === "left" ? -15 : 15)));
+  else if (tool === "forward" || tool === "back")
+    edit(it.id, (i) => {
+      const l = Math.max(-MAKER_LAYER_MAX, Math.min(MAKER_LAYER_MAX, (i.layer ?? 0) + (tool === "forward" ? 1 : -1)));
+      if (l) i.layer = l;
+      else delete i.layer;
+    });
+  else if (tool === "copy") duplicate(it);
+  else if (tool === "delete") remove(it);
+}
 
 // The grid's columns and rows, measured, so a pointer maps to a cell.
 function gridAt(): { left: number; top: number; col: number; rows: number[] } | null {
@@ -187,12 +248,48 @@ function rowAt(g: { top: number; rows: number[] }, clientY: number): number {
   return y > last + 8 && i === g.rows.length - 1 ? i + Math.floor((y - last) / 8) : i;
 }
 
+// A picture let go over a shape piece fills it: the shape becomes the picture's frame
+// (Tracey, 2026-12-10). The picture takes the shape's place, size, turn and layer, and the
+// shape piece goes. Only within one box, where both sit on the same grid.
+function framed(t: TemplateSpec, id: string): TemplateSpec {
+  const pic = t.items.find((i) => i.id === id);
+  if (!pic || PIECES[pic.kind]?.holds !== "picture") return t;
+  const cx = pic.frame.x + pic.frame.w / 2;
+  const cy = pic.frame.y + pic.frame.h / 2;
+  const home = (i: Item) => parentsOf(t.items).get(i.id);
+  const under = t.items.filter((i) => i.kind === "shape" && home(i) === home(pic) && cx >= i.frame.x && cx <= i.frame.x + i.frame.w && cy >= i.frame.y && cy <= i.frame.y + i.frame.h);
+  const sh = under[under.length - 1];
+  if (!sh) return t;
+  // A shape piece not drawn yet is a plain box: the picture takes its place and size only.
+  const next: Item = { ...pic, frame: { ...sh.frame } };
+  if (sh.shape) next.shape = structuredClone(sh.shape);
+  else delete next.shape;
+  if (sh.turn) next.turn = sh.turn;
+  else delete next.turn;
+  if (sh.layer) next.layer = sh.layer;
+  note("Your picture now fills the shape.");
+  return { ...t, items: t.items.filter((i) => i.id !== sh.id).map((i) => (i.id === id ? next : i)) };
+}
+let turning: { id: string; cx: number; cy: number; a0: number; t0: number; base: TemplateSpec; moved: boolean } | null = null;
 function wireStage(): void {
   let drag: { id: string; resize: boolean; sx: number; sy: number; row0: number; f0: Item["frame"]; g: NonNullable<ReturnType<typeof gridAt>>; base: TemplateSpec; moved: boolean } | null = null;
   root.addEventListener("pointerdown", (ev) => {
     const e = ev as PointerEvent;
     if (view !== "edit" || !spec) return;
     const t = e.target as Element;
+    const tools = t.closest(".mk-tools");
+    if (tools) {
+      const it = item(picked);
+      if (!it || t.closest("[data-tool]")?.getAttribute("data-tool") !== "grip") return;
+      // Turning: the angle from the piece's middle to the pointer.
+      e.preventDefault();
+      const r = root.querySelector(`[data-mi="${it.id}"]`)!.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      turning = { id: it.id, cx, cy, a0: Math.atan2(e.clientY - cy, e.clientX - cx), t0: it.turn ?? 0, base: spec, moved: false };
+      ($("#mk-host") as HTMLElement).setPointerCapture?.(e.pointerId);
+      return;
+    }
     const el = t.closest("[data-mi]");
     if (!el) {
       picked = null;
@@ -211,7 +308,23 @@ function wireStage(): void {
     $("#mk-stage").focus({ preventScroll: true });
   });
   const host = $("#mk-host");
+  root.addEventListener("click", (e) => {
+    const tool = (e.target as Element).closest(".mk-tools [data-tool]")?.getAttribute("data-tool");
+    const it = item(picked);
+    if (tool && tool !== "grip" && it) useTool(tool, it);
+  });
   host.addEventListener("pointermove", (e) => {
+    if (turning && spec) {
+      const a = Math.atan2(e.clientY - turning.cy, e.clientX - turning.cx);
+      const step = e.shiftKey ? 1 : 5;
+      const deg = Math.round((turning.t0 + ((a - turning.a0) * 180) / Math.PI) / step) * step;
+      const next = turnTo(turning.base, turning.id, deg);
+      if (JSON.stringify(next) === JSON.stringify(spec)) return;
+      turning.moved = true;
+      spec = next;
+      draw();
+      return;
+    }
     if (!drag || !spec) return;
     const dc = Math.round((e.clientX - drag.sx) / drag.g.col);
     const dr = rowAt(drag.g, e.clientY) - drag.row0;
@@ -224,11 +337,20 @@ function wireStage(): void {
     draw();
   });
   const end = () => {
+    if (turning && spec) {
+      const d = turning;
+      turning = null;
+      if (!d.moved) return;
+      const done = spec;
+      spec = d.base;
+      change(done);
+      return;
+    }
     if (!drag || !spec) return;
     const d = drag;
     drag = null;
     if (!d.moved) return;
-    const done = spec;
+    const done = d.resize ? spec : framed(spec, d.id);
     spec = d.base;
     change(done);
   };
@@ -414,7 +536,9 @@ function pieceCard(it: Item): HTMLElement {
       );
     }
   }
-  if (it.kind === "shape") {
+  // A picture framed by a shape keeps the shape editor, and can drop the shape.
+  if (it.kind === "shape" || (it.shape && PIECES[it.kind]?.holds === "picture")) {
+    if (it.kind !== "shape") card.append(h("p", { class: "mk-hint" }, "This picture is framed by your shape. Remove the shape to show the whole picture."));
     card.append(
       shapeEditor(
         `mk-${it.id}`,
@@ -425,15 +549,24 @@ function pieceCard(it: Item): HTMLElement {
             else delete i.shape;
           }),
         ROLES,
+        false,
       ),
     );
   }
   if (isBox(it)) card.append(...boxControls(it));
   if (it.repeat) card.append(listCard(it));
-  // Where it sits, for keyboard users and exact numbers.
+  // Its size in pixels (Tracey, 2026-12-10: grid units confused, and dragging places it, so
+  // there is no place box). Sizes snap to the grid: a column across, 8 px down. Arrow keys
+  // still move a picked piece, and Shift with an arrow sizes it.
   const f = it.frame;
+  const col = colPx(spec!.kind);
   const pos = h("div", { class: "mk-row mk-pos" });
-  for (const [key, label, hi] of [["x", "Across", MAKER_COLS - 1], ["y", "Down", 800], ["w", "Wide", MAKER_COLS], ["h", "Tall", 800]] as const) pos.append(field(label, number(f[key], key === "w" || key === "h" ? 1 : 0, hi, (v) => change(setFrame(spec!, it.id, { ...f, [key]: v })))));
+  pos.append(
+    field("Width (px)", number(Math.round(f.w * col), Math.ceil(col), Math.round(MAKER_COLS * col), (v) => change(setFrame(spec!, it.id, { ...f, w: Math.max(1, Math.round(v / col)) })))),
+    field("Height (px)", number(f.h * MAKER_ROW, MAKER_ROW, MAKER_ROWS_MAX * MAKER_ROW, (v) => change(setFrame(spec!, it.id, { ...f, h: Math.max(1, Math.round(v / MAKER_ROW)) })))),
+    field("Turn (°)", number(it.turn ?? 0, -MAKER_TURN_MAX, MAKER_TURN_MAX, (v) => change(turnTo(spec!, it.id, v)))),
+    field("Layer", number(it.layer ?? 0, -MAKER_LAYER_MAX, MAKER_LAYER_MAX, (v) => edit(it.id, (i) => (v ? (i.layer = v) : delete i.layer)))),
+  );
   card.append(pos);
   const del = h("button", { type: "button", class: "button button-quiet" }, isBox(it) ? "Remove box and its pieces" : "Remove");
   del.addEventListener("click", () => remove(it));
@@ -458,7 +591,7 @@ function boxControls(it: Item): HTMLElement[] {
   ];
   if (b.shape)
     out.push(
-      shapeEditor(`mk-box-${it.id}`, b.shape, (next) => set((s) => (next ? (s.shape = next) : delete s.shape)), ROLES),
+      shapeEditor(`mk-box-${it.id}`, b.shape, (next) => set((s) => (next ? (s.shape = next) : delete s.shape)), ROLES, false),
       h("p", { class: "small" }, "The shape trims the box, its border and shadow too. Keep pieces away from its edges."),
     );
   return out;

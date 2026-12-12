@@ -86,4 +86,27 @@ describe("starting layouts", () => {
       expect(jcinkProblems(printTemplate(t).code), key).toEqual([]);
     }
   });
+
+  it("turns and layers a piece, and frames only pictures with a drawn shape (Tracey, 2026-12-10)", () => {
+    const { t } = build();
+    const turned = structuredClone(t);
+    turned.items[0]!.turn = 30;
+    turned.items[0]!.layer = 2;
+    expect(checkTemplate(turned, FONTS)).toBeNull();
+    const css = printTemplate(turned).code;
+    expect(css).toContain("transform: rotate(30deg)");
+    expect(css).toContain("z-index: 3");
+    const far = structuredClone(t);
+    far.items[0]!.turn = 200;
+    expect(checkTemplate(far, FONTS)).toMatch(/turns/);
+    const shape = { points: [{ x: 0, y: 0 }, { x: 1000, y: 0 }, { x: 500, y: 1000 }] };
+    const words = structuredClone(t);
+    words.items[0]!.shape = shape;
+    expect(checkTemplate(words, FONTS)).toMatch(/Only shapes and pictures/);
+    const pic = structuredClone(t);
+    const av = pic.items.find((i) => i.kind === "avatar")!;
+    av.shape = shape;
+    expect(checkTemplate(pic, FONTS)).toBeNull();
+    expect(printTemplate(pic).code).toMatch(/mask: url/);
+  });
 });

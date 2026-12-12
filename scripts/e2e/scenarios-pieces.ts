@@ -6,7 +6,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { BASE, ROOT, expectEqual, onCanvas, type Builder, type Scenario, type Spec } from "./harness";
+import { BASE, ROOT, boxOf, expectEqual, onCanvas, shownOf, type Builder, type Scenario, type Spec } from "./harness";
 
 // Build your own header, with an ornament style picked (Celestial) and no ornament spot on.
 const CUSTOM: Spec = (() => {
@@ -17,6 +17,13 @@ const CUSTOM: Spec = (() => {
 })();
 
 const JCINK = (JSON.parse(fs.readFileSync(path.join(ROOT, "skin-builder/preview/pack/specs.json"), "utf8")) as { id: string; spec: Spec }[]).find((x) => x.id === "jcink-default")!.spec;
+
+// Split cover (Tracey, 2026-12-10: a picture address on its image half showed no picture).
+const SPLIT: Spec = (() => {
+  const s = structuredClone(BASE.spec);
+  s.parts.header = { part: "header.split", modifiers: {} } as Spec["parts"][string];
+  return s;
+})();
 
 const closeDrawer = async (b: Builder) => {
   if (await b.page.isVisible("#pv-drawer")) await b.page.click("#pv-add");
@@ -258,4 +265,69 @@ export const PIECES: Scenario[] = [
       if (/Least height|Most width|Width in pixels/.test(size.text) || !/Drag a handle/.test(size.text)) throw new Error(`Size still offers sizes: ${size.text.slice(0, 200)}`);
     },
   },
+  {
+    id: "C22",
+    name: "Split cover: a picture address on the image half shows the picture",
+    seed: SPLIT,
+    async run(b) {
+      await b.select("header/main/image");
+      await b.page.fill(".tune-canvas-pic", "https://picsum.photos/200/300");
+      await b.page.locator(".tune-canvas-pic").evaluate((e) => e.dispatchEvent(new Event("change")));
+      await b.settle();
+      const look = await (await b.frame()).frame.evaluate(() => {
+        const e = document.querySelector('[data-mw-piece="header/main/image"]') as HTMLElement | null;
+        const all = e ? [e, ...e.querySelectorAll<HTMLElement>("*")] : [];
+        return { piece: !!e, w: e?.offsetWidth ?? 0, h: e?.offsetHeight ?? 0, bgs: all.map((x) => getComputedStyle(x).backgroundImage).filter((x) => x !== "none"), html: e?.outerHTML.slice(0, 300) ?? "" };
+      });
+      if (!look.bgs.some((x) => x.includes("picsum.photos"))) throw new Error(`the image half shows no picture: ${JSON.stringify(look)}`);
+    },
+  },
+  {
+    id: "C23",
+    name: "Page zones: the search bar leaves the header for the right side, and a link goes under the header",
+    async run(b) {
+      // Tracey, 2026-12-10: the header canvas had taken in the page zones, so nothing could sit
+      // beside the board or between the header and the board.
+      await b.dragToSpot("header/main/search", "header/right");
+      let s = await b.spec();
+      if (!shownOf(s, "header", "right")?.some((p) => p.id === "search")) throw new Error(`the right side holds ${JSON.stringify(boxOf(s, "header", "right"))}`);
+      if (onCanvas(s, "header", "search")) throw new Error("the search bar is still on the header canvas");
+      // Classes are scrambled in the preview: find the piece by its address.
+      const w = await (await b.frame()).frame.evaluate(() => (document.querySelector('[data-mw-piece="header/right/search"]') as HTMLElement | null)?.offsetWidth ?? 0);
+      if (w < 150) throw new Error(`the search bar in the right side is ${w}px wide`);
+      await b.dragToSpot("header/main/boardname", "header/under");
+      s = await b.spec();
+      // The menu has its own board name, so the moved one takes a new id (boardname~2).
+      if (!shownOf(s, "header", "under")?.some((p) => p.entry === "boardname")) throw new Error(`the zone under the header holds ${JSON.stringify(boxOf(s, "header", "under"))}`);
+    },
+  },
+  {
+    id: "C24",
+    name: "The header image let go over a drawn shape fills it, and the drawing frames it",
+    seed: CUSTOM,
+    async run(b) {
+      // Tracey, 2026-12-10: a picture dragged into a custom shape means the shape is its frame.
+      await b.chip("Your own shape", besideTagline(b, 200, -60));
+      await closeDrawer(b);
+      // Draw it: an arch from the shape's starting shapes.
+      await b.select("header/main/shapecustom");
+      await b.page.selectOption(".tune-shape-start select", "arch");
+      await b.settle();
+      const shape = onCanvas(await b.spec(), "header", "shapecustom");
+      if (!shape?.settings) throw new Error("no drawn shape on the header");
+      await b.dragPiece("header/main/image", (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 }), "header/main/shapecustom");
+      const s = await b.spec();
+      if (onCanvas(s, "header", "shapecustom")) throw new Error("the drawn shape is still on the header");
+      const img = onCanvas(s, "header", "image");
+      expectEqual("the picture takes the shape's frame", img?.frame, shape.frame);
+      const mask = await (await b.frame()).frame.evaluate(() => {
+        const e = document.querySelector('[data-mw-piece="header/main/image"]');
+        const el = e?.matches("[data-mw-shape]") ? e : e?.querySelector("[data-mw-shape]");
+        return el ? getComputedStyle(el).maskImage || getComputedStyle(el).webkitMaskImage : "";
+      });
+      if (!mask.includes("url(")) throw new Error(`the framed picture has no mask (${mask})`);
+      expectEqual("the picture keeps the drawing", JSON.stringify(img?.settings?.shape), JSON.stringify(shape.settings.shape));
+    },
+  },
 ];
+

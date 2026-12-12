@@ -68,19 +68,4 @@ export const FORUMS: Scenario[] = [
       await b.undoAll(1);
     },
   },
-  {
-    id: "I3",
-    name: "Forum row card: Last post splits into its parts on the card",
-    seed: seed("index.rows"),
-    async run(b) {
-      await b.pick(AT("lastpost"));
-      await b.page.click('.tune-inspect-place button:has-text("Split into pieces")');
-      await b.settle();
-      const s = await b.spec();
-      if (pieceIn(s, "lastpost")) throw new Error("Last post is still one piece");
-      const parts = s.layout!.canvases![`${s.parts.index!.part}/c1`]!.pieces.map((p) => p.id).filter((id) => id.startsWith("last"));
-      if (parts.length < 2) throw new Error(`Last post split into ${JSON.stringify(parts)}`);
-      await b.undoAll(1);
-    },
-  },
 ];

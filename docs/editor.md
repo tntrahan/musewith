@@ -120,4 +120,12 @@ Every element of every part and block has an address, `<source>@<path>` (`src/re
 ## Tests
 
 - Unit: `drop.test.ts`, `edits.test.ts`, `arrangement.test.ts` (the card, jsdom), `frame.test.ts` (the drag machine and the scene, jsdom), `migrate.test.ts`, `addresses.test.ts`, and `preview.test.ts` (the preview equals the paid skin).
-- Acceptance: `npm run build:site`, then `npx tsx scripts/e2e-editor.ts [--only S1,S2]`. Scenarios S1 to S35 (`scripts/e2e/scenarios-*.ts`, on the harness in `scripts/e2e/harness.ts`) drag pieces in a real browser, check the saved spec, and end with Undo back to the starting spec. `E2E_SLOW=4` slows the page down 4 times to catch timing slips. CI runs it on every push to `dev`.
+- Acceptance: `npm run build:site`, then `npx tsx scripts/e2e-editor.ts [--only S5,S6]`. Scenarios (`scripts/e2e/scenarios-*.ts`, on the harness in `scripts/e2e/harness.ts`) drag pieces in a real browser, check the saved spec, and end with Undo back to the starting spec. `E2E_SLOW=4` slows the page down 4 times to catch timing slips. CI runs it on every push to `dev`.
+- Test audit (Tracey, 2026-12-12: every test must earn its place). Cut because another scenario or a unit test does the same job: S1 and S2 (header canvas moves, kept in C3, S36 and S37), S3 and S4 (Hero panel to the edges and wider, kept in C2, C5 and C9), C1 (frame across the canvas, kept in S16), S11 (phone view, kept in C6 and S35), S20 (retired Waiting pieces, kept in `migrate.test.ts`), S22 (a second copy test, kept in S21), N10 (same line move as N9), R3 and M3 (the "never goes in the header" refusal, kept in P3), R4 (phone stacking, kept in P6) and I3 (Last post split, kept in S5 and T3). Their ids are not reused.
+
+## Pictures framed by drawn shapes (Tracey, 2026-12-10)
+
+- A picture piece (kind matches `isPictureKind` in `src/spec/canvas.ts`) let go over a drawn shape on the same canvas fills it: `framedBy` in `src/editor/canvas-edits.ts` gives the picture the shape's frame and layer, moves the drawing to the picture's `settings.shape` and removes the shape piece. A shape not drawn yet gives the frame only.
+- The printer puts `data-mw-shape` on the picture block's outer element (`shapeAttrs` in `src/render/blocks.ts`, which now takes the piece's kind) and `shapeCss` masks any `[data-mw-shape]`. Only drawn shapes and pictures take a shape (`src/editor/settings.ts`, and the printer refuses others).
+- The picture's canvas card keeps the shape editor. Scenario C24.
+- Page zones (above, under the header, left, right, footer) are page slots (`page: true` in `library/base/zones/zones.json`): they stay slots beside a header canvas, like buyer boxes. Scenario C23. A piece dropped into an empty box keeps its page width, up to the whole box.

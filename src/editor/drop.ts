@@ -56,6 +56,7 @@ export interface SlotScene {
   cells?: { id: PieceId; cell: GridCell }[];
   sizes?: Record<string, { w: number; h: number }>; // the part's own size per kind (grid.place)
   empty?: true; // an empty box: its rect is the 48 px drop area (rule 6)
+  page?: true; // a page zone beside the header and board
   // Fine rows (T2): ys are FINE_ROW px rows. fine: the box is not fine yet, so a drop carries
   // where every piece sits now in fine rows (cells holds the same), and applyEdit turns it fine.
   fineRows?: true;
@@ -180,7 +181,9 @@ export function resolveDropAt(scene: SlotScene[], p: { x: number; y: number }, d
   if (s.empty) {
     const e = s;
     const beside = (r: Rect) => r.left > e.rect.left + 2 && r.top <= e.rect.top + 2 && r.bottom > e.rect.top;
-    const real = found.find((o) => !o.empty && o.depth >= e.depth && inRect(o.base ?? o.rect) && beside(o.base ?? o.rect));
+    // An empty page zone's marker sits at the edge of the header or the board, so its drop area
+    // lies over them: there any box with pieces really under the point wins, at any depth.
+    const real = found.find((o) => !o.empty && (e.page || (o.depth >= e.depth && beside(o.base ?? o.rect))) && inRect(o.base ?? o.rect));
     if (real) s = real;
   }
   // A box reaches the point only by its spare rows (outside its base), and the box really under the point refuses
@@ -257,6 +260,9 @@ function gridTarget(s: SlotScene, p: { x: number; y: number }, drag: DragInfo): 
   const size = s.fineRows && !home ? { w: size0.w, h: Math.max(1, Math.round(tall / FINE_ROW)) } : size0;
   let w = Math.max(1, Math.min(cols, size.w));
   let h = Math.max(1, Math.min(rows, size.h));
+  // An empty box has no layout of its own: a piece from elsewhere keeps its width on the page, up
+  // to the whole box (Tracey, 2026-12-10: a search bar moved into a narrow side shrank to 57 px).
+  if (s.empty && !home && drag.self?.[0] && colW > 0) w = Math.min(cols, Math.max(w, Math.ceil((drag.self[0].right - drag.self[0].left - 1) / colW)));
   // From elsewhere the piece takes this box's size for it: those cells center on the point (the
   // dragged piece's middle, or the pointer for a chip from Add pieces).
   const grabOf = (w: number, h: number) => (home && drag.grab ? drag.grab : [Math.floor((w - 1) / 2), Math.floor((h - 1) / 2)]);

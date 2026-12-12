@@ -121,3 +121,9 @@ Search, sort, group buttons and tabs come with their own small script, as in tod
 1. Shape creator first, then the template maker. Keep token use low while building.
 2. A blank page starts with a choice: Post (fits inside a post, about 600 px wide) or Page (a full Webpage Maker page).
 3. List entries are typed or pasted by the buyer for now. Many scripts already automate member lists and face claims. A MuseWith script for that comes at the end of the project.
+
+## Tracey's test notes, 2026-12-10
+
+- Sizes show in pixels (Width, Height), snapped to the grid: a column across, 8 px down. Across and Down are gone, since dragging places a piece. Arrow keys still move a picked piece, Shift with an arrow sizes it.
+- The picked piece has a toolbar above it: turn left, turn right, a turn grip to drag (5 degree steps, Shift for 1), bring forward, send back, copy and remove. Every piece turns as a whole with CSS (`turn`, -180 to 180) and sits on a layer (`layer`, -10 to 10). The shape editor's point Turn row is hidden in the maker, since turning the points squeezed the shape into its box.
+- A picture let go over a shape piece fills it: the picture takes the shape's place, size, turn and layer, the drawn shape frames it, and the shape piece goes. The picture's card keeps the shape editor, so the shape can be changed or taken off.
