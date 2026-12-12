@@ -504,11 +504,11 @@ function pieceCard(it: Item): HTMLElement {
   const k = PIECES[it.kind]!;
   const card = h("section", { class: "mk-card", "aria-label": k.label });
   card.append(h("h2", { class: "mk-h" }, k.label));
-  if (k.holds === "words" || k.holds === "lines" || k.holds === "link") {
+  if (k.holds === "words" || k.holds === "lines" || k.holds === "link" || k.holds === "member") {
     const area = h("textarea", { rows: k.holds === "lines" || it.kind === "text" || it.kind === "posttext" ? "5" : "2", maxlength: "4000" });
     area.value = it.text ?? k.text ?? "";
     area.addEventListener("change", () => edit(it.id, (i) => (i.text = area.value)));
-    const hint = { lines: " One per line.", words: it.kind === "chips" ? " Split them with commas." : "", link: "", picture: "", none: "" }[k.holds];
+    const hint = { lines: " One per line.", words: it.kind === "chips" ? " Split them with commas." : "", link: "", member: "", picture: "", none: "" }[k.holds];
     card.append(field(`Words.${hint}`, area));
     if (it.kind === "bars") card.append(h("p", { class: "small" }, 'Write each bar as "Label: 70" for 70%.'));
     if (it.kind === "facts") card.append(h("p", { class: "small" }, 'Write each fact as "Label: words".'));
@@ -517,6 +517,19 @@ function pieceCard(it: Item): HTMLElement {
     const src = h("input", { type: "url", placeholder: "https://", value: it.src ?? "" });
     src.addEventListener("change", () => edit(it.id, (i) => (i.src = src.value.trim())));
     card.append(field("Picture address", src));
+  }
+  if (k.holds === "member") {
+    const inList = (() => {
+      const p = parentsOf(spec!.items).get(it.id);
+      return !!p && item(p)?.kind === "listbox";
+    })();
+    const what = it.kind === "profilebtn" ? "opens the member's profile" : "starts a message to the member";
+    if (inList) card.append(h("p", { class: "small" }, `This button ${what}. Each entry's member number goes in the list's table, under Member number.`));
+    else {
+      const no = h("input", { type: "text", inputmode: "numeric", pattern: "[0-9]*", maxlength: "9", placeholder: "12", value: it.member ?? "" });
+      no.addEventListener("change", () => edit(it.id, (i) => (i.member = no.value.replace(/\D/g, ""))));
+      card.append(field("Member number", no), h("p", { class: "small" }, `This button ${what}. The number is at the end of the member's profile address (showuser=12), or in the Admin CP.`));
+    }
   }
   if (k.holds === "link") {
     const href = h("input", { type: "url", placeholder: "https://", value: it.href ?? "" });
@@ -618,7 +631,7 @@ function listCard(it: Item): HTMLElement {
       const inp = h("input", { type: "text", value: e[c.key] ?? "", "aria-label": `Entry ${n + 1}, ${c.label}` });
       inp.addEventListener("change", () =>
         edit(it.id, (i) => {
-          const v = inp.value.trim();
+          const v = c.key === "mid" ? inp.value.replace(/\D/g, "").slice(0, 9) : inp.value.trim();
           if (v) i.repeat!.entries[n]![c.key] = v;
           else delete i.repeat!.entries[n]![c.key];
         }),

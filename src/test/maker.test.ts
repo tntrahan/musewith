@@ -62,6 +62,34 @@ describe("template maker", () => {
   });
 });
 
+describe("Profile and Message buttons", () => {
+  it("build Jcink's own links from each entry's member number, one number shared by both", () => {
+    let t: TemplateSpec = emptyTemplate("page", "Members");
+    const list = addPiece(t, "listbox", null);
+    t = list.t;
+    const box = () => t.items.find((i) => i.id === list.id)!;
+    for (const k of ["name", "profilebtn", "messagebtn"]) t = addPiece(t, k, box()).t;
+    const cols = listColumns(t, list.id);
+    expect(cols.filter((c) => c.key === "mid")).toHaveLength(1);
+    box().repeat!.entries = [{ mid: "12" }, { mid: "" }];
+    expect(checkTemplate(t, FONTS)).toBeNull();
+    const { html } = printTemplate(t);
+    expect(html).toContain('href="/index.php?showuser=12"');
+    expect(html).toContain('href="/index.php?act=Msg&amp;CODE=04&amp;MID=12"');
+    expect(html).toContain('href="#"'); // the second entry has no number yet
+    box().repeat!.entries = [{ mid: "12x" }];
+    expect(checkTemplate(t, FONTS)).toMatch(/digits/);
+  });
+  it("outside a list, the button keeps its own member number", () => {
+    let t: TemplateSpec = emptyTemplate("page", "Card");
+    const b = addPiece(t, "profilebtn", null);
+    t = b.t;
+    t.items.find((i) => i.id === b.id)!.member = "7";
+    expect(checkTemplate(t, FONTS)).toBeNull();
+    expect(printTemplate(t).html).toContain('href="/index.php?showuser=7"');
+  });
+});
+
 describe("match my skin", () => {
   it("takes the skin's opening theme colors and fonts, and keeps what it can't use", async () => {
     const { lookFromSkin, defaultLook } = await import("../maker/spec");

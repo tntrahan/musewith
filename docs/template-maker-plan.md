@@ -80,6 +80,10 @@ Jcink's Webpage Maker pages are static HTML. They can't ask the board for its me
 
 Search, sort, group buttons and tabs come with their own small script, as in today's templates. They work on any entry in a Repeat box, whatever pieces it holds. They read the words a piece shows, never the board.
 
+Built so far: search and group buttons. Sort and tabs are not built yet. A list is static: every entry is typed or pasted, so a new member shows only once someone adds them.
+
+**Profile and Message buttons (Tracey, 2026-12-12).** Two pieces in Lists and face claims. Each builds Jcink's own link from a member number: `/index.php?showuser=N` for the profile and `/index.php?act=Msg&CODE=04&MID=N` for a new message, the forms the test board prints (`reference/captures/`). The links are board-relative, so they work on any board. In a list, each entry has one Member number column, shared by both buttons. Outside a list, the piece card takes the number. Digits only. An entry with no number links to `#`. The Members start uses them in place of a plain Link button.
+
 **How it works**
 
 - A template spec, stored like a skin's: its type, the canvas (pieces, boxes, frames), its look tokens and the buyer's entries. Saved on the buyer's account with the skin.

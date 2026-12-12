@@ -67,13 +67,17 @@ export interface Item {
   text?: string;
   src?: string;
   href?: string;
+  // A Profile or Message button outside a list: the member's number on the board (Admin CP,
+  // Members). In a list, each entry carries its own under "mid".
+  member?: string;
   st?: PieceStyle;
   box?: BoxStyle;
   shape?: Shape; // a drawn shape piece
   turn?: number; // degrees, -180 to 180: the whole piece turns, its shape kept (Tracey, 2026-12-10)
   layer?: number; // -10 to 10: higher draws on top of pieces it overlaps
   // A list box (TM4): how many side by side, and each entry's words by piece id. A picture's
-  // address is "<id>.src", a link's "<id>.href".
+  // address is "<id>.src", a link's "<id>.href", and the member's number for Profile and
+  // Message buttons "mid" (one per entry, shared by both buttons).
   repeat?: { cols: number; entries: Record<string, string>[] };
 }
 export interface TemplateSpec {
@@ -85,7 +89,8 @@ export interface TemplateSpec {
 }
 
 // What a piece holds: words, words on lines, a picture, a link, or nothing.
-type Holds = "words" | "lines" | "picture" | "link" | "none";
+// member: a Profile or Message button, its words plus a member number that builds the link.
+type Holds = "words" | "lines" | "picture" | "link" | "member" | "none";
 export interface PieceKind {
   label: string;
   groups: string[];
@@ -108,6 +113,10 @@ export const PIECES: Record<string, PieceKind> = {
   divider: { label: "Divider line", groups: ["Basics", "Posts", "Guidebooks and rules"], holds: "none", w: 24, h: 2, st: { color: "line" } },
   shape: { label: "Your own shape", groups: ["Basics"], holds: "none", w: 6, h: 10, st: { color: "accent" } },
   button: { label: "Link button", groups: ["Basics", "Lists and face claims"], holds: "link", text: "Link", w: 6, h: 5 },
+  // Jcink's own addresses for a member's profile and a new message to them, as the test board
+  // prints them (reference/captures): index.php?showuser=N and index.php?act=Msg&CODE=04&MID=N.
+  profilebtn: { label: "Profile button", groups: ["Lists and face claims"], holds: "member", text: "Profile", w: 6, h: 5 },
+  messagebtn: { label: "Message button", groups: ["Lists and face claims"], holds: "member", text: "Message", w: 6, h: 5 },
   quote: { label: "Quote", groups: ["Basics", "Posts"], holds: "words", text: "A line worth quoting.", w: 20, h: 6, st: { italic: true, align: "center", font: "head", size: 20 } },
   posttext: { label: "Post text", groups: ["Posts"], holds: "words", text: "Your post goes here. Lorem ipsum dolor sit amet, consectetur adipiscing elit.", w: 24, h: 16 },
   chips: { label: "Chips", groups: ["Posts", "Lists and face claims"], holds: "words", text: "Location, Time, With", w: 16, h: 4 },
@@ -165,6 +174,7 @@ export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
     if (i.text !== undefined && (typeof i.text !== "string" || i.text.length > MAKER_WORDS_MAX)) return "Too many words in one piece";
     if (i.src !== undefined && (typeof i.src !== "string" || (i.src && !isSafeImage(i.src)))) return "A picture address must start with https://";
     if (i.href !== undefined && (typeof i.href !== "string" || (i.href && !isSafeLink(i.href)))) return "A link must start with https://, / or #";
+    if (i.member !== undefined && (typeof i.member !== "string" || !MEMBER_NO.test(i.member))) return "A member number is digits only";
     if (i.st) {
       const st = i.st;
       if ((st.size !== undefined && !isInt(st.size, FONT_SIZE[0], FONT_SIZE[1])) || (st.color !== undefined && !isRole(st.color)) || (st.align !== undefined && !["left", "center", "right"].includes(st.align)) || (st.font !== undefined && st.font !== "head" && st.font !== "body")) return "Bad words style";
@@ -183,7 +193,8 @@ export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
       for (const e of i.repeat.entries) {
         if (!e || typeof e !== "object") return "Bad list entry";
         for (const [key, v] of Object.entries(e)) {
-          if (!/^i\d{1,4}(\.(src|href))?$/.test(key) || typeof v !== "string" || v.length > MAKER_WORDS_MAX) return "Bad list entry";
+          if (!/^(i\d{1,4}(\.(src|href))?|mid)$/.test(key) || typeof v !== "string" || v.length > MAKER_WORDS_MAX) return "Bad list entry";
+          if (key === "mid" && !MEMBER_NO.test(v)) return "A member number is digits only";
           if (key.endsWith(".src") && v && !isSafeImage(v)) return "A picture address must start with https://";
           if (key.endsWith(".href") && v && !isSafeLink(v)) return "A link must start with https://, / or #";
         }
@@ -193,6 +204,9 @@ export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
   return null;
 }
 
+// A member number: what Jcink shows in the Admin CP and in a profile's address. Empty is allowed
+// while the buyer fills the list in.
+const MEMBER_NO = /^\d{0,9}$/;
 const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 // The class prefix: "mwt-" and the buyer's name in plain letters, so two templates never clash.
 export function prefixOf(name: string): string {
@@ -245,6 +259,13 @@ function pieceHtml(i: Item, P: string, words: Record<string, string> | undefined
       return `<span class="${P}-shape"></span>`;
     case "button":
       return `<a class="${P}-btn" href="${esc(href || "#")}">${esc(text)}</a>`;
+    case "profilebtn":
+    case "messagebtn": {
+      // Board-relative, so the link works on whatever board the template is pasted into.
+      const mid = (words ? words.mid : i.member)?.trim() ?? "";
+      const to = !mid ? "#" : i.kind === "profilebtn" ? `/index.php?showuser=${mid}` : `/index.php?act=Msg&CODE=04&MID=${mid}`;
+      return `<a class="${P}-btn" href="${esc(to)}">${esc(text)}</a>`;
+    }
     case "chips":
       return text
         .split(",")
@@ -485,6 +506,7 @@ export function listColumns(t: TemplateSpec, boxId: string): { key: string; labe
     if (k.holds === "words" || k.holds === "lines") cols.push({ key: i.id, label: k.label });
     if (k.holds === "picture") cols.push({ key: `${i.id}.src`, label: `${k.label} address` });
     if (k.holds === "link") cols.push({ key: i.id, label: `${k.label} words` }, { key: `${i.id}.href`, label: `${k.label} address` });
+    if (k.holds === "member" && !cols.some((c) => c.key === "mid")) cols.push({ key: "mid", label: "Member number" });
   }
   return cols;
 }
@@ -499,7 +521,8 @@ export function pasteEntries(text: string, cols: { key: string }[]): Record<stri
       const parts = l.includes("\t") ? l.split("\t") : l.split(/\s*\|\s*/);
       const e: Record<string, string> = {};
       cols.forEach((c, n) => {
-        const v = (parts[n] ?? "").trim();
+        const raw = (parts[n] ?? "").trim();
+        const v = c.key === "mid" ? raw.replace(/\D/g, "").slice(0, 9) : raw;
         if (v) e[c.key] = v;
       });
       return e;
@@ -551,7 +574,7 @@ export const STARTERS: Record<string, Starter> = {
   directory: {
     label: "Member directory",
     kind: "page",
-    items: () => seedItems([["heading", 0, 0, 24, 6, { text: "Members", st: { align: "center" } }], ["search", 6, 7, 12, 5], ["listbox", 0, 13, 24, 22, { repeat: listOf(2, 2), box: { fill: "panel", line: "line" } }], ["avatar", 1, 14, 6, 18], ["name", 8, 14, 15, 5], ["occupation", 8, 19, 15, 3], ["facts", 8, 22, 15, 8], ["button", 8, 30, 8, 4, { text: "Profile" }]]),
+    items: () => seedItems([["heading", 0, 0, 24, 6, { text: "Members", st: { align: "center" } }], ["search", 6, 7, 12, 5], ["listbox", 0, 13, 24, 22, { repeat: listOf(2, 2), box: { fill: "panel", line: "line" } }], ["avatar", 1, 14, 6, 18], ["name", 8, 14, 15, 5], ["occupation", 8, 19, 15, 3], ["facts", 8, 22, 15, 8], ["profilebtn", 8, 30, 7, 4], ["messagebtn", 16, 30, 7, 4]]),
   },
   guidebook: {
     label: "Guidebook",
