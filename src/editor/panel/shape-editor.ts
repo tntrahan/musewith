@@ -88,7 +88,7 @@ export function toggleCurve(shape: Shape, i: number): Shape {
 // The editor. put: saves a shape (null goes back to the plain box). near: where an error shows.
 // outline: true for the skin's colors, false for no outline (a shaped box in the Skin Builder,
 // whose own border the mask trims), or the template maker's colors as name to label.
-export function shapeEditor(id: string, now: Shape | undefined, put: (next: Shape | null, near: HTMLElement) => void, outline: boolean | Record<string, string> = true): HTMLElement {
+export function shapeEditor(id: string, now: Shape | undefined, put: (next: Shape | null, near: HTMLElement) => void, outline: boolean | Record<string, string> = true, turnRow = true): HTMLElement {
   const palette: Record<string, string> =
     outline === true ? Object.fromEntries(Object.entries(ELEMENT_COLORS).filter(([k]) => k !== "transparent").map(([k, v]) => [k, v.label])) : outline || {};
   const colorKeys = outline === true ? Object.keys(ELEMENT_COLORS) : Object.keys(palette);
@@ -256,7 +256,7 @@ export function shapeEditor(id: string, now: Shape | undefined, put: (next: Shap
     tools.append(toggle("Snap to a 5% grid (hold Alt to place freely)", "tune-shape-snap", "snap"), toggle("Mirror: move the matching point on the other side too", "tune-shape-mirror", "mirror"));
 
     // Turn (Tracey, 2026-12-10): the outline turns inside its frame. Words in a shaped box stay upright.
-    const turnRow = h("label", { class: "tune-row tune-shape-turn" }, h("span", { class: "tune-slot-name" }, "Turn"));
+    const row = h("label", { class: "tune-row tune-shape-turn" }, h("span", { class: "tune-slot-name" }, "Turn"));
     const turn = h("input", { type: "range", min: "0", max: String(SHAPE_TURN_MAX), step: "5", value: String(shape.rot ?? 0), "aria-label": "Turn in degrees" });
     const turnNum = h("input", { type: "number", min: "0", max: String(SHAPE_TURN_MAX), step: "1", value: String(shape.rot ?? 0), class: "tune-num", "aria-label": "Turn in degrees" });
     const putTurn = (v: number) => {
@@ -268,8 +268,9 @@ export function shapeEditor(id: string, now: Shape | undefined, put: (next: Shap
     };
     turn.addEventListener("change", () => putTurn(Number(turn.value)));
     turnNum.addEventListener("change", () => putTurn(Number(turnNum.value) || 0));
-    turnRow.append(turn, turnNum, " °");
-    tools.append(turnRow);
+    row.append(turn, turnNum, " °");
+    // The template maker turns the whole piece from its toolbar instead (Tracey, 2026-12-10).
+    if (turnRow) tools.append(row);
 
     // Outline: width, color, style, dash length and strength.
     const line = h("div", { class: "tune-row tune-shape-line" }, h("span", { class: "tune-slot-name" }, "Outline"));

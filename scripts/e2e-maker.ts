@@ -66,6 +66,56 @@ const fail = (why: string): never => {
   await page.mouse.up();
   const moved = (await spec()).items[0]!.frame;
   if (moved.x !== 6) fail(`the heading sits at column ${moved.x}, not 6`);
+  // The toolbar on the picked heading (Tracey, 2026-12-10): turn, layer, then drag to turn.
+  const tool = (t: string) => page.evaluate((x) => (document.querySelector("#mk-host")!.shadowRoot!.querySelector(`.mk-tools [data-tool="${x}"]`) as HTMLButtonElement).click(), t);
+  await tool("right");
+  await tool("right");
+  await tool("forward");
+  let hd = (await spec()).items[0] as { turn?: number; layer?: number };
+  if (hd.turn !== 30 || hd.layer !== 1) fail(`after the toolbar the heading turns ${hd.turn} on layer ${hd.layer}`);
+  const turnCss = await page.evaluate(() => getComputedStyle(document.querySelector("#mk-host")!.shadowRoot!.querySelector('[data-mi="i1"]')!).transform);
+  if (!turnCss.startsWith("matrix")) fail(`the heading draws upright (${turnCss})`);
+  const grip = await page.evaluate(() => {
+    const r = document.querySelector("#mk-host")!.shadowRoot!.querySelector('.mk-tools [data-tool="grip"]')!.getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  });
+  const mid = await shadowRect("i1");
+  await page.mouse.move(grip.x, grip.y);
+  await page.mouse.down();
+  // A quarter turn round the heading's middle.
+  const cx = mid.x + mid.w / 2;
+  const cy = mid.y + mid.h / 2;
+  const a0 = Math.atan2(grip.y - cy, grip.x - cx);
+  const d = Math.hypot(grip.x - cx, grip.y - cy);
+  await page.mouse.move(cx + d * Math.cos(a0 + Math.PI / 2), cy + d * Math.sin(a0 + Math.PI / 2), { steps: 8 });
+  await page.mouse.up();
+  hd = (await spec()).items[0] as { turn?: number };
+  if (hd.turn !== 120) fail(`dragging the turn grip a quarter turn left the heading at ${hd.turn}`);
+  // Sizes show in pixels. No place boxes.
+  const labels = await page.$$eval(".mk-pos .mk-field span", (l) => l.map((x) => x.textContent));
+  if (labels.includes("Across") || !labels.includes("Width (px)")) fail(`the size boxes read ${labels.join(", ")}`);
+  await tool("left");
+  // A picture let go over a shape fills it (Tracey, 2026-12-10).
+  await add("shape");
+  // A drawn shape: pick the first starting shape in the shape's card.
+  await page.selectOption(".tune-shape-start select", { index: 2 });
+  await add("picture");
+  type It = { id: string; kind: string; shape?: unknown; frame: { x: number; y: number; w: number; h: number } };
+  const s2 = (await spec()) as { items: It[] };
+  const shp = s2.items.find((i) => i.kind === "shape")!;
+  const pic = s2.items.find((i) => i.kind === "picture")!;
+  const sr = await shadowRect(shp.id);
+  const pr = await shadowRect(pic.id);
+  await page.mouse.move(pr.x + pr.w / 2, pr.y + pr.h / 2);
+  await page.mouse.down();
+  await page.mouse.move(sr.x + sr.w / 2, sr.y + sr.h / 2, { steps: 10 });
+  await page.mouse.up();
+  const s3 = (await spec()) as { items: It[] };
+  const pic2 = s3.items.find((i) => i.id === pic.id)!;
+  if (s3.items.some((i) => i.id === shp.id) || pic2.frame.y !== shp.frame.y || pic2.frame.w !== shp.frame.w) fail(`the picture did not fill the shape: ${JSON.stringify({ before: pic, shape: shp, after: pic2 })}`);
+  if (shp.shape && !pic2.shape) fail("the picture did not take the drawn shape");
+  const masked = !shp.shape ? "url(" : await page.evaluate((i) => getComputedStyle(document.querySelector("#mk-host")!.shadowRoot!.querySelector(`[data-mi="${i}"]`)!).maskImage, pic.id);
+  if (!masked.includes("url(")) fail("the framed picture has no shape mask");
   // Pick the list box on an empty spot and fill it from a pasted list.
   const r = await shadowRect(box.id);
   await page.mouse.click(r.x + r.w * 0.6, r.y + 20);
