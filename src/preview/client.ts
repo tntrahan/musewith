@@ -638,6 +638,7 @@ function frameBoot(spec: ThemeSpec, gen: number, html = ""): FrameBoot {
       const blocks = Object.fromEntries(a.pieces.flatMap((p) => { const b = pieceBlock(def, p); return b ? [[p.id, b]] : []; }));
       if (Object.keys(blocks).length) meta.pieceBlocks = blocks;
       if (a.lined) meta.lined = true;
+      if (def.page) meta.page = true;
       if (a.grid?.fine) meta.fine = true;
       // A flow that is not lined sends its starting grid: the first drop snaps to it (F3 rule 4).
       const g = a.grid || a.lined ? a : startGrid(a, def);

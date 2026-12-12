@@ -56,6 +56,7 @@ export interface SlotScene {
   cells?: { id: PieceId; cell: GridCell }[];
   sizes?: Record<string, { w: number; h: number }>; // the part's own size per kind (grid.place)
   empty?: true; // an empty box: its rect is the 48 px drop area (rule 6)
+  page?: true; // a page zone beside the header and board
   // Fine rows (T2): ys are FINE_ROW px rows. fine: the box is not fine yet, so a drop carries
   // where every piece sits now in fine rows (cells holds the same), and applyEdit turns it fine.
   fineRows?: true;
@@ -180,7 +181,9 @@ export function resolveDropAt(scene: SlotScene[], p: { x: number; y: number }, d
   if (s.empty) {
     const e = s;
     const beside = (r: Rect) => r.left > e.rect.left + 2 && r.top <= e.rect.top + 2 && r.bottom > e.rect.top;
-    const real = found.find((o) => !o.empty && o.depth >= e.depth && inRect(o.base ?? o.rect) && beside(o.base ?? o.rect));
+    // An empty page zone's marker sits at the edge of the header or the board, so its drop area
+    // lies over them: there any box with pieces really under the point wins, at any depth.
+    const real = found.find((o) => !o.empty && (e.page || (o.depth >= e.depth && beside(o.base ?? o.rect))) && inRect(o.base ?? o.rect));
     if (real) s = real;
   }
   // A box reaches the point only by its spare rows (outside its base), and the box really under the point refuses

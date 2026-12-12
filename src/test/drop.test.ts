@@ -138,6 +138,13 @@ describe("grid", () => {
     const below: SlotScene = { ...mini, rect: R(20, 600, 300, 660), pieces: [{ id: "a", rect: R(20, 604, 300, 640) }] };
     expect(resolveDrop([empty, below], { x: 100, y: 624 }, { kind: "name", own: true })).toMatchObject({ slot: empty.slot });
   });
+  it("an empty page zone gives way to a box with pieces under the point, at any depth (the board under the header)", () => {
+    const zone: SlotScene = { ...mini, slot: ref("postRow", "side"), rect: R(20, 600, 300, 648), pieces: [], empty: true, depth: 3, page: true };
+    const below: SlotScene = { ...mini, rect: R(20, 600, 300, 640), pieces: [{ id: "a", rect: R(20, 604, 300, 636) }] };
+    expect(resolveDrop([zone, below], { x: 100, y: 624 }, { kind: "name", own: true })).toMatchObject({ slot: below.slot });
+    // Where no box with pieces is under the point, the zone still takes the drop.
+    expect(resolveDrop([zone, below], { x: 100, y: 644 }, { kind: "name", own: true })).toMatchObject({ slot: zone.slot });
+  });
 });
 
 describe("nesting, ownership and components", () => {

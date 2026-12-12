@@ -96,6 +96,7 @@ function base(key: string, meta: SlotMeta, boot: FrameBoot, rect: Rect, depth: n
     takes: meta.takes,
     template: meta.template,
     ...(meta.part ? { part: meta.part } : {}),
+    ...(meta.page ? { page: true as const } : {}),
     mode: meta.mode,
     axis: meta.axis,
     pieces: [],
