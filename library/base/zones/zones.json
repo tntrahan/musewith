@@ -13,7 +13,8 @@
       "link": "header-link"
     },
     "default": [],
-    "axis": "column"
+    "axis": "column",
+    "page": true
   },
   "under": {
     "label": "Above the board",
@@ -29,7 +30,8 @@
       "link": "header-link"
     },
     "default": [],
-    "axis": "column"
+    "axis": "column",
+    "page": true
   },
   "left": {
     "label": "Left side",
@@ -45,7 +47,8 @@
       "link": "header-link"
     },
     "default": [],
-    "axis": "column"
+    "axis": "column",
+    "page": true
   },
   "right": {
     "label": "Right side",
@@ -61,7 +64,8 @@
       "link": "header-link"
     },
     "default": [],
-    "axis": "column"
+    "axis": "column",
+    "page": true
   },
   "footer": {
     "label": "Footer",
@@ -77,6 +81,7 @@
       "link": "header-link"
     },
     "default": [],
-    "axis": "column"
+    "axis": "column",
+    "page": true
   }
 }

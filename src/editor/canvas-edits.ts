@@ -54,7 +54,7 @@ export function canvasSlots(lib: LibraryIndex, part: string, zone: string = CANV
   const card = lib.parts[part]?.card;
   const template = zone === CANVAS_NAME ? "wrapper" : card ? zoneTemplate(card, zone) : undefined;
   const rest = zone === CANVAS_NAME ? [] : (lib.parts[part]?.restSlots ?? []);
-  return Object.entries(lib.parts[part]?.slots ?? {}).filter(([n, d]) => d.template === template && !/^box-/.test(n) && !d.list && !rest.includes(n));
+  return Object.entries(lib.parts[part]?.slots ?? {}).filter(([n, d]) => d.template === template && !/^box-/.test(n) && !d.page && !d.list && !rest.includes(n));
 }
 // A piece the part itself draws: a panel named by its slot, or a menu that opens (L1a-3). It
 // belongs to its own canvas: it never moves to another place or copies.
@@ -66,7 +66,7 @@ function ownDrawn(lib: LibraryIndex, part: string, p: CanvasPiece): "panel" | "m
 
 // Slots whose pieces may sit on the canvas: its own, and the lists its menus open (L1a-3).
 const fitSlots = (lib: LibraryIndex, part: string, zone: string = CANVAS_NAME): [string, SlotDef][] =>
-  zone === CANVAS_NAME ? Object.entries(lib.parts[part]?.slots ?? {}).filter(([n, d]) => d.template === "wrapper" && !/^box-/.test(n)) : canvasSlots(lib, part, zone);
+  zone === CANVAS_NAME ? Object.entries(lib.parts[part]?.slots ?? {}).filter(([n, d]) => d.template === "wrapper" && !/^box-/.test(n) && !d.page) : canvasSlots(lib, part, zone);
 
 interface Open {
   key: string;

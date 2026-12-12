@@ -52,6 +52,9 @@ export interface SlotInfo {
   // A list a menu opens (the account menu's links, a dropdown's links): on a canvas it stays a
   // list box inside its opener, never canvas pieces (L1a-3).
   list?: true;
+  // A page zone (library/base/zones: above, under the header, left, right, footer). It stays a
+  // slot when the header is a canvas, so pieces can still sit outside the header.
+  page?: true;
 }
 
 const wrapped = (info: SlotInfo, pieces: string[]): string =>
@@ -361,7 +364,7 @@ export function expandSlots(source: string, template: string, manifest: PartMani
   // A header with no canvas yet: in the preview its pieces already carry canvas addresses and its
   // outer element marks the canvas, so the first drag turns it into one (canvas plan, K2).
   const pre = mark && !canvased && template === "wrapper" && canvasReady(manifest.section, manifest.id) && Object.keys(manifest.slots ?? {}).length > 0;
-  const own = (name: string) => pre && !/^box-/.test(name) && !manifest.slots?.[name]?.list;
+  const own = (name: string) => pre && !/^box-/.test(name) && !manifest.slots?.[name]?.page && !manifest.slots?.[name]?.list;
   const canvasMark = `${manifest.section}/main`;
   let preRoot = "";
   // A panel the part draws around a slot (the Arched window's plate) is a piece on the canvas, so

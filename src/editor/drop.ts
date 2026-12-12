@@ -257,6 +257,9 @@ function gridTarget(s: SlotScene, p: { x: number; y: number }, drag: DragInfo): 
   const size = s.fineRows && !home ? { w: size0.w, h: Math.max(1, Math.round(tall / FINE_ROW)) } : size0;
   let w = Math.max(1, Math.min(cols, size.w));
   let h = Math.max(1, Math.min(rows, size.h));
+  // An empty box has no layout of its own: a piece from elsewhere keeps its width on the page, up
+  // to the whole box (Tracey, 2026-12-10: a search bar moved into a narrow side shrank to 57 px).
+  if (s.empty && !home && drag.self?.[0] && colW > 0) w = Math.min(cols, Math.max(w, Math.ceil((drag.self[0].right - drag.self[0].left - 1) / colW)));
   // From elsewhere the piece takes this box's size for it: those cells center on the point (the
   // dragged piece's middle, or the pointer for a chip from Add pieces).
   const grabOf = (w: number, h: number) => (home && drag.grab ? drag.grab : [Math.floor((w - 1) / 2), Math.floor((h - 1) / 2)]);

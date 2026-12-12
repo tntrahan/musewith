@@ -589,7 +589,7 @@ function canvasBootOne(spec: ThemeSpec, slots: Record<string, SlotMeta>, section
   const canvas = spec.layout?.canvases?.[key] ?? library.canvases?.[key];
   const def = library.parts[part];
   if (!canvas || !def) return;
-  const own = Object.entries(def.slots).filter(([n, d]) => d.template === "wrapper" && !/^box-/.test(n) && !d.list);
+  const own = Object.entries(def.slots).filter(([n, d]) => d.template === "wrapper" && !/^box-/.test(n) && !d.page && !d.list);
   for (const [n] of own) delete slots[`${section}/${n}`];
   // The lists a menu opens stay boxes of their own (L1a-3), and their links may come onto the canvas.
   const lists = Object.entries(def.slots).filter(([, d]) => d.template === "wrapper" && d.list);

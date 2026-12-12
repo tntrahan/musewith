@@ -6,7 +6,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { BASE, ROOT, expectEqual, onCanvas, type Builder, type Scenario, type Spec } from "./harness";
+import { BASE, ROOT, boxOf, expectEqual, onCanvas, shownOf, type Builder, type Scenario, type Spec } from "./harness";
 
 // Build your own header, with an ornament style picked (Celestial) and no ornament spot on.
 const CUSTOM: Spec = (() => {
@@ -282,4 +282,24 @@ export const PIECES: Scenario[] = [
       if (!look.bgs.some((x) => x.includes("picsum.photos"))) throw new Error(`the image half shows no picture: ${JSON.stringify(look)}`);
     },
   },
+  {
+    id: "C23",
+    name: "Page zones: the search bar leaves the header for the right side, and a link goes under the header",
+    async run(b) {
+      // Tracey, 2026-12-10: the header canvas had taken in the page zones, so nothing could sit
+      // beside the board or between the header and the board.
+      await b.dragToSpot("header/main/search", "header/right");
+      let s = await b.spec();
+      if (!shownOf(s, "header", "right")?.some((p) => p.id === "search")) throw new Error(`the right side holds ${JSON.stringify(boxOf(s, "header", "right"))}`);
+      if (onCanvas(s, "header", "search")) throw new Error("the search bar is still on the header canvas");
+      // Classes are scrambled in the preview: find the piece by its address.
+      const w = await (await b.frame()).frame.evaluate(() => (document.querySelector('[data-mw-piece="header/right/search"]') as HTMLElement | null)?.offsetWidth ?? 0);
+      if (w < 150) throw new Error(`the search bar in the right side is ${w}px wide`);
+      await b.dragToSpot("header/main/boardname", "header/under");
+      s = await b.spec();
+      // The menu has its own board name, so the moved one takes a new id (boardname~2).
+      if (!shownOf(s, "header", "under")?.some((p) => p.entry === "boardname")) throw new Error(`the zone under the header holds ${JSON.stringify(boxOf(s, "header", "under"))}`);
+    },
+  },
 ];
+

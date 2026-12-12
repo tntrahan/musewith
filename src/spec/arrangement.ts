@@ -119,6 +119,7 @@ export interface SlotDef {
   layout?: SlotLayout; // the starting grid, from library/layouts.json (F3)
   who?: "member" | "guest"; // shown only to members or guests in the part's own markup (L1)
   list?: true; // a list a menu opens: stays a list box on a canvas (L1a-3)
+  page?: true; // a page zone (above, under, left, right, footer): stays a slot beside a canvas
 }
 
 export interface PartDef {
@@ -516,7 +517,7 @@ export function splitDrawn(spec: LayoutSpec, places: SlotPlace[]): { kept: SlotP
   const zonesOf = (section: LayoutSection) => ZONES.flatMap((z) => spec.layout?.canvases?.[`${spec.parts[section]?.part}/${z}`] ?? []);
   // A slot is drawn by the zones of its template (the mini profile's zone holds the mini slot).
   const zoned = (p: SlotPlace) => !!CARD_TEMPLATE[p.section] && ZONES.some((z) => !!spec.layout?.canvases?.[`${spec.parts[p.section]?.part}/${z}`] && zoneTemplate(CARD_TEMPLATE[p.section]!, z) === p.def.template);
-  const drawnSlot = (p: SlotPlace) => zoned(p) || (!!canvasOf(p.section) && p.def.template === "wrapper" && !/^box-/.test(p.slot) && !p.def.list);
+  const drawnSlot = (p: SlotPlace) => zoned(p) || (!!canvasOf(p.section) && p.def.template === "wrapper" && !/^box-/.test(p.slot) && !p.def.page && !p.def.list);
   const sections = [...new Set(places.filter(drawnSlot).map((p) => p.section))];
   return { kept: places.filter((p) => !drawnSlot(p)), drawn: sections.flatMap((sec) => [...(canvasOf(sec)?.pieces ?? []), ...zonesOf(sec).flatMap((c) => c.pieces)].map((q) => q.id)) };
 }
