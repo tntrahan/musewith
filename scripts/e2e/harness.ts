@@ -72,18 +72,6 @@ export const ARCH: Spec = (() => {
   return s;
 })();
 
-// A version 2 skin with two pieces in Waiting (S20): the base skin as the builder saved it in
-// version 2, with the Hero header from the test fixtures (two links placed, Board links and your
-// own words waiting).
-export const V2_HELD: Spec = (() => {
-  const fixture = JSON.parse(fs.readFileSync("src/test/fixtures/v2/hand-grid-held.json", "utf8")) as Spec;
-  const s = structuredClone(BASE.spec);
-  delete s.layout;
-  s.specVersion = 2;
-  s.parts.header = fixture.parts.header!;
-  return s;
-})();
-
 // JSON with sorted keys, so two specs compare by content.
 export const canon = (x: unknown): string =>
   JSON.stringify(x, (_k, v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v));

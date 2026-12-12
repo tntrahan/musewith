@@ -4,7 +4,7 @@
 // steps, release. Each scenario checks the saved draft spec, not pixels, and ends with Undo,
 // which must put the spec back as it was.
 //
-// Run: npm run build:site, then npx tsx scripts/e2e-editor.ts [--only S1,S2]. E2E_SLOW=4 slows
+// Run: npm run build:site, then npx tsx scripts/e2e-editor.ts [--only S5,S6]. E2E_SLOW=4 slows
 // the page down 4 times, to catch timing slips before CI does.
 // Prints PASS or FAIL per scenario. Exits 1 on any failure.
 
@@ -31,7 +31,7 @@ import { STATS } from "./e2e/scenarios-stats";
 import { STAMPS } from "./e2e/scenarios-stamps";
 import { SHAPES } from "./e2e/scenarios-shapes";
 
-// The canvas scenarios (C1 to C11) run with the rest since K3 (2026-12-09). --canvas is still
+// The canvas scenarios (C2 to C11) run with the rest since K3 (2026-12-09). --canvas is still
 // accepted, so older notes that pass it keep working.
 // The navigation canvas scenarios (N1 to N8, L1) fail until L1a lands, so they run only with --nav
 // (or --only) until then.

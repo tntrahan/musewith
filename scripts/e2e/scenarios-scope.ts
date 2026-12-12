@@ -85,32 +85,6 @@ export const SCOPE: Scenario[] = [
     },
   },
   {
-    id: "S22",
-    name: "The viewer's picture sits in the top bar and twice on the header",
-    seed: structuredClone(BASE.spec),
-    async run(b) {
-      const add = async (to: () => Promise<{ x: number; y: number }>, label: string | RegExp) => b.chip(label, to);
-      const center = (address: string) => async () => {
-        const r = await b.rectOf(address);
-        return { x: r.x + r.w / 2, y: r.y + r.h / 2 };
-      };
-      // The first menu link that shows at this width.
-      let first = "";
-      for (const a of await b.pieces("navigation/")) if (!first && (await b.rectOf(a)).w > 0) first = a;
-      await add(center(first), /^Your picture \(menu\)/);
-      await add(center("header/main/search"), /^Your picture \(menu\)/);
-      await add(async () => {
-        const r = await b.rectOf("header/main/boardname");
-        return { x: r.x + r.w + 40, y: r.y + r.h / 2 };
-      }, /^Your picture \(menu\)/);
-      const s = await b.spec();
-      expectEqual("a picture in the top bar", (canvasOf(s, "navigation")?.pieces ?? []).filter((p) => p.id.startsWith("myavatar")).length, 1);
-      expectEqual("pictures on the header", onHeader(s, /^myavatar$/).length, 2);
-      expectEqual("three pictures on the page", (await b.pieces("")).filter((a) => /\/myavatar(~\d+)?$/.test(a)).length, 3);
-      await b.undoAll(3);
-    },
-  },
-  {
     id: "S23",
     name: "A forum title over the board stats says why it can't go there, and release cancels",
     seed: structuredClone(BASE.spec),

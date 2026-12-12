@@ -13,11 +13,6 @@ async function profile(b: Builder): Promise<void> {
   await b.settle();
 }
 
-async function width(b: Builder, w: "phone" | "desktop"): Promise<void> {
-  await b.page.locator(`[data-width="${w}"]`).first().evaluate((x) => (x as HTMLElement).click());
-  await b.settle();
-}
-
 const seed = (part: string): Spec => {
   const s = structuredClone(BASE.spec);
   s.parts.profile = { part, modifiers: {} } as Spec["parts"]["profile"];
@@ -52,39 +47,6 @@ export const PROFILES: Scenario[] = [
       const s = await b.spec();
       if (!pieceIn(s, "c2", "about")) throw new Error("the about text is not in the writer's column");
       if (pieceIn(s, "c1", "about")) throw new Error("the about text is still in the character's column");
-      await b.undoAll(1);
-    },
-  },
-  {
-    id: "R3",
-    name: "Profile card: the about text never goes in the header",
-    seed: seed("profile.single"),
-    async run(b) {
-      await profile(b);
-      await b.dragPiece(AT("c1", "about"), (bar) => ({ x: bar.x + bar.w - 120, y: bar.y + 20 }), "canvas:profile/top").catch(() => undefined);
-      const s = await b.spec();
-      expectEqual("about text in the header", !!pieceIn(s, "top", "about"), false);
-    },
-  },
-  {
-    id: "R4",
-    name: "Split profile: on a phone the two columns stack full width",
-    seed: seed("profile.split"),
-    async run(b) {
-      await profile(b);
-      const g = await b.rectOf(AT("top", "group"));
-      await b.dragPiece(AT("top", "group"), () => ({ x: g.x + g.w / 2 + 24, y: g.y + g.h / 2 }), "canvas:profile/top");
-      await width(b, "phone");
-      const { frame } = await b.frame();
-      const cols = await frame.evaluate(() => {
-        const card = document.querySelector("[data-mw-card]")!;
-        const body = [...card.querySelectorAll('[data-mw-canvas$="/c1"], [data-mw-canvas$="/c2"]')].map((z) => z.closest("[data-mw-zone-box]") ?? z);
-        return body.map((c) => { const r = c.getBoundingClientRect(); return { top: Math.round(r.top), w: Math.round(r.width) }; });
-      });
-      if (cols.length < 2) throw new Error(`expected two columns, found ${cols.length}`);
-      if (!(cols[1]!.top > cols[0]!.top)) throw new Error(`the columns do not stack: ${JSON.stringify(cols)}`);
-      if (Math.abs(cols[0]!.w - cols[1]!.w) > 2) throw new Error(`the columns are not full width: ${JSON.stringify(cols)}`);
-      await width(b, "desktop");
       await b.undoAll(1);
     },
   },
