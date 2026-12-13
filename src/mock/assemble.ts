@@ -117,12 +117,6 @@ export function readCapture(capturedHtml: string, options: AssembleOptions = {})
       if (a.value.includes("<!--")) el.setAttribute(a.name, a.value.replace(/<!--\s*\|\w+\|\s*-->/g, ""));
     }
   }
-  // Jcink's quick-edit script (files.jcink.net qe.js and its SKIFS.quickEdit call) works only on
-  // the live board for a member. In a sample page it only errors, or loads from Jcink's server
-  // when it can (2026-12-13: CI could not reach it, so every topic page threw). Drop both.
-  for (const s of Array.from(doc.querySelectorAll("script"))) {
-    if (/quickedit\/qe\.js|SKIFS\./.test((s.getAttribute("src") ?? "") + s.textContent)) s.remove();
-  }
   slotsFromPortWrapper(doc);
   addSampleReplies(doc);
 
