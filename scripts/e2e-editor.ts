@@ -60,6 +60,14 @@ async function main(): Promise<void> {
       await ctx.route(/files\.jcink\.net\/html\/quickedit\/qe\.js/, (r) =>
         r.fulfill({ contentType: "text/javascript", body: "window.SKIFS = { quickEdit: { construct() {} } };" }),
       );
+      // Sample pictures come from picsum.photos (/W/H or /S). Serve a plain picture of the same
+      // size, so every machine lays out the same: blocked or slow pictures hide their frames.
+      await ctx.route(/picsum\.photos\//, (r) => {
+        const m = new URL(r.request().url()).pathname.match(/\/(\d+)(?:\/(\d+))?/);
+        const w = m ? Number(m[1]) : 200;
+        const h = m?.[2] ? Number(m[2]) : w;
+        return r.fulfill({ contentType: "image/svg+xml", body: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="#8a9"/></svg>` });
+      });
       const page = await ctx.newPage();
       // E2E_SLOW=4 runs the page 4 times slower, like a busy CI machine.
       if (process.env.E2E_SLOW) await (await ctx.newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: Number(process.env.E2E_SLOW) });
