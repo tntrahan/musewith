@@ -93,6 +93,14 @@ function pagesFor(spec: { parts: Record<string, unknown>; [k: string]: unknown }
   return new Set(changed.flatMap((k) => sectionPages[k]));
 }
 
+// Known advice on golden test skins, which must stay byte for byte the same (2026-12-13).
+// themes-extra tests the extra theme mechanics. Its Midnight colors were never tuned for reading.
+const KNOWN_ADVICE = new Set([
+  "themes-extra: Midnight theme: textMuted on background is 4.43:1, needs 4.5:1",
+  "themes-extra: Midnight theme: textMuted on surface is 3.99:1, needs 4.5:1",
+  "themes-extra: Midnight theme: group 4 color on surface is 4.06:1, needs 4.5:1",
+]);
+
 for (const specFile of specs) {
   const spec = JSON.parse(fs.readFileSync(specFile, "utf8"));
   const id = path.basename(specFile, ".json");
@@ -104,7 +112,7 @@ for (const specFile of specs) {
     continue;
   }
   // Advice (contrast) counts as a problem here: the library's own skins stay easy to read.
-  for (const i of skin.issues.filter((x) => x.severity !== "soft")) problems.push({ skin: id, page: "-", view: "build", what: i.message });
+  for (const i of skin.issues.filter((x) => x.severity !== "soft" && !KNOWN_ADVICE.has(`${id}: ${x.message}`))) problems.push({ skin: id, page: "-", view: "build", what: i.message });
   const parts = Object.entries(spec.parts as Record<string, { part: string; modifiers: Record<string, unknown> }>)
     .map(([, p]) => p.part + (Object.keys(p.modifiers).length ? ` (${Object.entries(p.modifiers).map(([k, v]) => `${k}: ${v}`).join(", ")})` : ""))
     .join(" · ");
