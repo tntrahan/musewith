@@ -54,6 +54,12 @@ async function main(): Promise<void> {
     browser = await loadPlaywright().chromium.launch();
     for (const sc of list) {
       const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+      // The sample pages keep Jcink's quick-edit script (files.jcink.net qe.js) and call
+      // SKIFS.quickEdit.construct(). CI can't always reach Jcink (2026-12-13: every topic page
+      // threw "SKIFS is not defined"), so serve a stand-in. Golden pages stay unchanged.
+      await ctx.route(/files\.jcink\.net\/html\/quickedit\/qe\.js/, (r) =>
+        r.fulfill({ contentType: "text/javascript", body: "window.SKIFS = { quickEdit: { construct() {} } };" }),
+      );
       const page = await ctx.newPage();
       // E2E_SLOW=4 runs the page 4 times slower, like a busy CI machine.
       if (process.env.E2E_SLOW) await (await ctx.newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: Number(process.env.E2E_SLOW) });
