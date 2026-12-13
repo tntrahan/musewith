@@ -43,7 +43,7 @@
         "surface": "#141720",
         "surfaceAlt": "#678AA1",
         "text": "#A8AEBE",
-        "textMuted": "#777FA0",
+        "textMuted": "#8188A7",
         "accent": "#798389",
         "onAccent": "#141720",
         "link": "#C8A97E",
@@ -78,7 +78,7 @@
             "surface": "#16233A",
             "surfaceAlt": "#678AA1",
             "text": "#A8AEBE",
-            "textMuted": "#777FA0",
+            "textMuted": "#8188A7",
             "accent": "#798389",
             "onAccent": "#141720",
             "link": "#C8A97E",
@@ -117,7 +117,7 @@
     "groupColors": {
       "4": {
         "light": "#636D62",
-        "dark": "#798389"
+        "dark": "#828C91"
       }
     },
     "prefixes": [],
