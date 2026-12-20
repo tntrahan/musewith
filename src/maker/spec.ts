@@ -58,6 +58,11 @@ export interface PieceStyle {
   pad?: number; // padding around the piece's words, 0 to 48 px
   lineH?: number; // line height percent, 100 to 240 (160 is the base)
   track?: number; // letter spacing, -1 to 10 px
+  border?: Role | "none"; // border around any non-box piece
+  borderW?: number; // border width px, 0 to 12
+  shadow?: boolean; // drop shadow under any non-box piece
+  hoverBg?: Role | "none"; // button fill on hover and keyboard focus
+  hoverColor?: Role; // button words on hover and keyboard focus
 }
 export interface BoxStyle {
   fill?: Role | "none";
@@ -201,8 +206,10 @@ export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
     if (i.sortNames !== undefined) {
       if (i.kind !== "sort" || !i.sortNames || typeof i.sortNames !== "object" || Array.isArray(i.sortNames)) return "Bad sort option words";
       for (const [key, val] of Object.entries(i.sortNames)) {
+        // New saves key option words by piece id. Old saves used the piece kind, and stay readable.
         const holds = PIECES[key]?.holds;
-        if ((holds !== "words" && holds !== "lines") || typeof val !== "string" || val.length > 80) return "Bad sort option words";
+        if (!/^i\d{1,4}$/.test(key) && holds !== "words" && holds !== "lines") return "Bad sort option words";
+        if (typeof val !== "string" || val.length > 80) return "Bad sort option words";
       }
     }
     if (i.st) {
@@ -218,7 +225,12 @@ export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
         (st.radius !== undefined && !isInt(st.radius, 0, 200)) ||
         (st.pad !== undefined && !isInt(st.pad, 0, 48)) ||
         (st.lineH !== undefined && !isInt(st.lineH, 100, 240)) ||
-        (st.track !== undefined && !isInt(st.track, -1, 10))
+        (st.track !== undefined && !isInt(st.track, -1, 10)) ||
+        !roleOrNone(st.border) ||
+        (st.borderW !== undefined && !isInt(st.borderW, 0, 12)) ||
+        (st.shadow !== undefined && typeof st.shadow !== "boolean") ||
+        !roleOrNone(st.hoverBg) ||
+        (st.hoverColor !== undefined && !isRole(st.hoverColor))
       )
         return "Bad words style";
       if (st.gradTo !== undefined && (st.bg === undefined || st.bg === "none")) return "Pick a fill before a gradient";
@@ -300,6 +312,30 @@ export function listForTool(items: Item[], toolId: string): string | null {
 }
 // Reading order: top to bottom, then left to right.
 const byReading = (a: Item, b: Item) => a.frame.y - b.frame.y || a.frame.x - b.frame.x;
+// Each words piece in the list nearest to a Sort menu, with its own sort option. Duplicate
+// kinds get a number after their name (Text 1, Text 2) so the options stay distinct.
+export function sortColumns(t: TemplateSpec, sortId: string): { id: string; kind: string; label: string }[] {
+  const listId = listForTool(t.items, sortId);
+  if (!listId) return [];
+  const parents = parentsOf(t.items);
+  const kids = t.items.filter((i) => parents.get(i.id) === listId).sort(byReading);
+  const words = kids.filter((k) => {
+    const holds = PIECES[k.kind]?.holds;
+    return holds === "words" || holds === "lines";
+  });
+  const totals: Record<string, number> = {};
+  for (const w of words) totals[w.kind] = (totals[w.kind] ?? 0) + 1;
+  const seen: Record<string, number> = {};
+  return words.map((w) => {
+    const base = PIECES[w.kind]!.label;
+    let label = base;
+    if (totals[w.kind]! > 1) {
+      seen[w.kind] = (seen[w.kind] ?? 0) + 1;
+      label = `${base} ${seen[w.kind]}`;
+    }
+    return { id: w.id, kind: w.kind, label };
+  });
+}
 
 function linesOf(v: string): string[] {
   return v.split("\n").map((l) => l.trim()).filter(Boolean);
@@ -397,19 +433,15 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
   const parents = parentsOf(t.items);
   const kids = (boxId: string) => t.items.filter((i) => parents.get(i.id) === boxId).sort(byReading);
   const top = t.items.filter((i) => !parents.has(i.id)).sort(byReading);
-  // Sort options for one list box: each words piece in it, with the buyer's words for an
-  // option when set, else its piece name. Values are piece kinds, so one option sorts that
-  // list by the piece.
-  const sortOptsFor = (listId: string | null, first: string, names: Item["sortNames"] = {}) => {
-    const kinds: string[] = [];
-    if (listId) {
-      for (const k of kids(listId)) {
-        const holds = PIECES[k.kind]!.holds;
-        if ((holds === "words" || holds === "lines") && !kinds.includes(k.kind)) kinds.push(k.kind);
-      }
-    }
-    const label = (k: string) => names?.[k]?.trim() || PIECES[k]!.label;
-    return `<option value="">${esc(first.trim() || "List order")}</option>${kinds.map((k) => `<option value="${k}">${esc(label(k))}</option>`).join("")}`;
+  // Sort options for one list box. Each words piece gets its own option, keyed by piece id.
+  // A name from an older save, keyed by piece kind, still works as a fallback.
+  const sortOptsFor = (sortItem: Item) => {
+    const names = sortItem.sortNames ?? {};
+    const cols = sortColumns(t, sortItem.id);
+    return (
+      `<option value="">${esc(sortItem.text?.trim() || "List order")}</option>` +
+      cols.map((c) => `<option value="${c.id}">${esc(names[c.id]?.trim() || names[c.kind]?.trim() || c.label)}</option>`).join("")
+    );
   };
   const css: string[] = [];
   const fonts = [...new Set([head, body])].map((f) => `family=${f.replace(/ /g, "+")}:ital,wght@0,400;0,700;1,400`).join("&");
@@ -417,7 +449,7 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
   css.push(`/* EDIT COLORS HERE. */\n.${P} {\n${ROLE_KEYS.map((r) => `  --${P}-${r}: ${colors[r]};`).join("\n")}\n}`);
   const v = (r: Role) => `var(--${P}-${r})`;
   css.push(
-    `.${P} { max-width: ${MAKER_WIDTH[t.kind]}px; margin: 24px auto; padding: 16px; background: ${v("bg")}; color: ${v("text")}; font: ${size}px/1.6 '${body}', serif; text-align: left; box-sizing: border-box; }`,
+    `.${P} { max-width: ${MAKER_WIDTH[t.kind]}px; margin: 24px auto; padding: 16px; background: ${v("bg")}; color: ${v("text")}; font: ${size}px/1.6 '${body}', serif; text-align: left; box-sizing: border-box; overflow-wrap: anywhere; }`,
     `.${P} * { box-sizing: border-box; }`,
     `.${P} p { margin: 0 0 .7em; } .${P} p:last-child { margin-bottom: 0; }`,
     `.${P} h2 { margin: 0; font: inherit; }`,
@@ -473,6 +505,10 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
     if (st.pad !== undefined) d.push(`padding: ${st.pad}px`);
     if (st.lineH !== undefined) d.push(`line-height: ${st.lineH / 100}`);
     if (st.track !== undefined) d.push(`letter-spacing: ${st.track}px`);
+    if (!BUTTON_KINDS.has(i.kind)) {
+      if (st.border && st.border !== "none" && (st.borderW ?? 1) > 0) d.push(`border: ${st.borderW ?? 1}px solid ${v(st.border)}`);
+      if (st.shadow) d.push("box-shadow: 0 4px 12px rgba(0, 0, 0, .18)");
+    }
     // A shape piece, or a picture framed by a shape dropped on it (Tracey, 2026-12-10).
     const shaped = !!i.shape && (i.kind === "shape" || k.holds === "picture");
     if (shaped) d.push(...shapeBoxMask(i.shape!));
@@ -494,6 +530,11 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
     if (b.shadow) d.push("box-shadow: 0 4px 12px rgba(0, 0, 0, .18)");
     if (i.st?.size) d.push(`font-size: ${i.st.size}px`);
     if (d.length) css.push(`${sel} { ${d.join("; ")}; }`);
+    const hover: string[] = [];
+    if (i.st?.hoverBg && i.st.hoverBg !== "none") hover.push(`background: ${v(i.st.hoverBg)}`);
+    else if (i.st?.hoverBg === "none") hover.push("background: none");
+    if (i.st?.hoverColor) hover.push(`color: ${v(i.st.hoverColor)}`);
+    if (hover.length) css.push(`${sel}:hover, ${sel}:focus-visible { ${hover.join("; ")}; }`);
   };
   const boxLook = (i: Item, sel: string) => {
     const b = i.box ?? {};
@@ -520,7 +561,7 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
     // A list tool names the list box it works on (data-mw-for), so the script scopes it.
     const forId = TOOL_KINDS.has(i.kind) ? listForTool(t.items, i.id) : null;
     const toolAttrs = forId ? ` data-mw-for="${forId}"` : "";
-    const optsFor = i.kind === "sort" ? sortOptsFor(forId, i.text ?? "", i.sortNames) : "";
+    const optsFor = i.kind === "sort" ? sortOptsFor(i) : "";
     return `<div class="${P}-${i.id} ${P}-${i.kind}"${text}${toolAttrs}${mark(i)}>${pieceHtml(i, P, words, optsFor)}</div>`;
   };
   const out: string[] = [];
@@ -573,7 +614,7 @@ function hide(e,yes){e.hidden=yes;if(yes)e.style.setProperty("display","none","i
 function show(s){s.entries.forEach(function(e){var t=e.textContent.toLowerCase();var tag=e.querySelector("[data-group]");var ok=!s.g||(!!tag&&tag.getAttribute("data-group")===s.g);for(var i=0;ok&&i<s.q.length;i++){if(s.q[i]&&t.indexOf(s.q[i])<0)ok=false;}if(s.active)ok=ok&&e===s.active;hide(e,!ok);});}
 root.querySelectorAll("input."+C+"-search").forEach(function(inp){var s=stateFor(target(inp));if(!s)return;var slot=s.q.length;s.q.push("");inp.addEventListener("input",function(){s.q[slot]=inp.value.toLowerCase().trim();show(s);});});
 root.querySelectorAll("."+C+"-groups").forEach(function(box){var s=stateFor(target(box));if(!s)return;var seen=[];s.entries.forEach(function(e){e.querySelectorAll("[data-group]").forEach(function(t){var n=t.getAttribute("data-group");if(n&&seen.indexOf(n)<0)seen.push(n);});});[box.getAttribute("data-mw-all")||"All"].concat(seen).forEach(function(n,k){var btn=document.createElement("button");btn.type="button";btn.textContent=n;btn.setAttribute("aria-pressed",k?"false":"true");btn.addEventListener("click",function(){s.g=k?n:"";box.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed",x===btn?"true":"false");});show(s);});box.appendChild(btn);});});
-function key(e,kind){var el=e.getElementsByClassName(C+"-"+kind)[0];return el?el.textContent.trim().toLowerCase():"";}
+function key(e,id){var el=e.getElementsByClassName(C+"-"+id)[0];return el?el.textContent.trim().toLowerCase():"";}
 function sortList(s){var es=s.sort?s.entries.slice():s.order.slice();if(s.sort)es.sort(function(a,d){return key(a,s.sort).localeCompare(key(d,s.sort),undefined,{numeric:true})*s.dir;});es.forEach(function(e){s.el.appendChild(e);});}
 root.querySelectorAll("select."+C+"-sort").forEach(function(sel){var s=stateFor(target(sel));if(!s)return;s.dir=sel.getAttribute("data-mw-dir")==="desc"?-1:1;sel.addEventListener("change",function(){s.sort=sel.value;sortList(s);show(s);});});
 root.querySelectorAll("."+C+"-tabs[role='tablist']").forEach(function(bar){var s=stateFor(target(bar));if(!s||!s.entries.length)return;s.tabCount++;var n=s.tabCount;s.el.classList.add(C+"-tabbed");function title(e,n){var els=e.querySelectorAll("[data-mw-text]");for(var i=0;i<els.length;i++){var t=els[i].textContent.trim().slice(0,80);if(t)return t;}return (bar.getAttribute("data-mw-tab")||"Tab")+" "+(n+1);}var tabs=[];function pick(n){s.active=s.entries[n];s.sync.forEach(function(f){f(n);});show(s);}s.entries.forEach(function(e,i){if(!e.id){e.id=C+"-"+r+"-"+n+"-"+i;e.setAttribute("role","tabpanel");e.setAttribute("tabindex","0");}var btn=document.createElement("button");btn.type="button";btn.className=C+"-tab";btn.setAttribute("role","tab");btn.id=e.id+"-tab-"+n;if(!e.getAttribute("aria-labelledby"))e.setAttribute("aria-labelledby",btn.id);btn.setAttribute("aria-controls",e.id);btn.setAttribute("aria-selected",i?"false":"true");btn.tabIndex=i?-1:0;btn.textContent=title(e,i);btn.addEventListener("click",function(){pick(i);});btn.addEventListener("keydown",function(ev){var x=ev.key==="ArrowRight"?i+1:ev.key==="ArrowLeft"?i-1:null;if(x===null)return;x=(x+s.entries.length)%s.entries.length;pick(x);tabs[x].focus();});bar.appendChild(btn);tabs.push(btn);});s.sync.push(function(k){tabs.forEach(function(t,i){t.setAttribute("aria-selected",i===k?"true":"false");t.tabIndex=i===k?0:-1;});});});
@@ -703,24 +744,301 @@ export function listColumns(t: TemplateSpec, boxId: string): { key: string; labe
   }
   return cols;
 }
-// A pasted list: one entry per line, its fields split by tabs or " | ", in the table's order.
-export function pasteEntries(text: string, cols: { key: string }[]): Record<string, string>[] {
-  return text
-    .split("\n")
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .slice(0, MAKER_ENTRIES_MAX)
-    .map((l) => {
-      const parts = l.includes("\t") ? l.split("\t") : l.split(/\s*\|\s*/);
-      const e: Record<string, string> = {};
-      cols.forEach((c, n) => {
-        const raw = (parts[n] ?? "").trim();
-        const v = c.key === "mid" ? raw.replace(/\D/g, "").slice(0, 9) : raw;
-        if (v) e[c.key] = v;
-      });
-      return e;
-    });
+// Splits tab, comma or pipe separated text into rows. Quotes keep a delimiter or newline inside
+// one cell, and two quotes in a row become one quote. A UTF-8 byte order mark is dropped.
+function tableRows(text: string): string[][] {
+  const clean = text.replace(/^\uFEFF/, "");
+  const delim = clean.includes("\t") ? "\t" : clean.includes("|") ? "|" : clean.includes(",") ? "," : "";
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let quoted = false;
+  for (let n = 0; n < clean.length; n++) {
+    const ch = clean[n]!;
+    if (quoted) {
+      if (ch === '"') {
+        if (clean[n + 1] === '"') {
+          cell += '"';
+          n++;
+        } else quoted = false;
+      } else cell += ch;
+      continue;
+    }
+    if (ch === '"' && !cell.trim()) {
+      quoted = true;
+      cell = "";
+    } else if (ch === delim) {
+      row.push(cell.trim());
+      cell = "";
+    } else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && clean[n + 1] === "\n") n++;
+      row.push(cell.trim());
+      if (row.some(Boolean)) rows.push(row);
+      row = [];
+      cell = "";
+    } else cell += ch;
+  }
+  row.push(cell.trim());
+  if (row.some(Boolean)) rows.push(row);
+  return rows.slice(0, MAKER_ENTRIES_MAX + 1);
 }
+const normHead = (v: string) => v.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+// A pasted or imported list: one entry per line, its fields split by tabs, commas or " | " in the
+// table's order. A first row that matches the column labels is used as a header, even when its
+// columns are in another order. Spreadsheet files (CSV and TSV) use the same reader.
+export function pasteEntries(text: string, cols: { key: string; label?: string }[]): Record<string, string>[] {
+  const rows = tableRows(text);
+  if (!rows.length) return [];
+  const labels = cols.map((c) => normHead(c.label ?? ""));
+  const header = rows[0]!;
+  const isHeader = header.some((cell) => cell.trim()) && header.every((cell) => !cell.trim() || cols.some((c, n) => normHead(cell) === labels[n]));
+  const data = isHeader ? rows.slice(1) : rows;
+  const indexOf = (n: number) => {
+    if (!isHeader) return n;
+    // A named column that is not in the file stays empty, so other named columns never shift.
+    return header.findIndex((cell) => labels[n] && normHead(cell) === labels[n]);
+  };
+  return data.slice(0, MAKER_ENTRIES_MAX).map((parts) => {
+    const e: Record<string, string> = {};
+    cols.forEach((c, n) => {
+      const raw = (parts[indexOf(n)] ?? "").trim();
+      const v = c.key === "mid" ? raw.replace(/\D/g, "").slice(0, 9) : raw;
+      if (v) e[c.key] = v;
+    });
+    return e;
+  });
+}
+
+// ---------- Visual looks, alignment, advice and test entries ----------
+
+const BOX_STYLE_KEYS = ["fill", "line", "lineW", "radius", "shadow", "gradTo", "gradAngle"] as const;
+export interface ItemLook {
+  st?: PieceStyle;
+  box?: BoxStyle;
+}
+// The visual look of a piece: its own style and the style part of a box (not its shape or picture).
+export function itemLook(it: Item): ItemLook {
+  const look: ItemLook = {};
+  if (it.st) look.st = structuredClone(it.st);
+  if (it.box) {
+    const b: BoxStyle = {};
+    for (const k of BOX_STYLE_KEYS) if (it.box[k] !== undefined) (b as Record<string, unknown>)[k] = it.box[k];
+    if (Object.keys(b).length) look.box = b;
+  }
+  return look;
+}
+// Applies a copied look to a piece. Boxes take box style, buttons take button and words style,
+// and words, pictures and shapes take piece style. A look from one family works on another.
+export function applyLook(target: Item, look: ItemLook): Item {
+  const out = structuredClone(target);
+  const fromSt = look.st;
+  const fromBox = look.box;
+  const boxFromSt = (): BoxStyle => {
+    const b: BoxStyle = {};
+    if (!fromSt) return b;
+    if (fromSt.bg !== undefined) b.fill = fromSt.bg;
+    if (fromSt.gradTo !== undefined) b.gradTo = fromSt.gradTo;
+    if (fromSt.gradAngle !== undefined) b.gradAngle = fromSt.gradAngle;
+    if (fromSt.radius !== undefined) b.radius = fromSt.radius;
+    if (fromSt.border !== undefined) b.line = fromSt.border;
+    if (fromSt.borderW !== undefined) b.lineW = fromSt.borderW;
+    if (fromSt.shadow) b.shadow = true;
+    return b;
+  };
+  const stFromBox = (): PieceStyle => {
+    const s: PieceStyle = {};
+    if (!fromBox) return s;
+    if (fromBox.fill !== undefined) s.bg = fromBox.fill;
+    if (fromBox.gradTo !== undefined && s.bg !== undefined && s.bg !== "none") s.gradTo = fromBox.gradTo;
+    if (fromBox.gradAngle !== undefined) s.gradAngle = fromBox.gradAngle;
+    if (fromBox.radius !== undefined) s.radius = fromBox.radius;
+    if (fromBox.line !== undefined) s.border = fromBox.line;
+    if (fromBox.lineW !== undefined) s.borderW = fromBox.lineW;
+    if (fromBox.shadow) s.shadow = true;
+    return s;
+  };
+  if (isBox(out)) {
+    const b: BoxStyle = {};
+    if (out.box?.picture) b.picture = out.box.picture;
+    if (out.box?.shape) b.shape = structuredClone(out.box.shape);
+    Object.assign(b, structuredClone(fromBox ?? boxFromSt()));
+    if (Object.keys(b).length) out.box = b;
+    else delete out.box;
+    return out;
+  }
+  if (BUTTON_KINDS.has(out.kind)) {
+    const s: PieceStyle = {};
+    for (const k of ["color", "hoverBg", "hoverColor", "size", "bold", "italic", "upper", "font"] as const) {
+      if (fromSt?.[k] !== undefined) (s as Record<string, unknown>)[k] = fromSt[k];
+    }
+    if (Object.keys(s).length) out.st = s;
+    else delete out.st;
+    const style = structuredClone(fromBox ?? boxFromSt());
+    if (Object.keys(style).length) out.box = style;
+    else delete out.box;
+    return out;
+  }
+  if (fromSt) out.st = structuredClone(fromSt);
+  else {
+    const s = stFromBox();
+    if (Object.keys(s).length) out.st = s;
+    else delete out.st;
+  }
+  return out;
+}
+
+export type AlignMode = "left" | "hcenter" | "right" | "top" | "vmiddle" | "bottom" | "sameW" | "sameH" | "spaceH" | "spaceV";
+// Lines up, matches or spaces selected pieces in the same box. Pieces in other boxes stay put.
+// The last selected piece is the size reference, and edges use the whole selection.
+export function alignItems(t: TemplateSpec, ids: string[], mode: AlignMode): TemplateSpec {
+  const parents = parentsOf(t.items);
+  const selected = ids.filter((id, n) => ids.indexOf(id) === n && t.items.some((i) => i.id === id));
+  if (selected.length < 2 || !t.items.some((i) => i.id === selected[0])) return t;
+  const home = parents.get(selected[0]!) ?? null;
+  const group = selected.filter((id) => (parents.get(id) ?? null) === home && t.items.find((i) => i.id === id)!.kind !== "listbox");
+  if (group.length < 2) return t;
+  let next = t;
+  const frame = (id: string) => next.items.find((i) => i.id === id)!.frame;
+  if (mode === "spaceH" || mode === "spaceV") {
+    if (group.length < 3) return t;
+    const horizontal = mode === "spaceH";
+    const ordered = [...group].sort((a, b) => (horizontal ? frame(a).x - frame(b).x : frame(a).y - frame(b).y));
+    const first = frame(ordered[0]!);
+    const last = frame(ordered[ordered.length - 1]!);
+    const used = ordered.slice(1, -1).reduce((sum, id) => sum + (horizontal ? frame(id).w : frame(id).h), 0);
+    const span = horizontal ? last.x - (first.x + first.w) : last.y - (first.y + first.h);
+    const gap = Math.floor((span - used) / (ordered.length - 1));
+    let pos = (horizontal ? first.x + first.w : first.y + first.h) + gap;
+    for (const id of ordered.slice(1, -1)) {
+      const f = frame(id);
+      next = setFrame(next, id, horizontal ? { ...f, x: pos } : { ...f, y: pos });
+      pos += (horizontal ? f.w : f.h) + gap;
+    }
+    return next;
+  }
+  const frames = group.map(frame);
+  const minX = Math.min(...frames.map((f) => f.x));
+  const maxX = Math.max(...frames.map((f) => f.x + f.w));
+  const minY = Math.min(...frames.map((f) => f.y));
+  const maxY = Math.max(...frames.map((f) => f.y + f.h));
+  const ref = frame(group[group.length - 1]!);
+  for (const id of group) {
+    const f = frame(id);
+    const nf = { ...f };
+    if (mode === "left") nf.x = minX;
+    else if (mode === "right") nf.x = maxX - f.w;
+    else if (mode === "hcenter") nf.x = Math.round((minX + maxX - f.w) / 2);
+    else if (mode === "top") nf.y = minY;
+    else if (mode === "bottom") nf.y = maxY - f.h;
+    else if (mode === "vmiddle") nf.y = Math.round((minY + maxY - f.h) / 2);
+    else if (mode === "sameW") nf.w = ref.w;
+    else if (mode === "sameH") nf.h = ref.h;
+    if (nf.x !== f.x || nf.y !== f.y || nf.w !== f.w || nf.h !== f.h) next = setFrame(next, id, nf);
+  }
+  return next;
+}
+
+const channel = (v: number) => {
+  const n = v / 255;
+  return n <= 0.03928 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4;
+};
+function contrast(a: string, b: string): number {
+  const lum = (hex: string) => {
+    const n = parseInt(hex.slice(1), 16);
+    return 0.2126 * channel((n >> 16) & 255) + 0.7152 * channel((n >> 8) & 255) + 0.0722 * channel(n & 255);
+  };
+  const la = lum(a);
+  const lb = lum(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+// Live advice for the buyer: words that are hard to read on their fill, and long unbroken words
+// that may spill past a piece's edge. It never blocks a change.
+export function designAdvice(t: TemplateSpec): string[] {
+  const out: string[] = [];
+  const parents = parentsOf(t.items);
+  const col = colPx(t.kind);
+  const checkPair = (what: string, fg: Role, bgs: Role[], size: number, bold: boolean) => {
+    const need = size >= 24 || (size >= 18.66 && bold) ? 3 : 4.5;
+    let low = { ratio: 99, bg: bgs[0] ?? "bg" };
+    for (const bg of bgs) {
+      const ratio = contrast(t.look.colors[fg], t.look.colors[bg]);
+      if (ratio < low.ratio) low = { ratio, bg };
+    }
+    if (low.ratio < need) out.push(`${what}: words and fill are too close (${low.ratio.toFixed(1)}:1). Aim for ${need}:1.`);
+  };
+  for (const i of t.items) {
+    if (isBox(i)) continue;
+    const k = PIECES[i.kind]!;
+    if (k.holds === "none" && !BUTTON_KINDS.has(i.kind)) continue;
+    if (k.holds === "picture" || k.holds === "none") continue;
+    const st = { ...(k.st ?? {}), ...(i.st ?? {}) };
+    if (BUTTON_KINDS.has(i.kind)) {
+      const fill = i.box?.fill ?? "accent";
+      if (fill !== "none") {
+        const bgs: Role[] = [fill, ...(i.box?.gradTo ? [i.box.gradTo] : [])];
+        const size = st.size ?? t.look.size;
+        checkPair(`${k.label} button`, st.color ?? "panel", bgs, size, true);
+        if (i.st?.hoverBg && i.st.hoverBg !== "none") checkPair(`${k.label} button on hover`, i.st.hoverColor ?? st.color ?? "panel", [i.st.hoverBg], size, true);
+      }
+      continue;
+    }
+    const parent = parents.get(i.id) ? t.items.find((x) => x.id === parents.get(i.id)) : undefined;
+    const box = parent?.box;
+    const ownBg = st.bg && st.bg !== "none" ? st.bg : null;
+    const boxFill: Role = box?.fill && box.fill !== "none" ? box.fill : "bg";
+    const bg: Role = ownBg ?? boxFill;
+    const bgs: Role[] = [bg];
+    if (ownBg && st.gradTo) bgs.push(st.gradTo);
+    else if (!ownBg && box?.gradTo && box.fill !== "none") bgs.push(box.gradTo);
+    const size = st.size ?? t.look.size;
+    checkPair(k.label, st.color ?? "text", bgs, size, !!st.bold);
+    if (i.kind === "facts" || i.kind === "bars") checkPair(`${k.label} labels`, "muted", bgs, 12, false);
+    if (k.holds === "words" || k.holds === "lines") {
+      const room = Math.max(1, i.frame.w * col - 2 * (st.pad ?? 0));
+      const longest = (i.text ?? k.text ?? "").replace(/\*/g, "").split(/\s+/).reduce((a, w) => (w.length > a.length ? w : a), "");
+      if (longest.length > 12 && longest.length * size * 0.55 > room) out.push(`${k.label}: the long word "${longest.slice(0, 24)}${longest.length > 24 ? "..." : ""}" will break across lines. Add a space or a shorter word.`);
+    }
+  }
+  return [...new Set(out)];
+}
+
+// Display-only entries for the long-words test switch. It fills each list with three sample
+// entries, long enough to show wrapping. The buyer's saved draft never changes.
+export function withTestEntries(t: TemplateSpec): TemplateSpec {
+  const parents = parentsOf(t.items);
+  const names = ["Alexandria Montgomery-Vale", "Bartholomew Featherstonehaugh", "Christopher Ashworth-Longbottom"];
+  const faces = ["Anya Taylor-Joy", "Benedict Cumberbatch", "Florence Pugh"];
+  const groups = ["Witches", "Hunters", "Scholars"];
+  return {
+    ...t,
+    items: t.items.map((i) => {
+      if (i.kind !== "listbox") return i;
+      const cols = listColumns(t, i.id);
+      if (!cols.length) return i;
+      const entries = names.map((name, n) => {
+        const e: Record<string, string> = {};
+        for (const c of cols) {
+          const base = c.key.includes(".") ? c.key.split(".")[0]! : c.key;
+          const kind = base === "mid" ? "" : t.items.find((x) => x.id === base)?.kind ?? "";
+          const holds = PIECES[kind]?.holds;
+          if (c.key === "mid") e.mid = "12";
+          else if (c.key.endsWith(".src")) continue;
+          else if (c.key.endsWith(".href")) e[c.key] = "#";
+          else if (kind === "name") e[c.key] = name;
+          else if (kind === "faceclaim") e[c.key] = faces[n]!;
+          else if (kind === "group") e[c.key] = groups[n]!;
+          else if (kind === "chips") e[c.key] = "Long Location Name, Late Evening, With A Friend";
+          else if (holds === "lines" && kind === "facts") e[c.key] = "Played by: A writer with a longer name\nHome: Somewhere far away\nAge: 27";
+          else if (holds === "lines") e[c.key] = "A first line with enough words to show wrapping\nA second line\nA third line";
+          else e[c.key] = "A longer line of words to show how this entry wraps inside its space.";
+        }
+        return e;
+      });
+      return { ...i, repeat: { cols: i.repeat?.cols ?? 1, entries } };
+    }),
+  };
+}
+
 
 // Match my skin (TM6): the look from a Skin Builder spec, in the theme it opens with. Colors and
 // fonts the maker can't use are kept as they are. Returns null when it holds nothing usable.
@@ -833,6 +1151,234 @@ const FREE: Record<string, Starter> = {
     free: true,
     look: lookOf(["#f8f2e4", "#e8dcc4", "#2e2520", "#6a5a4c", "#7b2335", "#a8874f"], "Playfair Display", "EB Garamond", 4, 16),
     items: () => seedItems([["picture", 8, 0, 8, 26], ["heading", 0, 27, 24, 6, { text: "Character Name", st: { align: "center", size: 34, italic: true } }], ["divider", 8, 33, 8, 2], ["chips", 2, 36, 20, 4, { st: CENTER }], ["posttext", 0, 41, 24, 16], ["group", 10, 58, 4, 4, { text: "P", st: { align: "center" } }]]),
+  },
+  // Free page templates as starts (2026-12-20). Colors and layouts follow the live templates,
+  // built from the maker's own pieces. Fonts missing from library/fonts.json use the closest one.
+  evergreen: {
+    label: "Evergreen",
+    kind: "page",
+    free: true,
+    look: lookOf(["#f3f5f2", "#ffffff", "#1f2a24", "#56625a", "#3d6b55", "#dde3de"], "Fraunces", "Outfit", 16),
+    items: () => seedItems([
+      ["label", 0, 0, 24, 4, { text: "A face claim list", st: { align: "center", track: 2 } }],
+      ["heading", 0, 4, 24, 8, { text: "Face Claims", st: { align: "center", size: 44 } }],
+      ["text", 4, 12, 16, 4, { text: "Lorem ipsum dolor sit amet, consectetur adipiscing elit.", st: CENTER }],
+      ["search", 6, 17, 12, 3],
+      ["groupbuttons", 0, 20, 24, 3],
+      ["listbox", 0, 24, 24, 20, { repeat: listOf(3, 3), box: { fill: "panel", line: "line" } }],
+      ["avatar", 0, 24, 5, 12],
+      ["faceclaim", 6, 24, 18, 4, { st: { color: "accent", font: "head", size: 18 } }],
+      ["name", 6, 28, 18, 4, { st: { size: 14 } }],
+      ["group", 6, 32, 10, 4],
+    ]),
+  },
+  gaslight: {
+    label: "Gaslight",
+    kind: "page",
+    free: true,
+    look: lookOf(["#1d2a23", "#f4ecd8", "#2b2118", "#6b4f2e", "#7a2631", "#d2b375"], "Cormorant Garamond", "Libre Baskerville", 2),
+    items: () => seedItems([
+      ["label", 0, 0, 24, 3, { text: "Lorem ipsum", st: { align: "center", color: "line", track: 2 } }],
+      ["heading", 0, 3, 24, 8, { text: "Face Claims", st: { align: "center", size: 42, color: "line" } }],
+      ["text", 4, 11, 16, 6, { text: "Lorem ipsum dolor sit amet, consectetur adipiscing elit.", st: { align: "center", color: "panel" } }],
+      ["search", 6, 18, 12, 4],
+      ["listbox", 0, 23, 24, 18, { repeat: listOf(2, 3), box: { fill: "panel", line: "line", lineW: 2 } }],
+      ["avatar", 0, 23, 5, 12],
+      ["faceclaim", 6, 23, 18, 4, { st: { color: "accent", font: "head", size: 18 } }],
+      ["name", 6, 27, 18, 4, { st: { size: 14 } }],
+      ["group", 6, 31, 10, 4],
+    ]),
+  },
+  headliner: {
+    label: "Headliner",
+    kind: "page",
+    free: true,
+    look: lookOf(["#f6f3ee", "#ffffff", "#1a1a1a", "#5c5650", "#b3261e", "#d4cdc2"], "Bodoni Moda", "Work Sans", 0),
+    items: () => seedItems([
+      ["label", 0, 0, 24, 3, { text: "Lorem ipsum", st: { align: "center", track: 2 } }],
+      ["heading", 0, 3, 24, 8, { text: "Face Claims", st: { align: "center", size: 44 } }],
+      ["text", 4, 11, 16, 4, { text: "Lorem ipsum dolor sit amet, consectetur adipiscing elit.", st: CENTER }],
+      ["search", 6, 15, 12, 3],
+      ["divider", 0, 19, 24, 1],
+      ["listbox", 0, 20, 24, 16, { repeat: listOf(2, 3), box: { fill: "panel", line: "line" } }],
+      ["avatar", 0, 20, 4, 10],
+      ["faceclaim", 5, 20, 19, 4, { st: { color: "accent", font: "head", size: 18 } }],
+      ["name", 5, 24, 19, 4, { st: { size: 14 } }],
+      ["group", 5, 28, 10, 4],
+    ]),
+  },
+  nightbloom: {
+    label: "Nightbloom",
+    kind: "page",
+    free: true,
+    look: lookOf(["#14111c", "#1e1929", "#ebe5f5", "#b6abcb", "#6fe3c8", "#3a3150"], "Syne", "Manrope", 12),
+    items: () => seedItems([
+      ["label", 0, 0, 24, 3, { text: "Lorem ipsum", st: { align: "center", track: 2 } }],
+      ["heading", 0, 3, 24, 8, { text: "Face Claims", st: { align: "center", size: 42, color: "accent" } }],
+      ["text", 4, 11, 16, 4, { text: "Lorem ipsum dolor sit amet, consectetur adipiscing elit.", st: CENTER }],
+      ["search", 6, 16, 12, 3],
+      ["groupbuttons", 0, 19, 24, 3],
+      ["listbox", 0, 23, 24, 20, { repeat: listOf(3, 3), box: { fill: "panel", line: "line" } }],
+      ["avatar", 0, 23, 5, 12],
+      ["faceclaim", 6, 23, 18, 4, { st: { color: "accent", font: "head", size: 18 } }],
+      ["name", 6, 27, 18, 4, { st: { size: 14 } }],
+      ["group", 6, 31, 10, 4],
+    ]),
+  },
+  manifest: {
+    label: "Manifest",
+    kind: "page",
+    free: true,
+    look: lookOf(["#0b1220", "#121c2e", "#dce6f2", "#9fb0c6", "#5ce1e6", "#26364f"], "Oxanium", "IBM Plex Sans", 4),
+    items: () => seedItems([
+      ["label", 0, 0, 24, 3, { text: "Crew manifest", st: { track: 2 } }],
+      ["heading", 0, 3, 24, 6, { text: "Lorem", st: { size: 34, color: "accent" } }],
+      ["text", 0, 9, 24, 4, { text: "Lorem ipsum dolor sit amet, consectetur adipiscing elit." }],
+      ["search", 0, 14, 12, 3],
+      ["listbox", 0, 18, 24, 26, { repeat: listOf(2, 2), box: { fill: "panel", line: "line" } }],
+      ["avatar", 0, 18, 6, 16],
+      ["name", 7, 18, 16, 4, { st: { size: 18, font: "head" } }],
+      ["occupation", 7, 22, 16, 3, { st: { color: "accent" } }],
+      ["facts", 7, 25, 16, 8],
+      ["profilebtn", 7, 33, 7, 4],
+      ["messagebtn", 15, 33, 7, 4],
+    ]),
+  },
+  neighborhood: {
+    label: "Neighborhood",
+    kind: "page",
+    free: true,
+    look: lookOf(["#f4f1ea", "#ffffff", "#23241f", "#5f6157", "#4d6b57", "#e2ddd1"], "DM Serif Display", "Karla", 12),
+    items: () => seedItems([
+      ["heading", 0, 0, 24, 7, { text: "Lorem", st: { size: 40 } }],
+      ["text", 0, 7, 24, 5, { text: "Lorem ipsum dolor sit amet, consectetur adipiscing elit." }],
+      ["search", 0, 13, 12, 3],
+      ["listbox", 0, 17, 24, 28, { repeat: listOf(2, 2), box: { fill: "panel", line: "line" } }],
+      ["avatar", 0, 17, 6, 14],
+      ["name", 7, 17, 16, 4, { st: { size: 18, font: "head" } }],
+      ["group", 7, 21, 8, 4],
+      ["occupation", 7, 25, 16, 3],
+      ["facts", 7, 28, 16, 8],
+      ["profilebtn", 7, 37, 7, 4],
+      ["messagebtn", 15, 37, 7, 4],
+    ]),
+  },
+  wayfarer: {
+    label: "Wayfarer",
+    kind: "page",
+    free: true,
+    look: lookOf(["#efe6d2", "#faf5ea", "#2a241a", "#5e5240", "#7a5c17", "#e3d6b8"], "Cinzel", "Alegreya", 6, 16),
+    items: () => seedItems([
+      ["heading", 0, 0, 24, 7, { text: "Wayfarer", st: { align: "center", size: 40 } }],
+      ["text", 4, 7, 16, 4, { text: "Lorem ipsum dolor sit amet, consectetur adipiscing elit.", st: CENTER }],
+      ["search", 6, 12, 12, 3],
+      ["listbox", 0, 16, 24, 30, { repeat: listOf(3, 3), box: { fill: "panel", line: "line" } }],
+      ["group", 0, 16, 24, 3, { st: { align: "center", bg: "accent", color: "panel", font: "head" } }],
+      ["avatar", 0, 19, 24, 18],
+      ["name", 0, 37, 24, 4, { st: { align: "center", size: 18, font: "head" } }],
+      ["occupation", 0, 41, 24, 3, { st: { align: "center", size: 13 } }],
+      ["facts", 0, 44, 24, 2],
+    ]),
+  },
+  almanac: {
+    label: "Almanac",
+    kind: "page",
+    free: true,
+    look: lookOf(["#2b2a26", "#d9cfb8", "#23211c", "#574f40", "#8e3a1a", "#bfb397"], "Bebas Neue", "Work Sans", 2, 16),
+    items: () => seedItems([
+      ["label", 0, 0, 24, 3, { text: "Survival guide", st: { color: "panel", track: 2 } }],
+      ["heading", 0, 3, 24, 7, { text: "Lorem ipsum", st: { color: "panel", size: 42 } }],
+      ["text", 0, 10, 24, 5, { text: "Lorem ipsum dolor sit amet, consectetur adipiscing elit.", st: { color: "panel" } }],
+      ["box", 0, 16, 12, 22, { box: { fill: "panel", line: "line", shadow: true } }],
+      ["subheading", 1, 17, 10, 4, { text: "Lorem ipsum", st: { color: "accent" } }],
+      ["text", 1, 21, 10, 16, { text: "Lorem ipsum dolor sit amet, consectetur adipiscing elit." }],
+      ["box", 12, 16, 12, 22, { box: { fill: "panel", line: "line", shadow: true } }],
+      ["subheading", 13, 17, 10, 4, { text: "Factions", st: { color: "accent" } }],
+      ["bullets", 13, 21, 10, 16, { text: "Lorem ipsum\nDolor sit amet\nConsectetur adipiscing" }],
+    ]),
+  },
+  atlas: {
+    label: "Atlas",
+    kind: "page",
+    free: true,
+    look: lookOf(["#173235", "#f7f1e3", "#f7f1e3", "#c9a45c", "#1f6a68", "#c9a45c"], "Crimson Pro", "Work Sans", 6, 17),
+    items: () => seedItems([
+      ["label", 0, 0, 24, 3, { text: "Lorem ipsum", st: { color: "muted", track: 2 } }],
+      ["heading", 0, 3, 24, 7, { text: "Atlas", st: { color: "panel", size: 42 } }],
+      ["text", 0, 10, 24, 5, { text: "Lorem ipsum dolor sit amet, consectetur adipiscing elit.", st: { color: "panel" } }],
+      ["box", 0, 16, 12, 24, { box: { fill: "panel", line: "line" } }],
+      ["subheading", 1, 17, 10, 4, { text: "The world", st: { color: "accent" } }],
+      ["text", 1, 21, 10, 17, { text: "Lorem ipsum dolor sit amet, consectetur adipiscing elit.", st: { color: "bg" } }],
+      ["box", 12, 16, 12, 24, { box: { fill: "panel", line: "line" } }],
+      ["subheading", 13, 17, 10, 4, { text: "Groups", st: { color: "accent" } }],
+      ["bullets", 13, 21, 10, 17, { text: "Lorem ipsum\nDolor sit amet\nConsectetur adipiscing", st: { color: "bg" } }],
+    ]),
+  },
+  veilbound: {
+    label: "Veilbound",
+    kind: "page",
+    free: true,
+    look: lookOf(["#0f1424", "#171d33", "#e4e8f2", "#a9b2ca", "#e8c872", "#323c5e"], "Cinzel", "Karla", 10, 16),
+    items: () => seedItems([
+      ["label", 0, 0, 24, 3, { text: "Lorem ipsum", st: { align: "center", track: 2 } }],
+      ["heading", 0, 3, 24, 8, { text: "Guidebook", st: { align: "center", size: 42, color: "accent" } }],
+      ["text", 4, 11, 16, 5, { text: "Lorem ipsum dolor sit amet, consectetur adipiscing elit.", st: CENTER }],
+      ["tabs", 0, 17, 24, 4],
+      ["listbox", 0, 22, 24, 22, { repeat: listOf(1, 3), box: { fill: "panel", line: "line" } }],
+      ["heading", 1, 22, 22, 5, { text: "Lorem ipsum", st: { color: "accent", size: 22, font: "head" } }],
+      ["text", 1, 27, 22, 12, { text: "Lorem ipsum dolor sit amet, consectetur adipiscing elit." }],
+      ["label", 1, 40, 22, 2, { text: "Lorem ipsum", st: { color: "muted" } }],
+    ]),
+  },
+  codex: {
+    label: "Codex",
+    kind: "page",
+    free: true,
+    look: lookOf(["#2a1d16", "#f1e7cf", "#f1e7cf", "#9b7a3a", "#8a2a1c", "#9b7a3a"], "Cinzel Decorative", "EB Garamond", 2, 17),
+    items: () => seedItems([
+      ["label", 0, 0, 24, 3, { text: "Lorem ipsum", st: { align: "center", color: "line", track: 2 } }],
+      ["heading", 0, 3, 24, 8, { text: "Codex", st: { align: "center", size: 40, color: "panel" } }],
+      ["text", 4, 11, 16, 5, { text: "Lorem ipsum dolor sit amet, consectetur adipiscing elit.", st: { align: "center", color: "muted" } }],
+      ["box", 2, 17, 20, 28, { box: { fill: "panel", line: "line", lineW: 2, shadow: true } }],
+      ["label", 4, 18, 16, 3, { text: "Chapter I", st: { align: "center", color: "accent", track: 1 } }],
+      ["heading", 4, 21, 16, 5, { text: "Lorem ipsum", st: { align: "center", size: 24, color: "bg" } }],
+      ["rules", 4, 27, 16, 15, { text: "Lorem ipsum\nSed do eiusmod tempor incididunt ut labore et dolore.\nUt enim ad minim veniam, quis nostrud exercitation.", st: { color: "bg" } }],
+      ["label", 4, 43, 16, 2, { text: "Lorem", st: { align: "center", color: "accent" } }],
+    ]),
+  },
+  fineprint: {
+    label: "Fine Print",
+    kind: "page",
+    free: true,
+    look: lookOf(["#f5f6fa", "#ffffff", "#1d2030", "#575c70", "#3f4fb8", "#dfe1ea"], "Work Sans", "Open Sans", 10),
+    items: () => seedItems([
+      ["label", 0, 0, 24, 3, { text: "Lorem ipsum", st: { track: 1 } }],
+      ["heading", 0, 3, 24, 7, { text: "Lorem ipsum", st: { size: 40 } }],
+      ["text", 0, 10, 24, 5, { text: "Lorem ipsum dolor sit amet, consectetur adipiscing elit." }],
+      ["box", 0, 16, 14, 26, { box: { fill: "panel", line: "line" } }],
+      ["subheading", 1, 17, 12, 4, { text: "At a glance", st: { color: "accent", size: 14, upper: true, bold: true } }],
+      ["bullets", 1, 21, 12, 19, { text: "Lorem ipsum\nDolor sit amet\nConsectetur adipiscing" }],
+      ["box", 14, 16, 10, 26, { box: { fill: "panel", line: "line" } }],
+      ["subheading", 15, 17, 8, 4, { text: "The rules", st: { color: "accent", size: 14, upper: true, bold: true } }],
+      ["rules", 15, 21, 8, 19, { text: "Lorem ipsum\nSed do eiusmod tempor incididunt ut labore et dolore.\nUt enim ad minim veniam, quis nostrud exercitation." }],
+    ]),
+  },
+  protocol: {
+    label: "Protocol",
+    kind: "page",
+    free: true,
+    look: lookOf(["#07090d", "#0d1218", "#d5dee8", "#8d9bab", "#5df28f", "#243040"], "Space Mono", "IBM Plex Sans", 8),
+    items: () => seedItems([
+      ["label", 0, 0, 24, 3, { text: "Lorem", st: { color: "accent" } }],
+      ["heading", 0, 3, 24, 7, { text: "Protocol", st: { size: 38, color: "accent" } }],
+      ["text", 0, 10, 24, 4, { text: "Lorem ipsum dolor sit amet, consectetur adipiscing elit." }],
+      ["box", 0, 16, 24, 8, { box: { fill: "panel", line: "line" } }],
+      ["subheading", 1, 17, 22, 3, { text: "Warning", st: { color: "accent", size: 12, bold: true } }],
+      ["text", 1, 20, 22, 3, { text: "Lorem ipsum dolor sit amet, consectetur adipiscing elit." }],
+      ["box", 0, 26, 24, 26, { box: { fill: "panel", line: "line" } }],
+      ["subheading", 1, 27, 22, 3, { text: "Rules", st: { color: "accent", size: 12, bold: true } }],
+      ["rules", 1, 31, 22, 19, { text: "Lorem ipsum\nSed do eiusmod tempor incididunt ut labore et dolore.\nUt enim ad minim veniam, quis nostrud exercitation." }],
+    ]),
   },
 };
 Object.assign(STARTERS, FREE);

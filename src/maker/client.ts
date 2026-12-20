@@ -13,7 +13,15 @@ import { shapeEditor } from "../editor/panel/shape-editor";
 import { SHAPE_STARTS } from "../shapes/shape";
 import {
   addPiece,
+  alignItems,
+  applyLook,
   checkTemplate,
+  designAdvice,
+  itemLook,
+  sortColumns,
+  withTestEntries,
+  type AlignMode,
+  type ItemLook,
   DRAWER_GROUPS,
   emptyTemplate,
   FONT_SIZE,
@@ -50,6 +58,11 @@ import {
 const FONTS: string[] = (fontsFile as { groups: { fonts: string[] }[] }).groups.flatMap((g) => g.fonts);
 const FONT_SET = new Set(FONTS);
 const DRAFT = "musewith-maker-draft";
+const HISTORY = "musewith-maker-history";
+const COPIES = "musewith-maker-copies";
+const HISTORY_MAX = 25;
+const COPIES_MAX = 12;
+const WIDE_PAGE = 50;
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
 const h = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, ...kids: (Node | string)[]): HTMLElementTagNameMap[K] => {
@@ -62,12 +75,73 @@ const h = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, 
 let spec: TemplateSpec | null = null;
 let savedId: string | null = null; // the account copy this draft came from, if any
 let picked: string | null = null;
+let extraPicked: string[] = []; // more selected pieces, lined up with the picked one
+let copiedLook: ItemLook | null = null; // Copy look, ready to Paste look on another piece
 let view: "edit" | "look" = "edit";
 let phone = false;
+let testData = false; // look preview: replace entries with long sample words
 let lockSide = false; // while typing: redraw the page, keep the side panel and its focus
 let wideFor: string | null = null; // the list box open in the wide entries window
+let wideQuery = ""; // the wide entries window's search words
+let wideShown = WIDE_PAGE; // rows shown in the wide entries window
 const past: string[] = [];
 const future: string[] = [];
+
+const selectedIds = () => (picked ? [picked, ...extraPicked.filter((id) => id !== picked)] : [...extraPicked]);
+function clearPicked(): void {
+  picked = null;
+  extraPicked = [];
+}
+
+interface LocalCopy {
+  id: string;
+  name: string;
+  at: string;
+  spec: TemplateSpec;
+}
+function readCopies(): LocalCopy[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(COPIES) ?? "[]") as unknown;
+    if (!Array.isArray(raw)) return [];
+    return raw.filter((c): c is LocalCopy => !!c && typeof c === "object" && typeof (c as LocalCopy).id === "string" && typeof (c as LocalCopy).name === "string" && typeof (c as LocalCopy).at === "string" && !checkTemplate((c as LocalCopy).spec, FONT_SET)).slice(0, COPIES_MAX);
+  } catch {
+    return [];
+  }
+}
+function writeCopies(list: LocalCopy[]): boolean {
+  try {
+    localStorage.setItem(COPIES, JSON.stringify(list.slice(0, COPIES_MAX)));
+    return true;
+  } catch {
+    return false; /* storage may be full or off */
+  }
+}
+function keepCopy(t: TemplateSpec | null): boolean {
+  if (!t?.items.length) return false;
+  const list = readCopies();
+  list.unshift({ id: `c${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`, name: t.name || "Untitled template", at: new Date().toISOString(), spec: structuredClone(t) });
+  const ok = writeCopies(list);
+  renderCopies();
+  return ok;
+}
+function keepHistory(): void {
+  try {
+    if (!past.length && !future.length) localStorage.removeItem(HISTORY);
+    else localStorage.setItem(HISTORY, JSON.stringify({ past: past.slice(-HISTORY_MAX), future: future.slice(0, HISTORY_MAX) }));
+  } catch {
+    /* history is a convenience: the draft still works */
+  }
+}
+function readHistory(): void {
+  try {
+    const raw = JSON.parse(localStorage.getItem(HISTORY) ?? "null") as { past?: unknown; future?: unknown } | null;
+    const ok = (s: unknown): s is string => typeof s === "string" && s.length < 1_500_000;
+    if (Array.isArray(raw?.past)) past.push(...raw.past.filter(ok).slice(-HISTORY_MAX));
+    if (Array.isArray(raw?.future)) future.push(...raw.future.filter(ok).slice(0, HISTORY_MAX));
+  } catch {
+    /* ignore bad history */
+  }
+}
 
 function readDraft(): TemplateSpec | null {
   try {
@@ -102,6 +176,7 @@ function change(next: TemplateSpec, opts: { quiet?: boolean } = {}): boolean {
   }
   spec = next;
   keepDraft();
+  keepHistory();
   draw();
   return true;
 }
@@ -123,6 +198,7 @@ const EDIT_CSS = `
 .mk-tools [data-tool="grip"] { cursor: grab; touch-action: none; }
 [data-mi] { outline: 1px dashed rgba(60, 60, 60, .25); outline-offset: -1px; cursor: move; touch-action: none; }
 [data-mi].mk-sel { outline: 2px solid #2563eb; outline-offset: -2px; z-index: 5; }
+[data-mi].mk-sel2 { outline: 2px dashed #2563eb; outline-offset: -3px; z-index: 5; }
 [data-mi].mk-join { outline: 2px dashed #16a34a; outline-offset: -2px; background-color: rgba(22, 163, 74, .06); }
 .mk-handle { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: #2563eb; border: 2px solid #fff; cursor: nwse-resize; z-index: 6; }
 .mk-grid-lines { background-image: linear-gradient(to right, rgba(37, 99, 235, .07) 1px, transparent 1px); background-size: calc(100% / ${MAKER_COLS}) 100%; }
@@ -143,15 +219,36 @@ const POST_CSS = `
 `;
 const inPost = (html: string) =>
   `<div class="mk-post${phone ? " mk-phone" : ""}"><div class="mk-post-head"><b>Character Name</b><span>Posted today</span></div><div class="mk-post-mini"><div class="mk-post-av"></div>Group<br>Posts: 12</div><div class="mk-post-body">${html}</div><div class="mk-post-foot">Quote · Edit</div></div>`;
+// A page template shows inside a plain sample Webpage Maker page when the buyer looks at it.
+// Neutral colors, so the template's own look stands out. No real board content.
+const PAGE_CSS = `
+.mk-pgm { border: 1px solid #c9ccd3; background: #fff; font: 13px/1.4 system-ui, sans-serif; color: #33363d; }
+.mk-pgm-bar { display: flex; justify-content: space-between; gap: 8px; padding: 8px 12px; background: #dfe2e8; border-bottom: 1px solid #c9ccd3; }
+.mk-pgm-bar b { font-size: 14px; }
+.mk-pgm-body { background: #fff; min-width: 0; }
+.mk-pgm-foot { padding: 6px 12px; text-align: right; border-top: 1px solid #c9ccd3; color: #5b606a; }
+.mk-pgm.mk-phone .mk-pgm-bar { flex-direction: column; }
+`;
+const inPage = (html: string) =>
+  `<div class="mk-pgm${phone ? " mk-phone" : ""}"><div class="mk-pgm-bar"><b>Board header</b><span>Board navigation</span></div><div class="mk-pgm-body">${html}</div><div class="mk-pgm-foot">Board footer</div></div>`;
 let root: ShadowRoot;
 let fontsLink: HTMLLinkElement | null = null;
 
 function draw(): void {
   if (!spec) return;
+  if (picked && !item(picked)) clearPicked();
+  extraPicked = extraPicked.filter((id) => id !== picked && !!item(id));
   const host = $("#mk-host");
   const sample = view === "look" && spec.kind === "post";
-  host.style.width = phone ? "375px" : `${MAKER_WIDTH[spec.kind] + (sample ? 206 : 2)}px`;
-  const out = printTemplate(spec, { edit: view === "edit" });
+  const pageSample = view === "look" && spec.kind === "page";
+  host.style.width = phone ? "375px" : `${MAKER_WIDTH[spec.kind] + (sample ? 206 : pageSample ? 48 : 2)}px`;
+  const shown = view === "look" && testData ? withTestEntries(spec) : spec;
+  const out = printTemplate(shown, { edit: view === "edit" });
+  const testBtn = $("#mk-test") as HTMLButtonElement;
+  const canTest = view === "look" && spec.items.some((i) => i.kind === "listbox");
+  testBtn.hidden = !canTest;
+  testBtn.setAttribute("aria-pressed", String(testData));
+  testBtn.textContent = testData ? "Use my entries" : "Test with long words";
   // Fonts load in the page: a shadow root ignores @font-face from its own styles.
   const href = `https://fonts.googleapis.com/css2?${[...new Set([spec.look.head, spec.look.body])].map((f) => `family=${f.replace(/ /g, "+")}:ital,wght@0,400;0,700;1,400`).join("&")}&display=swap`;
   if (!fontsLink) {
@@ -160,7 +257,7 @@ function draw(): void {
   } else if (fontsLink.href !== href) fontsLink.href = href;
   const empty = spec.items.length ? "" : `<p class="mk-empty">Your ${spec.kind === "post" ? "post" : "page"} is empty. Add a box or a piece from the list on the left.</p>`;
   const html = out.html.replace(`<div class="${prefix()}-grid">`, `<div class="${prefix()}-grid${view === "edit" ? " mk-grid-lines" : ""}">${empty}`);
-  root.innerHTML = `<style>${out.css}\n${view === "edit" ? EDIT_CSS : sample ? POST_CSS : ""}</style>${sample ? inPost(html) : html}`;
+  root.innerHTML = `<style>${out.css}\n${view === "edit" ? EDIT_CSS : sample ? POST_CSS : pageSample ? PAGE_CSS : ""}</style>${sample ? inPost(html) : pageSample ? inPage(html) : html}`;
   // In the look preview, run the list script against the shadow root, so Search, Sort, Group
   // buttons and Tabs work there as they will on the board.
   if (view === "look" && out.script) {
@@ -171,10 +268,12 @@ function draw(): void {
       /* our own list script: if it cannot run here, the template still shows */
     }
   }
+  if (view === "edit") {
+    for (const id of selectedIds()) root.querySelector(`[data-mi="${id}"]`)?.classList.add(id === picked ? "mk-sel" : "mk-sel2");
+  }
   if (view === "edit" && picked) {
     const el = root.querySelector(`[data-mi="${picked}"]`);
     if (el) {
-      el.classList.add("mk-sel");
       // Outside the piece, like the toolbar: a shaped piece has a mask that would cut it off.
       const host = $("#mk-host").getBoundingClientRect();
       const r = el.getBoundingClientRect();
@@ -183,7 +282,7 @@ function draw(): void {
       dot.style.top = `${r.bottom - host.top - 7}px`;
       root.append(dot);
       root.append(toolbar(el, item(picked)!));
-    } else picked = null;
+    } else clearPicked();
   }
   if (!lockSide) side();
   updateUndo();
@@ -347,16 +446,22 @@ function wireStage(): void {
     }
     const el = t.closest("[data-handle]") && picked ? root.querySelector(`[data-mi="${picked}"]`) : t.closest("[data-mi]");
     if (!el) {
-      picked = null;
+      clearPicked();
       dropMark(null);
       draw();
       return;
     }
     const id = el.getAttribute("data-mi")!;
+    if ((e.shiftKey || e.ctrlKey || e.metaKey) && !t.closest("[data-handle]")) {
+      e.preventDefault();
+      togglePicked(id);
+      return;
+    }
     const g = gridAt();
     const it = item(id);
     if (!g || !it) return;
     e.preventDefault();
+    extraPicked = [];
     picked = id;
     drag = { id, resize: !!t.closest("[data-handle]"), sx: e.clientX, sy: e.clientY, row0: rowAt(g, e.clientY), f0: { ...it.frame }, g, base: spec, moved: false };
     ($("#mk-host") as HTMLElement).setPointerCapture?.(e.pointerId);
@@ -437,11 +542,16 @@ function wireStage(): void {
     }
     if (e.key === "Delete" || e.key === "Backspace") {
       e.preventDefault();
-      remove(it);
+      const ids = selectedIds();
+      let next = spec;
+      for (const id of ids) next = removeItem(next, id);
+      clearPicked();
+      change(next);
       return;
     }
     if (e.key === "Escape") {
-      picked = null;
+      clearPicked();
+      dropMark(null);
       draw();
       return;
     }
@@ -454,12 +564,22 @@ function wireStage(): void {
   });
 }
 
+function togglePicked(id: string): void {
+  if (picked === id) {
+    picked = extraPicked.pop() ?? null;
+  } else if (!picked) picked = id;
+  else if (extraPicked.includes(id)) extraPicked = extraPicked.filter((x) => x !== id);
+  else extraPicked.push(id);
+  dropMark(null);
+  draw();
+}
 function undo(): void {
   const prev = past.pop();
   if (!prev || !spec) return;
   future.push(JSON.stringify(spec));
   spec = JSON.parse(prev) as TemplateSpec;
   keepDraft();
+  keepHistory();
   draw();
 }
 function redo(): void {
@@ -468,11 +588,12 @@ function redo(): void {
   past.push(JSON.stringify(spec));
   spec = JSON.parse(next) as TemplateSpec;
   keepDraft();
+  keepHistory();
   draw();
 }
 function remove(it: Item): void {
   if (!spec) return;
-  picked = null;
+  clearPicked();
   change(removeItem(spec, it.id));
 }
 function duplicate(it: Item): void {
@@ -480,6 +601,7 @@ function duplicate(it: Item): void {
   const out = copyItem(spec, it.id);
   if (!out) return;
   if (change(out.t)) {
+    clearPicked();
     picked = out.id;
     draw();
   }
@@ -584,6 +706,7 @@ function wireText(el: HTMLInputElement | HTMLTextAreaElement, id: string, fn: (i
     if (past.length > 100) past.shift();
     future.length = 0;
     keepDraft();
+    keepHistory();
     updateUndo();
   });
 }
@@ -598,6 +721,9 @@ function side(): void {
   if (!spec) return;
   const it = item(picked);
   panel.append(it ? pieceCard(it) : h("p", { class: "small mk-hint" }, "Click a piece or a box to change it. Drag it to move it. Drag its corner dot to resize it."));
+  if (selectedIds().length > 1) panel.append(alignCard());
+  const advice = adviceCard();
+  if (advice) panel.append(advice);
   panel.append(lookCard());
   panel.scrollTop = keep;
   if (key) {
@@ -620,6 +746,22 @@ function pieceCard(it: Item): HTMLElement {
   const k = PIECES[it.kind]!;
   const card = h("section", { class: "mk-card", "aria-label": k.label });
   card.append(h("h2", { class: "mk-h" }, k.label));
+  const copyLookBtn = h("button", { type: "button", class: "button button-quiet" }, "Copy look");
+  copyLookBtn.addEventListener("click", () => {
+    copiedLook = itemLook(it);
+    note("Look copied. Pick another piece and choose Paste look.");
+    draw();
+  });
+  const pasteLookBtn = h("button", { type: "button", class: "button button-quiet" }, "Paste look");
+  pasteLookBtn.disabled = !copiedLook;
+  pasteLookBtn.addEventListener("click", () => {
+    if (!copiedLook || !spec) return;
+    const look = copiedLook;
+    const next = structuredClone(spec);
+    next.items = next.items.map((x) => (x.id === it.id ? applyLook(x, look) : x));
+    change(next);
+  });
+  card.append(h("div", { class: "mk-row" }, copyLookBtn, pasteLookBtn), h("p", { class: "small" }, "Copy look takes the fill, border, corners, shadow and words style, then Paste look puts them on another piece."));
   if (k.holds === "words" || k.holds === "lines" || k.holds === "link" || k.holds === "member") {
     const area = h("textarea", { rows: k.holds === "lines" || it.kind === "text" || it.kind === "posttext" ? "5" : "2", maxlength: "4000" });
     area.value = it.text ?? k.text ?? "";
@@ -670,30 +812,24 @@ function pieceCard(it: Item): HTMLElement {
   if (it.kind === "search") card.append(h("p", { class: "small" }, hasList ? "Filters the entries of the list box it sits nearest to. Drag it closer to another list box to change which one it controls." : "Add a list box first. This box filters the entries of the list box nearest to it."));
   if (it.kind === "sort") {
     const listId = listForTool(spec!.items, it.id);
-    const parents = parentsOf(spec!.items);
-    const optKinds: string[] = [];
-    if (listId) {
-      for (const k of spec!.items) {
-        if (parents.get(k.id) !== listId) continue;
-        const holds = PIECES[k.kind]!.holds;
-        if ((holds === "words" || holds === "lines") && !optKinds.includes(k.kind)) optKinds.push(k.kind);
-      }
-    }
-    for (const ok of optKinds) {
-      const label = PIECES[ok]!.label;
-      const inp = h("input", { type: "text", maxlength: "80", value: it.sortNames?.[ok] ?? label });
+    const optCols = sortColumns(spec!, it.id);
+    for (const col of optCols) {
+      const inp = h("input", { type: "text", maxlength: "80", value: it.sortNames?.[col.id] ?? it.sortNames?.[col.kind] ?? col.label, "data-fk": `sort-${it.id}-${col.id}` });
       inp.addEventListener("change", () =>
         edit(it.id, (i) => {
           const names = { ...(i.sortNames ?? {}) };
           const val = inp.value.trim();
-          if (val && val !== label) names[ok] = val;
-          else delete names[ok];
+          if (val && val !== col.label) names[col.id] = val;
+          else {
+            delete names[col.id];
+            delete names[col.kind];
+          }
           i.sortNames = Object.keys(names).length ? names : undefined;
         }),
       );
-      card.append(field(`${label} option words`, inp));
+      card.append(field(`${col.label} option words`, inp));
     }
-    if (optKinds.length) card.append(h("p", { class: "small" }, "Shown in the sort menu for each piece. Leave one empty or as its piece name for the default."));
+    if (optCols.length) card.append(h("p", { class: "small" }, "Shown in the sort menu for each piece. Leave one empty or as its piece name for the default. Two pieces of the same kind each get their own option."));
     card.append(
       field("Sort direction", select([["asc", "A to Z"], ["desc", "Z to A"]], it.sortDir ?? "asc", (v) => edit(it.id, (i) => (i.sortDir = v as "asc" | "desc")))),
       h("p", { class: "small" }, hasList ? "Sorts the entries of the list box it sits nearest to, by the piece picked in its menu. Drag it closer to another list box to change which one it controls." : "Add a list box first. This menu sorts the list box nearest to it."),
@@ -748,6 +884,7 @@ function pieceCard(it: Item): HTMLElement {
       );
     }
   }
+  if (!isBox(it) && !BUTTON_KINDS.has(it.kind)) card.append(...borderControls(it));
   // A picture framed by a shape keeps the shape editor, and can drop the shape.
   if (it.kind === "shape" || it.kind === "frame" || (it.shape && PIECES[it.kind]?.holds === "picture")) {
     if (it.kind === "frame") card.append(h("p", { class: "mk-hint" }, "The frame cuts your picture to its shape. Drag its points to change it. Drop a picture on it to fill it."));
@@ -790,8 +927,26 @@ function pieceCard(it: Item): HTMLElement {
   return card;
 }
 
-// A button's look (Tracey, 2026-12-12): its fill, words color (Color above), border, corners and
-// shadow. Left as they are, it keeps the template's accent pill.
+// Border and shadow for any piece that is not a box or a button. Buttons keep their own Border
+// and Shadow rows under Button look.
+function borderControls(it: Item): HTMLElement[] {
+  const st = it.st ?? {};
+  const set = (fn: (s: NonNullable<Item["st"]>) => void) => edit(it.id, (i) => fn((i.st ??= {})));
+  return [
+    h("h3", { class: "mk-h" }, "Border and shadow"),
+    h(
+      "div",
+      { class: "mk-row" },
+      field("Border", select(roleOptions(true), st.border ?? "none", (v) => set((s) => (v === "none" ? delete s.border : (s.border = v as Role))))),
+      field("Border width", number(st.borderW ?? 1, 0, 12, (v) => set((s) => (v ? (s.borderW = v) : delete s.borderW)))),
+    ),
+    check("Shadow", !!st.shadow, (v) => set((s) => (v ? (s.shadow = true) : delete s.shadow))),
+    h("p", { class: "small" }, "Border and shadow sit around this piece. Set Border to None to turn them off."),
+  ];
+}
+
+// A button's look (Tracey, 2026-12-12): its fill, words color (Color above), border, corners,
+// shadow and hover look. Left as they are, it keeps the template's accent pill.
 function buttonControls(it: Item): HTMLElement[] {
   const b = it.box ?? {};
   const set = (fn: (s: NonNullable<Item["box"]>) => void) => edit(it.id, (i) => fn((i.box ??= {})));
@@ -807,7 +962,13 @@ function buttonControls(it: Item): HTMLElement[] {
     h("div", { class: "mk-row" }, field("Border", select(roleOptions(true), b.line ?? "none", (v) => set((s) => (s.line = v as Role)))), field("Border width", number(b.lineW ?? 1, 0, 12, (v) => set((s) => (s.lineW = v))))),
     field("Corners (px)", number(b.radius ?? 200, 0, 200, (v) => set((s) => (s.radius = v)))),
     check("Shadow", !!b.shadow, (v) => set((s) => (s.shadow = v || undefined))),
-    h("p", { class: "small" }, "Color above sets the words. 200 px corners make a pill, 0 a square button. Gradient runs from Fill to Gradient to."),
+    h(
+      "div",
+      { class: "mk-row" },
+      field("Hover fill", select([["", "No change"], ...ROLE_KEYS.map((r) => [r, ROLES[r]] as [string, string])], it.st?.hoverBg ?? "", (v) => edit(it.id, (i) => { const s = (i.st ??= {}); if (v) s.hoverBg = v as Role; else delete s.hoverBg; }))),
+      field("Hover words", select([["", "No change"], ...ROLE_KEYS.map((r) => [r, ROLES[r]] as [string, string])], it.st?.hoverColor ?? "", (v) => edit(it.id, (i) => { const s = (i.st ??= {}); if (v) s.hoverColor = v as Role; else delete s.hoverColor; }))),
+    ),
+    h("p", { class: "small" }, "Color above sets the words. 200 px corners make a pill, 0 a square button. Gradient runs from Fill to Gradient to. Hover looks show on a mouse over and on keyboard focus."),
   ];
 }
 function boxControls(it: Item): HTMLElement[] {
@@ -839,7 +1000,8 @@ function boxControls(it: Item): HTMLElement[] {
 }
 
 // A list box's entries (TM4): one row per entry, one column per piece in it. The same table
-// sits in the side panel and in a full-width window for long lists and many columns.
+// sits in the side panel and in a full-width window for long lists and many columns. The wide
+// window adds search, pages of 50 rows, and a Copy button on each row.
 function entriesEditor(it: Item, wide: boolean): HTMLElement[] {
   const rep = it.repeat!;
   const cols = listColumns(spec!, it.id);
@@ -849,12 +1011,34 @@ function entriesEditor(it: Item, wide: boolean): HTMLElement[] {
     return out;
   }
   if (!wide) out.push(h("p", { class: "small" }, "The page shows the first entry while you edit. See it as it will look shows them all."));
+  const q = wide ? wideQuery.trim().toLowerCase() : "";
+  const indexed = rep.entries.map((e, n) => ({ e, n }));
+  const filtered = q ? indexed.filter(({ e, n }) => String(n + 1) === q || cols.some((c) => (e[c.key] ?? "").toLowerCase().includes(q))) : indexed;
+  if (wide) {
+    const bar = h("div", { class: "mk-wide-tools" });
+    const find = h("input", { type: "search", placeholder: "Find an entry", "aria-label": "Find an entry", value: wideQuery, "data-fk": "wide-entry-search" });
+    find.addEventListener("input", () => {
+      wideQuery = find.value;
+      wideShown = WIDE_PAGE;
+      openWide();
+    });
+    bar.append(find);
+    if (q) {
+      const clear = h("button", { type: "button", class: "button button-quiet" }, "Clear search");
+      clear.addEventListener("click", () => {
+        wideQuery = "";
+        wideShown = WIDE_PAGE;
+        openWide();
+      });
+      bar.append(clear);
+    }
+    out.push(bar, h("p", { class: "small" }, `Showing ${Math.min(wideShown, filtered.length)} of ${filtered.length}${q ? ` matching entries (${rep.entries.length} in all)` : " entries"}.`));
+  }
   const table = h("table", { class: "mk-table" });
-  table.append(h("thead", {}, h("tr", {}, ...cols.map((c) => h("th", { scope: "col" }, c.label)), h("th", {}, h("span", { class: "sr-only" }, "Remove")))));
+  table.append(h("thead", {}, h("tr", {}, ...cols.map((c) => h("th", { scope: "col" }, c.label)), h("th", {}, h("span", { class: "sr-only" }, "Copy or remove")))));
   const body = h("tbody", {});
-  const page = 50; // rows drawn at once in the wide window
-  rep.entries.forEach((e, n) => {
-    if (wide && n >= page) return;
+  const rows = wide ? filtered.slice(0, wideShown) : filtered;
+  for (const { e, n } of rows) {
     const tr = h("tr", {});
     for (const c of cols) {
       const inp = h("input", { type: "text", value: e[c.key] ?? "", "aria-label": `Entry ${n + 1}, ${c.label}`, "data-fk": `entry-${n}-${c.key}` });
@@ -865,13 +1049,24 @@ function entriesEditor(it: Item, wide: boolean): HTMLElement[] {
       });
       tr.append(h("td", {}, inp));
     }
+    const copyRow = h("button", { type: "button", class: "mk-x", "aria-label": `Copy entry ${n + 1}` }, "⧉");
+    if (rep.entries.length >= MAKER_ENTRIES_MAX) copyRow.disabled = true;
+    copyRow.addEventListener("click", () => edit(it.id, (i) => i.repeat!.entries.splice(n + 1, 0, { ...e })));
     const x = h("button", { type: "button", class: "mk-x", "aria-label": `Remove entry ${n + 1}` }, "×");
     if (rep.entries.length <= 1) x.disabled = true;
     x.addEventListener("click", () => edit(it.id, (i) => i.repeat!.entries.splice(n, 1)));
-    tr.append(h("td", {}, x));
+    tr.append(h("td", {}, copyRow, x));
     body.append(tr);
-  });
-  if (wide && rep.entries.length > page) body.append(h("tr", {}, h("td", { colspan: String(cols.length + 1), class: "small" }, `Showing the first ${page} of ${rep.entries.length} entries. Remove some to edit the rest.`)));
+  }
+  if (wide && !filtered.length) body.append(h("tr", {}, h("td", { colspan: String(cols.length + 1), class: "small" }, "No entries match those words.")));
+  if (wide && filtered.length > rows.length) {
+    const more = h("button", { type: "button", class: "button button-quiet" }, `Show ${WIDE_PAGE} more`);
+    more.addEventListener("click", () => {
+      wideShown += WIDE_PAGE;
+      openWide();
+    });
+    body.append(h("tr", {}, h("td", { colspan: String(cols.length + 1) }, more)));
+  }
   table.append(body);
   out.push(h("div", { class: "mk-table-wrap" }, table));
   const add = h("button", { type: "button", class: "button button-quiet" }, "Add an entry");
@@ -884,7 +1079,32 @@ function entriesEditor(it: Item, wide: boolean): HTMLElement[] {
     if (!list.length) return note("Paste one entry per line first.");
     edit(it.id, (i) => (i.repeat!.entries = list));
   });
-  out.push(add, field(`Paste a list: one entry per line, its parts split by | or a tab, in this order: ${cols.map((c) => c.label).join(", ")}.`, paste), fill);
+  const file = h("input", { type: "file", accept: ".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain", "data-fk": `entry-file-${it.id}-${wide ? "wide" : "side"}` });
+  file.addEventListener("change", async () => {
+    const f = file.files?.[0];
+    if (!f) return;
+    if (f.size > 2_000_000) {
+      note("That file is too large. Keep it under 2 MB.");
+      file.value = "";
+      return;
+    }
+    let rows: Record<string, string>[] = [];
+    try {
+      rows = pasteEntries(await f.text(), cols);
+    } catch {
+      note("That file could not be read.");
+    }
+    file.value = "";
+    if (!rows.length) return note("No entries found in that file. Use one entry per row, in the table's column order.");
+    if (rep.entries.some((x) => Object.keys(x).length) && !confirm("Replace the entries with the rows in this file?")) return;
+    edit(it.id, (i) => (i.repeat!.entries = rows));
+  });
+  out.push(
+    add,
+    field(`Paste a list: one entry per line, its parts split by tab, comma or |, in this order: ${cols.map((c) => c.label).join(", ")}.`, paste),
+    fill,
+    field("Import a spreadsheet file (CSV, TSV or TXT). The first row can hold the column names. Columns import in the table's order or by their column name.", file),
+  );
   return out;
 }
 function listCard(it: Item): HTMLElement {
@@ -908,6 +1128,8 @@ function openWide(): void {
   if (!it?.repeat) return closeWide();
   let dlg = document.querySelector("#mk-wide") as HTMLDialogElement | null;
   if (!dlg) {
+    wideQuery = "";
+    wideShown = WIDE_PAGE;
     dlg = h("dialog", { id: "mk-wide", class: "mk-wide", "aria-label": "List entries" }) as HTMLDialogElement;
     dlg.addEventListener("close", () => {
       wideFor = null;
@@ -921,13 +1143,77 @@ function openWide(): void {
     document.body.append(dlg);
     dlg.showModal();
   }
-  dlg.querySelector(".mk-wide-body")!.replaceChildren(...entriesEditor(it, true));
+  const body = dlg.querySelector(".mk-wide-body") as HTMLElement;
+  const active = document.activeElement as HTMLElement | null;
+  const fk = active && body.contains(active) ? active.getAttribute("data-fk") : null;
+  const range = active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement ? { start: active.selectionStart, end: active.selectionEnd } : null;
+  body.replaceChildren(...entriesEditor(it, true));
   const heading = dlg.querySelector(".mk-wide-head .mk-h");
   if (heading) heading.textContent = `Entries (${it.repeat.entries.length})`;
+  if (fk) {
+    const again = body.querySelector(`[data-fk="${fk}"]`) as HTMLElement | null;
+    if (again) {
+      again.focus({ preventScroll: true });
+      if (range && range.start !== null && range.end !== null && (again instanceof HTMLInputElement || again instanceof HTMLTextAreaElement)) {
+        try {
+          again.setSelectionRange(range.start, range.end);
+        } catch {
+          /* search inputs have no text selection in some browsers */
+        }
+      }
+    }
+  }
 }
 function closeWide(): void {
   wideFor = null;
+  wideQuery = "";
+  wideShown = WIDE_PAGE;
   (document.querySelector("#mk-wide") as HTMLDialogElement | null)?.close();
+}
+
+const ALIGN_BUTTONS: [AlignMode, string][] = [
+  ["left", "Line up left"],
+  ["hcenter", "Centers across"],
+  ["right", "Line up right"],
+  ["top", "Line up top"],
+  ["vmiddle", "Centers down"],
+  ["bottom", "Line up bottom"],
+  ["sameW", "Match width"],
+  ["sameH", "Match height"],
+  ["spaceH", "Space across"],
+  ["spaceV", "Space down"],
+];
+function alignCard(): HTMLElement {
+  const ids = selectedIds();
+  const card = h("section", { class: "mk-card", "aria-label": "Line up pieces" });
+  card.append(
+    h("h2", { class: "mk-h" }, `Line up ${ids.length} pieces`),
+    h("p", { class: "small" }, "Ctrl or Shift and click to add or remove pieces. Only pieces in the same box line up together. The last piece picked sets Match width and Match height."),
+  );
+  const row = h("div", { class: "mk-row" });
+  for (const [mode, label] of ALIGN_BUTTONS) {
+    const b = h("button", { type: "button", class: "button button-quiet" }, label);
+    if ((mode === "spaceH" || mode === "spaceV") && ids.length < 3) b.disabled = true;
+    b.addEventListener("click", () => {
+      if (spec) change(alignItems(spec, ids, mode));
+    });
+    row.append(b);
+  }
+  card.append(row);
+  return card;
+}
+function adviceCard(): HTMLElement | null {
+  if (!spec) return null;
+  const tips = designAdvice(spec);
+  const card = h("section", { class: "mk-card mk-advice", "aria-label": "Advice" });
+  card.append(h("h2", { class: "mk-h" }, "Advice"));
+  if (!tips.length) card.append(h("p", { class: "small" }, "No contrast or overflow problems found."));
+  else {
+    const ul = h("ul", { class: "small" });
+    for (const t of tips) ul.append(h("li", {}, t));
+    card.append(ul);
+  }
+  return card;
 }
 
 function lookCard(): HTMLElement {
@@ -973,7 +1259,9 @@ function start(kind: "post" | "page"): void {
   const name = ($("#mk-name") as HTMLInputElement).value.replace(/[<>]/g, "").trim().slice(0, MAKER_NAME_MAX);
   past.length = 0;
   future.length = 0;
-  picked = null;
+  testData = false;
+  clearPicked();
+  keepHistory();
   spec = emptyTemplate(kind, name);
   keepDraft();
   open();
@@ -1032,10 +1320,90 @@ async function openSaved(id: string): Promise<void> {
   savedId = id;
   past.length = 0;
   future.length = 0;
-  picked = null;
+  testData = false;
+  clearPicked();
+  keepHistory();
   spec = t;
   keepDraft();
   open();
+}
+
+function startNote(words: string): void {
+  const n = $("#mk-start-note");
+  n.textContent = words;
+  n.hidden = !words;
+}
+const dateWords = (iso: string): string => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+};
+function renderCopies(): void {
+  const wrap = document.querySelector("#mk-local-wrap") as HTMLElement | null;
+  const list = document.querySelector("#mk-local-list") as HTMLElement | null;
+  if (!wrap || !list) return;
+  const copies = readCopies();
+  wrap.hidden = !copies.length;
+  list.replaceChildren();
+  for (const c of copies) {
+    const row = h("div", { class: "mk-local-row" });
+    const openBtn = h("button", { type: "button", class: "button button-quiet", "data-copy": c.id }, `Open ${c.name || "Untitled template"}`);
+    openBtn.addEventListener("click", () => {
+      const fresh = readCopies().find((x) => x.id === c.id);
+      if (!fresh) return;
+      if (spec?.items.length && !confirm("Open this saved copy? Your current template is saved in this browser first.")) return;
+      if (spec?.items.length) keepCopy(spec);
+      openTemplate(structuredClone(fresh.spec), `Opened ${fresh.name}.`);
+    });
+    const del = h("button", { type: "button", class: "button button-quiet", "aria-label": `Delete saved copy ${c.name}` }, "Delete");
+    del.addEventListener("click", () => {
+      if (!confirm(`Delete the saved copy "${c.name}" from this browser?`)) return;
+      writeCopies(readCopies().filter((x) => x.id !== c.id));
+      renderCopies();
+    });
+    row.append(openBtn, h("span", { class: "small" }, dateWords(c.at)), del);
+    list.append(row);
+  }
+}
+function openTemplate(t: TemplateSpec, message = ""): void {
+  spec = t;
+  savedId = null;
+  past.length = 0;
+  future.length = 0;
+  testData = false;
+  clearPicked();
+  startNote("");
+  keepDraft();
+  keepHistory();
+  open();
+  if (message) note(message);
+}
+const fileBase = (t: TemplateSpec) => (t.name || "template").replace(/[^\w-]+/g, "-").replace(/^-+|-+$/g, "").toLowerCase() || "template";
+function downloadText(filename: string, text: string, type = "text/plain"): void {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = h("a", { href: url, download: filename });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function exportTemplateFile(): void {
+  if (!spec) return;
+  downloadText(`${fileBase(spec)}-template.json`, JSON.stringify({ app: "musewith-template", v: 1, spec }, null, 2), "application/json");
+  note("Template file saved. Open it here or on another computer.");
+}
+async function importTemplateFile(file: File): Promise<void> {
+  const show = (words: string) => ($("#mk-app").hidden ? startNote(words) : note(words));
+  if (file.size > 4_000_000) return show("That template file is too large. Keep it under 4 MB.");
+  try {
+    const raw = JSON.parse(await file.text()) as unknown;
+    const t = (raw && typeof raw === "object" && "spec" in raw ? (raw as { spec?: unknown }).spec : raw) as TemplateSpec;
+    const bad = checkTemplate(t, FONT_SET);
+    if (bad) return show(`That file is not a template this maker can open: ${bad}.`);
+    if (spec?.items.length && !confirm("Open this template file? Your current template is saved in this browser first.")) return;
+    if (spec?.items.length) keepCopy(spec);
+    const name = t.name || "template";
+    openTemplate(structuredClone(t), `Opened ${name} from the file.`);
+  } catch {
+    show("That file could not be read as a template.");
+  }
 }
 
 function wire(): void {
@@ -1048,18 +1416,27 @@ function wire(): void {
       start(st.kind);
       if (spec) change({ ...starterTemplate(key, spec.name)! }, { quiet: true });
     });
-    $(st.free ? "#mk-free-starts" : "#mk-starters").append(b);
+    $(st.free ? (st.kind === "page" ? "#mk-free-pages" : "#mk-free-posts") : "#mk-starters").append(b);
   }
   $("#mk-page").addEventListener("click", () => start("page"));
   $("#mk-undo").addEventListener("click", undo);
   $("#mk-redo").addEventListener("click", redo);
   $("#mk-new").addEventListener("click", () => {
-    if (spec?.items.length && !confirm("Start a new template? This one will be gone from this browser.")) return;
+    if (spec?.items.length && !confirm("Start a new template? Your current one will be saved in this browser.")) return;
+    if (spec?.items.length && !keepCopy(spec)) note("This browser could not keep a copy. Use Save a template file before starting a new one.");
     spec = null;
     savedId = null;
+    past.length = 0;
+    future.length = 0;
+    testData = false;
+    clearPicked();
+    closeWide();
     keepDraft();
+    keepHistory();
+    startNote("");
     $("#mk-app").hidden = true;
     $("#mk-start").hidden = false;
+    renderCopies();
   });
   const viewBtn = $("#mk-view");
   viewBtn.addEventListener("click", () => {
@@ -1067,6 +1444,26 @@ function wire(): void {
     viewBtn.setAttribute("aria-pressed", String(view === "look"));
     viewBtn.textContent = view === "look" ? "Back to editing" : "See it as it will look";
     draw();
+  });
+  const testBtn = $("#mk-test");
+  testBtn.addEventListener("click", () => {
+    testData = !testData;
+    draw();
+  });
+  $("#mk-export").addEventListener("click", exportTemplateFile);
+  $("#mk-local-save").addEventListener("click", () => {
+    if (!spec) return;
+    if (!keepCopy(spec)) return note("Add a piece first, then save a copy.");
+    note("Saved a copy in this browser.");
+  });
+  const fileInput = $("#mk-file-open") as HTMLInputElement;
+  const pickFile = () => fileInput.click();
+  $("#mk-import-start").addEventListener("click", pickFile);
+  $("#mk-import-app").addEventListener("click", pickFile);
+  fileInput.addEventListener("change", () => {
+    const f = fileInput.files?.[0];
+    fileInput.value = "";
+    if (f) void importTemplateFile(f);
   });
   const phoneBtn = $("#mk-phone");
   phoneBtn.addEventListener("click", () => {
@@ -1098,10 +1495,7 @@ function wire(): void {
   });
   $("#mk-download").addEventListener("click", () => {
     if (!spec) return;
-    const blob = new Blob([printTemplate(spec).code], { type: "text/plain" });
-    const a = h("a", { href: URL.createObjectURL(blob), download: `${(spec.name || "template").replace(/[^\w-]+/g, "-").toLowerCase()}.txt` });
-    a.click();
-    URL.revokeObjectURL(a.href);
+    downloadText(`${fileBase(spec)}.txt`, printTemplate(spec).code);
   });
   $("#mk-save").addEventListener("click", () => void save());
   $("#mk-open").addEventListener("change", () => void openSaved(($("#mk-open") as HTMLSelectElement).value));
@@ -1113,10 +1507,13 @@ function wire(): void {
     note("Deleted from your account.");
     await account();
   });
+  renderCopies();
   const draft = readDraft();
   if (draft) {
     spec = draft;
+    readHistory();
     open();
+    updateUndo();
   }
 }
 
