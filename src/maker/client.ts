@@ -15,13 +15,18 @@ import {
   addPiece,
   alignItems,
   applyLook,
+  BORDER_STYLES,
   checkTemplate,
   designAdvice,
+  isHexColor,
   itemLook,
   sortColumns,
   withTestEntries,
   type AlignMode,
+  type BorderColor,
+  type BorderStyle,
   type ItemLook,
+  type Look,
   DRAWER_GROUPS,
   emptyTemplate,
   FONT_SIZE,
@@ -666,6 +671,29 @@ function check(label: string, on: boolean, put: (v: boolean) => void): HTMLLabel
   return h("label", { class: "mk-check" }, c, ` ${label}`);
 }
 const roleOptions = (none: boolean): [string, string][] => [...(none ? ([["none", "None"]] as [string, string][]) : []), ...ROLE_KEYS.map((r) => [r, ROLES[r]] as [string, string])];
+const BORDER_STYLE_WORDS: Record<BorderStyle, string> = { solid: "Solid", dashed: "Dashed", dotted: "Dotted", double: "Double", groove: "Groove", ridge: "Ridge", inset: "Inset", outset: "Outset" };
+// A border color choice: None, a theme color, or Custom color for any color. Custom shows a
+// color picker, which starts from the current theme color.
+function borderColorField(value: BorderColor | "none" | undefined, look: Look, on: (v: BorderColor | "none") => void): HTMLElement[] {
+  const cur = value ?? "none";
+  const hex = isHexColor(cur);
+  const pick = h("input", { type: "color", value: hex ? cur.toLowerCase() : look.colors.line, "data-fk": "border-custom-color" });
+  pick.addEventListener("change", () => on(pick.value as BorderColor));
+  const sel = select(
+    [["none", "None"], ...ROLE_KEYS.map((r) => [r, ROLES[r]] as [string, string]), ["custom", "Custom color"]],
+    hex ? "custom" : cur,
+    (v) => {
+      if (v !== "custom") on(v as Role | "none");
+      else on(hex ? cur : (cur !== "none" && cur in look.colors ? look.colors[cur as Role] : look.colors.line) as BorderColor);
+    },
+  );
+  return hex ? [field("Border", sel), field("Custom color", pick)] : [field("Border", sel)];
+}
+const borderStyleField = (value: BorderStyle | undefined, on: (v: BorderStyle | undefined) => void) =>
+  field(
+    "Border style",
+    select(BORDER_STYLES.map((b) => [b, BORDER_STYLE_WORDS[b]] as [string, string]), value ?? "solid", (v) => on(v === "solid" ? undefined : (v as BorderStyle))),
+  );
 function edit(id: string, fn: (i: Item) => void): void {
   if (!spec) return;
   const next = structuredClone(spec);
@@ -934,14 +962,15 @@ function borderControls(it: Item): HTMLElement[] {
   const set = (fn: (s: NonNullable<Item["st"]>) => void) => edit(it.id, (i) => fn((i.st ??= {})));
   return [
     h("h3", { class: "mk-h" }, "Border and shadow"),
+    h("div", { class: "mk-row" }, ...borderColorField(st.border, spec!.look, (v) => set((s) => (v === "none" ? delete s.border : (s.border = v))))),
     h(
       "div",
       { class: "mk-row" },
-      field("Border", select(roleOptions(true), st.border ?? "none", (v) => set((s) => (v === "none" ? delete s.border : (s.border = v as Role))))),
       field("Border width", number(st.borderW ?? 1, 0, 12, (v) => set((s) => (v ? (s.borderW = v) : delete s.borderW)))),
+      borderStyleField(st.borderStyle, (v) => set((s) => (v ? (s.borderStyle = v) : delete s.borderStyle))),
     ),
     check("Shadow", !!st.shadow, (v) => set((s) => (v ? (s.shadow = true) : delete s.shadow))),
-    h("p", { class: "small" }, "Border and shadow sit around this piece. Set Border to None to turn them off."),
+    h("p", { class: "small" }, "Border and shadow sit around this piece. Set Border to None to turn them off. Custom color takes any color. Double and Groove show at 3 px or more."),
   ];
 }
 
@@ -959,7 +988,13 @@ function buttonControls(it: Item): HTMLElement[] {
       field("Gradient to", select([["", "None"], ...ROLE_KEYS.map((r) => [r, ROLES[r]] as [string, string])], b.gradTo ?? "", (v) => set((s) => (v ? (s.gradTo = v as Role) : delete s.gradTo)))),
       field("Gradient angle (°)", number(b.gradAngle ?? 135, 0, 360, (v) => set((s) => (s.gradAngle = v)))),
     ),
-    h("div", { class: "mk-row" }, field("Border", select(roleOptions(true), b.line ?? "none", (v) => set((s) => (s.line = v as Role)))), field("Border width", number(b.lineW ?? 1, 0, 12, (v) => set((s) => (s.lineW = v))))),
+    h("div", { class: "mk-row" }, ...borderColorField(b.line, spec!.look, (v) => set((s) => (s.line = v)))),
+    h(
+      "div",
+      { class: "mk-row" },
+      field("Border width", number(b.lineW ?? 1, 0, 12, (v) => set((s) => (s.lineW = v)))),
+      borderStyleField(b.lineStyle, (v) => set((s) => (v ? (s.lineStyle = v) : delete s.lineStyle))),
+    ),
     field("Corners (px)", number(b.radius ?? 200, 0, 200, (v) => set((s) => (s.radius = v)))),
     check("Shadow", !!b.shadow, (v) => set((s) => (s.shadow = v || undefined))),
     h(
@@ -968,7 +1003,7 @@ function buttonControls(it: Item): HTMLElement[] {
       field("Hover fill", select([["", "No change"], ...ROLE_KEYS.map((r) => [r, ROLES[r]] as [string, string])], it.st?.hoverBg ?? "", (v) => edit(it.id, (i) => { const s = (i.st ??= {}); if (v) s.hoverBg = v as Role; else delete s.hoverBg; }))),
       field("Hover words", select([["", "No change"], ...ROLE_KEYS.map((r) => [r, ROLES[r]] as [string, string])], it.st?.hoverColor ?? "", (v) => edit(it.id, (i) => { const s = (i.st ??= {}); if (v) s.hoverColor = v as Role; else delete s.hoverColor; }))),
     ),
-    h("p", { class: "small" }, "Color above sets the words. 200 px corners make a pill, 0 a square button. Gradient runs from Fill to Gradient to. Hover looks show on a mouse over and on keyboard focus."),
+    h("p", { class: "small" }, "Color above sets the words. 200 px corners make a pill, 0 a square button. Gradient runs from Fill to Gradient to. Border takes a theme color or any custom color. Hover looks show on a mouse over and on keyboard focus."),
   ];
 }
 function boxControls(it: Item): HTMLElement[] {
@@ -986,7 +1021,13 @@ function boxControls(it: Item): HTMLElement[] {
     ),
     h("p", { class: "small" }, "Gradient runs from Fill to Gradient to. A background picture covers the fill."),
     field("Background picture", pic),
-    h("div", { class: "mk-row" }, field("Border", select(roleOptions(true), b.line ?? "none", (v) => set((s) => (s.line = v as Role)))), field("Border width", number(b.lineW ?? 1, 0, 12, (v) => set((s) => (s.lineW = v))))),
+    h("div", { class: "mk-row" }, ...borderColorField(b.line, spec!.look, (v) => set((s) => (s.line = v)))),
+    h(
+      "div",
+      { class: "mk-row" },
+      field("Border width", number(b.lineW ?? 1, 0, 12, (v) => set((s) => (s.lineW = v)))),
+      borderStyleField(b.lineStyle, (v) => set((s) => (v ? (s.lineStyle = v) : delete s.lineStyle))),
+    ),
     field("Corners (px)", number(b.radius ?? spec!.look.radius, 0, 200, (v) => set((s) => (s.radius = v)))),
     check("Shadow", !!b.shadow, (v) => set((s) => (s.shadow = v || undefined))),
     check("Draw my own shape", !!b.shape, (v) => set((s) => (v ? (s.shape = structuredClone(SHAPE_STARTS.square!.shape)) : delete s.shape))),

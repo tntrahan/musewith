@@ -757,6 +757,43 @@ describe("template maker follow-ups", () => {
     expect(checkTemplate(bad, FONTS)).toMatch(/Bad words style/);
   });
 
+  it("sets any border color and line type on pieces, boxes and buttons", () => {
+    let t: TemplateSpec = emptyTemplate("page", "Borders");
+    t = addPiece(t, "heading", null).t;
+    const box = addPiece(t, "box", null);
+    t = box.t;
+    const btn = addPiece(t, "button", t.items.find((i) => i.id === box.id)!);
+    t = btn.t;
+    const at = (id: string) => t.items.find((i) => i.id === id)!;
+    at("i1").st = { border: "#12AB34", borderW: 3, borderStyle: "double" };
+    at(box.id).box = { line: "#ff6600", lineW: 2, lineStyle: "dashed" };
+    at(btn.id).box = { line: "accent", lineW: 1, lineStyle: "dotted" };
+    expect(checkTemplate(t, FONTS)).toBeNull();
+    const P = prefixOf(t.name);
+    const { css, code } = printTemplate(t);
+    expect(css).toMatch(new RegExp(`\\.${P}-i1 \\{[^}]*border: 3px double #12ab34`));
+    expect(css).toMatch(new RegExp(`\\.${P}-${box.id} \\{[^}]*border: 2px dashed #ff6600`));
+    expect(css).toMatch(new RegExp(`\\.${P}-${btn.id} \\.${P}-btn \\{[^}]*border: 1px dotted var\\(--${P}-accent\\)`));
+    expect(jcinkProblems(code)).toEqual([]);
+    // A border style copies with the rest of the look, both ways between pieces and boxes.
+    const look = itemLook(at("i1"));
+    t.items = t.items.map((i) => (i.id === box.id ? applyLook(i, look) : i));
+    expect(at(box.id).box).toMatchObject({ line: "#12AB34", lineW: 3, lineStyle: "double" });
+    const back = itemLook(at(box.id));
+    t.items = t.items.map((i) => (i.id === "i1" ? applyLook(i, back) : i));
+    expect(at("i1").st).toMatchObject({ border: "#12AB34", borderStyle: "double" });
+    // Bad colors and line types are refused.
+    const bad = structuredClone(t);
+    bad.items.find((i) => i.id === "i1")!.st = { border: "red" as "#000000" };
+    expect(checkTemplate(bad, FONTS)).toMatch(/Bad words style/);
+    const badStyle = structuredClone(t);
+    badStyle.items.find((i) => i.id === "i1")!.st = { border: "line", borderStyle: "wavy" as "dashed" };
+    expect(checkTemplate(badStyle, FONTS)).toMatch(/Bad words style/);
+    const badBox = structuredClone(t);
+    badBox.items.find((i) => i.id === box.id)!.box = { line: "#12345" as "#000000" };
+    expect(checkTemplate(badBox, FONTS)).toMatch(/Bad box style/);
+  });
+
   it("lines up, centers, matches and spaces selected pieces in the same box", () => {
     const make = () => {
       let t: TemplateSpec = emptyTemplate("page", "Align");
