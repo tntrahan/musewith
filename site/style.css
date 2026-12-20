@@ -1034,6 +1034,14 @@ main:has(.mk-app) { width: min(calc(100% - 32px), 1600px); }
 .mk-wide .mk-table input { width: 100%; min-width: 160px; }
 .mk-wide .mk-table td { padding: 2px 4px; }
 .mk-x { border: 0; background: none; font-size: 1.1rem; cursor: pointer; color: inherit; }
+.mk-x:disabled { opacity: .35; cursor: default; }
+.mk-local-list { display: grid; gap: 8px; margin: 8px 0 14px; }
+.mk-local-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mk-local-row .button { padding: 6px 12px; font-size: .9rem; }
+.mk-wide-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+.mk-wide-tools input { flex: 1 1 240px; max-width: 420px; font: inherit; padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; }
+.mk-advice ul { margin: 0; padding-left: 1.2em; }
+.mk-advice li { margin-bottom: 6px; }
 .mk-code textarea { width: 100%; font: 13px/1.4 ui-monospace, monospace; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (max-width: 1100px) {

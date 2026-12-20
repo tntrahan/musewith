@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { JSDOM } from "jsdom";
 import fontsFile from "../../library/fonts.json";
-import { addPiece, checkTemplate, copyItem, emptyTemplate, listColumns, listForTool, parentsOf, pasteEntries, prefixOf, printTemplate, removeItem, setFrame, type TemplateSpec } from "../maker/spec";
+import { addPiece, alignItems, applyLook, checkTemplate, copyItem, designAdvice, emptyTemplate, itemLook, listColumns, listForTool, parentsOf, pasteEntries, prefixOf, printTemplate, removeItem, setFrame, sortColumns, withTestEntries, type TemplateSpec } from "../maker/spec";
 import { jcinkProblems } from "../lite/edit";
 
 const FONTS = new Set((fontsFile as { groups: { fonts: string[] }[] }).groups.flatMap((g) => g.fonts));
@@ -141,10 +141,10 @@ describe("sort menu and tabs", () => {
     const P = prefixOf(t.name);
     expect(out.html).toContain(`class="${P}-sort" aria-label="Sort the list"`);
     expect(out.html).toContain('<option value="">List order</option>');
-    expect(out.html).toContain('<option value="name">Name</option>');
-    expect(out.html).toContain('<option value="faceclaim">Face claim</option>');
-    expect(out.html).toContain('<option value="group">Group tag</option>');
-    expect(out.html).not.toContain('<option value="avatar">');
+    expect(out.html).toContain(`<option value="${nameId}">Name</option>`);
+    expect(out.html).toContain(`<option value="${faceId}">Face claim</option>`);
+    expect(out.html).toContain(`<option value="${groupId}">Group tag</option>`);
+    expect(out.html).not.toContain(`<option value="${idOf(t, "avatar")}">`);
     expect(out.html).toContain(`data-mw-text=""`);
     expect(printTemplate(t, { edit: true }).code).not.toContain("<script");
 
@@ -152,10 +152,10 @@ describe("sort menu and tabs", () => {
     const doc = dom.window.document;
     expect(entriesOf(P, doc)).toEqual(["Cora Lin", "Ada Vale", "Bram Holt"]);
     const sort = doc.querySelector(`select.${P}-sort`) as HTMLSelectElement;
-    sort.value = "name";
+    sort.value = nameId;
     sort.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
     expect(entriesOf(P, doc)).toEqual(["Ada Vale", "Bram Holt", "Cora Lin"]);
-    sort.value = "faceclaim";
+    sort.value = faceId;
     sort.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
     expect(entriesOf(P, doc)).toEqual(["Ada Vale", "Bram Holt", "Cora Lin"]); // Anya, Pedro, Zendaya
     sort.value = "";
@@ -389,15 +389,16 @@ describe("two lists and their own tools", () => {
     const names = (list: HTMLElement) => [...list.children].map((e) => e.firstElementChild!.textContent);
     const sortA = doc.querySelector(`[data-mw-for="${a}"] select`) as HTMLSelectElement;
     const sortB = doc.querySelector(`[data-mw-for="${b}"] select`) as HTMLSelectElement;
-    expect([...sortA.options].map((o) => o.value)).toEqual(["", "name", "group"]);
-    sortA.value = "name";
+    const aid = (kind: string, list: string) => t.items.find((i) => i.kind === kind && parentsOf(t.items).get(i.id) === list)!.id;
+    expect([...sortA.options].map((o) => o.value)).toEqual(["", aid("name", a), aid("group", a)]);
+    sortA.value = aid("name", a);
     sortA.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
     expect(names(lists[0]!)).toEqual(["Cora Lin", "Bram Holt", "Ada Vale"]); // Z to A
     expect(names(lists[1]!)).toEqual(["Zed", "Amy", "Mia"]); // list B is untouched
     sortA.value = "";
     sortA.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
     expect(names(lists[0]!)).toEqual(["Cora Lin", "Ada Vale", "Bram Holt"]);
-    sortB.value = "name";
+    sortB.value = aid("name", b);
     sortB.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
     expect(names(lists[1]!)).toEqual(["Amy", "Mia", "Zed"]); // A to Z
     const searchA = doc.querySelector(`[data-mw-for="${a}"] input`) as HTMLInputElement;
@@ -428,7 +429,7 @@ describe("two lists and their own tools", () => {
       const dom = new JSDOM(printTemplate(tt).code, { runScripts: "dangerously" });
       const doc = dom.window.document;
       const sel = doc.querySelector(`select.${P}-sort`) as HTMLSelectElement;
-      sel.value = "name";
+      sel.value = tt.items.find((i) => i.kind === "name")!.id;
       sel.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
       const got = [...doc.querySelectorAll(`.${P}-entry`)].map((e) => e.querySelector(`.${P}-name`)!.textContent);
       dom.window.close();
@@ -580,7 +581,7 @@ describe("editable widget words and piece styling", () => {
     t = {
       ...t,
       items: t.items.map((i) => {
-        if (i.id === sortId) return { ...i, text: "Original", sortNames: { name: "Writer", faceclaim: "Face <claim>" } };
+        if (i.id === sortId) return { ...i, text: "Original", sortNames: { [nameId]: "Writer", [faceId]: "Face <claim>" } };
         if (i.id === list.id) return { ...i, repeat: { cols: 1, entries: [{ [nameId]: "Ada", [faceId]: "Zed" }, { [nameId]: "Bea", [faceId]: "Amy" }] } };
         return i;
       }),
@@ -588,23 +589,28 @@ describe("editable widget words and piece styling", () => {
     expect(checkTemplate(t, FONTS)).toBeNull();
     const out = printTemplate(t);
     expect(jcinkProblems(out.code)).toEqual([]);
-    expect(out.html).toContain('<option value="name">Writer</option>');
-    expect(out.html).toContain('<option value="faceclaim">Face &lt;claim&gt;</option>');
+    expect(out.html).toContain(`<option value="${nameId}">Writer</option>`);
+    expect(out.html).toContain(`<option value="${faceId}">Face &lt;claim&gt;</option>`);
     const P = prefixOf(t.name);
     const dom = new JSDOM(out.code, { runScripts: "dangerously" });
     const doc = dom.window.document;
     const sel = doc.querySelector(`select.${P}-sort`) as HTMLSelectElement;
     expect([...sel.options].map((o) => o.textContent)).toEqual(["Original", "Writer", "Face <claim>"]);
-    sel.value = "faceclaim";
+    sel.value = faceId;
     sel.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
     expect([...doc.querySelectorAll(`.${P}-entry`)].map((e) => e.querySelector(`.${P}-name`)!.textContent)).toEqual(["Bea", "Ada"]);
     dom.window.close();
     // Blank option words keep the piece name.
     const blank = structuredClone(t);
-    blank.items.find((i) => i.id === sortId)!.sortNames = { name: "  ", faceclaim: "" };
+    blank.items.find((i) => i.id === sortId)!.sortNames = { [nameId]: "  ", [faceId]: "" };
     const def = printTemplate(blank);
-    expect(def.html).toContain('<option value="name">Name</option>');
-    expect(def.html).toContain('<option value="faceclaim">Face claim</option>');
+    expect(def.html).toContain(`<option value="${nameId}">Name</option>`);
+    expect(def.html).toContain(`<option value="${faceId}">Face claim</option>`);
+    // Old saves keyed by piece kind still open and still name their options.
+    const old = structuredClone(t);
+    old.items.find((i) => i.id === sortId)!.sortNames = { faceclaim: "Old face words" };
+    expect(checkTemplate(old, FONTS)).toBeNull();
+    expect(printTemplate(old).html).toContain('<option value="' + faceId + '">Old face words</option>');
     // Bad option words are refused.
     const onPiece = structuredClone(t);
     onPiece.items.find((i) => i.id === nameId)!.sortNames = { name: "Writer" };
@@ -659,5 +665,141 @@ describe("editable widget words and piece styling", () => {
     expect(doc.querySelector(`.${P}-text strong`)!.textContent).toBe("bold");
     expect(doc.querySelector(`.${P}-text em`)!.textContent).toBe("soft");
     dom.window.close();
+  });
+});
+
+describe("template maker follow-ups", () => {
+  it("gives each words piece its own sort option, even two pieces of the same kind", () => {
+    let t: TemplateSpec = emptyTemplate("page", "Two texts");
+    const list = addPiece(t, "listbox", null);
+    t = list.t;
+    const box = () => t.items.find((i) => i.id === list.id)!;
+    for (const k of ["text", "text"]) t = addPiece(t, k, box()).t;
+    const sort = addPiece(t, "sort", null);
+    t = sort.t;
+    const textIds = t.items.filter((i) => i.kind === "text").map((i) => i.id);
+    expect(textIds).toHaveLength(2);
+    expect(sortColumns(t, sort.id).map((c) => c.label)).toEqual(["Text 1", "Text 2"]);
+    t = {
+      ...t,
+      items: t.items.map((i) => {
+        if (i.id === sort.id) return { ...i, sortNames: { [textIds[1]!]: "Second text" } };
+        if (i.id === list.id) return { ...i, repeat: { cols: 1, entries: [{ [textIds[0]!]: "Zulu", [textIds[1]!]: "Alpha" }, { [textIds[0]!]: "Alpha", [textIds[1]!]: "Zulu" }] } };
+        return i;
+      }),
+    };
+    expect(checkTemplate(t, FONTS)).toBeNull();
+    const out = printTemplate(t);
+    expect(jcinkProblems(out.code)).toEqual([]);
+    expect(out.html).toContain(`<option value="${textIds[0]}">Text 1</option>`);
+    expect(out.html).toContain(`<option value="${textIds[1]}">Second text</option>`);
+    const P = prefixOf(t.name);
+    const dom = new JSDOM(out.code, { runScripts: "dangerously" });
+    const doc = dom.window.document;
+    const sel = doc.querySelector(`select.${P}-sort`) as HTMLSelectElement;
+    sel.value = textIds[1]!;
+    sel.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
+    expect([...doc.querySelectorAll(`.${P}-entry`)].map((e) => e.querySelector(`.${P}-${textIds[0]}`)!.textContent)).toEqual(["Zulu", "Alpha"]);
+    dom.window.close();
+    // A saved template with option words keyed by piece kind still opens.
+    const old = structuredClone(t);
+    old.items.find((i) => i.id === sort.id)!.sortNames = { text: "Old text option" };
+    expect(checkTemplate(old, FONTS)).toBeNull();
+    expect(printTemplate(old).html).toContain("Old text option");
+    const bad = structuredClone(t);
+    bad.items.find((i) => i.id === sort.id)!.sortNames = { nope: "Bad" };
+    expect(checkTemplate(bad, FONTS)).toMatch(/Bad sort option words/);
+  });
+
+  it("imports CSV and tab lists with quotes, commas and a header row", () => {
+    const cols = [{ key: "i2", label: "Name" }, { key: "i3", label: "Face claim" }];
+    const rows = pasteEntries('Face claim,Name\n"Taylor, Anya",Ada\n"Pedro ""P"" Pascal",Bram\n', cols);
+    expect(rows).toEqual([
+      { i2: "Ada", i3: "Taylor, Anya" },
+      { i2: "Bram", i3: 'Pedro "P" Pascal' },
+    ]);
+    expect(pasteEntries("Name\tFace claim\nAda\tAnya\n", cols)).toEqual([{ i2: "Ada", i3: "Anya" }]);
+    // A file with only some of the column names leaves the other columns empty.
+    const partial = [{ key: "i7.src", label: "Small picture address" }, { key: "i8", label: "Name" }, { key: "i9", label: "Occupation" }, { key: "mid", label: "Member number" }];
+    expect(pasteEntries("Name,Occupation\nAda Vale,Writer\n", partial)).toEqual([{ i8: "Ada Vale", i9: "Writer" }]);
+  });
+
+  it("copies a look between pieces, keeps box pictures and shapes out of it, and prints borders, shadows and hover looks", () => {
+    let t: TemplateSpec = emptyTemplate("page", "Looks");
+    const head = addPiece(t, "heading", null);
+    t = head.t;
+    const words = addPiece(t, "text", null);
+    t = words.t;
+    const box = addPiece(t, "box", null);
+    t = box.t;
+    const btn = addPiece(t, "profilebtn", null);
+    t = btn.t;
+    const at = (id: string) => t.items.find((i) => i.id === id)!;
+    at(head.id).st = { bg: "accent", color: "panel", radius: 12, border: "line", borderW: 2, shadow: true, pad: 8 };
+    const copied = itemLook(at(head.id));
+    t.items = t.items.map((i) => (i.id === words.id ? applyLook(i, copied) : i));
+    expect(at(words.id).st).toMatchObject({ bg: "accent", color: "panel", radius: 12, border: "line", borderW: 2, shadow: true, pad: 8 });
+    const shape = { points: [{ x: 0, y: 0 }, { x: 1000, y: 0 }, { x: 500, y: 1000 }] };
+    at(box.id).box = { fill: "panel", gradTo: "accent", gradAngle: 30, radius: 18, line: "line", lineW: 3, shadow: true, picture: "https://example.com/a.png", shape };
+    const boxLook = itemLook(at(box.id));
+    expect(boxLook.box?.picture).toBeUndefined();
+    expect(boxLook.box?.shape).toBeUndefined();
+    t.items = t.items.map((i) => (i.id === head.id ? applyLook(i, boxLook) : i));
+    expect(at(head.id).st).toMatchObject({ bg: "panel", gradTo: "accent", gradAngle: 30, radius: 18, border: "line", borderW: 3, shadow: true });
+    at(btn.id).st = { color: "panel", hoverBg: "accent", hoverColor: "line" };
+    expect(checkTemplate(t, FONTS)).toBeNull();
+    const P = prefixOf(t.name);
+    const { css } = printTemplate(t);
+    expect(css).toMatch(new RegExp(`\\.${P}-${words.id} \\{[^}]*border: 2px solid var\\(--${P}-line\\)[^}]*box-shadow: 0 4px 12px`));
+    expect(css).toMatch(new RegExp(`\\.${P}-${btn.id} \\.${P}-btn:hover, \\.${P}-${btn.id} \\.${P}-btn:focus-visible \\{[^}]*background: var\\(--${P}-accent\\)[^}]*color: var\\(--${P}-line\\)`));
+    const bad = structuredClone(t);
+    bad.items.find((i) => i.id === words.id)!.st = { border: "purple" as "line" };
+    expect(checkTemplate(bad, FONTS)).toMatch(/Bad words style/);
+  });
+
+  it("lines up, centers, matches and spaces selected pieces in the same box", () => {
+    const make = () => {
+      let t: TemplateSpec = emptyTemplate("page", "Align");
+      for (const k of ["heading", "text", "label"]) t = addPiece(t, k, null).t;
+      t = setFrame(t, "i1", { x: 2, y: 0, w: 6, h: 4 });
+      t = setFrame(t, "i2", { x: 8, y: 10, w: 10, h: 6 });
+      t = setFrame(t, "i3", { x: 14, y: 20, w: 4, h: 3 });
+      return t;
+    };
+    const frames = (t: TemplateSpec) => t.items.map((i) => i.frame);
+    expect(frames(alignItems(make(), ["i1", "i2", "i3"], "left")).map((f) => f.x)).toEqual([2, 2, 2]);
+    expect(frames(alignItems(make(), ["i1", "i2", "i3"], "right")).map((f) => f.x + f.w)).toEqual([18, 18, 18]);
+    expect(frames(alignItems(make(), ["i1", "i2", "i3"], "top")).map((f) => f.y)).toEqual([0, 0, 0]);
+    expect(frames(alignItems(make(), ["i1", "i2", "i3"], "sameW")).map((f) => f.w)).toEqual([4, 4, 4]);
+    expect(alignItems(make(), ["i1", "i2", "i3"], "spaceV").items[1]!.frame.y).toBe(9);
+    // A box and its child do not line up together, since they sit in different boxes.
+    const withBox = addPiece(make(), "box", null).t;
+    withBox.items.find((i) => i.kind === "box")!.frame = { x: 0, y: 30, w: 12, h: 10 };
+    const moved = alignItems(withBox, ["i1", "i4"], "left");
+    expect(moved.items.find((i) => i.id === "i4")!.frame.x).toBe(0);
+  });
+
+  it("gives contrast and long-word advice and makes long test entries without changing the draft", () => {
+    let t: TemplateSpec = emptyTemplate("page", "Advice");
+    t = addPiece(t, "heading", null).t;
+    const list = addPiece(t, "listbox", null);
+    t = list.t;
+    const name = addPiece(t, "name", t.items.find((i) => i.id === list.id)!);
+    t = name.t;
+    expect(designAdvice(t)).toEqual([]);
+    const bad = structuredClone(t);
+    bad.items.find((i) => i.kind === "heading")!.st = { bg: "accent", color: "accent" };
+    expect(designAdvice(bad).some((s) => s.includes("Heading") && s.includes("too close"))).toBe(true);
+    const long = structuredClone(t);
+    const hd = long.items.find((i) => i.kind === "heading")!;
+    hd.text = "Supercalifragilisticexpialidociousantidisestablishmentarianism";
+    hd.frame = { x: 0, y: 0, w: 2, h: 6 };
+    expect(designAdvice(long).some((s) => s.includes("break across lines"))).toBe(true);
+    const test = withTestEntries(t);
+    expect(t.items.find((i) => i.id === list.id)!.repeat!.entries).toHaveLength(1);
+    const entries = test.items.find((i) => i.id === list.id)!.repeat!.entries;
+    expect(entries).toHaveLength(3);
+    expect(entries[0]![name.id]).toContain("Alexandria");
+    expect(checkTemplate(test, FONTS)).toBeNull();
   });
 });

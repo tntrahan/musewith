@@ -52,7 +52,20 @@
       <h3>Or start from a layout</h3>
       <div class="actions" id="mk-starters"></div>
       <h3>Or start from a free post template</h3>
-      <div class="actions" id="mk-free-starts"></div>
+      <div class="actions" id="mk-free-posts"></div>
+      <h3>Or start from a free page template</h3>
+      <div class="actions" id="mk-free-pages"></div>
+      <div id="mk-local-wrap" hidden>
+        <h3>Saved in this browser</h3>
+        <p class="small">Copies you saved here. They stay on this computer until you delete them. The 12 newest copies are kept.</p>
+        <div id="mk-local-list" class="mk-local-list"></div>
+      </div>
+      <h3>Open a template file</h3>
+      <p class="small">Open a template file saved from this maker on this computer or another one. Your draft stays in this browser.</p>
+      <div class="actions">
+        <button type="button" class="button button-quiet" id="mk-import-start">Open a template file</button>
+      </div>
+      <p id="mk-start-note" class="small mk-note" role="status" hidden></p>
     </section>
 
     <div id="mk-app" class="mk-app" hidden>
@@ -60,6 +73,7 @@
         <button type="button" class="button button-quiet" id="mk-undo">Undo</button>
         <button type="button" class="button button-quiet" id="mk-redo">Redo</button>
         <button type="button" class="button button-quiet" id="mk-view" aria-pressed="false">See it as it will look</button>
+        <button type="button" class="button button-quiet" id="mk-test" aria-pressed="false" hidden>Test with long words</button>
         <button type="button" class="button button-quiet" id="mk-phone" aria-pressed="false">Phone width</button>
         <button type="button" class="button" id="mk-get">Get the code</button>
         <button type="button" class="button button-quiet" id="mk-new">New template</button>
@@ -71,6 +85,9 @@
           <label class="small">Open <select id="mk-open"><option value="">My templates</option></select></label>
           <button type="button" class="button button-quiet" id="mk-delete" hidden>Delete this saved template</button>
         </span>
+        <button type="button" class="button button-quiet" id="mk-local-save">Save a copy in this browser</button>
+        <button type="button" class="button button-quiet" id="mk-export">Save a template file</button>
+        <button type="button" class="button button-quiet" id="mk-import-app">Open a template file</button>
       </div>
       <p id="mk-note" class="small mk-note" role="status" hidden></p>
       <p id="mk-drop" class="small mk-note mk-drop" hidden></p>
@@ -93,7 +110,8 @@
         </div>
       </section>
     </div>
-    <script src="/templates/maker/maker.js?v=6d6222238244" defer></script>
+    <input type="file" id="mk-file-open" accept=".json,application/json" hidden>
+    <script src="/templates/maker/maker.js?v=cd001e07a2c9" defer></script>
   </main>
   <footer class="site-footer">
     <div class="footer-inner">
