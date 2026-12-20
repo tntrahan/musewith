@@ -840,3 +840,33 @@ describe("template maker follow-ups", () => {
     expect(checkTemplate(test, FONTS)).toBeNull();
   });
 });
+// AI policy (CLAUDE.md section 5): page starts carry only words from Tracey's own templates or Lorem ipsum.
+describe("page start words", () => {
+  it("come from the templates or Lorem ipsum", async () => {
+    const { readFileSync, readdirSync, statSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const { STARTERS } = await import("../maker/spec");
+    let corpus = "";
+    const walk = (d: string) => {
+      for (const f of readdirSync(d)) {
+        const p = join(d, f);
+        if (statSync(p).isDirectory()) walk(p);
+        else if (f === "template.html" || f === "README.md") corpus += readFileSync(p, "utf8").toLowerCase() + "\n";
+      }
+    };
+    walk("templates");
+    const LOREM = new Set("lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua enim ad minim veniam quis nostrud exercitation ullamco laboris nisi aliquip ex ea commodo consequat duis aute irure in reprehenderit voluptate velit esse cillum fugiat nulla pariatur".split(" "));
+    const texts: string[] = [];
+    const collect = (v: unknown) => {
+      if (Array.isArray(v)) v.forEach(collect);
+      else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) k === "text" && typeof x === "string" ? texts.push(x) : collect(x);
+    };
+    for (const s of Object.values(STARTERS)) if (s.free && s.kind === "page") collect(s.items());
+    const bad = texts.flatMap((t) => t.split("\n")).map((l) => l.trim()).filter((l) => {
+      if (!l || corpus.includes(l.toLowerCase())) return false;
+      const words = l.toLowerCase().match(/[a-z]+/g) ?? [];
+      return !words.every((w) => LOREM.has(w));
+    });
+    expect(bad).toEqual([]);
+  });
+});
