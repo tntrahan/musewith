@@ -454,10 +454,18 @@ describe("two lists and their own tools", () => {
     const avId = t.items.find((i) => i.kind === "avatar")!.id;
     const nameId = t.items.find((i) => i.kind === "name")!.id;
     box.repeat!.entries = [{ [nameId]: "Ada Vale", [`${avId}.src`]: "https://example.com/a.png", mid: "7" }];
+    // A Sort menu sits just under the list box. The copy goes under it, and the menu stays
+    // bound to the original list.
+    const sort = addPiece(t, "sort", null);
+    t = sort.t;
+    const sortItem = t.items.find((i) => i.id === sort.id)!;
+    expect(sortItem.frame.y).toBe(box.frame.y + box.frame.h);
     const out = copyItem(t, list.id)!;
     expect(out.id).not.toBe(list.id);
     const copy = out.t.items.find((i) => i.id === out.id)!;
-    expect(copy.frame.y).toBe(box.frame.y + box.frame.h);
+    expect(copy.frame.y).toBe(sortItem.frame.y + sortItem.frame.h);
+    expect(listForTool(out.t.items, sort.id)).toBe(list.id);
+    expect(listForTool(out.t.items, sort.id)).not.toBe(out.id);
     const copyKids = out.t.items.filter((i) => parentsOf(out.t.items).get(i.id) === out.id);
     expect(copyKids.map((i) => i.kind).sort()).toEqual(["avatar", "name", "profilebtn"]);
     const newIds = copyKids.map((i) => i.id);

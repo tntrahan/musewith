@@ -581,12 +581,19 @@ export function copyItem(t: TemplateSpec, id: string): { t: TemplateSpec; id: st
   if (!it) return null;
   const parents = parentsOf(t.items);
   const riders = isBox(it) ? t.items.filter((i) => parents.get(i.id) === id).sort(byReading) : [];
+  const copied = new Set([it.id, ...riders.map((r) => r.id)]);
+  // Just under the original, or below everything when that spot is taken. A copy never lands
+  // on a list tool below its list box, which would move the tool to the copy.
+  let top = Math.min(MAKER_ROWS_MAX - it.frame.h, it.frame.y + it.frame.h);
+  const overlaps = (y: number) => t.items.some((o) => !copied.has(o.id) && o.frame.x < it.frame.x + it.frame.w && it.frame.x < o.frame.x + o.frame.w && o.frame.y < y + it.frame.h && y < o.frame.y + o.frame.h);
+  if (overlaps(top)) {
+    top = 0;
+    for (const o of t.items) if (!copied.has(o.id)) top = Math.max(top, o.frame.y + o.frame.h);
+    top = Math.min(top, MAKER_ROWS_MAX - it.frame.h);
+  }
+  const dy = top - it.frame.y;
   const items = t.items.slice();
-  const shift = (src: Item, nid: string): Item => ({
-    ...structuredClone(src),
-    id: nid,
-    frame: { ...src.frame, y: Math.max(0, Math.min(MAKER_ROWS_MAX - src.frame.h, src.frame.y + it.frame.h)) },
-  });
+  const shift = (src: Item, nid: string): Item => ({ ...structuredClone(src), id: nid, frame: { ...src.frame, y: src.frame.y + dy } });
   const ids = new Map<string, string>();
   const copy = shift(it, nextId({ ...t, items }));
   ids.set(it.id, copy.id);
