@@ -151,7 +151,9 @@ const fail = (why: string): never => {
   if (tabbed.tabs !== 3 || tabbed.shown !== 1) fail(`tabs show ${tabbed.tabs} buttons and ${tabbed.shown} entries`);
   // Back to editing: the wide entries window and copying a box with its pieces.
   await page.click("#mk-view");
-  await page.mouse.click(r.x + r.w * 0.6, r.y + 20);
+  // Measure again: adding Tabs scrolled the page to the new piece.
+  const r3 = await shadowRect(box.id);
+  await page.mouse.click(r3.x + r3.w * 0.6, r3.y + 20);
   if (!(await page.locator("#mk-wide-open").count())) fail("the list box was not picked");
   await page.click("#mk-wide-open");
   const wideW = await page.evaluate(() => document.querySelector("#mk-wide")!.querySelector("input")!.getBoundingClientRect().width);
