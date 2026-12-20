@@ -50,6 +50,14 @@ export interface PieceStyle {
   align?: "left" | "center" | "right";
   color?: Role;
   font?: "head" | "body";
+  // Per-piece fill and spacing, so one piece can stand out on its own.
+  bg?: Role | "none"; // fill behind this piece's words
+  gradTo?: Role; // with bg: a gradient from bg to this color
+  gradAngle?: number; // degrees, 0 to 360
+  radius?: number; // corners of the piece's fill, 0 to 200 px
+  pad?: number; // padding around the piece's words, 0 to 48 px
+  lineH?: number; // line height percent, 100 to 240 (160 is the base)
+  track?: number; // letter spacing, -1 to 10 px
 }
 export interface BoxStyle {
   fill?: Role | "none";
@@ -59,6 +67,8 @@ export interface BoxStyle {
   shadow?: boolean;
   picture?: string;
   shape?: Shape;
+  gradTo?: Role; // with fill: a gradient from fill to this color
+  gradAngle?: number; // degrees, 0 to 360
 }
 export interface Item {
   id: string;
@@ -158,6 +168,7 @@ export const isSafeImage = (v: string) => v.length <= 500 && /^https:\/\/[^\s]+$
 export const isSafeLink = (v: string) => v.length <= 300 && /^(https:\/\/|\/|index\.php|\?|#)/.test(v) && !/["'<>\s\\`]/.test(v);
 const isInt = (v: unknown, lo: number, hi: number): v is number => typeof v === "number" && Number.isInteger(v) && v >= lo && v <= hi;
 const isRole = (v: unknown): v is Role => typeof v === "string" && (ROLE_KEYS as string[]).includes(v);
+const roleOrNone = (v: unknown) => v === undefined || v === "none" || isRole(v);
 
 // Why a template can't be used, or null. fonts: the names the buyer may pick.
 export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
@@ -187,12 +198,34 @@ export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
     if (i.sortDir !== undefined && (i.kind !== "sort" || (i.sortDir !== "asc" && i.sortDir !== "desc"))) return "A sort menu sorts A to Z or Z to A";
     if (i.st) {
       const st = i.st;
-      if ((st.size !== undefined && !isInt(st.size, FONT_SIZE[0], FONT_SIZE[1])) || (st.color !== undefined && !isRole(st.color)) || (st.align !== undefined && !["left", "center", "right"].includes(st.align)) || (st.font !== undefined && st.font !== "head" && st.font !== "body")) return "Bad words style";
+      if (
+        (st.size !== undefined && !isInt(st.size, FONT_SIZE[0], FONT_SIZE[1])) ||
+        (st.color !== undefined && !isRole(st.color)) ||
+        (st.align !== undefined && !["left", "center", "right"].includes(st.align)) ||
+        (st.font !== undefined && st.font !== "head" && st.font !== "body") ||
+        !roleOrNone(st.bg) ||
+        (st.gradTo !== undefined && !isRole(st.gradTo)) ||
+        (st.gradAngle !== undefined && !isInt(st.gradAngle, 0, 360)) ||
+        (st.radius !== undefined && !isInt(st.radius, 0, 200)) ||
+        (st.pad !== undefined && !isInt(st.pad, 0, 48)) ||
+        (st.lineH !== undefined && !isInt(st.lineH, 100, 240)) ||
+        (st.track !== undefined && !isInt(st.track, -1, 10))
+      )
+        return "Bad words style";
+      if (st.gradTo !== undefined && (st.bg === undefined || st.bg === "none")) return "Pick a fill before a gradient";
     }
     if (i.box) {
       const b = i.box;
-      const roleOrNone = (v: unknown) => v === undefined || v === "none" || isRole(v);
-      if (!roleOrNone(b.fill) || !roleOrNone(b.line) || (b.lineW !== undefined && !isInt(b.lineW, 0, 12)) || (b.radius !== undefined && !isInt(b.radius, 0, 200)) || (b.picture !== undefined && b.picture !== "" && !isSafeImage(b.picture))) return "Bad box style";
+      if (
+        !roleOrNone(b.fill) ||
+        !roleOrNone(b.line) ||
+        (b.lineW !== undefined && !isInt(b.lineW, 0, 12)) ||
+        (b.radius !== undefined && !isInt(b.radius, 0, 200)) ||
+        (b.gradTo !== undefined && !isRole(b.gradTo)) ||
+        (b.gradAngle !== undefined && !isInt(b.gradAngle, 0, 360)) ||
+        (b.picture !== undefined && b.picture !== "" && !isSafeImage(b.picture))
+      )
+        return "Bad box style";
       if (b.shape && checkShape(b.shape, ROLE_KEYS)) return checkShape(b.shape, ROLE_KEYS);
     }
     if (i.shape && i.kind !== "shape" && k.holds !== "picture") return "Only shapes and pictures take a drawn shape";
@@ -318,14 +351,16 @@ function pieceHtml(i: Item, P: string, words: Record<string, string> | undefined
       return `<ol>${linesOf(text).map((l) => `<li>${esc(l)}</li>`).join("")}</ol>`;
     case "bullets":
       return `<ul>${linesOf(text).map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`;
-    case "search":
-      return `<input type="search" class="${P}-search" placeholder="Search" aria-label="Search the list">`;
+    case "search": {
+      const words = text.trim() || "Search";
+      return `<input type="search" class="${P}-search" placeholder="${esc(words)}" aria-label="${esc(words)}">`;
+    }
     case "sort":
       return `<select class="${P}-sort" aria-label="Sort the list" data-mw-dir="${i.sortDir ?? "asc"}">${sortOpts}</select>`;
     case "groupbuttons":
-      return `<div class="${P}-groups" role="group" aria-label="Show a group"></div>`;
+      return `<div class="${P}-groups" role="group" aria-label="Show a group" data-mw-all="${esc(text.trim() || "All")}"></div>`;
     case "tabs":
-      return `<div class="${P}-tabs" role="tablist" aria-label="List sections"></div>`;
+      return `<div class="${P}-tabs" role="tablist" aria-label="List sections" data-mw-tab="${esc(text.trim() || "Tab")}"></div>`;
     default:
       return esc(text);
   }
@@ -347,7 +382,7 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
   const top = t.items.filter((i) => !parents.has(i.id)).sort(byReading);
   // Sort options for one list box: each words piece in it, by its piece name. Values are
   // piece kinds, so one option sorts that list by the piece.
-  const sortOptsFor = (listId: string | null) => {
+  const sortOptsFor = (listId: string | null, first: string) => {
     const kinds: string[] = [];
     if (listId) {
       for (const k of kids(listId)) {
@@ -355,7 +390,7 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
         if ((holds === "words" || holds === "lines") && !kinds.includes(k.kind)) kinds.push(k.kind);
       }
     }
-    return `<option value="">List order</option>${kinds.map((k) => `<option value="${k}">${esc(PIECES[k]!.label)}</option>`).join("")}`;
+    return `<option value="">${esc(first.trim() || "List order")}</option>${kinds.map((k) => `<option value="${k}">${esc(PIECES[k]!.label)}</option>`).join("")}`;
   };
   const css: string[] = [];
   const fonts = [...new Set([head, body])].map((f) => `family=${f.replace(/ /g, "+")}:ital,wght@0,400;0,700;1,400`).join("&");
@@ -407,9 +442,18 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
     if (st.size) d.push(`font-size: ${st.size}px`, "line-height: 1.25");
     if (st.bold) d.push("font-weight: bold");
     if (st.italic) d.push("font-style: italic");
-    if (st.upper) d.push("text-transform: uppercase", "letter-spacing: .08em");
+    if (st.upper) d.push("text-transform: uppercase");
+    if (st.upper && st.track === undefined) d.push("letter-spacing: .08em");
     if (st.align) d.push(`text-align: ${st.align}`);
     if (st.color) d.push(`color: ${v(st.color)}`);
+    if (st.bg && st.bg !== "none") {
+      if (st.gradTo) d.push(`background: linear-gradient(${st.gradAngle ?? 135}deg, ${v(st.bg)}, ${v(st.gradTo)})`);
+      else d.push(`background-color: ${v(st.bg)}`);
+    }
+    if (st.radius !== undefined) d.push(`border-radius: ${st.radius}px`);
+    if (st.pad !== undefined) d.push(`padding: ${st.pad}px`);
+    if (st.lineH !== undefined) d.push(`line-height: ${st.lineH / 100}`);
+    if (st.track !== undefined) d.push(`letter-spacing: ${st.track}px`);
     // A shape piece, or a picture framed by a shape dropped on it (Tracey, 2026-12-10).
     const shaped = !!i.shape && (i.kind === "shape" || k.holds === "picture");
     if (shaped) d.push(...shapeBoxMask(i.shape!));
@@ -422,7 +466,9 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
   const buttonLook = (i: Item, sel: string) => {
     const b = i.box ?? {};
     const d: string[] = [];
-    if (b.fill) d.push(b.fill === "none" ? "background: none" : `background-color: ${v(b.fill)}`);
+    if (b.fill === "none") d.push("background: none");
+    else if (b.gradTo) d.push(`background: linear-gradient(${b.gradAngle ?? 135}deg, ${v(b.fill ?? "accent")}, ${v(b.gradTo)})`);
+    else if (b.fill) d.push(`background-color: ${v(b.fill)}`);
     if (i.st?.color) d.push(`color: ${v(i.st.color)}`);
     if (b.line && b.line !== "none" && (b.lineW ?? 1) > 0) d.push(`border: ${b.lineW ?? 1}px solid ${v(b.line)}`);
     if (b.radius !== undefined) d.push(`border-radius: ${b.radius}px`);
@@ -434,7 +480,10 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
     const b = i.box ?? {};
     const d: string[] = [];
     const fill = b.fill ?? "panel";
-    if (fill !== "none") d.push(`background-color: ${v(fill)}`);
+    if (fill !== "none") {
+      if (b.gradTo) d.push(`background-image: linear-gradient(${b.gradAngle ?? 135}deg, ${v(fill)}, ${v(b.gradTo)})`);
+      else d.push(`background-color: ${v(fill)}`);
+    }
     if (b.picture) d.push(`background-image: url('${b.picture}')`, "background-size: cover", "background-position: center");
     if (b.line && b.line !== "none" && (b.lineW ?? 1) > 0) d.push(`border: ${b.lineW ?? 1}px solid ${v(b.line)}`);
     if (b.radius !== undefined) d.push(`border-radius: ${b.radius}px`);
@@ -452,7 +501,7 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
     // A list tool names the list box it works on (data-mw-for), so the script scopes it.
     const forId = TOOL_KINDS.has(i.kind) ? listForTool(t.items, i.id) : null;
     const toolAttrs = forId ? ` data-mw-for="${forId}"` : "";
-    const optsFor = i.kind === "sort" ? sortOptsFor(forId) : "";
+    const optsFor = i.kind === "sort" ? sortOptsFor(forId, i.text ?? "") : "";
     return `<div class="${P}-${i.id} ${P}-${i.kind}"${text}${toolAttrs}${mark(i)}>${pieceHtml(i, P, words, optsFor)}</div>`;
   };
   const out: string[] = [];
@@ -504,11 +553,11 @@ function stateFor(el){if(!el)return null;for(var i=0;i<states.length;i++){if(sta
 function hide(e,yes){e.hidden=yes;if(yes)e.style.setProperty("display","none","important");else e.style.removeProperty("display");}
 function show(s){s.entries.forEach(function(e){var t=e.textContent.toLowerCase();var tag=e.querySelector("[data-group]");var ok=!s.g||(!!tag&&tag.getAttribute("data-group")===s.g);for(var i=0;ok&&i<s.q.length;i++){if(s.q[i]&&t.indexOf(s.q[i])<0)ok=false;}if(s.active)ok=ok&&e===s.active;hide(e,!ok);});}
 root.querySelectorAll("input."+C+"-search").forEach(function(inp){var s=stateFor(target(inp));if(!s)return;var slot=s.q.length;s.q.push("");inp.addEventListener("input",function(){s.q[slot]=inp.value.toLowerCase().trim();show(s);});});
-root.querySelectorAll("."+C+"-groups").forEach(function(box){var s=stateFor(target(box));if(!s)return;var seen=[];s.entries.forEach(function(e){e.querySelectorAll("[data-group]").forEach(function(t){var n=t.getAttribute("data-group");if(n&&seen.indexOf(n)<0)seen.push(n);});});["All"].concat(seen).forEach(function(n,k){var btn=document.createElement("button");btn.type="button";btn.textContent=n;btn.setAttribute("aria-pressed",k?"false":"true");btn.addEventListener("click",function(){s.g=k?n:"";box.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed",x===btn?"true":"false");});show(s);});box.appendChild(btn);});});
+root.querySelectorAll("."+C+"-groups").forEach(function(box){var s=stateFor(target(box));if(!s)return;var seen=[];s.entries.forEach(function(e){e.querySelectorAll("[data-group]").forEach(function(t){var n=t.getAttribute("data-group");if(n&&seen.indexOf(n)<0)seen.push(n);});});[box.getAttribute("data-mw-all")||"All"].concat(seen).forEach(function(n,k){var btn=document.createElement("button");btn.type="button";btn.textContent=n;btn.setAttribute("aria-pressed",k?"false":"true");btn.addEventListener("click",function(){s.g=k?n:"";box.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed",x===btn?"true":"false");});show(s);});box.appendChild(btn);});});
 function key(e,kind){var el=e.getElementsByClassName(C+"-"+kind)[0];return el?el.textContent.trim().toLowerCase():"";}
 function sortList(s){var es=s.sort?s.entries.slice():s.order.slice();if(s.sort)es.sort(function(a,d){return key(a,s.sort).localeCompare(key(d,s.sort),undefined,{numeric:true})*s.dir;});es.forEach(function(e){s.el.appendChild(e);});}
 root.querySelectorAll("select."+C+"-sort").forEach(function(sel){var s=stateFor(target(sel));if(!s)return;s.dir=sel.getAttribute("data-mw-dir")==="desc"?-1:1;sel.addEventListener("change",function(){s.sort=sel.value;sortList(s);show(s);});});
-root.querySelectorAll("."+C+"-tabs[role='tablist']").forEach(function(bar){var s=stateFor(target(bar));if(!s||!s.entries.length)return;s.tabCount++;var n=s.tabCount;s.el.classList.add(C+"-tabbed");function title(e,n){var els=e.querySelectorAll("[data-mw-text]");for(var i=0;i<els.length;i++){var t=els[i].textContent.trim().slice(0,80);if(t)return t;}return "Tab "+(n+1);}var tabs=[];function pick(n){s.active=s.entries[n];s.sync.forEach(function(f){f(n);});show(s);}s.entries.forEach(function(e,i){if(!e.id){e.id=C+"-"+r+"-"+n+"-"+i;e.setAttribute("role","tabpanel");e.setAttribute("tabindex","0");}var btn=document.createElement("button");btn.type="button";btn.className=C+"-tab";btn.setAttribute("role","tab");btn.id=e.id+"-tab-"+n;if(!e.getAttribute("aria-labelledby"))e.setAttribute("aria-labelledby",btn.id);btn.setAttribute("aria-controls",e.id);btn.setAttribute("aria-selected",i?"false":"true");btn.tabIndex=i?-1:0;btn.textContent=title(e,i);btn.addEventListener("click",function(){pick(i);});btn.addEventListener("keydown",function(ev){var x=ev.key==="ArrowRight"?i+1:ev.key==="ArrowLeft"?i-1:null;if(x===null)return;x=(x+s.entries.length)%s.entries.length;pick(x);tabs[x].focus();});bar.appendChild(btn);tabs.push(btn);});s.sync.push(function(k){tabs.forEach(function(t,i){t.setAttribute("aria-selected",i===k?"true":"false");t.tabIndex=i===k?0:-1;});});});
+root.querySelectorAll("."+C+"-tabs[role='tablist']").forEach(function(bar){var s=stateFor(target(bar));if(!s||!s.entries.length)return;s.tabCount++;var n=s.tabCount;s.el.classList.add(C+"-tabbed");function title(e,n){var els=e.querySelectorAll("[data-mw-text]");for(var i=0;i<els.length;i++){var t=els[i].textContent.trim().slice(0,80);if(t)return t;}return (bar.getAttribute("data-mw-tab")||"Tab")+" "+(n+1);}var tabs=[];function pick(n){s.active=s.entries[n];s.sync.forEach(function(f){f(n);});show(s);}s.entries.forEach(function(e,i){if(!e.id){e.id=C+"-"+r+"-"+n+"-"+i;e.setAttribute("role","tabpanel");e.setAttribute("tabindex","0");}var btn=document.createElement("button");btn.type="button";btn.className=C+"-tab";btn.setAttribute("role","tab");btn.id=e.id+"-tab-"+n;if(!e.getAttribute("aria-labelledby"))e.setAttribute("aria-labelledby",btn.id);btn.setAttribute("aria-controls",e.id);btn.setAttribute("aria-selected",i?"false":"true");btn.tabIndex=i?-1:0;btn.textContent=title(e,i);btn.addEventListener("click",function(){pick(i);});btn.addEventListener("keydown",function(ev){var x=ev.key==="ArrowRight"?i+1:ev.key==="ArrowLeft"?i-1:null;if(x===null)return;x=(x+s.entries.length)%s.entries.length;pick(x);tabs[x].focus();});bar.appendChild(btn);tabs.push(btn);});s.sync.push(function(k){tabs.forEach(function(t,i){t.setAttribute("aria-selected",i===k?"true":"false");t.tabIndex=i===k?0:-1;});});});
 states.forEach(function(s){if(s.entries.length&&s.el.classList.contains(C+"-tabbed"))s.active=s.entries[0];show(s);});
 });})();`;
 }

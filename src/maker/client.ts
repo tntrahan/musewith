@@ -651,6 +651,19 @@ function pieceCard(it: Item): HTMLElement {
     href.addEventListener("change", () => edit(it.id, (i) => (i.href = href.value.trim())));
     card.append(field("Link address", href));
   }
+  // The words of the list widgets belong to the buyer, so themed and non-English templates read right.
+  const toolWord: Record<string, { label: string; fallback: string }> = {
+    search: { label: "Placeholder words", fallback: "Search" },
+    sort: { label: "List order option words", fallback: "List order" },
+    groupbuttons: { label: "All button words", fallback: "All" },
+    tabs: { label: "Tab name fallback (a number is added)", fallback: "Tab" },
+  };
+  const tw = toolWord[it.kind];
+  if (tw) {
+    const inp = h("input", { type: "text", maxlength: "40", value: it.text ?? tw.fallback });
+    inp.addEventListener("change", () => edit(it.id, (i) => (i.text = inp.value.trim() || undefined)));
+    card.append(field(tw.label, inp), h("p", { class: "small" }, `Shown in the list widget. Leave it empty for "${tw.fallback}".`));
+  }
   const hasList = spec!.items.some((i) => i.kind === "listbox");
   if (it.kind === "search") card.append(h("p", { class: "small" }, hasList ? "Filters the entries of the list box it sits nearest to. Drag it closer to another list box to change which one it controls." : "Add a list box first. This box filters the entries of the list box nearest to it."));
   if (it.kind === "sort") {
@@ -671,6 +684,40 @@ function pieceCard(it: Item): HTMLElement {
         field("Size (px)", number(st.size ?? spec!.look.size, FONT_SIZE[0], FONT_SIZE[1], (v) => set((s) => (s.size = v)))),
         field("Line up", select([["left", "Left"], ["center", "Center"], ["right", "Right"]], st.align ?? "left", (v) => set((s) => (s.align = v as "left")))),
         h("div", { class: "mk-row" }, check("Bold", !!st.bold, (v) => set((s) => (s.bold = v || undefined))), check("Italic", !!st.italic, (v) => set((s) => (s.italic = v || undefined))), check("Capitals", !!st.upper, (v) => set((s) => (s.upper = v || undefined)))),
+      );
+    }
+    if (!BUTTON_KINDS.has(it.kind)) {
+      const none: [string, string] = ["none", "None"];
+      const noGrad: [string, string] = ["", "None"];
+      const roleList = ROLE_KEYS.map((r) => [r, ROLES[r]] as [string, string]);
+      card.append(
+        h("h3", { class: "mk-h" }, "Fill and spacing"),
+        h(
+          "div",
+          { class: "mk-row" },
+          field(
+            "Fill",
+            select([none, ...roleList], st.bg ?? "none", (v) =>
+              set((s) => {
+                if (v === "none") {
+                  delete s.bg;
+                  delete s.gradTo;
+                } else s.bg = v as Role;
+              }),
+            ),
+          ),
+          field("Gradient to", select([noGrad, ...roleList], st.gradTo ?? "", (v) => set((s) => (v ? (s.gradTo = v as Role) : delete s.gradTo)))),
+          field("Gradient angle (°)", number(st.gradAngle ?? 135, 0, 360, (v) => set((s) => (s.gradAngle = v)))),
+        ),
+        h(
+          "div",
+          { class: "mk-row" },
+          field("Corners (px)", number(st.radius ?? 0, 0, 200, (v) => set((s) => (v ? (s.radius = v) : delete s.radius)))),
+          field("Padding (px)", number(st.pad ?? 0, 0, 48, (v) => set((s) => (v ? (s.pad = v) : delete s.pad)))),
+          field("Line height (%)", number(st.lineH ?? 160, 100, 240, (v) => set((s) => (v === 160 ? delete s.lineH : (s.lineH = v))))),
+          field("Letter spacing (px)", number(st.track ?? 0, -1, 10, (v) => set((s) => (v ? (s.track = v) : delete s.track)))),
+        ),
+        h("p", { class: "small" }, "Fill sits behind this piece only. Gradient runs from Fill to Gradient to at the angle. 160% line height is the base."),
       );
     }
   }
@@ -723,11 +770,17 @@ function buttonControls(it: Item): HTMLElement[] {
   const set = (fn: (s: NonNullable<Item["box"]>) => void) => edit(it.id, (i) => fn((i.box ??= {})));
   return [
     h("h3", { class: "mk-h" }, "Button look"),
-    field("Fill", select(roleOptions(true), b.fill ?? "accent", (v) => set((s) => (s.fill = v as Role)))),
+    field("Fill", select(roleOptions(true), b.fill ?? "accent", (v) => set((s) => { s.fill = v as Role; if (v === "none") delete s.gradTo; }))),
+    h(
+      "div",
+      { class: "mk-row" },
+      field("Gradient to", select([["", "None"], ...ROLE_KEYS.map((r) => [r, ROLES[r]] as [string, string])], b.gradTo ?? "", (v) => set((s) => (v ? (s.gradTo = v as Role) : delete s.gradTo)))),
+      field("Gradient angle (°)", number(b.gradAngle ?? 135, 0, 360, (v) => set((s) => (s.gradAngle = v)))),
+    ),
     h("div", { class: "mk-row" }, field("Border", select(roleOptions(true), b.line ?? "none", (v) => set((s) => (s.line = v as Role)))), field("Border width", number(b.lineW ?? 1, 0, 12, (v) => set((s) => (s.lineW = v))))),
     field("Corners (px)", number(b.radius ?? 200, 0, 200, (v) => set((s) => (s.radius = v)))),
     check("Shadow", !!b.shadow, (v) => set((s) => (s.shadow = v || undefined))),
-    h("p", { class: "small" }, "Color above sets the words. 200 px corners make a pill, 0 a square button."),
+    h("p", { class: "small" }, "Color above sets the words. 200 px corners make a pill, 0 a square button. Gradient runs from Fill to Gradient to."),
   ];
 }
 function boxControls(it: Item): HTMLElement[] {
@@ -736,7 +789,14 @@ function boxControls(it: Item): HTMLElement[] {
   const pic = h("input", { type: "url", placeholder: "https://", value: b.picture ?? "" });
   pic.addEventListener("change", () => set((s) => (s.picture = pic.value.trim() || undefined)));
   const out: HTMLElement[] = [
-    field("Fill", select(roleOptions(true), b.fill ?? "panel", (v) => set((s) => (s.fill = v as Role)))),
+    field("Fill", select(roleOptions(true), b.fill ?? "panel", (v) => set((s) => { s.fill = v as Role; if (v === "none") delete s.gradTo; }))),
+    h(
+      "div",
+      { class: "mk-row" },
+      field("Gradient to", select([["", "None"], ...ROLE_KEYS.map((r) => [r, ROLES[r]] as [string, string])], b.gradTo ?? "", (v) => set((s) => (v ? (s.gradTo = v as Role) : delete s.gradTo)))),
+      field("Gradient angle (°)", number(b.gradAngle ?? 135, 0, 360, (v) => set((s) => (s.gradAngle = v)))),
+    ),
+    h("p", { class: "small" }, "Gradient runs from Fill to Gradient to. A background picture covers the fill."),
     field("Background picture", pic),
     h("div", { class: "mk-row" }, field("Border", select(roleOptions(true), b.line ?? "none", (v) => set((s) => (s.line = v as Role)))), field("Border width", number(b.lineW ?? 1, 0, 12, (v) => set((s) => (s.lineW = v))))),
     field("Corners (px)", number(b.radius ?? spec!.look.radius, 0, 200, (v) => set((s) => (s.radius = v)))),

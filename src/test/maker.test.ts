@@ -482,3 +482,88 @@ describe("two lists and their own tools", () => {
     expect(printTemplate(out.t).html.match(/Ada Vale/g)).toHaveLength(2);
   });
 });
+
+describe("editable widget words and piece styling", () => {
+  it("prints the buyer's own words in Search, Sort, Group buttons and Tabs, with defaults when empty", () => {
+    let t: TemplateSpec = emptyTemplate("page", "Words");
+    const list = addPiece(t, "listbox", null);
+    t = list.t;
+    for (const k of ["heading", "group"]) t = addPiece(t, k, t.items.find((i) => i.id === list.id)!).t;
+    for (const k of ["search", "sort", "groupbuttons", "tabs"]) t = addPiece(t, k, null).t;
+    const idOf = (kind: string) => t.items.find((i) => i.kind === kind)!.id;
+    const headId = idOf("heading"), groupId = idOf("group");
+    t = {
+      ...t,
+      items: t.items.map((i) => {
+        if (i.id === headId) return { ...i, text: "" };
+        if (i.id === groupId) return { ...i, text: "Cats" };
+        if (i.kind === "search") return { ...i, text: 'Find "a" muse' };
+        if (i.kind === "sort") return { ...i, text: "Original order" };
+        if (i.kind === "groupbuttons") return { ...i, text: "Everyone" };
+        if (i.kind === "tabs") return { ...i, text: "Part" };
+        if (i.id === list.id) return { ...i, repeat: { cols: 1, entries: [{ [headId]: "Intro", [groupId]: "Cats" }, { [headId]: "", [groupId]: "" }] } };
+        return i;
+      }),
+    };
+    expect(checkTemplate(t, FONTS)).toBeNull();
+    const out = printTemplate(t);
+    expect(jcinkProblems(out.code)).toEqual([]);
+    const P = prefixOf(t.name);
+    expect(out.html).toContain('placeholder="Find &quot;a&quot; muse"');
+    expect(out.html).toContain('aria-label="Find &quot;a&quot; muse"');
+    expect(out.html).toContain('<option value="">Original order</option>');
+    expect(out.html).toContain('data-mw-all="Everyone"');
+    expect(out.html).toContain('data-mw-tab="Part"');
+    const dom = new JSDOM(out.code, { runScripts: "dangerously" });
+    const doc = dom.window.document;
+    expect((doc.querySelector(`input.${P}-search`) as HTMLInputElement).placeholder).toBe('Find "a" muse');
+    expect((doc.querySelector(`select.${P}-sort`) as HTMLSelectElement).options[0]!.textContent).toBe("Original order");
+    expect([...doc.querySelectorAll(`.${P}-groups button`)].map((b) => b.textContent)).toEqual(["Everyone", "Cats"]);
+    expect([...doc.querySelectorAll(`.${P}-tabs [role="tab"]`)].map((b) => b.textContent)).toEqual(["Intro", "Part 2"]);
+    dom.window.close();
+    // Empty words keep the English defaults.
+    const def = printTemplate({ ...t, items: t.items.map((i) => (["search", "sort", "groupbuttons", "tabs"].includes(i.kind) ? { ...i, text: undefined } : i)) });
+    expect(def.html).toContain('placeholder="Search"');
+    expect(def.html).toContain('<option value="">List order</option>');
+    expect(def.html).toContain('data-mw-all="All"');
+    expect(def.html).toContain('data-mw-tab="Tab"');
+  });
+
+  it("prints per-piece fill, gradient, corners, padding, line height and letter spacing, and box and button gradients", () => {
+    let t: TemplateSpec = emptyTemplate("page", "Style");
+    const h1 = addPiece(t, "heading", null);
+    t = h1.t;
+    const box = addPiece(t, "box", null);
+    t = box.t;
+    const btn = addPiece(t, "profilebtn", null);
+    t = btn.t;
+    t.items.find((i) => i.id === h1.id)!.st = { bg: "accent", gradTo: "line", gradAngle: 90, radius: 8, pad: 12, lineH: 180, track: 2 };
+    t.items.find((i) => i.id === box.id)!.box = { fill: "panel", gradTo: "line", gradAngle: 45 };
+    t.items.find((i) => i.id === btn.id)!.box = { fill: "accent", gradTo: "line", gradAngle: 180, radius: 4 };
+    expect(checkTemplate(t, FONTS)).toBeNull();
+    const P = prefixOf(t.name);
+    const { css } = printTemplate(t);
+    expect(css).toMatch(new RegExp(`\\.${P}-${h1.id} \\{[^}]*background: linear-gradient\\(90deg, var\\(--${P}-accent\\), var\\(--${P}-line\\)\\)[^}]*border-radius: 8px[^}]*padding: 12px[^}]*line-height: 1\\.8[^}]*letter-spacing: 2px`));
+    expect(css).toMatch(new RegExp(`\\.${P}-${box.id} \\{[^}]*background-image: linear-gradient\\(45deg, var\\(--${P}-panel\\), var\\(--${P}-line\\)\\)`));
+    expect(css).toMatch(new RegExp(`\\.${P}-${btn.id} \\.${P}-btn \\{[^}]*background: linear-gradient\\(180deg, var\\(--${P}-accent\\), var\\(--${P}-line\\)\\)`));
+    const solid = structuredClone(t);
+    solid.items.find((i) => i.id === h1.id)!.st = { bg: "panel" };
+    expect(printTemplate(solid).css).toMatch(new RegExp(`\\.${P}-${h1.id} \\{[^}]*background-color: var\\(--${P}-panel\\)`));
+    const caps = structuredClone(t);
+    caps.items.find((i) => i.id === h1.id)!.st = { upper: true, track: 3 };
+    expect(printTemplate(caps).css).not.toContain("letter-spacing: .08em");
+    expect(printTemplate(caps).css).toContain("letter-spacing: 3px");
+    const noFill = structuredClone(t);
+    noFill.items.find((i) => i.id === h1.id)!.st = { gradTo: "line" };
+    expect(checkTemplate(noFill, FONTS)).toMatch(/fill before a gradient/);
+    const bigPad = structuredClone(t);
+    bigPad.items.find((i) => i.id === h1.id)!.st = { pad: 99 };
+    expect(checkTemplate(bigPad, FONTS)).toMatch(/Bad words style/);
+    const badLine = structuredClone(t);
+    badLine.items.find((i) => i.id === h1.id)!.st = { lineH: 50 };
+    expect(checkTemplate(badLine, FONTS)).toMatch(/Bad words style/);
+    const badAngle = structuredClone(t);
+    badAngle.items.find((i) => i.id === box.id)!.box = { gradAngle: 400 };
+    expect(checkTemplate(badAngle, FONTS)).toMatch(/Bad box style/);
+  });
+});
