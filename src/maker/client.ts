@@ -20,6 +20,7 @@ import {
   isBox,
   BUTTON_KINDS,
   listColumns,
+  listForTool,
   MAKER_COLS,
   MAKER_ROW,
   MAKER_ROWS_MAX,
@@ -625,6 +626,7 @@ function pieceCard(it: Item): HTMLElement {
     wireText(area, it.id, (i) => (i.text = area.value));
     const hint = { lines: " One per line.", words: it.kind === "chips" ? " Split them with commas." : "", link: "", member: "", picture: "", none: "" }[k.holds];
     card.append(field(`Words.${hint}`, area));
+    if (k.holds === "words" || k.holds === "lines") card.append(h("p", { class: "small" }, "Wrap words in **two stars** for bold or *one star* for italic. Three stars make both."));
     if (it.kind === "bars") card.append(h("p", { class: "small" }, 'Write each bar as "Label: 70" for 70%.'));
     if (it.kind === "facts") card.append(h("p", { class: "small" }, 'Write each fact as "Label: words".'));
   }
@@ -667,6 +669,31 @@ function pieceCard(it: Item): HTMLElement {
   const hasList = spec!.items.some((i) => i.kind === "listbox");
   if (it.kind === "search") card.append(h("p", { class: "small" }, hasList ? "Filters the entries of the list box it sits nearest to. Drag it closer to another list box to change which one it controls." : "Add a list box first. This box filters the entries of the list box nearest to it."));
   if (it.kind === "sort") {
+    const listId = listForTool(spec!.items, it.id);
+    const parents = parentsOf(spec!.items);
+    const optKinds: string[] = [];
+    if (listId) {
+      for (const k of spec!.items) {
+        if (parents.get(k.id) !== listId) continue;
+        const holds = PIECES[k.kind]!.holds;
+        if ((holds === "words" || holds === "lines") && !optKinds.includes(k.kind)) optKinds.push(k.kind);
+      }
+    }
+    for (const ok of optKinds) {
+      const label = PIECES[ok]!.label;
+      const inp = h("input", { type: "text", maxlength: "80", value: it.sortNames?.[ok] ?? label });
+      inp.addEventListener("change", () =>
+        edit(it.id, (i) => {
+          const names = { ...(i.sortNames ?? {}) };
+          const val = inp.value.trim();
+          if (val && val !== label) names[ok] = val;
+          else delete names[ok];
+          i.sortNames = Object.keys(names).length ? names : undefined;
+        }),
+      );
+      card.append(field(`${label} option words`, inp));
+    }
+    if (optKinds.length) card.append(h("p", { class: "small" }, "Shown in the sort menu for each piece. Leave one empty or as its piece name for the default."));
     card.append(
       field("Sort direction", select([["asc", "A to Z"], ["desc", "Z to A"]], it.sortDir ?? "asc", (v) => edit(it.id, (i) => (i.sortDir = v as "asc" | "desc")))),
       h("p", { class: "small" }, hasList ? "Sorts the entries of the list box it sits nearest to, by the piece picked in its menu. Drag it closer to another list box to change which one it controls." : "Add a list box first. This menu sorts the list box nearest to it."),

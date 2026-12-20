@@ -82,6 +82,8 @@ export interface Item {
   member?: string;
   // A sort menu's direction: A to Z (the default) or Z to A.
   sortDir?: "asc" | "desc";
+  // A sort menu's option words by piece kind. Empty or missing keeps the piece name.
+  sortNames?: Record<string, string>;
   st?: PieceStyle;
   box?: BoxStyle;
   shape?: Shape; // a drawn shape piece
@@ -196,6 +198,13 @@ export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
     if (i.href !== undefined && (typeof i.href !== "string" || (i.href && !isSafeLink(i.href)))) return "A link must start with https://, / or #";
     if (i.member !== undefined && (typeof i.member !== "string" || !MEMBER_NO.test(i.member))) return "A member number is digits only";
     if (i.sortDir !== undefined && (i.kind !== "sort" || (i.sortDir !== "asc" && i.sortDir !== "desc"))) return "A sort menu sorts A to Z or Z to A";
+    if (i.sortNames !== undefined) {
+      if (i.kind !== "sort" || !i.sortNames || typeof i.sortNames !== "object" || Array.isArray(i.sortNames)) return "Bad sort option words";
+      for (const [key, val] of Object.entries(i.sortNames)) {
+        const holds = PIECES[key]?.holds;
+        if ((holds !== "words" && holds !== "lines") || typeof val !== "string" || val.length > 80) return "Bad sort option words";
+      }
+    }
     if (i.st) {
       const st = i.st;
       if (
@@ -251,6 +260,14 @@ export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
 // while the buyer fills the list in.
 const MEMBER_NO = /^\d{0,9}$/;
 const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+// Buyer words with inline bold and italic: **bold**, *italic* and ***both***.
+// Everything is escaped first, so only these three tags ever come out.
+function inline(v: string): string {
+  return esc(v)
+    .replace(/\*\*\*([^*]+)\*\*\*/g, "<strong><em>$1</em></strong>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
+}
 // The class prefix: "mwt-" and the buyer's name in plain letters, so two templates never clash.
 export function prefixOf(name: string): string {
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 20);
@@ -290,7 +307,7 @@ function linesOf(v: string): string[] {
 function wordsHtml(v: string): string {
   return v
     .split(/\n\s*\n/)
-    .map((p) => `<p>${esc(p.trim()).replace(/\n/g, "<br>")}</p>`)
+    .map((p) => `<p>${inline(p.trim()).replace(/\n/g, "<br>")}</p>`)
     .join("");
 }
 // One piece's inner markup, with an entry's words when it sits in a list.
@@ -300,7 +317,7 @@ function pieceHtml(i: Item, P: string, words: Record<string, string> | undefined
   const href = words?.[`${i.id}.href`] ?? i.href ?? "";
   switch (i.kind) {
     case "heading":
-      return `<h2>${esc(text)}</h2>`;
+      return `<h2>${inline(text)}</h2>`;
     case "text":
     case "posttext":
       return wordsHtml(text);
@@ -315,42 +332,42 @@ function pieceHtml(i: Item, P: string, words: Record<string, string> | undefined
     case "shape":
       return `<span class="${P}-shape"></span>`;
     case "button":
-      return `<a class="${P}-btn" href="${esc(href || "#")}">${esc(text)}</a>`;
+      return `<a class="${P}-btn" href="${esc(href || "#")}">${inline(text)}</a>`;
     case "profilebtn":
     case "messagebtn": {
       // Board-relative, so the link works on whatever board the template is pasted into.
       const mid = (words ? words.mid : i.member)?.trim() ?? "";
       const to = !mid ? "#" : i.kind === "profilebtn" ? `/index.php?showuser=${mid}` : `/index.php?act=Msg&CODE=04&MID=${mid}`;
-      return `<a class="${P}-btn" href="${esc(to)}">${esc(text)}</a>`;
+      return `<a class="${P}-btn" href="${esc(to)}">${inline(text)}</a>`;
     }
     case "chips":
       return text
         .split(",")
         .map((c) => c.trim())
         .filter(Boolean)
-        .map((c) => `<span class="${P}-chip">${esc(c)}</span>`)
+        .map((c) => `<span class="${P}-chip">${inline(c)}</span>`)
         .join("");
     case "group":
-      return `<span class="${P}-chip" data-group="${esc(text)}">${esc(text)}</span>`;
+      return `<span class="${P}-chip" data-group="${esc(text)}">${inline(text)}</span>`;
     case "bars":
       return linesOf(text)
         .map((l) => {
           const m = /^(.*?):\s*(\d{1,3})\s*%?$/.exec(l);
           const v = m ? Math.min(100, Number(m[2])) : 0;
-          return `<div class="${P}-bar"><span>${esc(m ? m[1]! : l)}</span><i><b style="width:${v}%"></b></i></div>`;
+          return `<div class="${P}-bar"><span>${inline(m ? m[1]! : l)}</span><i><b style="width:${v}%"></b></i></div>`;
         })
         .join("");
     case "facts":
       return `<dl>${linesOf(text)
         .map((l) => {
           const at = l.indexOf(":");
-          return at > 0 ? `<dt>${esc(l.slice(0, at).trim())}</dt><dd>${esc(l.slice(at + 1).trim())}</dd>` : `<dd>${esc(l)}</dd>`;
+          return at > 0 ? `<dt>${inline(l.slice(0, at).trim())}</dt><dd>${inline(l.slice(at + 1).trim())}</dd>` : `<dd>${inline(l)}</dd>`;
         })
         .join("")}</dl>`;
     case "rules":
-      return `<ol>${linesOf(text).map((l) => `<li>${esc(l)}</li>`).join("")}</ol>`;
+      return `<ol>${linesOf(text).map((l) => `<li>${inline(l)}</li>`).join("")}</ol>`;
     case "bullets":
-      return `<ul>${linesOf(text).map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`;
+      return `<ul>${linesOf(text).map((l) => `<li>${inline(l)}</li>`).join("")}</ul>`;
     case "search": {
       const words = text.trim() || "Search";
       return `<input type="search" class="${P}-search" placeholder="${esc(words)}" aria-label="${esc(words)}">`;
@@ -362,7 +379,7 @@ function pieceHtml(i: Item, P: string, words: Record<string, string> | undefined
     case "tabs":
       return `<div class="${P}-tabs" role="tablist" aria-label="List sections" data-mw-tab="${esc(text.trim() || "Tab")}"></div>`;
     default:
-      return esc(text);
+      return inline(text);
   }
 }
 
@@ -380,9 +397,10 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
   const parents = parentsOf(t.items);
   const kids = (boxId: string) => t.items.filter((i) => parents.get(i.id) === boxId).sort(byReading);
   const top = t.items.filter((i) => !parents.has(i.id)).sort(byReading);
-  // Sort options for one list box: each words piece in it, by its piece name. Values are
-  // piece kinds, so one option sorts that list by the piece.
-  const sortOptsFor = (listId: string | null, first: string) => {
+  // Sort options for one list box: each words piece in it, with the buyer's words for an
+  // option when set, else its piece name. Values are piece kinds, so one option sorts that
+  // list by the piece.
+  const sortOptsFor = (listId: string | null, first: string, names: Item["sortNames"] = {}) => {
     const kinds: string[] = [];
     if (listId) {
       for (const k of kids(listId)) {
@@ -390,7 +408,8 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
         if ((holds === "words" || holds === "lines") && !kinds.includes(k.kind)) kinds.push(k.kind);
       }
     }
-    return `<option value="">${esc(first.trim() || "List order")}</option>${kinds.map((k) => `<option value="${k}">${esc(PIECES[k]!.label)}</option>`).join("")}`;
+    const label = (k: string) => names?.[k]?.trim() || PIECES[k]!.label;
+    return `<option value="">${esc(first.trim() || "List order")}</option>${kinds.map((k) => `<option value="${k}">${esc(label(k))}</option>`).join("")}`;
   };
   const css: string[] = [];
   const fonts = [...new Set([head, body])].map((f) => `family=${f.replace(/ /g, "+")}:ital,wght@0,400;0,700;1,400`).join("&");
@@ -501,7 +520,7 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
     // A list tool names the list box it works on (data-mw-for), so the script scopes it.
     const forId = TOOL_KINDS.has(i.kind) ? listForTool(t.items, i.id) : null;
     const toolAttrs = forId ? ` data-mw-for="${forId}"` : "";
-    const optsFor = i.kind === "sort" ? sortOptsFor(forId, i.text ?? "") : "";
+    const optsFor = i.kind === "sort" ? sortOptsFor(forId, i.text ?? "", i.sortNames) : "";
     return `<div class="${P}-${i.id} ${P}-${i.kind}"${text}${toolAttrs}${mark(i)}>${pieceHtml(i, P, words, optsFor)}</div>`;
   };
   const out: string[] = [];

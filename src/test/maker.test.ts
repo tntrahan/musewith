@@ -566,4 +566,98 @@ describe("editable widget words and piece styling", () => {
     badAngle.items.find((i) => i.id === box.id)!.box = { gradAngle: 400 };
     expect(checkTemplate(badAngle, FONTS)).toMatch(/Bad box style/);
   });
+
+  it("prints the buyer's own sort option words, with piece names when empty", () => {
+    let t: TemplateSpec = emptyTemplate("page", "Sort words");
+    const list = addPiece(t, "listbox", null);
+    t = list.t;
+    for (const k of ["name", "faceclaim"]) t = addPiece(t, k, t.items.find((i) => i.id === list.id)!).t;
+    const sort = addPiece(t, "sort", null);
+    t = sort.t;
+    const sortId = sort.id;
+    const nameId = t.items.find((i) => i.kind === "name")!.id;
+    const faceId = t.items.find((i) => i.kind === "faceclaim")!.id;
+    t = {
+      ...t,
+      items: t.items.map((i) => {
+        if (i.id === sortId) return { ...i, text: "Original", sortNames: { name: "Writer", faceclaim: "Face <claim>" } };
+        if (i.id === list.id) return { ...i, repeat: { cols: 1, entries: [{ [nameId]: "Ada", [faceId]: "Zed" }, { [nameId]: "Bea", [faceId]: "Amy" }] } };
+        return i;
+      }),
+    };
+    expect(checkTemplate(t, FONTS)).toBeNull();
+    const out = printTemplate(t);
+    expect(jcinkProblems(out.code)).toEqual([]);
+    expect(out.html).toContain('<option value="name">Writer</option>');
+    expect(out.html).toContain('<option value="faceclaim">Face &lt;claim&gt;</option>');
+    const P = prefixOf(t.name);
+    const dom = new JSDOM(out.code, { runScripts: "dangerously" });
+    const doc = dom.window.document;
+    const sel = doc.querySelector(`select.${P}-sort`) as HTMLSelectElement;
+    expect([...sel.options].map((o) => o.textContent)).toEqual(["Original", "Writer", "Face <claim>"]);
+    sel.value = "faceclaim";
+    sel.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
+    expect([...doc.querySelectorAll(`.${P}-entry`)].map((e) => e.querySelector(`.${P}-name`)!.textContent)).toEqual(["Bea", "Ada"]);
+    dom.window.close();
+    // Blank option words keep the piece name.
+    const blank = structuredClone(t);
+    blank.items.find((i) => i.id === sortId)!.sortNames = { name: "  ", faceclaim: "" };
+    const def = printTemplate(blank);
+    expect(def.html).toContain('<option value="name">Name</option>');
+    expect(def.html).toContain('<option value="faceclaim">Face claim</option>');
+    // Bad option words are refused.
+    const onPiece = structuredClone(t);
+    onPiece.items.find((i) => i.id === nameId)!.sortNames = { name: "Writer" };
+    expect(checkTemplate(onPiece, FONTS)).toMatch(/Bad sort option words/);
+    const badKey = structuredClone(t);
+    badKey.items.find((i) => i.id === sortId)!.sortNames = { avatar: "Picture" };
+    expect(checkTemplate(badKey, FONTS)).toMatch(/Bad sort option words/);
+    const longName = structuredClone(t);
+    longName.items.find((i) => i.id === sortId)!.sortNames = { name: "x".repeat(81) };
+    expect(checkTemplate(longName, FONTS)).toMatch(/Bad sort option words/);
+    const listVal = structuredClone(t);
+    (listVal.items.find((i) => i.id === sortId)! as { sortNames?: unknown }).sortNames = ["Writer"];
+    expect(checkTemplate(listVal, FONTS)).toMatch(/Bad sort option words/);
+  });
+
+  it("prints inline bold and italic in buyer words, and keeps the rest escaped", () => {
+    let t: TemplateSpec = emptyTemplate("page", "Inline");
+    const text = addPiece(t, "text", null);
+    t = text.t;
+    const heading = addPiece(t, "heading", null);
+    t = heading.t;
+    const search = addPiece(t, "search", null);
+    t = search.t;
+    const list = addPiece(t, "listbox", null);
+    t = list.t;
+    const name = addPiece(t, "name", t.items.find((i) => i.id === list.id)!);
+    t = name.t;
+    const nameId = name.id;
+    t = {
+      ...t,
+      items: t.items.map((i) => {
+        if (i.id === text.id) return { ...i, text: "A **bold** word and *soft* word and ***both***.\n\nSecond <b>line</b> with *open star\n\nNext line **strong**" };
+        if (i.id === heading.id) return { ...i, text: "**Title** here" };
+        if (i.id === search.id) return { ...i, text: "**Find** me" };
+        if (i.id === list.id) return { ...i, repeat: { cols: 1, entries: [{ [nameId]: "**Ada** Vale" }] } };
+        return i;
+      }),
+    };
+    expect(checkTemplate(t, FONTS)).toBeNull();
+    const out = printTemplate(t);
+    expect(jcinkProblems(out.code)).toEqual([]);
+    expect(out.html).toContain("<p>A <strong>bold</strong> word and <em>soft</em> word and <strong><em>both</em></strong>.</p>");
+    expect(out.html).toContain("Second &lt;b&gt;line&lt;/b&gt; with *open star");
+    expect(out.html).toContain("Next line <strong>strong</strong>");
+    expect(out.html).toContain("<h2><strong>Title</strong> here</h2>");
+    expect(out.html).toContain('placeholder="**Find** me"');
+    expect(out.html).toContain("<strong>Ada</strong> Vale");
+    expect(out.html).not.toContain("<b>line");
+    const dom = new JSDOM(out.code, { runScripts: "dangerously" });
+    const doc = dom.window.document;
+    const P = prefixOf(t.name);
+    expect(doc.querySelector(`.${P}-text strong`)!.textContent).toBe("bold");
+    expect(doc.querySelector(`.${P}-text em`)!.textContent).toBe("soft");
+    dom.window.close();
+  });
 });
