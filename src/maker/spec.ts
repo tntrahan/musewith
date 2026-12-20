@@ -70,6 +70,8 @@ export interface Item {
   // A Profile or Message button outside a list: the member's number on the board (Admin CP,
   // Members). In a list, each entry carries its own under "mid".
   member?: string;
+  // A sort menu's direction: A to Z (the default) or Z to A.
+  sortDir?: "asc" | "desc";
   st?: PieceStyle;
   box?: BoxStyle;
   shape?: Shape; // a drawn shape piece
@@ -131,7 +133,9 @@ export const PIECES: Record<string, PieceKind> = {
   group: { label: "Group tag", groups: ["Lists and face claims"], holds: "words", text: "Group", w: 5, h: 4 },
   avatar: { label: "Small picture", groups: ["Lists and face claims"], holds: "picture", w: 4, h: 12 },
   search: { label: "Search box", groups: ["Lists and face claims"], holds: "none", w: 10, h: 5 },
+  sort: { label: "Sort menu", groups: ["Lists and face claims"], holds: "none", w: 10, h: 5 },
   groupbuttons: { label: "Group buttons", groups: ["Lists and face claims"], holds: "none", w: 24, h: 5 },
+  tabs: { label: "Tabs", groups: ["Lists and face claims", "Guidebooks and rules"], holds: "none", w: 24, h: 5 },
   rules: { label: "Numbered rules", groups: ["Guidebooks and rules"], holds: "lines", text: "Be kind to every writer.\nAsk before you play someone else's character.\nKeep the board PG-13 outside marked forums.", w: 24, h: 14 },
   bullets: { label: "Bullet list", groups: ["Guidebooks and rules"], holds: "lines", text: "First point\nSecond point\nThird point", w: 24, h: 10 },
 };
@@ -180,6 +184,7 @@ export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
     if (i.src !== undefined && (typeof i.src !== "string" || (i.src && !isSafeImage(i.src)))) return "A picture address must start with https://";
     if (i.href !== undefined && (typeof i.href !== "string" || (i.href && !isSafeLink(i.href)))) return "A link must start with https://, / or #";
     if (i.member !== undefined && (typeof i.member !== "string" || !MEMBER_NO.test(i.member))) return "A member number is digits only";
+    if (i.sortDir !== undefined && (i.kind !== "sort" || (i.sortDir !== "asc" && i.sortDir !== "desc"))) return "A sort menu sorts A to Z or Z to A";
     if (i.st) {
       const st = i.st;
       if ((st.size !== undefined && !isInt(st.size, FONT_SIZE[0], FONT_SIZE[1])) || (st.color !== undefined && !isRole(st.color)) || (st.align !== undefined && !["left", "center", "right"].includes(st.align)) || (st.font !== undefined && st.font !== "head" && st.font !== "body")) return "Bad words style";
@@ -230,6 +235,19 @@ export function parentsOf(items: Item[]): Map<string, string> {
   }
   return out;
 }
+// The list box a list tool works on: the nearest list box by the gap between their frames
+// (0 when they touch or overlap). Ties go to the first box in reading order. One list box
+// means every tool works on it. Each tool is scoped to its list, so a template can hold
+// two lists, each with its own Search, Sort, Group buttons and Tabs.
+export function listForTool(items: Item[], toolId: string): string | null {
+  const tool = items.find((i) => i.id === toolId);
+  if (!tool) return null;
+  const boxes = items.filter((i) => i.kind === "listbox");
+  if (!boxes.length) return null;
+  const gap = (a: Frame, b: Frame) =>
+    Math.max(0, Math.max(a.x - (b.x + b.w), b.x - (a.x + a.w))) + Math.max(0, Math.max(a.y - (b.y + b.h), b.y - (a.y + a.h)));
+  return [...boxes].sort((a, b) => gap(tool.frame, a.frame) - gap(tool.frame, b.frame) || a.frame.y - b.frame.y || a.frame.x - b.frame.x)[0]!.id;
+}
 // Reading order: top to bottom, then left to right.
 const byReading = (a: Item, b: Item) => a.frame.y - b.frame.y || a.frame.x - b.frame.x;
 
@@ -243,7 +261,7 @@ function wordsHtml(v: string): string {
     .join("");
 }
 // One piece's inner markup, with an entry's words when it sits in a list.
-function pieceHtml(i: Item, P: string, words: Record<string, string> | undefined): string {
+function pieceHtml(i: Item, P: string, words: Record<string, string> | undefined, sortOpts = ""): string {
   const text = words?.[i.id] ?? i.text ?? PIECES[i.kind]?.text ?? "";
   const src = words?.[`${i.id}.src`] ?? i.src ?? "";
   const href = words?.[`${i.id}.href`] ?? i.href ?? "";
@@ -302,8 +320,12 @@ function pieceHtml(i: Item, P: string, words: Record<string, string> | undefined
       return `<ul>${linesOf(text).map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`;
     case "search":
       return `<input type="search" class="${P}-search" placeholder="Search" aria-label="Search the list">`;
+    case "sort":
+      return `<select class="${P}-sort" aria-label="Sort the list" data-mw-dir="${i.sortDir ?? "asc"}">${sortOpts}</select>`;
     case "groupbuttons":
       return `<div class="${P}-groups" role="group" aria-label="Show a group"></div>`;
+    case "tabs":
+      return `<div class="${P}-tabs" role="tablist" aria-label="List sections"></div>`;
     default:
       return esc(text);
   }
@@ -313,6 +335,7 @@ export interface Printed {
   code: string; // what the buyer pastes
   css: string;
   html: string;
+  script: string; // the list script without its tags, for the maker's look preview
 }
 // The template's code. edit: the maker's own view, with every item marked (data-mi), lists
 // showing their first entry laid on the page grid, so dragging maps one to one.
@@ -322,6 +345,18 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
   const parents = parentsOf(t.items);
   const kids = (boxId: string) => t.items.filter((i) => parents.get(i.id) === boxId).sort(byReading);
   const top = t.items.filter((i) => !parents.has(i.id)).sort(byReading);
+  // Sort options for one list box: each words piece in it, by its piece name. Values are
+  // piece kinds, so one option sorts that list by the piece.
+  const sortOptsFor = (listId: string | null) => {
+    const kinds: string[] = [];
+    if (listId) {
+      for (const k of kids(listId)) {
+        const holds = PIECES[k.kind]!.holds;
+        if ((holds === "words" || holds === "lines") && !kinds.includes(k.kind)) kinds.push(k.kind);
+      }
+    }
+    return `<option value="">List order</option>${kinds.map((k) => `<option value="${k}">${esc(PIECES[k]!.label)}</option>`).join("")}`;
+  };
   const css: string[] = [];
   const fonts = [...new Set([head, body])].map((f) => `family=${f.replace(/ /g, "+")}:ital,wght@0,400;0,700;1,400`).join("&");
   css.push(`@import url('https://fonts.googleapis.com/css2?${fonts}&display=swap');`);
@@ -349,8 +384,12 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
     `.${P}-bar i { display: block; height: 8px; background: ${v("line")}; border-radius: 4px; overflow: hidden; } .${P}-bar b { display: block; height: 100%; background: ${v("accent")}; }`,
     `.${P} dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; } .${P} dt { color: ${v("muted")}; } .${P} dd { margin: 0; }`,
     `.${P} ol, .${P} ul { margin: 0; padding-left: 1.4em; } .${P} li { margin-bottom: .4em; }`,
-    `.${P}-search { width: 100%; padding: 6px 10px; border: 1px solid ${v("line")}; border-radius: 999px; background: ${v("panel")}; color: ${v("text")}; font: inherit; }`,
+    `input.${P}-search { width: 100%; padding: 6px 10px; border: 1px solid ${v("line")}; border-radius: 999px; background: ${v("panel")}; color: ${v("text")}; font: inherit; }`,
     `.${P}-groups button { margin: 0 6px 6px 0; padding: 4px 12px; border: 1px solid ${v("line")}; border-radius: 999px; background: ${v("panel")}; color: ${v("text")}; font: inherit; font-size: 13px; cursor: pointer; } .${P}-groups button[aria-pressed="true"] { background: ${v("accent")}; color: ${v("panel")}; }`,
+    `select.${P}-sort { width: 100%; padding: 6px 10px; border: 1px solid ${v("line")}; border-radius: 999px; background: ${v("panel")}; color: ${v("text")}; font: inherit; }`,
+    `.${P}-tabs[role="tablist"] { display: flex; flex-wrap: wrap; gap: 6px; }`,
+    `.${P}-tabs[role="tablist"] button { padding: 4px 12px; border: 1px solid ${v("line")}; border-radius: 999px; background: ${v("panel")}; color: ${v("text")}; font: inherit; cursor: pointer; } .${P}-tabs[role="tablist"] button[aria-selected="true"] { background: ${v("accent")}; color: ${v("panel")}; }`,
+    `.${P}-list.${P}-tabbed { grid-template-columns: 1fr; }`,
     `.${P}-credit { margin-top: 12px; text-align: right; font-size: 12px; } .${P}-credit a { color: ${v("muted")}; }`,
   );
   // Where a piece sits, its turn and its layer. Pieces start at layer 1, boxes at 0. On phones
@@ -406,7 +445,16 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
     if (b.shape?.line) css.push(`${sel}::after { ${shapeLineCss(b.shape, v(b.shape.line.color as Role))} }`);
   };
   const mark = (i: Item) => (opts.edit ? ` data-mi="${i.id}"` : "");
-  const pieceEl = (i: Item, words?: Record<string, string>) => `<div class="${P}-${i.id} ${P}-${i.kind}"${mark(i)}>${pieceHtml(i, P, words)}</div>`;
+  const TOOL_KINDS = new Set(["search", "sort", "groupbuttons", "tabs"]);
+  const pieceEl = (i: Item, words?: Record<string, string>) => {
+    const k = PIECES[i.kind]!;
+    const text = k.holds === "words" || k.holds === "lines" ? ' data-mw-text=""' : "";
+    // A list tool names the list box it works on (data-mw-for), so the script scopes it.
+    const forId = TOOL_KINDS.has(i.kind) ? listForTool(t.items, i.id) : null;
+    const toolAttrs = forId ? ` data-mw-for="${forId}"` : "";
+    const optsFor = i.kind === "sort" ? sortOptsFor(forId) : "";
+    return `<div class="${P}-${i.id} ${P}-${i.kind}"${text}${toolAttrs}${mark(i)}>${pieceHtml(i, P, words, optsFor)}</div>`;
+  };
   const out: string[] = [];
   for (const i of top) {
     desk.push(`.${P}-${i.id} { ${place(i, 0, 0)} }`);
@@ -435,18 +483,34 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
   }
   css.push(`@media (min-width: ${MAKER_PHONE + 1}px) {\n${desk.map((d) => `  ${d}`).join("\n")}\n}`);
   css.push(`@media (max-width: ${MAKER_PHONE}px) {\n  .${P}-grid, .${P}-box, .${P}-entry { display: flex; flex-direction: column; gap: 8px; }\n  .${P}-list { grid-template-columns: 1fr !important; }\n  .${P} img { height: auto; aspect-ratio: 1; }\n}`);
-  const hasScript = t.items.some((i) => i.kind === "search" || i.kind === "groupbuttons");
-  const script = hasScript && !opts.edit ? `\n<script>${listScript(P)}</script>` : "";
+  const hasScript = t.items.some((i) => i.kind === "search" || i.kind === "sort" || i.kind === "groupbuttons" || i.kind === "tabs");
+  const script = hasScript && !opts.edit ? listScript(P) : "";
   const html = `<div class="${P}"><div class="${P}-grid">${out.join("")}</div><div class="${P}-credit"><a href="https://musewith.app">made with MuseWith</a></div></div>`;
   const styles = css.join("\n");
-  const inner = `<style>\n${styles}\n</style>\n${html}${script}`;
-  return { css: styles, html, code: t.kind === "post" ? `[dohtml]\n${inner}\n[/dohtml]` : inner };
+  const inner = `<style>\n${styles}\n</style>\n${html}${script ? `\n<script>${script}</script>` : ""}`;
+  return { css: styles, html, code: t.kind === "post" ? `[dohtml]\n${inner}\n[/dohtml]` : inner, script };
 }
 
-// Search and group buttons for lists (TM4): they read the words each entry shows, never the board.
-// No one-letter name before a ")": Jcink turns "b)" and the like into smileys (jcinkProblems).
+// Search, sort, group buttons and tabs for lists (TM4): they read the words each entry shows,
+// never the board. No one-letter name before a ")": Jcink turns "b)" and the like into smileys
+// (jcinkProblems). Tabs make one tab per entry and show one entry at a time. Sort reorders each
+// list box by the words a piece shows.
 function listScript(P: string): string {
-  return `(function(){document.querySelectorAll(".${P}").forEach(function(root){var q="",g="";var entries=root.querySelectorAll(".${P}-entry");function show(){entries.forEach(function(e){var t=e.textContent.toLowerCase();var tag=e.querySelector("[data-group]");var ok=(!q||t.indexOf(q)>-1)&&(!g||(tag&&tag.getAttribute("data-group")===g));e.hidden=!ok;});}root.querySelectorAll(".${P}-search").forEach(function(s){s.addEventListener("input",function(){q=s.value.toLowerCase().trim();show();});});root.querySelectorAll(".${P}-groups").forEach(function(box){var seen=[];root.querySelectorAll("[data-group]").forEach(function(t){var n=t.getAttribute("data-group");if(n&&seen.indexOf(n)<0)seen.push(n);});["All"].concat(seen).forEach(function(n,k){var btn=document.createElement("button");btn.type="button";btn.textContent=n;btn.setAttribute("aria-pressed",k?"false":"true");btn.addEventListener("click",function(){g=k?n:"";box.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed",x===btn?"true":"false");});show();});box.appendChild(btn);});});});})();`;
+  return `(function(){document.querySelectorAll(".${P}").forEach(function(root,r){
+var C="${P}";
+var states=[];
+function target(el){var w=el;while(w&&w.getAttribute&&!w.getAttribute("data-mw-for"))w=w.parentNode;var id=w&&w.getAttribute?w.getAttribute("data-mw-for"):null;return id?root.querySelector("."+C+"-"+id):null;}
+function stateFor(el){if(!el)return null;for(var i=0;i<states.length;i++){if(states[i].el===el)return states[i];}var s={el:el,entries:[].slice.call(el.children),order:[].slice.call(el.children),q:[],g:"",sort:"",dir:1,active:null,tabCount:0,sync:[]};states.push(s);return s;}
+function hide(e,yes){e.hidden=yes;if(yes)e.style.setProperty("display","none","important");else e.style.removeProperty("display");}
+function show(s){s.entries.forEach(function(e){var t=e.textContent.toLowerCase();var tag=e.querySelector("[data-group]");var ok=!s.g||(!!tag&&tag.getAttribute("data-group")===s.g);for(var i=0;ok&&i<s.q.length;i++){if(s.q[i]&&t.indexOf(s.q[i])<0)ok=false;}if(s.active)ok=ok&&e===s.active;hide(e,!ok);});}
+root.querySelectorAll("input."+C+"-search").forEach(function(inp){var s=stateFor(target(inp));if(!s)return;var slot=s.q.length;s.q.push("");inp.addEventListener("input",function(){s.q[slot]=inp.value.toLowerCase().trim();show(s);});});
+root.querySelectorAll("."+C+"-groups").forEach(function(box){var s=stateFor(target(box));if(!s)return;var seen=[];s.entries.forEach(function(e){e.querySelectorAll("[data-group]").forEach(function(t){var n=t.getAttribute("data-group");if(n&&seen.indexOf(n)<0)seen.push(n);});});["All"].concat(seen).forEach(function(n,k){var btn=document.createElement("button");btn.type="button";btn.textContent=n;btn.setAttribute("aria-pressed",k?"false":"true");btn.addEventListener("click",function(){s.g=k?n:"";box.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed",x===btn?"true":"false");});show(s);});box.appendChild(btn);});});
+function key(e,kind){var el=e.getElementsByClassName(C+"-"+kind)[0];return el?el.textContent.trim().toLowerCase():"";}
+function sortList(s){var es=s.sort?s.entries.slice():s.order.slice();if(s.sort)es.sort(function(a,d){return key(a,s.sort).localeCompare(key(d,s.sort),undefined,{numeric:true})*s.dir;});es.forEach(function(e){s.el.appendChild(e);});}
+root.querySelectorAll("select."+C+"-sort").forEach(function(sel){var s=stateFor(target(sel));if(!s)return;s.dir=sel.getAttribute("data-mw-dir")==="desc"?-1:1;sel.addEventListener("change",function(){s.sort=sel.value;sortList(s);show(s);});});
+root.querySelectorAll("."+C+"-tabs[role='tablist']").forEach(function(bar){var s=stateFor(target(bar));if(!s||!s.entries.length)return;s.tabCount++;var n=s.tabCount;s.el.classList.add(C+"-tabbed");function title(e,n){var els=e.querySelectorAll("[data-mw-text]");for(var i=0;i<els.length;i++){var t=els[i].textContent.trim().slice(0,80);if(t)return t;}return "Tab "+(n+1);}var tabs=[];function pick(n){s.active=s.entries[n];s.sync.forEach(function(f){f(n);});show(s);}s.entries.forEach(function(e,i){if(!e.id){e.id=C+"-"+r+"-"+n+"-"+i;e.setAttribute("role","tabpanel");e.setAttribute("tabindex","0");}var btn=document.createElement("button");btn.type="button";btn.className=C+"-tab";btn.setAttribute("role","tab");btn.id=e.id+"-tab-"+n;if(!e.getAttribute("aria-labelledby"))e.setAttribute("aria-labelledby",btn.id);btn.setAttribute("aria-controls",e.id);btn.setAttribute("aria-selected",i?"false":"true");btn.tabIndex=i?-1:0;btn.textContent=title(e,i);btn.addEventListener("click",function(){pick(i);});btn.addEventListener("keydown",function(ev){var x=ev.key==="ArrowRight"?i+1:ev.key==="ArrowLeft"?i-1:null;if(x===null)return;x=(x+s.entries.length)%s.entries.length;pick(x);tabs[x].focus();});bar.appendChild(btn);tabs.push(btn);});s.sync.push(function(k){tabs.forEach(function(t,i){t.setAttribute("aria-selected",i===k?"true":"false");t.tabIndex=i===k?0:-1;});});});
+states.forEach(function(s){if(s.entries.length&&s.el.classList.contains(C+"-tabbed"))s.active=s.entries[0];show(s);});
+});})();`;
 }
 
 // The next free id.
@@ -476,8 +540,9 @@ export function addPiece(t: TemplateSpec, kind: string, box: Item | null): { t: 
   }
   if (kind === "box") item.box = { fill: "panel" };
   if (kind === "frame") item.shape = structuredClone(SHAPE_STARTS.arch!.shape);
-  // Search and group buttons work on a whole list, so they never go inside one.
-  if (box && isBox(box) && !isBox(item) && !(box.repeat && (kind === "search" || kind === "groupbuttons"))) {
+  // Search, sort, group buttons and tabs work on a whole list, so they never go inside one.
+  const listTools = kind === "search" || kind === "sort" || kind === "groupbuttons" || kind === "tabs";
+  if (box && isBox(box) && !isBox(item) && !(box.repeat && listTools)) {
     const w = Math.min(k.w, box.frame.w);
     const y = freeRow(t, box.frame);
     item.frame = { x: box.frame.x, y, w, h: k.h };
@@ -508,6 +573,39 @@ export function setFrame(t: TemplateSpec, id: string, f: Frame): TemplateSpec {
       return i;
     }),
   };
+}
+// Copies a piece, or a box with its pieces, just under the original. A list box's entries
+// follow the copy, keyed to the new pieces.
+export function copyItem(t: TemplateSpec, id: string): { t: TemplateSpec; id: string } | null {
+  const it = t.items.find((i) => i.id === id);
+  if (!it) return null;
+  const parents = parentsOf(t.items);
+  const riders = isBox(it) ? t.items.filter((i) => parents.get(i.id) === id).sort(byReading) : [];
+  const items = t.items.slice();
+  const shift = (src: Item, nid: string): Item => ({
+    ...structuredClone(src),
+    id: nid,
+    frame: { ...src.frame, y: Math.max(0, Math.min(MAKER_ROWS_MAX - src.frame.h, src.frame.y + it.frame.h)) },
+  });
+  const ids = new Map<string, string>();
+  const copy = shift(it, nextId({ ...t, items }));
+  ids.set(it.id, copy.id);
+  items.push(copy);
+  for (const k of riders) {
+    const nid = nextId({ ...t, items });
+    ids.set(k.id, nid);
+    items.push(shift(k, nid));
+  }
+  if (it.repeat && riders.length) {
+    const remapKey = (key: string) => {
+      const dot = key.indexOf(".");
+      const base = dot < 0 ? key : key.slice(0, dot);
+      return (ids.get(base) ?? base) + (dot < 0 ? "" : key.slice(dot));
+    };
+    const remapEntry = (e: Record<string, string>) => Object.fromEntries(Object.entries(e).map(([key, v]) => [remapKey(key), v]));
+    copy.repeat = { cols: it.repeat.cols, entries: it.repeat.entries.map(remapEntry) };
+  }
+  return { t: { ...t, items }, id: copy.id };
 }
 // Takes an item out. A box takes its riders with it.
 export function removeItem(t: TemplateSpec, id: string): TemplateSpec {

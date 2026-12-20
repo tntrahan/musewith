@@ -1007,7 +1007,9 @@ main { margin-bottom: 56px; }
 .mk-bar .button { padding: 8px 16px; }
 .mk-bar .button[aria-pressed="true"] { background: var(--link); color: var(--on-link); }
 .mk-note { padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; }
-.mk-main { display: grid; grid-template-columns: 180px minmax(0, 1fr) 290px; gap: 16px; align-items: start; }
+.mk-main { display: grid; grid-template-columns: 180px minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+.mk-needs-desktop { display: none; }
+.mk-drop { margin-top: -4px; border-color: #16a34a; background: rgba(22, 163, 74, .08); }
 .mk-drawer, .mk-side { position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow: auto; }
 .mk-drawer details { margin-bottom: 8px; }
 .mk-drawer summary { cursor: pointer; font-weight: 600; margin-bottom: 6px; }
@@ -1023,11 +1025,19 @@ main:has(.mk-app) { width: min(calc(100% - 32px), 1600px); }
 .mk-table-wrap { overflow-x: auto; margin-bottom: 8px; }
 .mk-table { border-collapse: collapse; font-size: .85rem; }
 .mk-table th { text-align: left; padding: 2px 4px; font-weight: 600; }
-.mk-table input { width: 120px; font: inherit; padding: 3px 6px; border: 1px solid var(--border); border-radius: 4px; }
+.mk-table input { width: 140px; font: inherit; padding: 3px 6px; border: 1px solid var(--border); border-radius: 4px; }
+.mk-wide { width: min(1100px, 94vw); max-height: 88vh; padding: 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--text); }
+.mk-wide::backdrop { background: rgba(0, 0, 0, .45); }
+.mk-wide-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.mk-wide-body { max-height: calc(88vh - 80px); overflow: auto; }
+.mk-wide .mk-table { width: 100%; }
+.mk-wide .mk-table input { width: 100%; min-width: 160px; }
+.mk-wide .mk-table td { padding: 2px 4px; }
 .mk-x { border: 0; background: none; font-size: 1.1rem; cursor: pointer; color: inherit; }
 .mk-code textarea { width: 100%; font: 13px/1.4 ui-monospace, monospace; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (max-width: 1100px) {
+  .mk-needs-desktop { display: block; }
   .mk-main { grid-template-columns: minmax(0, 1fr); }
   .mk-drawer, .mk-side { position: static; max-height: none; }
   .mk-drawer-group { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }

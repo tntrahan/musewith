@@ -127,8 +127,45 @@ const fail = (why: string): never => {
   await page.click("#mk-get");
   const code = await page.inputValue("#mk-code-out");
   if (!code.includes("Cora Lin") || !code.startsWith("<style>")) fail("the code is missing the list");
+  // Live words: the page updates while typing and the field keeps focus (2026-12-20).
+  await page.click("#mk-view");
+  const hr = await shadowRect("i1");
+  await page.mouse.click(hr.x + hr.w / 2, hr.y + hr.h / 2);
+  const words = page.locator("#mk-side .mk-card textarea").first();
+  await words.fill("Moonlit title");
+  const live = await page.evaluate(() => document.querySelector("#mk-host")!.shadowRoot!.querySelector('[data-mi="i1"] h2')!.textContent);
+  if (live !== "Moonlit title") fail(`typing did not update the page live (${live})`);
+  const stillFocused = await page.evaluate(() => document.activeElement?.tagName === "TEXTAREA" && !!document.activeElement.closest("#mk-side"));
+  if (!stillFocused) fail("typing in the side panel lost focus");
+  await words.blur();
+  // Tabs: one tab per entry, one entry shown at a time.
+  await page.mouse.click(r.x + r.w * 0.6, r.y + 20);
+  await add("tabs");
+  await page.click("#mk-view");
+  const tabbed = await page.evaluate(() => {
+    const sr = document.querySelector("#mk-host")!.shadowRoot!;
+    const tabs = sr.querySelectorAll('[role="tab"]').length;
+    const shown = [...sr.querySelectorAll('[class*="-entry"]')].filter((e) => !(e as HTMLElement).hidden).length;
+    return { tabs, shown };
+  });
+  if (tabbed.tabs !== 3 || tabbed.shown !== 1) fail(`tabs show ${tabbed.tabs} buttons and ${tabbed.shown} entries`);
+  // Back to editing: the wide entries window and copying a box with its pieces.
+  await page.click("#mk-view");
+  await page.mouse.click(r.x + r.w * 0.6, r.y + 20);
+  if (!(await page.locator("#mk-wide-open").count())) fail("the list box was not picked");
+  await page.click("#mk-wide-open");
+  const wideW = await page.evaluate(() => document.querySelector("#mk-wide")!.querySelector("input")!.getBoundingClientRect().width);
+  if (!(wideW > 200)) fail(`the wide window inputs are ${wideW}px`);
+  await page.locator("#mk-wide button", { hasText: "Close" }).click();
+  const listCount = (await spec()).items.filter((i) => i.kind === "listbox").length;
+  await page.locator("#mk-side button", { hasText: "Copy box and its pieces" }).click();
+  const after = (await spec()) as { items: { id: string; kind: string; repeat?: { entries: Record<string, string>[] } }[] };
+  const copied = after.items.filter((i) => i.kind === "listbox");
+  if (copied.length !== listCount + 1) fail("the box did not copy");
+  if (!copied.some((i) => i.id !== box.id && i.repeat?.entries.length === 3)) fail("the copied list lost its entries");
+  if (after.items.filter((i) => i.kind === "name").length < 2) fail("the copied box lost its pieces");
   if (errs.length) fail(`page errors: ${errs.join(" | ")}`);
-  console.log("PASS template maker: pieces ride the list box, drag snaps, the list fills and prints");
+  console.log("PASS template maker: pieces ride the list box, drag snaps, the list fills and prints, words go live, tabs, wide entries and box copy work");
   await browser.close();
   srv.close();
 })().catch((e) => {

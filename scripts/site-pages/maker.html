@@ -1,8 +1,11 @@
-<!--page {"out": "templates/maker/index.html", "title": "Template maker | MuseWith", "description": "Build your own post or page template from boxes and pieces, then copy the code.", "tab": "templates", "robots": "noindex"} -->
-    <!-- The template maker (docs/template-maker-plan.md). Beta, not linked from the menus yet.
-         Script: src/maker/client.ts, built by scripts/build-template-pages.ts. -->
+<!--page {"out": "templates/maker/index.html", "title": "Template maker | MuseWith", "description": "Build your own post or page template from boxes and pieces, then copy the code.", "tab": "templates"} -->
+    <!-- The template maker (docs/template-maker-plan.md). Linked from Free templates and the Skin
+         Builder, indexed since 2026-12-20 at Tracey's request. Script: src/maker/client.ts,
+         built by scripts/build-template-pages.ts. -->
     <h1>Template maker <span class="small">beta</span></h1>
     <p class="lead">Build your own post or page template from boxes and pieces. Every word is yours. Nothing here is written by AI.</p>
+    <p>Start from a layout, from a free post template, or from a blank post or page. Add boxes and pieces from the drawer, type your words, and copy the code at the end. The code is plain HTML, CSS and a small script. It never reads your board and makes no network calls.</p>
+    <p class="small mk-needs-desktop">Layout editing works best on a computer. On a phone or tablet, you can add pieces and change words and styles. Dragging pieces into place needs a mouse or a tablet pen.</p>
 
     <section id="mk-start" class="panel mk-start">
       <h2>Start a template</h2>
@@ -14,6 +17,11 @@
         <button type="button" class="button" id="mk-page">A page template</button>
       </div>
       <p class="small">A post template fits inside a post, about 600 px wide. A page template fills a Webpage Maker page.</p>
+      <h3>How to paste it</h3>
+      <ul class="small">
+        <li><strong>Post template:</strong> copy the code into a post, exactly as copied. It starts and ends with [dohtml] tags, so Jcink shows it as a template.</li>
+        <li><strong>Page template:</strong> in Admin CP, paste the code into a new Webpage Maker page.</li>
+      </ul>
       <h3>Or start from a layout</h3>
       <div class="actions" id="mk-starters"></div>
       <h3>Or start from a free post template</h3>
@@ -38,6 +46,8 @@
         </span>
       </div>
       <p id="mk-note" class="small mk-note" role="status" hidden></p>
+      <p id="mk-drop" class="small mk-note mk-drop" hidden></p>
+      <p id="mk-phone-note" class="small mk-note" hidden>Phone width shows how the template looks on a phone. Layout editing needs a computer.</p>
       <div class="mk-main">
         <aside id="mk-drawer" class="mk-drawer" aria-label="Add pieces"></aside>
         <div id="mk-stage" class="mk-stage" tabindex="0" aria-label="Your template. Arrow keys move the picked piece, Shift and an arrow resizes it, Delete removes it.">
