@@ -18,7 +18,9 @@ import {
   emptyTemplate,
   FONT_SIZE,
   isBox,
+  BUTTON_KINDS,
   listColumns,
+  listForTool,
   MAKER_COLS,
   MAKER_ROW,
   MAKER_ROWS_MAX,
@@ -35,7 +37,7 @@ import {
   ROLE_KEYS,
   ROLES,
   setFrame,
-  nextId,
+  copyItem,
   parentsOf,
   lookFromSkin,
   STARTERS,
@@ -62,6 +64,8 @@ let savedId: string | null = null; // the account copy this draft came from, if 
 let picked: string | null = null;
 let view: "edit" | "look" = "edit";
 let phone = false;
+let lockSide = false; // while typing: redraw the page, keep the side panel and its focus
+let wideFor: string | null = null; // the list box open in the wide entries window
 const past: string[] = [];
 const future: string[] = [];
 
@@ -119,7 +123,8 @@ const EDIT_CSS = `
 .mk-tools [data-tool="grip"] { cursor: grab; touch-action: none; }
 [data-mi] { outline: 1px dashed rgba(60, 60, 60, .25); outline-offset: -1px; cursor: move; touch-action: none; }
 [data-mi].mk-sel { outline: 2px solid #2563eb; outline-offset: -2px; z-index: 5; }
-.mk-handle { position: absolute; right: -7px; bottom: -7px; width: 14px; height: 14px; border-radius: 50%; background: #2563eb; border: 2px solid #fff; cursor: nwse-resize; z-index: 6; }
+[data-mi].mk-join { outline: 2px dashed #16a34a; outline-offset: -2px; background-color: rgba(22, 163, 74, .06); }
+.mk-handle { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: #2563eb; border: 2px solid #fff; cursor: nwse-resize; z-index: 6; }
 .mk-grid-lines { background-image: linear-gradient(to right, rgba(37, 99, 235, .07) 1px, transparent 1px); background-size: calc(100% / ${MAKER_COLS}) 100%; }
 .mk-empty { padding: 40px 16px; text-align: center; color: #666; font: 15px/1.5 system-ui, sans-serif; }
 `;
@@ -156,17 +161,32 @@ function draw(): void {
   const empty = spec.items.length ? "" : `<p class="mk-empty">Your ${spec.kind === "post" ? "post" : "page"} is empty. Add a box or a piece from the list on the left.</p>`;
   const html = out.html.replace(`<div class="${prefix()}-grid">`, `<div class="${prefix()}-grid${view === "edit" ? " mk-grid-lines" : ""}">${empty}`);
   root.innerHTML = `<style>${out.css}\n${view === "edit" ? EDIT_CSS : sample ? POST_CSS : ""}</style>${sample ? inPost(html) : html}`;
+  // In the look preview, run the list script against the shadow root, so Search, Sort, Group
+  // buttons and Tabs work there as they will on the board.
+  if (view === "look" && out.script) {
+    const doc = { createElement: (tag: string) => document.createElement(tag), querySelectorAll: (sel: string) => root.querySelectorAll(sel) };
+    try {
+      new Function("document", out.script)(doc);
+    } catch {
+      /* our own list script: if it cannot run here, the template still shows */
+    }
+  }
   if (view === "edit" && picked) {
     const el = root.querySelector(`[data-mi="${picked}"]`);
     if (el) {
       el.classList.add("mk-sel");
-      el.append(h("span", { class: "mk-handle", "data-handle": "1", "aria-hidden": "true" }));
+      // Outside the piece, like the toolbar: a shaped piece has a mask that would cut it off.
+      const host = $("#mk-host").getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      const dot = h("span", { class: "mk-handle", "data-handle": "1", "aria-hidden": "true" });
+      dot.style.left = `${r.right - host.left - 7}px`;
+      dot.style.top = `${r.bottom - host.top - 7}px`;
+      root.append(dot);
       root.append(toolbar(el, item(picked)!));
     } else picked = null;
   }
-  side();
-  ($("#mk-undo") as HTMLButtonElement).disabled = !past.length;
-  ($("#mk-redo") as HTMLButtonElement).disabled = !future.length;
+  if (!lockSide) side();
+  updateUndo();
   const code = $("#mk-code-out") as HTMLTextAreaElement;
   if (!$("#mk-code").hidden) code.value = printTemplate(spec).code;
 }
@@ -191,7 +211,7 @@ function toolbar(el: Element, it: Item): HTMLElement {
     b("right", "↻", "Turn right 15 degrees"),
     b("forward", "▲", "Bring forward", layer >= MAKER_LAYER_MAX),
     b("back", "▼", "Send back", layer <= -MAKER_LAYER_MAX),
-    ...(isBox(it) ? [] : [b("copy", "⧉", "Copy")]),
+    b("copy", "⧉", isBox(it) ? "Copy box and its pieces" : "Copy"),
     b("delete", "🗑", isBox(it) ? "Remove box and its pieces" : "Remove"),
   );
   const host = $("#mk-host").getBoundingClientRect();
@@ -254,12 +274,23 @@ function rowAt(g: { top: number; rows: number[] }, clientY: number): number {
 function framed(t: TemplateSpec, id: string): TemplateSpec {
   const pic = t.items.find((i) => i.id === id);
   if (!pic || PIECES[pic.kind]?.holds !== "picture") return t;
-  const cx = pic.frame.x + pic.frame.w / 2;
-  const cy = pic.frame.y + pic.frame.h / 2;
   const home = (i: Item) => parentsOf(t.items).get(i.id);
-  const under = t.items.filter((i) => i.kind === "shape" && home(i) === home(pic) && cx >= i.frame.x && cx <= i.frame.x + i.frame.w && cy >= i.frame.y && cy <= i.frame.y + i.frame.h);
+  // The shape the picture covers most, when it covers at least a quarter of it. Not the
+  // picture's middle: a picture taller than a small shape near the top of the page is held on
+  // the page, so its middle lands below the shape (Tracey, 2026-12-12).
+  const f = pic.frame;
+  const cover = (i: Item) => Math.max(0, Math.min(f.x + f.w, i.frame.x + i.frame.w) - Math.max(f.x, i.frame.x)) * Math.max(0, Math.min(f.y + f.h, i.frame.y + i.frame.h) - Math.max(f.y, i.frame.y));
+  const under = t.items
+    .filter((i) => (i.kind === "shape" || (i.kind === "frame" && i.id !== pic.id)) && home(i) === home(pic) && cover(i) >= (i.frame.w * i.frame.h) / 4)
+    .sort((a, b) => cover(a) - cover(b));
   const sh = under[under.length - 1];
   if (!sh) return t;
+  // A frame keeps its shape and size and takes the picture in.
+  if (sh.kind === "frame") {
+    if (pic.kind === "frame") return t;
+    note("Your picture now fills the frame.");
+    return { ...t, items: t.items.filter((i) => i.id !== pic.id).map((i) => (i.id === sh.id ? { ...i, ...(pic.src ? { src: pic.src } : {}) } : i)) };
+  }
   // A shape piece not drawn yet is a plain box: the picture takes its place and size only.
   const next: Item = { ...pic, frame: { ...sh.frame } };
   if (sh.shape) next.shape = structuredClone(sh.shape);
@@ -269,6 +300,30 @@ function framed(t: TemplateSpec, id: string): TemplateSpec {
   if (sh.layer) next.layer = sh.layer;
   note("Your picture now fills the shape.");
   return { ...t, items: t.items.filter((i) => i.id !== sh.id).map((i) => (i.id === id ? next : i)) };
+}
+// While dragging, show which box the piece will join, and say so in words.
+function dropMark(id: string | null): void {
+  root.querySelectorAll(".mk-join").forEach((x) => x.classList.remove("mk-join"));
+  const hint = $("#mk-drop");
+  const it = id ? item(id) : null;
+  if (!id || !it || isBox(it) || !spec) {
+    hint.hidden = true;
+    hint.textContent = "";
+    return;
+  }
+  const parent = parentsOf(spec.items).get(id);
+  const box = parent ? spec.items.find((i) => i.id === parent) : null;
+  if (box) root.querySelector(`[data-mi="${box.id}"]`)?.classList.add("mk-join");
+  hint.textContent = box ? `This piece will sit in the ${box.kind === "listbox" ? "list box (repeats)" : "box"}.` : "This piece will sit on the page, outside any box.";
+  hint.hidden = false;
+}
+// True when a piece just left a list box that holds typed entry words.
+function leavingList(base: TemplateSpec, done: TemplateSpec, id: string): boolean {
+  const before = parentsOf(base.items).get(id);
+  const after = parentsOf(done.items).get(id);
+  if (!before || before === after) return false;
+  const old = base.items.find((i) => i.id === before);
+  return !!old && old.kind === "listbox" && !!old.repeat?.entries.some((e) => Object.keys(e).length);
 }
 let turning: { id: string; cx: number; cy: number; a0: number; t0: number; base: TemplateSpec; moved: boolean } | null = null;
 function wireStage(): void {
@@ -290,9 +345,10 @@ function wireStage(): void {
       ($("#mk-host") as HTMLElement).setPointerCapture?.(e.pointerId);
       return;
     }
-    const el = t.closest("[data-mi]");
+    const el = t.closest("[data-handle]") && picked ? root.querySelector(`[data-mi="${picked}"]`) : t.closest("[data-mi]");
     if (!el) {
       picked = null;
+      dropMark(null);
       draw();
       return;
     }
@@ -305,6 +361,7 @@ function wireStage(): void {
     drag = { id, resize: !!t.closest("[data-handle]"), sx: e.clientX, sy: e.clientY, row0: rowAt(g, e.clientY), f0: { ...it.frame }, g, base: spec, moved: false };
     ($("#mk-host") as HTMLElement).setPointerCapture?.(e.pointerId);
     draw();
+    dropMark(id);
     $("#mk-stage").focus({ preventScroll: true });
   });
   const host = $("#mk-host");
@@ -335,8 +392,10 @@ function wireStage(): void {
     drag.moved = true;
     spec = setFrame(drag.base, drag.id, next);
     draw();
+    dropMark(drag.id);
   });
   const end = () => {
+    dropMark(null);
     if (turning && spec) {
       const d = turning;
       turning = null;
@@ -352,7 +411,7 @@ function wireStage(): void {
     if (!d.moved) return;
     const done = d.resize ? spec : framed(spec, d.id);
     spec = d.base;
-    change(done);
+    if (change(done) && leavingList(d.base, done, d.id)) note("This piece left the list box. Its entry words are still in the table, but they no longer show.");
   };
   host.addEventListener("pointerup", end);
   host.addEventListener("pointercancel", end);
@@ -417,11 +476,13 @@ function remove(it: Item): void {
   change(removeItem(spec, it.id));
 }
 function duplicate(it: Item): void {
-  if (!spec || isBox(it)) return note("Copy the pieces one by one. A box copies empty.");
-  const id = nextId(spec);
-  const copy: Item = { ...structuredClone(it), id, frame: { ...it.frame, y: it.frame.y + it.frame.h } };
-  if (change({ ...spec, items: [...spec.items, copy] })) picked = id;
-  draw();
+  if (!spec) return;
+  const out = copyItem(spec, it.id);
+  if (!out) return;
+  if (change(out.t)) {
+    picked = out.id;
+    draw();
+  }
 }
 
 // ---------- Drawer ----------
@@ -454,7 +515,10 @@ function drawer(): void {
 
 // ---------- Side panel ----------
 
-const field = (label: string, control: HTMLElement, cls = "") => h("label", { class: `mk-field ${cls}` }, h("span", {}, label), control);
+const field = (label: string, control: HTMLElement, cls = "") => {
+  if (!control.getAttribute("data-fk")) control.setAttribute("data-fk", label.replace(/[^a-z0-9]+/gi, "-").toLowerCase());
+  return h("label", { class: `mk-field ${cls}` }, h("span", {}, label), control);
+};
 function select(options: [string, string][], value: string, on: (v: string) => void): HTMLSelectElement {
   const s = h("select", {});
   for (const [v, words] of options) {
@@ -474,7 +538,7 @@ function number(value: number, lo: number, hi: number, on: (v: number) => void):
   return n;
 }
 function check(label: string, on: boolean, put: (v: boolean) => void): HTMLLabelElement {
-  const c = h("input", { type: "checkbox" });
+  const c = h("input", { type: "checkbox", "data-fk": "check-" + label.toLowerCase().replace(/[^a-z0-9]+/g, "-") });
   c.checked = on;
   c.addEventListener("change", () => put(c.checked));
   return h("label", { class: "mk-check" }, c, ` ${label}`);
@@ -488,28 +552,81 @@ function edit(id: string, fn: (i: Item) => void): void {
   fn(it);
   change(next);
 }
+function updateUndo(): void {
+  ($("#mk-undo") as HTMLButtonElement).disabled = !past.length;
+  ($("#mk-redo") as HTMLButtonElement).disabled = !future.length;
+}
+// Words and list entries update the page as you type. One change is one Undo step.
+const typingBase = new WeakMap<HTMLElement, string>();
+function liveText(id: string, fn: (i: Item) => void): void {
+  if (!spec) return;
+  const next = structuredClone(spec);
+  const it = next.items.find((i) => i.id === id);
+  if (!it) return;
+  fn(it);
+  if (checkTemplate(next, FONT_SET)) return;
+  spec = next;
+  keepDraft();
+  lockSide = true;
+  draw();
+  lockSide = false;
+}
+function wireText(el: HTMLInputElement | HTMLTextAreaElement, id: string, fn: (i: Item) => void): void {
+  el.addEventListener("focus", () => {
+    if (spec) typingBase.set(el, JSON.stringify(spec));
+  });
+  el.addEventListener("input", () => liveText(id, fn));
+  el.addEventListener("change", () => {
+    const base = typingBase.get(el);
+    typingBase.delete(el);
+    if (!spec || !base || base === JSON.stringify(spec)) return;
+    past.push(base);
+    if (past.length > 100) past.shift();
+    future.length = 0;
+    keepDraft();
+    updateUndo();
+  });
+}
 
 function side(): void {
   const panel = $("#mk-side");
   const keep = panel.scrollTop;
+  const active = document.activeElement as HTMLElement | null;
+  const key = active && panel.contains(active) ? active.getAttribute("data-fk") : null;
+  const range = active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement ? { start: active.selectionStart, end: active.selectionEnd } : null;
   panel.replaceChildren();
   if (!spec) return;
   const it = item(picked);
   panel.append(it ? pieceCard(it) : h("p", { class: "small mk-hint" }, "Click a piece or a box to change it. Drag it to move it. Drag its corner dot to resize it."));
   panel.append(lookCard());
   panel.scrollTop = keep;
+  if (key) {
+    const again = panel.querySelector(`[data-fk="${key}"]`) as HTMLElement | null;
+    if (again) {
+      again.focus({ preventScroll: true });
+      if (range && range.start !== null && range.end !== null && (again instanceof HTMLInputElement || again instanceof HTMLTextAreaElement)) {
+        try {
+          again.setSelectionRange(range.start, range.end);
+        } catch {
+          /* number and color inputs have no text selection */
+        }
+      }
+    }
+  }
+  if (wideFor) openWide();
 }
 
 function pieceCard(it: Item): HTMLElement {
   const k = PIECES[it.kind]!;
   const card = h("section", { class: "mk-card", "aria-label": k.label });
   card.append(h("h2", { class: "mk-h" }, k.label));
-  if (k.holds === "words" || k.holds === "lines" || k.holds === "link") {
+  if (k.holds === "words" || k.holds === "lines" || k.holds === "link" || k.holds === "member") {
     const area = h("textarea", { rows: k.holds === "lines" || it.kind === "text" || it.kind === "posttext" ? "5" : "2", maxlength: "4000" });
     area.value = it.text ?? k.text ?? "";
-    area.addEventListener("change", () => edit(it.id, (i) => (i.text = area.value)));
-    const hint = { lines: " One per line.", words: it.kind === "chips" ? " Split them with commas." : "", link: "", picture: "", none: "" }[k.holds];
+    wireText(area, it.id, (i) => (i.text = area.value));
+    const hint = { lines: " One per line.", words: it.kind === "chips" ? " Split them with commas." : "", link: "", member: "", picture: "", none: "" }[k.holds];
     card.append(field(`Words.${hint}`, area));
+    if (k.holds === "words" || k.holds === "lines") card.append(h("p", { class: "small" }, "Wrap words in **two stars** for bold or *one star* for italic. Three stars make both."));
     if (it.kind === "bars") card.append(h("p", { class: "small" }, 'Write each bar as "Label: 70" for 70%.'));
     if (it.kind === "facts") card.append(h("p", { class: "small" }, 'Write each fact as "Label: words".'));
   }
@@ -518,16 +635,77 @@ function pieceCard(it: Item): HTMLElement {
     src.addEventListener("change", () => edit(it.id, (i) => (i.src = src.value.trim())));
     card.append(field("Picture address", src));
   }
+  if (k.holds === "member") {
+    const inList = (() => {
+      const p = parentsOf(spec!.items).get(it.id);
+      return !!p && item(p)?.kind === "listbox";
+    })();
+    const what = it.kind === "profilebtn" ? "opens the member's profile" : "starts a message to the member";
+    if (inList) card.append(h("p", { class: "small" }, `This button ${what}. Each entry's member number goes in the list's table, under Member number.`));
+    else {
+      const no = h("input", { type: "text", inputmode: "numeric", pattern: "[0-9]*", maxlength: "9", placeholder: "12", value: it.member ?? "" });
+      no.addEventListener("change", () => edit(it.id, (i) => (i.member = no.value.replace(/\D/g, ""))));
+      card.append(field("Member number", no), h("p", { class: "small" }, `This button ${what}. The number is at the end of the member's profile address (showuser=12), or in the Admin CP.`));
+    }
+  }
   if (k.holds === "link") {
     const href = h("input", { type: "url", placeholder: "https://", value: it.href ?? "" });
     href.addEventListener("change", () => edit(it.id, (i) => (i.href = href.value.trim())));
     card.append(field("Link address", href));
   }
-  if (!isBox(it) && it.kind !== "picture" && it.kind !== "avatar") {
+  // The words of the list widgets belong to the buyer, so themed and non-English templates read right.
+  const toolWord: Record<string, { label: string; fallback: string }> = {
+    search: { label: "Placeholder words", fallback: "Search" },
+    sort: { label: "List order option words", fallback: "List order" },
+    groupbuttons: { label: "All button words", fallback: "All" },
+    tabs: { label: "Tab name fallback (a number is added)", fallback: "Tab" },
+  };
+  const tw = toolWord[it.kind];
+  if (tw) {
+    const inp = h("input", { type: "text", maxlength: "40", value: it.text ?? tw.fallback });
+    inp.addEventListener("change", () => edit(it.id, (i) => (i.text = inp.value.trim() || undefined)));
+    card.append(field(tw.label, inp), h("p", { class: "small" }, `Shown in the list widget. Leave it empty for "${tw.fallback}".`));
+  }
+  const hasList = spec!.items.some((i) => i.kind === "listbox");
+  if (it.kind === "search") card.append(h("p", { class: "small" }, hasList ? "Filters the entries of the list box it sits nearest to. Drag it closer to another list box to change which one it controls." : "Add a list box first. This box filters the entries of the list box nearest to it."));
+  if (it.kind === "sort") {
+    const listId = listForTool(spec!.items, it.id);
+    const parents = parentsOf(spec!.items);
+    const optKinds: string[] = [];
+    if (listId) {
+      for (const k of spec!.items) {
+        if (parents.get(k.id) !== listId) continue;
+        const holds = PIECES[k.kind]!.holds;
+        if ((holds === "words" || holds === "lines") && !optKinds.includes(k.kind)) optKinds.push(k.kind);
+      }
+    }
+    for (const ok of optKinds) {
+      const label = PIECES[ok]!.label;
+      const inp = h("input", { type: "text", maxlength: "80", value: it.sortNames?.[ok] ?? label });
+      inp.addEventListener("change", () =>
+        edit(it.id, (i) => {
+          const names = { ...(i.sortNames ?? {}) };
+          const val = inp.value.trim();
+          if (val && val !== label) names[ok] = val;
+          else delete names[ok];
+          i.sortNames = Object.keys(names).length ? names : undefined;
+        }),
+      );
+      card.append(field(`${label} option words`, inp));
+    }
+    if (optKinds.length) card.append(h("p", { class: "small" }, "Shown in the sort menu for each piece. Leave one empty or as its piece name for the default."));
+    card.append(
+      field("Sort direction", select([["asc", "A to Z"], ["desc", "Z to A"]], it.sortDir ?? "asc", (v) => edit(it.id, (i) => (i.sortDir = v as "asc" | "desc")))),
+      h("p", { class: "small" }, hasList ? "Sorts the entries of the list box it sits nearest to, by the piece picked in its menu. Drag it closer to another list box to change which one it controls." : "Add a list box first. This menu sorts the list box nearest to it."),
+    );
+  }
+  if (it.kind === "groupbuttons") card.append(h("p", { class: "small" }, hasList ? "Makes one button per group in the list box it sits nearest to, plus All. Drag it closer to another list box to change which one it controls." : "Add a list box first. The buttons come from the group tags in the list box nearest to it."));
+  if (it.kind === "tabs") card.append(h("p", { class: "small" }, hasList ? "Shows one entry of the list box it sits nearest to at a time. Tab names come from the first words piece in each entry. Drag it closer to another list box to change which one it controls." : "Add a list box first. Tabs show one entry of the list box nearest to it at a time."));
+  if (!isBox(it) && it.kind !== "picture" && it.kind !== "avatar" && it.kind !== "frame") {
     const st = { ...(k.st ?? {}), ...(it.st ?? {}) };
     const set = (fn: (s: NonNullable<Item["st"]>) => void) => edit(it.id, (i) => fn((i.st ??= {})));
-    card.append(field("Color", select(ROLE_KEYS.map((r) => [r, ROLES[r]]), st.color ?? "text", (v) => set((s) => (s.color = v as Role)))));
-    if (k.holds !== "none" || it.kind === "search" || it.kind === "groupbuttons") {
+    card.append(field("Color", select(ROLE_KEYS.map((r) => [r, ROLES[r]]), st.color ?? (BUTTON_KINDS.has(it.kind) ? "panel" : "text"), (v) => set((s) => (s.color = v as Role)))));
+    if (k.holds !== "none" || it.kind === "search" || it.kind === "sort" || it.kind === "groupbuttons" || it.kind === "tabs") {
       card.append(
         field("Font", select([["body", `Text font (${spec!.look.body})`], ["head", `Heading font (${spec!.look.head})`]], st.font ?? "body", (v) => set((s) => (s.font = v as "head" | "body")))),
         field("Size (px)", number(st.size ?? spec!.look.size, FONT_SIZE[0], FONT_SIZE[1], (v) => set((s) => (s.size = v)))),
@@ -535,10 +713,45 @@ function pieceCard(it: Item): HTMLElement {
         h("div", { class: "mk-row" }, check("Bold", !!st.bold, (v) => set((s) => (s.bold = v || undefined))), check("Italic", !!st.italic, (v) => set((s) => (s.italic = v || undefined))), check("Capitals", !!st.upper, (v) => set((s) => (s.upper = v || undefined)))),
       );
     }
+    if (!BUTTON_KINDS.has(it.kind)) {
+      const none: [string, string] = ["none", "None"];
+      const noGrad: [string, string] = ["", "None"];
+      const roleList = ROLE_KEYS.map((r) => [r, ROLES[r]] as [string, string]);
+      card.append(
+        h("h3", { class: "mk-h" }, "Fill and spacing"),
+        h(
+          "div",
+          { class: "mk-row" },
+          field(
+            "Fill",
+            select([none, ...roleList], st.bg ?? "none", (v) =>
+              set((s) => {
+                if (v === "none") {
+                  delete s.bg;
+                  delete s.gradTo;
+                } else s.bg = v as Role;
+              }),
+            ),
+          ),
+          field("Gradient to", select([noGrad, ...roleList], st.gradTo ?? "", (v) => set((s) => (v ? (s.gradTo = v as Role) : delete s.gradTo)))),
+          field("Gradient angle (°)", number(st.gradAngle ?? 135, 0, 360, (v) => set((s) => (s.gradAngle = v)))),
+        ),
+        h(
+          "div",
+          { class: "mk-row" },
+          field("Corners (px)", number(st.radius ?? 0, 0, 200, (v) => set((s) => (v ? (s.radius = v) : delete s.radius)))),
+          field("Padding (px)", number(st.pad ?? 0, 0, 48, (v) => set((s) => (v ? (s.pad = v) : delete s.pad)))),
+          field("Line height (%)", number(st.lineH ?? 160, 100, 240, (v) => set((s) => (v === 160 ? delete s.lineH : (s.lineH = v))))),
+          field("Letter spacing (px)", number(st.track ?? 0, -1, 10, (v) => set((s) => (v ? (s.track = v) : delete s.track)))),
+        ),
+        h("p", { class: "small" }, "Fill sits behind this piece only. Gradient runs from Fill to Gradient to at the angle. 160% line height is the base."),
+      );
+    }
   }
   // A picture framed by a shape keeps the shape editor, and can drop the shape.
-  if (it.kind === "shape" || (it.shape && PIECES[it.kind]?.holds === "picture")) {
-    if (it.kind !== "shape") card.append(h("p", { class: "mk-hint" }, "This picture is framed by your shape. Remove the shape to show the whole picture."));
+  if (it.kind === "shape" || it.kind === "frame" || (it.shape && PIECES[it.kind]?.holds === "picture")) {
+    if (it.kind === "frame") card.append(h("p", { class: "mk-hint" }, "The frame cuts your picture to its shape. Drag its points to change it. Drop a picture on it to fill it."));
+    else if (it.kind !== "shape") card.append(h("p", { class: "mk-hint" }, "This picture is framed by your shape. Remove the shape to show the whole picture."));
     card.append(
       shapeEditor(
         `mk-${it.id}`,
@@ -554,6 +767,7 @@ function pieceCard(it: Item): HTMLElement {
     );
   }
   if (isBox(it)) card.append(...boxControls(it));
+  if (BUTTON_KINDS.has(it.kind)) card.append(...buttonControls(it));
   if (it.repeat) card.append(listCard(it));
   // Its size in pixels (Tracey, 2026-12-10: grid units confused, and dragging places it, so
   // there is no place box). Sizes snap to the grid: a column across, 8 px down. Arrow keys
@@ -570,19 +784,46 @@ function pieceCard(it: Item): HTMLElement {
   card.append(pos);
   const del = h("button", { type: "button", class: "button button-quiet" }, isBox(it) ? "Remove box and its pieces" : "Remove");
   del.addEventListener("click", () => remove(it));
-  const dup = h("button", { type: "button", class: "button button-quiet" }, "Copy");
+  const dup = h("button", { type: "button", class: "button button-quiet" }, isBox(it) ? "Copy box and its pieces" : "Copy");
   dup.addEventListener("click", () => duplicate(it));
-  card.append(h("div", { class: "mk-row" }, ...(isBox(it) ? [] : [dup]), del));
+  card.append(h("div", { class: "mk-row" }, dup, del));
   return card;
 }
 
+// A button's look (Tracey, 2026-12-12): its fill, words color (Color above), border, corners and
+// shadow. Left as they are, it keeps the template's accent pill.
+function buttonControls(it: Item): HTMLElement[] {
+  const b = it.box ?? {};
+  const set = (fn: (s: NonNullable<Item["box"]>) => void) => edit(it.id, (i) => fn((i.box ??= {})));
+  return [
+    h("h3", { class: "mk-h" }, "Button look"),
+    field("Fill", select(roleOptions(true), b.fill ?? "accent", (v) => set((s) => { s.fill = v as Role; if (v === "none") delete s.gradTo; }))),
+    h(
+      "div",
+      { class: "mk-row" },
+      field("Gradient to", select([["", "None"], ...ROLE_KEYS.map((r) => [r, ROLES[r]] as [string, string])], b.gradTo ?? "", (v) => set((s) => (v ? (s.gradTo = v as Role) : delete s.gradTo)))),
+      field("Gradient angle (°)", number(b.gradAngle ?? 135, 0, 360, (v) => set((s) => (s.gradAngle = v)))),
+    ),
+    h("div", { class: "mk-row" }, field("Border", select(roleOptions(true), b.line ?? "none", (v) => set((s) => (s.line = v as Role)))), field("Border width", number(b.lineW ?? 1, 0, 12, (v) => set((s) => (s.lineW = v))))),
+    field("Corners (px)", number(b.radius ?? 200, 0, 200, (v) => set((s) => (s.radius = v)))),
+    check("Shadow", !!b.shadow, (v) => set((s) => (s.shadow = v || undefined))),
+    h("p", { class: "small" }, "Color above sets the words. 200 px corners make a pill, 0 a square button. Gradient runs from Fill to Gradient to."),
+  ];
+}
 function boxControls(it: Item): HTMLElement[] {
   const b = it.box ?? {};
   const set = (fn: (s: NonNullable<Item["box"]>) => void) => edit(it.id, (i) => fn((i.box ??= {})));
   const pic = h("input", { type: "url", placeholder: "https://", value: b.picture ?? "" });
   pic.addEventListener("change", () => set((s) => (s.picture = pic.value.trim() || undefined)));
   const out: HTMLElement[] = [
-    field("Fill", select(roleOptions(true), b.fill ?? "panel", (v) => set((s) => (s.fill = v as Role)))),
+    field("Fill", select(roleOptions(true), b.fill ?? "panel", (v) => set((s) => { s.fill = v as Role; if (v === "none") delete s.gradTo; }))),
+    h(
+      "div",
+      { class: "mk-row" },
+      field("Gradient to", select([["", "None"], ...ROLE_KEYS.map((r) => [r, ROLES[r]] as [string, string])], b.gradTo ?? "", (v) => set((s) => (v ? (s.gradTo = v as Role) : delete s.gradTo)))),
+      field("Gradient angle (°)", number(b.gradAngle ?? 135, 0, 360, (v) => set((s) => (s.gradAngle = v)))),
+    ),
+    h("p", { class: "small" }, "Gradient runs from Fill to Gradient to. A background picture covers the fill."),
     field("Background picture", pic),
     h("div", { class: "mk-row" }, field("Border", select(roleOptions(true), b.line ?? "none", (v) => set((s) => (s.line = v as Role)))), field("Border width", number(b.lineW ?? 1, 0, 12, (v) => set((s) => (s.lineW = v))))),
     field("Corners (px)", number(b.radius ?? spec!.look.radius, 0, 200, (v) => set((s) => (s.radius = v)))),
@@ -597,32 +838,31 @@ function boxControls(it: Item): HTMLElement[] {
   return out;
 }
 
-// A list box's entries (TM4): one row per entry, one column per piece in it.
-function listCard(it: Item): HTMLElement {
+// A list box's entries (TM4): one row per entry, one column per piece in it. The same table
+// sits in the side panel and in a full-width window for long lists and many columns.
+function entriesEditor(it: Item, wide: boolean): HTMLElement[] {
   const rep = it.repeat!;
-  const card = h("div", { class: "mk-list" });
-  card.append(h("h3", { class: "mk-h" }, `Entries (${rep.entries.length})`));
-  card.append(field("Side by side", select([["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]], String(rep.cols), (v) => edit(it.id, (i) => (i.repeat!.cols = Number(v))))));
   const cols = listColumns(spec!, it.id);
+  const out: HTMLElement[] = [];
   if (!cols.length) {
-    card.append(h("p", { class: "small" }, "Add pieces into this box first, like a name, a face claim and a picture. Each one becomes a column here."));
-    return card;
+    out.push(h("p", { class: "small" }, "Add pieces into this box first, like a name, a face claim and a picture. Each one becomes a column here."));
+    return out;
   }
-  card.append(h("p", { class: "small" }, "The page shows the first entry while you edit. See it as it will look shows them all."));
+  if (!wide) out.push(h("p", { class: "small" }, "The page shows the first entry while you edit. See it as it will look shows them all."));
   const table = h("table", { class: "mk-table" });
   table.append(h("thead", {}, h("tr", {}, ...cols.map((c) => h("th", { scope: "col" }, c.label)), h("th", {}, h("span", { class: "sr-only" }, "Remove")))));
   const body = h("tbody", {});
+  const page = 50; // rows drawn at once in the wide window
   rep.entries.forEach((e, n) => {
+    if (wide && n >= page) return;
     const tr = h("tr", {});
     for (const c of cols) {
-      const inp = h("input", { type: "text", value: e[c.key] ?? "", "aria-label": `Entry ${n + 1}, ${c.label}` });
-      inp.addEventListener("change", () =>
-        edit(it.id, (i) => {
-          const v = inp.value.trim();
-          if (v) i.repeat!.entries[n]![c.key] = v;
-          else delete i.repeat!.entries[n]![c.key];
-        }),
-      );
+      const inp = h("input", { type: "text", value: e[c.key] ?? "", "aria-label": `Entry ${n + 1}, ${c.label}`, "data-fk": `entry-${n}-${c.key}` });
+      wireText(inp, it.id, (i) => {
+        const v = c.key === "mid" ? inp.value.replace(/\D/g, "").slice(0, 9) : inp.value.trim();
+        if (v) i.repeat!.entries[n]![c.key] = v;
+        else delete i.repeat!.entries[n]![c.key];
+      });
       tr.append(h("td", {}, inp));
     }
     const x = h("button", { type: "button", class: "mk-x", "aria-label": `Remove entry ${n + 1}` }, "×");
@@ -631,8 +871,9 @@ function listCard(it: Item): HTMLElement {
     tr.append(h("td", {}, x));
     body.append(tr);
   });
+  if (wide && rep.entries.length > page) body.append(h("tr", {}, h("td", { colspan: String(cols.length + 1), class: "small" }, `Showing the first ${page} of ${rep.entries.length} entries. Remove some to edit the rest.`)));
   table.append(body);
-  card.append(h("div", { class: "mk-table-wrap" }, table));
+  out.push(h("div", { class: "mk-table-wrap" }, table));
   const add = h("button", { type: "button", class: "button button-quiet" }, "Add an entry");
   if (rep.entries.length >= MAKER_ENTRIES_MAX) add.disabled = true;
   add.addEventListener("click", () => edit(it.id, (i) => i.repeat!.entries.push({})));
@@ -643,8 +884,50 @@ function listCard(it: Item): HTMLElement {
     if (!list.length) return note("Paste one entry per line first.");
     edit(it.id, (i) => (i.repeat!.entries = list));
   });
-  card.append(add, field(`Paste a list: one entry per line, its parts split by | or a tab, in this order: ${cols.map((c) => c.label).join(", ")}.`, paste), fill);
+  out.push(add, field(`Paste a list: one entry per line, its parts split by | or a tab, in this order: ${cols.map((c) => c.label).join(", ")}.`, paste), fill);
+  return out;
+}
+function listCard(it: Item): HTMLElement {
+  const rep = it.repeat!;
+  const card = h("div", { class: "mk-list" });
+  card.append(h("h3", { class: "mk-h" }, `Entries (${rep.entries.length})`));
+  card.append(field("Side by side", select([["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]], String(rep.cols), (v) => edit(it.id, (i) => (i.repeat!.cols = Number(v))))));
+  card.append(...entriesEditor(it, false));
+  if (listColumns(spec!, it.id).length) {
+    const wide = h("button", { type: "button", class: "button button-quiet", id: "mk-wide-open" }, "Open in a wide window");
+    wide.addEventListener("click", () => {
+      wideFor = it.id;
+      openWide();
+    });
+    card.append(wide);
+  }
   return card;
+}
+function openWide(): void {
+  const it = item(wideFor);
+  if (!it?.repeat) return closeWide();
+  let dlg = document.querySelector("#mk-wide") as HTMLDialogElement | null;
+  if (!dlg) {
+    dlg = h("dialog", { id: "mk-wide", class: "mk-wide", "aria-label": "List entries" }) as HTMLDialogElement;
+    dlg.addEventListener("close", () => {
+      wideFor = null;
+      dlg?.remove();
+      side();
+    });
+    const close = h("button", { type: "button", class: "button button-quiet" }, "Close");
+    close.addEventListener("click", () => dlg?.close());
+    dlg.append(h("div", { class: "mk-wide-head" }, h("h2", { class: "mk-h" }, `Entries (${it.repeat.entries.length})`), close));
+    dlg.append(h("div", { class: "mk-wide-body" }));
+    document.body.append(dlg);
+    dlg.showModal();
+  }
+  dlg.querySelector(".mk-wide-body")!.replaceChildren(...entriesEditor(it, true));
+  const heading = dlg.querySelector(".mk-wide-head .mk-h");
+  if (heading) heading.textContent = `Entries (${it.repeat.entries.length})`;
+}
+function closeWide(): void {
+  wideFor = null;
+  (document.querySelector("#mk-wide") as HTMLDialogElement | null)?.close();
 }
 
 function lookCard(): HTMLElement {
@@ -696,6 +979,7 @@ function start(kind: "post" | "page"): void {
   open();
 }
 function open(): void {
+  closeWide();
   $("#mk-start").hidden = true;
   $("#mk-app").hidden = false;
   drawer();
@@ -788,6 +1072,7 @@ function wire(): void {
   phoneBtn.addEventListener("click", () => {
     phone = !phone;
     phoneBtn.setAttribute("aria-pressed", String(phone));
+    $("#mk-phone-note").hidden = !phone;
     draw();
   });
   $("#mk-get").addEventListener("click", () => {

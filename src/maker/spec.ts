@@ -9,7 +9,7 @@
 // No AI writes or changes anything here (CLAUDE.md section 5). Every word, address and color is
 // the buyer's, checked by checkTemplate and escaped when printed.
 
-import { checkShape, shapeBoxMask, shapeLineCss, type Shape } from "../shapes/shape";
+import { checkShape, SHAPE_STARTS, shapeBoxMask, shapeLineCss, type Shape } from "../shapes/shape";
 
 export const MAKER_COLS = 24;
 export const MAKER_ROWS_MAX = 800;
@@ -50,6 +50,14 @@ export interface PieceStyle {
   align?: "left" | "center" | "right";
   color?: Role;
   font?: "head" | "body";
+  // Per-piece fill and spacing, so one piece can stand out on its own.
+  bg?: Role | "none"; // fill behind this piece's words
+  gradTo?: Role; // with bg: a gradient from bg to this color
+  gradAngle?: number; // degrees, 0 to 360
+  radius?: number; // corners of the piece's fill, 0 to 200 px
+  pad?: number; // padding around the piece's words, 0 to 48 px
+  lineH?: number; // line height percent, 100 to 240 (160 is the base)
+  track?: number; // letter spacing, -1 to 10 px
 }
 export interface BoxStyle {
   fill?: Role | "none";
@@ -59,6 +67,8 @@ export interface BoxStyle {
   shadow?: boolean;
   picture?: string;
   shape?: Shape;
+  gradTo?: Role; // with fill: a gradient from fill to this color
+  gradAngle?: number; // degrees, 0 to 360
 }
 export interface Item {
   id: string;
@@ -67,13 +77,21 @@ export interface Item {
   text?: string;
   src?: string;
   href?: string;
+  // A Profile or Message button outside a list: the member's number on the board (Admin CP,
+  // Members). In a list, each entry carries its own under "mid".
+  member?: string;
+  // A sort menu's direction: A to Z (the default) or Z to A.
+  sortDir?: "asc" | "desc";
+  // A sort menu's option words by piece kind. Empty or missing keeps the piece name.
+  sortNames?: Record<string, string>;
   st?: PieceStyle;
   box?: BoxStyle;
   shape?: Shape; // a drawn shape piece
   turn?: number; // degrees, -180 to 180: the whole piece turns, its shape kept (Tracey, 2026-12-10)
   layer?: number; // -10 to 10: higher draws on top of pieces it overlaps
   // A list box (TM4): how many side by side, and each entry's words by piece id. A picture's
-  // address is "<id>.src", a link's "<id>.href".
+  // address is "<id>.src", a link's "<id>.href", and the member's number for Profile and
+  // Message buttons "mid" (one per entry, shared by both buttons).
   repeat?: { cols: number; entries: Record<string, string>[] };
 }
 export interface TemplateSpec {
@@ -85,7 +103,8 @@ export interface TemplateSpec {
 }
 
 // What a piece holds: words, words on lines, a picture, a link, or nothing.
-type Holds = "words" | "lines" | "picture" | "link" | "none";
+// member: a Profile or Message button, its words plus a member number that builds the link.
+type Holds = "words" | "lines" | "picture" | "link" | "member" | "none";
 export interface PieceKind {
   label: string;
   groups: string[];
@@ -107,7 +126,14 @@ export const PIECES: Record<string, PieceKind> = {
   picture: { label: "Picture", groups: ["Basics", "Posts"], holds: "picture", w: 8, h: 24 },
   divider: { label: "Divider line", groups: ["Basics", "Posts", "Guidebooks and rules"], holds: "none", w: 24, h: 2, st: { color: "line" } },
   shape: { label: "Your own shape", groups: ["Basics"], holds: "none", w: 6, h: 10, st: { color: "accent" } },
+  // A picture cut to a shape the buyer draws (Tracey, 2026-12-12). A shape is a filled drawing,
+  // a frame holds a picture.
+  frame: { label: "Your own frame", groups: ["Basics", "Posts", "Lists and face claims"], holds: "picture", w: 8, h: 24 },
   button: { label: "Link button", groups: ["Basics", "Lists and face claims"], holds: "link", text: "Link", w: 6, h: 5 },
+  // Jcink's own addresses for a member's profile and a new message to them, as the test board
+  // prints them (reference/captures): index.php?showuser=N and index.php?act=Msg&CODE=04&MID=N.
+  profilebtn: { label: "Profile button", groups: ["Lists and face claims"], holds: "member", text: "Profile", w: 6, h: 5 },
+  messagebtn: { label: "Message button", groups: ["Lists and face claims"], holds: "member", text: "Message", w: 6, h: 5 },
   quote: { label: "Quote", groups: ["Basics", "Posts"], holds: "words", text: "A line worth quoting.", w: 20, h: 6, st: { italic: true, align: "center", font: "head", size: 20 } },
   posttext: { label: "Post text", groups: ["Posts"], holds: "words", text: "Your post goes here. Lorem ipsum dolor sit amet, consectetur adipiscing elit.", w: 24, h: 16 },
   chips: { label: "Chips", groups: ["Posts", "Lists and face claims"], holds: "words", text: "Location, Time, With", w: 16, h: 4 },
@@ -119,11 +145,15 @@ export const PIECES: Record<string, PieceKind> = {
   group: { label: "Group tag", groups: ["Lists and face claims"], holds: "words", text: "Group", w: 5, h: 4 },
   avatar: { label: "Small picture", groups: ["Lists and face claims"], holds: "picture", w: 4, h: 12 },
   search: { label: "Search box", groups: ["Lists and face claims"], holds: "none", w: 10, h: 5 },
+  sort: { label: "Sort menu", groups: ["Lists and face claims"], holds: "none", w: 10, h: 5 },
   groupbuttons: { label: "Group buttons", groups: ["Lists and face claims"], holds: "none", w: 24, h: 5 },
+  tabs: { label: "Tabs", groups: ["Lists and face claims", "Guidebooks and rules"], holds: "none", w: 24, h: 5 },
   rules: { label: "Numbered rules", groups: ["Guidebooks and rules"], holds: "lines", text: "Be kind to every writer.\nAsk before you play someone else's character.\nKeep the board PG-13 outside marked forums.", w: 24, h: 14 },
   bullets: { label: "Bullet list", groups: ["Guidebooks and rules"], holds: "lines", text: "First point\nSecond point\nThird point", w: 24, h: 10 },
 };
 export const isBox = (i: Item) => i.kind === "box" || i.kind === "listbox";
+// Pieces drawn as a button: the button look (Item.box) styles the link itself.
+export const BUTTON_KINDS = new Set(["button", "profilebtn", "messagebtn"]);
 
 export const FONT_SIZE = [10, 64] as const;
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -140,6 +170,7 @@ export const isSafeImage = (v: string) => v.length <= 500 && /^https:\/\/[^\s]+$
 export const isSafeLink = (v: string) => v.length <= 300 && /^(https:\/\/|\/|index\.php|\?|#)/.test(v) && !/["'<>\s\\`]/.test(v);
 const isInt = (v: unknown, lo: number, hi: number): v is number => typeof v === "number" && Number.isInteger(v) && v >= lo && v <= hi;
 const isRole = (v: unknown): v is Role => typeof v === "string" && (ROLE_KEYS as string[]).includes(v);
+const roleOrNone = (v: unknown) => v === undefined || v === "none" || isRole(v);
 
 // Why a template can't be used, or null. fonts: the names the buyer may pick.
 export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
@@ -165,14 +196,45 @@ export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
     if (i.text !== undefined && (typeof i.text !== "string" || i.text.length > MAKER_WORDS_MAX)) return "Too many words in one piece";
     if (i.src !== undefined && (typeof i.src !== "string" || (i.src && !isSafeImage(i.src)))) return "A picture address must start with https://";
     if (i.href !== undefined && (typeof i.href !== "string" || (i.href && !isSafeLink(i.href)))) return "A link must start with https://, / or #";
+    if (i.member !== undefined && (typeof i.member !== "string" || !MEMBER_NO.test(i.member))) return "A member number is digits only";
+    if (i.sortDir !== undefined && (i.kind !== "sort" || (i.sortDir !== "asc" && i.sortDir !== "desc"))) return "A sort menu sorts A to Z or Z to A";
+    if (i.sortNames !== undefined) {
+      if (i.kind !== "sort" || !i.sortNames || typeof i.sortNames !== "object" || Array.isArray(i.sortNames)) return "Bad sort option words";
+      for (const [key, val] of Object.entries(i.sortNames)) {
+        const holds = PIECES[key]?.holds;
+        if ((holds !== "words" && holds !== "lines") || typeof val !== "string" || val.length > 80) return "Bad sort option words";
+      }
+    }
     if (i.st) {
       const st = i.st;
-      if ((st.size !== undefined && !isInt(st.size, FONT_SIZE[0], FONT_SIZE[1])) || (st.color !== undefined && !isRole(st.color)) || (st.align !== undefined && !["left", "center", "right"].includes(st.align)) || (st.font !== undefined && st.font !== "head" && st.font !== "body")) return "Bad words style";
+      if (
+        (st.size !== undefined && !isInt(st.size, FONT_SIZE[0], FONT_SIZE[1])) ||
+        (st.color !== undefined && !isRole(st.color)) ||
+        (st.align !== undefined && !["left", "center", "right"].includes(st.align)) ||
+        (st.font !== undefined && st.font !== "head" && st.font !== "body") ||
+        !roleOrNone(st.bg) ||
+        (st.gradTo !== undefined && !isRole(st.gradTo)) ||
+        (st.gradAngle !== undefined && !isInt(st.gradAngle, 0, 360)) ||
+        (st.radius !== undefined && !isInt(st.radius, 0, 200)) ||
+        (st.pad !== undefined && !isInt(st.pad, 0, 48)) ||
+        (st.lineH !== undefined && !isInt(st.lineH, 100, 240)) ||
+        (st.track !== undefined && !isInt(st.track, -1, 10))
+      )
+        return "Bad words style";
+      if (st.gradTo !== undefined && (st.bg === undefined || st.bg === "none")) return "Pick a fill before a gradient";
     }
     if (i.box) {
       const b = i.box;
-      const roleOrNone = (v: unknown) => v === undefined || v === "none" || isRole(v);
-      if (!roleOrNone(b.fill) || !roleOrNone(b.line) || (b.lineW !== undefined && !isInt(b.lineW, 0, 12)) || (b.radius !== undefined && !isInt(b.radius, 0, 200)) || (b.picture !== undefined && b.picture !== "" && !isSafeImage(b.picture))) return "Bad box style";
+      if (
+        !roleOrNone(b.fill) ||
+        !roleOrNone(b.line) ||
+        (b.lineW !== undefined && !isInt(b.lineW, 0, 12)) ||
+        (b.radius !== undefined && !isInt(b.radius, 0, 200)) ||
+        (b.gradTo !== undefined && !isRole(b.gradTo)) ||
+        (b.gradAngle !== undefined && !isInt(b.gradAngle, 0, 360)) ||
+        (b.picture !== undefined && b.picture !== "" && !isSafeImage(b.picture))
+      )
+        return "Bad box style";
       if (b.shape && checkShape(b.shape, ROLE_KEYS)) return checkShape(b.shape, ROLE_KEYS);
     }
     if (i.shape && i.kind !== "shape" && k.holds !== "picture") return "Only shapes and pictures take a drawn shape";
@@ -183,7 +245,8 @@ export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
       for (const e of i.repeat.entries) {
         if (!e || typeof e !== "object") return "Bad list entry";
         for (const [key, v] of Object.entries(e)) {
-          if (!/^i\d{1,4}(\.(src|href))?$/.test(key) || typeof v !== "string" || v.length > MAKER_WORDS_MAX) return "Bad list entry";
+          if (!/^(i\d{1,4}(\.(src|href))?|mid)$/.test(key) || typeof v !== "string" || v.length > MAKER_WORDS_MAX) return "Bad list entry";
+          if (key === "mid" && !MEMBER_NO.test(v)) return "A member number is digits only";
           if (key.endsWith(".src") && v && !isSafeImage(v)) return "A picture address must start with https://";
           if (key.endsWith(".href") && v && !isSafeLink(v)) return "A link must start with https://, / or #";
         }
@@ -193,7 +256,18 @@ export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
   return null;
 }
 
+// A member number: what Jcink shows in the Admin CP and in a profile's address. Empty is allowed
+// while the buyer fills the list in.
+const MEMBER_NO = /^\d{0,9}$/;
 const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+// Buyer words with inline bold and italic: **bold**, *italic* and ***both***.
+// Everything is escaped first, so only these three tags ever come out.
+function inline(v: string): string {
+  return esc(v)
+    .replace(/\*\*\*([^*]+)\*\*\*/g, "<strong><em>$1</em></strong>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
+}
 // The class prefix: "mwt-" and the buyer's name in plain letters, so two templates never clash.
 export function prefixOf(name: string): string {
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 20);
@@ -211,6 +285,19 @@ export function parentsOf(items: Item[]): Map<string, string> {
   }
   return out;
 }
+// The list box a list tool works on: the nearest list box by the gap between their frames
+// (0 when they touch or overlap). Ties go to the first box in reading order. One list box
+// means every tool works on it. Each tool is scoped to its list, so a template can hold
+// two lists, each with its own Search, Sort, Group buttons and Tabs.
+export function listForTool(items: Item[], toolId: string): string | null {
+  const tool = items.find((i) => i.id === toolId);
+  if (!tool) return null;
+  const boxes = items.filter((i) => i.kind === "listbox");
+  if (!boxes.length) return null;
+  const gap = (a: Frame, b: Frame) =>
+    Math.max(0, Math.max(a.x - (b.x + b.w), b.x - (a.x + a.w))) + Math.max(0, Math.max(a.y - (b.y + b.h), b.y - (a.y + a.h)));
+  return [...boxes].sort((a, b) => gap(tool.frame, a.frame) - gap(tool.frame, b.frame) || a.frame.y - b.frame.y || a.frame.x - b.frame.x)[0]!.id;
+}
 // Reading order: top to bottom, then left to right.
 const byReading = (a: Item, b: Item) => a.frame.y - b.frame.y || a.frame.x - b.frame.x;
 
@@ -220,23 +307,24 @@ function linesOf(v: string): string[] {
 function wordsHtml(v: string): string {
   return v
     .split(/\n\s*\n/)
-    .map((p) => `<p>${esc(p.trim()).replace(/\n/g, "<br>")}</p>`)
+    .map((p) => `<p>${inline(p.trim()).replace(/\n/g, "<br>")}</p>`)
     .join("");
 }
 // One piece's inner markup, with an entry's words when it sits in a list.
-function pieceHtml(i: Item, P: string, words: Record<string, string> | undefined): string {
+function pieceHtml(i: Item, P: string, words: Record<string, string> | undefined, sortOpts = ""): string {
   const text = words?.[i.id] ?? i.text ?? PIECES[i.kind]?.text ?? "";
   const src = words?.[`${i.id}.src`] ?? i.src ?? "";
   const href = words?.[`${i.id}.href`] ?? i.href ?? "";
   switch (i.kind) {
     case "heading":
-      return `<h2>${esc(text)}</h2>`;
+      return `<h2>${inline(text)}</h2>`;
     case "text":
     case "posttext":
       return wordsHtml(text);
     case "quote":
       return `<blockquote>${wordsHtml(text)}</blockquote>`;
     case "picture":
+    case "frame":
     case "avatar":
       return src ? `<img src="${esc(src)}" alt="">` : `<span class="${P}-noimg">Picture</span>`;
     case "divider":
@@ -244,41 +332,54 @@ function pieceHtml(i: Item, P: string, words: Record<string, string> | undefined
     case "shape":
       return `<span class="${P}-shape"></span>`;
     case "button":
-      return `<a class="${P}-btn" href="${esc(href || "#")}">${esc(text)}</a>`;
+      return `<a class="${P}-btn" href="${esc(href || "#")}">${inline(text)}</a>`;
+    case "profilebtn":
+    case "messagebtn": {
+      // Board-relative, so the link works on whatever board the template is pasted into.
+      const mid = (words ? words.mid : i.member)?.trim() ?? "";
+      const to = !mid ? "#" : i.kind === "profilebtn" ? `/index.php?showuser=${mid}` : `/index.php?act=Msg&CODE=04&MID=${mid}`;
+      return `<a class="${P}-btn" href="${esc(to)}">${inline(text)}</a>`;
+    }
     case "chips":
       return text
         .split(",")
         .map((c) => c.trim())
         .filter(Boolean)
-        .map((c) => `<span class="${P}-chip">${esc(c)}</span>`)
+        .map((c) => `<span class="${P}-chip">${inline(c)}</span>`)
         .join("");
     case "group":
-      return `<span class="${P}-chip" data-group="${esc(text)}">${esc(text)}</span>`;
+      return `<span class="${P}-chip" data-group="${esc(text)}">${inline(text)}</span>`;
     case "bars":
       return linesOf(text)
         .map((l) => {
           const m = /^(.*?):\s*(\d{1,3})\s*%?$/.exec(l);
           const v = m ? Math.min(100, Number(m[2])) : 0;
-          return `<div class="${P}-bar"><span>${esc(m ? m[1]! : l)}</span><i><b style="width:${v}%"></b></i></div>`;
+          return `<div class="${P}-bar"><span>${inline(m ? m[1]! : l)}</span><i><b style="width:${v}%"></b></i></div>`;
         })
         .join("");
     case "facts":
       return `<dl>${linesOf(text)
         .map((l) => {
           const at = l.indexOf(":");
-          return at > 0 ? `<dt>${esc(l.slice(0, at).trim())}</dt><dd>${esc(l.slice(at + 1).trim())}</dd>` : `<dd>${esc(l)}</dd>`;
+          return at > 0 ? `<dt>${inline(l.slice(0, at).trim())}</dt><dd>${inline(l.slice(at + 1).trim())}</dd>` : `<dd>${inline(l)}</dd>`;
         })
         .join("")}</dl>`;
     case "rules":
-      return `<ol>${linesOf(text).map((l) => `<li>${esc(l)}</li>`).join("")}</ol>`;
+      return `<ol>${linesOf(text).map((l) => `<li>${inline(l)}</li>`).join("")}</ol>`;
     case "bullets":
-      return `<ul>${linesOf(text).map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`;
-    case "search":
-      return `<input type="search" class="${P}-search" placeholder="Search" aria-label="Search the list">`;
+      return `<ul>${linesOf(text).map((l) => `<li>${inline(l)}</li>`).join("")}</ul>`;
+    case "search": {
+      const words = text.trim() || "Search";
+      return `<input type="search" class="${P}-search" placeholder="${esc(words)}" aria-label="${esc(words)}">`;
+    }
+    case "sort":
+      return `<select class="${P}-sort" aria-label="Sort the list" data-mw-dir="${i.sortDir ?? "asc"}">${sortOpts}</select>`;
     case "groupbuttons":
-      return `<div class="${P}-groups" role="group" aria-label="Show a group"></div>`;
+      return `<div class="${P}-groups" role="group" aria-label="Show a group" data-mw-all="${esc(text.trim() || "All")}"></div>`;
+    case "tabs":
+      return `<div class="${P}-tabs" role="tablist" aria-label="List sections" data-mw-tab="${esc(text.trim() || "Tab")}"></div>`;
     default:
-      return esc(text);
+      return inline(text);
   }
 }
 
@@ -286,6 +387,7 @@ export interface Printed {
   code: string; // what the buyer pastes
   css: string;
   html: string;
+  script: string; // the list script without its tags, for the maker's look preview
 }
 // The template's code. edit: the maker's own view, with every item marked (data-mi), lists
 // showing their first entry laid on the page grid, so dragging maps one to one.
@@ -295,6 +397,20 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
   const parents = parentsOf(t.items);
   const kids = (boxId: string) => t.items.filter((i) => parents.get(i.id) === boxId).sort(byReading);
   const top = t.items.filter((i) => !parents.has(i.id)).sort(byReading);
+  // Sort options for one list box: each words piece in it, with the buyer's words for an
+  // option when set, else its piece name. Values are piece kinds, so one option sorts that
+  // list by the piece.
+  const sortOptsFor = (listId: string | null, first: string, names: Item["sortNames"] = {}) => {
+    const kinds: string[] = [];
+    if (listId) {
+      for (const k of kids(listId)) {
+        const holds = PIECES[k.kind]!.holds;
+        if ((holds === "words" || holds === "lines") && !kinds.includes(k.kind)) kinds.push(k.kind);
+      }
+    }
+    const label = (k: string) => names?.[k]?.trim() || PIECES[k]!.label;
+    return `<option value="">${esc(first.trim() || "List order")}</option>${kinds.map((k) => `<option value="${k}">${esc(label(k))}</option>`).join("")}`;
+  };
   const css: string[] = [];
   const fonts = [...new Set([head, body])].map((f) => `family=${f.replace(/ /g, "+")}:ital,wght@0,400;0,700;1,400`).join("&");
   css.push(`@import url('https://fonts.googleapis.com/css2?${fonts}&display=swap');`);
@@ -322,8 +438,12 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
     `.${P}-bar i { display: block; height: 8px; background: ${v("line")}; border-radius: 4px; overflow: hidden; } .${P}-bar b { display: block; height: 100%; background: ${v("accent")}; }`,
     `.${P} dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; } .${P} dt { color: ${v("muted")}; } .${P} dd { margin: 0; }`,
     `.${P} ol, .${P} ul { margin: 0; padding-left: 1.4em; } .${P} li { margin-bottom: .4em; }`,
-    `.${P}-search { width: 100%; padding: 6px 10px; border: 1px solid ${v("line")}; border-radius: 999px; background: ${v("panel")}; color: ${v("text")}; font: inherit; }`,
+    `input.${P}-search { width: 100%; padding: 6px 10px; border: 1px solid ${v("line")}; border-radius: 999px; background: ${v("panel")}; color: ${v("text")}; font: inherit; }`,
     `.${P}-groups button { margin: 0 6px 6px 0; padding: 4px 12px; border: 1px solid ${v("line")}; border-radius: 999px; background: ${v("panel")}; color: ${v("text")}; font: inherit; font-size: 13px; cursor: pointer; } .${P}-groups button[aria-pressed="true"] { background: ${v("accent")}; color: ${v("panel")}; }`,
+    `select.${P}-sort { width: 100%; padding: 6px 10px; border: 1px solid ${v("line")}; border-radius: 999px; background: ${v("panel")}; color: ${v("text")}; font: inherit; }`,
+    `.${P}-tabs[role="tablist"] { display: flex; flex-wrap: wrap; gap: 6px; }`,
+    `.${P}-tabs[role="tablist"] button { padding: 4px 12px; border: 1px solid ${v("line")}; border-radius: 999px; background: ${v("panel")}; color: ${v("text")}; font: inherit; cursor: pointer; } .${P}-tabs[role="tablist"] button[aria-selected="true"] { background: ${v("accent")}; color: ${v("panel")}; }`,
+    `.${P}-list.${P}-tabbed { grid-template-columns: 1fr; }`,
     `.${P}-credit { margin-top: 12px; text-align: right; font-size: 12px; } .${P}-credit a { color: ${v("muted")}; }`,
   );
   // Where a piece sits, its turn and its layer. Pieces start at layer 1, boxes at 0. On phones
@@ -341,21 +461,48 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
     if (st.size) d.push(`font-size: ${st.size}px`, "line-height: 1.25");
     if (st.bold) d.push("font-weight: bold");
     if (st.italic) d.push("font-style: italic");
-    if (st.upper) d.push("text-transform: uppercase", "letter-spacing: .08em");
+    if (st.upper) d.push("text-transform: uppercase");
+    if (st.upper && st.track === undefined) d.push("letter-spacing: .08em");
     if (st.align) d.push(`text-align: ${st.align}`);
     if (st.color) d.push(`color: ${v(st.color)}`);
+    if (st.bg && st.bg !== "none") {
+      if (st.gradTo) d.push(`background: linear-gradient(${st.gradAngle ?? 135}deg, ${v(st.bg)}, ${v(st.gradTo)})`);
+      else d.push(`background-color: ${v(st.bg)}`);
+    }
+    if (st.radius !== undefined) d.push(`border-radius: ${st.radius}px`);
+    if (st.pad !== undefined) d.push(`padding: ${st.pad}px`);
+    if (st.lineH !== undefined) d.push(`line-height: ${st.lineH / 100}`);
+    if (st.track !== undefined) d.push(`letter-spacing: ${st.track}px`);
     // A shape piece, or a picture framed by a shape dropped on it (Tracey, 2026-12-10).
     const shaped = !!i.shape && (i.kind === "shape" || k.holds === "picture");
     if (shaped) d.push(...shapeBoxMask(i.shape!));
     if (shaped && i.shape!.line) d.push("position: relative");
     if (d.length) css.push(`${sel} { ${d.join("; ")}; }`);
+    if (BUTTON_KINDS.has(i.kind)) buttonLook(i, `${sel} .${P}-btn`);
     if (shaped && i.shape?.line) css.push(`${sel}::after { ${shapeLineCss(i.shape, v(i.shape.line.color as Role))} }`);
+  };
+  // A button's own look (Tracey, 2026-12-12): fill, words color, border, corners, shadow.
+  const buttonLook = (i: Item, sel: string) => {
+    const b = i.box ?? {};
+    const d: string[] = [];
+    if (b.fill === "none") d.push("background: none");
+    else if (b.gradTo) d.push(`background: linear-gradient(${b.gradAngle ?? 135}deg, ${v(b.fill ?? "accent")}, ${v(b.gradTo)})`);
+    else if (b.fill) d.push(`background-color: ${v(b.fill)}`);
+    if (i.st?.color) d.push(`color: ${v(i.st.color)}`);
+    if (b.line && b.line !== "none" && (b.lineW ?? 1) > 0) d.push(`border: ${b.lineW ?? 1}px solid ${v(b.line)}`);
+    if (b.radius !== undefined) d.push(`border-radius: ${b.radius}px`);
+    if (b.shadow) d.push("box-shadow: 0 4px 12px rgba(0, 0, 0, .18)");
+    if (i.st?.size) d.push(`font-size: ${i.st.size}px`);
+    if (d.length) css.push(`${sel} { ${d.join("; ")}; }`);
   };
   const boxLook = (i: Item, sel: string) => {
     const b = i.box ?? {};
     const d: string[] = [];
     const fill = b.fill ?? "panel";
-    if (fill !== "none") d.push(`background-color: ${v(fill)}`);
+    if (fill !== "none") {
+      if (b.gradTo) d.push(`background-image: linear-gradient(${b.gradAngle ?? 135}deg, ${v(fill)}, ${v(b.gradTo)})`);
+      else d.push(`background-color: ${v(fill)}`);
+    }
     if (b.picture) d.push(`background-image: url('${b.picture}')`, "background-size: cover", "background-position: center");
     if (b.line && b.line !== "none" && (b.lineW ?? 1) > 0) d.push(`border: ${b.lineW ?? 1}px solid ${v(b.line)}`);
     if (b.radius !== undefined) d.push(`border-radius: ${b.radius}px`);
@@ -366,7 +513,16 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
     if (b.shape?.line) css.push(`${sel}::after { ${shapeLineCss(b.shape, v(b.shape.line.color as Role))} }`);
   };
   const mark = (i: Item) => (opts.edit ? ` data-mi="${i.id}"` : "");
-  const pieceEl = (i: Item, words?: Record<string, string>) => `<div class="${P}-${i.id} ${P}-${i.kind}"${mark(i)}>${pieceHtml(i, P, words)}</div>`;
+  const TOOL_KINDS = new Set(["search", "sort", "groupbuttons", "tabs"]);
+  const pieceEl = (i: Item, words?: Record<string, string>) => {
+    const k = PIECES[i.kind]!;
+    const text = k.holds === "words" || k.holds === "lines" ? ' data-mw-text=""' : "";
+    // A list tool names the list box it works on (data-mw-for), so the script scopes it.
+    const forId = TOOL_KINDS.has(i.kind) ? listForTool(t.items, i.id) : null;
+    const toolAttrs = forId ? ` data-mw-for="${forId}"` : "";
+    const optsFor = i.kind === "sort" ? sortOptsFor(forId, i.text ?? "", i.sortNames) : "";
+    return `<div class="${P}-${i.id} ${P}-${i.kind}"${text}${toolAttrs}${mark(i)}>${pieceHtml(i, P, words, optsFor)}</div>`;
+  };
   const out: string[] = [];
   for (const i of top) {
     desk.push(`.${P}-${i.id} { ${place(i, 0, 0)} }`);
@@ -395,18 +551,34 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
   }
   css.push(`@media (min-width: ${MAKER_PHONE + 1}px) {\n${desk.map((d) => `  ${d}`).join("\n")}\n}`);
   css.push(`@media (max-width: ${MAKER_PHONE}px) {\n  .${P}-grid, .${P}-box, .${P}-entry { display: flex; flex-direction: column; gap: 8px; }\n  .${P}-list { grid-template-columns: 1fr !important; }\n  .${P} img { height: auto; aspect-ratio: 1; }\n}`);
-  const hasScript = t.items.some((i) => i.kind === "search" || i.kind === "groupbuttons");
-  const script = hasScript && !opts.edit ? `\n<script>${listScript(P)}</script>` : "";
+  const hasScript = t.items.some((i) => i.kind === "search" || i.kind === "sort" || i.kind === "groupbuttons" || i.kind === "tabs");
+  const script = hasScript && !opts.edit ? listScript(P) : "";
   const html = `<div class="${P}"><div class="${P}-grid">${out.join("")}</div><div class="${P}-credit"><a href="https://musewith.app">made with MuseWith</a></div></div>`;
   const styles = css.join("\n");
-  const inner = `<style>\n${styles}\n</style>\n${html}${script}`;
-  return { css: styles, html, code: t.kind === "post" ? `[dohtml]\n${inner}\n[/dohtml]` : inner };
+  const inner = `<style>\n${styles}\n</style>\n${html}${script ? `\n<script>${script}</script>` : ""}`;
+  return { css: styles, html, code: t.kind === "post" ? `[dohtml]\n${inner}\n[/dohtml]` : inner, script };
 }
 
-// Search and group buttons for lists (TM4): they read the words each entry shows, never the board.
-// No one-letter name before a ")": Jcink turns "b)" and the like into smileys (jcinkProblems).
+// Search, sort, group buttons and tabs for lists (TM4): they read the words each entry shows,
+// never the board. No one-letter name before a ")": Jcink turns "b)" and the like into smileys
+// (jcinkProblems). Tabs make one tab per entry and show one entry at a time. Sort reorders each
+// list box by the words a piece shows.
 function listScript(P: string): string {
-  return `(function(){document.querySelectorAll(".${P}").forEach(function(root){var q="",g="";var entries=root.querySelectorAll(".${P}-entry");function show(){entries.forEach(function(e){var t=e.textContent.toLowerCase();var tag=e.querySelector("[data-group]");var ok=(!q||t.indexOf(q)>-1)&&(!g||(tag&&tag.getAttribute("data-group")===g));e.hidden=!ok;});}root.querySelectorAll(".${P}-search").forEach(function(s){s.addEventListener("input",function(){q=s.value.toLowerCase().trim();show();});});root.querySelectorAll(".${P}-groups").forEach(function(box){var seen=[];root.querySelectorAll("[data-group]").forEach(function(t){var n=t.getAttribute("data-group");if(n&&seen.indexOf(n)<0)seen.push(n);});["All"].concat(seen).forEach(function(n,k){var btn=document.createElement("button");btn.type="button";btn.textContent=n;btn.setAttribute("aria-pressed",k?"false":"true");btn.addEventListener("click",function(){g=k?n:"";box.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed",x===btn?"true":"false");});show();});box.appendChild(btn);});});});})();`;
+  return `(function(){document.querySelectorAll(".${P}").forEach(function(root,r){
+var C="${P}";
+var states=[];
+function target(el){var w=el;while(w&&w.getAttribute&&!w.getAttribute("data-mw-for"))w=w.parentNode;var id=w&&w.getAttribute?w.getAttribute("data-mw-for"):null;return id?root.querySelector("."+C+"-"+id):null;}
+function stateFor(el){if(!el)return null;for(var i=0;i<states.length;i++){if(states[i].el===el)return states[i];}var s={el:el,entries:[].slice.call(el.children),order:[].slice.call(el.children),q:[],g:"",sort:"",dir:1,active:null,tabCount:0,sync:[]};states.push(s);return s;}
+function hide(e,yes){e.hidden=yes;if(yes)e.style.setProperty("display","none","important");else e.style.removeProperty("display");}
+function show(s){s.entries.forEach(function(e){var t=e.textContent.toLowerCase();var tag=e.querySelector("[data-group]");var ok=!s.g||(!!tag&&tag.getAttribute("data-group")===s.g);for(var i=0;ok&&i<s.q.length;i++){if(s.q[i]&&t.indexOf(s.q[i])<0)ok=false;}if(s.active)ok=ok&&e===s.active;hide(e,!ok);});}
+root.querySelectorAll("input."+C+"-search").forEach(function(inp){var s=stateFor(target(inp));if(!s)return;var slot=s.q.length;s.q.push("");inp.addEventListener("input",function(){s.q[slot]=inp.value.toLowerCase().trim();show(s);});});
+root.querySelectorAll("."+C+"-groups").forEach(function(box){var s=stateFor(target(box));if(!s)return;var seen=[];s.entries.forEach(function(e){e.querySelectorAll("[data-group]").forEach(function(t){var n=t.getAttribute("data-group");if(n&&seen.indexOf(n)<0)seen.push(n);});});[box.getAttribute("data-mw-all")||"All"].concat(seen).forEach(function(n,k){var btn=document.createElement("button");btn.type="button";btn.textContent=n;btn.setAttribute("aria-pressed",k?"false":"true");btn.addEventListener("click",function(){s.g=k?n:"";box.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed",x===btn?"true":"false");});show(s);});box.appendChild(btn);});});
+function key(e,kind){var el=e.getElementsByClassName(C+"-"+kind)[0];return el?el.textContent.trim().toLowerCase():"";}
+function sortList(s){var es=s.sort?s.entries.slice():s.order.slice();if(s.sort)es.sort(function(a,d){return key(a,s.sort).localeCompare(key(d,s.sort),undefined,{numeric:true})*s.dir;});es.forEach(function(e){s.el.appendChild(e);});}
+root.querySelectorAll("select."+C+"-sort").forEach(function(sel){var s=stateFor(target(sel));if(!s)return;s.dir=sel.getAttribute("data-mw-dir")==="desc"?-1:1;sel.addEventListener("change",function(){s.sort=sel.value;sortList(s);show(s);});});
+root.querySelectorAll("."+C+"-tabs[role='tablist']").forEach(function(bar){var s=stateFor(target(bar));if(!s||!s.entries.length)return;s.tabCount++;var n=s.tabCount;s.el.classList.add(C+"-tabbed");function title(e,n){var els=e.querySelectorAll("[data-mw-text]");for(var i=0;i<els.length;i++){var t=els[i].textContent.trim().slice(0,80);if(t)return t;}return (bar.getAttribute("data-mw-tab")||"Tab")+" "+(n+1);}var tabs=[];function pick(n){s.active=s.entries[n];s.sync.forEach(function(f){f(n);});show(s);}s.entries.forEach(function(e,i){if(!e.id){e.id=C+"-"+r+"-"+n+"-"+i;e.setAttribute("role","tabpanel");e.setAttribute("tabindex","0");}var btn=document.createElement("button");btn.type="button";btn.className=C+"-tab";btn.setAttribute("role","tab");btn.id=e.id+"-tab-"+n;if(!e.getAttribute("aria-labelledby"))e.setAttribute("aria-labelledby",btn.id);btn.setAttribute("aria-controls",e.id);btn.setAttribute("aria-selected",i?"false":"true");btn.tabIndex=i?-1:0;btn.textContent=title(e,i);btn.addEventListener("click",function(){pick(i);});btn.addEventListener("keydown",function(ev){var x=ev.key==="ArrowRight"?i+1:ev.key==="ArrowLeft"?i-1:null;if(x===null)return;x=(x+s.entries.length)%s.entries.length;pick(x);tabs[x].focus();});bar.appendChild(btn);tabs.push(btn);});s.sync.push(function(k){tabs.forEach(function(t,i){t.setAttribute("aria-selected",i===k?"true":"false");t.tabIndex=i===k?0:-1;});});});
+states.forEach(function(s){if(s.entries.length&&s.el.classList.contains(C+"-tabbed"))s.active=s.entries[0];show(s);});
+});})();`;
 }
 
 // The next free id.
@@ -435,8 +607,10 @@ export function addPiece(t: TemplateSpec, kind: string, box: Item | null): { t: 
     item.box = { fill: "panel" };
   }
   if (kind === "box") item.box = { fill: "panel" };
-  // Search and group buttons work on a whole list, so they never go inside one.
-  if (box && isBox(box) && !isBox(item) && !(box.repeat && (kind === "search" || kind === "groupbuttons"))) {
+  if (kind === "frame") item.shape = structuredClone(SHAPE_STARTS.arch!.shape);
+  // Search, sort, group buttons and tabs work on a whole list, so they never go inside one.
+  const listTools = kind === "search" || kind === "sort" || kind === "groupbuttons" || kind === "tabs";
+  if (box && isBox(box) && !isBox(item) && !(box.repeat && listTools)) {
     const w = Math.min(k.w, box.frame.w);
     const y = freeRow(t, box.frame);
     item.frame = { x: box.frame.x, y, w, h: k.h };
@@ -468,6 +642,46 @@ export function setFrame(t: TemplateSpec, id: string, f: Frame): TemplateSpec {
     }),
   };
 }
+// Copies a piece, or a box with its pieces, just under the original. A list box's entries
+// follow the copy, keyed to the new pieces.
+export function copyItem(t: TemplateSpec, id: string): { t: TemplateSpec; id: string } | null {
+  const it = t.items.find((i) => i.id === id);
+  if (!it) return null;
+  const parents = parentsOf(t.items);
+  const riders = isBox(it) ? t.items.filter((i) => parents.get(i.id) === id).sort(byReading) : [];
+  const copied = new Set([it.id, ...riders.map((r) => r.id)]);
+  // Just under the original, or below everything when that spot is taken. A copy never lands
+  // on a list tool below its list box, which would move the tool to the copy.
+  let top = Math.min(MAKER_ROWS_MAX - it.frame.h, it.frame.y + it.frame.h);
+  const overlaps = (y: number) => t.items.some((o) => !copied.has(o.id) && o.frame.x < it.frame.x + it.frame.w && it.frame.x < o.frame.x + o.frame.w && o.frame.y < y + it.frame.h && y < o.frame.y + o.frame.h);
+  if (overlaps(top)) {
+    top = 0;
+    for (const o of t.items) if (!copied.has(o.id)) top = Math.max(top, o.frame.y + o.frame.h);
+    top = Math.min(top, MAKER_ROWS_MAX - it.frame.h);
+  }
+  const dy = top - it.frame.y;
+  const items = t.items.slice();
+  const shift = (src: Item, nid: string): Item => ({ ...structuredClone(src), id: nid, frame: { ...src.frame, y: src.frame.y + dy } });
+  const ids = new Map<string, string>();
+  const copy = shift(it, nextId({ ...t, items }));
+  ids.set(it.id, copy.id);
+  items.push(copy);
+  for (const k of riders) {
+    const nid = nextId({ ...t, items });
+    ids.set(k.id, nid);
+    items.push(shift(k, nid));
+  }
+  if (it.repeat && riders.length) {
+    const remapKey = (key: string) => {
+      const dot = key.indexOf(".");
+      const base = dot < 0 ? key : key.slice(0, dot);
+      return (ids.get(base) ?? base) + (dot < 0 ? "" : key.slice(dot));
+    };
+    const remapEntry = (e: Record<string, string>) => Object.fromEntries(Object.entries(e).map(([key, v]) => [remapKey(key), v]));
+    copy.repeat = { cols: it.repeat.cols, entries: it.repeat.entries.map(remapEntry) };
+  }
+  return { t: { ...t, items }, id: copy.id };
+}
 // Takes an item out. A box takes its riders with it.
 export function removeItem(t: TemplateSpec, id: string): TemplateSpec {
   const it = t.items.find((i) => i.id === id);
@@ -485,6 +699,7 @@ export function listColumns(t: TemplateSpec, boxId: string): { key: string; labe
     if (k.holds === "words" || k.holds === "lines") cols.push({ key: i.id, label: k.label });
     if (k.holds === "picture") cols.push({ key: `${i.id}.src`, label: `${k.label} address` });
     if (k.holds === "link") cols.push({ key: i.id, label: `${k.label} words` }, { key: `${i.id}.href`, label: `${k.label} address` });
+    if (k.holds === "member" && !cols.some((c) => c.key === "mid")) cols.push({ key: "mid", label: "Member number" });
   }
   return cols;
 }
@@ -499,7 +714,8 @@ export function pasteEntries(text: string, cols: { key: string }[]): Record<stri
       const parts = l.includes("\t") ? l.split("\t") : l.split(/\s*\|\s*/);
       const e: Record<string, string> = {};
       cols.forEach((c, n) => {
-        const v = (parts[n] ?? "").trim();
+        const raw = (parts[n] ?? "").trim();
+        const v = c.key === "mid" ? raw.replace(/\D/g, "").slice(0, 9) : raw;
         if (v) e[c.key] = v;
       });
       return e;
@@ -551,7 +767,7 @@ export const STARTERS: Record<string, Starter> = {
   directory: {
     label: "Member directory",
     kind: "page",
-    items: () => seedItems([["heading", 0, 0, 24, 6, { text: "Members", st: { align: "center" } }], ["search", 6, 7, 12, 5], ["listbox", 0, 13, 24, 22, { repeat: listOf(2, 2), box: { fill: "panel", line: "line" } }], ["avatar", 1, 14, 6, 18], ["name", 8, 14, 15, 5], ["occupation", 8, 19, 15, 3], ["facts", 8, 22, 15, 8], ["button", 8, 30, 8, 4, { text: "Profile" }]]),
+    items: () => seedItems([["heading", 0, 0, 24, 6, { text: "Members", st: { align: "center" } }], ["search", 6, 7, 12, 5], ["listbox", 0, 13, 24, 22, { repeat: listOf(2, 2), box: { fill: "panel", line: "line" } }], ["avatar", 1, 14, 6, 18], ["name", 8, 14, 15, 5], ["occupation", 8, 19, 15, 3], ["facts", 8, 22, 15, 8], ["profilebtn", 8, 30, 7, 4], ["messagebtn", 16, 30, 7, 4]]),
   },
   guidebook: {
     label: "Guidebook",
