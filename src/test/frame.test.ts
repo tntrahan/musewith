@@ -206,15 +206,20 @@ describe("frame scene", () => {
   });
 });
 
-describe("alignment guides (T3)", () => {
+describe("smart guides (T3)", () => {
   const R = (left: number, top: number, right: number, bottom: number) => ({ left, top, right, bottom });
-  it("a landing whose left and top line up with another piece shows both lines, nothing for a near miss", () => {
+  it("a landing whose left and top line up with another piece shows both pink lines, nothing for a near miss", () => {
     const g = guidesFor(R(100, 50, 200, 90), R(0, 0, 600, 300), [R(100, 50, 160, 70), R(305, 200, 400, 260)]);
-    expect(g.some((l) => l.right - l.left === 1 && l.left === 99.5)).toBe(true);
-    expect(g.some((l) => l.bottom - l.top === 1 && l.top === 49.5)).toBe(true);
+    expect(g.some((l) => l.right - l.left === 2 && l.left === 99)).toBe(true);
+    expect(g.some((l) => l.bottom - l.top === 2 && l.top === 49)).toBe(true);
     expect(g.every((l) => l.left < 300)).toBe(true);
   });
-  it("the box's middle counts", () => {
-    expect(guidesFor(R(250, 10, 350, 40), R(0, 0, 600, 300), [])).toEqual([R(299.5, 0, 300.5, 300)]);
+  it("the box's middle and edges and the box's own edges count, both ways", () => {
+    expect(guidesFor(R(250, 10, 350, 40), R(0, 0, 600, 300), [])).toEqual([R(299, 0, 301, 300)]);
+    const g = guidesFor(R(0, 0, 300, 150), R(0, 0, 600, 300), []);
+    expect(g).toContainEqual(R(-1, 0, 1, 300));
+    expect(g).toContainEqual(R(299, 0, 301, 300));
+    expect(g).toContainEqual(R(0, -1, 600, 1));
+    expect(g).toContainEqual(R(0, 149, 600, 151));
   });
 });

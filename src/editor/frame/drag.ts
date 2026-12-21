@@ -35,7 +35,7 @@ export interface Feedback {
   bar?: Rect; // flow: where the piece goes in
   box?: Rect; // grid: the snapped cells. Flow into an empty spot: the spot.
   grid?: Rect[]; // a flow's starting grid, drawn faintly: the drop turns the flow into it
-  guides?: Rect[]; // alignment guides (T3): thin lines where the landing lines up with another piece or the box's middle
+  guides?: Rect[]; // smart guides (T3): pink lines where the landing lines up with the box or another piece
   spots: (Rect & { key: string })[]; // empty boxes' drop areas that take the kind, with their "section/slot"
   size?: GridCell; // resize: the new cell
   label?: string; // words beside the box (a container's new size)
@@ -99,7 +99,7 @@ export function feedbackFor(scene: SlotScene[], at: SlotScene | null, target: Dr
     const self = info.piece && sameSlot(info.piece, at.slot) ? info.piece.id : undefined;
     // Other pieces' cells line up exactly with the landing cells when they share a track.
     const others = at.cells?.length ? at.cells.filter((c) => c.id !== self).map((c) => cellRect(xs, ys, c.cell)) : at.pieces.filter((p) => p.id !== self).map((p) => p.rect);
-    const guides = guidesFor(fb.box!, at.rect, others);
+    const guides = guidesFor(fb.box!, at.base ?? at.rect, others);
     if (guides.length) fb.guides = guides;
     // The box's columns, faintly, over the rows it has now (a flow: the grid it becomes).
     {
@@ -125,10 +125,12 @@ export function feedbackFor(scene: SlotScene[], at: SlotScene | null, target: Dr
   return { target, spots, bar: { left: x - 2, right: x + 2, top: r.top, bottom: r.bottom } };
 }
 
-// Alignment guides (true drag and drop T3, as Wix and Squarespace show them): where the landing
-// box's left, middle or right lines up with another piece's left, middle or right, a vertical
-// line runs through both. The same for tops, middles and bottoms. The box's own middle counts.
+// Smart guides (true drag and drop T3, as Wix and Squarespace show them; Tracey liked the
+// template maker's pink guides, 2026-12-21): where the landing box's left, middle or right lines
+// up with the box's own edge or middle, or another piece's, a pink line runs through it. The
+// same for tops, middles and bottoms. A box line spans the box; a piece line spans both pieces.
 export const GUIDE_NEAR = 2;
+const HALF = 1; // 2 px wide, so the line shows over any page color
 export function guidesFor(box: Rect, area: Rect, others: Rect[]): Rect[] {
   const out: Rect[] = [];
   const xs = (r: Rect) => [r.left, (r.left + r.right) / 2, r.right];
@@ -139,11 +141,11 @@ export function guidesFor(box: Rect, area: Rect, others: Rect[]): Rect[] {
     if (!seen.has(k)) (seen.add(k), out.push(g));
   };
   for (const o of others) {
-    for (const x of xs(box)) for (const ox of xs(o)) if (Math.abs(x - ox) <= GUIDE_NEAR) add({ left: ox - 0.5, right: ox + 0.5, top: Math.min(box.top, o.top), bottom: Math.max(box.bottom, o.bottom) });
-    for (const y of ys(box)) for (const oy of ys(o)) if (Math.abs(y - oy) <= GUIDE_NEAR) add({ top: oy - 0.5, bottom: oy + 0.5, left: Math.min(box.left, o.left), right: Math.max(box.right, o.right) });
+    for (const x of xs(box)) for (const ox of xs(o)) if (Math.abs(x - ox) <= GUIDE_NEAR) add({ left: ox - HALF, right: ox + HALF, top: Math.min(box.top, o.top), bottom: Math.max(box.bottom, o.bottom) });
+    for (const y of ys(box)) for (const oy of ys(o)) if (Math.abs(y - oy) <= GUIDE_NEAR) add({ top: oy - HALF, bottom: oy + HALF, left: Math.min(box.left, o.left), right: Math.max(box.right, o.right) });
   }
-  const mid = (area.left + area.right) / 2;
-  if (Math.abs((box.left + box.right) / 2 - mid) <= GUIDE_NEAR) add({ left: mid - 0.5, right: mid + 0.5, top: area.top, bottom: area.bottom });
+  for (const x of xs(box)) for (const ax of xs(area)) if (Math.abs(x - ax) <= GUIDE_NEAR) add({ left: ax - HALF, right: ax + HALF, top: area.top, bottom: area.bottom });
+  for (const y of ys(box)) for (const ay of ys(area)) if (Math.abs(y - ay) <= GUIDE_NEAR) add({ top: ay - HALF, bottom: ay + HALF, left: area.left, right: area.right });
   return out;
 }
 
