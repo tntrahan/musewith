@@ -16,6 +16,20 @@ describe("shape model (SH1)", () => {
     for (const [name, s] of Object.entries(SHAPE_STARTS)) expect(checkShape(s.shape), name).toBeNull();
   });
 
+  it("includes circle, triangle and line starts, and a folder tab unlike the manila folder", () => {
+    const circle = SHAPE_STARTS.circle!.shape;
+    expect(circle.points).toHaveLength(8);
+    expect(circle.points.every((p) => !!p.c)).toBe(true);
+    expect(shapePath(circle)).toContain("Q");
+    expect(SHAPE_STARTS.triangle!.shape.points).toEqual([{ x: 500, y: 0 }, { x: 1000, y: 1000 }, { x: 0, y: 1000 }]);
+    const line = SHAPE_STARTS.line!.shape;
+    expect(line.points).toEqual([{ x: 0, y: 450 }, { x: 1000, y: 450 }, { x: 1000, y: 550 }, { x: 0, y: 550 }]);
+    // The folder tab is one raised tab. The manila folder keeps a wide body under its tab.
+    expect(SHAPE_STARTS.tab!.shape.points).toHaveLength(4);
+    expect(SHAPE_STARTS.folder!.shape.points).toHaveLength(7);
+    expect(SHAPE_STARTS.folder!.shape).not.toEqual(SHAPE_STARTS.tab!.shape);
+  });
+
   it("refuses anything but whole numbers inside the box", () => {
     expect(checkShape({ points: [{ x: 0, y: 0 }, { x: 10, y: 0 }] })).toMatch(/at least/);
     expect(checkShape({ points: Array.from({ length: SHAPE_MAX_POINTS + 1 }, (_, i) => ({ x: i, y: 0 })) })).toMatch(/at most/);

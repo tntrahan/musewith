@@ -194,12 +194,33 @@ const star = (): ShapePoint[] =>
   });
 export const SHAPE_STARTS: Readonly<Record<string, { label: string; shape: Shape }>> = {
   square: { label: "Square", shape: { points: [{ x: 0, y: 0 }, { x: 1000, y: 0 }, { x: 1000, y: 1000 }, { x: 0, y: 1000 }] } },
+  // A circle (Tracey, 2026-12-21): eight smooth points, with handles where the tangents meet.
+  circle: {
+    label: "Circle",
+    shape: {
+      points: [
+        { x: 500, y: 0, c: { x: 707, y: 0 } },
+        { x: 854, y: 146, c: { x: 1000, y: 293 } },
+        { x: 1000, y: 500, c: { x: 1000, y: 707 } },
+        { x: 854, y: 854, c: { x: 707, y: 1000 } },
+        { x: 500, y: 1000, c: { x: 293, y: 1000 } },
+        { x: 146, y: 854, c: { x: 0, y: 707 } },
+        { x: 0, y: 500, c: { x: 0, y: 293 } },
+        { x: 146, y: 146, c: { x: 293, y: 0 } },
+      ],
+    },
+  },
+  triangle: { label: "Triangle", shape: { points: [{ x: 500, y: 0 }, { x: 1000, y: 1000 }, { x: 0, y: 1000 }] } },
+  // A plain horizontal rule. Turn it or change its frame to make any straight line.
+  line: { label: "Line", shape: { points: [{ x: 0, y: 450 }, { x: 1000, y: 450 }, { x: 1000, y: 550 }, { x: 0, y: 550 }] } },
   ticket: { label: "Ticket", shape: { points: [{ x: 0, y: 0 }, { x: 1000, y: 0 }, { x: 1000, y: 400 }, { x: 920, y: 500, r: 60 }, { x: 1000, y: 600 }, { x: 1000, y: 1000 }, { x: 0, y: 1000 }, { x: 0, y: 600 }, { x: 80, y: 500, r: 60 }, { x: 0, y: 400 }] } },
   arch: { label: "Arch", shape: { points: [{ x: 0, y: 1000 }, { x: 0, y: 500, c: { x: 0, y: 0 } }, { x: 500, y: 0, c: { x: 1000, y: 0 } }, { x: 1000, y: 500 }, { x: 1000, y: 1000 }] } },
   banner: { label: "Banner", shape: { points: [{ x: 0, y: 0 }, { x: 1000, y: 0 }, { x: 880, y: 500 }, { x: 1000, y: 1000 }, { x: 0, y: 1000 }] } },
-  tab: { label: "Folder tab", shape: { points: [{ x: 0, y: 1000 }, { x: 0, y: 150 }, { x: 60, y: 0, r: 30 }, { x: 400, y: 0, r: 30 }, { x: 460, y: 150 }, { x: 1000, y: 150 }, { x: 1000, y: 1000 }] } },
-  // A wide manila folder (Tracey, 2026-12-12): a short tab on the left, the rest one body.
-  folder: { label: "Manila folder", shape: { points: [{ x: 0, y: 1000 }, { x: 0, y: 100 }, { x: 30, y: 0, r: 20 }, { x: 230, y: 0, r: 20 }, { x: 260, y: 100 }, { x: 1000, y: 100 }, { x: 1000, y: 1000 }] } },
+  // A single raised folder tab (Tracey, 2026-12-21): a rounded top and slanted sides. Unlike the
+  // manila folder, it has no wide body below.
+  tab: { label: "Folder tab", shape: { points: [{ x: 0, y: 1000 }, { x: 190, y: 0, r: 90 }, { x: 810, y: 0, r: 90 }, { x: 1000, y: 1000 }] } },
+  // A manila folder (Tracey, 2026-12-12): a wide tab on the left over a full body.
+  folder: { label: "Manila folder", shape: { points: [{ x: 0, y: 1000 }, { x: 0, y: 170 }, { x: 60, y: 0, r: 40 }, { x: 440, y: 0, r: 40 }, { x: 500, y: 170 }, { x: 1000, y: 170 }, { x: 1000, y: 1000 }] } },
   hexagon: { label: "Hexagon", shape: { points: [{ x: 250, y: 0 }, { x: 750, y: 0 }, { x: 1000, y: 500 }, { x: 750, y: 1000 }, { x: 250, y: 1000 }, { x: 0, y: 500 }] } },
   star: { label: "Star", shape: { points: star() } },
   bubble: { label: "Speech bubble", shape: { points: [{ x: 0, y: 0, r: 60 }, { x: 1000, y: 0, r: 60 }, { x: 1000, y: 750, r: 60 }, { x: 380, y: 750 }, { x: 200, y: 1000 }, { x: 220, y: 750 }, { x: 0, y: 750, r: 60 }] } },
