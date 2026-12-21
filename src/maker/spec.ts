@@ -11,7 +11,12 @@
 
 import { checkShape, SHAPE_STARTS, shapeBoxMask, shapeLineCss, type Shape } from "../shapes/shape";
 
-export const MAKER_COLS = 24;
+export const MAKER_VERSION = 2;
+// Starter layouts and piece sizes are written in 24 design columns. Frames store 48 fine
+// columns, two per design column, so a piece can sit on half a column and Center lands exactly.
+export const DESIGN_COLS = 24;
+const FINE = 2;
+export const MAKER_COLS = DESIGN_COLS * FINE;
 export const MAKER_ROWS_MAX = 800;
 export const MAKER_ITEMS_MAX = 120;
 export const MAKER_ENTRIES_MAX = 200;
@@ -107,7 +112,7 @@ export interface Item {
   repeat?: { cols: number; entries: Record<string, string>[] };
 }
 export interface TemplateSpec {
-  v: 1;
+  v: typeof MAKER_VERSION;
   kind: "post" | "page";
   name: string;
   look: Look;
@@ -174,7 +179,20 @@ export function defaultLook(): Look {
   return { colors: { bg: "#f6f1e9", panel: "#ffffff", text: "#2b2622", muted: "#6b625a", accent: "#8a4b3c", line: "#d8cfc4" }, head: "Playfair Display", body: "Lora", size: 15, radius: 8 };
 }
 export function emptyTemplate(kind: "post" | "page", name = ""): TemplateSpec {
-  return { v: 1, kind, name, look: defaultLook(), items: [] };
+  return { v: MAKER_VERSION, kind, name, look: defaultLook(), items: [] };
+}
+// Old saves (v 1) sat on 24 columns. Move them to the 48 column grid, two fine columns per
+// old column, so every old layout keeps its place. Other values stay as they are.
+export function upgradeTemplate(raw: unknown): unknown {
+  const s = raw as { v?: unknown; items?: unknown } & Record<string, unknown>;
+  if (!s || typeof s !== "object" || s.v !== 1 || !Array.isArray(s.items)) return raw;
+  const scale = (v: unknown) => (typeof v === "number" ? v * FINE : v);
+  const items = s.items.map((it) => {
+    const i = it as { frame?: Frame } & Record<string, unknown>;
+    if (!i || typeof i !== "object" || !i.frame || typeof i.frame !== "object") return it;
+    return { ...i, frame: { ...i.frame, x: scale(i.frame.x), w: scale(i.frame.w) } };
+  });
+  return { ...s, v: MAKER_VERSION, items };
 }
 
 // Safe words for addresses (the same rules as the Skin Builder's).
@@ -190,7 +208,7 @@ const isBorderStyle = (v: unknown) => v === undefined || (typeof v === "string" 
 // Why a template can't be used, or null. fonts: the names the buyer may pick.
 export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
   const s = t as TemplateSpec;
-  if (!s || typeof s !== "object" || s.v !== 1) return "Not a template";
+  if (!s || typeof s !== "object" || s.v !== MAKER_VERSION) return "Not a template";
   if (s.kind !== "post" && s.kind !== "page") return "A template is a post or a page";
   if (typeof s.name !== "string" || s.name.length > MAKER_NAME_MAX || /[<>]/.test(s.name)) return `A name is up to ${MAKER_NAME_MAX} characters, with no < or >`;
   const l = s.look;
@@ -205,7 +223,7 @@ export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
     const k = PIECES[i.kind];
     if (!k) return `Unknown piece "${String(i.kind)}"`;
     const f = i.frame;
-    if (!f || !isInt(f.x, 0, MAKER_COLS - 1) || !isInt(f.w, 1, MAKER_COLS) || f.x + f.w > MAKER_COLS || !isInt(f.y, 0, MAKER_ROWS_MAX) || !isInt(f.h, 1, MAKER_ROWS_MAX)) return "A piece sits off the grid";
+    if (!f || !isInt(f.x, 0, MAKER_COLS - FINE) || !isInt(f.w, FINE, MAKER_COLS) || f.w % FINE || f.x + f.w > MAKER_COLS || !isInt(f.y, 0, MAKER_ROWS_MAX) || !isInt(f.h, 1, MAKER_ROWS_MAX)) return "A piece sits off the grid";
     if (i.turn !== undefined && !isInt(i.turn, -MAKER_TURN_MAX, MAKER_TURN_MAX)) return `A piece turns ${-MAKER_TURN_MAX} to ${MAKER_TURN_MAX} degrees`;
     if (i.layer !== undefined && !isInt(i.layer, -MAKER_LAYER_MAX, MAKER_LAYER_MAX)) return `A layer is ${-MAKER_LAYER_MAX} to ${MAKER_LAYER_MAX}`;
     if (i.text !== undefined && (typeof i.text !== "string" || i.text.length > MAKER_WORDS_MAX)) return "Too many words in one piece";
@@ -657,7 +675,7 @@ export function addPiece(t: TemplateSpec, kind: string, box: Item | null): { t: 
   const k = PIECES[kind];
   if (!k) throw new Error(`Unknown piece ${kind}`);
   const id = nextId(t);
-  const item: Item = { id, kind, frame: { x: 0, y: 0, w: k.w, h: k.h } };
+  const item: Item = { id, kind, frame: { x: 0, y: 0, w: k.w * FINE, h: k.h } };
   if (kind === "listbox") {
     item.repeat = { cols: 1, entries: [{}] };
     item.box = { fill: "panel" };
@@ -667,7 +685,7 @@ export function addPiece(t: TemplateSpec, kind: string, box: Item | null): { t: 
   // Search, sort, group buttons and tabs work on a whole list, so they never go inside one.
   const listTools = kind === "search" || kind === "sort" || kind === "groupbuttons" || kind === "tabs";
   if (box && isBox(box) && !isBox(item) && !(box.repeat && listTools)) {
-    const w = Math.min(k.w, box.frame.w);
+    const w = Math.min(k.w * FINE, box.frame.w);
     const y = freeRow(t, box.frame);
     item.frame = { x: box.frame.x, y, w, h: k.h };
     const grow = y + k.h - (box.frame.y + box.frame.h);
@@ -677,18 +695,20 @@ export function addPiece(t: TemplateSpec, kind: string, box: Item | null): { t: 
   item.frame.y = freeRow(t, null);
   return { t: { ...t, items: [...t.items, item] }, id };
 }
-// Moves or resizes an item. A box carries the pieces that ride on it.
-export function setFrame(t: TemplateSpec, id: string, f: Frame): TemplateSpec {
+// Moves or resizes an item. A box carries the pieces that ride on it, unless keepRiders is set
+// (a resize from the maker's left or top corner keeps them where they are).
+export function setFrame(t: TemplateSpec, id: string, f: Frame, opts: { keepRiders?: boolean } = {}): TemplateSpec {
   const it = t.items.find((i) => i.id === id);
   if (!it) return t;
-  const x = Math.max(0, Math.min(MAKER_COLS - 1, f.x));
-  const w = Math.max(1, Math.min(MAKER_COLS - x, f.w));
+  const x = Math.max(0, Math.min(MAKER_COLS - FINE, f.x));
+  let w = Math.max(FINE, Math.min(MAKER_COLS - x, f.w));
+  w -= w % FINE;
   const y = Math.max(0, Math.min(MAKER_ROWS_MAX, f.y));
   const h = Math.max(1, Math.min(MAKER_ROWS_MAX, f.h));
   const dx = x - it.frame.x;
   const dy = y - it.frame.y;
   const moving = dx || dy;
-  const riders = isBox(it) && moving ? new Set([...parentsOf(t.items)].filter(([, b]) => b === id).map(([k]) => k)) : new Set<string>();
+  const riders = isBox(it) && moving && !opts.keepRiders ? new Set([...parentsOf(t.items)].filter(([, b]) => b === id).map(([k]) => k)) : new Set<string>();
   return {
     ...t,
     items: t.items.map((i) => {
@@ -904,6 +924,21 @@ export function applyLook(target: Item, look: ItemLook): Item {
   return out;
 }
 
+export type PlaceMode = "left" | "center" | "right";
+// Places one piece inside its box, or across the page when it is not in a box. Widths are
+// always even, so Center lands exactly on the middle line.
+export function placeItem(t: TemplateSpec, id: string, mode: PlaceMode): TemplateSpec {
+  const it = t.items.find((i) => i.id === id);
+  if (!it) return t;
+  const pid = parentsOf(t.items).get(id);
+  const holder = pid ? t.items.find((i) => i.id === pid) : null;
+  const left = holder ? holder.frame.x : 0;
+  const width = holder ? holder.frame.w : MAKER_COLS;
+  const want = mode === "left" ? left : mode === "center" ? left + Math.round((width - it.frame.w) / 2) : left + width - it.frame.w;
+  const x = Math.max(0, Math.min(MAKER_COLS - it.frame.w, want));
+  return setFrame(t, id, { ...it.frame, x });
+}
+
 export type AlignMode = "left" | "hcenter" | "right" | "top" | "vmiddle" | "bottom" | "sameW" | "sameH" | "spaceH" | "spaceV";
 // Lines up, matches or spaces selected pieces in the same box. Pieces in other boxes stay put.
 // The last selected piece is the size reference, and edges use the whole selection.
@@ -1078,8 +1113,9 @@ export function lookFromSkin(skin: unknown, now: Look, fonts: Set<string>): Look
 
 // Starting layouts (TM1, first step): one per template type, built from the maker's own pieces.
 // Starting from the free templates themselves waits for their split into pieces.
+// Seeds are written in design columns (24 across); frames store fine columns (MAKER_COLS).
 type Seed = [kind: string, x: number, y: number, w: number, h: number, extra?: Partial<Item>];
-const seedItems = (seeds: Seed[]): Item[] => seeds.map(([kind, x, y, w, h, extra], n) => ({ id: `i${n + 1}`, kind, frame: { x, y, w, h }, ...(extra ?? {}) }));
+const seedItems = (seeds: Seed[]): Item[] => seeds.map(([kind, x, y, w, h, extra], n) => ({ id: `i${n + 1}`, kind, frame: { x: x * FINE, y, w: w * FINE, h }, ...(extra ?? {}) }));
 const listOf = (cols: number, n: number): Item["repeat"] => ({ cols, entries: Array.from({ length: n }, () => ({})) });
 export interface Starter {
   label: string;

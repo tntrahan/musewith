@@ -56,16 +56,16 @@ const fail = (why: string): never => {
     const f = s1.items.find((i) => i.kind === k)!.frame;
     if (f.y < box.frame.y || f.y + f.h > box.frame.y + box.frame.h) fail(`${k} is not on the list box`);
   }
-  // Drag the heading 6 columns right.
+  // Drag the heading 6 design columns (12 fine columns) right.
   const host = (await page.locator("#mk-host").boundingBox())!;
   const head = await shadowRect("i1");
-  const col = (host.width - 32) / 24;
+  const col = (host.width - 32) / 48;
   await page.mouse.move(head.x + 10, head.y + 10);
   await page.mouse.down();
-  await page.mouse.move(head.x + 10 + 6 * col, head.y + 10, { steps: 5 });
+  await page.mouse.move(head.x + 10 + 12 * col, head.y + 10, { steps: 5 });
   await page.mouse.up();
   const moved = (await spec()).items[0]!.frame;
-  if (moved.x !== 6) fail(`the heading sits at column ${moved.x}, not 6`);
+  if (moved.x !== 12) fail(`the heading sits at column ${moved.x}, not 12`);
   // The toolbar on the picked heading (Tracey, 2026-12-10): turn, layer, then drag to turn.
   const tool = (t: string) => page.evaluate((x) => (document.querySelector("#mk-host")!.shadowRoot!.querySelector(`.mk-tools [data-tool="${x}"]`) as HTMLButtonElement).click(), t);
   await tool("right");
