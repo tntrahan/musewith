@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { JSDOM } from "jsdom";
 import fontsFile from "../../library/fonts.json";
-import { addPiece, alignItems, applyLook, checkTemplate, copyItem, designAdvice, emptyTemplate, itemLook, listColumns, listForTool, parentsOf, pasteEntries, prefixOf, printTemplate, removeItem, setFrame, sortColumns, withTestEntries, type TemplateSpec } from "../maker/spec";
+import { addPiece, alignItems, applyLook, checkTemplate, copyItem, designAdvice, emptyTemplate, itemLook, listColumns, listForTool, parentsOf, pasteEntries, placeItem, prefixOf, printTemplate, removeItem, setFrame, sortColumns, withTestEntries, type TemplateSpec } from "../maker/spec";
 import { jcinkProblems } from "../lite/edit";
 
 const FONTS = new Set((fontsFile as { groups: { fonts: string[] }[] }).groups.flatMap((g) => g.fonts));
@@ -814,6 +814,45 @@ describe("template maker follow-ups", () => {
     withBox.items.find((i) => i.kind === "box")!.frame = { x: 0, y: 30, w: 12, h: 10 };
     const moved = alignItems(withBox, ["i1", "i4"], "left");
     expect(moved.items.find((i) => i.id === "i4")!.frame.x).toBe(0);
+  });
+
+  it("stores 48 fine columns, moves on half columns, and centers exactly on the page and in a box", () => {
+    let t: TemplateSpec = emptyTemplate("post", "Centered");
+    const text = addPiece(t, "posttext", null);
+    t = text.t;
+    const full = t.items[0]!.frame;
+    expect(full).toEqual({ x: 0, y: 0, w: 48, h: 16 });
+    // A piece 23 design columns wide (46 fine columns) can now sit exactly in the middle.
+    t = setFrame(t, text.id, { ...full, w: 46 });
+    expect(checkTemplate(t, FONTS)).toBeNull();
+    const centered = placeItem(t, text.id, "center");
+    expect(centered.items[0]!.frame.x).toBe(1);
+    expect(printTemplate(centered).css).toContain("repeat(48, minmax(0, 1fr))");
+    expect(printTemplate(centered).css).toMatch(new RegExp(`\\.mwt-centered-${text.id} \\{[^}]*grid-column: 2 / span 46`));
+    expect(placeItem(t, text.id, "left").items[0]!.frame.x).toBe(0);
+    expect(placeItem(t, text.id, "right").items[0]!.frame.x).toBe(2);
+    // Inside a box, Center lands in the box, not on the page.
+    const box = addPiece(t, "box", null);
+    t = setFrame(box.t, box.id, { x: 16, y: 20, w: 20, h: 10 });
+    const child = addPiece(t, "posttext", t.items.find((i) => i.id === box.id)!);
+    t = setFrame(child.t, child.id, { x: 16, y: 20, w: 10, h: 4 });
+    expect(placeItem(t, child.id, "center").items.find((i) => i.id === child.id)!.frame.x).toBe(21);
+    // Widths stay even: edits round to an even width, and an odd width is refused.
+    const odd = setFrame(t, text.id, { ...t.items.find((i) => i.id === text.id)!.frame, w: 45 });
+    expect(odd.items.find((i) => i.id === text.id)!.frame.w).toBe(44);
+    const bad = structuredClone(centered);
+    bad.items[0]!.frame.w = 45;
+    expect(checkTemplate(bad, FONTS)).toMatch(/off the grid/);
+  });
+
+  it("upgrades a version 1 save from 24 columns to 48 without moving its layout", async () => {
+    const { upgradeTemplate } = await import("../maker/spec");
+    const old = { v: 1, kind: "post", name: "Old", look: emptyTemplate("post").look, items: [{ id: "i1", kind: "posttext", frame: { x: 2, y: 4, w: 20, h: 16 } }] };
+    const up = upgradeTemplate(old) as TemplateSpec;
+    expect(up.v).toBe(2);
+    expect(up.items[0]!.frame).toEqual({ x: 4, y: 4, w: 40, h: 16 });
+    expect(checkTemplate(up, FONTS)).toBeNull();
+    expect(checkTemplate(old, FONTS)).toMatch(/Not a template/);
   });
 
   it("gives contrast and long-word advice and makes long test entries without changing the draft", () => {

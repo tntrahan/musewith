@@ -3,9 +3,10 @@
 // site/templates/maker/maker.js.
 //
 // The template draws in a shadow root with the exact code the buyer copies (printTemplate), plus
-// edit marks. Click a piece to pick it, drag it to move, drag its corner dot to resize. Arrow
-// keys move the picked piece one step, Shift and an arrow resizes it. Everything snaps to the
-// grid. A box carries the pieces on it. The draft stays in this browser.
+// edit marks. Click a piece to pick it, drag it to move, drag a corner dot to resize. Arrow keys
+// move the picked piece half a column, Shift and an arrow resizes it. While dragging, pink guides
+// line pieces up with the page middle and other pieces, and the piece snaps to them. A box
+// carries the pieces on it. The draft stays in this browser.
 
 import fontsFile from "../../library/fonts.json";
 import { jcinkProblems } from "../lite/edit";
@@ -18,8 +19,12 @@ import {
   BORDER_STYLES,
   checkTemplate,
   designAdvice,
+  DESIGN_COLS,
   isHexColor,
   itemLook,
+  MAKER_VERSION,
+  placeItem,
+  upgradeTemplate,
   sortColumns,
   withTestEntries,
   type AlignMode,
@@ -68,6 +73,7 @@ const COPIES = "musewith-maker-copies";
 const HISTORY_MAX = 25;
 const COPIES_MAX = 12;
 const WIDE_PAGE = 50;
+const FINE = 2; // fine columns per design column: widths change in 2s so every width stays even
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
 const h = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, ...kids: (Node | string)[]): HTMLElementTagNameMap[K] => {
@@ -89,6 +95,11 @@ let lockSide = false; // while typing: redraw the page, keep the side panel and 
 let wideFor: string | null = null; // the list box open in the wide entries window
 let wideQuery = ""; // the wide entries window's search words
 let wideShown = WIDE_PAGE; // rows shown in the wide entries window
+interface Guide {
+  axis: "x" | "y"; // the axis the line marks: x is a vertical line at a column, y a level line at a row
+  at: number; // fine columns or rows
+}
+let guides: Guide[] = []; // shown while dragging, then cleared
 const past: string[] = [];
 const future: string[] = [];
 
@@ -108,7 +119,11 @@ function readCopies(): LocalCopy[] {
   try {
     const raw = JSON.parse(localStorage.getItem(COPIES) ?? "[]") as unknown;
     if (!Array.isArray(raw)) return [];
-    return raw.filter((c): c is LocalCopy => !!c && typeof c === "object" && typeof (c as LocalCopy).id === "string" && typeof (c as LocalCopy).name === "string" && typeof (c as LocalCopy).at === "string" && !checkTemplate((c as LocalCopy).spec, FONT_SET)).slice(0, COPIES_MAX);
+    return raw
+      .filter((c): c is LocalCopy => !!c && typeof c === "object" && typeof (c as LocalCopy).id === "string" && typeof (c as LocalCopy).name === "string" && typeof (c as LocalCopy).at === "string")
+      .map((c) => ({ ...c, spec: upgradeTemplate(c.spec) as TemplateSpec }))
+      .filter((c) => !checkTemplate(c.spec, FONT_SET))
+      .slice(0, COPIES_MAX);
   } catch {
     return [];
   }
@@ -141,8 +156,15 @@ function readHistory(): void {
   try {
     const raw = JSON.parse(localStorage.getItem(HISTORY) ?? "null") as { past?: unknown; future?: unknown } | null;
     const ok = (s: unknown): s is string => typeof s === "string" && s.length < 1_500_000;
-    if (Array.isArray(raw?.past)) past.push(...raw.past.filter(ok).slice(-HISTORY_MAX));
-    if (Array.isArray(raw?.future)) future.push(...raw.future.filter(ok).slice(0, HISTORY_MAX));
+    const up = (s: string) => {
+      try {
+        return JSON.stringify(upgradeTemplate(JSON.parse(s)));
+      } catch {
+        return s;
+      }
+    };
+    if (Array.isArray(raw?.past)) past.push(...raw.past.filter(ok).map(up).slice(-HISTORY_MAX));
+    if (Array.isArray(raw?.future)) future.push(...raw.future.filter(ok).map(up).slice(0, HISTORY_MAX));
   } catch {
     /* ignore bad history */
   }
@@ -152,7 +174,7 @@ function readDraft(): TemplateSpec | null {
   try {
     const raw = localStorage.getItem(DRAFT);
     if (!raw) return null;
-    const t = JSON.parse(raw) as TemplateSpec;
+    const t = upgradeTemplate(JSON.parse(raw)) as TemplateSpec;
     return checkTemplate(t, FONT_SET) ? null : t;
   } catch {
     return null;
@@ -206,7 +228,12 @@ const EDIT_CSS = `
 [data-mi].mk-sel2 { outline: 2px dashed #2563eb; outline-offset: -3px; z-index: 5; }
 [data-mi].mk-join { outline: 2px dashed #16a34a; outline-offset: -2px; background-color: rgba(22, 163, 74, .06); }
 .mk-handle { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: #2563eb; border: 2px solid #fff; cursor: nwse-resize; z-index: 6; }
-.mk-grid-lines { background-image: linear-gradient(to right, rgba(37, 99, 235, .07) 1px, transparent 1px); background-size: calc(100% / ${MAKER_COLS}) 100%; }
+.mk-handle[data-handle="nw"], .mk-handle[data-handle="se"] { cursor: nwse-resize; }
+.mk-handle[data-handle="ne"], .mk-handle[data-handle="sw"] { cursor: nesw-resize; }
+.mk-guide { position: absolute; z-index: 15; background: #ec4899; pointer-events: none; }
+.mk-guide-v { width: 2px; margin-left: -1px; }
+.mk-guide-h { height: 2px; margin-top: -1px; }
+.mk-grid-lines { background-image: linear-gradient(to right, rgba(37, 99, 235, .07) 1px, transparent 1px); background-size: calc(100% / ${DESIGN_COLS}) 100%; }
 .mk-empty { padding: 40px 16px; text-align: center; color: #666; font: 15px/1.5 system-ui, sans-serif; }
 `;
 // A post template shows inside a plain sample post when the buyer looks at it (TM3 follow-up,
@@ -247,6 +274,8 @@ function draw(): void {
   const sample = view === "look" && spec.kind === "post";
   const pageSample = view === "look" && spec.kind === "page";
   host.style.width = phone ? "375px" : `${MAKER_WIDTH[spec.kind] + (sample ? 206 : pageSample ? 48 : 2)}px`;
+  // Room above the canvas for the picked piece's toolbar, so it never covers a piece at the top.
+  host.style.marginTop = view === "edit" ? "28px" : "";
   const shown = view === "look" && testData ? withTestEntries(spec) : spec;
   const out = printTemplate(shown, { edit: view === "edit" });
   const testBtn = $("#mk-test") as HTMLButtonElement;
@@ -280,14 +309,37 @@ function draw(): void {
     const el = root.querySelector(`[data-mi="${picked}"]`);
     if (el) {
       // Outside the piece, like the toolbar: a shaped piece has a mask that would cut it off.
-      const host = $("#mk-host").getBoundingClientRect();
+      const hb = $("#mk-host").getBoundingClientRect();
       const r = el.getBoundingClientRect();
-      const dot = h("span", { class: "mk-handle", "data-handle": "1", "aria-hidden": "true" });
-      dot.style.left = `${r.right - host.left - 7}px`;
-      dot.style.top = `${r.bottom - host.top - 7}px`;
-      root.append(dot);
+      for (const [edge, left, top] of [["nw", true, true], ["ne", false, true], ["sw", true, false], ["se", false, false]] as const) {
+        const dot = h("span", { class: "mk-handle", "data-handle": edge, "aria-hidden": "true" });
+        dot.style.left = `${(left ? r.left : r.right) - hb.left - 7}px`;
+        dot.style.top = `${(top ? r.top : r.bottom) - hb.top - 7}px`;
+        root.append(dot);
+      }
       root.append(toolbar(el, item(picked)!));
     } else clearPicked();
+  }
+  if (view === "edit" && guides.length) {
+    const g = gridAt();
+    const grid = root.querySelector(`.${prefix()}-grid`) as HTMLElement | null;
+    if (g && grid) {
+      const gr = grid.getBoundingClientRect();
+      const hb = $("#mk-host").getBoundingClientRect();
+      for (const gd of guides) {
+        const line = h("span", { class: `mk-guide mk-guide-${gd.axis === "x" ? "v" : "h"}`, "aria-hidden": "true" });
+        if (gd.axis === "x") {
+          line.style.left = `${gr.left - hb.left + gd.at * g.col}px`;
+          line.style.top = `${gr.top - hb.top}px`;
+          line.style.height = `${gr.height}px`;
+        } else {
+          line.style.top = `${gr.top - hb.top + rowPx(g, gd.at)}px`;
+          line.style.left = `${gr.left - hb.left}px`;
+          line.style.width = `${gr.width}px`;
+        }
+        root.append(line);
+      }
+    }
   }
   if (!lockSide) side();
   updateUndo();
@@ -321,7 +373,7 @@ function toolbar(el: Element, it: Item): HTMLElement {
   const host = $("#mk-host").getBoundingClientRect();
   const r = el.getBoundingClientRect();
   bar.style.left = `${Math.max(0, r.left - host.left)}px`;
-  bar.style.top = `${Math.max(0, r.top - host.top - 40)}px`;
+  bar.style.top = `${r.top - host.top - 40}px`;
   return bar;
 }
 const turnTo = (t: TemplateSpec, id: string, deg: number): TemplateSpec => {
@@ -362,14 +414,78 @@ function gridAt(): { left: number; top: number; col: number; rows: number[] } | 
   }
   return { left: r.left, top: r.top, col: r.width / MAKER_COLS, rows };
 }
+// The row under a pointer, as a whole or fractional number, so dragging moves smoothly even
+// through a row that grew taller for its words.
 function rowAt(g: { top: number; rows: number[] }, clientY: number): number {
   const y = clientY - g.top;
-  if (y < 0) return 0;
-  let i = 0;
-  while (i + 1 < g.rows.length && g.rows[i + 1]! <= y) i++;
-  // Past the last row: count on in 8 px steps.
-  const last = g.rows.length ? g.rows[g.rows.length - 1]! : 0;
-  return y > last + 8 && i === g.rows.length - 1 ? i + Math.floor((y - last) / 8) : i;
+  if (y <= 0) return 0;
+  const rows = g.rows;
+  if (!rows.length) return y / MAKER_ROW;
+  for (let i = 0; i + 1 < rows.length; i++) {
+    if (y < rows[i + 1]!) {
+      const h = rows[i + 1]! - rows[i]!;
+      return i + (h > 0 ? (y - rows[i]!) / h : 0);
+    }
+  }
+  const last = rows.length - 1;
+  return last + (y - rows[last]!) / MAKER_ROW;
+}
+// The pixel top of a grid row (a fraction between two rows when needed).
+function rowPx(g: { top: number; rows: number[] }, r: number): number {
+  const rows = g.rows;
+  if (!rows.length) return r * MAKER_ROW;
+  if (r <= 0) return 0;
+  const i = Math.floor(r);
+  if (i + 1 < rows.length) return rows[i]! + (rows[i + 1]! - rows[i]!) * (r - i);
+  const last = rows.length - 1;
+  return rows[last]! + (r - last) * MAKER_ROW;
+}
+// While dragging, a piece pulls to the page middle, the page edges, and the edges and middles of
+// every other piece. The pointer position is continuous, so a piece near the middle snaps to it
+// and a piece can still be pulled clear of it. A guide marks every line it lines up with.
+// Widths are even, so the page middle is always a whole fine column.
+const SNAP_NEAR = 0.35; // fine columns or rows
+function snapFrame(f: Item["frame"], base: TemplateSpec, id: string): { frame: Item["frame"]; guides: Guide[] } {
+  const found: Guide[] = [];
+  const parents = parentsOf(base.items);
+  const others = base.items.filter((i) => i.id !== id && parents.get(i.id) !== id);
+  const xTargets = [0, MAKER_COLS / 2, MAKER_COLS];
+  const yTargets = [0];
+  for (const o of others) {
+    xTargets.push(o.frame.x, o.frame.x + o.frame.w / 2, o.frame.x + o.frame.w);
+    yTargets.push(o.frame.y, o.frame.y + o.frame.h);
+    if (o.frame.h % 2 === 0) yTargets.push(o.frame.y + o.frame.h / 2);
+  }
+  const unique = (list: number[]) => list.filter((v, n) => list.indexOf(v) === n);
+  const xAnchors = (x: number) => [x, x + f.w / 2, x + f.w];
+  const yAnchors = (y: number) => (f.h % 2 === 0 ? [y, y + f.h / 2, y + f.h] : [y, y + f.h]);
+  // Across
+  const cx = Math.max(0, Math.min(MAKER_COLS - f.w, f.x));
+  let sx: { x: number; at: number; d: number } | null = null;
+  for (const t of xTargets) {
+    for (const a of xAnchors(cx)) {
+      const d = t - a;
+      const nx = cx + d;
+      if (Math.abs(d) <= SNAP_NEAR && nx >= 0 && nx + f.w <= MAKER_COLS && (!sx || Math.abs(d) < Math.abs(sx.d))) sx = { x: nx, at: t, d };
+    }
+  }
+  const x = sx ? Math.round(sx.x) : Math.round(cx);
+  const hitX = unique([...(sx ? [sx.at] : []), ...xTargets.filter((t) => xAnchors(x).some((a) => Math.abs(a - t) < 1e-6))]);
+  for (const at of hitX) found.push({ axis: "x", at });
+  // Down
+  const cy = Math.max(0, f.y);
+  let sy: { y: number; at: number; d: number } | null = null;
+  for (const t of yTargets) {
+    for (const a of yAnchors(cy)) {
+      const d = t - a;
+      const ny = cy + d;
+      if (Math.abs(d) <= SNAP_NEAR && ny >= 0 && (!sy || Math.abs(d) < Math.abs(sy.d))) sy = { y: ny, at: t, d };
+    }
+  }
+  const y = sy ? Math.round(sy.y) : Math.round(cy);
+  const hitY = unique([...(sy ? [sy.at] : []), ...yTargets.filter((t) => yAnchors(y).some((a) => Math.abs(a - t) < 1e-6))]);
+  for (const at of hitY) found.push({ axis: "y", at });
+  return { frame: { x, y, w: f.w, h: f.h }, guides: found };
 }
 
 // A picture let go over a shape piece fills it: the shape becomes the picture's frame
@@ -431,7 +547,7 @@ function leavingList(base: TemplateSpec, done: TemplateSpec, id: string): boolea
 }
 let turning: { id: string; cx: number; cy: number; a0: number; t0: number; base: TemplateSpec; moved: boolean } | null = null;
 function wireStage(): void {
-  let drag: { id: string; resize: boolean; sx: number; sy: number; row0: number; f0: Item["frame"]; g: NonNullable<ReturnType<typeof gridAt>>; base: TemplateSpec; moved: boolean } | null = null;
+  let drag: { id: string; edge: string; sx: number; sy: number; row0: number; f0: Item["frame"]; g: NonNullable<ReturnType<typeof gridAt>>; base: TemplateSpec; moved: boolean } | null = null;
   root.addEventListener("pointerdown", (ev) => {
     const e = ev as PointerEvent;
     if (view !== "edit" || !spec) return;
@@ -449,15 +565,17 @@ function wireStage(): void {
       ($("#mk-host") as HTMLElement).setPointerCapture?.(e.pointerId);
       return;
     }
-    const el = t.closest("[data-handle]") && picked ? root.querySelector(`[data-mi="${picked}"]`) : t.closest("[data-mi]");
+    const handleEl = t.closest("[data-handle]");
+    const el = handleEl && picked ? root.querySelector(`[data-mi="${picked}"]`) : t.closest("[data-mi]");
     if (!el) {
       clearPicked();
+      guides = [];
       dropMark(null);
       draw();
       return;
     }
     const id = el.getAttribute("data-mi")!;
-    if ((e.shiftKey || e.ctrlKey || e.metaKey) && !t.closest("[data-handle]")) {
+    if ((e.shiftKey || e.ctrlKey || e.metaKey) && !handleEl) {
       e.preventDefault();
       togglePicked(id);
       return;
@@ -468,7 +586,8 @@ function wireStage(): void {
     e.preventDefault();
     extraPicked = [];
     picked = id;
-    drag = { id, resize: !!t.closest("[data-handle]"), sx: e.clientX, sy: e.clientY, row0: rowAt(g, e.clientY), f0: { ...it.frame }, g, base: spec, moved: false };
+    guides = [];
+    drag = { id, edge: handleEl?.getAttribute("data-handle") ?? "", sx: e.clientX, sy: e.clientY, row0: rowAt(g, e.clientY), f0: { ...it.frame }, g, base: spec, moved: false };
     ($("#mk-host") as HTMLElement).setPointerCapture?.(e.pointerId);
     draw();
     dropMark(id);
@@ -493,16 +612,48 @@ function wireStage(): void {
       return;
     }
     if (!drag || !spec) return;
-    const dc = Math.round((e.clientX - drag.sx) / drag.g.col);
-    const dr = rowAt(drag.g, e.clientY) - drag.row0;
     const f = drag.f0;
-    const next = drag.resize ? { ...f, w: Math.max(1, f.w + dc), h: Math.max(1, f.h + dr) } : { ...f, x: Math.max(0, Math.min(MAKER_COLS - f.w, f.x + dc)), y: Math.max(0, f.y + dr) };
     const cur = item(drag.id)!.frame;
-    if (next.x === cur.x && next.y === cur.y && next.w === cur.w && next.h === cur.h) return;
-    drag.moved = true;
-    spec = setFrame(drag.base, drag.id, next);
+    let next: Item["frame"];
+    let nextGuides: Guide[] = [];
+    if (drag.edge) {
+      const dc = (e.clientX - drag.sx) / drag.g.col;
+      const dr = Math.round(rowAt(drag.g, e.clientY) - drag.row0);
+      let { x, y, w, h } = f;
+      if (drag.edge.includes("e")) {
+        w = Math.min(MAKER_COLS - f.x, Math.max(FINE, f.w + FINE * Math.round(dc / FINE)));
+        w -= w % FINE;
+      }
+      if (drag.edge.includes("w")) {
+        w = Math.min(f.x + f.w, Math.max(FINE, f.w - FINE * Math.round(dc / FINE)));
+        w -= w % FINE;
+        w = Math.max(FINE, w);
+        x = f.x + f.w - w;
+      }
+      if (drag.edge.includes("s")) h = Math.max(1, f.h + dr);
+      if (drag.edge.includes("n")) {
+        h = Math.min(f.y + f.h, Math.max(1, f.h - dr));
+        y = f.y + f.h - h;
+      }
+      next = { x, y, w, h };
+    } else {
+      const dc = (e.clientX - drag.sx) / drag.g.col;
+      const dr = rowAt(drag.g, e.clientY) - drag.row0;
+      const raw = { ...f, x: f.x + dc, y: Math.max(0, f.y + dr) };
+      const snapped = snapFrame(raw, drag.base, drag.id);
+      next = snapped.frame;
+      nextGuides = snapped.guides;
+    }
+    const changed = next.x !== cur.x || next.y !== cur.y || next.w !== cur.w || next.h !== cur.h;
+    const guideChanged = JSON.stringify(nextGuides) !== JSON.stringify(guides);
+    if (!changed && !guideChanged) return;
+    guides = nextGuides;
+    if (changed) {
+      drag.moved = true;
+      spec = setFrame(drag.base, drag.id, next, { keepRiders: !!drag.edge });
+    }
     draw();
-    dropMark(drag.id);
+    if (changed) dropMark(drag.id);
   });
   const end = () => {
     dropMark(null);
@@ -518,8 +669,15 @@ function wireStage(): void {
     if (!drag || !spec) return;
     const d = drag;
     drag = null;
-    if (!d.moved) return;
-    const done = d.resize ? spec : framed(spec, d.id);
+    if (!d.moved) {
+      if (guides.length) {
+        guides = [];
+        draw();
+      }
+      return;
+    }
+    guides = [];
+    const done = d.edge ? spec : framed(spec, d.id);
     spec = d.base;
     if (change(done) && leavingList(d.base, done, d.id)) note("This piece left the list box. Its entry words are still in the table, but they no longer show.");
   };
@@ -556,6 +714,7 @@ function wireStage(): void {
     }
     if (e.key === "Escape") {
       clearPicked();
+      guides = [];
       dropMark(null);
       draw();
       return;
@@ -565,7 +724,8 @@ function wireStage(): void {
     if (!s) return;
     e.preventDefault();
     const f = it.frame;
-    change(setFrame(spec, it.id, e.shiftKey ? { ...f, w: f.w + s[0], h: f.h + s[1] } : { ...f, x: f.x + s[0], y: f.y + s[1] }));
+    if (e.shiftKey) change(setFrame(spec, it.id, { ...f, w: Math.max(FINE, f.w + (s[0] ? FINE * s[0] : 0)), h: Math.max(1, f.h + s[1]) }));
+    else change(setFrame(spec, it.id, { ...f, x: f.x + s[0], y: f.y + s[1] }));
   });
 }
 
@@ -748,7 +908,7 @@ function side(): void {
   panel.replaceChildren();
   if (!spec) return;
   const it = item(picked);
-  panel.append(it ? pieceCard(it) : h("p", { class: "small mk-hint" }, "Click a piece or a box to change it. Drag it to move it. Drag its corner dot to resize it."));
+  panel.append(it ? pieceCard(it) : h("p", { class: "small mk-hint" }, "Click a piece or a box to change it. Drag it to move it. Drag a corner dot to resize it. Pieces snap to the page middle and to each other."));
   if (selectedIds().length > 1) panel.append(alignCard());
   const advice = adviceCard();
   if (advice) panel.append(advice);
@@ -934,14 +1094,28 @@ function pieceCard(it: Item): HTMLElement {
   if (isBox(it)) card.append(...boxControls(it));
   if (BUTTON_KINDS.has(it.kind)) card.append(...buttonControls(it));
   if (it.repeat) card.append(listCard(it));
+  // One piece at a time: across its box, or across the page when it is not in a box.
+  const holderId = parentsOf(spec!.items).get(it.id);
+  const holder = holderId ? item(holderId) : null;
+  const place = h("div", { class: "mk-row" });
+  for (const mode of ["left", "center", "right"] as const) {
+    const b = h("button", { type: "button", class: "button button-quiet", "data-place": mode }, mode === "left" ? "Left" : mode === "center" ? "Center" : "Right");
+    b.addEventListener("click", () => change(placeItem(spec!, it.id, mode)));
+    place.append(b);
+  }
+  card.append(
+    h("h3", { class: "mk-h" }, "Place"),
+    place,
+    h("p", { class: "small" }, holder ? `Left, Center and Right place this piece inside the ${holder.kind === "listbox" ? "list box" : "box"}.` : "Left, Center and Right place this piece across the page. Center lands exactly on the middle line."),
+  );
   // Its size in pixels (Tracey, 2026-12-10: grid units confused, and dragging places it, so
-  // there is no place box). Sizes snap to the grid: a column across, 8 px down. Arrow keys
-  // still move a picked piece, and Shift with an arrow sizes it.
+  // there is no place box). Sizes snap to the grid: widths in 2 fine columns (one design column),
+  // heights in 8 px rows. Arrow keys still move a picked piece, and Shift with an arrow sizes it.
   const f = it.frame;
   const col = colPx(spec!.kind);
   const pos = h("div", { class: "mk-row mk-pos" });
   pos.append(
-    field("Width (px)", number(Math.round(f.w * col), Math.ceil(col), Math.round(MAKER_COLS * col), (v) => change(setFrame(spec!, it.id, { ...f, w: Math.max(1, Math.round(v / col)) })))),
+    field("Width (px)", number(Math.round(f.w * col), Math.ceil(col * FINE), Math.round(MAKER_COLS * col), (v) => change(setFrame(spec!, it.id, { ...f, w: Math.max(FINE, FINE * Math.round(v / (col * FINE))) })))),
     field("Height (px)", number(f.h * MAKER_ROW, MAKER_ROW, MAKER_ROWS_MAX * MAKER_ROW, (v) => change(setFrame(spec!, it.id, { ...f, h: Math.max(1, Math.round(v / MAKER_ROW)) })))),
     field("Turn (°)", number(it.turn ?? 0, -MAKER_TURN_MAX, MAKER_TURN_MAX, (v) => change(turnTo(spec!, it.id, v)))),
     field("Layer", number(it.layer ?? 0, -MAKER_LAYER_MAX, MAKER_LAYER_MAX, (v) => edit(it.id, (i) => (v ? (i.layer = v) : delete i.layer)))),
@@ -1356,7 +1530,7 @@ async function openSaved(id: string): Promise<void> {
   if (spec?.items.length && !confirm("Open this saved template? The one on screen stays only if you saved it.")) return;
   const r = await api(`/api/made/${encodeURIComponent(id)}`);
   if (!r.ok) return note(String(r.data.error ?? "It could not be opened."));
-  const t = r.data.spec as TemplateSpec;
+  const t = upgradeTemplate(r.data.spec) as TemplateSpec;
   if (checkTemplate(t, FONT_SET)) return note("This template can't be opened here.");
   savedId = id;
   past.length = 0;
@@ -1427,7 +1601,7 @@ function downloadText(filename: string, text: string, type = "text/plain"): void
 }
 function exportTemplateFile(): void {
   if (!spec) return;
-  downloadText(`${fileBase(spec)}-template.json`, JSON.stringify({ app: "musewith-template", v: 1, spec }, null, 2), "application/json");
+  downloadText(`${fileBase(spec)}-template.json`, JSON.stringify({ app: "musewith-template", v: MAKER_VERSION, spec }, null, 2), "application/json");
   note("Template file saved. Open it here or on another computer.");
 }
 async function importTemplateFile(file: File): Promise<void> {
@@ -1435,7 +1609,7 @@ async function importTemplateFile(file: File): Promise<void> {
   if (file.size > 4_000_000) return show("That template file is too large. Keep it under 4 MB.");
   try {
     const raw = JSON.parse(await file.text()) as unknown;
-    const t = (raw && typeof raw === "object" && "spec" in raw ? (raw as { spec?: unknown }).spec : raw) as TemplateSpec;
+    const t = upgradeTemplate(raw && typeof raw === "object" && "spec" in raw ? (raw as { spec?: unknown }).spec : raw) as TemplateSpec;
     const bad = checkTemplate(t, FONT_SET);
     if (bad) return show(`That file is not a template this maker can open: ${bad}.`);
     if (spec?.items.length && !confirm("Open this template file? Your current template is saved in this browser first.")) return;
