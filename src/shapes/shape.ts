@@ -192,6 +192,22 @@ const star = (): ShapePoint[] =>
     const rad = i % 2 ? 200 : 500;
     return { x: Math.round(500 + rad * Math.cos(a)), y: Math.round(500 + rad * Math.sin(a)) };
   });
+const polar = (deg: number, rad: number): { x: number; y: number } => ({
+  x: Math.round(500 + rad * Math.cos((deg * Math.PI) / 180)),
+  y: Math.round(500 + rad * Math.sin((deg * Math.PI) / 180)),
+});
+// Twelve soft scallops around a circle: valleys at 380, curves out to 515.
+const scallopCircle = (): ShapePoint[] =>
+  Array.from({ length: 12 }, (_, i) => {
+    const a = -90 + i * 30;
+    return { ...polar(a, 380), c: polar(a + 15, 515) };
+  });
+// Six round petals: tips at 470, valleys at 250, and a handle midway for each line.
+const flower = (): ShapePoint[] =>
+  Array.from({ length: 12 }, (_, i) => {
+    const a = -90 + i * 30;
+    return { ...polar(a, i % 2 ? 250 : 470), c: polar(a + 15, 440) };
+  });
 export const SHAPE_STARTS: Readonly<Record<string, { label: string; shape: Shape }>> = {
   square: { label: "Square", shape: { points: [{ x: 0, y: 0 }, { x: 1000, y: 0 }, { x: 1000, y: 1000 }, { x: 0, y: 1000 }] } },
   // A circle (Tracey, 2026-12-21): eight smooth points, with handles where the tangents meet.
@@ -225,6 +241,141 @@ export const SHAPE_STARTS: Readonly<Record<string, { label: string; shape: Shape
   star: { label: "Star", shape: { points: star() } },
   bubble: { label: "Speech bubble", shape: { points: [{ x: 0, y: 0, r: 60 }, { x: 1000, y: 0, r: 60 }, { x: 1000, y: 750, r: 60 }, { x: 380, y: 750 }, { x: 200, y: 1000 }, { x: 220, y: 750 }, { x: 0, y: 750, r: 60 }] } },
   wave: { label: "Wavy bottom", shape: { points: [{ x: 0, y: 0 }, { x: 1000, y: 0 }, { x: 1000, y: 850, c: { x: 875, y: 1000 } }, { x: 750, y: 850, c: { x: 625, y: 700 } }, { x: 500, y: 850, c: { x: 375, y: 1000 } }, { x: 250, y: 850, c: { x: 125, y: 700 } }, { x: 0, y: 850 }] } },
+  // Decorative starts (Tracey, 2026-12-22): scalloped edges, postage stamp, heart, leaf, cloud,
+  // flower, blob, sparkle, shield, chevron, soft box, pill and diamond.
+  scallopCircle: { label: "Scalloped circle", shape: { points: scallopCircle() } },
+  scallopSquare: {
+    label: "Scalloped square",
+    shape: {
+      points: [
+        { x: 120, y: 120, c: { x: 215, y: 0 } },
+        { x: 310, y: 120, c: { x: 405, y: 0 } },
+        { x: 500, y: 120, c: { x: 595, y: 0 } },
+        { x: 690, y: 120, c: { x: 785, y: 0 } },
+        { x: 880, y: 120, c: { x: 1000, y: 215 } },
+        { x: 880, y: 310, c: { x: 1000, y: 405 } },
+        { x: 880, y: 500, c: { x: 1000, y: 595 } },
+        { x: 880, y: 690, c: { x: 1000, y: 785 } },
+        { x: 880, y: 880, c: { x: 785, y: 1000 } },
+        { x: 690, y: 880, c: { x: 595, y: 1000 } },
+        { x: 500, y: 880, c: { x: 405, y: 1000 } },
+        { x: 310, y: 880, c: { x: 215, y: 1000 } },
+        { x: 120, y: 880, c: { x: 0, y: 785 } },
+        { x: 120, y: 690, c: { x: 0, y: 595 } },
+        { x: 120, y: 500, c: { x: 0, y: 405 } },
+        { x: 120, y: 310, c: { x: 0, y: 215 } },
+      ],
+    },
+  },
+  postageStamp: {
+    label: "Postage stamp",
+    shape: {
+      points: [
+        { x: 0, y: 0, c: { x: 125, y: 200 } },
+        { x: 250, y: 0, c: { x: 375, y: 200 } },
+        { x: 500, y: 0, c: { x: 625, y: 200 } },
+        { x: 750, y: 0, c: { x: 875, y: 200 } },
+        { x: 1000, y: 0, c: { x: 800, y: 125 } },
+        { x: 1000, y: 250, c: { x: 800, y: 375 } },
+        { x: 1000, y: 500, c: { x: 800, y: 625 } },
+        { x: 1000, y: 750, c: { x: 800, y: 875 } },
+        { x: 1000, y: 1000, c: { x: 875, y: 800 } },
+        { x: 750, y: 1000, c: { x: 625, y: 800 } },
+        { x: 500, y: 1000, c: { x: 375, y: 800 } },
+        { x: 250, y: 1000, c: { x: 125, y: 800 } },
+        { x: 0, y: 1000, c: { x: 200, y: 875 } },
+        { x: 0, y: 750, c: { x: 200, y: 625 } },
+        { x: 0, y: 500, c: { x: 200, y: 375 } },
+        { x: 0, y: 250, c: { x: 200, y: 125 } },
+      ],
+    },
+  },
+  heart: {
+    label: "Heart",
+    shape: {
+      points: [
+        { x: 500, y: 200, c: { x: 575, y: 55 } },
+        { x: 750, y: 75, c: { x: 930, y: 75 } },
+        { x: 955, y: 330, c: { x: 1000, y: 530 } },
+        { x: 820, y: 710, c: { x: 675, y: 890 } },
+        { x: 500, y: 1000, c: { x: 325, y: 890 } },
+        { x: 180, y: 710, c: { x: 0, y: 530 } },
+        { x: 45, y: 330, c: { x: 70, y: 75 } },
+        { x: 250, y: 75, c: { x: 425, y: 55 } },
+      ],
+    },
+  },
+  leaf: {
+    label: "Leaf",
+    shape: {
+      points: [
+        { x: 500, y: 0, c: { x: 900, y: 200 } },
+        { x: 940, y: 520, c: { x: 900, y: 820 } },
+        { x: 500, y: 1000, c: { x: 100, y: 820 } },
+        { x: 60, y: 520, c: { x: 100, y: 200 } },
+      ],
+    },
+  },
+  cloud: {
+    label: "Cloud",
+    shape: {
+      points: [
+        { x: 100, y: 820 },
+        { x: 900, y: 820, c: { x: 1000, y: 700 } },
+        { x: 880, y: 520, c: { x: 840, y: 220 } },
+        { x: 640, y: 420, c: { x: 490, y: 100 } },
+        { x: 340, y: 400, c: { x: 80, y: 180 } },
+        { x: 140, y: 600, c: { x: 20, y: 720 } },
+      ],
+    },
+  },
+  flower: { label: "Flower", shape: { points: flower() } },
+  blob: {
+    label: "Blob",
+    shape: {
+      points: [
+        { x: 500, y: 60, c: { x: 740, y: 80 } },
+        { x: 860, y: 280, c: { x: 970, y: 520 } },
+        { x: 800, y: 760, c: { x: 600, y: 950 } },
+        { x: 430, y: 940, c: { x: 180, y: 900 } },
+        { x: 120, y: 650, c: { x: 50, y: 360 } },
+        { x: 220, y: 220, c: { x: 340, y: 70 } },
+      ],
+    },
+  },
+  sparkle: {
+    label: "Sparkle",
+    shape: {
+      points: [
+        { x: 500, y: 0, c: { x: 560, y: 250 } },
+        { x: 630, y: 370, c: { x: 780, y: 450 } },
+        { x: 1000, y: 500, c: { x: 780, y: 550 } },
+        { x: 630, y: 630, c: { x: 560, y: 750 } },
+        { x: 500, y: 1000, c: { x: 440, y: 750 } },
+        { x: 370, y: 630, c: { x: 220, y: 550 } },
+        { x: 0, y: 500, c: { x: 220, y: 450 } },
+        { x: 370, y: 370, c: { x: 440, y: 250 } },
+      ],
+    },
+  },
+  shield: {
+    label: "Shield",
+    shape: {
+      points: [
+        { x: 120, y: 70 },
+        { x: 880, y: 70, c: { x: 950, y: 110 } },
+        { x: 940, y: 420, c: { x: 920, y: 640 } },
+        { x: 760, y: 760, c: { x: 640, y: 900 } },
+        { x: 500, y: 1000, c: { x: 360, y: 900 } },
+        { x: 240, y: 760, c: { x: 80, y: 640 } },
+        { x: 60, y: 420, c: { x: 50, y: 110 } },
+      ],
+    },
+  },
+  chevron: { label: "Chevron", shape: { points: [{ x: 0, y: 0 }, { x: 600, y: 0 }, { x: 1000, y: 500 }, { x: 600, y: 1000 }, { x: 0, y: 1000 }, { x: 400, y: 500 }] } },
+  softBox: { label: "Soft box", shape: { points: [{ x: 0, y: 0, r: 160 }, { x: 1000, y: 0, r: 160 }, { x: 1000, y: 1000, r: 160 }, { x: 0, y: 1000, r: 160 }] } },
+  pill: { label: "Pill", shape: { points: [{ x: 0, y: 250, r: 250 }, { x: 1000, y: 250, r: 250 }, { x: 1000, y: 750, r: 250 }, { x: 0, y: 750, r: 250 }] } },
+  diamond: { label: "Diamond", shape: { points: [{ x: 500, y: 0, r: 70 }, { x: 1000, y: 500, r: 70 }, { x: 500, y: 1000, r: 70 }, { x: 0, y: 500, r: 70 }] } },
 };
 
 // A shape piece's drawing: an SVG that stretches to its frame. Its fill and border come from the
