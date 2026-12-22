@@ -30,6 +30,53 @@ describe("shape model (SH1)", () => {
     expect(SHAPE_STARTS.folder!.shape).not.toEqual(SHAPE_STARTS.tab!.shape);
   });
 
+  it("includes the 14 decorative and useful starts", () => {
+    const labels: Record<string, string> = {
+      scallopCircle: "Scalloped circle",
+      scallopSquare: "Scalloped square",
+      postageStamp: "Postage stamp",
+      heart: "Heart",
+      leaf: "Leaf",
+      cloud: "Cloud",
+      flower: "Flower",
+      blob: "Blob",
+      sparkle: "Sparkle",
+      shield: "Shield",
+      chevron: "Chevron",
+      softBox: "Soft box",
+      pill: "Pill",
+      diamond: "Diamond",
+    };
+    for (const [name, label] of Object.entries(labels)) expect(SHAPE_STARTS[name]?.label, name).toBe(label);
+    const points = (name: string) => SHAPE_STARTS[name]!.shape.points;
+    expect(points("scallopCircle")).toHaveLength(12);
+    expect(points("scallopCircle").every((p) => !!p.c)).toBe(true);
+    expect(points("scallopSquare")).toHaveLength(16);
+    expect(points("scallopSquare").every((p) => !!p.c)).toBe(true);
+    expect(points("postageStamp")).toHaveLength(16);
+    expect(points("postageStamp").every((p) => !!p.c)).toBe(true);
+    expect(points("heart")).toHaveLength(8);
+    expect(points("heart").every((p) => !!p.c)).toBe(true);
+    expect(points("leaf")).toHaveLength(4);
+    expect(points("leaf").every((p) => !!p.c)).toBe(true);
+    expect(points("cloud")).toHaveLength(6);
+    expect(points("cloud").every((p, i) => i === 0 || !!p.c)).toBe(true);
+    expect(points("flower")).toHaveLength(12);
+    expect(points("flower").every((p) => !!p.c)).toBe(true);
+    expect(points("blob")).toHaveLength(6);
+    expect(points("blob").every((p) => !!p.c)).toBe(true);
+    expect(points("sparkle")).toHaveLength(8);
+    expect(points("sparkle").every((p) => !!p.c)).toBe(true);
+    expect(points("shield")).toHaveLength(7);
+    expect(points("chevron")).toHaveLength(6);
+    expect(points("chevron").every((p) => !p.c && !p.r)).toBe(true);
+    expect(points("softBox").every((p) => p.r === 160)).toBe(true);
+    expect(points("pill").every((p) => p.r === 250)).toBe(true);
+    expect(points("diamond").every((p) => p.r === 70)).toBe(true);
+    // Every start is a different drawing, so the menu never shows two the same.
+    expect(new Set(Object.keys(SHAPE_STARTS).map((k) => shapeKey(SHAPE_STARTS[k]!.shape))).size).toBe(Object.keys(SHAPE_STARTS).length);
+  });
+
   it("refuses anything but whole numbers inside the box", () => {
     expect(checkShape({ points: [{ x: 0, y: 0 }, { x: 10, y: 0 }] })).toMatch(/at least/);
     expect(checkShape({ points: Array.from({ length: SHAPE_MAX_POINTS + 1 }, (_, i) => ({ x: i, y: 0 })) })).toMatch(/at most/);
