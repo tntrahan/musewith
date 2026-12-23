@@ -54,8 +54,11 @@ describe("shape model (SH1)", () => {
     expect(points("scallopCircle").every((p) => !!p.c)).toBe(true);
     expect(points("scallopSquare")).toHaveLength(16);
     expect(points("scallopSquare").every((p) => !!p.c)).toBe(true);
-    expect(points("postageStamp")).toHaveLength(16);
-    expect(points("postageStamp").every((p) => !!p.c)).toBe(true);
+    // A postage stamp: four square corners and five round perforations down each side.
+    expect(points("postageStamp")).toHaveLength(44);
+    expect(points("postageStamp").filter((p) => !p.c && [0, 1000].includes(p.x) && [0, 1000].includes(p.y))).toHaveLength(4);
+    expect(points("postageStamp").filter((p) => !!p.c)).toHaveLength(20);
+    expect(shapePath(SHAPE_STARTS.postageStamp!.shape).match(/Q/g)).toHaveLength(20);
     expect(points("heart")).toHaveLength(8);
     expect(points("heart").every((p) => !!p.c)).toBe(true);
     expect(points("leaf")).toHaveLength(4);

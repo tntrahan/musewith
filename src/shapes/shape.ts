@@ -208,6 +208,33 @@ const flower = (): ShapePoint[] =>
     const a = -90 + i * 30;
     return { ...polar(a, i % 2 ? 250 : 470), c: polar(a + 15, 440) };
   });
+// A postage stamp (Tracey, 2026-12-23): a square edge with five small round perforations cut
+// into each side. Each perforation is a curve handle pulled straight in from the edge, so the
+// curve reaches half the handle's depth (55): a round bite half as wide as its 110 width.
+const postageStamp = (): ShapePoint[] => {
+  const edge = 1000;
+  const cut = 110; // perforation width
+  const gap = 62;
+  const first = 101; // corner margin: 101 before the first bite, 101 after the last
+  const depth = 110; // handle depth, twice the bite's depth
+  const marks = Array.from({ length: 5 }, (_, i) => {
+    const a = first + i * (cut + gap);
+    return [a, a + cut] as const;
+  });
+  const pts: ShapePoint[] = [{ x: 0, y: 0 }];
+  // Top edge, left to right.
+  for (const [a, b] of marks) pts.push({ x: a, y: 0, c: { x: (a + b) / 2, y: depth } }, { x: b, y: 0 });
+  pts.push({ x: edge, y: 0 });
+  // Right edge, top to bottom.
+  for (const [a, b] of marks) pts.push({ x: edge, y: a, c: { x: edge - depth, y: (a + b) / 2 } }, { x: edge, y: b });
+  pts.push({ x: edge, y: edge });
+  // Bottom edge, right to left.
+  for (const [a, b] of [...marks].reverse()) pts.push({ x: b, y: edge, c: { x: (a + b) / 2, y: edge - depth } }, { x: a, y: edge });
+  pts.push({ x: 0, y: edge });
+  // Left edge, bottom to top.
+  for (const [a, b] of [...marks].reverse()) pts.push({ x: 0, y: b, c: { x: depth, y: (a + b) / 2 } }, { x: 0, y: a });
+  return pts;
+};
 export const SHAPE_STARTS: Readonly<Record<string, { label: string; shape: Shape }>> = {
   square: { label: "Square", shape: { points: [{ x: 0, y: 0 }, { x: 1000, y: 0 }, { x: 1000, y: 1000 }, { x: 0, y: 1000 }] } },
   // A circle (Tracey, 2026-12-21): eight smooth points, with handles where the tangents meet.
@@ -264,29 +291,7 @@ export const SHAPE_STARTS: Readonly<Record<string, { label: string; shape: Shape
       ],
     },
   },
-  postageStamp: {
-    label: "Postage stamp",
-    shape: {
-      points: [
-        { x: 0, y: 0, c: { x: 125, y: 200 } },
-        { x: 250, y: 0, c: { x: 375, y: 200 } },
-        { x: 500, y: 0, c: { x: 625, y: 200 } },
-        { x: 750, y: 0, c: { x: 875, y: 200 } },
-        { x: 1000, y: 0, c: { x: 800, y: 125 } },
-        { x: 1000, y: 250, c: { x: 800, y: 375 } },
-        { x: 1000, y: 500, c: { x: 800, y: 625 } },
-        { x: 1000, y: 750, c: { x: 800, y: 875 } },
-        { x: 1000, y: 1000, c: { x: 875, y: 800 } },
-        { x: 750, y: 1000, c: { x: 625, y: 800 } },
-        { x: 500, y: 1000, c: { x: 375, y: 800 } },
-        { x: 250, y: 1000, c: { x: 125, y: 800 } },
-        { x: 0, y: 1000, c: { x: 200, y: 875 } },
-        { x: 0, y: 750, c: { x: 200, y: 625 } },
-        { x: 0, y: 500, c: { x: 200, y: 375 } },
-        { x: 0, y: 250, c: { x: 200, y: 125 } },
-      ],
-    },
-  },
+  postageStamp: { label: "Postage stamp", shape: { points: postageStamp() } },
   heart: {
     label: "Heart",
     shape: {

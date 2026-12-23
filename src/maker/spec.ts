@@ -38,13 +38,41 @@ export const BORDER_STYLES = ["solid", "dashed", "dotted", "double", "groove", "
 export type BorderStyle = (typeof BORDER_STYLES)[number];
 // A border color is a theme color, or any #rrggbb color.
 export type BorderColor = Role | `#${string}`;
+export const BORDER_WIDTH_MAX = 50;
+// Each side of a border can take its own color, width and line type (Tracey, 2026-12-23).
+// Anything left out follows the shared border.
+export const BORDER_SIDES = ["top", "right", "bottom", "left"] as const;
+export type BorderSideName = (typeof BORDER_SIDES)[number];
+export interface BorderSide {
+  line?: BorderColor | "none";
+  lineW?: number; // px, 0 to BORDER_WIDTH_MAX
+  lineStyle?: BorderStyle;
+}
+export type BorderSides = Partial<Record<BorderSideName, BorderSide>>;
 
+// The main background: the box around the whole template (Tracey, 2026-12-23). Width falls
+// back to the template width for its kind, padding to 16 px and height to fitting the pieces.
+export const MAIN_WIDTH = [200, 1600] as const;
+export const MAIN_HEIGHT = [0, 4000] as const;
+export const MAIN_PAD = [0, 120] as const;
+export const MAIN_RADIUS = [0, 200] as const;
+export interface MainBox {
+  w?: number; // width px
+  h?: number; // minimum height px, 0 fits the pieces
+  pad?: number; // padding px
+  radius?: number; // corners px
+  line?: BorderColor | "none";
+  lineW?: number; // px, 0 to BORDER_WIDTH_MAX
+  lineStyle?: BorderStyle;
+  sides?: BorderSides;
+}
 export interface Look {
   colors: Record<Role, string>;
   head: string; // a font from library/fonts.json
   body: string;
   size: number; // body text px, 13 to 18
   radius: number; // box corners px, 0 to 40
+  main?: MainBox; // the main background's size and borders
 }
 export interface Frame {
   x: number;
@@ -69,8 +97,9 @@ export interface PieceStyle {
   lineH?: number; // line height percent, 100 to 240 (160 is the base)
   track?: number; // letter spacing, -1 to 10 px
   border?: BorderColor | "none"; // border around any non-box piece
-  borderW?: number; // border width px, 0 to 12
+  borderW?: number; // border width px, 0 to BORDER_WIDTH_MAX
   borderStyle?: BorderStyle; // line type, solid when missing
+  sides?: BorderSides; // borders on each side, over the shared border
   shadow?: boolean; // drop shadow under any non-box piece
   hoverBg?: Role | "none"; // button fill on hover and keyboard focus
   hoverColor?: Role; // button words on hover and keyboard focus
@@ -80,6 +109,7 @@ export interface BoxStyle {
   line?: BorderColor | "none";
   lineW?: number;
   lineStyle?: BorderStyle;
+  sides?: BorderSides; // borders on each side, over the shared border
   radius?: number;
   shadow?: boolean;
   picture?: string;
@@ -204,6 +234,21 @@ const roleOrNone = (v: unknown) => v === undefined || v === "none" || isRole(v);
 export const isHexColor = (v: unknown): v is `#${string}` => typeof v === "string" && HEX.test(v);
 const borderOrNone = (v: unknown) => v === undefined || v === "none" || isRole(v) || isHexColor(v);
 const isBorderStyle = (v: unknown) => v === undefined || (typeof v === "string" && (BORDER_STYLES as readonly string[]).includes(v));
+const isBorderWidth = (v: unknown) => isInt(v, 0, BORDER_WIDTH_MAX);
+// Why per-side borders can't be used, or null.
+function checkSides(sides: unknown): string | null {
+  if (sides === undefined) return null;
+  if (!sides || typeof sides !== "object" || Array.isArray(sides)) return "Borders on each side must be an object";
+  for (const [side, raw] of Object.entries(sides as Record<string, unknown>)) {
+    if (!(BORDER_SIDES as readonly string[]).includes(side)) return `Unknown border side "${side}"`;
+    if (raw === undefined) continue;
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return `The ${side} border must be an object`;
+    const sd = raw as Record<string, unknown>;
+    if (Object.keys(sd).some((k) => !["line", "lineW", "lineStyle"].includes(k))) return `The ${side} border has an unknown setting`;
+    if (!borderOrNone(sd.line) || !isBorderStyle(sd.lineStyle) || (sd.lineW !== undefined && !isBorderWidth(sd.lineW))) return `Bad ${side} border`;
+  }
+  return null;
+}
 
 // Why a template can't be used, or null. fonts: the names the buyer may pick.
 export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
@@ -215,6 +260,23 @@ export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
   if (!l || !ROLE_KEYS.every((r) => typeof l.colors?.[r] === "string" && HEX.test(l.colors[r]))) return "Colors are #rrggbb";
   if (!fonts.has(l.head) || !fonts.has(l.body)) return "Pick fonts from the list";
   if (!isInt(l.size, 13, 18) || !isInt(l.radius, 0, 40)) return "Text size or corners out of range";
+  if (l.main !== undefined) {
+    const m = l.main as Record<string, unknown>;
+    if (!m || typeof m !== "object" || Array.isArray(m)) return "Bad main background";
+    if (Object.keys(m).some((k) => !["w", "h", "pad", "radius", "line", "lineW", "lineStyle", "sides"].includes(k))) return "Bad main background";
+    if (
+      (m.w !== undefined && !isInt(m.w, MAIN_WIDTH[0], MAIN_WIDTH[1])) ||
+      (m.h !== undefined && !isInt(m.h, MAIN_HEIGHT[0], MAIN_HEIGHT[1])) ||
+      (m.pad !== undefined && !isInt(m.pad, MAIN_PAD[0], MAIN_PAD[1])) ||
+      (m.radius !== undefined && !isInt(m.radius, MAIN_RADIUS[0], MAIN_RADIUS[1])) ||
+      !borderOrNone(m.line) ||
+      !isBorderStyle(m.lineStyle) ||
+      (m.lineW !== undefined && !isBorderWidth(m.lineW))
+    )
+      return "Bad main background";
+    const badMain = checkSides(m.sides);
+    if (badMain) return badMain;
+  }
   if (!Array.isArray(s.items) || s.items.length > MAKER_ITEMS_MAX) return `A template holds up to ${MAKER_ITEMS_MAX} pieces`;
   const ids = new Set<string>();
   for (const i of s.items) {
@@ -256,12 +318,14 @@ export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
         (st.track !== undefined && !isInt(st.track, -1, 10)) ||
         !borderOrNone(st.border) ||
         !isBorderStyle(st.borderStyle) ||
-        (st.borderW !== undefined && !isInt(st.borderW, 0, 12)) ||
+        (st.borderW !== undefined && !isBorderWidth(st.borderW)) ||
         (st.shadow !== undefined && typeof st.shadow !== "boolean") ||
         !roleOrNone(st.hoverBg) ||
         (st.hoverColor !== undefined && !isRole(st.hoverColor))
       )
         return "Bad words style";
+      const badStSides = checkSides(st.sides);
+      if (badStSides) return badStSides;
       if (st.gradTo !== undefined && (st.bg === undefined || st.bg === "none")) return "Pick a fill before a gradient";
     }
     if (i.box) {
@@ -270,13 +334,15 @@ export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
         !roleOrNone(b.fill) ||
         !borderOrNone(b.line) ||
         !isBorderStyle(b.lineStyle) ||
-        (b.lineW !== undefined && !isInt(b.lineW, 0, 12)) ||
+        (b.lineW !== undefined && !isBorderWidth(b.lineW)) ||
         (b.radius !== undefined && !isInt(b.radius, 0, 200)) ||
         (b.gradTo !== undefined && !isRole(b.gradTo)) ||
         (b.gradAngle !== undefined && !isInt(b.gradAngle, 0, 360)) ||
         (b.picture !== undefined && b.picture !== "" && !isSafeImage(b.picture))
       )
         return "Bad box style";
+      const badSides = checkSides(b.sides);
+      if (badSides) return badSides;
       if (b.shape && checkShape(b.shape, ROLE_KEYS)) return checkShape(b.shape, ROLE_KEYS);
     }
     if (i.shape && i.kind !== "shape" && k.holds !== "picture") return "Only shapes and pictures take a drawn shape";
@@ -481,8 +547,42 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
   // A theme color prints as its variable. Any #rrggbb border color prints as written.
   const col = (c: BorderColor) => (isHexColor(c) ? c.toLowerCase() : v(c as Role));
   const edge = (w: number | undefined, style: BorderStyle | undefined, c: BorderColor) => `border: ${w ?? 1}px ${style ?? "solid"} ${col(c)}`;
+  // One element's borders: the shared border, then each side that sets its own. A side takes
+  // its color, width and line type from the shared border unless it sets its own.
+  const bordersCss = (base: { c?: BorderColor | "none"; w?: number; s?: BorderStyle }, sides: BorderSides | undefined): string[] => {
+    const out: string[] = [];
+    const on = (c: BorderColor | "none" | undefined, w: number | undefined) => !!c && c !== "none" && (w ?? 1) > 0;
+    if (on(base.c, base.w)) out.push(edge(base.w, base.s, base.c as BorderColor));
+    if (sides) {
+      for (const side of BORDER_SIDES) {
+        const sd = sides[side];
+        if (!sd) continue;
+        const c = sd.line !== undefined ? sd.line : base.c;
+        const w = sd.lineW !== undefined ? sd.lineW : (base.w ?? 1);
+        const st = sd.lineStyle !== undefined ? sd.lineStyle : base.s;
+        out.push(on(c, w) ? `border-${side}: ${w}px ${st ?? "solid"} ${col(c as BorderColor)}` : `border-${side}: 0`);
+      }
+    }
+    return out;
+  };
+  // The main background: the box around the whole template.
+  const main = t.look.main;
+  const rootCss = [
+    main?.w ? `width: ${main.w}px; max-width: 100%` : `max-width: ${MAKER_WIDTH[t.kind]}px`,
+    "margin: 24px auto",
+    `padding: ${main?.pad ?? 16}px`,
+    ...(main?.h ? [`min-height: ${main.h}px`] : []),
+    ...(main?.radius ? [`border-radius: ${main.radius}px`] : []),
+    `background: ${v("bg")}`,
+    `color: ${v("text")}`,
+    `font: ${size}px/1.6 '${body}', serif`,
+    "text-align: left",
+    "box-sizing: border-box",
+    "overflow-wrap: anywhere",
+    ...bordersCss({ c: main?.line, w: main?.lineW, s: main?.lineStyle }, main?.sides),
+  ];
   css.push(
-    `.${P} { max-width: ${MAKER_WIDTH[t.kind]}px; margin: 24px auto; padding: 16px; background: ${v("bg")}; color: ${v("text")}; font: ${size}px/1.6 '${body}', serif; text-align: left; box-sizing: border-box; overflow-wrap: anywhere; }`,
+    `.${P} { ${rootCss.join("; ")}; }`,
     `.${P} * { box-sizing: border-box; }`,
     `.${P} p { margin: 0 0 .7em; } .${P} p:last-child { margin-bottom: 0; }`,
     `.${P} h2 { margin: 0; font: inherit; }`,
@@ -539,7 +639,7 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
     if (st.lineH !== undefined) d.push(`line-height: ${st.lineH / 100}`);
     if (st.track !== undefined) d.push(`letter-spacing: ${st.track}px`);
     if (!BUTTON_KINDS.has(i.kind)) {
-      if (st.border && st.border !== "none" && (st.borderW ?? 1) > 0) d.push(edge(st.borderW, st.borderStyle, st.border));
+      d.push(...bordersCss({ c: st.border, w: st.borderW, s: st.borderStyle }, st.sides));
       if (st.shadow) d.push("box-shadow: 0 4px 12px rgba(0, 0, 0, .18)");
     }
     // A shape piece, or a picture framed by a shape dropped on it (Tracey, 2026-12-10).
@@ -558,7 +658,7 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
     else if (b.gradTo) d.push(`background: linear-gradient(${b.gradAngle ?? 135}deg, ${v(b.fill ?? "accent")}, ${v(b.gradTo)})`);
     else if (b.fill) d.push(`background-color: ${v(b.fill)}`);
     if (i.st?.color) d.push(`color: ${v(i.st.color)}`);
-    if (b.line && b.line !== "none" && (b.lineW ?? 1) > 0) d.push(edge(b.lineW, b.lineStyle, b.line));
+    d.push(...bordersCss({ c: b.line, w: b.lineW, s: b.lineStyle }, b.sides));
     if (b.radius !== undefined) d.push(`border-radius: ${b.radius}px`);
     if (b.shadow) d.push("box-shadow: 0 4px 12px rgba(0, 0, 0, .18)");
     if (i.st?.size) d.push(`font-size: ${i.st.size}px`);
@@ -578,7 +678,7 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
       else d.push(`background-color: ${v(fill)}`);
     }
     if (b.picture) d.push(`background-image: url('${b.picture}')`, "background-size: cover", "background-position: center");
-    if (b.line && b.line !== "none" && (b.lineW ?? 1) > 0) d.push(edge(b.lineW, b.lineStyle, b.line));
+    d.push(...bordersCss({ c: b.line, w: b.lineW, s: b.lineStyle }, b.sides));
     if (b.radius !== undefined) d.push(`border-radius: ${b.radius}px`);
     if (b.shadow) d.push("box-shadow: 0 6px 18px rgba(0, 0, 0, .18)");
     if (b.shape) d.push(...shapeBoxMask(b.shape));
@@ -846,7 +946,7 @@ export function pasteEntries(text: string, cols: { key: string; label?: string }
 
 // ---------- Visual looks, alignment, advice and test entries ----------
 
-const BOX_STYLE_KEYS = ["fill", "line", "lineW", "lineStyle", "radius", "shadow", "gradTo", "gradAngle"] as const;
+const BOX_STYLE_KEYS = ["fill", "line", "lineW", "lineStyle", "sides", "radius", "shadow", "gradTo", "gradAngle"] as const;
 export interface ItemLook {
   st?: PieceStyle;
   box?: BoxStyle;
@@ -878,6 +978,7 @@ export function applyLook(target: Item, look: ItemLook): Item {
     if (fromSt.border !== undefined) b.line = fromSt.border;
     if (fromSt.borderW !== undefined) b.lineW = fromSt.borderW;
     if (fromSt.borderStyle !== undefined) b.lineStyle = fromSt.borderStyle;
+    if (fromSt.sides !== undefined) b.sides = structuredClone(fromSt.sides);
     if (fromSt.shadow) b.shadow = true;
     return b;
   };
@@ -891,6 +992,7 @@ export function applyLook(target: Item, look: ItemLook): Item {
     if (fromBox.line !== undefined) s.border = fromBox.line;
     if (fromBox.lineW !== undefined) s.borderW = fromBox.lineW;
     if (fromBox.lineStyle !== undefined) s.borderStyle = fromBox.lineStyle;
+    if (fromBox.sides !== undefined) s.sides = structuredClone(fromBox.sides);
     if (fromBox.shadow) s.shadow = true;
     return s;
   };

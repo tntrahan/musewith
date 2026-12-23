@@ -16,7 +16,9 @@ import {
   addPiece,
   alignItems,
   applyLook,
+  BORDER_SIDES,
   BORDER_STYLES,
+  BORDER_WIDTH_MAX,
   checkTemplate,
   designAdvice,
   DESIGN_COLS,
@@ -29,9 +31,13 @@ import {
   withTestEntries,
   type AlignMode,
   type BorderColor,
+  type BorderSide,
+  type BorderSides,
+  type BorderSideName,
   type BorderStyle,
   type ItemLook,
   type Look,
+  type MainBox,
   DRAWER_GROUPS,
   emptyTemplate,
   FONT_SIZE,
@@ -48,6 +54,10 @@ import {
   MAKER_ENTRIES_MAX,
   MAKER_NAME_MAX,
   MAKER_WIDTH,
+  MAIN_HEIGHT,
+  MAIN_PAD,
+  MAIN_RADIUS,
+  MAIN_WIDTH,
   pasteEntries,
   PIECES,
   printTemplate,
@@ -273,7 +283,7 @@ function draw(): void {
   const host = $("#mk-host");
   const sample = view === "look" && spec.kind === "post";
   const pageSample = view === "look" && spec.kind === "page";
-  host.style.width = phone ? "375px" : `${MAKER_WIDTH[spec.kind] + (sample ? 206 : pageSample ? 48 : 2)}px`;
+  host.style.width = phone ? "375px" : `${(spec.look.main?.w ?? MAKER_WIDTH[spec.kind]) + (sample ? 206 : pageSample ? 48 : 2)}px`;
   // Room above the canvas for the picked piece's toolbar, so it never covers a piece at the top.
   host.style.marginTop = view === "edit" ? "28px" : "";
   const shown = view === "look" && testData ? withTestEntries(spec) : spec;
@@ -834,10 +844,10 @@ const roleOptions = (none: boolean): [string, string][] => [...(none ? ([["none"
 const BORDER_STYLE_WORDS: Record<BorderStyle, string> = { solid: "Solid", dashed: "Dashed", dotted: "Dotted", double: "Double", groove: "Groove", ridge: "Ridge", inset: "Inset", outset: "Outset" };
 // A border color choice: None, a theme color, or Custom color for any color. Custom shows a
 // color picker, which starts from the current theme color.
-function borderColorField(value: BorderColor | "none" | undefined, look: Look, on: (v: BorderColor | "none") => void): HTMLElement[] {
+function borderColorField(value: BorderColor | "none" | undefined, look: Look, on: (v: BorderColor | "none") => void, label = "Border"): HTMLElement[] {
   const cur = value ?? "none";
   const hex = isHexColor(cur);
-  const pick = h("input", { type: "color", value: hex ? cur.toLowerCase() : look.colors.line, "data-fk": "border-custom-color" });
+  const pick = h("input", { type: "color", value: hex ? cur.toLowerCase() : look.colors.line });
   pick.addEventListener("change", () => on(pick.value as BorderColor));
   const sel = select(
     [["none", "None"], ...ROLE_KEYS.map((r) => [r, ROLES[r]] as [string, string]), ["custom", "Custom color"]],
@@ -847,13 +857,72 @@ function borderColorField(value: BorderColor | "none" | undefined, look: Look, o
       else on(hex ? cur : (cur !== "none" && cur in look.colors ? look.colors[cur as Role] : look.colors.line) as BorderColor);
     },
   );
-  return hex ? [field("Border", sel), field("Custom color", pick)] : [field("Border", sel)];
+  return hex ? [field(label, sel), field(`${label} custom color`, pick)] : [field(label, sel)];
 }
-const borderStyleField = (value: BorderStyle | undefined, on: (v: BorderStyle | undefined) => void) =>
+const borderStyleField = (value: BorderStyle | undefined, on: (v: BorderStyle | undefined) => void, label = "Border style") =>
   field(
-    "Border style",
+    label,
     select(BORDER_STYLES.map((b) => [b, BORDER_STYLE_WORDS[b]] as [string, string]), value ?? "solid", (v) => on(v === "solid" ? undefined : (v as BorderStyle))),
   );
+// Each side of a border can take its own color, width and line type (Tracey, 2026-12-23).
+// "Same as border" follows the shared border above it. None turns that side off.
+function borderSidesControls(
+  base: { c?: BorderColor | "none"; w?: number; s?: BorderStyle },
+  sides: BorderSides | undefined,
+  look: Look,
+  put: (next: BorderSides | undefined) => void,
+): HTMLElement[] {
+  const patch = (name: BorderSideName, change: Partial<BorderSide>) => {
+    const cur = { ...(sides?.[name] ?? {}), ...change };
+    for (const k of Object.keys(cur) as (keyof BorderSide)[]) if (cur[k] === undefined) delete cur[k];
+    const next: BorderSides = { ...(sides ?? {}) };
+    if (Object.keys(cur).length) next[name] = cur;
+    else delete next[name];
+    put(Object.keys(next).length ? next : undefined);
+  };
+  const baseColor = base.c && base.c !== "none" ? (isHexColor(base.c) ? base.c : look.colors[base.c as Role]) : look.colors.line;
+  const out: HTMLElement[] = [
+    h("h3", { class: "mk-h" }, "Each side"),
+    h("p", { class: "small" }, "Same as border follows the border above. None turns that side off. Width goes up to 50 px. Double, groove, ridge, inset and outset show best at 3 px or more."),
+  ];
+  for (const name of BORDER_SIDES) {
+    const sd = sides?.[name];
+    const word = name.charAt(0).toUpperCase() + name.slice(1);
+    const hex = isHexColor(sd?.line);
+    const colorSel = select(
+      [["same", "Same as border"], ["none", "None"], ...ROLE_KEYS.map((r) => [r, ROLES[r]] as [string, string]), ["custom", "Custom color"]],
+      hex ? "custom" : sd?.line ?? "same",
+      (v) => {
+        if (v === "same") patch(name, { line: undefined });
+        else if (v === "none") patch(name, { line: "none" });
+        else if (v === "custom") patch(name, { line: (hex ? String(sd!.line) : baseColor) as BorderColor });
+        else patch(name, { line: v as Role });
+      },
+    );
+    out.push(
+      h(
+        "div",
+        { class: "mk-row" },
+        field(`${word} border`, colorSel),
+        field(`${word} border width`, number(sd?.lineW ?? base.w ?? 1, 0, BORDER_WIDTH_MAX, (v) => patch(name, { lineW: v }))),
+        field(
+          `${word} border style`,
+          select(
+            [["same", "Same as border"], ...BORDER_STYLES.map((b) => [b, BORDER_STYLE_WORDS[b]] as [string, string])],
+            sd?.lineStyle ?? "same",
+            (v) => patch(name, { lineStyle: v === "same" ? undefined : (v as BorderStyle) }),
+          ),
+        ),
+      ),
+    );
+    if (hex) {
+      const pick = h("input", { type: "color", value: String(sd!.line).toLowerCase() });
+      pick.addEventListener("change", () => patch(name, { line: pick.value as BorderColor }));
+      out.push(field(`${word} border custom color`, pick));
+    }
+  }
+  return out;
+}
 function edit(id: string, fn: (i: Item) => void): void {
   if (!spec) return;
   const next = structuredClone(spec);
@@ -1140,9 +1209,10 @@ function borderControls(it: Item): HTMLElement[] {
     h(
       "div",
       { class: "mk-row" },
-      field("Border width", number(st.borderW ?? 1, 0, 12, (v) => set((s) => (v ? (s.borderW = v) : delete s.borderW)))),
+      field("Border width", number(st.borderW ?? 1, 0, BORDER_WIDTH_MAX, (v) => set((s) => (v ? (s.borderW = v) : delete s.borderW)))),
       borderStyleField(st.borderStyle, (v) => set((s) => (v ? (s.borderStyle = v) : delete s.borderStyle))),
     ),
+    ...borderSidesControls({ c: st.border, w: st.borderW, s: st.borderStyle }, st.sides, spec!.look, (sides) => set((s) => (sides ? (s.sides = sides) : delete s.sides))),
     check("Shadow", !!st.shadow, (v) => set((s) => (v ? (s.shadow = true) : delete s.shadow))),
     h("p", { class: "small" }, "Border and shadow sit around this piece. Set Border to None to turn them off. Custom color takes any color. Double and Groove show at 3 px or more."),
   ];
@@ -1166,9 +1236,10 @@ function buttonControls(it: Item): HTMLElement[] {
     h(
       "div",
       { class: "mk-row" },
-      field("Border width", number(b.lineW ?? 1, 0, 12, (v) => set((s) => (s.lineW = v)))),
+      field("Border width", number(b.lineW ?? 1, 0, BORDER_WIDTH_MAX, (v) => set((s) => (s.lineW = v)))),
       borderStyleField(b.lineStyle, (v) => set((s) => (v ? (s.lineStyle = v) : delete s.lineStyle))),
     ),
+    ...borderSidesControls({ c: b.line, w: b.lineW, s: b.lineStyle }, b.sides, spec!.look, (sides) => set((s) => (sides ? (s.sides = sides) : delete s.sides))),
     field("Corners (px)", number(b.radius ?? 200, 0, 200, (v) => set((s) => (s.radius = v)))),
     check("Shadow", !!b.shadow, (v) => set((s) => (s.shadow = v || undefined))),
     h(
@@ -1199,9 +1270,10 @@ function boxControls(it: Item): HTMLElement[] {
     h(
       "div",
       { class: "mk-row" },
-      field("Border width", number(b.lineW ?? 1, 0, 12, (v) => set((s) => (s.lineW = v)))),
+      field("Border width", number(b.lineW ?? 1, 0, BORDER_WIDTH_MAX, (v) => set((s) => (s.lineW = v)))),
       borderStyleField(b.lineStyle, (v) => set((s) => (v ? (s.lineStyle = v) : delete s.lineStyle))),
     ),
+    ...borderSidesControls({ c: b.line, w: b.lineW, s: b.lineStyle }, b.sides, spec!.look, (sides) => set((s) => (sides ? (s.sides = sides) : delete s.sides))),
     field("Corners (px)", number(b.radius ?? spec!.look.radius, 0, 200, (v) => set((s) => (s.radius = v)))),
     check("Shadow", !!b.shadow, (v) => set((s) => (s.shadow = v || undefined))),
     check("Draw my own shape", !!b.shape, (v) => set((s) => (v ? (s.shape = structuredClone(SHAPE_STARTS.square!.shape)) : delete s.shape))),
@@ -1464,6 +1536,37 @@ function lookCard(): HTMLElement {
     field("Heading font", fontPick(t.look.head, (v) => change({ ...t, look: { ...t.look, head: v } }))),
     field("Text font", fontPick(t.look.body, (v) => change({ ...t, look: { ...t.look, body: v } }))),
     h("div", { class: "mk-row" }, field("Text size (px)", number(t.look.size, 13, 18, (v) => change({ ...t, look: { ...t.look, size: v } }))), field("Box corners (px)", number(t.look.radius, 0, 40, (v) => change({ ...t, look: { ...t.look, radius: v } })))),
+  );
+  // The main background: the box around the whole template (Tracey, 2026-12-23).
+  const m = t.look.main ?? {};
+  const setMain = (fn: (x: MainBox) => void) => {
+    const next: MainBox = { ...(t.look.main ?? {}) };
+    fn(next);
+    for (const k of Object.keys(next) as (keyof MainBox)[]) if (next[k] === undefined) delete next[k];
+    const look: Look = { ...t.look };
+    if (Object.keys(next).length) look.main = next;
+    else delete look.main;
+    change({ ...t, look });
+  };
+  card.append(
+    h("h3", { class: "mk-h" }, "Main background"),
+    h(
+      "div",
+      { class: "mk-row" },
+      field("Main background width (px)", number(m.w ?? MAKER_WIDTH[t.kind], MAIN_WIDTH[0], MAIN_WIDTH[1], (v) => setMain((x) => (x.w = v)))),
+      field("Main background height (px)", number(m.h ?? 0, MAIN_HEIGHT[0], MAIN_HEIGHT[1], (v) => setMain((x) => (v ? (x.h = v) : delete x.h)))),
+      field("Main background padding (px)", number(m.pad ?? 16, MAIN_PAD[0], MAIN_PAD[1], (v) => setMain((x) => (x.pad = v)))),
+      field("Main background corners (px)", number(m.radius ?? 0, MAIN_RADIUS[0], MAIN_RADIUS[1], (v) => setMain((x) => (v ? (x.radius = v) : delete x.radius)))),
+    ),
+    h("p", { class: "small" }, "The main background is the box around the whole template. Height 0 fits the pieces. Width 600 matches a post and 1000 a page."),
+    h("div", { class: "mk-row" }, ...borderColorField(m.line, t.look, (v) => setMain((x) => (v === "none" ? delete x.line : (x.line = v))), "Main border")),
+    h(
+      "div",
+      { class: "mk-row" },
+      field("Main border width", number(m.lineW ?? 1, 0, BORDER_WIDTH_MAX, (v) => setMain((x) => (v ? (x.lineW = v) : delete x.lineW)))),
+      borderStyleField(m.lineStyle, (v) => setMain((x) => (v ? (x.lineStyle = v) : delete x.lineStyle)), "Main border style"),
+    ),
+    ...borderSidesControls({ c: m.line, w: m.lineW, s: m.lineStyle }, m.sides, t.look, (sides) => setMain((x) => (sides ? (x.sides = sides) : delete x.sides))),
   );
   return card;
 }
