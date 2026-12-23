@@ -946,6 +946,28 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
         "What stays in view",
         select([{ value: "", label: "The layout's own" }, ...Object.entries(ELEMENT_FOCUS).map(([value, label]) => ({ value, label }))], now.focus ?? "", (v) => set((x) => (x.focus = own(v) as ElementStyle["focus"]), true)),
       );
+      // A picture's own frame (Tracey, 2026-12-23): the same mask as Draw my own shape, named
+      // for what it does to a picture. It uses the shared shape editor and its starting shapes.
+      const ownFrame = checkbox(!!now.shape, (on) =>
+        set((x) => {
+          if (on) x.shape = structuredClone(SHAPE_STARTS.square!.shape);
+          else delete x.shape;
+        }, true),
+      );
+      ownFrame.classList.add("tune-pic-frame");
+      row(box, "Choose your own frame", ownFrame);
+      if (now.shape) {
+        box.append(
+          shapeEditor(`el:${addr}`, now.shape, (next) =>
+            set((x) => {
+              if (next) x.shape = { points: next.points };
+              else delete x.shape;
+            }, true),
+            false,
+          ),
+          el("p", { class: "tune-note" }, "The shape cuts the picture to a frame. Pick a starting shape, then drag its points to change it."),
+        );
+      }
       box.append(el("p", { class: "tune-note" }, "On phones a picture never runs wider than the screen. Images of any size are trimmed to fit the shape."));
       // For a picture, its own settings come first.
       panes.style.prepend(box);
@@ -969,25 +991,28 @@ export function buildTuner(root: HTMLElement, ctx: TunerContext): { refresh(): v
       box.append(el("p", { class: "tune-note" }, "The shape trims the box's own edge, its shadow included. Room for it is added inside, so the words stay clear."));
     }
     // A custom shape (SH4): the shape creator's point editor, for any box. It wins over an edge shape.
-    const drawOwn = checkbox(!!now.shape, (on) =>
-      set((x) => {
-        if (on) x.shape = structuredClone(SHAPE_STARTS.square!.shape);
-        else delete x.shape;
-      }, true),
-    );
-    drawOwn.classList.add("tune-box-shape");
-    row(box, "Draw my own shape", drawOwn);
-    if (now.shape) {
-      box.append(
-        shapeEditor(`el:${addr}`, now.shape, (next) =>
-          set((x) => {
-            if (next) x.shape = { points: next.points };
-            else delete x.shape;
-          }, true),
-          false,
-        ),
-        el("p", { class: "tune-note" }, "The shape trims the box, its border and shadow included. Add spacing inside so the words stay clear. An outline needs a drawn shape piece."),
+    // A picture has its own frame tool under Picture instead.
+    if (!p.now.pic) {
+      const drawOwn = checkbox(!!now.shape, (on) =>
+        set((x) => {
+          if (on) x.shape = structuredClone(SHAPE_STARTS.square!.shape);
+          else delete x.shape;
+        }, true),
       );
+      drawOwn.classList.add("tune-box-shape");
+      row(box, "Draw my own shape", drawOwn);
+      if (now.shape) {
+        box.append(
+          shapeEditor(`el:${addr}`, now.shape, (next) =>
+            set((x) => {
+              if (next) x.shape = { points: next.points };
+              else delete x.shape;
+            }, true),
+            false,
+          ),
+          el("p", { class: "tune-note" }, "The shape trims the box, its border and shadow included. Add spacing inside so the words stay clear. An outline needs a drawn shape piece."),
+        );
+      }
     }
     row(box, "Texture", select([{ value: "", label: "None" }, ...Object.entries(ELEMENT_TEXTURES).map(([value, label]) => ({ value, label }))], now.texture?.kind ?? "", (v) =>
       set((x) => {

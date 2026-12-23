@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // The shape creator's model (SH1, src/shapes/shape.ts): checks, paths, flips and starting points.
 
 import { describe, expect, it } from "vitest";
@@ -6,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { renderJcinkSkin } from "../render/jcink";
 import { themeSpecSchema } from "../spec/schema";
 import type { Canvas } from "../spec/canvas";
-import { addPoint, movePoint, removePoint, toggleCurve } from "../editor/panel/shape-editor";
+import { addPoint, movePoint, removePoint, shapeEditor, toggleCurve } from "../editor/panel/shape-editor";
 import { cleanSettings } from "../editor/settings";
 
 const square: Shape = SHAPE_STARTS.square!.shape;
@@ -16,7 +17,7 @@ describe("shape model (SH1)", () => {
     for (const [name, s] of Object.entries(SHAPE_STARTS)) expect(checkShape(s.shape), name).toBeNull();
   });
 
-  it("includes circle, triangle and line starts, and a folder tab unlike the manila folder", () => {
+  it("includes circle, triangle and line starts, and the manila folder without the folder tab", () => {
     const circle = SHAPE_STARTS.circle!.shape;
     expect(circle.points).toHaveLength(8);
     expect(circle.points.every((p) => !!p.c)).toBe(true);
@@ -24,10 +25,10 @@ describe("shape model (SH1)", () => {
     expect(SHAPE_STARTS.triangle!.shape.points).toEqual([{ x: 500, y: 0 }, { x: 1000, y: 1000 }, { x: 0, y: 1000 }]);
     const line = SHAPE_STARTS.line!.shape;
     expect(line.points).toEqual([{ x: 0, y: 450 }, { x: 1000, y: 450 }, { x: 1000, y: 550 }, { x: 0, y: 550 }]);
-    // The folder tab is one raised tab. The manila folder keeps a wide body under its tab.
-    expect(SHAPE_STARTS.tab!.shape.points).toHaveLength(4);
+    // The manila folder keeps a wide body under its tab. Folder tab was removed (Tracey, 2026-12-23).
     expect(SHAPE_STARTS.folder!.shape.points).toHaveLength(7);
-    expect(SHAPE_STARTS.folder!.shape).not.toEqual(SHAPE_STARTS.tab!.shape);
+    expect(SHAPE_STARTS.tab).toBeUndefined();
+    expect(Object.values(SHAPE_STARTS).some((s) => s.label === "Folder tab")).toBe(false);
   });
 
   it("includes the 14 decorative and useful starts", () => {
@@ -75,6 +76,17 @@ describe("shape model (SH1)", () => {
     expect(points("diamond").every((p) => p.r === 70)).toBe(true);
     // Every start is a different drawing, so the menu never shows two the same.
     expect(new Set(Object.keys(SHAPE_STARTS).map((k) => shapeKey(SHAPE_STARTS[k]!.shape))).size).toBe(Object.keys(SHAPE_STARTS).length);
+  });
+
+  it("offers every start in the shared Start from menu, for Your own frame too", () => {
+    const sent: Shape[] = [];
+    const editor = shapeEditor("frame-test", SHAPE_STARTS.arch!.shape, (next) => next && sent.push(next));
+    const pick = editor.querySelector<HTMLSelectElement>(".tune-shape-start select")!;
+    expect([...pick.options].slice(1).map((o) => o.textContent)).toEqual(Object.values(SHAPE_STARTS).map((s) => s.label));
+    expect([...pick.options].some((o) => o.textContent === "Folder tab")).toBe(false);
+    pick.value = "heart";
+    pick.dispatchEvent(new Event("change"));
+    expect(sent.at(-1)?.points).toEqual(SHAPE_STARTS.heart!.shape.points);
   });
 
   it("refuses anything but whole numbers inside the box", () => {

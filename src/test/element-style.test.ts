@@ -8,6 +8,7 @@ import { parseThemeSpec, type ElementStyle, type ThemeSpec } from "../spec/schem
 import { renderJcinkSkin } from "../render/jcink";
 import { SHADOW_PRESETS } from "../spec/style-v4";
 import { checkElementGuard, guardedElements } from "../checks/adsafety";
+import { SHAPE_STARTS } from "../shapes/shape";
 
 const foundation = () => JSON.parse(fs.readFileSync("library/specs/foundation.json", "utf8")) as ThemeSpec;
 const cssOf = (els: Record<string, ElementStyle>) => {
@@ -68,6 +69,13 @@ describe("the full style set", () => {
     expect(a).toContain("background-repeat: repeat, repeat, no-repeat !important;");
     expect(a).toContain("background-position: 0 0, 0 0, 50% 20% !important;");
     expect(a).toContain("background-attachment: scroll, scroll, fixed !important;");
+  });
+
+  it("gives a picture element its own frame shape as a mask", () => {
+    const css = cssOf({ "img@0": { shape: SHAPE_STARTS.heart!.shape } });
+    const img = block(css, '[data-mw-el="img@0"]');
+    expect(img).toContain("-webkit-mask: url(");
+    expect(img).toContain("mask: url(");
   });
 
   it("refuses a picture address that is not plain https", () => {
