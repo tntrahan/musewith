@@ -794,6 +794,62 @@ describe("template maker follow-ups", () => {
     expect(checkTemplate(badBox, FONTS)).toMatch(/Bad box style/);
   });
 
+  it("sets each side its own border color, width and line type on the main background and every element", () => {
+    let t: TemplateSpec = emptyTemplate("page", "Sides");
+    t = addPiece(t, "heading", null).t;
+    const box = addPiece(t, "box", null);
+    t = box.t;
+    const boxIt = t.items.find((i) => i.id === box.id)!;
+    const frame = addPiece(t, "frame", boxIt);
+    t = frame.t;
+    const btn = addPiece(t, "button", null);
+    t = btn.t;
+    const at = (id: string) => t.items.find((i) => i.id === id)!;
+    const sides = {
+      top: { line: "#aa0000" as const, lineW: 50, lineStyle: "solid" as const },
+      right: { line: "none" as const },
+      bottom: { line: "#0000aa" as const, lineW: 17, lineStyle: "groove" as const },
+      left: { line: "#00aa00" as const, lineW: 2, lineStyle: "double" as const },
+    };
+    t = { ...t, look: { ...t.look, main: { w: 720, h: 900, pad: 32, radius: 12, line: "line", lineW: 1, sides } } };
+    at("i1").st = { sides };
+    at(box.id).box = { fill: "panel", sides };
+    // A side that sets only a width or None follows the shared border for the rest.
+    at(frame.id).st = { border: "line", borderW: 1, sides: { top: { lineW: 8 }, right: { line: "none" } } };
+    at(btn.id).box = { sides };
+    expect(checkTemplate(t, FONTS)).toBeNull();
+    const P = prefixOf(t.name);
+    const { css, code } = printTemplate(t);
+    expect(jcinkProblems(code)).toEqual([]);
+    // Main background: size, padding, corners and each side.
+    expect(css).toMatch(new RegExp(`\\.${P} \\{[^}]*width: 720px; max-width: 100%[^}]*padding: 32px[^}]*min-height: 900px[^}]*border-radius: 12px[^}]*border: 1px solid var\\(--${P}-line\\)[^}]*border-top: 50px solid #aa0000[^}]*border-right: 0[^}]*border-bottom: 17px groove #0000aa[^}]*border-left: 2px double #00aa00`));
+    // A words piece, a box and a button each get their sides too.
+    expect(css).toMatch(new RegExp(`\\.${P}-i1 \\{[^}]*border-top: 50px solid #aa0000[^}]*border-right: 0[^}]*border-bottom: 17px groove #0000aa[^}]*border-left: 2px double #00aa00`));
+    expect(css).toMatch(new RegExp(`\\.${P}-${box.id} \\{[^}]*border-top: 50px solid #aa0000[^}]*border-right: 0`));
+    expect(css).toMatch(new RegExp(`\\.${P}-${btn.id} \\.${P}-btn \\{[^}]*border-top: 50px solid #aa0000[^}]*border-right: 0`));
+    expect(css).toMatch(new RegExp(`\\.${P}-${frame.id} \\{[^}]*border: 1px solid var\\(--${P}-line\\)[^}]*border-top: 8px solid var\\(--${P}-line\\)[^}]*border-right: 0`));
+    // Default output keeps the old root rule and prints no main background extras.
+    const plain = printTemplate(emptyTemplate("page", "Plain")).css;
+    expect(plain.split("\n").find((l) => l.startsWith(".mwt-plain { max-width"))).toBe(".mwt-plain { max-width: 1000px; margin: 24px auto; padding: 16px; background: var(--mwt-plain-bg); color: var(--mwt-plain-text); font: 15px/1.6 'Lora', serif; text-align: left; box-sizing: border-box; overflow-wrap: anywhere; }");
+    // Copy look carries the sides between boxes and pieces.
+    const copied = itemLook(at(box.id));
+    t.items = t.items.map((i) => (i.id === frame.id ? applyLook(i, copied) : i));
+    expect(at(frame.id).st?.sides).toEqual(sides);
+    // Bad sides and main background settings are refused.
+    const badSide = structuredClone(t);
+    (badSide.items.find((i) => i.id === "i1")!.st as Record<string, unknown>).sides = { middle: { line: "line" } };
+    expect(checkTemplate(badSide, FONTS)).toMatch(/Unknown border side/);
+    const wide = structuredClone(t);
+    wide.items.find((i) => i.id === "i1")!.st!.sides = { top: { line: "line", lineW: 51 } };
+    expect(checkTemplate(wide, FONTS)).toMatch(/Bad top border/);
+    const badMain = structuredClone(t);
+    badMain.look.main = { w: 40 };
+    expect(checkTemplate(badMain, FONTS)).toMatch(/Bad main background/);
+    const mainSide = structuredClone(t);
+    mainSide.look.main = { sides: { left: { lineStyle: "wavy" as "dashed" } } };
+    expect(checkTemplate(mainSide, FONTS)).toMatch(/Bad left border/);
+  });
+
   it("lines up, centers, matches and spaces selected pieces in the same box", () => {
     const make = () => {
       let t: TemplateSpec = emptyTemplate("page", "Align");
