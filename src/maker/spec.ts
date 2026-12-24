@@ -80,6 +80,15 @@ export interface Frame {
   w: number;
   h: number;
 }
+// A framed picture's see-through opening, in whole % of the frame image's width and height.
+export interface FrameOpening {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+// Used until the buyer finds or sets the opening by hand.
+export const FRAMER_OPENING: FrameOpening = { x: 10, y: 10, w: 80, h: 80 };
 export interface PieceStyle {
   size?: number;
   bold?: boolean;
@@ -131,6 +140,13 @@ export interface Item {
   text?: string;
   src?: string;
   href?: string;
+  // A framed picture (Tracey, 2026-12-24): a frame image with a see-through opening laid over
+  // the picture. The buyer's image host supplies both addresses. opening is the see-through
+  // part of the frame image, in whole % of its width and height. fit covers the opening
+  // (the default) or shows the whole picture inside it.
+  frameSrc?: string;
+  opening?: FrameOpening;
+  fit?: "cover" | "contain";
   // A Profile or Message button outside a list: the member's number on the board (Admin CP,
   // Members). In a list, each entry carries its own under "mid".
   member?: string;
@@ -178,6 +194,9 @@ export const PIECES: Record<string, PieceKind> = {
   text: { label: "Text", groups: ["Basics", "Guidebooks and rules"], holds: "words", text: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore.", w: 24, h: 10 },
   label: { label: "Small label", groups: ["Basics", "Lists and face claims"], holds: "words", text: "Label", w: 6, h: 3, st: { size: 12, upper: true, color: "muted" } },
   picture: { label: "Picture", groups: ["Basics", "Posts"], holds: "picture", w: 8, h: 24 },
+  // A picture with a frame image laid over it (Tracey, 2026-12-24). In a list, the frame
+  // image is one address for the whole piece, and each entry's picture fills it.
+  framer: { label: "Framed picture", groups: ["Basics", "Posts", "Lists and face claims"], holds: "picture", w: 8, h: 24 },
   divider: { label: "Divider line", groups: ["Basics", "Posts", "Guidebooks and rules"], holds: "none", w: 24, h: 2, st: { color: "line" } },
   shape: { label: "Your own shape", groups: ["Basics"], holds: "none", w: 6, h: 10, st: { color: "accent" } },
   // A picture cut to a shape the buyer draws (Tracey, 2026-12-12). A shape is a filled drawing,
@@ -297,6 +316,14 @@ export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
     if (i.layer !== undefined && !isInt(i.layer, -MAKER_LAYER_MAX, MAKER_LAYER_MAX)) return `A layer is ${-MAKER_LAYER_MAX} to ${MAKER_LAYER_MAX}`;
     if (i.text !== undefined && (typeof i.text !== "string" || i.text.length > MAKER_WORDS_MAX)) return "Too many words in one piece";
     if (i.src !== undefined && (typeof i.src !== "string" || (i.src && !isSafeImage(i.src)))) return "A picture address must start with https://";
+    if (i.frameSrc !== undefined && (i.kind !== "framer" || typeof i.frameSrc !== "string" || (i.frameSrc && !isSafeImage(i.frameSrc)))) return "A frame image address must start with https://";
+    if (i.opening !== undefined) {
+      const o = i.opening as unknown as Record<string, unknown>;
+      if (i.kind !== "framer" || !o || typeof o !== "object" || Array.isArray(o) || Object.keys(o).some((k) => !["x", "y", "w", "h"].includes(k))) return "Bad frame opening";
+      if (!isInt(o.x, 0, 99) || !isInt(o.y, 0, 99) || !isInt(o.w, 1, 100) || !isInt(o.h, 1, 100)) return "Bad frame opening";
+      if ((o.x as number) + (o.w as number) > 100 || (o.y as number) + (o.h as number) > 100) return "Bad frame opening";
+    }
+    if (i.fit !== undefined && (i.kind !== "framer" || (i.fit !== "cover" && i.fit !== "contain"))) return "A framed picture fills or fits its opening";
     if (i.href !== undefined && (typeof i.href !== "string" || (i.href && !isSafeLink(i.href)))) return "A link must start with https://, / or #";
     if (i.member !== undefined && (typeof i.member !== "string" || !MEMBER_NO.test(i.member))) return "A member number is digits only";
     if (i.sortDir !== undefined && (i.kind !== "sort" || (i.sortDir !== "asc" && i.sortDir !== "desc"))) return "A sort menu sorts A to Z or Z to A";
@@ -374,6 +401,77 @@ export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
     }
   }
   return null;
+}
+
+// Finds the opening a frame image leaves for the picture (Tracey, 2026-12-24). data holds the
+// RGBA pixels of the frame image, row by row. See-through pixels that touch the image edge are
+// outside the frame. The largest enclosed see-through area is the opening. Returns null when
+// the image has no enclosed opening, is fully see-through, or only has specks. The result is in
+// whole % of the full image, so the printed code can place the picture inside the opening.
+export function measureWindowFromAlpha(data: Uint8ClampedArray | number[], width: number, height: number, threshold = 24): FrameOpening | null {
+  const n = width * height;
+  if (width < 1 || height < 1 || data.length < n * 4) return null;
+  const clear = (p: number) => data[p * 4 + 3]! <= threshold;
+  const seen = new Uint8Array(n);
+  const stack: number[] = [];
+  const push = (x: number, y: number) => {
+    if (x < 0 || y < 0 || x >= width || y >= height) return;
+    const p = y * width + x;
+    if (seen[p] || !clear(p)) return;
+    seen[p] = 1;
+    stack.push(p);
+  };
+  // Everything see-through that reaches the image edge is the world outside the frame.
+  for (let x = 0; x < width; x++) {
+    push(x, 0);
+    push(x, height - 1);
+  }
+  for (let y = 0; y < height; y++) {
+    push(0, y);
+    push(width - 1, y);
+  }
+  while (stack.length) {
+    const p = stack.pop()!;
+    const x = p % width;
+    const y = (p - x) / width;
+    push(x - 1, y);
+    push(x + 1, y);
+    push(x, y - 1);
+    push(x, y + 1);
+  }
+  // The largest see-through area left is the opening.
+  let best: { area: number; x0: number; y0: number; x1: number; y1: number } | null = null;
+  for (let start = 0; start < n; start++) {
+    if (seen[start] || !clear(start)) continue;
+    let x0 = width;
+    let y0 = height;
+    let x1 = -1;
+    let y1 = -1;
+    let area = 0;
+    seen[start] = 1;
+    stack.push(start);
+    while (stack.length) {
+      const p = stack.pop()!;
+      const x = p % width;
+      const y = (p - x) / width;
+      area++;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+      push(x - 1, y);
+      push(x + 1, y);
+      push(x, y - 1);
+      push(x, y + 1);
+    }
+    if (!best || area > best.area) best = { area, x0, y0, x1, y1 };
+  }
+  if (!best || best.area < Math.max(4, n * 0.01)) return null;
+  const x = Math.max(0, Math.min(99, Math.round((best.x0 / width) * 100)));
+  const y = Math.max(0, Math.min(99, Math.round((best.y0 / height) * 100)));
+  const w = Math.max(1, Math.min(100 - x, Math.round(((best.x1 + 1) / width) * 100) - x));
+  const h = Math.max(1, Math.min(100 - y, Math.round(((best.y1 + 1) / height) * 100) - y));
+  return { x, y, w, h };
 }
 
 // A member number: what Jcink shows in the Admin CP and in a profile's address. Empty is allowed
@@ -495,6 +593,10 @@ function pieceHtml(i: Item, P: string, words: Record<string, string> | undefined
     case "frame":
     case "avatar":
       return src ? `<img src="${esc(src)}" alt="">` : `<span class="${P}-noimg">Picture</span>`;
+    case "framer": {
+      const under = src ? `<img class="${P}-pic" src="${esc(src)}" alt="">` : `<span class="${P}-pic ${P}-noimg">Picture</span>`;
+      return under + (i.frameSrc ? `<img class="${P}-top" src="${esc(i.frameSrc)}" alt="">` : "");
+    }
     case "divider":
       return `<hr>`;
     case "shape":
@@ -783,6 +885,21 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
         const line = w > 0 ? `border-top: ${w}px ${st.borderStyle ?? "solid"} ${c};` : "border-top: 0;";
         const glow = st.shadow ? " box-shadow: 0 4px 12px rgba(0, 0, 0, .18);" : "";
         css.push(`${sel} hr { ${line}${glow} }`);
+      }
+    }
+    // A framed picture lays the frame image over the picture. The picture sits in the frame's
+    // see-through opening, in % so both images scale together. The frame image stretches to
+    // the piece's frame. Without a frame image the picture fills the frame as a normal picture.
+    if (i.kind === "framer") {
+      const o = i.opening ?? FRAMER_OPENING;
+      if (i.frameSrc) {
+        d.push("position: relative");
+        css.push(`${sel} .${P}-pic { position: absolute; left: ${o.x}%; top: ${o.y}%; width: ${o.w}%; height: ${o.h}%; object-fit: ${i.fit ?? "cover"}; min-height: 0; }`);
+        // The frame image stays in the page flow so it gives the picture its height when
+        // pieces stack on phones. The picture sits behind it in the opening.
+        css.push(`${sel} .${P}-top { position: relative; display: block; width: 100%; height: 100%; object-fit: fill; pointer-events: none; aspect-ratio: auto; }`);
+      } else if (i.fit === "contain") {
+        css.push(`${sel} .${P}-pic { object-fit: contain; }`);
       }
     }
     // A shape piece, or a picture framed by a shape dropped on it (Tracey, 2026-12-10).
@@ -1325,6 +1442,9 @@ export function designAdvice(t: TemplateSpec): string[] {
       const holder = t.items.find((x) => x.id === parents.get(i.id));
       if (holder?.repeat && !holder.repeat.entries.some((e) => (e.mid ?? "").trim())) out.push(`${k.label}: add a member number in the list table so the button opens the ${opens}.`);
     } else if (!(i.member ?? "").trim()) out.push(`${k.label}: add a member number so the button opens the ${opens}.`);
+  }
+  for (const i of t.items) {
+    if (i.kind === "framer" && !(i.frameSrc ?? "").trim()) out.push("Framed picture: add a frame image address so the frame shows over the picture.");
   }
   // Too many fonts slow a template down, since each one loads from Google Fonts.
   const fonts = usedFonts(t).length;

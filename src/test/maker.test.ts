@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { JSDOM } from "jsdom";
 import fontsFile from "../../library/fonts.json";
-import { addPiece, alignItems, applyLook, checkTemplate, copyItem, designAdvice, emptyTemplate, itemLook, listColumns, listForTool, parentsOf, pasteEntries, placeItem, prefixOf, printTemplate, removeItem, setFrame, sortColumns, templatePrefix, usedFonts, withTestEntries, type TemplateSpec } from "../maker/spec";
+import { addPiece, alignItems, applyLook, checkTemplate, copyItem, designAdvice, emptyTemplate, FRAMER_OPENING, itemLook, listColumns, listForTool, measureWindowFromAlpha, parentsOf, pasteEntries, placeItem, prefixOf, printTemplate, removeItem, setFrame, sortColumns, templatePrefix, usedFonts, withTestEntries, type TemplateSpec } from "../maker/spec";
 import { jcinkProblems } from "../lite/edit";
 
 const FONTS = new Set((fontsFile as { groups: { fonts: string[] }[] }).groups.flatMap((g) => g.fonts));
@@ -1076,6 +1076,103 @@ describe("paste safety and per-piece customization", () => {
     const badLabel = structuredClone(t);
     badLabel.items.find((i) => i.kind === "facts")!.st!.labelColor = "purple" as "accent";
     expect(checkTemplate(badLabel, FONTS)).toMatch(/Bad words style/);
+  });
+});
+
+describe("framed pictures", () => {
+  const alphaPixels = (w: number, h: number, alphaAt: (x: number, y: number) => number) => {
+    const d = new Uint8ClampedArray(w * h * 4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) d[(y * w + x) * 4 + 3] = alphaAt(x, y);
+    return d;
+  };
+  const rect = (x0: number, y0: number, x1: number, y1: number) => (x: number, y: number) => (x >= x0 && x <= x1 && y >= y0 && y <= y1 ? 0 : 255);
+
+  it("finds the see-through opening in a frame image and ignores outside edges, decorations and specks", () => {
+    // A clear rectangular opening inside an opaque frame.
+    expect(measureWindowFromAlpha(alphaPixels(100, 100, rect(10, 20, 89, 79)), 100, 100)).toEqual({ x: 10, y: 20, w: 80, h: 60 });
+    // A clear margin around the frame is outside it, not the opening.
+    const margin = alphaPixels(100, 100, (x, y) => (x < 10 || x > 89 || y < 10 || y > 89 ? 0 : rect(25, 25, 74, 74)(x, y)));
+    expect(measureWindowFromAlpha(margin, 100, 100)).toEqual({ x: 25, y: 25, w: 50, h: 50 });
+    // Carved corners that poke into the opening keep the opening's full bounds.
+    const carved = alphaPixels(100, 100, (x, y) => (x >= 10 && x <= 14 && y >= 40 && y <= 59 ? 255 : rect(10, 20, 89, 79)(x, y)));
+    expect(measureWindowFromAlpha(carved, 100, 100)).toEqual({ x: 10, y: 20, w: 80, h: 60 });
+    // A small decorative see-through hole loses to the real opening.
+    const deco = alphaPixels(100, 100, (x, y) => (x >= 92 && x <= 97 && y >= 92 && y <= 97 ? 0 : rect(10, 20, 89, 79)(x, y)));
+    expect(measureWindowFromAlpha(deco, 100, 100)).toEqual({ x: 10, y: 20, w: 80, h: 60 });
+    // Faint see-through pixels count as clear; opaque or fully clear images have no opening.
+    expect(measureWindowFromAlpha(alphaPixels(100, 100, (x, y) => (x >= 20 && x <= 79 && y >= 20 && y <= 79 ? 10 : 255)), 100, 100)).toEqual({ x: 20, y: 20, w: 60, h: 60 });
+    expect(measureWindowFromAlpha(alphaPixels(50, 50, () => 255), 50, 50)).toBeNull();
+    expect(measureWindowFromAlpha(alphaPixels(50, 50, () => 0), 50, 50)).toBeNull();
+    // Only a speck of transparency is not an opening.
+    expect(measureWindowFromAlpha(alphaPixels(50, 50, rect(20, 20, 22, 22)), 50, 50)).toBeNull();
+    expect(FRAMER_OPENING).toEqual({ x: 10, y: 10, w: 80, h: 80 });
+  });
+
+  it("lays a frame image over the opening and fills every list entry with its own picture", () => {
+    let t: TemplateSpec = emptyTemplate("page", "Victorian faces");
+    const list = addPiece(t, "listbox", null);
+    t = list.t;
+    const listBox = () => t.items.find((i) => i.id === list.id)!;
+    const fr = addPiece(t, "framer", listBox());
+    t = fr.t;
+    const at = () => t.items.find((i) => i.id === fr.id)!;
+    expect(listColumns(t, list.id).map((c) => c.key)).toEqual([`${fr.id}.src`]);
+    expect(checkTemplate(t, FONTS)).toBeNull();
+    expect(designAdvice(t).some((s) => s.includes("Framed picture") && s.includes("frame image"))).toBe(true);
+    at().frameSrc = "https://example.com/frame.png";
+    at().opening = { x: 8, y: 6, w: 84, h: 88 };
+    at().fit = "contain";
+    listBox().repeat!.entries = [{ [`${fr.id}.src`]: "https://example.com/ada.png" }, { [`${fr.id}.src`]: "https://example.com/bram.png" }];
+    expect(checkTemplate(t, FONTS)).toBeNull();
+    const P = templatePrefix(t);
+    const out = printTemplate(t);
+    expect(jcinkProblems(out.code)).toEqual([]);
+    expect(out.html).toContain(`<img class="${P}-pic" src="https://example.com/ada.png" alt="">`);
+    expect(out.html).toContain(`<img class="${P}-pic" src="https://example.com/bram.png" alt="">`);
+    expect(out.html.match(new RegExp(`${P}-top`, "g"))).toHaveLength(2);
+    expect(out.html).toContain(`<img class="${P}-top" src="https://example.com/frame.png" alt="">`);
+    expect(out.css).toMatch(new RegExp(`\\.${P}-${fr.id} \\{[^}]*position: relative`));
+    expect(out.css).toContain(`.${P}-${fr.id} .${P}-pic { position: absolute; left: 8%; top: 6%; width: 84%; height: 88%; object-fit: contain; min-height: 0; }`);
+    expect(out.css).toContain(`.${P}-${fr.id} .${P}-top { position: relative; display: block; width: 100%; height: 100%; object-fit: fill; pointer-events: none; aspect-ratio: auto; }`);
+    // Without an opening or fit the picture fills 10 to 90 % of the frame, cropped to cover.
+    const plain = structuredClone(t);
+    delete plain.items.find((i) => i.id === fr.id)!.opening;
+    delete plain.items.find((i) => i.id === fr.id)!.fit;
+    const css = printTemplate(plain).css;
+    expect(css).toContain(`.${P}-${fr.id} .${P}-pic { position: absolute; left: 10%; top: 10%; width: 80%; height: 80%; object-fit: cover; min-height: 0; }`);
+    // An entry with no picture yet shows a placeholder under the frame.
+    const empty = structuredClone(plain);
+    empty.items.find((i) => i.id === list.id)!.repeat!.entries = [{}];
+    expect(printTemplate(empty).html).toContain(`${P}-pic ${P}-noimg">Picture`);
+    expect(printTemplate(empty).html).toContain(`<img class="${P}-top" src="https://example.com/frame.png" alt="">`);
+    // Without a frame image the piece is a plain picture: no overlay and no opening rules.
+    const noFrame = structuredClone(t);
+    delete noFrame.items.find((i) => i.id === fr.id)!.frameSrc;
+    const bare = printTemplate(noFrame);
+    expect(bare.css).not.toContain(`.${P}-${fr.id} .${P}-top`);
+    expect(bare.css).toContain(`.${P}-${fr.id} .${P}-pic { object-fit: contain; }`);
+    // Bad addresses, openings and fits are refused, and other pieces cannot take a frame image.
+    const badSrc = structuredClone(t);
+    badSrc.items.find((i) => i.id === fr.id)!.frameSrc = "http://example.com/frame.png";
+    expect(checkTemplate(badSrc, FONTS)).toMatch(/frame image address/);
+    const edge = structuredClone(t);
+    edge.items.find((i) => i.id === fr.id)!.opening = { x: 90, y: 10, w: 20, h: 20 };
+    expect(checkTemplate(edge, FONTS)).toMatch(/Bad frame opening/);
+    const zero = structuredClone(t);
+    zero.items.find((i) => i.id === fr.id)!.opening = { x: 10, y: 10, w: 0, h: 20 };
+    expect(checkTemplate(zero, FONTS)).toMatch(/Bad frame opening/);
+    const extra = structuredClone(t);
+    (extra.items.find((i) => i.id === fr.id)!.opening as unknown as Record<string, unknown>).z = 5;
+    expect(checkTemplate(extra, FONTS)).toMatch(/Bad frame opening/);
+    const badFit = structuredClone(t);
+    badFit.items.find((i) => i.id === fr.id)!.fit = "stretch" as "cover";
+    expect(checkTemplate(badFit, FONTS)).toMatch(/fills or fits/);
+    const wrongPiece = addPiece(t, "picture", null).t;
+    wrongPiece.items.find((i) => i.kind === "picture")!.frameSrc = "https://example.com/frame.png";
+    expect(checkTemplate(wrongPiece, FONTS)).toMatch(/frame image address/);
+    const wrongOpen = addPiece(t, "picture", null).t;
+    wrongOpen.items.find((i) => i.kind === "picture")!.opening = { x: 10, y: 10, w: 50, h: 50 };
+    expect(checkTemplate(wrongOpen, FONTS)).toMatch(/Bad frame opening/);
   });
 });
 
