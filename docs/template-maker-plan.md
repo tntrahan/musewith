@@ -158,7 +158,7 @@ Built 2026-12-20: search, sort, group buttons and tabs. Each tool works on the l
 Found in a read of the maker code and a browser check. Framed picture is built; the rest waits for Tracey's pick.
 
 Must fix before release:
-1. Negative layers can vanish. A box or piece set to a minus Layer prints a negative `z-index`, and `.P` has no stacking context, so it can paint behind the template background. Add `isolation: isolate` (or a stacking context) to `.P-grid`, and test layer -10 on a page piece and a box.
+1. ~~Negative layers can vanish.~~ Done 2026-12-24. `.P-grid` now has `isolation: isolate`. Browser check with a heading at Layer -10 in the printed page template: with the rule removed, the piece center hit the empty grid (hidden behind the template background); with the rule, it hit the heading. Test added in `src/test/maker.test.ts` (negative `z-index`, `isolation: isolate`). Commit and push after each audit item so Tracey can test one at a time.
 2. Pictures ignore their set height when an image loads. A Picture `h` 24 rows (192 px) at 323 px wide with a 120x160 image rendered 430 px tall, shifting rows below. Decide crop-to-frame (image absolute inside the wrapper on desktop, in flow on phones) or keep ratio, and make the card match what shows.
 3. Layers across boxes. A piece inside a box always paints under a piece on the page because boxes use `z-index: 0` (a stacking context). Either let layers work across the page, or say in the tool that layers compare only within one box or page level.
 4. The edit view lifts the picked piece: `[data-mi].mk-sel { z-index: 5 }` shows it on top while editing even when the code puts it under another piece. Show stacking truth or mark it as under.

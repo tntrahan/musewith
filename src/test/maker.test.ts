@@ -297,6 +297,12 @@ describe("starting layouts", () => {
     const css = printTemplate(turned).code;
     expect(css).toContain("transform: rotate(30deg)");
     expect(css).toContain("z-index: 3");
+    // A negative layer stays inside the template's stacking context, not behind its background.
+    const low = structuredClone(t);
+    low.items[0]!.layer = -10;
+    const lowCss = printTemplate(low).css;
+    expect(lowCss).toContain("z-index: -9");
+    expect(lowCss).toMatch(/\.mwt-[a-z0-9]+-grid \{[^}]*isolation: isolate/);
     const far = structuredClone(t);
     far.items[0]!.turn = 200;
     expect(checkTemplate(far, FONTS)).toMatch(/turns/);
