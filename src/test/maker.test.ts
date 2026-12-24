@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { JSDOM } from "jsdom";
 import fontsFile from "../../library/fonts.json";
-import { addPiece, alignItems, applyLook, checkTemplate, copyItem, designAdvice, emptyTemplate, itemLook, listColumns, listForTool, parentsOf, pasteEntries, placeItem, prefixOf, printTemplate, removeItem, setFrame, sortColumns, withTestEntries, type TemplateSpec } from "../maker/spec";
+import { addPiece, alignItems, applyLook, checkTemplate, copyItem, designAdvice, emptyTemplate, itemLook, listColumns, listForTool, parentsOf, pasteEntries, placeItem, prefixOf, printTemplate, removeItem, setFrame, sortColumns, templatePrefix, usedFonts, withTestEntries, type TemplateSpec } from "../maker/spec";
 import { jcinkProblems } from "../lite/edit";
 
 const FONTS = new Set((fontsFile as { groups: { fonts: string[] }[] }).groups.flatMap((g) => g.fonts));
@@ -935,6 +935,150 @@ describe("template maker follow-ups", () => {
     expect(checkTemplate(test, FONTS)).toBeNull();
   });
 });
+describe("paste safety and per-piece customization", () => {
+  it("gives unnamed templates their own prefix from their pieces", () => {
+    const a = addPiece(emptyTemplate("page", ""), "heading", null).t;
+    const b = addPiece(emptyTemplate("page", ""), "text", null).t;
+    expect(templatePrefix(a).startsWith("mwt-")).toBe(true);
+    expect(templatePrefix(a)).not.toBe(templatePrefix(b));
+    expect(templatePrefix(a)).not.toBe("mwt-template");
+    expect(printTemplate(a).html).toContain(`class="${templatePrefix(a)}"`);
+  });
+
+  it("lets any piece pick any font, loads only the fonts it uses, and flags too many", () => {
+    let t: TemplateSpec = emptyTemplate("page", "Fonts");
+    t = addPiece(t, "heading", null).t;
+    t.items[0]!.st = { ...(t.items[0]!.st ?? {}), font: "Bebas Neue" };
+    expect(checkTemplate(t, FONTS)).toBeNull();
+    const out = printTemplate(t);
+    expect(out.css).toContain("family=Bebas+Neue");
+    expect(out.css).toContain("font-family: 'Bebas Neue', serif");
+    expect(usedFonts(t)).toEqual(["Playfair Display", "Lora", "Bebas Neue"]);
+    const bad = structuredClone(t);
+    bad.items[0]!.st = { font: "Comic Sans" };
+    expect(checkTemplate(bad, FONTS)).toMatch(/Bad words style/);
+    // More than four fonts draws advice, never a block.
+    for (const k of ["text", "label", "chips"]) t = addPiece(t, k, null).t;
+    const names = ["Cinzel", "Oswald", "Lora"];
+    t.items.slice(1).forEach((i, n) => (i.st = { ...(i.st ?? {}), font: names[n] }));
+    expect(checkTemplate(t, FONTS)).toBeNull();
+    expect(designAdvice(t).some((s) => s.includes("fonts"))).toBe(true);
+  });
+
+  it("prints full words controls on Profile and Message buttons and keeps old buttons as they were", () => {
+    let t: TemplateSpec = emptyTemplate("page", "Buttons");
+    const b = addPiece(t, "profilebtn", null);
+    t = b.t;
+    const btn = t.items.find((i) => i.id === b.id)!;
+    expect(btn.box).toEqual({ fill: "accent", radius: 200 });
+    expect(designAdvice(t).some((s) => s.includes("Profile button") && s.includes("member number"))).toBe(true);
+    btn.member = "7";
+    btn.st = { color: "panel", bold: false, pad: 4, padX: 20, lineH: 140, track: 1, full: true, align: "left", font: "Cinzel" };
+    expect(checkTemplate(t, FONTS)).toBeNull();
+    const out = printTemplate(t);
+    const P = prefixOf("Buttons");
+    expect(out.css).toMatch(
+      new RegExp(`\\.${P}-${b.id} \\.${P}-btn \\{[^}]*font-family: 'Cinzel', serif[^}]*font-weight: normal[^}]*letter-spacing: 1px[^}]*line-height: 1\\.4[^}]*padding: 4px 20px[^}]*display: block; width: 100%; text-align: left`),
+    );
+    expect(out.css).toContain("Profile button: member number 7 builds /index.php?showuser=7");
+    expect(out.html).toContain('href="/index.php?showuser=7"');
+    expect(jcinkProblems(out.code)).toEqual([]);
+    // An old save with no box or words style still prints nothing of its own, so the base pill shows.
+    const old = structuredClone(t);
+    delete old.items[0]!.box;
+    delete old.items[0]!.st;
+    expect(checkTemplate(old, FONTS)).toBeNull();
+    expect(printTemplate(old).css).not.toContain(`.${P}-${b.id} .${P}-btn {`);
+    const noMid = structuredClone(old);
+    noMid.items[0]!.member = "";
+    expect(printTemplate(noMid).css).toContain("Profile button: no member number yet");
+    // A button inside a list says where the number goes and prints Jcink's link form.
+    let list: TemplateSpec = emptyTemplate("page", "List buttons");
+    const lb = addPiece(list, "listbox", null);
+    list = lb.t;
+    list = addPiece(list, "messagebtn", list.items.find((i) => i.id === lb.id)!).t;
+    expect(printTemplate(list).css).toContain("/index.php?act=Msg&CODE=04&MID=N");
+  });
+
+  it("sends words style and fill to the inner chip, search, sort, group button and tab controls", () => {
+    let t: TemplateSpec = emptyTemplate("page", "Inner");
+    t = addPiece(t, "chips", null).t;
+    t.items[0]!.st = { size: 16, color: "accent", bg: "line", radius: 4 };
+    const P = prefixOf("Inner");
+    const css = printTemplate(t).css;
+    expect(css).toMatch(new RegExp(`\\.${P}-i1 \\.${P}-chip \\{[^}]*font-size: 16px[^}]*color: var\\(--${P}-accent\\)[^}]*border-radius: 4px`));
+    expect(css).toMatch(new RegExp(`\\.${P}-i1 \\{[^}]*background-color: var\\(--${P}-line\\)`));
+    const s = addPiece(t, "search", null);
+    t = s.t;
+    t.items.find((i) => i.id === s.id)!.st = { bg: "panel", radius: 4, border: "accent", borderW: 2, size: 14 };
+    expect(checkTemplate(t, FONTS)).toBeNull();
+    const css2 = printTemplate(t).css;
+    expect(css2).toMatch(new RegExp(`\\.${P}-${s.id} input\\.${P}-search \\{[^}]*font-size: 14px[^}]*background-color: var\\(--${P}-panel\\)[^}]*border-radius: 4px[^}]*border: 2px solid var\\(--${P}-accent\\)`));
+  });
+
+  it("catches script special characters and Jcink square-bracket tags in buyer words", () => {
+    expect(jcinkProblems("<style>.a{}</style><script>var s=\"é\";</script>")).toContain("a special character in the script");
+    let t: TemplateSpec = emptyTemplate("post", "Tagged");
+    t = addPiece(t, "posttext", null).t;
+    expect(jcinkProblems(printTemplate(t).code)).toEqual([]);
+    t.items[0]!.text = "Say [/dohtml] to stop";
+    expect(jcinkProblems(printTemplate(t).code).some((s) => s.includes("square-bracket tag") && s.includes("[/dohtml]"))).toBe(true);
+  });
+
+  it("styles every remaining piece: bars, facts labels, dividers, picture corners and inner controls", () => {
+    let t: TemplateSpec = emptyTemplate("page", "Every piece");
+    for (const k of ["bars", "facts", "divider", "picture", "search", "chips", "groupbuttons"]) t = addPiece(t, k, null).t;
+    const at = (kind: string) => t.items.find((i) => i.kind === kind)!;
+    const id = (kind: string) => at(kind).id;
+    at("bars").st = { size: 11, color: "accent", upper: false, barTrack: "panel", barFill: "line", pad: 4, padX: 8 };
+    at("facts").st = { labelColor: "accent", color: "text" };
+    at("divider").st = { color: "line", border: "#aa0000", borderW: 3, borderStyle: "dashed", shadow: true };
+    at("picture").st = { radius: 24, border: "line", borderW: 2 };
+    at("search").st = { bg: "none", border: "none", radius: 0, padX: 20 };
+    at("chips").st = { radius: 0, border: "none", pad: 6 };
+    at("groupbuttons").st = { bg: "line", color: "text" };
+    expect(checkTemplate(t, FONTS)).toBeNull();
+    const P = prefixOf(t.name);
+    const { css } = printTemplate(t);
+    const rule = (sel: string) => new RegExp(`\\.${P}-${sel} \\{([^}]*)\\}`).exec(css)?.[1] ?? "";
+    // Stat bars: labels take the words style, bar track and fill get their own colors.
+    expect(rule(`${id("bars")} .${P}-bar`)).toMatch(/font-size: 11px/);
+    expect(rule(`${id("bars")} .${P}-bar`)).toContain("text-transform: none");
+    expect(rule(`${id("bars")} .${P}-bar`)).toContain(`color: var(--${P}-accent)`);
+    expect(rule(`${id("bars")} .${P}-bar`)).toContain("padding: 4px 8px");
+    expect(css).toContain(`.${P}-${id("bars")} .${P}-bar i { background-color: var(--${P}-panel); }`);
+    expect(css).toContain(`.${P}-${id("bars")} .${P}-bar b { background-color: var(--${P}-line); }`);
+    // Facts label color.
+    expect(css).toContain(`.${P}-${id("facts")} dt { color: var(--${P}-accent); }`);
+    // A divider's border settings style the line, with no border box on the wrapper.
+    expect(css).toContain(`.${P}-${id("divider")} hr { border-top: 3px dashed #aa0000; box-shadow: 0 4px 12px rgba(0, 0, 0, .18); }`);
+    expect(rule(id("divider"))).not.toContain("border");
+    // Picture corners and border.
+    expect(rule(id("picture"))).toContain("border-radius: 24px");
+    expect(rule(id("picture"))).toContain("border: 2px solid");
+    // Inner controls can turn the base fill and border off and keep the other padding side.
+    const search = rule(`${id("search")} input.${P}-search`);
+    expect(search).toContain("background: none");
+    expect(search).toContain("border: 0");
+    expect(search).toContain("border-radius: 0px");
+    expect(search).toContain("padding: 6px 20px");
+    const chip = rule(`${id("chips")} .${P}-chip`);
+    expect(chip).toContain("border: 0");
+    expect(chip).toContain("border-radius: 0px");
+    expect(chip).toContain("padding: 6px 10px");
+    // A chosen group button keeps the accent look when the inner buttons take a fill and color.
+    expect(css).toContain(`.${P}-${id("groupbuttons")} .${P}-groups button { color: var(--${P}-text); background-color: var(--${P}-line); }`);
+    expect(css).toContain(`.${P}-${id("groupbuttons")} .${P}-groups button[aria-pressed="true"] { background-color: var(--${P}-accent); color: var(--${P}-panel); }`);
+    // The new colors are checked like every other setting.
+    const bad = structuredClone(t);
+    bad.items.find((i) => i.kind === "bars")!.st!.barTrack = "purple" as "accent";
+    expect(checkTemplate(bad, FONTS)).toMatch(/Bad words style/);
+    const badLabel = structuredClone(t);
+    badLabel.items.find((i) => i.kind === "facts")!.st!.labelColor = "purple" as "accent";
+    expect(checkTemplate(badLabel, FONTS)).toMatch(/Bad words style/);
+  });
+});
+
 // AI policy (CLAUDE.md section 5): page starts carry only words from Tracey's own templates or Lorem ipsum.
 describe("page start words", () => {
   it("come from the templates or Lorem ipsum", async () => {

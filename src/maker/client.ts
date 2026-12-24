@@ -22,6 +22,11 @@ import {
   checkTemplate,
   designAdvice,
   DESIGN_COLS,
+  fontHref,
+  templatePrefix,
+  usedFonts,
+  type BoxStyle,
+  type PieceStyle,
   isHexColor,
   itemLook,
   MAKER_VERSION,
@@ -75,7 +80,8 @@ import {
   type TemplateSpec,
 } from "./spec";
 
-const FONTS: string[] = (fontsFile as { groups: { fonts: string[] }[] }).groups.flatMap((g) => g.fonts);
+const FONT_GROUPS = (fontsFile as { groups: { label: string; fonts: string[] }[] }).groups;
+const FONTS: string[] = FONT_GROUPS.flatMap((g) => g.fonts);
 const FONT_SET = new Set(FONTS);
 const DRAFT = "musewith-maker-draft";
 const HISTORY = "musewith-maker-history";
@@ -293,8 +299,9 @@ function draw(): void {
   testBtn.hidden = !canTest;
   testBtn.setAttribute("aria-pressed", String(testData));
   testBtn.textContent = testData ? "Use my entries" : "Test with long words";
-  // Fonts load in the page: a shadow root ignores @font-face from its own styles.
-  const href = `https://fonts.googleapis.com/css2?${[...new Set([spec.look.head, spec.look.body])].map((f) => `family=${f.replace(/ /g, "+")}:ital,wght@0,400;0,700;1,400`).join("&")}&display=swap`;
+  // Fonts load in the page: a shadow root ignores @font-face from its own styles. Every font
+  // the template uses loads, including fonts picked on a piece.
+  const href = fontHref(usedFonts(spec));
   if (!fontsLink) {
     fontsLink = h("link", { rel: "stylesheet", href });
     document.head.append(fontsLink);
@@ -356,7 +363,7 @@ function draw(): void {
   const code = $("#mk-code-out") as HTMLTextAreaElement;
   if (!$("#mk-code").hidden) code.value = printTemplate(spec).code;
 }
-const prefix = () => printTemplate({ ...spec!, items: [] }).html.match(/class="([^"]+)"/)![1]!;
+const prefix = () => templatePrefix(spec!);
 
 // The picked piece's toolbar (Tracey, 2026-12-10, like the Skin Builder's): turn, layers, copy
 // and remove. It sits above the piece, upright even when the piece is turned. Drag the middle
@@ -826,6 +833,26 @@ function select(options: [string, string][], value: string, on: (v: string) => v
   s.addEventListener("change", () => on(s.value));
   return s;
 }
+// Any of the 68 fonts for one piece. Text font and Heading font follow the Look card.
+function fontSelect(value: string, head: string, body: string, on: (v: string) => void): HTMLSelectElement {
+  const s = h("select", {});
+  for (const [v, words] of [["body", `Text font (${body})`], ["head", `Heading font (${head})`]]) {
+    const o = h("option", { value: v! }, words!);
+    if (v === value) o.selected = true;
+    s.append(o);
+  }
+  for (const g of FONT_GROUPS) {
+    const og = h("optgroup", { label: g.label });
+    for (const f of g.fonts) {
+      const o = h("option", { value: f }, f);
+      if (f === value) o.selected = true;
+      og.append(o);
+    }
+    s.append(og);
+  }
+  s.addEventListener("change", () => on(s.value));
+  return s;
+}
 function number(value: number, lo: number, hi: number, on: (v: number) => void): HTMLInputElement {
   const n = h("input", { type: "number", min: String(lo), max: String(hi), value: String(value) });
   n.addEventListener("change", () => {
@@ -999,6 +1026,18 @@ function side(): void {
   if (wideFor) openWide();
 }
 
+// Base values the printed CSS already gives the control inside a chip, group tag, search box,
+// sort menu, group button or tab. The card shows them as the starting value, so every control
+// matches what the buyer sees. fills: the base control has a panel background.
+const INNER_BASE: Record<string, { size?: number; pad: number; padX: number; fills: boolean }> = {
+  chips: { size: 12, pad: 2, padX: 10, fills: false },
+  group: { size: 12, pad: 2, padX: 10, fills: false },
+  search: { pad: 6, padX: 10, fills: true },
+  sort: { pad: 6, padX: 10, fills: true },
+  groupbuttons: { size: 13, pad: 4, padX: 12, fills: true },
+  tabs: { pad: 4, padX: 12, fills: true },
+};
+
 function pieceCard(it: Item): HTMLElement {
   const k = PIECES[it.kind]!;
   const card = h("section", { class: "mk-card", "aria-label": k.label });
@@ -1097,13 +1136,62 @@ function pieceCard(it: Item): HTMLElement {
   if (!isBox(it) && it.kind !== "picture" && it.kind !== "avatar" && it.kind !== "frame") {
     const st = { ...(k.st ?? {}), ...(it.st ?? {}) };
     const set = (fn: (s: NonNullable<Item["st"]>) => void) => edit(it.id, (i) => fn((i.st ??= {})));
-    card.append(field("Color", select(ROLE_KEYS.map((r) => [r, ROLES[r]]), st.color ?? (BUTTON_KINDS.has(it.kind) ? "panel" : "text"), (v) => set((s) => (s.color = v as Role)))));
+    const ib = INNER_BASE[it.kind];
+    const innerFill = !!ib?.fills;
+    card.append(field("Color", select(ROLE_KEYS.map((r) => [r, ROLES[r]]), st.color ?? (BUTTON_KINDS.has(it.kind) ? "panel" : it.kind === "bars" ? "muted" : "text"), (v) => set((s) => (s.color = v as Role)))));
     if (k.holds !== "none" || it.kind === "search" || it.kind === "sort" || it.kind === "groupbuttons" || it.kind === "tabs") {
       card.append(
-        field("Font", select([["body", `Text font (${spec!.look.body})`], ["head", `Heading font (${spec!.look.head})`]], st.font ?? "body", (v) => set((s) => (s.font = v as "head" | "body")))),
-        field("Size (px)", number(st.size ?? spec!.look.size, FONT_SIZE[0], FONT_SIZE[1], (v) => set((s) => (s.size = v)))),
+        field(
+          "Font",
+          fontSelect(st.font ?? "body", spec!.look.head, spec!.look.body, (v) =>
+            set((s) => {
+              if (v === "body") delete s.font;
+              else s.font = v;
+            }),
+          ),
+        ),
+        field("Size (px)", number(st.size ?? ib?.size ?? (it.kind === "bars" ? 12 : spec!.look.size), FONT_SIZE[0], FONT_SIZE[1], (v) => set((s) => (s.size = v)))),
         field("Line up", select([["left", "Left"], ["center", "Center"], ["right", "Right"]], st.align ?? "left", (v) => set((s) => (s.align = v as "left")))),
-        h("div", { class: "mk-row" }, check("Bold", !!st.bold, (v) => set((s) => (s.bold = v || undefined))), check("Italic", !!st.italic, (v) => set((s) => (s.italic = v || undefined))), check("Capitals", !!st.upper, (v) => set((s) => (s.upper = v || undefined)))),
+        h(
+          "div",
+          { class: "mk-row" },
+          check("Bold", BUTTON_KINDS.has(it.kind) ? st.bold !== false : !!st.bold, (v) =>
+            set((s) => {
+              if (BUTTON_KINDS.has(it.kind)) {
+                if (v) delete s.bold;
+                else s.bold = false;
+              } else if (v) s.bold = true;
+              else delete s.bold;
+            }),
+          ),
+          check("Italic", !!st.italic, (v) => set((s) => (s.italic = v || undefined))),
+          check("Capitals", it.kind === "bars" ? st.upper !== false : !!st.upper, (v) =>
+            set((s) => {
+              if (it.kind === "bars") {
+                if (v) delete s.upper;
+                else s.upper = false;
+              } else if (v) s.upper = true;
+              else delete s.upper;
+            }),
+          ),
+        ),
+      );
+    }
+    if (it.kind === "bars") {
+      card.append(
+        h(
+          "div",
+          { class: "mk-row" },
+          field("Bar track", select(ROLE_KEYS.map((r) => [r, ROLES[r]] as [string, string]), st.barTrack ?? "line", (v) => set((s) => (s.barTrack = v as Role)))),
+          field("Bar fill", select(ROLE_KEYS.map((r) => [r, ROLES[r]] as [string, string]), st.barFill ?? "accent", (v) => set((s) => (s.barFill = v as Role)))),
+        ),
+        h("p", { class: "small" }, "The words style above sets the bar labels. Bar track is the bar behind, and Bar fill is the colored part."),
+      );
+    }
+    if (it.kind === "facts") {
+      card.append(
+        field("Label color", select(ROLE_KEYS.map((r) => [r, ROLES[r]] as [string, string]), st.labelColor ?? "muted", (v) => set((s) => (s.labelColor = v as Role)))),
+        h("p", { class: "small" }, "Label color sets the words before each colon. Color above sets the words after it."),
       );
     }
     if (!BUTTON_KINDS.has(it.kind)) {
@@ -1117,11 +1205,12 @@ function pieceCard(it: Item): HTMLElement {
           { class: "mk-row" },
           field(
             "Fill",
-            select([none, ...roleList], st.bg ?? "none", (v) =>
+            select([none, ...roleList], st.bg ?? (innerFill ? "panel" : "none"), (v) =>
               set((s) => {
                 if (v === "none") {
-                  delete s.bg;
                   delete s.gradTo;
+                  if (innerFill) s.bg = "none";
+                  else delete s.bg;
                 } else s.bg = v as Role;
               }),
             ),
@@ -1132,12 +1221,13 @@ function pieceCard(it: Item): HTMLElement {
         h(
           "div",
           { class: "mk-row" },
-          field("Corners (px)", number(st.radius ?? 0, 0, 200, (v) => set((s) => (v ? (s.radius = v) : delete s.radius)))),
-          field("Padding (px)", number(st.pad ?? 0, 0, 48, (v) => set((s) => (v ? (s.pad = v) : delete s.pad)))),
+          field("Corners (px)", number(st.radius ?? (ib ? 200 : 0), 0, 200, (v) => set((s) => (ib || v ? (s.radius = v) : delete s.radius)))),
+          field("Padding (px)", number(st.pad ?? ib?.pad ?? 0, 0, 48, (v) => set((s) => (ib || v ? (s.pad = v) : delete s.pad)))),
+          ...(ib ? [field("Padding left and right (px)", number(st.padX ?? ib.padX, 0, 48, (v) => set((s) => (s.padX = v))))] : []),
           field("Line height (%)", number(st.lineH ?? 160, 100, 240, (v) => set((s) => (v === 160 ? delete s.lineH : (s.lineH = v))))),
           field("Letter spacing (px)", number(st.track ?? 0, -1, 10, (v) => set((s) => (v ? (s.track = v) : delete s.track)))),
         ),
-        h("p", { class: "small" }, "Fill sits behind this piece only. Gradient runs from Fill to Gradient to at the angle. 160% line height is the base."),
+        h("p", { class: "small" }, `Fill sits behind this piece only. Gradient runs from Fill to Gradient to at the angle. 160% line height is the base.${ib ? " On this piece the words style and these controls shape the control itself." : ""}`),
       );
     }
   }
@@ -1199,32 +1289,97 @@ function pieceCard(it: Item): HTMLElement {
 }
 
 // Border and shadow for any piece that is not a box or a button. Buttons keep their own Border
-// and Shadow rows under Button look.
+// and Shadow rows under Button look. A divider's border settings style its line. A picture gets
+// Corners here, since it has no Fill and spacing rows. Inner controls (chips, search, sort,
+// group buttons, tabs) show the border they already have, and Border None clears it.
 function borderControls(it: Item): HTMLElement[] {
   const st = it.st ?? {};
   const set = (fn: (s: NonNullable<Item["st"]>) => void) => edit(it.id, (i) => fn((i.st ??= {})));
+  const inner = it.kind in INNER_BASE;
+  const divider = it.kind === "divider";
+  const pic = PIECES[it.kind]?.holds === "picture";
   return [
-    h("h3", { class: "mk-h" }, "Border and shadow"),
-    h("div", { class: "mk-row" }, ...borderColorField(st.border, spec!.look, (v) => set((s) => (v === "none" ? delete s.border : (s.border = v))))),
+    h("h3", { class: "mk-h" }, divider ? "Line" : "Border and shadow"),
     h(
       "div",
       { class: "mk-row" },
-      field("Border width", number(st.borderW ?? 1, 0, BORDER_WIDTH_MAX, (v) => set((s) => (v ? (s.borderW = v) : delete s.borderW)))),
-      borderStyleField(st.borderStyle, (v) => set((s) => (v ? (s.borderStyle = v) : delete s.borderStyle))),
+      ...borderColorField(divider ? (st.border ?? "none") : inner ? (st.border ?? "line") : st.border, spec!.look, (v) =>
+        set((s) => {
+          if (v === "none") {
+            if (inner) s.border = "none";
+            else delete s.border;
+          } else s.border = v;
+        }),
+      ),
     ),
-    ...borderSidesControls({ c: st.border, w: st.borderW, s: st.borderStyle }, st.sides, spec!.look, (sides) => set((s) => (sides ? (s.sides = sides) : delete s.sides))),
+    h(
+      "div",
+      { class: "mk-row" },
+      field("Border width", number(st.borderW ?? 1, 0, BORDER_WIDTH_MAX, (v) => set((s) => {
+        if (inner) {
+          if (s.border === undefined) s.border = "line";
+          s.borderW = v;
+        } else if (divider || v) s.borderW = v;
+        else delete s.borderW;
+      }))),
+      borderStyleField(
+        st.borderStyle,
+        (v) => set((s) => {
+          if (inner && s.border === undefined) s.border = "line";
+          if (v) s.borderStyle = v;
+          else delete s.borderStyle;
+        }),
+      ),
+    ),
+    ...(divider ? [] : borderSidesControls({ c: st.border, w: st.borderW, s: st.borderStyle }, st.sides, spec!.look, (sides) => set((s) => (sides ? (s.sides = sides) : delete s.sides)))),
     check("Shadow", !!st.shadow, (v) => set((s) => (v ? (s.shadow = true) : delete s.shadow))),
-    h("p", { class: "small" }, "Border and shadow sit around this piece. Set Border to None to turn them off. Custom color takes any color. Double and Groove show at 3 px or more."),
+    ...(pic ? [field("Corners (px)", number(st.radius ?? 0, 0, 200, (v) => set((s) => (v ? (s.radius = v) : delete s.radius)))), h("p", { class: "small" }, "Corners round this picture. A shape from Your own frame cuts it to that shape instead.")] : []),
+    h(
+      "p",
+      { class: "small" },
+      divider
+        ? "The line takes these border color, width and line type settings. Leave Border None to follow Color. Shadow sits on the line."
+        : "Border and shadow sit around this piece. Set Border to None to turn them off. Custom color takes any color. Double and Groove show at 3 px or more.",
+    ),
   ];
 }
 
-// A button's look (Tracey, 2026-12-12): its fill, words color (Color above), border, corners,
-// shadow and hover look. Left as they are, it keeps the template's accent pill.
+// Button starts: quick looks a buyer can drop on any button.
+const BUTTON_STARTS: { label: string; box: BoxStyle; st: Partial<PieceStyle> }[] = [
+  { label: "Pill", box: { fill: "accent", radius: 200 }, st: { color: "panel" } },
+  { label: "Soft", box: { fill: "line", radius: 200 }, st: { color: "text" } },
+  { label: "Outline", box: { fill: "none", line: "accent", lineW: 1, radius: 200 }, st: { color: "accent" } },
+  { label: "Plain link", box: { fill: "none", radius: 0 }, st: { color: "accent", bold: false, pad: 0, padX: 0 } },
+];
+// A button's look (Tracey, 2026-12-12, full words controls 2026-12-24): its fill, words color
+// (Color above), words style, border, corners, shadow, spacing and hover look. Profile and
+// Message buttons are links styled as buttons, and take every control. Left as they are, an
+// old button keeps the template's accent pill.
 function buttonControls(it: Item): HTMLElement[] {
   const b = it.box ?? {};
+  const st = it.st ?? {};
   const set = (fn: (s: NonNullable<Item["box"]>) => void) => edit(it.id, (i) => fn((i.box ??= {})));
+  const setSt = (fn: (s: NonNullable<Item["st"]>) => void) => edit(it.id, (i) => fn((i.st ??= {})));
+  const starts = h("div", { class: "mk-row" });
+  for (const preset of BUTTON_STARTS) {
+    const btn = h("button", { type: "button", class: "button button-quiet" }, preset.label);
+    btn.addEventListener("click", () =>
+      edit(it.id, (i) => {
+        const keep: PieceStyle = {};
+        const old = i.st ?? {};
+        for (const k of ["font", "size", "italic", "upper", "align", "lineH", "track", "full", "hoverBg", "hoverColor"] as const) {
+          if (old[k] !== undefined) (keep as Record<string, unknown>)[k] = old[k];
+        }
+        i.st = { ...keep, ...preset.st };
+        i.box = structuredClone(preset.box);
+      }),
+    );
+    starts.append(btn);
+  }
   return [
     h("h3", { class: "mk-h" }, "Button look"),
+    starts,
+    h("p", { class: "small" }, "Start from one of these looks, then change anything below. Profile and Message buttons are links styled as buttons. Each prints Jcink's own address from the member number in the button's box or the list table."),
     field("Fill", select(roleOptions(true), b.fill ?? "accent", (v) => set((s) => { s.fill = v as Role; if (v === "none") delete s.gradTo; }))),
     h(
       "div",
@@ -1245,10 +1400,20 @@ function buttonControls(it: Item): HTMLElement[] {
     h(
       "div",
       { class: "mk-row" },
-      field("Hover fill", select([["", "No change"], ...ROLE_KEYS.map((r) => [r, ROLES[r]] as [string, string])], it.st?.hoverBg ?? "", (v) => edit(it.id, (i) => { const s = (i.st ??= {}); if (v) s.hoverBg = v as Role; else delete s.hoverBg; }))),
-      field("Hover words", select([["", "No change"], ...ROLE_KEYS.map((r) => [r, ROLES[r]] as [string, string])], it.st?.hoverColor ?? "", (v) => edit(it.id, (i) => { const s = (i.st ??= {}); if (v) s.hoverColor = v as Role; else delete s.hoverColor; }))),
+      field("Hover fill", select([["", "No change"], ...ROLE_KEYS.map((r) => [r, ROLES[r]] as [string, string])], st.hoverBg ?? "", (v) => edit(it.id, (i) => { const s = (i.st ??= {}); if (v) s.hoverBg = v as Role; else delete s.hoverBg; }))),
+      field("Hover words", select([["", "No change"], ...ROLE_KEYS.map((r) => [r, ROLES[r]] as [string, string])], st.hoverColor ?? "", (v) => edit(it.id, (i) => { const s = (i.st ??= {}); if (v) s.hoverColor = v as Role; else delete s.hoverColor; }))),
     ),
-    h("p", { class: "small" }, "Color above sets the words. 200 px corners make a pill, 0 a square button. Gradient runs from Fill to Gradient to. Border takes a theme color or any custom color. Hover looks show on a mouse over and on keyboard focus."),
+    h("h3", { class: "mk-h" }, "Words layout"),
+    h(
+      "div",
+      { class: "mk-row" },
+      field("Padding up and down (px)", number(st.pad ?? 6, 0, 48, (v) => setSt((s) => { s.pad = v; }))),
+      field("Padding left and right (px)", number(st.padX ?? 16, 0, 48, (v) => setSt((s) => { s.padX = v; }))),
+      field("Line height (%)", number(st.lineH ?? 160, 100, 240, (v) => setSt((s) => (v === 160 ? delete s.lineH : (s.lineH = v))))),
+      field("Letter spacing (px)", number(st.track ?? 0, -1, 10, (v) => setSt((s) => (v ? (s.track = v) : delete s.track)))),
+    ),
+    check("Fill its width", !!st.full, (v) => setSt((s) => (v ? (s.full = true) : delete s.full))),
+    h("p", { class: "small" }, "Color, Font, Size, Bold, Italic and Capitals sit above. 200 px corners make a pill, 0 a square button. Fill its width makes the button as wide as its frame, and Line up then sets where its words sit (center by default). Hover looks show on mouse over and on keyboard focus."),
   ];
 }
 function boxControls(it: Item): HTMLElement[] {
