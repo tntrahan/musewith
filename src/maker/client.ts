@@ -22,7 +22,9 @@ import {
   checkTemplate,
   designAdvice,
   DESIGN_COLS,
+  FRAMER_OPENING,
   fontHref,
+  measureWindowFromAlpha,
   templatePrefix,
   usedFonts,
   type BoxStyle,
@@ -40,6 +42,7 @@ import {
   type BorderSides,
   type BorderSideName,
   type BorderStyle,
+  type FrameOpening,
   type ItemLook,
   type Look,
   type MainBox,
@@ -1038,6 +1041,80 @@ const INNER_BASE: Record<string, { size?: number; pad: number; padX: number; fil
   tabs: { pad: 4, padX: 12, fills: true },
 };
 
+// ---------- Framed picture: find the opening ----------
+interface FrameInfo {
+  opening: FrameOpening | null; // the detected opening, or null when none was found
+  width: number; // the frame image's natural size, in px
+  height: number;
+  failed?: "blocked" | "load" | "canvas";
+}
+const frameInfo = new Map<string, FrameInfo>(); // frame image address -> measured info
+// Loads a frame image and reads its transparency. The image host must allow reading pixels.
+// When it does not, the opening stays as it is and the buyer sets the opening by hand.
+function measureFrameImage(url: string): Promise<FrameInfo> {
+  const known = frameInfo.get(url);
+  if (known) return Promise.resolve(known);
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    const done = (info: FrameInfo) => {
+      frameInfo.set(url, info);
+      resolve(info);
+    };
+    img.onload = () => {
+      try {
+        const w0 = img.naturalWidth || 1;
+        const h0 = img.naturalHeight || 1;
+        const scale = Math.min(1, 600 / Math.max(w0, h0));
+        const c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(w0 * scale));
+        c.height = Math.max(1, Math.round(h0 * scale));
+        const ctx = c.getContext("2d");
+        if (!ctx) return done({ opening: null, width: w0, height: h0, failed: "canvas" });
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        const data = ctx.getImageData(0, 0, c.width, c.height).data;
+        done({ opening: measureWindowFromAlpha(data, c.width, c.height), width: w0, height: h0 });
+      } catch {
+        done({ opening: null, width: img.naturalWidth || 0, height: img.naturalHeight || 0, failed: "blocked" });
+      }
+    };
+    img.onerror = () => done({ opening: null, width: 0, height: 0, failed: "load" });
+    img.src = url;
+  });
+}
+// Reads the frame image and saves the opening it found on the piece. Late answers are
+// dropped when the buyer has changed the address again.
+async function findOpening(id: string, url: string): Promise<void> {
+  const info = await measureFrameImage(url);
+  if (!spec) return;
+  const cur = item(id);
+  if (!cur || cur.frameSrc !== url) return;
+  if (!info.opening) {
+    note(info.failed ? "Could not read the frame image pixels. Check the address, or use an image host that allows reading. Then set the opening by hand." : "No see-through middle found. Use a PNG with a clear opening, or set the opening by hand.");
+    return;
+  }
+  const found = info.opening;
+  edit(id, (i) => {
+    if (i.frameSrc === url) i.opening = found;
+  });
+  note(`Found the opening: left ${found.x}%, top ${found.y}%, width ${found.w}%, height ${found.h}%. Change the numbers if it needs a nudge.`);
+}
+// Sets the piece height so the frame image keeps its own width and height proportions.
+async function matchFrameShape(id: string, url: string): Promise<void> {
+  const info = await measureFrameImage(url);
+  if (!spec) return;
+  const it = item(id);
+  if (!it || it.frameSrc !== url) return;
+  if (!info.width || !info.height) {
+    note("Could not read the frame image size. Check the address and the image host.");
+    return;
+  }
+  const widthPx = it.frame.w * colPx(spec.kind);
+  const rows = Math.max(1, Math.round(widthPx / (info.width / info.height) / MAKER_ROW));
+  change(setFrame(spec, id, { ...it.frame, h: rows }));
+  note("The piece now has the frame image's width and height.");
+}
+
 function pieceCard(it: Item): HTMLElement {
   const k = PIECES[it.kind]!;
   const card = h("section", { class: "mk-card", "aria-label": k.label });
@@ -1071,7 +1148,53 @@ function pieceCard(it: Item): HTMLElement {
   if (k.holds === "picture") {
     const src = h("input", { type: "url", placeholder: "https://", value: it.src ?? "" });
     src.addEventListener("change", () => edit(it.id, (i) => (i.src = src.value.trim())));
-    card.append(field("Picture address", src));
+    card.append(field(it.kind === "framer" ? "Picture address (inside the frame)" : "Picture address", src));
+  }
+  if (it.kind === "framer") {
+    const frameIn = h("input", { type: "url", placeholder: "https://", value: it.frameSrc ?? "" });
+    frameIn.addEventListener("change", async () => {
+      const url = frameIn.value.trim();
+      edit(it.id, (i) => (i.frameSrc = url || undefined));
+      if (url) await findOpening(it.id, url);
+    });
+    const o = it.opening ?? FRAMER_OPENING;
+    const setOpen = (patch: Partial<FrameOpening>) =>
+      edit(it.id, (i) => {
+        const cur = { ...(i.opening ?? FRAMER_OPENING), ...patch };
+        cur.x = Math.max(0, Math.min(99, Math.round(cur.x)));
+        cur.y = Math.max(0, Math.min(99, Math.round(cur.y)));
+        cur.w = Math.max(1, Math.min(100 - cur.x, Math.round(cur.w)));
+        cur.h = Math.max(1, Math.min(100 - cur.y, Math.round(cur.h)));
+        i.opening = cur;
+      });
+    const refind = h("button", { type: "button", class: "button button-quiet" }, "Find the opening again");
+    refind.disabled = !it.frameSrc;
+    refind.addEventListener("click", () => {
+      if (it.frameSrc) void findOpening(it.id, it.frameSrc);
+    });
+    const shapeBtn = h("button", { type: "button", class: "button button-quiet" }, "Match frame image shape");
+    shapeBtn.disabled = !it.frameSrc;
+    shapeBtn.addEventListener("click", () => {
+      if (it.frameSrc) void matchFrameShape(it.id, it.frameSrc);
+    });
+    const pid = parentsOf(spec!.items).get(it.id);
+    const inList = !!pid && item(pid)?.kind === "listbox";
+    card.append(
+      field("Frame image address", frameIn),
+      h("p", { class: "small" }, "Link the frame PNG from your image host. It lies over the picture. Its see-through middle shows the picture. Both images need https:// addresses."),
+      ...(inList ? [h("p", { class: "small" }, "In a list, each entry's picture goes in the list table under this piece's address column. The frame image is one address for every entry.")] : []),
+      h("div", { class: "mk-row" }, refind, shapeBtn),
+      h("p", { class: "small" }, "Find the opening reads the frame PNG and keeps the picture inside its see-through part. Match frame image shape sets the piece height to the frame PNG's width and height. If the image host blocks reading, set the opening by hand."),
+      h(
+        "div",
+        { class: "mk-row" },
+        field("Opening left (%)", number(o.x, 0, 99, (v) => setOpen({ x: Math.min(v, 100 - o.w) }))),
+        field("Opening top (%)", number(o.y, 0, 99, (v) => setOpen({ y: Math.min(v, 100 - o.h) }))),
+        field("Opening width (%)", number(o.w, 1, 100 - o.x, (v) => setOpen({ w: v }))),
+        field("Opening height (%)", number(o.h, 1, 100 - o.y, (v) => setOpen({ h: v }))),
+      ),
+      field("Picture fit", select([["cover", "Fill the opening (crop)"], ["contain", "Show the whole picture"]], it.fit ?? "cover", (v) => edit(it.id, (i) => { if (v === "contain") i.fit = "contain"; else delete i.fit; }))),
+    );
   }
   if (k.holds === "member") {
     const inList = (() => {
@@ -1133,7 +1256,7 @@ function pieceCard(it: Item): HTMLElement {
   }
   if (it.kind === "groupbuttons") card.append(h("p", { class: "small" }, hasList ? "Makes one button per group in the list box it sits nearest to, plus All. Drag it closer to another list box to change which one it controls." : "Add a list box first. The buttons come from the group tags in the list box nearest to it."));
   if (it.kind === "tabs") card.append(h("p", { class: "small" }, hasList ? "Shows one entry of the list box it sits nearest to at a time. Tab names come from the first words piece in each entry. Drag it closer to another list box to change which one it controls." : "Add a list box first. Tabs show one entry of the list box nearest to it at a time."));
-  if (!isBox(it) && it.kind !== "picture" && it.kind !== "avatar" && it.kind !== "frame") {
+  if (!isBox(it) && k.holds !== "picture") {
     const st = { ...(k.st ?? {}), ...(it.st ?? {}) };
     const set = (fn: (s: NonNullable<Item["st"]>) => void) => edit(it.id, (i) => fn((i.st ??= {})));
     const ib = INNER_BASE[it.kind];
