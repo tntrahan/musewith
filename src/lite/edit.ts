@@ -461,7 +461,26 @@ export function jcinkProblems(code: string): string[] {
   }
   for (const c of ["(c)", "(r)", "(tm)"]) if (code.toLowerCase().includes(c)) out.push(`the symbol code ${c}`);
   if (code.includes("\\")) out.push("a backslash");
+  // Square-bracket tags: Jcink reads them as BBCode even inside dohtml. Only the HTML can
+  // hold one: the style and the script hold their own brackets like [i] in a script, and
+  // notes in HTML comments are not shown as words. Buyer words cannot make a comment, since
+  // their < and > are escaped. A post template's outer [dohtml] ... [/dohtml] pair is the
+  // one allowed wrapper.
+  const markup = code
+    .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, "")
+    .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, "")
+    .replace(/<!--[\s\S]*?-->/g, "");
+  const body = markup.replace(/^\s*\[dohtml\]/i, "").replace(/\[\/dohtml\]\s*$/i, "");
+  const tag = /\[\/?(dohtml|html|code|php|quote|spoiler|b|i|u|s|url|img|email|center|left|right|list|color|size|font|youtube|table|css|js)(?=[\s=\]])[^\]]*\]/i.exec(body);
+  if (tag) out.push(`the square-bracket tag ${tag[0].slice(0, 24)}`);
   const r = styleRange(code);
   if (r && /[^\x00-\x7f]/.test(code.slice(r[0], r[1]))) out.push("a special character in the style");
+  // The script prints inside the post too, so non-ASCII there can turn into codes as well.
+  for (const m of code.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)) {
+    if (/[^\x00-\x7f]/.test(m[1] ?? "")) {
+      out.push("a special character in the script");
+      break;
+    }
+  }
   return out;
 }

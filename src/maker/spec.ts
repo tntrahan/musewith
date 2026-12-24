@@ -87,20 +87,27 @@ export interface PieceStyle {
   upper?: boolean;
   align?: "left" | "center" | "right";
   color?: Role;
-  font?: "head" | "body";
+  // "head" and "body" follow the Look card. Any other name is one of the fonts in
+  // library/fonts.json (Tracey, 2026-12-24: a piece can pick any font).
+  font?: string;
   // Per-piece fill and spacing, so one piece can stand out on its own.
   bg?: Role | "none"; // fill behind this piece's words
   gradTo?: Role; // with bg: a gradient from bg to this color
   gradAngle?: number; // degrees, 0 to 360
   radius?: number; // corners of the piece's fill, 0 to 200 px
-  pad?: number; // padding around the piece's words, 0 to 48 px
+  pad?: number; // padding around the piece's words, 0 to 48 px. On a button: up and down
+  padX?: number; // a button's padding left and right, 0 to 48 px (16 when missing)
   lineH?: number; // line height percent, 100 to 240 (160 is the base)
   track?: number; // letter spacing, -1 to 10 px
+  full?: boolean; // a button fills the width of its frame; its words line up with align
   border?: BorderColor | "none"; // border around any non-box piece
   borderW?: number; // border width px, 0 to BORDER_WIDTH_MAX
   borderStyle?: BorderStyle; // line type, solid when missing
   sides?: BorderSides; // borders on each side, over the shared border
   shadow?: boolean; // drop shadow under any non-box piece
+  labelColor?: Role; // Facts: the color of each label before its colon
+  barTrack?: Role; // Stat bars: the track behind each bar
+  barFill?: Role; // Stat bars: the colored part of each bar
   hoverBg?: Role | "none"; // button fill on hover and keyboard focus
   hoverColor?: Role; // button words on hover and keyboard focus
 }
@@ -308,18 +315,23 @@ export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
         (st.size !== undefined && !isInt(st.size, FONT_SIZE[0], FONT_SIZE[1])) ||
         (st.color !== undefined && !isRole(st.color)) ||
         (st.align !== undefined && !["left", "center", "right"].includes(st.align)) ||
-        (st.font !== undefined && st.font !== "head" && st.font !== "body") ||
+        (st.font !== undefined && (typeof st.font !== "string" || (st.font !== "head" && st.font !== "body" && !fonts.has(st.font)))) ||
         !roleOrNone(st.bg) ||
         (st.gradTo !== undefined && !isRole(st.gradTo)) ||
         (st.gradAngle !== undefined && !isInt(st.gradAngle, 0, 360)) ||
         (st.radius !== undefined && !isInt(st.radius, 0, 200)) ||
         (st.pad !== undefined && !isInt(st.pad, 0, 48)) ||
+        (st.padX !== undefined && !isInt(st.padX, 0, 48)) ||
         (st.lineH !== undefined && !isInt(st.lineH, 100, 240)) ||
         (st.track !== undefined && !isInt(st.track, -1, 10)) ||
+        (st.full !== undefined && typeof st.full !== "boolean") ||
         !borderOrNone(st.border) ||
         !isBorderStyle(st.borderStyle) ||
         (st.borderW !== undefined && !isBorderWidth(st.borderW)) ||
         (st.shadow !== undefined && typeof st.shadow !== "boolean") ||
+        (st.labelColor !== undefined && !isRole(st.labelColor)) ||
+        (st.barTrack !== undefined && !isRole(st.barTrack)) ||
+        (st.barFill !== undefined && !isRole(st.barFill)) ||
         !roleOrNone(st.hoverBg) ||
         (st.hoverColor !== undefined && !isRole(st.hoverColor))
       )
@@ -376,10 +388,31 @@ function inline(v: string): string {
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
 }
+// A short stable hash for a template with no name, so two unnamed templates with different
+// pieces never share a class prefix.
+function nameHash(seed: string): string {
+  let n = 0x811c9dc5;
+  for (let k = 0; k < seed.length; k++) {
+    n ^= seed.charCodeAt(k);
+    n = Math.imul(n, 0x01000193) >>> 0;
+  }
+  return n.toString(36).padStart(6, "0").slice(-6);
+}
+// What makes one unnamed template different from another: its pieces, in id order.
+const prefixSeed = (items: Item[]) =>
+  [...items]
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .map((i) => [i.id, i.kind, i.frame.x, i.frame.y, i.frame.w, i.frame.h, i.text ?? "", i.src ?? "", i.href ?? "", i.member ?? ""].join(","))
+    .join("|");
 // The class prefix: "mwt-" and the buyer's name in plain letters, so two templates never clash.
-export function prefixOf(name: string): string {
+// With no name, the prefix comes from the pieces instead of a shared word.
+export function prefixOf(name: string, seed = ""): string {
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 20);
-  return `mwt-${slug || "template"}`;
+  return `mwt-${slug || nameHash(seed)}`;
+}
+// The prefix a template prints with.
+export function templatePrefix(t: TemplateSpec): string {
+  return prefixOf(t.name, prefixSeed(t.items));
 }
 const inside = (a: Frame, b: Frame) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
 // The box each piece rides on: the smallest box that holds its frame, or none.
@@ -442,6 +475,9 @@ function wordsHtml(v: string): string {
     .map((p) => `<p>${inline(p.trim()).replace(/\n/g, "<br>")}</p>`)
     .join("");
 }
+// Jcink's own links for a member's profile and a new message, from their member number.
+// Board-relative, so they work on any board the template is pasted into.
+const memberLink = (kind: string, mid: string) => (!mid ? "#" : kind === "profilebtn" ? `/index.php?showuser=${mid}` : `/index.php?act=Msg&CODE=04&MID=${mid}`);
 // One piece's inner markup, with an entry's words when it sits in a list.
 function pieceHtml(i: Item, P: string, words: Record<string, string> | undefined, sortOpts = ""): string {
   const text = words?.[i.id] ?? i.text ?? PIECES[i.kind]?.text ?? "";
@@ -467,10 +503,8 @@ function pieceHtml(i: Item, P: string, words: Record<string, string> | undefined
       return `<a class="${P}-btn" href="${esc(href || "#")}">${inline(text)}</a>`;
     case "profilebtn":
     case "messagebtn": {
-      // Board-relative, so the link works on whatever board the template is pasted into.
       const mid = (words ? words.mid : i.member)?.trim() ?? "";
-      const to = !mid ? "#" : i.kind === "profilebtn" ? `/index.php?showuser=${mid}` : `/index.php?act=Msg&CODE=04&MID=${mid}`;
-      return `<a class="${P}-btn" href="${esc(to)}">${inline(text)}</a>`;
+      return `<a class="${P}-btn" href="${esc(memberLink(i.kind, mid))}">${inline(text)}</a>`;
     }
     case "chips":
       return text
@@ -515,6 +549,23 @@ function pieceHtml(i: Item, P: string, words: Record<string, string> | undefined
   }
 }
 
+// The font a piece prints with: "head" and "body" follow the Look card. Any other name is one
+// of the fonts in library/fonts.json.
+const fontName = (f: string | undefined, look: Look): string => (f === "head" ? look.head : f === "body" || !f ? look.body : f);
+// Every font a template uses: its two Look fonts and any font picked on a piece.
+export function usedFonts(t: TemplateSpec): string[] {
+  const out = new Set([t.look.head, t.look.body]);
+  for (const i of t.items) {
+    const st = { ...(PIECES[i.kind]?.st ?? {}), ...(i.st ?? {}) };
+    if (st.font && st.font !== "head" && st.font !== "body") out.add(st.font);
+  }
+  return [...out];
+}
+// One Google Fonts link for every font. No weight list: Google Fonts rejects the whole
+// request when any family lacks a listed weight, and piece fonts can be any of the 68.
+export const fontHref = (names: string[]): string =>
+  `https://fonts.googleapis.com/css2?${[...new Set(names)].map((f) => `family=${encodeURIComponent(f).replace(/%20/g, "+")}`).join("&")}&display=swap`;
+
 export interface Printed {
   code: string; // what the buyer pastes
   css: string;
@@ -524,7 +575,7 @@ export interface Printed {
 // The template's code. edit: the maker's own view, with every item marked (data-mi), lists
 // showing their first entry laid on the page grid, so dragging maps one to one.
 export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): Printed {
-  const P = prefixOf(t.name);
+  const P = templatePrefix(t);
   const { colors, head, body, size, radius } = t.look;
   const parents = parentsOf(t.items);
   const kids = (boxId: string) => t.items.filter((i) => parents.get(i.id) === boxId).sort(byReading);
@@ -540,9 +591,34 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
     );
   };
   const css: string[] = [];
-  const fonts = [...new Set([head, body])].map((f) => `family=${f.replace(/ /g, "+")}:ital,wght@0,400;0,700;1,400`).join("&");
-  css.push(`@import url('https://fonts.googleapis.com/css2?${fonts}&display=swap');`);
+  css.push(`@import url('${fontHref(usedFonts(t))}');`);
   css.push(`/* EDIT COLORS HERE. */\n.${P} {\n${ROLE_KEYS.map((r) => `  --${P}-${r}: ${colors[r]};`).join("\n")}\n}`);
+  // Notes in the style block tell a buyer who reads the code where each Jcink link comes from.
+  // They stay in CSS comments, which Jcink keeps and readers never see.
+  const linkNotes: string[] = [];
+  for (const i of t.items) {
+    const k = PIECES[i.kind]!;
+    if (i.kind === "button") {
+      linkNotes.push(
+        i.href?.trim()
+          ? "/* Link button: its Link address box in the maker sets this address. */"
+          : "/* Link button: no link address yet. Add one under Link address in the maker so the button goes somewhere. */",
+      );
+    }
+    if (k.holds !== "member") continue;
+    const what = i.kind === "profilebtn" ? "Profile button" : "Message button";
+    const opens = i.kind === "profilebtn" ? "profile" : "message form";
+    if (parents.has(i.id)) linkNotes.push(`/* ${what}: each entry's member number builds ${memberLink(i.kind, "N")}. Type it in the Member number column in the maker. */`);
+    else {
+      const mid = (i.member ?? "").trim();
+      linkNotes.push(
+        mid
+          ? `/* ${what}: member number ${mid} builds ${memberLink(i.kind, mid)}. Change it under Member number in the maker. */`
+          : `/* ${what}: no member number yet. Add one under Member number in the maker so the button opens the ${opens}. */`,
+      );
+    }
+  }
+  if (linkNotes.length) css.push(linkNotes.join("\n"));
   const v = (r: Role) => `var(--${P}-${r})`;
   // A theme color prints as its variable. Any #rrggbb border color prints as written.
   const col = (c: BorderColor) => (isHexColor(c) ? c.toLowerCase() : v(c as Role));
@@ -618,55 +694,134 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
     (i.turn ? ` transform: rotate(${i.turn}deg);` : "") +
     (i.layer ? ` z-index: ${(isBox(i) ? 0 : 1) + i.layer};` : "");
   const desk: string[] = [];
+  // Some pieces draw their own inner control: a chip, a search field, a sort menu or a button
+  // in the group buttons and tabs. Words style goes on that control, and fill and borders go
+  // there too. Chips are the exception: their fill stays behind the whole piece, as before,
+  // so a group tag can still be a full-width band.
+  const innerOf: Record<string, string> = {
+    chips: `.${P}-chip`,
+    group: `.${P}-chip`,
+    bars: `.${P}-bar`,
+    search: `input.${P}-search`,
+    sort: `select.${P}-sort`,
+    groupbuttons: `.${P}-groups button`,
+    tabs: `.${P}-tabs button`,
+  };
+  // The up and down, left and right padding the base CSS gives each inner control. A buyer
+  // setting only one side keeps the other at this value.
+  const innerPad: Record<string, [number, number]> = {
+    chips: [2, 10],
+    group: [2, 10],
+    search: [6, 10],
+    sort: [6, 10],
+    groupbuttons: [4, 12],
+    tabs: [4, 12],
+  };
   const styleOf = (i: Item, sel: string) => {
     const k = PIECES[i.kind]!;
     const st = { ...(k.st ?? {}), ...(i.st ?? {}) };
     const d: string[] = [];
-    if (st.font === "head") d.push(`font-family: '${head}', serif`);
-    if (st.size) d.push(`font-size: ${st.size}px`, "line-height: 1.25");
-    if (st.bold) d.push("font-weight: bold");
-    if (st.italic) d.push("font-style: italic");
-    if (st.upper) d.push("text-transform: uppercase");
-    if (st.upper && st.track === undefined) d.push("letter-spacing: .08em");
-    if (st.align) d.push(`text-align: ${st.align}`);
-    if (st.color) d.push(`color: ${v(st.color)}`);
-    if (st.bg && st.bg !== "none") {
-      if (st.gradTo) d.push(`background: linear-gradient(${st.gradAngle ?? 135}deg, ${v(st.bg)}, ${v(st.gradTo)})`);
-      else d.push(`background-color: ${v(st.bg)}`);
-    }
-    if (st.radius !== undefined) d.push(`border-radius: ${st.radius}px`);
-    if (st.pad !== undefined) d.push(`padding: ${st.pad}px`);
-    if (st.lineH !== undefined) d.push(`line-height: ${st.lineH / 100}`);
-    if (st.track !== undefined) d.push(`letter-spacing: ${st.track}px`);
-    if (!BUTTON_KINDS.has(i.kind)) {
-      d.push(...bordersCss({ c: st.border, w: st.borderW, s: st.borderStyle }, st.sides));
-      if (st.shadow) d.push("box-shadow: 0 4px 12px rgba(0, 0, 0, .18)");
+    if (BUTTON_KINDS.has(i.kind)) {
+      // A button prints its words style on the link itself (buttonLook). Line up sits on the
+      // piece box, so an inline pill can sit left, center or right inside its frame.
+      if (st.align) css.push(`${sel} { text-align: ${st.align}; }`);
+    } else {
+      const inner = innerOf[i.kind];
+      const chip = i.kind === "chips" || i.kind === "group";
+      const innerD: string[] = [];
+      const put = (line: string, onWrapper = false) => (inner && !onWrapper ? innerD : d).push(line);
+      if (st.font) put(`font-family: '${fontName(st.font, t.look)}', serif`);
+      if (st.size) {
+        put(`font-size: ${st.size}px`);
+        put("line-height: 1.25");
+      }
+      if (st.bold) put("font-weight: bold");
+      if (st.italic) put("font-style: italic");
+      if (st.upper) put("text-transform: uppercase");
+      else if (st.upper === false) put("text-transform: none");
+      if (st.upper && st.track === undefined) put("letter-spacing: .08em");
+      if (st.align) d.push(`text-align: ${st.align}`);
+      if (st.color) put(`color: ${v(st.color)}`);
+      // Inner controls have a base fill (a search box, a sort menu, a group or tab button).
+      // Fill None writes background: none so it can turn that fill off. Chips and group tags
+      // keep their fill on the wrapper, so a group tag can still be a full-width band.
+      if (st.bg === "none" && inner && !chip) innerD.push("background: none");
+      else if (st.bg && st.bg !== "none") {
+        if (st.gradTo) put(`background: linear-gradient(${st.gradAngle ?? 135}deg, ${v(st.bg)}, ${v(st.gradTo)})`, chip);
+        else put(`background-color: ${v(st.bg)}`, chip);
+      }
+      if (st.radius !== undefined) put(`border-radius: ${st.radius}px`);
+      if (inner && (st.pad !== undefined || st.padX !== undefined)) {
+        const [padY, padX] = innerPad[i.kind] ?? [0, 0];
+        innerD.push(`padding: ${st.pad ?? padY}px ${st.padX ?? padX}px`);
+      } else if (st.pad !== undefined) put(`padding: ${st.pad}px`);
+      if (st.lineH !== undefined) put(`line-height: ${st.lineH / 100}`);
+      if (st.track !== undefined) put(`letter-spacing: ${st.track}px`);
+      if (i.kind !== "divider") {
+        // An inner control's base CSS has its own border. Border None or width 0 clears it.
+        const borderOn = !!st.border && st.border !== "none" && (st.borderW ?? 1) > 0;
+        if (inner && (st.border === "none" || st.borderW === 0 || (!borderOn && st.sides))) innerD.push("border: 0");
+        for (const line of bordersCss({ c: st.border, w: st.borderW, s: st.borderStyle }, st.sides)) put(line);
+      }
+      if (st.shadow && i.kind !== "divider") put("box-shadow: 0 4px 12px rgba(0, 0, 0, .18)");
+      if (inner && innerD.length) css.push(`${sel} ${inner} { ${innerD.join("; ")}; }`);
+      // The chosen group or tab button keeps the accent look when the inner buttons have their
+      // own fill or word color.
+      if ((i.kind === "groupbuttons" || i.kind === "tabs") && inner && (st.bg || st.color)) {
+        const on = i.kind === "groupbuttons" ? '[aria-pressed="true"]' : '[aria-selected="true"]';
+        css.push(`${sel} ${inner}${on} { background-color: ${v("accent")}; color: ${v("panel")}; }`);
+      }
+      if (i.kind === "facts" && st.labelColor) css.push(`${sel} dt { color: ${v(st.labelColor)}; }`);
+      if (i.kind === "bars") {
+        if (st.barTrack) css.push(`${sel} .${P}-bar i { background-color: ${v(st.barTrack)}; }`);
+        if (st.barFill) css.push(`${sel} .${P}-bar b { background-color: ${v(st.barFill)}; }`);
+      }
+      // A divider is one line: its border controls set that line, not a box around it.
+      if (i.kind === "divider") {
+        const w = st.border === "none" || st.borderW === 0 ? 0 : (st.borderW ?? 1);
+        const c = st.border && st.border !== "none" ? col(st.border) : "currentColor";
+        const line = w > 0 ? `border-top: ${w}px ${st.borderStyle ?? "solid"} ${c};` : "border-top: 0;";
+        const glow = st.shadow ? " box-shadow: 0 4px 12px rgba(0, 0, 0, .18);" : "";
+        css.push(`${sel} hr { ${line}${glow} }`);
+      }
     }
     // A shape piece, or a picture framed by a shape dropped on it (Tracey, 2026-12-10).
     const shaped = !!i.shape && (i.kind === "shape" || k.holds === "picture");
     if (shaped) d.push(...shapeBoxMask(i.shape!));
     if (shaped && i.shape!.line) d.push("position: relative");
     if (d.length) css.push(`${sel} { ${d.join("; ")}; }`);
-    if (BUTTON_KINDS.has(i.kind)) buttonLook(i, `${sel} .${P}-btn`);
     if (shaped && i.shape?.line) css.push(`${sel}::after { ${shapeLineCss(i.shape, v(i.shape.line.color as Role))} }`);
+    if (BUTTON_KINDS.has(i.kind)) buttonLook(i, `${sel} .${P}-btn`);
   };
-  // A button's own look (Tracey, 2026-12-12): fill, words color, border, corners, shadow.
+  // A button's own look (Tracey, 2026-12-12, full words controls 2026-12-24): fill, words,
+  // border, corners, shadow and hover. Left as they are, an old button keeps the template's
+  // accent pill from the base .P-btn rule.
   const buttonLook = (i: Item, sel: string) => {
     const b = i.box ?? {};
+    const st = i.st ?? {};
     const d: string[] = [];
     if (b.fill === "none") d.push("background: none");
     else if (b.gradTo) d.push(`background: linear-gradient(${b.gradAngle ?? 135}deg, ${v(b.fill ?? "accent")}, ${v(b.gradTo)})`);
     else if (b.fill) d.push(`background-color: ${v(b.fill)}`);
-    if (i.st?.color) d.push(`color: ${v(i.st.color)}`);
+    if (st.color) d.push(`color: ${v(st.color)}`);
+    if (st.font) d.push(`font-family: '${fontName(st.font, t.look)}', serif`);
+    if (st.size) d.push(`font-size: ${st.size}px`);
+    if (st.bold === false) d.push("font-weight: normal");
+    if (st.italic) d.push("font-style: italic");
+    if (st.upper) d.push("text-transform: uppercase");
+    if (st.track !== undefined) d.push(`letter-spacing: ${st.track}px`);
+    else if (st.upper) d.push("letter-spacing: .08em");
+    if (st.lineH !== undefined) d.push(`line-height: ${st.lineH / 100}`);
+    if (st.pad !== undefined || st.padX !== undefined) d.push(`padding: ${st.pad ?? 6}px ${st.padX ?? 16}px`);
+    if (st.full) d.push("display: block", "width: 100%", `text-align: ${st.align ?? "center"}`);
     d.push(...bordersCss({ c: b.line, w: b.lineW, s: b.lineStyle }, b.sides));
     if (b.radius !== undefined) d.push(`border-radius: ${b.radius}px`);
     if (b.shadow) d.push("box-shadow: 0 4px 12px rgba(0, 0, 0, .18)");
-    if (i.st?.size) d.push(`font-size: ${i.st.size}px`);
     if (d.length) css.push(`${sel} { ${d.join("; ")}; }`);
     const hover: string[] = [];
-    if (i.st?.hoverBg && i.st.hoverBg !== "none") hover.push(`background: ${v(i.st.hoverBg)}`);
-    else if (i.st?.hoverBg === "none") hover.push("background: none");
-    if (i.st?.hoverColor) hover.push(`color: ${v(i.st.hoverColor)}`);
+    if (st.hoverBg && st.hoverBg !== "none") hover.push(`background: ${v(st.hoverBg)}`);
+    else if (st.hoverBg === "none") hover.push("background: none");
+    if (st.hoverColor) hover.push(`color: ${v(st.hoverColor)}`);
     if (hover.length) css.push(`${sel}:hover, ${sel}:focus-visible { ${hover.join("; ")}; }`);
   };
   const boxLook = (i: Item, sel: string) => {
@@ -781,6 +936,9 @@ export function addPiece(t: TemplateSpec, kind: string, box: Item | null): { t: 
     item.box = { fill: "panel" };
   }
   if (kind === "box") item.box = { fill: "panel" };
+  // A new button starts as the accent pill it always printed, written out so every button
+  // control can change it. Old saves without a box keep the base pill rule.
+  if (BUTTON_KINDS.has(kind)) item.box = { fill: "accent", radius: 200 };
   if (kind === "frame") item.shape = structuredClone(SHAPE_STARTS.arch!.shape);
   // Search, sort, group buttons and tabs work on a whole list, so they never go inside one.
   const listTools = kind === "search" || kind === "sort" || kind === "groupbuttons" || kind === "tabs";
@@ -1007,7 +1165,7 @@ export function applyLook(target: Item, look: ItemLook): Item {
   }
   if (BUTTON_KINDS.has(out.kind)) {
     const s: PieceStyle = {};
-    for (const k of ["color", "hoverBg", "hoverColor", "size", "bold", "italic", "upper", "font"] as const) {
+    for (const k of ["color", "hoverBg", "hoverColor", "size", "bold", "italic", "upper", "font", "align", "lineH", "track", "pad", "padX", "full"] as const) {
       if (fromSt?.[k] !== undefined) (s as Record<string, unknown>)[k] = fromSt[k];
     }
     if (Object.keys(s).length) out.st = s;
@@ -1131,8 +1289,8 @@ export function designAdvice(t: TemplateSpec): string[] {
       if (fill !== "none") {
         const bgs: Role[] = [fill, ...(i.box?.gradTo ? [i.box.gradTo] : [])];
         const size = st.size ?? t.look.size;
-        checkPair(`${k.label} button`, st.color ?? "panel", bgs, size, true);
-        if (i.st?.hoverBg && i.st.hoverBg !== "none") checkPair(`${k.label} button on hover`, i.st.hoverColor ?? st.color ?? "panel", [i.st.hoverBg], size, true);
+        checkPair(`${k.label} button`, st.color ?? "panel", bgs, size, st.bold !== false);
+        if (i.st?.hoverBg && i.st.hoverBg !== "none") checkPair(`${k.label} button on hover`, i.st.hoverColor ?? st.color ?? "panel", [i.st.hoverBg], size, st.bold !== false);
       }
       continue;
     }
@@ -1144,15 +1302,33 @@ export function designAdvice(t: TemplateSpec): string[] {
     const bgs: Role[] = [bg];
     if (ownBg && st.gradTo) bgs.push(st.gradTo);
     else if (!ownBg && box?.gradTo && box.fill !== "none") bgs.push(box.gradTo);
-    const size = st.size ?? t.look.size;
-    checkPair(k.label, st.color ?? "text", bgs, size, !!st.bold);
-    if (i.kind === "facts" || i.kind === "bars") checkPair(`${k.label} labels`, "muted", bgs, 12, false);
+    const size = st.size ?? (i.kind === "bars" ? 12 : t.look.size);
+    if (i.kind === "bars") checkPair(`${k.label} labels`, st.color ?? "muted", bgs, size, !!st.bold);
+    else {
+      checkPair(k.label, st.color ?? "text", bgs, size, !!st.bold);
+      if (i.kind === "facts") checkPair(`${k.label} labels`, st.labelColor ?? "muted", bgs, size, !!st.bold);
+    }
     if (k.holds === "words" || k.holds === "lines") {
       const room = Math.max(1, i.frame.w * col - 2 * (st.pad ?? 0));
       const longest = (i.text ?? k.text ?? "").replace(/\*/g, "").split(/\s+/).reduce((a, w) => (w.length > a.length ? w : a), "");
       if (longest.length > 12 && longest.length * size * 0.55 > room) out.push(`${k.label}: the long word "${longest.slice(0, 24)}${longest.length > 24 ? "..." : ""}" will break across lines. Add a space or a shorter word.`);
     }
   }
+  // Placeholders to fill before pasting: a Profile or Message button with no member number,
+  // or a Link button with no address, prints href="#".
+  for (const i of t.items) {
+    const k = PIECES[i.kind]!;
+    const opens = i.kind === "profilebtn" ? "profile" : "message form";
+    if (i.kind === "button" && !(i.href ?? "").trim()) out.push("Link button: add a link address so the button goes somewhere.");
+    if (k.holds !== "member") continue;
+    if (parents.has(i.id)) {
+      const holder = t.items.find((x) => x.id === parents.get(i.id));
+      if (holder?.repeat && !holder.repeat.entries.some((e) => (e.mid ?? "").trim())) out.push(`${k.label}: add a member number in the list table so the button opens the ${opens}.`);
+    } else if (!(i.member ?? "").trim()) out.push(`${k.label}: add a member number so the button opens the ${opens}.`);
+  }
+  // Too many fonts slow a template down, since each one loads from Google Fonts.
+  const fonts = usedFonts(t).length;
+  if (fonts > 4) out.push(`This template uses ${fonts} fonts. Each font adds load time. Try 4 or fewer.`);
   return [...new Set(out)];
 }
 
