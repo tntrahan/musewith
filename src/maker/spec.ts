@@ -764,7 +764,8 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
     `.${P} * { box-sizing: border-box; }`,
     `.${P} p { margin: 0 0 .7em; } .${P} p:last-child { margin-bottom: 0; }`,
     `.${P} h2 { margin: 0; font: inherit; }`,
-    `.${P}-grid { display: grid; grid-template-columns: repeat(${MAKER_COLS}, minmax(0, 1fr)); grid-auto-rows: minmax(8px, auto); }`,
+    // isolation keeps negative-layer pieces and boxes in front of the template background.
+    `.${P}-grid { display: grid; grid-template-columns: repeat(${MAKER_COLS}, minmax(0, 1fr)); grid-auto-rows: minmax(8px, auto); isolation: isolate; }`,
     `.${P}-grid > * { min-width: 0; position: relative; z-index: 1; }`,
     `.${P}-grid > .${P}-box, .${P}-grid > .${P}-list { z-index: 0; }`,
     `.${P}-box { display: grid; grid-template-columns: subgrid; grid-template-rows: subgrid; border-radius: ${radius}px; }`,
