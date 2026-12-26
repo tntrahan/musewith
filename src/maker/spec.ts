@@ -910,6 +910,17 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
     if (d.length) css.push(`${sel} { ${d.join("; ")}; }`);
     if (shaped && i.shape?.line) css.push(`${sel}::after { ${shapeLineCss(i.shape, v(i.shape.line.color as Role))} }`);
     if (BUTTON_KINDS.has(i.kind)) buttonLook(i, `${sel} .${P}-btn`);
+    // A picture keeps its set height on wide screens. Its images fill the piece and add
+    // nothing to the grid rows, so a tall image does not push the pieces below it down.
+    // On phones pieces stack and the in-flow image still gives the piece its height.
+    if (k.holds === "picture") {
+      desk.push(`.${P}-${i.id} { position: relative; }`);
+      if (i.kind === "framer" && i.frameSrc) {
+        desk.push(`.${P}-${i.id} .${P}-top { position: absolute; inset: 0; }`);
+      } else {
+        desk.push(`.${P}-${i.id} > img, .${P}-${i.id} > .${P}-noimg { position: absolute; inset: 0; min-height: 0; }`);
+      }
+    }
   };
   // A button's own look (Tracey, 2026-12-12, full words controls 2026-12-24): fill, words,
   // border, corners, shadow and hover. Left as they are, an old button keeps the template's

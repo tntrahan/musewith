@@ -316,6 +316,29 @@ describe("starting layouts", () => {
     expect(checkTemplate(pic, FONTS)).toBeNull();
     expect(printTemplate(pic).code).toMatch(/mask: url/);
   });
+
+  it("keeps a picture's set height on wide screens and lets phones stack", () => {
+    let t = emptyTemplate("post", "Height check");
+    t = addPiece(t, "picture", null).t;
+    t = addPiece(t, "framer", null).t;
+    const pic = t.items.find((i) => i.kind === "picture")!;
+    const fr = t.items.find((i) => i.kind === "framer")!;
+    fr.src = "https://example.com/a.png";
+    fr.frameSrc = "https://example.com/frame.png";
+    const P = prefixOf(t.name);
+    const { css } = printTemplate(t);
+    const desk = /@media \(min-width: 641px\) \{([\s\S]*?)\n\}/.exec(css)![1]!;
+    const phone = /@media \(max-width: 640px\) \{([\s\S]*?)\n\}/.exec(css)![1]!;
+    expect(desk).toContain(`.${P}-${pic.id} { position: relative; }`);
+    expect(desk).toContain(`.${P}-${pic.id} > img, .${P}-${pic.id} > .${P}-noimg { position: absolute; inset: 0; min-height: 0; }`);
+    // A framed picture fills the piece with the frame image; the picture keeps its opening %.
+    expect(desk).toContain(`.${P}-${fr.id} .${P}-top { position: absolute; inset: 0; }`);
+    expect(css).toContain(`.${P}-${fr.id} .${P}-top { position: relative; display: block;`);
+    expect(desk).not.toContain(`.${P}-${fr.id} .${P}-pic { position: relative`);
+    // Phones keep the in-flow images so stacked pieces still have height.
+    expect(phone).not.toContain("position: absolute");
+    expect(phone).toContain("img { height: auto; aspect-ratio: 1; }");
+  });
 });
 
 // Audit fixes (2026-12-20): list tools are scoped to the nearest list box, Sort sorts both
