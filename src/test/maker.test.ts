@@ -56,9 +56,14 @@ describe("template maker", () => {
     expect(out.code.startsWith("<style>")).toBe(true);
     expect(printTemplate({ ...full, kind: "post" }).code.startsWith("[dohtml]")).toBe(true);
     expect(jcinkProblems(out.code)).toEqual([]);
-    // The maker's own view shows one entry, marked for dragging, and no script.
+    // The maker's own view draws every entry at its real width, marks only the first for
+    // dragging, and runs no script.
     const edit = printTemplate(full, { edit: true });
+    const P = prefixOf(full.name);
     expect(edit.html).toContain('data-mi="i4"');
+    expect(edit.html.match(/data-mi="i4"/g)).toHaveLength(1);
+    expect(edit.html.match(new RegExp(`class="${P}-entry` , "g"))).toHaveLength(2);
+    expect(edit.html).toContain(`class="${P}-entry mk-clone" aria-hidden="true"`);
     expect(edit.html).not.toContain("<script");
   });
 });
@@ -329,7 +334,8 @@ describe("starting layouts", () => {
     const { css } = printTemplate(t);
     const desk = /@media \(min-width: 641px\) \{([\s\S]*?)\n\}/.exec(css)![1]!;
     const phone = /@media \(max-width: 640px\) \{([\s\S]*?)\n\}/.exec(css)![1]!;
-    expect(desk).toContain(`.${P}-${pic.id} { position: relative; }`);
+    expect(desk).toContain(`.${P}-${pic.id} { position: relative; height: ${pic.frame.h * 8}px; }`);
+    expect(desk).toContain(`.${P}-${fr.id} { position: relative; height: ${fr.frame.h * 8}px; }`);
     expect(desk).toContain(`.${P}-${pic.id} > img, .${P}-${pic.id} > .${P}-noimg { position: absolute; inset: 0; min-height: 0; }`);
     // A framed picture fills the piece with the frame image; the picture keeps its opening %.
     expect(desk).toContain(`.${P}-${fr.id} .${P}-top { position: absolute; inset: 0; }`);
@@ -1384,5 +1390,76 @@ describe("page start words", () => {
       return !words.every((w) => LOREM.has(w));
     });
     expect(bad).toEqual([]);
+  });
+});
+
+describe("edit view matches the printed list", () => {
+  const setup = (count = 3) => {
+    let t = emptyTemplate("page", "List match");
+    const list = addPiece(t, "listbox", null);
+    t = { ...list.t, items: list.t.items.map((i) => (i.id === list.id ? { ...i, frame: { x: 4, y: 8, w: 40, h: 24 } } : i)) };
+    const listBox = () => t.items.find((i) => i.id === list.id)!;
+    const tx = addPiece(t, "text", listBox());
+    t = tx.t;
+    const g = addPiece(t, "group", listBox());
+    t = g.t;
+    const tags = ["Witches", "Hunters"];
+    const entries = Array.from({ length: count }, (_, n) => ({ [g.id]: tags[n % 2]!, [tx.id]: `Entry ${n + 1}` }));
+    t = { ...t, items: t.items.map((i) => (i.id === list.id ? { ...i, repeat: { cols: 2, entries } } : i)) };
+    t = addPiece(t, "groupbuttons", null).t;
+    return { t, list, box: t.items.find((i) => i.id === list.id)!, tx };
+  };
+  const desk = (css: string) => /@media \(min-width: 641px\) \{([\s\S]*?)\n\}/.exec(css)![1]!;
+
+  it("draws entries at the list frame's real width, with the same rules in both views", () => {
+    const { t, list, box, tx } = setup();
+    const P = prefixOf(t.name);
+    const edit = printTemplate(t, { edit: true });
+    const fin = printTemplate(t);
+    // The list box spans its frame height in both views: no single-row override in the output.
+    const listRow = `.${P}-${list.id} { grid-column: ${box.frame.x + 1} / span ${box.frame.w}; grid-row: ${box.frame.y + 1} / span ${box.frame.h}; }`;
+    expect(desk(edit.css)).toContain(listRow);
+    expect(desk(fin.css)).toContain(listRow);
+    expect(desk(fin.css)).not.toContain(`.${P}-${list.id} { grid-row:`);
+    // Entries use the list frame width as their grid columns.
+    const entryRule = `.${P}-${list.id} > .${P}-entry { grid-template-columns: repeat(${box.frame.w}, minmax(0, 1fr)); }`;
+    expect(edit.css).toContain(entryRule);
+    expect(fin.css).toContain(entryRule);
+    // Every entry shows in the edit view. Only the first entry's pieces are marked for editing.
+    expect(edit.html.match(new RegExp(`class="${P}-entry"`, "g"))).toHaveLength(1);
+    expect(edit.html.match(new RegExp(`class="${P}-entry mk-clone"`, "g"))).toHaveLength(2);
+    expect(edit.html.match(new RegExp(`data-mi="${tx.id}"`, "g"))).toHaveLength(1);
+    expect(fin.html.match(new RegExp(`class="${P}-entry"`, "g"))).toHaveLength(3);
+    expect(fin.html).not.toContain("mk-clone");
+    // Group buttons show their first look in the edit view; the script fills the output.
+    expect(edit.html).toMatch(new RegExp(`class="${P}-groups"[^>]*><button[^>]*>All</button><button[^>]*>Witches</button><button[^>]*>Hunters</button>`));
+    expect(fin.html).toMatch(new RegExp(`class="${P}-groups"[^>]*></div>`));
+    expect(edit.html).not.toContain("<script");
+  });
+
+  it("shows tabs in the edit view and one entry at a time, as the output does", () => {
+    const { t, list } = setup();
+    const P = prefixOf(t.name);
+    const withTabs = addPiece(t, "tabs", null).t;
+    const tabs = withTabs.items.find((i) => i.kind === "tabs")!;
+    tabs.frame = { x: 4, y: 2, w: 20, h: 4 };
+    const edit = printTemplate(withTabs, { edit: true });
+    const fin = printTemplate(withTabs);
+    expect(edit.html).toMatch(new RegExp(`class="${P}-tabs" role="tablist"[^>]*><button[^>]*role="tab"[^>]*>Entry 1</button>`));
+    expect(fin.html).toMatch(new RegExp(`class="${P}-tabs" role="tablist"[^>]*></div>`));
+    // With tabs, the list shows its first entry across the full width, as the script does.
+    expect(edit.html).toContain(`class="${P}-${list.id} ${P}-list ${P}-tabbed"`);
+    expect(edit.html.match(new RegExp(`class="${P}-entry`, "g"))).toHaveLength(1);
+  });
+
+  it("draws up to 24 entries in the edit view and prints them all", () => {
+    const { t, box } = setup(30);
+    const P = prefixOf(t.name);
+    const edit = printTemplate(t, { edit: true });
+    const fin = printTemplate(t);
+    expect(edit.html.match(new RegExp(`class="${P}-entry`, "g"))).toHaveLength(24);
+    expect(edit.html).toContain("Entries 25 to 30 show in See it as it will look.");
+    expect(fin.html.match(new RegExp(`class="${P}-entry"`, "g"))).toHaveLength(30);
+    expect(box.repeat!.entries).toHaveLength(30);
   });
 });

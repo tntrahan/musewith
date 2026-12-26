@@ -633,8 +633,13 @@ function wordsHtml(v: string): string {
 // Jcink's own links for a member's profile and a new message, from their member number.
 // Board-relative, so they work on any board the template is pasted into.
 const memberLink = (kind: string, mid: string) => (!mid ? "#" : kind === "profilebtn" ? `/index.php?showuser=${mid}` : `/index.php?act=Msg&CODE=04&MID=${mid}`);
+// Edit-view placeholders for list tools: the printed code fills these with the list script.
+interface EditTools {
+  groups: string[];
+  tabTitle: string;
+}
 // One piece's inner markup, with an entry's words when it sits in a list.
-function pieceHtml(i: Item, P: string, words: Record<string, string> | undefined, sortOpts = ""): string {
+function pieceHtml(i: Item, P: string, words: Record<string, string> | undefined, sortOpts = "", editTools: EditTools | null = null): string {
   const text = words?.[i.id] ?? i.text ?? PIECES[i.kind]?.text ?? "";
   const src = words?.[`${i.id}.src`] ?? i.src ?? "";
   const href = words?.[`${i.id}.href`] ?? i.href ?? "";
@@ -699,10 +704,16 @@ function pieceHtml(i: Item, P: string, words: Record<string, string> | undefined
     }
     case "sort":
       return `<select class="${P}-sort" aria-label="Sort the list" data-mw-dir="${i.sortDir ?? "asc"}">${sortOpts}</select>`;
-    case "groupbuttons":
-      return `<div class="${P}-groups" role="group" aria-label="Show a group" data-mw-all="${esc(text.trim() || "All")}"></div>`;
-    case "tabs":
-      return `<div class="${P}-tabs" role="tablist" aria-label="List sections" data-mw-tab="${esc(text.trim() || "Tab")}"></div>`;
+    case "groupbuttons": {
+      const all = esc(text.trim() || "All");
+      const names = editTools ? [text.trim() || "All", ...editTools.groups].filter((n, k, a) => a.indexOf(n) === k) : [];
+      const buttons = names.map((n, k) => `<button type="button" aria-pressed="${k ? "false" : "true"}">${esc(n)}</button>`).join("");
+      return `<div class="${P}-groups" role="group" aria-label="Show a group" data-mw-all="${all}">${buttons}</div>`;
+    }
+    case "tabs": {
+      const tab = editTools ? `<button type="button" role="tab" aria-selected="true" tabindex="0">${esc(editTools.tabTitle || "Tab 1")}</button>` : "";
+      return `<div class="${P}-tabs" role="tablist" aria-label="List sections" data-mw-tab="${esc(text.trim() || "Tab")}">${tab}</div>`;
+    }
     default:
       return inline(text);
   }
@@ -731,8 +742,9 @@ export interface Printed {
   html: string;
   script: string; // the list script without its tags, for the maker's look preview
 }
-// The template's code. edit: the maker's own view, with every item marked (data-mi), lists
-// showing their first entry laid on the page grid, so dragging maps one to one.
+// The template's code. edit: the maker's own view, with every item marked (data-mi). List boxes
+// show their entries at their real width, with the first entry marked for editing and the rest
+// as display copies, so the edit view matches what the buyer pastes.
 export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): Printed {
   const P = templatePrefix(t);
   const { colors, head, body, size, radius } = t.look;
@@ -975,7 +987,9 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
     // nothing to the grid rows, so a tall image does not push the pieces below it down.
     // On phones pieces stack and the in-flow image still gives the piece its height.
     if (k.holds === "picture") {
-      desk.push(`.${P}-${i.id} { position: relative; }`);
+      // The set height in px keeps the picture at its frame size even when a neighbour's words
+      // wrap and grow the shared grid rows, so the edit view and the printed list agree.
+      desk.push(`.${P}-${i.id} { position: relative; height: ${i.frame.h * MAKER_ROW}px; }`);
       if (i.kind === "framer" && i.frameSrc) {
         desk.push(`.${P}-${i.id} .${P}-top { position: absolute; inset: 0; }`);
       } else {
@@ -1033,22 +1047,59 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
   };
   const mark = (i: Item) => (opts.edit ? ` data-mi="${i.id}"` : "");
   const TOOL_KINDS = new Set(["search", "sort", "groupbuttons", "tabs"]);
-  const pieceEl = (i: Item, words?: Record<string, string>) => {
+  const pieceEl = (i: Item, words?: Record<string, string>, editTools: EditTools | null = null, marked = true) => {
     const k = PIECES[i.kind]!;
     const text = k.holds === "words" || k.holds === "lines" ? ' data-mw-text=""' : "";
     // A list tool names the list box it works on (data-mw-for), so the script scopes it.
     const forId = TOOL_KINDS.has(i.kind) ? listForTool(t.items, i.id) : null;
     const toolAttrs = forId ? ` data-mw-for="${forId}"` : "";
     const optsFor = i.kind === "sort" ? sortOptsFor(i) : "";
-    return `<div class="${P}-${i.id} ${P}-${i.kind}"${text}${toolAttrs}${mark(i)}>${pieceHtml(i, P, words, optsFor)}</div>`;
+    // In the edit view, the list script does not run, so tools show their first look here.
+    const edit = opts.edit ? (editTools ?? { groups: [], tabTitle: "Tab 1" }) : null;
+    const attrs = marked ? mark(i) : "";
+    return `<div class="${P}-${i.id} ${P}-${i.kind}"${text}${toolAttrs}${attrs}>${pieceHtml(i, P, words, optsFor, edit)}</div>`;
   };
+  // Entries drawn in the edit view. The rest still print and show in the look preview.
+  const EDIT_LIST_SHOW = 24;
+  // Edit-view list tools: group buttons list every group any entry uses, and a tab strip
+  // starts with the first entry's title, the same as the list script does in the output.
+  const listTools = new Map<string, EditTools>();
+  if (opts.edit) {
+    for (const b of t.items) {
+      if (b.kind !== "listbox" || !b.repeat) continue;
+      const bin = kids(b.id);
+      const groups: string[] = [];
+      for (const e of b.repeat.entries) {
+        for (const k of bin) {
+          if (k.kind !== "group") continue;
+          const kk = PIECES[k.kind]!;
+          const text = (e[k.id] ?? k.text ?? kk.text ?? "").trim();
+          if (text && !groups.includes(text)) groups.push(text);
+        }
+      }
+      let tabTitle = "Tab 1";
+      const first = b.repeat.entries[0];
+      for (const k of bin) {
+        const kk = PIECES[k.kind]!;
+        if (kk.holds !== "words" && kk.holds !== "lines") continue;
+        const text = (first?.[k.id] ?? k.text ?? kk.text ?? "").trim();
+        if (text) {
+          tabTitle = text.slice(0, 80);
+          break;
+        }
+      }
+      listTools.set(b.id, { groups, tabTitle });
+    }
+  }
   const out: string[] = [];
   for (const i of top) {
     desk.push(`.${P}-${i.id} { ${place(i, 0, 0)} }`);
     if (isBox(i) && i.layer) desk.push(`.${P}-grid > .${P}-${i.id} { z-index: ${i.layer}; }`);
     if (!isBox(i)) {
       styleOf(i, `.${P}-${i.id}`);
-      out.push(pieceEl(i));
+      const target = TOOL_KINDS.has(i.kind) ? listForTool(t.items, i.id) : null;
+      const tools = target ? listTools.get(target) ?? null : null;
+      out.push(pieceEl(i, undefined, tools));
       continue;
     }
     const inner = kids(i.id);
@@ -1056,18 +1107,33 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
       desk.push(`.${P}-${i.id} .${P}-${k.id} { ${place(k, i.frame.x, i.frame.y)} }`);
       styleOf(k, `.${P}-${k.id}`);
     }
-    if (!i.repeat || opts.edit) {
+    if (!i.repeat) {
       boxLook(i, `.${P}-${i.id}`);
       out.push(`<div class="${P}-${i.id} ${P}-box"${mark(i)}>${inner.map((k) => pieceEl(k, i.repeat?.entries[0])).join("")}</div>`);
       continue;
     }
-    // A list: each entry is the box, its pieces on the box's own grid.
+    // A list: each entry is the box, its pieces on the box's own grid. The edit view draws
+    // the entries at their real width too, so wrapping and picture sizes match the output.
+    // Only the first entry is marked for editing; the rest are display copies.
+    const tabbed = t.items.some((x) => x.kind === "tabs" && listForTool(t.items, x.id) === i.id);
     boxLook(i, `.${P}-${i.id} > .${P}-entry`);
     css.push(`.${P}-${i.id} { grid-template-columns: repeat(${i.repeat.cols}, minmax(0, 1fr)); }`, `.${P}-${i.id} > .${P}-entry { grid-template-columns: repeat(${i.frame.w}, minmax(0, 1fr)); }`);
-    // In a list, rows sit inside each entry: the box's own row count.
+    if (opts.edit) {
+      const entries = i.repeat.entries;
+      const shown = Math.min(entries.length, tabbed ? 1 : EDIT_LIST_SHOW);
+      const tools = listTools.get(i.id) ?? { groups: [], tabTitle: "Tab 1" };
+      const cells: string[] = [];
+      for (let n = 0; n < shown; n++) {
+        const words = entries[n];
+        const kidsHtml = inner.map((k) => pieceEl(k, words, tools, n === 0)).join("");
+        cells.push(n === 0 ? `<div class="${P}-entry">${kidsHtml}</div>` : `<div class="${P}-entry mk-clone" aria-hidden="true">${kidsHtml}</div>`);
+      }
+      if (!tabbed && entries.length > shown) cells.push(`<div class="mk-ghost mk-ghost-more" aria-hidden="true">Entries ${shown + 1} to ${entries.length} show in See it as it will look.</div>`);
+      out.push(`<div class="${P}-${i.id} ${P}-list${tabbed ? ` ${P}-tabbed` : ""}"${mark(i)}>${cells.join("")}</div>`);
+      continue;
+    }
     const entries = i.repeat.entries.map((e) => `<div class="${P}-entry">${inner.map((k) => pieceEl(k, e)).join("")}</div>`).join("");
     out.push(`<div class="${P}-${i.id} ${P}-list">${entries}</div>`);
-    desk.push(`.${P}-${i.id} { grid-row: ${i.frame.y + 1} / span 1; }`);
   }
   css.push(`@media (min-width: ${MAKER_PHONE + 1}px) {\n${desk.map((d) => `  ${d}`).join("\n")}\n}`);
   css.push(`@media (max-width: ${MAKER_PHONE}px) {\n  .${P}-grid, .${P}-box, .${P}-entry { display: flex; flex-direction: column; gap: 8px; }\n  .${P}-list { grid-template-columns: 1fr !important; }\n  .${P} img { height: auto; aspect-ratio: 1; }\n}`);
