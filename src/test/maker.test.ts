@@ -339,6 +339,37 @@ describe("starting layouts", () => {
     expect(phone).not.toContain("position: absolute");
     expect(phone).toContain("img { height: auto; aspect-ratio: 1; }");
   });
+
+  it("compares layers across boxes and moves a whole box with its own layer", () => {
+    let t = emptyTemplate("post", "Layer box");
+    const P = prefixOf(t.name);
+    const b = addPiece(t, "box", null);
+    t = b.t;
+    const k = addPiece(t, "shape", t.items.find((i) => i.id === b.id)!);
+    t = k.t;
+    const p = addPiece(t, "shape", null);
+    t = p.t;
+    t.items.find((i) => i.id === b.id)!.frame = { x: 0, y: 0, w: 24, h: 16 };
+    t.items.find((i) => i.id === k.id)!.frame = { x: 4, y: 8, w: 12, h: 8 };
+    t.items.find((i) => i.id === k.id)!.layer = 5;
+    // The page piece overlaps the box but sticks out, so it stays on the page.
+    t.items.find((i) => i.id === p.id)!.frame = { x: 12, y: 12, w: 14, h: 8 };
+    t.items.find((i) => i.id === p.id)!.layer = 2;
+    expect(parentsOf(t.items).get(k.id)).toBe(b.id);
+    expect(parentsOf(t.items).get(p.id)).toBeUndefined();
+    const out = printTemplate(t);
+    expect(out.css).toContain(`.${P}-grid > .${P}-box, .${P}-grid > .${P}-list { z-index: auto; }`);
+    expect(out.css).toMatch(new RegExp(`\\.${P}-${b.id} \\.${P}-${k.id} \\{[^}]*z-index: 6`));
+    expect(out.css).toMatch(new RegExp(`\\.${P}-${p.id} \\{[^}]*z-index: 3`));
+    // A plain box has no z-index, so its child pieces share the page's stacking context.
+    expect(out.css).not.toMatch(new RegExp(`\\.${P}-${b.id} \\{[^}]*z-index`));
+    // A box with its own layer gets z-index on the grid child, high enough to beat the base.
+    const lifted = structuredClone(t);
+    lifted.items.find((i) => i.id === b.id)!.layer = 4;
+    const desk = /@media \(min-width: 641px\) \{([\s\S]*?)\n\}/.exec(printTemplate(lifted).css)![1]!;
+    expect(desk).toContain(`.${P}-grid > .${P}-${b.id} { z-index: 4; }`);
+    expect(desk).not.toMatch(new RegExp(`\\n  \\.${P}-${b.id} \\{[^}]*z-index`));
+  });
 });
 
 // Audit fixes (2026-12-20): list tools are scoped to the nearest list box, Sort sorts both

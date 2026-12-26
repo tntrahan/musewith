@@ -1402,7 +1402,7 @@ function pieceCard(it: Item): HTMLElement {
     field("Turn (°)", number(it.turn ?? 0, -MAKER_TURN_MAX, MAKER_TURN_MAX, (v) => change(turnTo(spec!, it.id, v)))),
     field("Layer", number(it.layer ?? 0, -MAKER_LAYER_MAX, MAKER_LAYER_MAX, (v) => edit(it.id, (i) => (v ? (i.layer = v) : delete i.layer)))),
   );
-  card.append(pos);
+  card.append(pos, h("p", { class: "small" }, "Higher layers draw on top, across boxes too. A box with its own layer moves the whole box and its pieces together."));
   const del = h("button", { type: "button", class: "button button-quiet" }, isBox(it) ? "Remove box and its pieces" : "Remove");
   del.addEventListener("click", () => remove(it));
   const dup = h("button", { type: "button", class: "button button-quiet" }, isBox(it) ? "Copy box and its pieces" : "Copy");
