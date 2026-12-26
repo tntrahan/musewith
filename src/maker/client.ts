@@ -267,6 +267,9 @@ const EDIT_CSS = `
 [data-mi].mk-sel2 { outline: 2px dashed #2563eb; outline-offset: -3px; }
 [data-mi].mk-under { outline: 2px dashed #d97706; outline-offset: -2px; }
 [data-mi].mk-join, [data-mi].mk-target { outline: 2px dashed #16a34a; outline-offset: -2px; background-color: rgba(22, 163, 74, .06); }
+.mk-clone { pointer-events: none; }
+.mk-ghost { display: flex; align-items: center; justify-content: center; min-height: 8px; padding: 8px; border: 1px dashed rgba(60, 60, 60, .25); border-radius: 8px; color: #777; font: 12px/1.4 system-ui, sans-serif; pointer-events: none; text-align: center; }
+.mk-ghost-more { grid-column: 1 / -1; }
 .mk-handle { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: #2563eb; border: 2px solid #fff; cursor: nwse-resize; z-index: 6; }
 .mk-handle[data-handle="nw"], .mk-handle[data-handle="se"] { cursor: nwse-resize; }
 .mk-handle[data-handle="ne"], .mk-handle[data-handle="sw"] { cursor: nesw-resize; }
@@ -367,21 +370,19 @@ function draw(): void {
     } else clearPicked();
   }
   if (view === "edit" && guides.length) {
-    const g = gridAt();
-    const grid = root.querySelector(`.${prefix()}-grid`) as HTMLElement | null;
-    if (g && grid) {
-      const gr = grid.getBoundingClientRect();
+    const g = gridAt(picked);
+    if (g) {
       const hb = $("#mk-host").getBoundingClientRect();
       for (const gd of guides) {
         const line = h("span", { class: `mk-guide mk-guide-${gd.axis === "x" ? "v" : "h"}`, "aria-hidden": "true" });
         if (gd.axis === "x") {
-          line.style.left = `${gr.left - hb.left + gd.at * g.col}px`;
-          line.style.top = `${gr.top - hb.top}px`;
-          line.style.height = `${gr.height}px`;
+          line.style.left = `${g.left - hb.left + (gd.at - g.ox) * g.col}px`;
+          line.style.top = `${g.top - hb.top}px`;
+          line.style.height = `${g.h}px`;
         } else {
-          line.style.top = `${gr.top - hb.top + rowPx(g, gd.at)}px`;
-          line.style.left = `${gr.left - hb.left}px`;
-          line.style.width = `${gr.width}px`;
+          line.style.top = `${g.top - hb.top + rowPx(g, gd.at - g.oy)}px`;
+          line.style.left = `${g.left - hb.left}px`;
+          line.style.width = `${g.w}px`;
         }
         root.append(line);
       }
@@ -444,9 +445,36 @@ function useTool(tool: string, it: Item): void {
   else if (tool === "delete") remove(it);
 }
 
-// The grid's columns and rows, measured, so a pointer maps to a cell.
-function gridAt(): { left: number; top: number; col: number; rows: number[] } | null {
-  const grid = root.querySelector(`.${prefix()}-grid`) as HTMLElement | null;
+// The grid's columns and rows, measured, so a pointer maps to a cell. A piece inside a list
+// box sits on its entry's grid, which is narrower than the page grid, so its pointer movement
+// is read in entry columns and rows. ox and oy are the frame origin of that grid.
+interface GridInfo {
+  left: number;
+  top: number;
+  col: number;
+  rows: number[];
+  w: number;
+  h: number;
+  ox: number;
+  oy: number;
+}
+function gridAt(id?: string | null): GridInfo | null {
+  let grid: HTMLElement | null = null;
+  let cols = MAKER_COLS;
+  let ox = 0;
+  let oy = 0;
+  if (id && spec) {
+    const el = root.querySelector(`[data-mi="${id}"]`) as HTMLElement | null;
+    const pid = parentsOf(spec.items).get(id);
+    const holder = pid ? spec.items.find((i) => i.id === pid) : null;
+    if (el && holder?.kind === "listbox" && el.parentElement) {
+      grid = el.parentElement;
+      cols = holder.frame.w;
+      ox = holder.frame.x;
+      oy = holder.frame.y;
+    }
+  }
+  if (!grid) grid = root.querySelector(`.${prefix()}-grid`) as HTMLElement | null;
   if (!grid) return null;
   const r = grid.getBoundingClientRect();
   const rows: number[] = [];
@@ -458,7 +486,7 @@ function gridAt(): { left: number; top: number; col: number; rows: number[] } | 
       y += n;
     }
   }
-  return { left: r.left, top: r.top, col: r.width / MAKER_COLS, rows };
+  return { left: r.left, top: r.top, col: r.width / cols, rows, w: r.width, h: r.height, ox, oy };
 }
 // The row under a pointer, as a whole or fractional number, so dragging moves smoothly even
 // through a row that grew taller for its words.
@@ -494,9 +522,13 @@ const SNAP_NEAR = 0.35; // fine columns or rows
 function snapFrame(f: Item["frame"], base: TemplateSpec, id: string): { frame: Item["frame"]; guides: Guide[] } {
   const found: Guide[] = [];
   const parents = parentsOf(base.items);
-  const others = base.items.filter((i) => i.id !== id && parents.get(i.id) !== id);
-  const xTargets = [0, MAKER_COLS / 2, MAKER_COLS];
-  const yTargets = [0];
+  const home = parents.get(id);
+  const holder = home ? base.items.find((i) => i.id === home) : null;
+  const inList = holder?.kind === "listbox";
+  // A piece in a list entry lines up with its own box and its entry's other pieces.
+  const others = base.items.filter((i) => i.id !== id && parents.get(i.id) !== id && (!inList || parents.get(i.id) === home));
+  const xTargets = inList ? [holder!.frame.x, holder!.frame.x + holder!.frame.w / 2, holder!.frame.x + holder!.frame.w] : [0, MAKER_COLS / 2, MAKER_COLS];
+  const yTargets = inList ? [holder!.frame.y] : [0];
   for (const o of others) {
     xTargets.push(o.frame.x, o.frame.x + o.frame.w / 2, o.frame.x + o.frame.w);
     yTargets.push(o.frame.y, o.frame.y + o.frame.h);
@@ -629,7 +661,7 @@ function wireStage(): void {
       togglePicked(id);
       return;
     }
-    const g = gridAt();
+    const g = gridAt(id);
     const it = item(id);
     if (!g || !it) return;
     e.preventDefault();
@@ -1754,7 +1786,7 @@ function entriesEditor(it: Item, wide: boolean): HTMLElement[] {
     out.push(h("p", { class: "small" }, "Add pieces into this box first, like a name, a face claim and a picture. Each one becomes a column here."));
     return out;
   }
-  if (!wide) out.push(h("p", { class: "small" }, "The page shows the first entry while you edit. See it as it will look shows them all."));
+  if (!wide) out.push(h("p", { class: "small" }, "The first entry is the one you edit on the page. Every entry uses the same layout. See it as it will look shows the finished list."));
   const q = wide ? wideQuery.trim().toLowerCase() : "";
   const indexed = rep.entries.map((e, n) => ({ e, n }));
   const filtered = q ? indexed.filter(({ e, n }) => String(n + 1) === q || cols.some((c) => (e[c.key] ?? "").toLowerCase().includes(q))) : indexed;
