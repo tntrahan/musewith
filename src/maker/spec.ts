@@ -253,7 +253,8 @@ export function upgradeTemplate(raw: unknown): unknown {
 
 // Safe words for addresses (the same rules as the Skin Builder's).
 export const isSafeImage = (v: string) => v.length <= 500 && /^https:\/\/[^\s]+$/.test(v) && !/["'<>\\`()]/.test(v);
-export const isSafeLink = (v: string) => v.length <= 300 && /^(https:\/\/|\/|index\.php|\?|#)/.test(v) && !/["'<>\s\\`]/.test(v);
+// A single / starts a board page. // starts another host (protocol-relative), which is not allowed.
+export const isSafeLink = (v: string) => v.length <= 300 && /^(https:\/\/|\/(?!\/)|index\.php|\?|#)/.test(v) && !/["'<>\s\\`]/.test(v);
 const isInt = (v: unknown, lo: number, hi: number): v is number => typeof v === "number" && Number.isInteger(v) && v >= lo && v <= hi;
 const isRole = (v: unknown): v is Role => typeof v === "string" && (ROLE_KEYS as string[]).includes(v);
 const roleOrNone = (v: unknown) => v === undefined || v === "none" || isRole(v);
@@ -403,6 +404,63 @@ export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
   return null;
 }
 
+const overlaps = (a: Frame, b: Frame) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+const before = (a: Item, b: Item) => a.frame.y < b.frame.y || (a.frame.y === b.frame.y && a.frame.x <= b.frame.x);
+// The layer a piece paints at next to pieces outside its box. A box with its own layer moves
+// its pieces together as one layer. A box without a layer does not stack them.
+function stackKey(t: TemplateSpec, id: string, parents: Map<string, string>): number {
+  const it = t.items.find((i) => i.id === id);
+  if (!it) return 0;
+  if (isBox(it)) return it.layer ?? 0;
+  const holder = parents.get(id);
+  const box = holder ? t.items.find((i) => i.id === holder) : undefined;
+  if (box?.layer) return box.layer;
+  return 1 + (it.layer ?? 0);
+}
+// True when another piece that overlaps this one draws above it in the printed code. The edit
+// view no longer lifts the picked piece, so the maker uses this to mark a piece as under
+// another. Pieces in one box compare their own layers. Reading order breaks a tie.
+export function underAnother(t: TemplateSpec, id: string): boolean {
+  const it = t.items.find((i) => i.id === id);
+  if (!it || isBox(it)) return false;
+  const parents = parentsOf(t.items);
+  const home = parents.get(id) ?? null;
+  for (const o of t.items) {
+    if (o.id === id || isBox(o) || !overlaps(it.frame, o.frame)) continue;
+    const otherHome = parents.get(o.id) ?? null;
+    const sameBox = home !== null && otherHome === home;
+    const az = sameBox ? 1 + (it.layer ?? 0) : stackKey(t, id, parents);
+    const bz = sameBox ? 1 + (o.layer ?? 0) : stackKey(t, o.id, parents);
+    if (bz > az) return true;
+    if (bz === az && before(it, o)) return true;
+  }
+  return false;
+}
+// The shape or frame piece a picture let go over would fill: the one it covers most, when it
+// covers at least a quarter of it, within one box. Not the picture's middle: a picture taller
+// than a small shape near the top of the page is held on the page, so its middle lands below
+// the shape (Tracey, 2026-12-12).
+export function pictureTarget(t: TemplateSpec, id: string): Item | null {
+  const pic = t.items.find((i) => i.id === id);
+  if (!pic || PIECES[pic.kind]?.holds !== "picture") return null;
+  const parents = parentsOf(t.items);
+  const home = parents.get(id);
+  const f = pic.frame;
+  const cover = (i: Item) => Math.max(0, Math.min(f.x + f.w, i.frame.x + i.frame.w) - Math.max(f.x, i.frame.x)) * Math.max(0, Math.min(f.y + f.h, i.frame.y + i.frame.h) - Math.max(f.y, i.frame.y));
+  const under = t.items
+    .filter((i) => (i.kind === "shape" || (i.kind === "frame" && i.id !== pic.id)) && parents.get(i.id) === home && cover(i) >= (i.frame.w * i.frame.h) / 4)
+    .sort((a, b) => cover(a) - cover(b));
+  return under[under.length - 1] ?? null;
+}
+// True when a piece's pixel width and height differ from an image's proportions by more than
+// 5%, so the image would look stretched.
+export const ratioOff = (w: number, h: number, imgW: number, imgH: number): boolean => {
+  if (w <= 0 || h <= 0 || imgW <= 0 || imgH <= 0) return false;
+  const a = w / h;
+  const b = imgW / imgH;
+  return Math.abs(a - b) / b > 0.05;
+};
+
 // Finds the opening a frame image leaves for the picture (Tracey, 2026-12-24). data holds the
 // RGBA pixels of the frame image, row by row. See-through pixels that touch the image edge are
 // outside the frame. The largest enclosed see-through area is the opening. Returns null when
@@ -496,21 +554,20 @@ function nameHash(seed: string): string {
   }
   return n.toString(36).padStart(6, "0").slice(-6);
 }
-// What makes one unnamed template different from another: its pieces, in id order.
-const prefixSeed = (items: Item[]) =>
-  [...items]
-    .sort((a, b) => a.id.localeCompare(b.id))
-    .map((i) => [i.id, i.kind, i.frame.x, i.frame.y, i.frame.w, i.frame.h, i.text ?? "", i.src ?? "", i.href ?? "", i.member ?? ""].join(","))
-    .join("|");
-// The class prefix: "mwt-" and the buyer's name in plain letters, so two templates never clash.
-// With no name, the prefix comes from the pieces instead of a shared word.
+// What makes one unnamed template different from another: the whole template except its
+// name, so pieces with the same frames but different looks, shapes or layers never share a
+// prefix.
+const prefixSeed = (t: TemplateSpec) => JSON.stringify({ ...t, name: "" });
+// The class prefix: "mwt-" and the buyer's name in plain letters. Two named templates with
+// the same name share a prefix, so give each template its own name.
+// With no name, the prefix comes from the whole template instead of a shared word.
 export function prefixOf(name: string, seed = ""): string {
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 20);
   return `mwt-${slug || nameHash(seed)}`;
 }
 // The prefix a template prints with.
 export function templatePrefix(t: TemplateSpec): string {
-  return prefixOf(t.name, prefixSeed(t.items));
+  return prefixOf(t.name, prefixSeed(t));
 }
 const inside = (a: Frame, b: Frame) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
 // The box each piece rides on: the smallest box that holds its frame, or none.
@@ -1101,7 +1158,7 @@ export function setFrame(t: TemplateSpec, id: string, f: Frame, opts: { keepRide
   const dy = y - it.frame.y;
   const moving = dx || dy;
   const riders = isBox(it) && moving && !opts.keepRiders ? new Set([...parentsOf(t.items)].filter(([, b]) => b === id).map(([k]) => k)) : new Set<string>();
-  return {
+  const out: TemplateSpec = {
     ...t,
     items: t.items.map((i) => {
       if (i.id === id) return { ...i, frame: { x, y, w, h } };
@@ -1109,6 +1166,30 @@ export function setFrame(t: TemplateSpec, id: string, f: Frame, opts: { keepRide
       return i;
     }),
   };
+  // Moving a piece out of a list drops its entry words, so saves do not keep orphans.
+  return isBox(it) ? out : pruneEntries(out);
+}
+// Moves several picked pieces together by one step, clamped so none leaves the grid or changes
+// width. A picked box carries its own pieces, so a piece inside a picked box is not moved twice.
+export function moveItems(t: TemplateSpec, ids: string[], dx: number, dy: number): TemplateSpec {
+  const parents = parentsOf(t.items);
+  const picked = new Set(ids);
+  const move = ids.filter((id, n) => ids.indexOf(id) === n && t.items.some((i) => i.id === id) && !picked.has(parents.get(id) ?? ""));
+  if (!move.length) return t;
+  const frames = move.map((id) => t.items.find((i) => i.id === id)!.frame);
+  const minDx = Math.max(...frames.map((f) => -f.x));
+  const maxDx = Math.min(...frames.map((f) => MAKER_COLS - (f.x + f.w)));
+  const minDy = Math.max(...frames.map((f) => -f.y));
+  const maxDy = Math.min(...frames.map((f) => MAKER_ROWS_MAX - (f.y + f.h)));
+  const mx = Math.max(minDx, Math.min(maxDx, Math.round(dx)));
+  const my = Math.max(minDy, Math.min(maxDy, Math.round(dy)));
+  if (!mx && !my) return t;
+  let next = t;
+  for (const id of move) {
+    const it = next.items.find((i) => i.id === id)!;
+    next = setFrame(next, id, { ...it.frame, x: it.frame.x + mx, y: it.frame.y + my });
+  }
+  return next;
 }
 // Copies a piece, or a box with its pieces, just under the original. A list box's entries
 // follow the copy, keyed to the new pieces.
@@ -1150,13 +1231,33 @@ export function copyItem(t: TemplateSpec, id: string): { t: TemplateSpec; id: st
   }
   return { t: { ...t, items }, id: copy.id };
 }
-// Takes an item out. A box takes its riders with it.
+// Drops list entry keys for pieces that are no longer in the list, so saves stay small.
+function pruneEntries(t: TemplateSpec): TemplateSpec {
+  const parents = parentsOf(t.items);
+  let any = false;
+  const items = t.items.map((i) => {
+    if (i.kind !== "listbox" || !i.repeat) return i;
+    const kids = new Set([...parents].filter(([, b]) => b === i.id).map(([k]) => k));
+    let changed = false;
+    const entries = i.repeat.entries.map((e) => {
+      const kept = Object.entries(e).filter(([key]) => key === "mid" || kids.has(key.split(".")[0]!));
+      if (kept.length === Object.keys(e).length) return e;
+      changed = true;
+      return Object.fromEntries(kept);
+    });
+    if (!changed) return i;
+    any = true;
+    return { ...i, repeat: { ...i.repeat, entries } };
+  });
+  return any ? { ...t, items } : t;
+}
+// Takes an item out. A box takes its riders with it, and list entries drop keys for it.
 export function removeItem(t: TemplateSpec, id: string): TemplateSpec {
   const it = t.items.find((i) => i.id === id);
   if (!it) return t;
   const gone = new Set([id]);
   if (isBox(it)) for (const [k, b] of parentsOf(t.items)) if (b === id) gone.add(k);
-  return { ...t, items: t.items.filter((i) => !gone.has(i.id)) };
+  return pruneEntries({ ...t, items: t.items.filter((i) => !gone.has(i.id)) });
 }
 // The columns of a list's table: what each piece in its entry holds.
 export function listColumns(t: TemplateSpec, boxId: string): { key: string; label: string }[] {
@@ -1564,6 +1665,11 @@ export const STARTERS: Record<string, Starter> = {
     label: "Rules",
     kind: "page",
     items: () => seedItems([["heading", 0, 0, 24, 6, { text: "Rules", st: { align: "center" } }], ["text", 4, 7, 16, 6], ["box", 2, 14, 20, 26, { box: { fill: "panel" } }], ["rules", 3, 15, 18, 24]]),
+  },
+  portrait: {
+    label: "Framed portrait post",
+    kind: "post",
+    items: () => seedItems([["framer", 3, 0, 18, 24], ["heading", 0, 26, 24, 6, { text: "Character Name" }], ["posttext", 0, 32, 24, 14]]),
   },
 };
 // The free post templates as starts (TM1, 2026-12-10): each keeps its template's colors and fonts
