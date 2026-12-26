@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { JSDOM } from "jsdom";
 import fontsFile from "../../library/fonts.json";
-import { addPiece, alignItems, applyLook, checkTemplate, copyItem, designAdvice, emptyTemplate, FRAMER_OPENING, itemLook, listColumns, listForTool, measureWindowFromAlpha, parentsOf, pasteEntries, placeItem, prefixOf, printTemplate, removeItem, setFrame, sortColumns, templatePrefix, usedFonts, withTestEntries, type TemplateSpec } from "../maker/spec";
+import { addPiece, alignItems, applyLook, checkTemplate, copyItem, designAdvice, emptyTemplate, FRAMER_OPENING, isSafeLink, itemLook, listColumns, listForTool, MAKER_COLS, measureWindowFromAlpha, moveItems, parentsOf, pasteEntries, pictureTarget, placeItem, prefixOf, printTemplate, ratioOff, removeItem, setFrame, sortColumns, templatePrefix, underAnother, usedFonts, withTestEntries, type TemplateSpec } from "../maker/spec";
 import { jcinkProblems } from "../lite/edit";
 
 const FONTS = new Set((fontsFile as { groups: { fonts: string[] }[] }).groups.flatMap((g) => g.fonts));
@@ -1233,6 +1233,126 @@ describe("framed pictures", () => {
     const wrongOpen = addPiece(t, "picture", null).t;
     wrongOpen.items.find((i) => i.kind === "picture")!.opening = { x: 10, y: 10, w: 50, h: 50 };
     expect(checkTemplate(wrongOpen, FONTS)).toMatch(/Bad frame opening/);
+  });
+});
+
+describe("pre-release audit fixes", () => {
+  it("hashes the whole unnamed template, not only its pieces", () => {
+    const a = addPiece(emptyTemplate("page", ""), "heading", null).t;
+    const look = structuredClone(a);
+    look.look = { ...look.look, colors: { ...look.look.colors, accent: "#123456" } };
+    expect(templatePrefix(look)).not.toBe(templatePrefix(a));
+    const lay = structuredClone(a);
+    lay.items[0]!.layer = 4;
+    expect(templatePrefix(lay)).not.toBe(templatePrefix(a));
+    const st = structuredClone(a);
+    st.items[0]!.st = { font: "Cinzel" };
+    expect(templatePrefix(st)).not.toBe(templatePrefix(a));
+    const fr = addPiece(emptyTemplate("page", ""), "framer", null).t;
+    const op = structuredClone(fr);
+    op.items[0]!.opening = { x: 5, y: 5, w: 90, h: 90 };
+    expect(templatePrefix(op)).not.toBe(templatePrefix(fr));
+    // A named template uses its name, so the same name shares a prefix.
+    expect(templatePrefix({ ...a, name: "Same" })).toBe("mwt-same");
+  });
+
+  it("refuses protocol-relative links but keeps board-relative ones", () => {
+    let t = emptyTemplate("page", "Links");
+    const b = addPiece(t, "button", null);
+    t = b.t;
+    const btn = () => t.items.find((i) => i.id === b.id)!;
+    btn().href = "//other.example/page";
+    expect(isSafeLink("//host/x")).toBe(false);
+    expect(checkTemplate(t, FONTS)).toMatch(/link must start/);
+    btn().href = "/index.php?act=Pages";
+    expect(checkTemplate(t, FONTS)).toBeNull();
+    btn().href = "#top";
+    expect(checkTemplate(t, FONTS)).toBeNull();
+  });
+
+  it("drops list entry keys for pieces removed from or moved out of the list", () => {
+    const { t, listId } = build();
+    const listBox = () => t.items.find((i) => i.id === listId)!;
+    listBox().repeat!.entries = [{ "i3.src": "https://example.com/a.png", i4: "Ada", i5: "Witches" }];
+    const name = t.items.find((i) => i.id === "i4")!;
+    const out = setFrame(t, "i4", { ...name.frame, x: 0, y: 100 });
+    expect(out.items.find((i) => i.id === listId)!.repeat!.entries).toEqual([{ "i3.src": "https://example.com/a.png", i5: "Witches" }]);
+    const gone = removeItem(t, "i5");
+    expect(gone.items.find((i) => i.id === listId)!.repeat!.entries).toEqual([{ "i3.src": "https://example.com/a.png", i4: "Ada" }]);
+    // A member number stays shared by the list, not tied to a piece.
+    listBox().repeat!.entries = [{ i4: "Ada", mid: "12" }];
+    expect(removeItem(t, "i3").items.find((i) => i.id === listId)!.repeat!.entries).toEqual([{ i4: "Ada", mid: "12" }]);
+  });
+
+  it("moves several pieces together, clamps at the edges and carries a box once", () => {
+    let t = emptyTemplate("page", "Move group");
+    const a = addPiece(t, "heading", null);
+    t = a.t;
+    const b = addPiece(t, "text", null);
+    t = b.t;
+    t = setFrame(t, a.id, { x: 0, y: 0, w: 20, h: 4 });
+    t = setFrame(t, b.id, { x: 0, y: 10, w: 24, h: 6 });
+    const ids = [a.id, b.id];
+    const moved = moveItems(t, ids, 4, 2);
+    for (const id of ids) {
+      const f0 = t.items.find((i) => i.id === id)!.frame;
+      const f1 = moved.items.find((i) => i.id === id)!.frame;
+      expect(f1.x).toBe(f0.x + 4);
+      expect(f1.y).toBe(f0.y + 2);
+      expect(f1.w).toBe(f0.w);
+    }
+    // Push past the right edge: both stop together and keep their widths.
+    const fa = moved.items.find((i) => i.id === a.id)!.frame;
+    const edge = setFrame(moved, a.id, { ...fa, x: MAKER_COLS - fa.w });
+    const pushed = moveItems(edge, ids, 20, 0);
+    expect(pushed.items.find((i) => i.id === a.id)!.frame.x).toBe(MAKER_COLS - fa.w);
+    for (const id of ids) expect(pushed.items.find((i) => i.id === id)!.frame.w).toBe(t.items.find((i) => i.id === id)!.frame.w);
+    // A picked box carries its pieces, so a piece inside it is not moved twice.
+    const { t: lt0, listId } = build();
+    const ltBox = lt0.items.find((i) => i.id === listId)!;
+    const lt = setFrame(lt0, listId, { ...ltBox.frame, w: 36 });
+    const boxed = moveItems(lt, [listId, "i4"], 2, 3);
+    expect(boxed.items.find((i) => i.id === "i4")!.frame.x).toBe(lt.items.find((i) => i.id === "i4")!.frame.x + 2);
+    expect(boxed.items.find((i) => i.id === "i4")!.frame.y).toBe(lt.items.find((i) => i.id === "i4")!.frame.y + 3);
+    expect(boxed.items.find((i) => i.id === listId)!.frame.x).toBe(lt.items.find((i) => i.id === listId)!.frame.x + 2);
+  });
+
+  it("marks a picked piece that sits under another and names a picture drop target", () => {
+    let t = emptyTemplate("page", "Under");
+    const a = addPiece(t, "heading", null);
+    t = a.t;
+    const b = addPiece(t, "text", null);
+    t = b.t;
+    t = setFrame(t, a.id, { x: 4, y: 2, w: 30, h: 6 });
+    t = setFrame(t, b.id, { x: 10, y: 3, w: 30, h: 6 });
+    expect(underAnother(t, a.id)).toBe(true);
+    expect(underAnother(t, b.id)).toBe(false);
+    const raised = structuredClone(t);
+    raised.items.find((i) => i.id === a.id)!.layer = 2;
+    expect(underAnother(raised, a.id)).toBe(false);
+    expect(underAnother(raised, b.id)).toBe(true);
+    const apart = structuredClone(t);
+    apart.items.find((i) => i.id === b.id)!.frame.y = 20;
+    expect(underAnother(apart, a.id)).toBe(false);
+    // A picture let go over a shape or frame names that target when it covers a quarter of it.
+    let p = emptyTemplate("page", "Drop");
+    const shape = addPiece(p, "shape", null);
+    p = shape.t;
+    const pic = addPiece(p, "picture", null);
+    p = pic.t;
+    p = setFrame(p, shape.id, { x: 6, y: 4, w: 20, h: 16 });
+    p = setFrame(p, pic.id, { x: 8, y: 4, w: 16, h: 12 });
+    expect(pictureTarget(p, pic.id)?.id).toBe(shape.id);
+    const far = setFrame(p, pic.id, { x: 36, y: 30, w: 8, h: 8 });
+    expect(pictureTarget(far, pic.id)).toBeNull();
+    expect(pictureTarget(p, shape.id)).toBeNull();
+  });
+
+  it("flags a frame piece whose width and height differ from the frame image", () => {
+    expect(ratioOff(300, 192, 120, 160)).toBe(true);
+    expect(ratioOff(300, 400, 120, 160)).toBe(false);
+    expect(ratioOff(300, 396, 120, 160)).toBe(false);
+    expect(ratioOff(0, 100, 100, 100)).toBe(false);
   });
 });
 

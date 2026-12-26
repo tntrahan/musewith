@@ -25,7 +25,11 @@ import {
   FRAMER_OPENING,
   fontHref,
   measureWindowFromAlpha,
+  moveItems,
+  pictureTarget,
+  ratioOff,
   templatePrefix,
+  underAnother,
   usedFonts,
   type BoxStyle,
   type PieceStyle,
@@ -89,8 +93,9 @@ const FONT_SET = new Set(FONTS);
 const DRAFT = "musewith-maker-draft";
 const HISTORY = "musewith-maker-history";
 const COPIES = "musewith-maker-copies";
-const HISTORY_MAX = 25;
+const HISTORY_MAX = 100;
 const COPIES_MAX = 12;
+const ACCOUNT_MAX_BYTES = 200_000;
 const WIDE_PAGE = 50;
 const FINE = 2; // fine columns per design column: widths change in 2s so every width stays even
 
@@ -165,8 +170,23 @@ function keepCopy(t: TemplateSpec | null): boolean {
 }
 function keepHistory(): void {
   try {
-    if (!past.length && !future.length) localStorage.removeItem(HISTORY);
-    else localStorage.setItem(HISTORY, JSON.stringify({ past: past.slice(-HISTORY_MAX), future: future.slice(0, HISTORY_MAX) }));
+    if (!past.length && !future.length) {
+      localStorage.removeItem(HISTORY);
+      return;
+    }
+    // Keep up to 100 steps, newest kept, within about 2 MB so browser storage stays safe.
+    const trim = (list: string[], newestAtEnd: boolean): string[] => {
+      const out: string[] = [];
+      let bytes = 0;
+      const arr = newestAtEnd ? [...list].reverse() : list;
+      for (const s of arr) {
+        bytes += s.length;
+        if (out.length >= HISTORY_MAX || bytes > 2_000_000) break;
+        out.push(s);
+      }
+      return newestAtEnd ? out.reverse() : out;
+    };
+    localStorage.setItem(HISTORY, JSON.stringify({ past: trim(past, true), future: trim(future, false) }));
   } catch {
     /* history is a convenience: the draft still works */
   }
@@ -243,9 +263,10 @@ const EDIT_CSS = `
 .mk-tools button:disabled { opacity: .35; cursor: default; }
 .mk-tools [data-tool="grip"] { cursor: grab; touch-action: none; }
 [data-mi] { outline: 1px dashed rgba(60, 60, 60, .25); outline-offset: -1px; cursor: move; touch-action: none; }
-[data-mi].mk-sel { outline: 2px solid #2563eb; outline-offset: -2px; z-index: 5; }
-[data-mi].mk-sel2 { outline: 2px dashed #2563eb; outline-offset: -3px; z-index: 5; }
-[data-mi].mk-join { outline: 2px dashed #16a34a; outline-offset: -2px; background-color: rgba(22, 163, 74, .06); }
+[data-mi].mk-sel { outline: 2px solid #2563eb; outline-offset: -2px; }
+[data-mi].mk-sel2 { outline: 2px dashed #2563eb; outline-offset: -3px; }
+[data-mi].mk-under { outline: 2px dashed #d97706; outline-offset: -2px; }
+[data-mi].mk-join, [data-mi].mk-target { outline: 2px dashed #16a34a; outline-offset: -2px; background-color: rgba(22, 163, 74, .06); }
 .mk-handle { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: #2563eb; border: 2px solid #fff; cursor: nwse-resize; z-index: 6; }
 .mk-handle[data-handle="nw"], .mk-handle[data-handle="se"] { cursor: nwse-resize; }
 .mk-handle[data-handle="ne"], .mk-handle[data-handle="sw"] { cursor: nesw-resize; }
@@ -323,7 +344,12 @@ function draw(): void {
     }
   }
   if (view === "edit") {
-    for (const id of selectedIds()) root.querySelector(`[data-mi="${id}"]`)?.classList.add(id === picked ? "mk-sel" : "mk-sel2");
+    for (const id of selectedIds()) {
+      const el = root.querySelector(`[data-mi="${id}"]`);
+      if (!el) continue;
+      el.classList.add(id === picked ? "mk-sel" : "mk-sel2");
+      if (underAnother(spec, id)) el.classList.add("mk-under");
+    }
   }
   if (view === "edit" && picked) {
     const el = root.querySelector(`[data-mi="${picked}"]`);
@@ -513,18 +539,8 @@ function snapFrame(f: Item["frame"], base: TemplateSpec, id: string): { frame: I
 // shape piece goes. Only within one box, where both sit on the same grid.
 function framed(t: TemplateSpec, id: string): TemplateSpec {
   const pic = t.items.find((i) => i.id === id);
-  if (!pic || PIECES[pic.kind]?.holds !== "picture") return t;
-  const home = (i: Item) => parentsOf(t.items).get(i.id);
-  // The shape the picture covers most, when it covers at least a quarter of it. Not the
-  // picture's middle: a picture taller than a small shape near the top of the page is held on
-  // the page, so its middle lands below the shape (Tracey, 2026-12-12).
-  const f = pic.frame;
-  const cover = (i: Item) => Math.max(0, Math.min(f.x + f.w, i.frame.x + i.frame.w) - Math.max(f.x, i.frame.x)) * Math.max(0, Math.min(f.y + f.h, i.frame.y + i.frame.h) - Math.max(f.y, i.frame.y));
-  const under = t.items
-    .filter((i) => (i.kind === "shape" || (i.kind === "frame" && i.id !== pic.id)) && home(i) === home(pic) && cover(i) >= (i.frame.w * i.frame.h) / 4)
-    .sort((a, b) => cover(a) - cover(b));
-  const sh = under[under.length - 1];
-  if (!sh) return t;
+  const sh = pictureTarget(t, id);
+  if (!pic || !sh) return t;
   // A frame keeps its shape and size and takes the picture in.
   if (sh.kind === "frame") {
     if (pic.kind === "frame") return t;
@@ -543,13 +559,26 @@ function framed(t: TemplateSpec, id: string): TemplateSpec {
 }
 // While dragging, show which box the piece will join, and say so in words.
 function dropMark(id: string | null): void {
-  root.querySelectorAll(".mk-join").forEach((x) => x.classList.remove("mk-join"));
+  root.querySelectorAll(".mk-join, .mk-target").forEach((x) => x.classList.remove("mk-join", "mk-target"));
   const hint = $("#mk-drop");
   const it = id ? item(id) : null;
   if (!id || !it || isBox(it) || !spec) {
     hint.hidden = true;
     hint.textContent = "";
     return;
+  }
+  // A picture let go over a shape or frame fills it. Say so before the drop.
+  if (PIECES[it.kind]?.holds === "picture") {
+    const target = pictureTarget(spec, id);
+    if (target) {
+      root.querySelector(`[data-mi="${target.id}"]`)?.classList.add("mk-target");
+      hint.textContent =
+        target.kind === "frame"
+          ? "Let go to fill this frame with the picture. The frame keeps its shape and size."
+          : "Let go to fill this shape with the picture. Your picture takes its place, size, turn and layer, and the shape piece is removed.";
+      hint.hidden = false;
+      return;
+    }
   }
   const parent = parentsOf(spec.items).get(id);
   const box = parent ? spec.items.find((i) => i.id === parent) : null;
@@ -567,7 +596,7 @@ function leavingList(base: TemplateSpec, done: TemplateSpec, id: string): boolea
 }
 let turning: { id: string; cx: number; cy: number; a0: number; t0: number; base: TemplateSpec; moved: boolean } | null = null;
 function wireStage(): void {
-  let drag: { id: string; edge: string; sx: number; sy: number; row0: number; f0: Item["frame"]; g: NonNullable<ReturnType<typeof gridAt>>; base: TemplateSpec; moved: boolean } | null = null;
+  let drag: { id: string; edge: string; ids: string[]; f0s: Record<string, Item["frame"]>; sx: number; sy: number; row0: number; g: NonNullable<ReturnType<typeof gridAt>>; base: TemplateSpec; moved: boolean } | null = null;
   root.addEventListener("pointerdown", (ev) => {
     const e = ev as PointerEvent;
     if (view !== "edit" || !spec) return;
@@ -604,10 +633,23 @@ function wireStage(): void {
     const it = item(id);
     if (!g || !it) return;
     e.preventDefault();
-    extraPicked = [];
-    picked = id;
     guides = [];
-    drag = { id, edge: handleEl?.getAttribute("data-handle") ?? "", sx: e.clientX, sy: e.clientY, row0: rowAt(g, e.clientY), f0: { ...it.frame }, g, base: spec, moved: false };
+    // Dragging a piece that is part of a multi-selection moves the whole selection together.
+    const sel = selectedIds();
+    if (!handleEl && sel.length > 1 && sel.includes(id)) {
+      picked = id;
+      extraPicked = sel.filter((x) => x !== id);
+    } else {
+      extraPicked = [];
+      picked = id;
+    }
+    // A picked box carries its pieces, so a piece inside a picked box is not moved twice.
+    const chosen = handleEl ? [id] : selectedIds();
+    const parents = parentsOf(spec.items);
+    const ids = chosen.filter((gid) => !!handleEl || !chosen.includes(parents.get(gid) ?? ""));
+    const f0s: Record<string, Item["frame"]> = {};
+    for (const gid of ids) f0s[gid] = { ...item(gid)!.frame };
+    drag = { id, edge: handleEl?.getAttribute("data-handle") ?? "", ids, f0s, sx: e.clientX, sy: e.clientY, row0: rowAt(g, e.clientY), g, base: spec, moved: false };
     ($("#mk-host") as HTMLElement).setPointerCapture?.(e.pointerId);
     draw();
     dropMark(id);
@@ -632,7 +674,7 @@ function wireStage(): void {
       return;
     }
     if (!drag || !spec) return;
-    const f = drag.f0;
+    const f = drag.f0s[drag.id]!;
     const cur = item(drag.id)!.frame;
     let next: Item["frame"];
     let nextGuides: Guide[] = [];
@@ -670,7 +712,17 @@ function wireStage(): void {
     guides = nextGuides;
     if (changed) {
       drag.moved = true;
-      spec = setFrame(drag.base, drag.id, next, { keepRiders: !!drag.edge });
+      if (drag.edge) spec = setFrame(drag.base, drag.id, next, { keepRiders: true });
+      else if (drag.ids.length > 1) {
+        const dx = next.x - f.x;
+        const dy = next.y - f.y;
+        let s = drag.base;
+        for (const gid of drag.ids) {
+          const gf = drag.f0s[gid]!;
+          s = setFrame(s, gid, { ...gf, x: gf.x + dx, y: gf.y + dy });
+        }
+        spec = s;
+      } else spec = setFrame(drag.base, drag.id, next);
     }
     draw();
     if (changed) dropMark(drag.id);
@@ -699,7 +751,7 @@ function wireStage(): void {
     guides = [];
     const done = d.edge ? spec : framed(spec, d.id);
     spec = d.base;
-    if (change(done) && leavingList(d.base, done, d.id)) note("This piece left the list box. Its entry words are still in the table, but they no longer show.");
+    if (change(done) && leavingList(d.base, done, d.id)) note("This piece left the list box. Its entry words were removed from the list.");
   };
   host.addEventListener("pointerup", end);
   host.addEventListener("pointercancel", end);
@@ -745,7 +797,7 @@ function wireStage(): void {
     e.preventDefault();
     const f = it.frame;
     if (e.shiftKey) change(setFrame(spec, it.id, { ...f, w: Math.max(FINE, f.w + (s[0] ? FINE * s[0] : 0)), h: Math.max(1, f.h + s[1]) }));
-    else change(setFrame(spec, it.id, { ...f, x: f.x + s[0], y: f.y + s[1] }));
+    else change(moveItems(spec, selectedIds(), s[0]!, s[1]!));
   });
 }
 
@@ -894,6 +946,12 @@ const borderStyleField = (value: BorderStyle | undefined, on: (v: BorderStyle | 
     label,
     select(BORDER_STYLES.map((b) => [b, BORDER_STYLE_WORDS[b]] as [string, string]), value ?? "solid", (v) => on(v === "solid" ? undefined : (v as BorderStyle))),
   );
+// A collapsible side panel section. Open when it holds a setting in use.
+const details = (summary: string, open: boolean, ...kids: (Node | string)[]): HTMLDetailsElement => {
+  const d = h("details", { class: "mk-details" }, h("summary", {}, summary), ...kids) as HTMLDetailsElement;
+  if (open) d.open = true;
+  return d;
+};
 // Each side of a border can take its own color, width and line type (Tracey, 2026-12-23).
 // "Same as border" follows the shared border above it. None turns that side off.
 function borderSidesControls(
@@ -912,7 +970,6 @@ function borderSidesControls(
   };
   const baseColor = base.c && base.c !== "none" ? (isHexColor(base.c) ? base.c : look.colors[base.c as Role]) : look.colors.line;
   const out: HTMLElement[] = [
-    h("h3", { class: "mk-h" }, "Each side"),
     h("p", { class: "small" }, "Same as border follows the border above. None turns that side off. Width goes up to 50 px. Double, groove, ridge, inset and outset show best at 3 px or more."),
   ];
   for (const name of BORDER_SIDES) {
@@ -951,7 +1008,7 @@ function borderSidesControls(
       out.push(field(`${word} border custom color`, pick));
     }
   }
-  return out;
+  return [details("Each side", !!sides && Object.keys(sides).length > 0, ...out)];
 }
 function edit(id: string, fn: (i: Item) => void): void {
   if (!spec) return;
@@ -1099,6 +1156,88 @@ async function findOpening(id: string, url: string): Promise<void> {
   });
   note(`Found the opening: left ${found.x}%, top ${found.y}%, width ${found.w}%, height ${found.h}%. Change the numbers if it needs a nudge.`);
 }
+// Reads only a frame image's width and height, without reading pixels. This works on image
+// hosts that block pixel reading, so the card can still warn about a stretched frame.
+const frameSize = new Map<string, { width: number; height: number } | null>();
+function imageSize(url: string): Promise<{ width: number; height: number } | null> {
+  const known = frameSize.get(url);
+  if (known !== undefined) return Promise.resolve(known);
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const v = { width: img.naturalWidth || 0, height: img.naturalHeight || 0 };
+      frameSize.set(url, v);
+      resolve(v);
+    };
+    img.onerror = () => {
+      frameSize.set(url, null);
+      resolve(null);
+    };
+    img.src = url;
+  });
+}
+// A small frame preview with the opening box over it. Drag the box to move the opening, or its
+// corner dot to resize it. This needs no pixel reading, so it works with any image host.
+function framePreview(it: Item, start: FrameOpening): HTMLElement {
+  const pv = h("div", { class: "mk-frame-preview" });
+  const img = h("img", { src: it.frameSrc!, alt: "" });
+  const box = h("div", { class: "mk-frame-open" });
+  const grip = h("span", { class: "mk-frame-grip", "aria-hidden": "true" });
+  box.append(grip);
+  const placeBox = (open: FrameOpening) => {
+    box.style.left = `${open.x}%`;
+    box.style.top = `${open.y}%`;
+    box.style.width = `${open.w}%`;
+    box.style.height = `${open.h}%`;
+  };
+  placeBox(start);
+  pv.append(img, box);
+  let fd: { mode: "move" | "size"; sx: number; sy: number; o0: FrameOpening; base: TemplateSpec; moved: boolean } | null = null;
+  pv.addEventListener("pointerdown", (ev) => {
+    if (!spec) return;
+    const e = ev as PointerEvent;
+    e.preventDefault();
+    fd = { mode: (e.target as Element) === grip ? "size" : "move", sx: e.clientX, sy: e.clientY, o0: { ...start }, base: spec, moved: false };
+    pv.setPointerCapture?.(e.pointerId);
+  });
+  pv.addEventListener("pointermove", (ev) => {
+    if (!fd || !spec) return;
+    const e = ev as PointerEvent;
+    const r = pv.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const cur = { ...fd.o0 };
+    const dx = Math.round(((e.clientX - fd.sx) / r.width) * 100);
+    const dy = Math.round(((e.clientY - fd.sy) / r.height) * 100);
+    if (fd.mode === "move") {
+      cur.x = Math.max(0, Math.min(100 - cur.w, cur.x + dx));
+      cur.y = Math.max(0, Math.min(100 - cur.h, cur.y + dy));
+    } else {
+      cur.w = Math.max(1, Math.min(100 - cur.x, cur.w + dx));
+      cur.h = Math.max(1, Math.min(100 - cur.y, cur.h + dy));
+    }
+    const next: TemplateSpec = { ...fd.base, items: fd.base.items.map((x) => (x.id === it.id ? { ...x, opening: cur } : x)) };
+    if (JSON.stringify(next) === JSON.stringify(spec)) return;
+    fd.moved = true;
+    spec = next;
+    keepDraft();
+    lockSide = true;
+    draw();
+    lockSide = false;
+    placeBox(cur);
+  });
+  const end = () => {
+    if (!fd) return;
+    const d = fd;
+    fd = null;
+    if (!d.moved || !spec) return;
+    const done = spec;
+    spec = d.base;
+    change(done);
+  };
+  pv.addEventListener("pointerup", end);
+  pv.addEventListener("pointercancel", end);
+  return pv;
+}
 // Sets the piece height so the frame image keeps its own width and height proportions.
 async function matchFrameShape(id: string, url: string): Promise<void> {
   const info = await measureFrameImage(url);
@@ -1118,14 +1257,14 @@ async function matchFrameShape(id: string, url: string): Promise<void> {
 function pieceCard(it: Item): HTMLElement {
   const k = PIECES[it.kind]!;
   const card = h("section", { class: "mk-card", "aria-label": k.label });
-  card.append(h("h2", { class: "mk-h" }, k.label));
-  const copyLookBtn = h("button", { type: "button", class: "button button-quiet" }, "Copy look");
+  const head = h("div", { class: "mk-card-head" }, h("h2", { class: "mk-h" }, k.label));
+  const copyLookBtn = h("button", { type: "button", class: "button button-quiet", title: "Copy look takes the fill, border, corners, shadow and words style." }, "Copy look");
   copyLookBtn.addEventListener("click", () => {
     copiedLook = itemLook(it);
     note("Look copied. Pick another piece and choose Paste look.");
     draw();
   });
-  const pasteLookBtn = h("button", { type: "button", class: "button button-quiet" }, "Paste look");
+  const pasteLookBtn = h("button", { type: "button", class: "button button-quiet", title: "Paste look puts the copied look on this piece." }, "Paste look");
   pasteLookBtn.disabled = !copiedLook;
   pasteLookBtn.addEventListener("click", () => {
     if (!copiedLook || !spec) return;
@@ -1134,7 +1273,9 @@ function pieceCard(it: Item): HTMLElement {
     next.items = next.items.map((x) => (x.id === it.id ? applyLook(x, look) : x));
     change(next);
   });
-  card.append(h("div", { class: "mk-row" }, copyLookBtn, pasteLookBtn), h("p", { class: "small" }, "Copy look takes the fill, border, corners, shadow and words style, then Paste look puts them on another piece."));
+  head.append(copyLookBtn, pasteLookBtn);
+  card.append(head);
+  if (underAnother(spec!, it.id)) card.append(h("p", { class: "small mk-warn" }, "Another piece overlaps this one and sits above it. Its layer is higher. Raise Layer or lower the other piece's layer to bring this one forward."));
   if (k.holds === "words" || k.holds === "lines" || k.holds === "link" || k.holds === "member") {
     const area = h("textarea", { rows: k.holds === "lines" || it.kind === "text" || it.kind === "posttext" ? "5" : "2", maxlength: "4000" });
     area.value = it.text ?? k.text ?? "";
@@ -1154,7 +1295,12 @@ function pieceCard(it: Item): HTMLElement {
     const frameIn = h("input", { type: "url", placeholder: "https://", value: it.frameSrc ?? "" });
     frameIn.addEventListener("change", async () => {
       const url = frameIn.value.trim();
-      edit(it.id, (i) => (i.frameSrc = url || undefined));
+      const prev = it.frameSrc ?? "";
+      edit(it.id, (i) => {
+        i.frameSrc = url || undefined;
+        // A different image starts from the default opening, not the old image's opening.
+        if (url !== prev) delete i.opening;
+      });
       if (url) await findOpening(it.id, url);
     });
     const o = it.opening ?? FRAMER_OPENING;
@@ -1179,12 +1325,26 @@ function pieceCard(it: Item): HTMLElement {
     });
     const pid = parentsOf(spec!.items).get(it.id);
     const inList = !!pid && item(pid)?.kind === "listbox";
+    const ratioNote = h("p", { class: "small mk-warn", hidden: "hidden" }, "");
+    if (it.frameSrc) {
+      const url = it.frameSrc;
+      const wpx = it.frame.w * colPx(spec!.kind);
+      const hpx = it.frame.h * MAKER_ROW;
+      void imageSize(url).then((sz) => {
+        if (!sz || !ratioOff(wpx, hpx, sz.width, sz.height)) return;
+        ratioNote.textContent = "The piece's width and height differ from the frame image, so the frame may look stretched. Choose Match frame image shape to fit it.";
+        ratioNote.hidden = false;
+      });
+    }
+    const preview = it.frameSrc ? framePreview(it, o) : null;
     card.append(
       field("Frame image address", frameIn),
       h("p", { class: "small" }, "Link the frame PNG from your image host. It lies over the picture. Its see-through middle shows the picture. Both images need https:// addresses."),
       ...(inList ? [h("p", { class: "small" }, "In a list, each entry's picture goes in the list table under this piece's address column. The frame image is one address for every entry.")] : []),
+      ...(preview ? [preview, h("p", { class: "small" }, "Drag the blue box on the frame preview to move the opening. Drag its corner dot to resize it. This works with any image host.")] : []),
+      ratioNote,
       h("div", { class: "mk-row" }, refind, shapeBtn),
-      h("p", { class: "small" }, "Find the opening reads the frame PNG and keeps the picture inside its see-through part. Match frame image shape sets the piece height to the frame PNG's width and height. If the image host blocks reading, set the opening by hand."),
+      h("p", { class: "small" }, "Find the opening reads the frame PNG and keeps the picture inside its see-through part. Match frame image shape sets the piece height to the frame PNG's width and height. If the image host blocks reading, drag the opening box on the preview or set the numbers by hand."),
       h(
         "div",
         { class: "mk-row" },
@@ -1421,8 +1581,8 @@ function borderControls(it: Item): HTMLElement[] {
   const inner = it.kind in INNER_BASE;
   const divider = it.kind === "divider";
   const pic = PIECES[it.kind]?.holds === "picture";
-  return [
-    h("h3", { class: "mk-h" }, divider ? "Line" : "Border and shadow"),
+  const open = st.border !== undefined || st.borderW !== undefined || st.borderStyle !== undefined || !!st.shadow || st.radius !== undefined || !!(st.sides && Object.keys(st.sides).length);
+  const body: HTMLElement[] = [
     h(
       "div",
       { class: "mk-row" },
@@ -1465,6 +1625,7 @@ function borderControls(it: Item): HTMLElement[] {
         : "Border and shadow sit around this piece. Set Border to None to turn them off. Custom color takes any color. Double and Groove show at 3 px or more.",
     ),
   ];
+  return [details(divider ? "Line" : "Border and shadow", open, ...body)];
 }
 
 // Button starts: quick looks a buyer can drop on any button.
@@ -1510,16 +1671,20 @@ function buttonControls(it: Item): HTMLElement[] {
       field("Gradient to", select([["", "None"], ...ROLE_KEYS.map((r) => [r, ROLES[r]] as [string, string])], b.gradTo ?? "", (v) => set((s) => (v ? (s.gradTo = v as Role) : delete s.gradTo)))),
       field("Gradient angle (°)", number(b.gradAngle ?? 135, 0, 360, (v) => set((s) => (s.gradAngle = v)))),
     ),
-    h("div", { class: "mk-row" }, ...borderColorField(b.line, spec!.look, (v) => set((s) => (s.line = v)))),
-    h(
-      "div",
-      { class: "mk-row" },
-      field("Border width", number(b.lineW ?? 1, 0, BORDER_WIDTH_MAX, (v) => set((s) => (s.lineW = v)))),
-      borderStyleField(b.lineStyle, (v) => set((s) => (v ? (s.lineStyle = v) : delete s.lineStyle))),
+    details(
+      "Border and shadow",
+      b.line !== undefined || b.lineW !== undefined || b.lineStyle !== undefined || !!b.shadow || !!(b.sides && Object.keys(b.sides).length),
+      h("div", { class: "mk-row" }, ...borderColorField(b.line, spec!.look, (v) => set((s) => (s.line = v)))),
+      h(
+        "div",
+        { class: "mk-row" },
+        field("Border width", number(b.lineW ?? 1, 0, BORDER_WIDTH_MAX, (v) => set((s) => (s.lineW = v)))),
+        borderStyleField(b.lineStyle, (v) => set((s) => (v ? (s.lineStyle = v) : delete s.lineStyle))),
+      ),
+      ...borderSidesControls({ c: b.line, w: b.lineW, s: b.lineStyle }, b.sides, spec!.look, (sides) => set((s) => (sides ? (s.sides = sides) : delete s.sides))),
+      check("Shadow", !!b.shadow, (v) => set((s) => (s.shadow = v || undefined))),
     ),
-    ...borderSidesControls({ c: b.line, w: b.lineW, s: b.lineStyle }, b.sides, spec!.look, (sides) => set((s) => (sides ? (s.sides = sides) : delete s.sides))),
     field("Corners (px)", number(b.radius ?? 200, 0, 200, (v) => set((s) => (s.radius = v)))),
-    check("Shadow", !!b.shadow, (v) => set((s) => (s.shadow = v || undefined))),
     h(
       "div",
       { class: "mk-row" },
@@ -1554,16 +1719,20 @@ function boxControls(it: Item): HTMLElement[] {
     ),
     h("p", { class: "small" }, "Gradient runs from Fill to Gradient to. A background picture covers the fill."),
     field("Background picture", pic),
-    h("div", { class: "mk-row" }, ...borderColorField(b.line, spec!.look, (v) => set((s) => (s.line = v)))),
-    h(
-      "div",
-      { class: "mk-row" },
-      field("Border width", number(b.lineW ?? 1, 0, BORDER_WIDTH_MAX, (v) => set((s) => (s.lineW = v)))),
-      borderStyleField(b.lineStyle, (v) => set((s) => (v ? (s.lineStyle = v) : delete s.lineStyle))),
+    details(
+      "Border and shadow",
+      b.line !== undefined || b.lineW !== undefined || b.lineStyle !== undefined || !!b.shadow || !!(b.sides && Object.keys(b.sides).length),
+      h("div", { class: "mk-row" }, ...borderColorField(b.line, spec!.look, (v) => set((s) => (s.line = v)))),
+      h(
+        "div",
+        { class: "mk-row" },
+        field("Border width", number(b.lineW ?? 1, 0, BORDER_WIDTH_MAX, (v) => set((s) => (s.lineW = v)))),
+        borderStyleField(b.lineStyle, (v) => set((s) => (v ? (s.lineStyle = v) : delete s.lineStyle))),
+      ),
+      ...borderSidesControls({ c: b.line, w: b.lineW, s: b.lineStyle }, b.sides, spec!.look, (sides) => set((s) => (sides ? (s.sides = sides) : delete s.sides))),
+      check("Shadow", !!b.shadow, (v) => set((s) => (s.shadow = v || undefined))),
     ),
-    ...borderSidesControls({ c: b.line, w: b.lineW, s: b.lineStyle }, b.sides, spec!.look, (sides) => set((s) => (sides ? (s.sides = sides) : delete s.sides))),
     field("Corners (px)", number(b.radius ?? spec!.look.radius, 0, 200, (v) => set((s) => (s.radius = v)))),
-    check("Shadow", !!b.shadow, (v) => set((s) => (s.shadow = v || undefined))),
     check("Draw my own shape", !!b.shape, (v) => set((s) => (v ? (s.shape = structuredClone(SHAPE_STARTS.square!.shape)) : delete s.shape))),
   ];
   if (b.shape)
@@ -1795,9 +1964,9 @@ function lookCard(): HTMLElement {
   const t = spec!;
   const card = h("section", { class: "mk-card", "aria-label": "Look" });
   card.append(h("h2", { class: "mk-h" }, "Look"));
-  const name = h("input", { type: "text", maxlength: String(MAKER_NAME_MAX), value: t.name });
+  const name = h("input", { type: "text", maxlength: String(MAKER_NAME_MAX), value: t.name, "data-fk": "template-name" });
   name.addEventListener("change", () => change({ ...t, name: name.value.replace(/[<>]/g, "").trim() }));
-  card.append(field("Template name (names its code, so two templates never clash)", name));
+  card.append(field("Template name (sets the code's class prefix. Give each template its own name.)", name));
   // Match my skin (TM6): the colors and fonts of the skin open in the Skin Builder in this browser.
   const skin = (() => {
     try {
@@ -1818,12 +1987,18 @@ function lookCard(): HTMLElement {
     c.addEventListener("change", () => change({ ...t, look: { ...t.look, colors: { ...t.look.colors, [r]: c.value } } }));
     colors.append(field(ROLES[r], c));
   }
-  card.append(colors);
+  const baseLook = emptyTemplate(t.kind, "").look;
+  const lookTouched = JSON.stringify({ ...t.look, main: undefined }) !== JSON.stringify({ ...baseLook, main: undefined });
   const fontPick = (value: string, put: (v: string) => void) => select(FONTS.map((f) => [f, f]), value, put);
   card.append(
-    field("Heading font", fontPick(t.look.head, (v) => change({ ...t, look: { ...t.look, head: v } }))),
-    field("Text font", fontPick(t.look.body, (v) => change({ ...t, look: { ...t.look, body: v } }))),
-    h("div", { class: "mk-row" }, field("Text size (px)", number(t.look.size, 13, 18, (v) => change({ ...t, look: { ...t.look, size: v } }))), field("Box corners (px)", number(t.look.radius, 0, 40, (v) => change({ ...t, look: { ...t.look, radius: v } })))),
+    details(
+      "Colors, fonts and text",
+      !picked || lookTouched,
+      colors,
+      field("Heading font", fontPick(t.look.head, (v) => change({ ...t, look: { ...t.look, head: v } }))),
+      field("Text font", fontPick(t.look.body, (v) => change({ ...t, look: { ...t.look, body: v } }))),
+      h("div", { class: "mk-row" }, field("Text size (px)", number(t.look.size, 13, 18, (v) => change({ ...t, look: { ...t.look, size: v } }))), field("Box corners (px)", number(t.look.radius, 0, 40, (v) => change({ ...t, look: { ...t.look, radius: v } })))),
+    ),
   );
   // The main background: the box around the whole template (Tracey, 2026-12-23).
   const m = t.look.main ?? {};
@@ -1837,11 +2012,13 @@ function lookCard(): HTMLElement {
     change({ ...t, look });
   };
   card.append(
-    h("h3", { class: "mk-h" }, "Main background"),
-    h(
-      "div",
-      { class: "mk-row" },
-      field("Main background width (px)", number(m.w ?? MAKER_WIDTH[t.kind], MAIN_WIDTH[0], MAIN_WIDTH[1], (v) => setMain((x) => (x.w = v)))),
+    details(
+      "Main background",
+      !!t.look.main,
+      h(
+        "div",
+        { class: "mk-row" },
+        field("Main background width (px)", number(m.w ?? MAKER_WIDTH[t.kind], MAIN_WIDTH[0], MAIN_WIDTH[1], (v) => setMain((x) => (x.w = v)))),
       field("Main background height (px)", number(m.h ?? 0, MAIN_HEIGHT[0], MAIN_HEIGHT[1], (v) => setMain((x) => (v ? (x.h = v) : delete x.h)))),
       field("Main background padding (px)", number(m.pad ?? 16, MAIN_PAD[0], MAIN_PAD[1], (v) => setMain((x) => (x.pad = v)))),
       field("Main background corners (px)", number(m.radius ?? 0, MAIN_RADIUS[0], MAIN_RADIUS[1], (v) => setMain((x) => (v ? (x.radius = v) : delete x.radius)))),
@@ -1855,6 +2032,7 @@ function lookCard(): HTMLElement {
       borderStyleField(m.lineStyle, (v) => setMain((x) => (v ? (x.lineStyle = v) : delete x.lineStyle)), "Main border style"),
     ),
     ...borderSidesControls({ c: m.line, w: m.lineW, s: m.lineStyle }, m.sides, t.look, (sides) => setMain((x) => (sides ? (x.sides = sides) : delete x.sides))),
+    ),
   );
   return card;
 }
@@ -1907,10 +2085,19 @@ async function account(): Promise<void> {
 }
 async function save(): Promise<void> {
   if (!spec) return;
-  const name = spec.name || prompt("Name this template") || "";
-  if (!name.trim()) return;
-  if (!spec.name) change({ ...spec, name: name.replace(/[<>]/g, "").trim().slice(0, MAKER_NAME_MAX) }, { quiet: true });
-  const r = await api("/api/made", { method: "POST", body: JSON.stringify({ id: savedId ?? undefined, name: spec!.name, spec }) });
+  if (!spec.name.trim()) {
+    // Use the Look name field, not prompt(): some browsers block prompt windows.
+    const nameInput = document.querySelector('#mk-side [data-fk="template-name"]') as HTMLInputElement | null;
+    if (nameInput) {
+      nameInput.focus();
+      nameInput.scrollIntoView({ block: "center" });
+    }
+    note("Type a template name in the Look card under Template name, then choose Save to my account again.");
+    return;
+  }
+  const body = JSON.stringify({ id: savedId ?? undefined, name: spec.name, spec });
+  if (new Blob([body]).size > ACCOUNT_MAX_BYTES) return note("This template is over the 200 KB account limit. Shorten the lists, or use Save a template file and open it later.");
+  const r = await api("/api/made", { method: "POST", body });
   if (!r.ok) return note(String(r.data.error ?? "It could not be saved."));
   savedId = String(r.data.id);
   note("Saved to your account.");
@@ -1918,11 +2105,12 @@ async function save(): Promise<void> {
 }
 async function openSaved(id: string): Promise<void> {
   if (!id) return;
-  if (spec?.items.length && !confirm("Open this saved template? The one on screen stays only if you saved it.")) return;
+  if (spec?.items.length && !confirm("Open this saved template? Your current one is saved in this browser first.")) return;
   const r = await api(`/api/made/${encodeURIComponent(id)}`);
   if (!r.ok) return note(String(r.data.error ?? "It could not be opened."));
   const t = upgradeTemplate(r.data.spec) as TemplateSpec;
   if (checkTemplate(t, FONT_SET)) return note("This template can't be opened here.");
+  if (spec?.items.length) keepCopy(spec);
   savedId = id;
   past.length = 0;
   future.length = 0;
@@ -1960,13 +2148,35 @@ function renderCopies(): void {
       if (spec?.items.length) keepCopy(spec);
       openTemplate(structuredClone(fresh.spec), `Opened ${fresh.name}.`);
     });
+    const rename = h("button", { type: "button", class: "button button-quiet", "aria-label": `Rename saved copy ${c.name}` }, "Rename");
+    rename.addEventListener("click", () => {
+      const inp = h("input", { type: "text", maxlength: String(MAKER_NAME_MAX), value: c.name, "aria-label": "Saved copy name" });
+      const saveBtn = h("button", { type: "button", class: "button button-quiet" }, "Save name");
+      const apply = () => {
+        const nm = inp.value.replace(/[<>]/g, "").trim().slice(0, MAKER_NAME_MAX) || "Untitled template";
+        const list = readCopies().map((x) => (x.id === c.id ? { ...x, name: nm, spec: { ...x.spec, name: nm === "Untitled template" ? "" : nm } } : x));
+        writeCopies(list);
+        renderCopies();
+        startNote(`Renamed the saved copy to ${nm}.`);
+      };
+      saveBtn.addEventListener("click", apply);
+      inp.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter") {
+          ev.preventDefault();
+          apply();
+        }
+      });
+      row.replaceChild(inp, openBtn);
+      rename.replaceWith(saveBtn);
+      inp.focus();
+    });
     const del = h("button", { type: "button", class: "button button-quiet", "aria-label": `Delete saved copy ${c.name}` }, "Delete");
     del.addEventListener("click", () => {
       if (!confirm(`Delete the saved copy "${c.name}" from this browser?`)) return;
       writeCopies(readCopies().filter((x) => x.id !== c.id));
       renderCopies();
     });
-    row.append(openBtn, h("span", { class: "small" }, dateWords(c.at)), del);
+    row.append(openBtn, h("span", { class: "small" }, dateWords(c.at)), rename, del);
     list.append(row);
   }
 }

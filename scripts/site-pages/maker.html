@@ -4,7 +4,7 @@
          Script: src/maker/client.ts, built by scripts/build-template-pages.ts. -->
     <h1>Template maker <span class="small">beta</span></h1>
     <p class="lead">Build your own post or page template from boxes and pieces. Every word is yours. Nothing here is written by AI.</p>
-    <p>Start from a layout, from a free post template, or from a blank post or page. Add boxes and pieces from the drawer, type your words, and copy the code at the end. The code is plain HTML, CSS and a small script. It never reads your board and makes no network calls.</p>
+    <p>Start from a layout, from a free post template, or from a blank post or page. Add boxes and pieces from the drawer, type your words, and copy the code at the end. The code is plain HTML, CSS and a small script. It never reads your board. Fonts load from Google Fonts, and pictures load from the addresses you paste.</p>
     <p class="small mk-needs-desktop">Layout editing works best on a computer. On a phone or tablet, you can add pieces and change words and styles. Dragging pieces into place needs a mouse or a tablet pen.</p>
 
     <section id="mk-start" class="panel mk-start">
@@ -21,6 +21,12 @@
       <ul class="small">
         <li><strong>Post template:</strong> copy the code into a post, exactly as copied. It starts and ends with [dohtml] tags, so Jcink shows it as a template.</li>
         <li><strong>Page template:</strong> in Admin CP, paste the code into a new Webpage Maker page.</li>
+      </ul>
+      <h3>Pictures and frames</h3>
+      <ul class="small">
+        <li>Pictures need an image host link that starts with https://. The maker has no uploads, so link every picture from your own image host.</li>
+        <li><strong>Framed picture:</strong> link the frame PNG from your image host. The PNG has a see-through opening. Choose Find the opening, or drag the opening box on the frame preview. Choose Match frame image shape to fit the piece to the PNG. Then link the picture that goes inside the frame, or fill each list entry's address.</li>
+        <li>Find the opening needs an image host that allows reading pixels. If the host blocks it, drag the opening box on the preview instead.</li>
       </ul>
       <h3>Or start from a layout</h3>
       <div class="actions" id="mk-starters"></div>
@@ -57,6 +63,7 @@
           <button type="button" class="button button-quiet" id="mk-save">Save to my account</button>
           <label class="small">Open <select id="mk-open"><option value="">My templates</option></select></label>
           <button type="button" class="button button-quiet" id="mk-delete" hidden>Delete this saved template</button>
+          <span class="small">Saved templates hold up to 200 KB of text, enough for a large list with many entries. Bigger templates can be saved as a template file.</span>
         </span>
         <button type="button" class="button button-quiet" id="mk-local-save">Save a copy in this browser</button>
         <button type="button" class="button button-quiet" id="mk-export">Save a template file</button>
@@ -67,15 +74,16 @@
       <p id="mk-phone-note" class="small mk-note" hidden>Phone width shows how the template looks on a phone. Layout editing needs a computer.</p>
       <div class="mk-main">
         <aside id="mk-drawer" class="mk-drawer" aria-label="Add pieces"></aside>
-        <div id="mk-stage" class="mk-stage" tabindex="0" aria-label="Your template. Arrow keys move the picked piece, Shift and an arrow resizes it, Delete removes it.">
+        <div id="mk-stage" class="mk-stage" tabindex="0" aria-label="Your template. Arrow keys move the picked pieces, Shift and an arrow resizes one, Delete removes them.">
           <div id="mk-host" class="mk-host"></div>
         </div>
+        <p class="small mk-scroll-hint">The canvas can be wider than your screen. Scroll it sideways to see the whole template.</p>
         <aside id="mk-side" class="mk-side" aria-label="Settings"></aside>
       </div>
       <section id="mk-code" class="panel mk-code" hidden>
         <h2>Your code</h2>
         <p class="small">Post templates: paste the full code into a new post with HTML on. Use the full editor, not Quick Edit, because Quick Edit does not start the list script. Page templates: paste it into a new page in Admin CP, Webpage Maker. Your draft stays in this browser.</p>
-        <p class="small">Profile and Message buttons print Jcink's own links from the member number you type in the maker. Fill every placeholder box before you copy.</p>
+        <p class="small">Profile and Message buttons print Jcink's own links from the member number you type in the maker. Fill every placeholder box before you copy. Pictures load from your image host links. Fonts load from Google Fonts.</p>
         <p id="mk-problems" class="small mk-note" hidden></p>
         <textarea id="mk-code-out" rows="10" readonly spellcheck="false"></textarea>
         <div class="actions">
