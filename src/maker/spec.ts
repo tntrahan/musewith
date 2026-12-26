@@ -767,7 +767,9 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
     // isolation keeps negative-layer pieces and boxes in front of the template background.
     `.${P}-grid { display: grid; grid-template-columns: repeat(${MAKER_COLS}, minmax(0, 1fr)); grid-auto-rows: minmax(8px, auto); isolation: isolate; }`,
     `.${P}-grid > * { min-width: 0; position: relative; z-index: 1; }`,
-    `.${P}-grid > .${P}-box, .${P}-grid > .${P}-list { z-index: 0; }`,
+    // Boxes and lists are not stacking contexts, so a piece inside one compares its layer
+    // with pieces on the page too. A box with its own layer sets z-index in the desk rules.
+    `.${P}-grid > .${P}-box, .${P}-grid > .${P}-list { z-index: auto; }`,
     `.${P}-box { display: grid; grid-template-columns: subgrid; grid-template-rows: subgrid; border-radius: ${radius}px; }`,
     `.${P}-list { display: grid; gap: 12px; align-content: start; }`,
     `.${P}-entry { display: grid; grid-auto-rows: minmax(8px, auto); border-radius: ${radius}px; }`,
@@ -790,12 +792,14 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
     `.${P}-list.${P}-tabbed { grid-template-columns: 1fr; }`,
     `.${P}-credit { margin-top: 12px; text-align: right; font-size: 12px; } .${P}-credit a { color: ${v("muted")}; }`,
   );
-  // Where a piece sits, its turn and its layer. Pieces start at layer 1, boxes at 0. On phones
-  // pieces stack in reading order, upright.
+  // Where a piece sits, its turn and its layer. Pieces start at layer 1, so their z-index
+  // is 1 + layer. Boxes keep z-index auto (no stacking context) unless they have a layer,
+  // which the print loop writes on the grid child. On phones pieces stack in reading order,
+  // upright.
   const place = (i: Item, ox: number, oy: number) =>
     `grid-column: ${i.frame.x - ox + 1} / span ${i.frame.w}; grid-row: ${i.frame.y - oy + 1} / span ${i.frame.h};` +
     (i.turn ? ` transform: rotate(${i.turn}deg);` : "") +
-    (i.layer ? ` z-index: ${(isBox(i) ? 0 : 1) + i.layer};` : "");
+    (i.layer && !isBox(i) ? ` z-index: ${1 + i.layer};` : "");
   const desk: string[] = [];
   // Some pieces draw their own inner control: a chip, a search field, a sort menu or a button
   // in the group buttons and tabs. Words style goes on that control, and fill and borders go
@@ -984,6 +988,7 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
   const out: string[] = [];
   for (const i of top) {
     desk.push(`.${P}-${i.id} { ${place(i, 0, 0)} }`);
+    if (isBox(i) && i.layer) desk.push(`.${P}-grid > .${P}-${i.id} { z-index: ${i.layer}; }`);
     if (!isBox(i)) {
       styleOf(i, `.${P}-${i.id}`);
       out.push(pieceEl(i));
