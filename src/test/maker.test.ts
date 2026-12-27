@@ -1297,8 +1297,12 @@ describe("framed pictures", () => {
     expect(checkTemplate(wrongOpen, FONTS)).toMatch(/Bad frame opening/);
   });
 
-  it("prints the member list avatar macro for member account pictures in lists", () => {
+  it("splits member account picture lists into Member List Header and one card row", () => {
     let t: TemplateSpec = emptyTemplate("page", "Face claims");
+    const head = addPiece(t, "heading", null);
+    t = head.t;
+    t.items.find((i) => i.id === head.id)!.text = "Face claims";
+    t = addPiece(t, "search", null).t;
     const list = addPiece(t, "listbox", null);
     t = list.t;
     const listBox = () => t.items.find((i) => i.id === list.id)!;
@@ -1306,40 +1310,86 @@ describe("framed pictures", () => {
     t = fr.t;
     const pic = addPiece(t, "picture", listBox());
     t = pic.t;
+    const name = addPiece(t, "name", listBox());
+    t = name.t;
     const at = (id: string) => t.items.find((i) => i.id === id)!;
     at(fr.id).frameSrc = "https://example.com/frame.png";
     at(fr.id).memberPic = true;
     at(pic.id).memberPic = true;
-    listBox().repeat!.entries = [{ [`${fr.id}.src`]: "https://example.com/ada.png", [`${pic.id}.src`]: "https://example.com/sample.png" }, {}];
+    listBox().repeat!.entries = [
+      { [`${fr.id}.src`]: "https://example.com/ada.png", [`${pic.id}.src`]: "https://example.com/sample.png", [name.id]: "Ada Vale" },
+      { [`${fr.id}.src`]: "https://example.com/bea.png", [`${pic.id}.src`]: "https://example.com/sample2.png", [name.id]: "Bea Holt" },
+    ];
     expect(checkTemplate(t, FONTS)).toBeNull();
     const P = templatePrefix(t);
     const out = printTemplate(t);
     expect(jcinkProblems(out.code)).toEqual([]);
-    // Every card picture uses the listed member's avatar, with no sample addresses left.
-    expect(out.html.match(/<!-- \|avatar_url\| -->/g)).toHaveLength(4);
-    expect(out.html).not.toContain("https://example.com/ada.png");
-    expect(out.html).not.toContain("https://example.com/sample.png");
-    expect(out.html).toContain(`<img class="${P}-pic" src="<!-- |avatar_url| -->" alt="">`);
-    expect(out.html).toContain(`<img src="<!-- |avatar_url| -->" alt="">`);
-    expect(out.html).not.toContain(`${P}-noimg`);
-    // The frame image stays the same on every card.
-    expect(out.html.match(new RegExp(`<img class="${P}-top" src="https://example.com/frame.png" alt="">`, "g"))).toHaveLength(2);
-    expect(out.css).toContain("Member List Rows HTML template");
-    // The maker view and look preview keep the sample pictures, because the board members
-    // cannot be read in the maker.
+    expect(out.memberList).toBeDefined();
+    const { header, rows } = out.memberList!;
+    expect(out.code).toBe(header);
+    expect(jcinkProblems(rows)).toEqual([]);
+    // The Member List Header part holds the styles, heading, search and tools once, with one
+    // placeholder where Jcink repeats the member rows. No card and no sample entry repeats.
+    expect(header.startsWith("<style>")).toBe(true);
+    expect(header.match(/<% MEMBERLIST_ROWS %>/g)).toHaveLength(1);
+    expect(header).toContain(`<div class="${P}-${list.id} ${P}-list"><% MEMBERLIST_ROWS %></div>`);
+    expect(header).toContain("<h2>Face claims</h2>");
+    expect(header).toContain(`class="${P}-search"`);
+    expect(header).toContain("<script>");
+    expect(header).not.toContain("Ada Vale");
+    expect(header).not.toContain("Bea Holt");
+    expect(header).not.toContain("https://example.com/ada.png");
+    expect(header).not.toContain("https://example.com/sample.png");
+    expect(header).not.toContain(`<img class="${P}-pic"`);
+    expect(header).not.toContain(`<div class="${P}-entry"`);
+    expect(out.css).toContain("Member List Header HTML template");
+    expect(out.css).toContain("Member List Rows");
+    // The Member List Rows part is one card. Jcink repeats it for each member. Its pictures
+    // use the listed member's avatar, the frame image stays the same, and the first entry's
+    // words fill the card. No styles, script, heading, search or tools repeat with it.
+    expect(rows.match(new RegExp(`<div class="${P}-entry"`, "g"))).toHaveLength(1);
+    expect(rows.match(/<!-- \|avatar_url\| -->/g)).toHaveLength(2);
+    expect(rows).toContain(`<img class="${P}-pic" src="<!-- |avatar_url| -->" alt="">`);
+    expect(rows).toContain(`<img src="<!-- |avatar_url| -->" alt="">`);
+    expect(rows).not.toContain("https://example.com/ada.png");
+    expect(rows).not.toContain("https://example.com/sample.png");
+    expect(rows).not.toContain(`${P}-noimg`);
+    expect(rows.match(new RegExp(`<img class="${P}-top" src="https://example.com/frame.png" alt="">`, "g"))).toHaveLength(1);
+    expect(rows).toContain("Ada Vale");
+    expect(rows).not.toContain("Bea Holt");
+    expect(rows).not.toContain(`class="${P}-search"`);
+    expect(rows).not.toContain("<h2>Face claims</h2>");
+    expect(rows).not.toContain("<style");
+    expect(rows).not.toContain("<script");
+    expect(rows).not.toContain("MEMBERLIST_ROWS");
+    // Both parts go in Admin CP HTML Templates, so neither takes a post's [dohtml] wrapper.
+    const postOut = printTemplate({ ...t, kind: "post" });
+    expect(postOut.memberList!.header.startsWith("<style>")).toBe(true);
+    expect(postOut.memberList!.rows).not.toContain("dohtml");
+    // The maker view and look preview keep every entry and sample picture, because the board
+    // members cannot be read in the maker.
     for (const opts of [{ edit: true }, { sample: true }]) {
       const preview = printTemplate(t, opts);
+      expect(preview.memberList).toBeUndefined();
       expect(preview.html).not.toContain("<!-- |avatar_url| -->");
       expect(preview.html).toContain("https://example.com/ada.png");
-      expect(preview.html).toContain("https://example.com/sample.png");
+      expect(preview.html).toContain("https://example.com/bea.png");
+      expect(preview.html).toContain("Ada Vale");
+      expect(preview.html).toContain("Bea Holt");
     }
     // A member account picture outside a list keeps the normal picture address behavior.
     const top = addPiece(emptyTemplate("page", "Top"), "picture", null).t;
     top.items[0]!.src = "https://example.com/top.png";
     top.items[0]!.memberPic = true;
     const topOut = printTemplate(top);
+    expect(topOut.memberList).toBeUndefined();
     expect(topOut.html).toContain(`<img src="https://example.com/top.png" alt="">`);
     expect(topOut.html).not.toContain("<!-- |avatar_url| -->");
+    // Only one list can use member account pictures, because Member List Rows repeats one card.
+    const second = addPiece(t, "listbox", null);
+    const pic2 = addPiece(second.t, "picture", second.t.items.find((i) => i.id === second.id)!);
+    pic2.t.items.find((i) => i.id === pic2.id)!.memberPic = true;
+    expect(checkTemplate(pic2.t, FONTS)).toMatch(/Only one list/);
     // Only picture pieces can take the setting, and it must be true or false.
     const heading = addPiece(t, "heading", null).t;
     (heading.items.find((i) => i.kind === "heading") as unknown as Record<string, unknown>).memberPic = true;

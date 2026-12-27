@@ -1163,6 +1163,12 @@ main:has(.mk-app) { width: min(calc(100% - 32px), 1600px); }
 .mk-code textarea { width: 100%; flex: 1 1 auto; min-height: 200px; max-height: 46vh; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace; resize: vertical; }
 .mk-code-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .mk-code-actions .button { padding: 9px 18px; font-size: .95rem; }
+.mk-code-single, .mk-code-part { display: flex; flex-direction: column; gap: 10px; }
+.mk-code-parts { display: flex; flex-direction: column; gap: 14px; min-height: 0; overflow-y: auto; }
+.mk-code-part h3 { margin: 0; font-size: 1rem; }
+.mk-code-part-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.mk-code-part-head .button { padding: 7px 14px; font-size: .9rem; }
+.mk-code-part textarea { min-height: 120px; max-height: 30vh; }
 .mk-copy-status { color: var(--link); font-weight: 600; }
 .mk-copy-status:empty { display: none; }
 .mk-app.mk-looking .mk-drawer, .mk-app.mk-looking .mk-side { display: none; }
