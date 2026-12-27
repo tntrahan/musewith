@@ -121,14 +121,15 @@ const fail = (why: string): never => {
   await page.mouse.click(r.x + r.w * 0.6, r.y + 20);
   await page.fill(".mk-list textarea", " | Ada Vale | Zendaya | Witches\n | Bram Holt | Pedro Pascal | Hunters\n | Cora Lin | Jenna Ortega | Witches");
   await page.click("text=Fill the table from this list");
-  await page.click("#mk-view");
+  await page.click("#mk-mode-preview");
   const shown = await page.evaluate(() => document.querySelector("#mk-host")!.shadowRoot!.querySelectorAll('[class*="-entry"]').length);
   if (shown !== 3) fail(`${shown} entries show, not 3`);
   await page.click("#mk-get");
   const code = await page.inputValue("#mk-code-out");
   if (!code.includes("Cora Lin") || !code.startsWith("<style>")) fail("the code is missing the list");
+  await page.click("#mk-code-close");
   // Live words: the page updates while typing and the field keeps focus (2026-12-20).
-  await page.click("#mk-view");
+  await page.click("#mk-mode-edit");
   const hr = await shadowRect("i1");
   await page.mouse.click(hr.x + hr.w / 2, hr.y + hr.h / 2);
   const words = page.locator("#mk-side .mk-card textarea").first();
@@ -141,7 +142,7 @@ const fail = (why: string): never => {
   // Tabs: one tab per entry, one entry shown at a time.
   await page.mouse.click(r.x + r.w * 0.6, r.y + 20);
   await add("tabs");
-  await page.click("#mk-view");
+  await page.click("#mk-mode-preview");
   const tabbed = await page.evaluate(() => {
     const sr = document.querySelector("#mk-host")!.shadowRoot!;
     const tabs = sr.querySelectorAll('[role="tab"]').length;
@@ -150,7 +151,7 @@ const fail = (why: string): never => {
   });
   if (tabbed.tabs !== 3 || tabbed.shown !== 1) fail(`tabs show ${tabbed.tabs} buttons and ${tabbed.shown} entries`);
   // Back to editing: the wide entries window and copying a box with its pieces.
-  await page.click("#mk-view");
+  await page.click("#mk-mode-edit");
   // Measure again: adding Tabs scrolled the page to the new piece.
   const r3 = await shadowRect(box.id);
   await page.mouse.click(r3.x + r3.w * 0.6, r3.y + 20);

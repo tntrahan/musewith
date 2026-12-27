@@ -61,6 +61,10 @@ export interface MainBox {
   h?: number; // minimum height px, 0 fits the pieces
   pad?: number; // padding px
   radius?: number; // corners px
+  fill?: Role | "none"; // missing means Background, none is see-through
+  gradTo?: Role; // with fill: a gradient from fill to this color
+  gradAngle?: number; // degrees, 0 to 360
+  picture?: string; // background picture, covers the fill
   line?: BorderColor | "none";
   lineW?: number; // px, 0 to BORDER_WIDTH_MAX
   lineStyle?: BorderStyle;
@@ -185,33 +189,35 @@ export interface PieceKind {
   st?: PieceStyle;
 }
 // The drawer: every piece by template type. Every piece drops anywhere (Tracey, 2026-12-10).
+// Each piece sits in one group, so the drawer lists it once. Shared pieces live in Basics,
+// and the other groups hold pieces that belong to that kind of template.
 export const DRAWER_GROUPS = ["Basics", "Posts", "Lists and face claims", "Guidebooks and rules"] as const;
 export const PIECES: Record<string, PieceKind> = {
   box: { label: "Box", groups: ["Basics"], holds: "none", w: 12, h: 20 },
   listbox: { label: "List box (repeats)", groups: ["Lists and face claims"], holds: "none", w: 24, h: 14 },
-  heading: { label: "Heading", groups: ["Basics", "Guidebooks and rules"], holds: "words", text: "Heading", w: 16, h: 6, st: { font: "head", size: 30 } },
-  subheading: { label: "Subheading", groups: ["Basics", "Posts"], holds: "words", text: "Subheading", w: 12, h: 4, st: { size: 13, upper: true, color: "muted" } },
-  text: { label: "Text", groups: ["Basics", "Guidebooks and rules"], holds: "words", text: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore.", w: 24, h: 10 },
-  label: { label: "Small label", groups: ["Basics", "Lists and face claims"], holds: "words", text: "Label", w: 6, h: 3, st: { size: 12, upper: true, color: "muted" } },
-  picture: { label: "Picture", groups: ["Basics", "Posts"], holds: "picture", w: 8, h: 24 },
+  heading: { label: "Heading", groups: ["Basics"], holds: "words", text: "Heading", w: 16, h: 6, st: { font: "head", size: 30 } },
+  subheading: { label: "Subheading", groups: ["Basics"], holds: "words", text: "Subheading", w: 12, h: 4, st: { size: 13, upper: true, color: "muted" } },
+  text: { label: "Text", groups: ["Basics"], holds: "words", text: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore.", w: 24, h: 10 },
+  label: { label: "Small label", groups: ["Basics"], holds: "words", text: "Label", w: 6, h: 3, st: { size: 12, upper: true, color: "muted" } },
+  picture: { label: "Picture", groups: ["Basics"], holds: "picture", w: 8, h: 24 },
   // A picture with a frame image laid over it (Tracey, 2026-12-24). In a list, the frame
   // image is one address for the whole piece, and each entry's picture fills it.
-  framer: { label: "Framed picture", groups: ["Basics", "Posts", "Lists and face claims"], holds: "picture", w: 8, h: 24 },
-  divider: { label: "Divider line", groups: ["Basics", "Posts", "Guidebooks and rules"], holds: "none", w: 24, h: 2, st: { color: "line" } },
+  framer: { label: "Framed picture", groups: ["Basics"], holds: "picture", w: 8, h: 24 },
+  divider: { label: "Divider line", groups: ["Basics"], holds: "none", w: 24, h: 2, st: { color: "line" } },
   shape: { label: "Your own shape", groups: ["Basics"], holds: "none", w: 6, h: 10, st: { color: "accent" } },
   // A picture cut to a shape the buyer draws (Tracey, 2026-12-12). A shape is a filled drawing,
   // a frame holds a picture.
-  frame: { label: "Your own frame", groups: ["Basics", "Posts", "Lists and face claims"], holds: "picture", w: 8, h: 24 },
-  button: { label: "Link button", groups: ["Basics", "Lists and face claims"], holds: "link", text: "Link", w: 6, h: 5 },
+  frame: { label: "Your own frame", groups: ["Basics"], holds: "picture", w: 8, h: 24 },
+  button: { label: "Link button", groups: ["Basics"], holds: "link", text: "Link", w: 6, h: 5 },
   // Jcink's own addresses for a member's profile and a new message to them, as the test board
   // prints them (reference/captures): index.php?showuser=N and index.php?act=Msg&CODE=04&MID=N.
   profilebtn: { label: "Profile button", groups: ["Lists and face claims"], holds: "member", text: "Profile", w: 6, h: 5 },
   messagebtn: { label: "Message button", groups: ["Lists and face claims"], holds: "member", text: "Message", w: 6, h: 5 },
-  quote: { label: "Quote", groups: ["Basics", "Posts"], holds: "words", text: "A line worth quoting.", w: 20, h: 6, st: { italic: true, align: "center", font: "head", size: 20 } },
+  quote: { label: "Quote", groups: ["Posts"], holds: "words", text: "A line worth quoting.", w: 20, h: 6, st: { italic: true, align: "center", font: "head", size: 20 } },
   posttext: { label: "Post text", groups: ["Posts"], holds: "words", text: "Your post goes here. Lorem ipsum dolor sit amet, consectetur adipiscing elit.", w: 24, h: 16 },
-  chips: { label: "Chips", groups: ["Posts", "Lists and face claims"], holds: "words", text: "Location, Time, With", w: 16, h: 4 },
+  chips: { label: "Chips", groups: ["Posts"], holds: "words", text: "Location, Time, With", w: 16, h: 4 },
   bars: { label: "Stat bars", groups: ["Posts"], holds: "lines", text: "Health: 80\nMood: 55\nEnergy: 30", w: 10, h: 12 },
-  facts: { label: "Facts", groups: ["Posts", "Lists and face claims"], holds: "lines", text: "Age: 27\nHome: Somewhere\nPlayed by: Writer", w: 12, h: 10 },
+  facts: { label: "Facts", groups: ["Posts"], holds: "lines", text: "Age: 27\nHome: Somewhere\nPlayed by: Writer", w: 12, h: 10 },
   name: { label: "Name", groups: ["Lists and face claims"], holds: "words", text: "Character Name", w: 12, h: 5, st: { font: "head", size: 22 } },
   faceclaim: { label: "Face claim", groups: ["Lists and face claims"], holds: "words", text: "Face Claim", w: 10, h: 3, st: { color: "muted" } },
   occupation: { label: "Occupation", groups: ["Lists and face claims"], holds: "words", text: "Occupation", w: 10, h: 3 },
@@ -220,7 +226,7 @@ export const PIECES: Record<string, PieceKind> = {
   search: { label: "Search box", groups: ["Lists and face claims"], holds: "none", w: 10, h: 5 },
   sort: { label: "Sort menu", groups: ["Lists and face claims"], holds: "none", w: 10, h: 5 },
   groupbuttons: { label: "Group buttons", groups: ["Lists and face claims"], holds: "none", w: 24, h: 5 },
-  tabs: { label: "Tabs", groups: ["Lists and face claims", "Guidebooks and rules"], holds: "none", w: 24, h: 5 },
+  tabs: { label: "Tabs", groups: ["Lists and face claims"], holds: "none", w: 24, h: 5 },
   rules: { label: "Numbered rules", groups: ["Guidebooks and rules"], holds: "lines", text: "Be kind to every writer.\nAsk before you play someone else's character.\nKeep the board PG-13 outside marked forums.", w: 24, h: 14 },
   bullets: { label: "Bullet list", groups: ["Guidebooks and rules"], holds: "lines", text: "First point\nSecond point\nThird point", w: 24, h: 10 },
 };
@@ -290,12 +296,16 @@ export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
   if (l.main !== undefined) {
     const m = l.main as Record<string, unknown>;
     if (!m || typeof m !== "object" || Array.isArray(m)) return "Bad main background";
-    if (Object.keys(m).some((k) => !["w", "h", "pad", "radius", "line", "lineW", "lineStyle", "sides"].includes(k))) return "Bad main background";
+    if (Object.keys(m).some((k) => !["w", "h", "pad", "radius", "fill", "gradTo", "gradAngle", "picture", "line", "lineW", "lineStyle", "sides"].includes(k))) return "Bad main background";
     if (
       (m.w !== undefined && !isInt(m.w, MAIN_WIDTH[0], MAIN_WIDTH[1])) ||
       (m.h !== undefined && !isInt(m.h, MAIN_HEIGHT[0], MAIN_HEIGHT[1])) ||
       (m.pad !== undefined && !isInt(m.pad, MAIN_PAD[0], MAIN_PAD[1])) ||
       (m.radius !== undefined && !isInt(m.radius, MAIN_RADIUS[0], MAIN_RADIUS[1])) ||
+      !roleOrNone(m.fill) ||
+      (m.gradTo !== undefined && !isRole(m.gradTo)) ||
+      (m.gradAngle !== undefined && !isInt(m.gradAngle, 0, 360)) ||
+      (m.picture !== undefined && (typeof m.picture !== "string" || (m.picture !== "" && !isSafeImage(m.picture)))) ||
       !borderOrNone(m.line) ||
       !isBorderStyle(m.lineStyle) ||
       (m.lineW !== undefined && !isBorderWidth(m.lineW))
@@ -812,15 +822,24 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
     }
     return out;
   };
-  // The main background: the box around the whole template.
+  // The main background: the box around the whole template. Fill, gradient and picture work
+  // like a box's. Without them the root keeps its old background rule.
   const main = t.look.main;
+  const mainFill = main?.fill ?? "bg";
+  const mainBg: string[] = [];
+  if (main && (main.fill !== undefined || main.gradTo !== undefined || main.picture !== undefined)) {
+    if (mainFill === "none") mainBg.push("background: none");
+    else if (main.gradTo) mainBg.push(`background-color: ${v(mainFill)}`, `background-image: linear-gradient(${main.gradAngle ?? 135}deg, ${v(mainFill)}, ${v(main.gradTo)})`);
+    else mainBg.push(`background-color: ${v(mainFill)}`);
+    if (main.picture) mainBg.push(`background-image: url('${main.picture}')`, "background-size: cover", "background-position: center");
+  } else mainBg.push(`background: ${v("bg")}`);
   const rootCss = [
     main?.w ? `width: ${main.w}px; max-width: 100%` : `max-width: ${MAKER_WIDTH[t.kind]}px`,
     "margin: 24px auto",
     `padding: ${main?.pad ?? 16}px`,
     ...(main?.h ? [`min-height: ${main.h}px`] : []),
     ...(main?.radius ? [`border-radius: ${main.radius}px`] : []),
-    `background: ${v("bg")}`,
+    ...mainBg,
     `color: ${v("text")}`,
     `font: ${size}px/1.6 '${body}', serif`,
     "text-align: left",
@@ -1579,6 +1598,12 @@ export function designAdvice(t: TemplateSpec): string[] {
     }
     if (low.ratio < need) out.push(`${what}: words and fill are too close (${low.ratio.toFixed(1)}:1). Aim for ${need}:1.`);
   };
+  // When the main background is see-through or a picture, words that sit straight on it
+  // have no known fill to check, so contrast advice skips them.
+  const mainBox = t.look.main;
+  const mainFill = mainBox?.fill ?? "bg";
+  const mainBg: Role | null = mainBox?.picture || mainFill === "none" ? null : mainFill;
+  const mainGrad: Role | null = mainBg && mainBox?.gradTo ? mainBox.gradTo : null;
   for (const i of t.items) {
     if (isBox(i)) continue;
     const k = PIECES[i.kind]!;
@@ -1598,14 +1623,18 @@ export function designAdvice(t: TemplateSpec): string[] {
     const parent = parents.get(i.id) ? t.items.find((x) => x.id === parents.get(i.id)) : undefined;
     const box = parent?.box;
     const ownBg = st.bg && st.bg !== "none" ? st.bg : null;
-    const boxFill: Role = box?.fill && box.fill !== "none" ? box.fill : "bg";
-    const bg: Role = ownBg ?? boxFill;
-    const bgs: Role[] = [bg];
-    if (ownBg && st.gradTo) bgs.push(st.gradTo);
-    else if (!ownBg && box?.gradTo && box.fill !== "none") bgs.push(box.gradTo);
+    const boxFill: Role | null = box ? (box.fill === "none" ? mainBg : (box.fill ?? "bg")) : mainBg;
+    const bg: Role | null = ownBg ?? boxFill;
+    const bgs: Role[] = [];
+    if (bg) {
+      bgs.push(bg);
+      if (ownBg && st.gradTo) bgs.push(st.gradTo);
+      else if (!ownBg && box?.gradTo && box.fill && box.fill !== "none") bgs.push(box.gradTo);
+      else if (!ownBg && (!box || box.fill === "none") && mainGrad) bgs.push(mainGrad);
+    }
     const size = st.size ?? (i.kind === "bars" ? 12 : t.look.size);
-    if (i.kind === "bars") checkPair(`${k.label} labels`, st.color ?? "muted", bgs, size, !!st.bold);
-    else {
+    if (bg && i.kind === "bars") checkPair(`${k.label} labels`, st.color ?? "muted", bgs, size, !!st.bold);
+    else if (bg) {
       checkPair(k.label, st.color ?? "text", bgs, size, !!st.bold);
       if (i.kind === "facts") checkPair(`${k.label} labels`, st.labelColor ?? "muted", bgs, size, !!st.bold);
     }
