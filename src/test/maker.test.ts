@@ -1296,6 +1296,58 @@ describe("framed pictures", () => {
     wrongOpen.items.find((i) => i.kind === "picture")!.opening = { x: 10, y: 10, w: 50, h: 50 };
     expect(checkTemplate(wrongOpen, FONTS)).toMatch(/Bad frame opening/);
   });
+
+  it("prints the member list avatar macro for member account pictures in lists", () => {
+    let t: TemplateSpec = emptyTemplate("page", "Face claims");
+    const list = addPiece(t, "listbox", null);
+    t = list.t;
+    const listBox = () => t.items.find((i) => i.id === list.id)!;
+    const fr = addPiece(t, "framer", listBox());
+    t = fr.t;
+    const pic = addPiece(t, "picture", listBox());
+    t = pic.t;
+    const at = (id: string) => t.items.find((i) => i.id === id)!;
+    at(fr.id).frameSrc = "https://example.com/frame.png";
+    at(fr.id).memberPic = true;
+    at(pic.id).memberPic = true;
+    listBox().repeat!.entries = [{ [`${fr.id}.src`]: "https://example.com/ada.png", [`${pic.id}.src`]: "https://example.com/sample.png" }, {}];
+    expect(checkTemplate(t, FONTS)).toBeNull();
+    const P = templatePrefix(t);
+    const out = printTemplate(t);
+    expect(jcinkProblems(out.code)).toEqual([]);
+    // Every card picture uses the listed member's avatar, with no sample addresses left.
+    expect(out.html.match(/<!-- \|avatar_url\| -->/g)).toHaveLength(4);
+    expect(out.html).not.toContain("https://example.com/ada.png");
+    expect(out.html).not.toContain("https://example.com/sample.png");
+    expect(out.html).toContain(`<img class="${P}-pic" src="<!-- |avatar_url| -->" alt="">`);
+    expect(out.html).toContain(`<img src="<!-- |avatar_url| -->" alt="">`);
+    expect(out.html).not.toContain(`${P}-noimg`);
+    // The frame image stays the same on every card.
+    expect(out.html.match(new RegExp(`<img class="${P}-top" src="https://example.com/frame.png" alt="">`, "g"))).toHaveLength(2);
+    expect(out.css).toContain("Member List Rows HTML template");
+    // The maker view and look preview keep the sample pictures, because the board members
+    // cannot be read in the maker.
+    for (const opts of [{ edit: true }, { sample: true }]) {
+      const preview = printTemplate(t, opts);
+      expect(preview.html).not.toContain("<!-- |avatar_url| -->");
+      expect(preview.html).toContain("https://example.com/ada.png");
+      expect(preview.html).toContain("https://example.com/sample.png");
+    }
+    // A member account picture outside a list keeps the normal picture address behavior.
+    const top = addPiece(emptyTemplate("page", "Top"), "picture", null).t;
+    top.items[0]!.src = "https://example.com/top.png";
+    top.items[0]!.memberPic = true;
+    const topOut = printTemplate(top);
+    expect(topOut.html).toContain(`<img src="https://example.com/top.png" alt="">`);
+    expect(topOut.html).not.toContain("<!-- |avatar_url| -->");
+    // Only picture pieces can take the setting, and it must be true or false.
+    const heading = addPiece(t, "heading", null).t;
+    (heading.items.find((i) => i.kind === "heading") as unknown as Record<string, unknown>).memberPic = true;
+    expect(checkTemplate(heading, FONTS)).toMatch(/member account picture/);
+    const bad = structuredClone(t);
+    (bad.items.find((i) => i.id === pic.id) as unknown as Record<string, unknown>).memberPic = "yes";
+    expect(checkTemplate(bad, FONTS)).toMatch(/member account picture/);
+  });
 });
 
 describe("pre-release audit fixes", () => {
