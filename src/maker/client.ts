@@ -112,8 +112,37 @@ let savedId: string | null = null; // the account copy this draft came from, if 
 let picked: string | null = null;
 let extraPicked: string[] = []; // more selected pieces, lined up with the picked one
 let copiedLook: ItemLook | null = null; // Copy look, ready to Paste look on another piece
+let mode: "edit" | "preview" | "phone" = "edit";
 let view: "edit" | "look" = "edit";
 let phone = false;
+let sideTab: "element" | "look" | "checks" = "element";
+let drawerQuery = ""; // Add drawer filter words
+const MODE_BUTTONS: ["edit" | "preview" | "phone", string][] = [
+  ["edit", "mk-mode-edit"],
+  ["preview", "mk-mode-preview"],
+  ["phone", "mk-mode-phone"],
+];
+function setModeState(next: "edit" | "preview" | "phone"): void {
+  mode = next;
+  view = next === "edit" ? "edit" : "look";
+  phone = next === "phone";
+}
+const SVG_NS = "http://www.w3.org/2000/svg";
+function svgIcon(inner: string, cls = "mk-ico"): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", "0 0 16 16");
+  svg.setAttribute("width", "16");
+  svg.setAttribute("height", "16");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.4");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("class", cls);
+  svg.innerHTML = inner;
+  return svg;
+}
 let testData = false; // look preview: replace entries with long sample words
 let lockSide = false; // while typing: redraw the page, keep the side panel and its focus
 let wideFor: string | null = null; // the list box open in the wide entries window
@@ -257,11 +286,14 @@ const item = (id: string | null) => spec?.items.find((i) => i.id === id) ?? null
 
 const EDIT_CSS = `
 :host { display: block; position: relative; }
-.mk-tools { position: absolute; z-index: 20; display: flex; gap: 2px; padding: 3px; background: #1f2937; border-radius: 8px; box-shadow: 0 4px 12px rgba(0, 0, 0, .25); font: 13px/1 system-ui, sans-serif; }
-.mk-tools button { min-width: 30px; height: 28px; padding: 0 7px; border: 0; border-radius: 5px; background: transparent; color: #fff; font: inherit; cursor: pointer; }
+.mk-tools { position: absolute; z-index: 20; display: flex; align-items: center; gap: 2px; padding: 3px; background: #1f2937; border-radius: 8px; box-shadow: 0 4px 12px rgba(0, 0, 0, .25); font: 12px/1 system-ui, sans-serif; }
+.mk-tools button { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 28px; padding: 0 7px; border: 0; border-radius: 5px; background: transparent; color: #fff; font: inherit; cursor: pointer; }
+.mk-tools svg { display: block; width: 15px; height: 15px; pointer-events: none; }
+.mk-tools button::after { content: attr(data-tip); position: absolute; left: 50%; top: calc(100% + 7px); z-index: 30; transform: translateX(-50%); padding: 4px 7px; border-radius: 5px; background: #111827; color: #fff; font: 11px/1.2 system-ui, sans-serif; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .12s; }
+.mk-tools button:hover::after, .mk-tools button:focus-visible::after { opacity: 1; }
 .mk-tools button:hover:not(:disabled), .mk-tools button:focus-visible { background: #374151; }
 .mk-tools button:disabled { opacity: .35; cursor: default; }
-.mk-tools [data-tool="grip"] { cursor: grab; touch-action: none; }
+.mk-tools [data-tool="grip"] { min-width: 42px; cursor: grab; touch-action: none; }
 [data-mi] { outline: 1px dashed rgba(60, 60, 60, .25); outline-offset: -1px; cursor: move; touch-action: none; }
 [data-mi].mk-sel { outline: 2px solid #2563eb; outline-offset: -2px; }
 [data-mi].mk-sel2 { outline: 2px dashed #2563eb; outline-offset: -3px; }
@@ -309,16 +341,53 @@ const inPage = (html: string) =>
 let root: ShadowRoot;
 let fontsLink: HTMLLinkElement | null = null;
 
+// Phone width is a narrow preview box on a desktop screen, where the printed max-width media
+// query does not fire. These rules apply the same stacked phone layout inside the shadow root.
+function phoneViewCss(t: TemplateSpec, P: string): string {
+  const rules = [
+    `.${P}-grid, .${P}-box, .${P}-entry { display: flex !important; flex-direction: column !important; gap: 8px !important; }`,
+    `.${P}-grid > *, .${P}-box > *, .${P}-entry > * { width: 100% !important; min-width: 0; transform: none !important; z-index: auto !important; }`,
+    `.${P}-list { display: grid !important; grid-template-columns: 1fr !important; }`,
+    `.${P} img { height: auto !important; aspect-ratio: 1; }`,
+  ];
+  for (const i of t.items) {
+    if (isBox(i) || PIECES[i.kind]?.holds !== "picture") continue;
+    rules.push(`.${P}-${i.id} { height: auto !important; }`);
+    if (i.kind === "framer" && i.frameSrc) {
+      rules.push(`.${P}-${i.id} .${P}-top { position: relative !important; inset: auto !important; height: auto !important; aspect-ratio: auto !important; }`);
+    } else {
+      rules.push(`.${P}-${i.id} > img, .${P}-${i.id} > .${P}-noimg { position: relative !important; inset: auto !important; min-height: 40px; }`);
+    }
+  }
+  return rules.join("\n");
+}
+function scrollEditorTop(): void {
+  window.scrollTo(0, 0);
+  document.documentElement.scrollTop = 0;
+  document.body.scrollTop = 0;
+  const stage = document.getElementById("mk-stage");
+  if (stage) {
+    stage.scrollTop = 0;
+    stage.scrollLeft = 0;
+  }
+  requestAnimationFrame(() => window.scrollTo(0, 0));
+}
+
 function draw(): void {
   if (!spec) return;
   if (picked && !item(picked)) clearPicked();
   extraPicked = extraPicked.filter((id) => id !== picked && !!item(id));
+  const app = document.getElementById("mk-app");
+  app?.classList.toggle("mk-looking", view === "look");
+  const phoneNote = document.getElementById("mk-phone-note");
+  if (phoneNote) phoneNote.hidden = !phone;
+  for (const [key, id] of MODE_BUTTONS) document.getElementById(id)?.setAttribute("aria-pressed", String(mode === key));
   const host = $("#mk-host");
   const sample = view === "look" && spec.kind === "post";
   const pageSample = view === "look" && spec.kind === "page";
   host.style.width = phone ? "375px" : `${(spec.look.main?.w ?? MAKER_WIDTH[spec.kind]) + (sample ? 206 : pageSample ? 48 : 2)}px`;
   // Room above the canvas for the picked piece's toolbar, so it never covers a piece at the top.
-  host.style.marginTop = view === "edit" ? "28px" : "";
+  host.style.marginTop = view === "edit" ? "40px" : "";
   const shown = view === "look" && testData ? withTestEntries(spec) : spec;
   const out = printTemplate(shown, { edit: view === "edit" });
   const testBtn = $("#mk-test") as HTMLButtonElement;
@@ -333,9 +402,10 @@ function draw(): void {
     fontsLink = h("link", { rel: "stylesheet", href });
     document.head.append(fontsLink);
   } else if (fontsLink.href !== href) fontsLink.href = href;
+  const P = prefix();
   const empty = spec.items.length ? "" : `<p class="mk-empty">Your ${spec.kind === "post" ? "post" : "page"} is empty. Add a box or a piece from the list on the left.</p>`;
-  const html = out.html.replace(`<div class="${prefix()}-grid">`, `<div class="${prefix()}-grid${view === "edit" ? " mk-grid-lines" : ""}">${empty}`);
-  root.innerHTML = `<style>${out.css}\n${view === "edit" ? EDIT_CSS : sample ? POST_CSS : pageSample ? PAGE_CSS : ""}</style>${sample ? inPost(html) : pageSample ? inPage(html) : html}`;
+  const html = out.html.replace(`<div class="${P}-grid">`, `<div class="${P}-grid${view === "edit" ? " mk-grid-lines" : ""}">${empty}`);
+  root.innerHTML = `<style>${out.css}\n${phone ? phoneViewCss(spec, P) : ""}\n${view === "edit" ? EDIT_CSS : sample ? POST_CSS : pageSample ? PAGE_CSS : ""}</style>${sample ? inPost(html) : pageSample ? inPage(html) : html}`;
   // In the look preview, run the list script against the shadow root, so Search, Sort, Group
   // buttons and Tabs work there as they will on the board.
   if (view === "look" && out.script) {
@@ -366,7 +436,9 @@ function draw(): void {
         dot.style.top = `${(top ? r.top : r.bottom) - hb.top - 7}px`;
         root.append(dot);
       }
-      root.append(toolbar(el, item(picked)!));
+      const bar = toolbar(el, item(picked)!);
+      root.append(bar);
+      placeToolbar(bar, el);
     } else clearPicked();
   }
   if (view === "edit" && guides.length) {
@@ -390,38 +462,78 @@ function draw(): void {
   }
   if (!lockSide) side();
   updateUndo();
-  const code = $("#mk-code-out") as HTMLTextAreaElement;
-  if (!$("#mk-code").hidden) code.value = printTemplate(spec).code;
+  const codeDlg = document.getElementById("mk-code") as HTMLDialogElement | null;
+  if (codeDlg?.open) ($("#mk-code-out") as HTMLTextAreaElement).value = printTemplate(spec).code;
 }
 const prefix = () => templatePrefix(spec!);
 
 // The picked piece's toolbar (Tracey, 2026-12-10, like the Skin Builder's): turn, layers, copy
-// and remove. It sits above the piece, upright even when the piece is turned. Drag the middle
-// turn button to turn freely (5 degree steps, Shift for 1).
+// and remove. It sits outside the piece, above or below, upright even when the piece is turned.
+// Drag the middle turn button to turn freely (5 degree steps, Shift for 1). Buttons carry text
+// labels for screen readers and instant tooltips on hover and keyboard focus.
+const TOOL_ICONS = {
+  left: '<path d="M5 3L2.5 5.5 5 8"/><path d="M2.5 5.5H9a4 4 0 0 1 0 8H6"/>',
+  right: '<path d="M11 3l2.5 2.5L11 8"/><path d="M13.5 5.5H7a4 4 0 0 0 0 8h3"/>',
+  forward: '<path d="M8 13V3M4.5 6.5L8 3l3.5 3.5"/>',
+  back: '<path d="M8 3v10M4.5 9.5L8 13l3.5-3.5"/>',
+  copy: '<rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V4a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5"/>',
+  delete: '<path d="M3 4.5h10M6 4.5V3h4v1.5M4.5 4.5l.7 8.5h5.6l.7-8.5M6.8 7v4M9.2 7v4"/>',
+} as const;
 function toolbar(el: Element, it: Item): HTMLElement {
-  const b = (tool: string, words: string, label: string, off = false) => {
-    const x = h("button", { type: "button", "data-tool": tool, "aria-label": label, title: label }, words);
+  const b = (tool: string, label: string, tipWords: string, inner: Node | string, off = false) => {
+    const x = h("button", { type: "button", "data-tool": tool, "aria-label": label, "data-tip": tipWords }, inner);
     if (off) x.disabled = true;
     return x;
   };
   const turn = it.turn ?? 0;
   const layer = it.layer ?? 0;
+  const boxCopy = isBox(it) ? "Copy box and its pieces" : "Copy";
+  const boxRemove = isBox(it) ? "Remove box and its pieces" : "Remove";
   const bar = h(
     "div",
     { class: "mk-tools", role: "toolbar", "aria-label": "Piece tools" },
-    b("left", "↺", "Turn left 15 degrees"),
-    b("grip", `${turn}°`, "Drag to turn. Hold Shift for small steps"),
-    b("right", "↻", "Turn right 15 degrees"),
-    b("forward", "▲", "Bring forward", layer >= MAKER_LAYER_MAX),
-    b("back", "▼", "Send back", layer <= -MAKER_LAYER_MAX),
-    b("copy", "⧉", isBox(it) ? "Copy box and its pieces" : "Copy"),
-    b("delete", "🗑", isBox(it) ? "Remove box and its pieces" : "Remove"),
+    b("left", "Turn left 15 degrees", "Turn left 15°", svgIcon(TOOL_ICONS.left, "mk-tool-ico")),
+    b("grip", `Turn angle ${turn} degrees. Drag to turn. Hold Shift for small steps.`, "Drag to turn. Hold Shift for small steps", h("span", { "aria-hidden": "true" }, `${turn}°`)),
+    b("right", "Turn right 15 degrees", "Turn right 15°", svgIcon(TOOL_ICONS.right, "mk-tool-ico")),
+    b("forward", "Bring forward", "Bring forward", svgIcon(TOOL_ICONS.forward, "mk-tool-ico"), layer >= MAKER_LAYER_MAX),
+    b("back", "Send back", "Send back", svgIcon(TOOL_ICONS.back, "mk-tool-ico"), layer <= -MAKER_LAYER_MAX),
+    b("copy", boxCopy, boxCopy, svgIcon(TOOL_ICONS.copy, "mk-tool-ico")),
+    b("delete", boxRemove, boxRemove, svgIcon(TOOL_ICONS.delete, "mk-tool-ico")),
   );
-  const host = $("#mk-host").getBoundingClientRect();
-  const r = el.getBoundingClientRect();
-  bar.style.left = `${Math.max(0, r.left - host.left)}px`;
-  bar.style.top = `${r.top - host.top - 40}px`;
   return bar;
+}
+// Places the toolbar just outside the piece's box. It picks above or below by measuring how much
+// of another piece each spot would cover, and stays inside the canvas width.
+function placeToolbar(bar: HTMLElement, el: Element): void {
+  const hostEl = document.getElementById("mk-host");
+  if (!hostEl) return;
+  const host = hostEl.getBoundingClientRect();
+  const r = el.getBoundingClientRect();
+  const w = bar.offsetWidth;
+  const bh = bar.offsetHeight;
+  const gap = 6;
+  const left = Math.max(0, Math.min(Math.max(0, host.width - w), r.left - host.left));
+  const above = r.top - host.top - bh - gap;
+  const below = r.bottom - host.top + gap;
+  const others: { l: number; t: number; r: number; b: number }[] = [];
+  root.querySelectorAll("[data-mi]").forEach((o) => {
+    if (o === el || o.contains(el) || el.contains(o)) return;
+    const b = o.getBoundingClientRect();
+    others.push({ l: b.left - host.left, t: b.top - host.top, r: b.right - host.left, b: b.bottom - host.top });
+  });
+  const cover = (top: number) =>
+    others.reduce((sum, o) => {
+      const ow = Math.min(left + w, o.r) - Math.max(left, o.l);
+      const oh = Math.min(top + bh, o.b) - Math.max(top, o.t);
+      return sum + (ow > 0 && oh > 0 ? ow * oh : 0);
+    }, 0);
+  const aboveCover = cover(above);
+  const belowCover = cover(below);
+  // The host has top room for the toolbar (a 40 px margin while editing), so above can sit over the top edge.
+  const canAbove = above >= -40;
+  const top = canAbove && belowCover >= aboveCover ? above : below;
+  bar.style.left = `${Math.round(left)}px`;
+  bar.style.top = `${Math.round(top)}px`;
 }
 const turnTo = (t: TemplateSpec, id: string, deg: number): TemplateSpec => {
   const next = structuredClone(t);
@@ -675,6 +787,7 @@ function wireStage(): void {
       extraPicked = [];
       picked = id;
     }
+    sideTab = "element";
     // A picked box carries its pieces, so a piece inside a picked box is not moved twice.
     const chosen = handleEl ? [id] : selectedIds();
     const parents = parentsOf(spec.items);
@@ -839,6 +952,7 @@ function togglePicked(id: string): void {
   } else if (!picked) picked = id;
   else if (extraPicked.includes(id)) extraPicked = extraPicked.filter((x) => x !== id);
   else extraPicked.push(id);
+  if (picked) sideTab = "element";
   dropMark(null);
   draw();
 }
@@ -878,14 +992,88 @@ function duplicate(it: Item): void {
 
 // ---------- Drawer ----------
 
+// Short helper tips for the Add tiles. Ambiguous pieces say how they differ.
+const PIECE_TIPS: Record<string, string> = {
+  box: "A plain box that holds other pieces.",
+  listbox: "A box that repeats one entry for each list row.",
+  heading: "A large title line.",
+  subheading: "A smaller title line.",
+  text: "A paragraph of words.",
+  label: "A small caption line.",
+  picture: "One picture linked from your image host.",
+  framer: "A picture with a frame image laid over it. Link both images.",
+  divider: "A horizontal line between pieces.",
+  shape: "A solid shape filled with color. Draw its outline.",
+  frame: "A picture cut to a shape you draw.",
+  button: "A link styled as a button.",
+  profilebtn: "A link to a member's profile.",
+  messagebtn: "A link that starts a message to a member.",
+  quote: "Words set apart as a quote.",
+  posttext: "The main body of a post.",
+  chips: "Small rounded tags, split by commas.",
+  bars: "Stat bars, written Label: 70 for 70%.",
+  facts: "Label and value pairs, like Age: 27.",
+  name: "A character's name line.",
+  faceclaim: "The face claim line.",
+  occupation: "The occupation line.",
+  group: "A group tag, like Witches.",
+  avatar: "A small picture for lists.",
+  search: "A search field for the nearest list.",
+  sort: "A menu that sorts the nearest list.",
+  groupbuttons: "Buttons that filter the nearest list by group.",
+  tabs: "Tabs that show one list entry at a time.",
+  rules: "A numbered list, one rule per line.",
+  bullets: "A bulleted list, one point per line.",
+};
+// Simple 16 px line icons, one for each piece.
+const PIECE_ICONS: Record<string, string> = {
+  box: '<rect x="2" y="3" width="12" height="10" rx="2"/>',
+  listbox: '<rect x="2" y="2.5" width="12" height="4" rx="1"/><rect x="2" y="9.5" width="12" height="4" rx="1"/>',
+  heading: '<path d="M4 3v10M12 3v10M4 8h8"/>',
+  subheading: '<path d="M3 5h10M3 9.5h6"/>',
+  text: '<path d="M3 4h10M3 8h10M3 12h7"/>',
+  label: '<path d="M4 6h8M4 10h5"/>',
+  picture: '<rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M2.5 10.5l3-3 2.5 2.5 2-2 3.5 3.5"/><circle cx="10.5" cy="6" r="1"/>',
+  framer: '<rect x="3" y="2" width="10" height="12" rx="2"/><rect x="5.5" y="4.5" width="5" height="7" rx="1" stroke-dasharray="1.5 1.5"/>',
+  divider: '<path d="M2 8h12M4.5 5h7M4.5 11h7" opacity=".45"/>',
+  shape: '<path d="M8 2l5 3v6l-5 3-5-3V5z"/>',
+  frame: '<path d="M4 13V7a4 4 0 0 1 8 0v6z"/>',
+  button: '<rect x="2" y="5" width="12" height="6" rx="3"/><path d="M6 8h4"/>',
+  profilebtn: '<circle cx="8" cy="5.5" r="2.5"/><path d="M3.5 13a4.5 4.5 0 0 1 9 0"/>',
+  messagebtn: '<path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z"/>',
+  quote: '<path d="M6 4H3v4h3V6c0 2-1 3-2 3.5M13 4h-3v4h3V6c0 2-1 3-2 3.5"/>',
+  posttext: '<rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="M4.5 5.5h7M4.5 8h7M4.5 10.5h4"/>',
+  chips: '<rect x="2" y="5.5" width="5" height="5" rx="2.5"/><rect x="9" y="5.5" width="5" height="5" rx="2.5"/>',
+  bars: '<path d="M2 4.5h9M2 8h6M2 11.5h11" stroke-width="2"/>',
+  facts: '<path d="M3 4.5h4M9 4.5h4M3 8h3M8 8h5M3 11.5h4M9 11.5h3"/>',
+  name: '<rect x="2" y="4" width="12" height="8" rx="4"/><path d="M5 8h6"/>',
+  faceclaim: '<circle cx="8" cy="8" r="5"/><path d="M5.5 7.5h.01M10.5 7.5h.01M5.5 10c1.5 1.5 3.5 1.5 5 0"/>',
+  occupation: '<rect x="2.5" y="5" width="11" height="7.5" rx="1.5"/><path d="M6 5V4a1.5 1.5 0 0 1 3 0v1"/>',
+  group: '<path d="M2 8l4-4h6l2 4-2 4H6z"/><circle cx="6" cy="8" r="1"/>',
+  avatar: '<rect x="3.5" y="2.5" width="9" height="11" rx="1.5"/><circle cx="8" cy="6.5" r="1.8"/><path d="M5 11.5c.8-1.5 5.2-1.5 6 0"/>',
+  search: '<circle cx="7" cy="7" r="4"/><path d="M10 10l3.5 3.5"/>',
+  sort: '<path d="M5 3v10M5 13l-2-2M5 13l2-2M11 13V3M11 3L9 5M11 3l2 2"/>',
+  groupbuttons: '<rect x="1.5" y="5" width="4" height="6" rx="1.5"/><rect x="6.5" y="5" width="4" height="6" rx="1.5"/><rect x="11.5" y="5" width="3" height="6" rx="1.5"/>',
+  tabs: '<path d="M2.5 6.5V4.5h4l1.5 2h5.5v6.5h-11z"/>',
+  rules: '<path d="M3 4h1M6 4h7M3 8h1M6 8h7M3 12h1M6 12h7"/>',
+  bullets: '<circle cx="3.5" cy="4" r=".8"/><circle cx="3.5" cy="8" r=".8"/><circle cx="3.5" cy="12" r=".8"/><path d="M6 4h7M6 8h7M6 12h7"/>',
+};
 function drawer(): void {
   const box = $("#mk-drawer");
   box.replaceChildren(h("h2", { class: "mk-h" }, "Add"));
+  const find = h("input", { type: "search", placeholder: "Find a piece", "aria-label": "Find a piece", "data-fk": "add-find" });
+  find.value = drawerQuery;
+  box.append(h("label", { class: "mk-find" }, find));
+  const list = h("div");
+  const noMatch = h("p", { class: "small", hidden: "" }, "No pieces match those words.");
+  const groups: { details: HTMLDetailsElement; tiles: HTMLButtonElement[] }[] = [];
   for (const g of DRAWER_GROUPS) {
-    const list = h("div", { class: "mk-drawer-group" });
+    const grid = h("div", { class: "mk-add-grid" });
+    const tiles: HTMLButtonElement[] = [];
     for (const [kind, k] of Object.entries(PIECES)) {
       if (!k.groups.includes(g)) continue;
-      const b = h("button", { type: "button", class: "button button-quiet mk-add", "data-kind": kind }, k.label);
+      const tip = PIECE_TIPS[kind] ?? "";
+      const b = h("button", { type: "button", class: "mk-add", "data-kind": kind, title: tip, "aria-label": `${k.label}. ${tip}` }, svgIcon(PIECE_ICONS[kind] ?? PIECE_ICONS.box!, "mk-ico"), h("span", {}, k.label));
       b.addEventListener("click", () => {
         if (!spec) return;
         // Into the picked box, or the box the picked piece rides on.
@@ -894,14 +1082,41 @@ function drawer(): void {
         const { t, id } = addPiece(spec, kind, into);
         if (change(t)) {
           picked = id;
+          sideTab = "element";
           draw();
         }
       });
-      list.append(b);
+      grid.append(b);
+      tiles.push(b);
     }
-    box.append(h("details", { open: "" }, h("summary", {}, g), list));
+    if (!tiles.length) continue;
+    const d = h("details", { open: "" }, h("summary", {}, g), grid) as HTMLDetailsElement;
+    groups.push({ details: d, tiles });
+    list.append(d);
   }
-  box.append(h("p", { class: "small" }, "Pick a box first to add pieces into it. Every piece works in any kind of template."));
+  box.append(list, noMatch);
+  box.append(h("p", { class: "small mk-drawer-note" }, "Pick a box first to add pieces into it. Every piece works in any kind of template."));
+  const applyFilter = () => {
+    drawerQuery = find.value;
+    const q = drawerQuery.trim().toLowerCase();
+    let shownAll = 0;
+    for (const group of groups) {
+      let shown = 0;
+      for (const t of group.tiles) {
+        const kind = t.getAttribute("data-kind") ?? "";
+        const words = `${PIECES[kind]?.label ?? ""} ${PIECE_TIPS[kind] ?? ""}`.toLowerCase();
+        const on = !q || words.includes(q);
+        t.hidden = !on;
+        if (on) shown++;
+      }
+      group.details.hidden = shown === 0;
+      if (q && shown) group.details.open = true;
+      shownAll += shown;
+    }
+    noMatch.hidden = shownAll > 0;
+  };
+  find.addEventListener("input", applyFilter);
+  applyFilter();
 }
 
 // ---------- Side panel ----------
@@ -984,6 +1199,8 @@ const details = (summary: string, open: boolean, ...kids: (Node | string)[]): HT
   if (open) d.open = true;
   return d;
 };
+// A small group heading in the inspector, with a hairline above it.
+const subh = (words: string): HTMLElement => h("h3", { class: "mk-subh" }, words);
 // Each side of a border can take its own color, width and line type (Tracey, 2026-12-23).
 // "Same as border" follows the shared border above it. None turns that side off.
 function borderSidesControls(
@@ -1087,6 +1304,43 @@ function wireText(el: HTMLInputElement | HTMLTextAreaElement, id: string, fn: (i
   });
 }
 
+const SIDE_TABS: ["element" | "look" | "checks", string][] = [
+  ["element", "Element"],
+  ["look", "Look"],
+  ["checks", "Checks"],
+];
+function sideTabBar(tips: string[]): HTMLElement {
+  const bar = h("div", { class: "mk-tabs", role: "tablist", "aria-label": "Inspector" });
+  for (const [key, label] of SIDE_TABS) {
+    const id = `mk-tab-${key}`;
+    const b = h("button", { type: "button", class: "mk-tab", role: "tab", id, "data-tab": key, "data-fk": `tab-${key}`, "aria-selected": String(sideTab === key), "aria-controls": `mk-tabpanel-${key}`, tabindex: sideTab === key ? "0" : "-1" });
+    b.append(h("span", {}, label));
+    if (key === "checks") {
+      const count = tips.length;
+      const status = count ? `${count} check${count === 1 ? "" : "s"} need attention` : "No issues found";
+      b.append(h("span", { class: `mk-tab-badge ${count ? "has-issues" : "is-ok"}`, title: status, "aria-label": status }, count ? String(count) : ""));
+    }
+    b.addEventListener("click", () => {
+      if (sideTab === key) return;
+      sideTab = key;
+      $("#mk-side").scrollTop = 0;
+      side();
+    });
+    b.addEventListener("keydown", (e) => {
+      const order = SIDE_TABS.map(([k]) => k);
+      const at = order.indexOf(key);
+      const next = e.key === "ArrowRight" ? at + 1 : e.key === "ArrowLeft" ? at - 1 : e.key === "Home" ? 0 : e.key === "End" ? order.length - 1 : null;
+      if (next === null) return;
+      e.preventDefault();
+      sideTab = order[(next + order.length) % order.length]!;
+      $("#mk-side").scrollTop = 0;
+      side();
+      ($(`#mk-side [data-tab="${sideTab}"]`) as HTMLElement | null)?.focus({ preventScroll: true });
+    });
+    bar.append(b);
+  }
+  return bar;
+}
 function side(): void {
   const panel = $("#mk-side");
   const keep = panel.scrollTop;
@@ -1095,12 +1349,17 @@ function side(): void {
   const range = active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement ? { start: active.selectionStart, end: active.selectionEnd } : null;
   panel.replaceChildren();
   if (!spec) return;
-  const it = item(picked);
-  panel.append(it ? pieceCard(it) : h("p", { class: "small mk-hint" }, "Click a piece or a box to change it. Drag it to move it. Drag a corner dot to resize it. Pieces snap to the page middle and to each other."));
-  if (selectedIds().length > 1) panel.append(alignCard());
-  const advice = adviceCard();
-  if (advice) panel.append(advice);
-  panel.append(lookCard());
+  const tips = designAdvice(spec);
+  panel.append(sideTabBar(tips));
+  const body = h("div", { class: "mk-side-body", role: "tabpanel", id: `mk-tabpanel-${sideTab}`, "aria-labelledby": `mk-tab-${sideTab}` });
+  if (sideTab === "element") {
+    const it = item(picked);
+    if (it) body.append(pieceCard(it));
+    else body.append(h("p", { class: "small mk-hint mk-empty-side" }, "Nothing selected. Click a piece or a box to change its words, colors, size or position. Drag it to move it, or drag a corner dot to resize it."));
+    if (selectedIds().length > 1) body.append(alignCard());
+  } else if (sideTab === "look") body.append(lookCard());
+  else body.append(adviceCard(tips));
+  panel.append(body);
   panel.scrollTop = keep;
   if (key) {
     const again = panel.querySelector(`[data-fk="${key}"]`) as HTMLElement | null;
@@ -1290,30 +1549,18 @@ function pieceCard(it: Item): HTMLElement {
   const k = PIECES[it.kind]!;
   const card = h("section", { class: "mk-card", "aria-label": k.label });
   const head = h("div", { class: "mk-card-head" }, h("h2", { class: "mk-h" }, k.label));
-  const copyLookBtn = h("button", { type: "button", class: "button button-quiet", title: "Copy look takes the fill, border, corners, shadow and words style." }, "Copy look");
-  copyLookBtn.addEventListener("click", () => {
-    copiedLook = itemLook(it);
-    note("Look copied. Pick another piece and choose Paste look.");
-    draw();
-  });
-  const pasteLookBtn = h("button", { type: "button", class: "button button-quiet", title: "Paste look puts the copied look on this piece." }, "Paste look");
-  pasteLookBtn.disabled = !copiedLook;
-  pasteLookBtn.addEventListener("click", () => {
-    if (!copiedLook || !spec) return;
-    const look = copiedLook;
-    const next = structuredClone(spec);
-    next.items = next.items.map((x) => (x.id === it.id ? applyLook(x, look) : x));
-    change(next);
-  });
-  head.append(copyLookBtn, pasteLookBtn);
   card.append(head);
   if (underAnother(spec!, it.id)) card.append(h("p", { class: "small mk-warn" }, "Another piece overlaps this one and sits above it. Its layer is higher. Raise Layer or lower the other piece's layer to bring this one forward."));
+  const hasContent =
+    k.holds === "words" || k.holds === "lines" || k.holds === "picture" || k.holds === "link" || k.holds === "member" ||
+    it.kind === "search" || it.kind === "sort" || it.kind === "groupbuttons" || it.kind === "tabs";
+  if (hasContent) card.append(subh("Content"));
   if (k.holds === "words" || k.holds === "lines" || k.holds === "link" || k.holds === "member") {
     const area = h("textarea", { rows: k.holds === "lines" || it.kind === "text" || it.kind === "posttext" ? "5" : "2", maxlength: "4000" });
     area.value = it.text ?? k.text ?? "";
     wireText(area, it.id, (i) => (i.text = area.value));
     const hint = { lines: " One per line.", words: it.kind === "chips" ? " Split them with commas." : "", link: "", member: "", picture: "", none: "" }[k.holds];
-    card.append(field(`Words.${hint}`, area));
+    card.append(field(`Words${hint}`, area));
     if (k.holds === "words" || k.holds === "lines") card.append(h("p", { class: "small" }, "Wrap words in **two stars** for bold or *one star* for italic. Three stars make both."));
     if (it.kind === "bars") card.append(h("p", { class: "small" }, 'Write each bar as "Label: 70" for 70%.'));
     if (it.kind === "facts") card.append(h("p", { class: "small" }, 'Write each fact as "Label: words".'));
@@ -1449,6 +1696,8 @@ function pieceCard(it: Item): HTMLElement {
   if (it.kind === "groupbuttons") card.append(h("p", { class: "small" }, hasList ? "Makes one button per group in the list box it sits nearest to, plus All. Drag it closer to another list box to change which one it controls." : "Add a list box first. The buttons come from the group tags in the list box nearest to it."));
   if (it.kind === "tabs") card.append(h("p", { class: "small" }, hasList ? "Shows one entry of the list box it sits nearest to at a time. Tab names come from the first words piece in each entry. Drag it closer to another list box to change which one it controls." : "Add a list box first. Tabs show one entry of the list box nearest to it at a time."));
   if (!isBox(it) && k.holds !== "picture") {
+    const wordsStyle = k.holds !== "none" || BUTTON_KINDS.has(it.kind) || it.kind === "search" || it.kind === "sort" || it.kind === "groupbuttons" || it.kind === "tabs";
+    card.append(subh(wordsStyle ? "Typography" : "Color"));
     const st = { ...(k.st ?? {}), ...(it.st ?? {}) };
     const set = (fn: (s: NonNullable<Item["st"]>) => void) => edit(it.id, (i) => fn((i.st ??= {})));
     const ib = INNER_BASE[it.kind];
@@ -1514,7 +1763,7 @@ function pieceCard(it: Item): HTMLElement {
       const noGrad: [string, string] = ["", "None"];
       const roleList = ROLE_KEYS.map((r) => [r, ROLES[r]] as [string, string]);
       card.append(
-        h("h3", { class: "mk-h" }, "Fill and spacing"),
+        subh("Fill, corners and spacing"),
         h(
           "div",
           { class: "mk-row" },
@@ -1565,7 +1814,7 @@ function pieceCard(it: Item): HTMLElement {
       ),
     );
   }
-  if (isBox(it)) card.append(...boxControls(it));
+  if (isBox(it)) card.append(subh("Box look"), ...boxControls(it));
   if (BUTTON_KINDS.has(it.kind)) card.append(...buttonControls(it));
   if (it.repeat) card.append(listCard(it));
   // One piece at a time: across its box, or across the page when it is not in a box.
@@ -1578,7 +1827,7 @@ function pieceCard(it: Item): HTMLElement {
     place.append(b);
   }
   card.append(
-    h("h3", { class: "mk-h" }, "Place"),
+    subh("Position and layer"),
     place,
     h("p", { class: "small" }, holder ? `Left, Center and Right place this piece inside the ${holder.kind === "listbox" ? "list box" : "box"}.` : "Left, Center and Right place this piece across the page. Center lands exactly on the middle line."),
   );
@@ -1693,7 +1942,7 @@ function buttonControls(it: Item): HTMLElement[] {
     starts.append(btn);
   }
   return [
-    h("h3", { class: "mk-h" }, "Button look"),
+    subh("Button look"),
     starts,
     h("p", { class: "small" }, "Start from one of these looks, then change anything below. Profile and Message buttons are links styled as buttons. Each prints Jcink's own address from the member number in the button's box or the list table."),
     field("Fill", select(roleOptions(true), b.fill ?? "accent", (v) => set((s) => { s.fill = v as Role; if (v === "none") delete s.gradTo; }))),
@@ -1723,7 +1972,7 @@ function buttonControls(it: Item): HTMLElement[] {
       field("Hover fill", select([["", "No change"], ...ROLE_KEYS.map((r) => [r, ROLES[r]] as [string, string])], st.hoverBg ?? "", (v) => edit(it.id, (i) => { const s = (i.st ??= {}); if (v) s.hoverBg = v as Role; else delete s.hoverBg; }))),
       field("Hover words", select([["", "No change"], ...ROLE_KEYS.map((r) => [r, ROLES[r]] as [string, string])], st.hoverColor ?? "", (v) => edit(it.id, (i) => { const s = (i.st ??= {}); if (v) s.hoverColor = v as Role; else delete s.hoverColor; }))),
     ),
-    h("h3", { class: "mk-h" }, "Words layout"),
+    subh("Words layout"),
     h(
       "div",
       { class: "mk-row" },
@@ -1886,7 +2135,7 @@ function entriesEditor(it: Item, wide: boolean): HTMLElement[] {
 function listCard(it: Item): HTMLElement {
   const rep = it.repeat!;
   const card = h("div", { class: "mk-list" });
-  card.append(h("h3", { class: "mk-h" }, `Entries (${rep.entries.length})`));
+  card.append(subh(`Entries (${rep.entries.length})`));
   card.append(field("Side by side", select([["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]], String(rep.cols), (v) => edit(it.id, (i) => (i.repeat!.cols = Number(v))))));
   card.append(...entriesEditor(it, false));
   if (listColumns(spec!, it.id).length) {
@@ -1978,11 +2227,9 @@ function alignCard(): HTMLElement {
   card.append(row);
   return card;
 }
-function adviceCard(): HTMLElement | null {
-  if (!spec) return null;
-  const tips = designAdvice(spec);
-  const card = h("section", { class: "mk-card mk-advice", "aria-label": "Advice" });
-  card.append(h("h2", { class: "mk-h" }, "Advice"));
+function adviceCard(tips: string[]): HTMLElement {
+  const card = h("section", { class: "mk-card mk-advice", "aria-label": "Checks" });
+  card.append(h("h2", { class: "mk-h" }, "Checks"));
   if (!tips.length) card.append(h("p", { class: "small" }, "No contrast or overflow problems found."));
   else {
     const ul = h("ul", { class: "small" });
@@ -2008,25 +2255,23 @@ function lookCard(): HTMLElement {
     }
   })();
   const matched = skin ? lookFromSkin(skin, t.look, FONT_SET) : null;
-  if (matched) {
-    const b = h("button", { type: "button", class: "button button-quiet", id: "mk-match" }, "Match my skin");
-    b.addEventListener("click", () => change({ ...t, look: matched }));
-    card.append(b, h("p", { class: "small" }, "Uses the colors and fonts of the skin you have open in the Skin Builder."));
-  }
   const colors = h("div", { class: "mk-colors" });
   for (const r of ROLE_KEYS) {
     const c = h("input", { type: "color", value: t.look.colors[r] });
     c.addEventListener("change", () => change({ ...t, look: { ...t.look, colors: { ...t.look.colors, [r]: c.value } } }));
     colors.append(field(ROLES[r], c));
   }
-  const baseLook = emptyTemplate(t.kind, "").look;
-  const lookTouched = JSON.stringify({ ...t.look, main: undefined }) !== JSON.stringify({ ...baseLook, main: undefined });
+  card.append(subh("Colors"), colors);
+  if (matched) {
+    const b = h("button", { type: "button", class: "button button-quiet", id: "mk-match" }, "Match my skin");
+    b.addEventListener("click", () => change({ ...t, look: matched }));
+    card.append(b, h("p", { class: "small" }, "Uses the colors and fonts of the skin you have open in the Skin Builder."));
+  }
   const fontPick = (value: string, put: (v: string) => void) => select(FONTS.map((f) => [f, f]), value, put);
   card.append(
     details(
-      "Colors, fonts and text",
-      !picked || lookTouched,
-      colors,
+      "Fonts, text size and corners",
+      true,
       field("Heading font", fontPick(t.look.head, (v) => change({ ...t, look: { ...t.look, head: v } }))),
       field("Text font", fontPick(t.look.body, (v) => change({ ...t, look: { ...t.look, body: v } }))),
       h("div", { class: "mk-row" }, field("Text size (px)", number(t.look.size, 13, 18, (v) => change({ ...t, look: { ...t.look, size: v } }))), field("Box corners (px)", number(t.look.radius, 0, 40, (v) => change({ ...t, look: { ...t.look, radius: v } })))),
@@ -2043,10 +2288,25 @@ function lookCard(): HTMLElement {
     else delete look.main;
     change({ ...t, look });
   };
+  const mainPic = h("input", { type: "url", placeholder: "https://", value: m.picture ?? "" });
+  mainPic.addEventListener("change", () => setMain((x) => (x.picture = mainPic.value.trim() || undefined)));
   card.append(
     details(
       "Main background",
       !!t.look.main,
+      field("Main background fill", select(roleOptions(true), m.fill ?? "bg", (v) => setMain((x) => {
+        if (v === "bg") delete x.fill;
+        else x.fill = v as Role | "none";
+        if (v === "none") delete x.gradTo;
+      }))),
+      h(
+        "div",
+        { class: "mk-row" },
+        field("Gradient to", select([["", "None"], ...ROLE_KEYS.map((r) => [r, ROLES[r]] as [string, string])], m.gradTo ?? "", (v) => setMain((x) => (v ? (x.gradTo = v as Role) : delete x.gradTo)))),
+        field("Gradient angle (°)", number(m.gradAngle ?? 135, 0, 360, (v) => setMain((x) => (x.gradAngle = v)))),
+      ),
+      h("p", { class: "small" }, "Fill None makes the main background see-through. Gradient runs from Fill to Gradient to. A background picture covers the fill."),
+      field("Main background picture", mainPic),
       h(
         "div",
         { class: "mk-row" },
@@ -2066,7 +2326,68 @@ function lookCard(): HTMLElement {
     ...borderSidesControls({ c: m.line, w: m.lineW, s: m.lineStyle }, m.sides, t.look, (sides) => setMain((x) => (sides ? (x.sides = sides) : delete x.sides))),
     ),
   );
+  // Copy look and Paste look: take a piece's fill, border, corners, shadow and words style to another piece.
+  const it = item(picked);
+  const copyLookBtn = h("button", { type: "button", class: "button button-quiet", title: "Copy look takes the fill, border, corners, shadow and words style." }, "Copy look");
+  copyLookBtn.disabled = !it;
+  copyLookBtn.addEventListener("click", () => {
+    if (!it) return;
+    copiedLook = itemLook(it);
+    note("Look copied. Pick another piece and choose Paste look.");
+    draw();
+  });
+  const pasteLookBtn = h("button", { type: "button", class: "button button-quiet", title: "Paste look puts the copied look on this piece." }, "Paste look");
+  pasteLookBtn.disabled = !copiedLook || !it;
+  pasteLookBtn.addEventListener("click", () => {
+    if (!copiedLook || !it || !spec) return;
+    const look = copiedLook;
+    const next = structuredClone(spec);
+    next.items = next.items.map((x) => (x.id === it.id ? applyLook(x, look) : x));
+    change(next);
+  });
+  card.append(subh("Copy look between pieces"), h("div", { class: "mk-row" }, copyLookBtn, pasteLookBtn));
+  card.append(h("p", { class: "small" }, it ? "Copy look takes the fill, border, corners, shadow and words style of the picked piece. Paste look puts them on the picked piece." : "Pick a piece in the editor first, then copy its look or paste a copied look onto it."));
   return card;
+}
+
+// A small CSS-drawn thumbnail of a template for the start screen cards.
+function miniPreview(t: TemplateSpec): HTMLElement {
+  const wrap = h("span", { class: "mk-thumb", "aria-hidden": "true" });
+  wrap.style.setProperty("--t-bg", t.look.colors.bg);
+  wrap.style.setProperty("--t-panel", t.look.colors.panel);
+  wrap.style.setProperty("--t-text", t.look.colors.text);
+  wrap.style.setProperty("--t-muted", t.look.colors.muted);
+  wrap.style.setProperty("--t-accent", t.look.colors.accent);
+  wrap.style.setProperty("--t-line", t.look.colors.line);
+  const maxY = Math.max(1, ...t.items.map((i) => i.frame.y + i.frame.h));
+  const page = h("span", { class: `mk-thumb-page${t.kind === "post" ? " is-post" : ""}` });
+  const ordered = [...t.items].sort((a, b) => Number(isBox(b)) - Number(isBox(a)));
+  for (const i of ordered) {
+    const k = PIECES[i.kind]!;
+    const cls = isBox(i)
+      ? i.kind === "listbox"
+        ? "mk-thumb-box mk-thumb-list"
+        : "mk-thumb-box"
+      : k.holds === "picture"
+        ? "mk-thumb-pic"
+        : i.kind === "heading" || i.kind === "name"
+          ? "mk-thumb-head"
+          : i.kind === "divider"
+            ? "mk-thumb-rule"
+            : i.kind === "chips" || i.kind === "group" || BUTTON_KINDS.has(i.kind)
+              ? "mk-thumb-chip"
+              : i.kind === "subheading" || i.kind === "label" || i.kind === "faceclaim" || i.kind === "occupation"
+                ? "mk-thumb-quiet"
+                : "mk-thumb-text";
+    const piece = h("span", { class: `mk-thumb-piece ${cls}` });
+    piece.style.left = `${(i.frame.x / MAKER_COLS) * 100}%`;
+    piece.style.top = `${(i.frame.y / maxY) * 100}%`;
+    piece.style.width = `${(i.frame.w / MAKER_COLS) * 100}%`;
+    piece.style.height = `${Math.max(2.5, (i.frame.h / maxY) * 100)}%`;
+    page.append(piece);
+  }
+  wrap.append(page);
+  return wrap;
 }
 
 // ---------- Start and output ----------
@@ -2082,12 +2403,23 @@ function start(kind: "post" | "page"): void {
   keepDraft();
   open();
 }
+// The intro stays open on the start screen and folds into its compact info bar while editing.
+function setEditing(on: boolean): void {
+  document.body.classList.toggle("mk-editing", on);
+  const intro = document.getElementById("mk-intro") as HTMLDetailsElement | null;
+  if (intro) intro.open = !on;
+}
 function open(): void {
   closeWide();
+  setModeState("edit");
+  setEditing(true);
   $("#mk-start").hidden = true;
   $("#mk-app").hidden = false;
+  $("#mk-drawer").scrollTop = 0;
+  $("#mk-side").scrollTop = 0;
   drawer();
   draw();
+  scrollEditorTop();
   void account();
 }
 
@@ -2118,13 +2450,15 @@ async function account(): Promise<void> {
 async function save(): Promise<void> {
   if (!spec) return;
   if (!spec.name.trim()) {
-    // Use the Look name field, not prompt(): some browsers block prompt windows.
+    // Use the Look tab's name field, not prompt(): some browsers block prompt windows.
+    sideTab = "look";
+    side();
     const nameInput = document.querySelector('#mk-side [data-fk="template-name"]') as HTMLInputElement | null;
     if (nameInput) {
       nameInput.focus();
       nameInput.scrollIntoView({ block: "center" });
     }
-    note("Type a template name in the Look card under Template name, then choose Save to my account again.");
+    note("Type a template name in the Look tab under Template name, then choose Save to my account again.");
     return;
   }
   const body = JSON.stringify({ id: savedId ?? undefined, name: spec.name, spec });
@@ -2257,12 +2591,25 @@ async function importTemplateFile(file: File): Promise<void> {
 function wire(): void {
   root = $("#mk-host").attachShadow({ mode: "open" });
   wireStage();
+  const setTop = () => {
+    const bar = document.querySelector(".topbar") as HTMLElement | null;
+    document.documentElement.style.setProperty("--mk-top", `${Math.round(bar?.getBoundingClientRect().height ?? 61)}px`);
+  };
+  setTop();
+  window.addEventListener("resize", setTop);
   $("#mk-post").addEventListener("click", () => start("post"));
   for (const [key, st] of Object.entries(STARTERS)) {
-    const b = h("button", { type: "button", class: "button button-quiet", "data-starter": key }, st.label);
+    const t = starterTemplate(key);
+    const b = h(
+      "button",
+      { type: "button", class: "mk-tpl-card", "data-starter": key, title: `Start from ${st.label}` },
+      t ? miniPreview(t) : "",
+      h("span", { class: "mk-tpl-name" }, st.label),
+    );
     b.addEventListener("click", () => {
       start(st.kind);
       if (spec) change({ ...starterTemplate(key, spec.name)! }, { quiet: true });
+      scrollEditorTop();
     });
     $(st.free ? (st.kind === "page" ? "#mk-free-pages" : "#mk-free-posts") : "#mk-starters").append(b);
   }
@@ -2284,15 +2631,30 @@ function wire(): void {
     startNote("");
     $("#mk-app").hidden = true;
     $("#mk-start").hidden = false;
+    setEditing(false);
+    setModeState("edit");
     renderCopies();
+    scrollEditorTop();
   });
-  const viewBtn = $("#mk-view");
-  viewBtn.addEventListener("click", () => {
-    view = view === "edit" ? "look" : "edit";
-    viewBtn.setAttribute("aria-pressed", String(view === "look"));
-    viewBtn.textContent = view === "look" ? "Back to editing" : "See it as it will look";
-    draw();
+  // The File menu closes after a choice, on Escape, or on a click outside it.
+  const fileMenu = document.getElementById("mk-file-menu") as HTMLDetailsElement;
+  document.addEventListener("click", (e) => {
+    if (fileMenu.open && !fileMenu.contains(e.target as Node)) fileMenu.open = false;
   });
+  fileMenu.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      fileMenu.open = false;
+      (fileMenu.querySelector("summary") as HTMLElement | null)?.focus();
+    }
+  });
+  fileMenu.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => (fileMenu.open = false)));
+  for (const [key, id] of MODE_BUTTONS) {
+    document.getElementById(id)?.addEventListener("click", () => {
+      if (!spec || mode === key) return;
+      setModeState(key);
+      draw();
+    });
+  }
   const testBtn = $("#mk-test");
   testBtn.addEventListener("click", () => {
     testData = !testData;
@@ -2313,14 +2675,8 @@ function wire(): void {
     fileInput.value = "";
     if (f) void importTemplateFile(f);
   });
-  const phoneBtn = $("#mk-phone");
-  phoneBtn.addEventListener("click", () => {
-    phone = !phone;
-    phoneBtn.setAttribute("aria-pressed", String(phone));
-    $("#mk-phone-note").hidden = !phone;
-    draw();
-  });
-  $("#mk-get").addEventListener("click", () => {
+  const codeDlg = document.getElementById("mk-code") as HTMLDialogElement;
+  const openCode = () => {
     if (!spec) return;
     const code = printTemplate(spec).code;
     ($("#mk-code-out") as HTMLTextAreaElement).value = code;
@@ -2328,17 +2684,31 @@ function wire(): void {
     const p = $("#mk-problems");
     p.textContent = problems.length ? `Jcink may change these on save: ${problems.join(", ")}. Reword them to be safe.` : "";
     p.hidden = !problems.length;
-    $("#mk-code").hidden = false;
-    $("#mk-code").scrollIntoView({ behavior: "smooth", block: "start" });
+    const status = document.getElementById("mk-copy-status");
+    if (status) status.textContent = "";
+    const copyBtn = document.getElementById("mk-copy");
+    if (copyBtn) copyBtn.textContent = "Copy the code";
+    if (!codeDlg.open) codeDlg.showModal();
+  };
+  $("#mk-get").addEventListener("click", openCode);
+  document.getElementById("mk-code-close")?.addEventListener("click", () => codeDlg.close());
+  codeDlg.addEventListener("click", (e) => {
+    if (e.target === codeDlg) codeDlg.close();
   });
   $("#mk-copy").addEventListener("click", async () => {
-    const code = ($("#mk-code-out") as HTMLTextAreaElement).value;
+    const out = $("#mk-code-out") as HTMLTextAreaElement;
+    const status = document.getElementById("mk-copy-status");
+    const copyBtn = $("#mk-copy") as HTMLButtonElement;
     try {
-      await navigator.clipboard.writeText(code);
-      note("Copied.");
+      await navigator.clipboard.writeText(out.value);
+      if (status) status.textContent = "Copied. Paste it where the directions say.";
+      copyBtn.textContent = "Copied";
+      setTimeout(() => {
+        if (copyBtn.textContent === "Copied") copyBtn.textContent = "Copy the code";
+      }, 2000);
     } catch {
-      ($("#mk-code-out") as HTMLTextAreaElement).select();
-      note("Select all and copy.");
+      out.select();
+      if (status) status.textContent = "Selected. Press Ctrl+C or Cmd+C to copy.";
     }
   });
   $("#mk-download").addEventListener("click", () => {
@@ -2346,7 +2716,10 @@ function wire(): void {
     downloadText(`${fileBase(spec)}.txt`, printTemplate(spec).code);
   });
   $("#mk-save").addEventListener("click", () => void save());
-  $("#mk-open").addEventListener("change", () => void openSaved(($("#mk-open") as HTMLSelectElement).value));
+  $("#mk-open").addEventListener("change", () => {
+    fileMenu.open = false;
+    void openSaved(($("#mk-open") as HTMLSelectElement).value);
+  });
   $("#mk-delete").addEventListener("click", async () => {
     if (!savedId || !confirm("Delete the saved copy from your account? The one on screen stays.")) return;
     const r = await api(`/api/made/${encodeURIComponent(savedId)}`, { method: "DELETE" });

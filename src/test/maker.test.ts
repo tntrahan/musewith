@@ -916,6 +916,42 @@ describe("template maker follow-ups", () => {
     expect(checkTemplate(mainSide, FONTS)).toMatch(/Bad left border/);
   });
 
+  it("sets the main background to a color, see-through, a gradient or a picture", () => {
+    let t: TemplateSpec = emptyTemplate("page", "Main");
+    const P = prefixOf(t.name);
+    const setMain = (m: NonNullable<TemplateSpec["look"]["main"]>) => {
+      t = { ...t, look: { ...t.look, main: m } };
+    };
+    setMain({ fill: "panel" });
+    expect(checkTemplate(t, FONTS)).toBeNull();
+    expect(printTemplate(t).css).toContain(`background-color: var(--${P}-panel)`);
+    setMain({ fill: "none" });
+    expect(checkTemplate(t, FONTS)).toBeNull();
+    expect(printTemplate(t).css).toContain("background: none");
+    setMain({ fill: "bg", gradTo: "accent", gradAngle: 90 });
+    expect(checkTemplate(t, FONTS)).toBeNull();
+    expect(printTemplate(t).css).toContain(`background-image: linear-gradient(90deg, var(--${P}-bg), var(--${P}-accent))`);
+    setMain({ fill: "none", picture: "https://example.com/bg.png" });
+    expect(checkTemplate(t, FONTS)).toBeNull();
+    const picCss = printTemplate(t).css;
+    expect(picCss).toContain("background: none");
+    expect(picCss).toContain("background-image: url('https://example.com/bg.png')");
+    expect(picCss).toContain("background-size: cover");
+    // Words straight on a see-through main background get no contrast advice.
+    let u = addPiece(t, "text", null).t;
+    u = { ...u, look: { ...u.look, colors: { ...u.look.colors, text: u.look.colors.bg } } };
+    expect(designAdvice(u).some((s) => s.includes("too close"))).toBe(false);
+    u = { ...u, look: { ...u.look, main: { fill: "bg" } } };
+    expect(designAdvice(u).some((s) => s.includes("too close"))).toBe(true);
+    // Bad main background fills and pictures are refused.
+    const badPic = structuredClone(t);
+    badPic.look.main = { picture: "http://example.com/bg.png" };
+    expect(checkTemplate(badPic, FONTS)).toMatch(/Bad main background/);
+    const badFill = structuredClone(t);
+    (badFill.look.main as Record<string, unknown>).fill = "purple";
+    expect(checkTemplate(badFill, FONTS)).toMatch(/Bad main background/);
+  });
+
   it("lines up, centers, matches and spaces selected pieces in the same box", () => {
     const make = () => {
       let t: TemplateSpec = emptyTemplate("page", "Align");
