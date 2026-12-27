@@ -74,6 +74,7 @@ import {
   pasteEntries,
   PIECES,
   printTemplate,
+  type Printed,
   removeItem,
   ROLE_KEYS,
   ROLES,
@@ -375,6 +376,37 @@ function scrollEditorTop(): void {
   requestAnimationFrame(() => window.scrollTo(0, 0));
 }
 
+// Fill the code dialog. A template whose list uses member account pictures has two parts:
+// the Member List Header template (the styles, page and tools once) and the Member List Rows
+// template (one card that repeats for each member).
+function fillCodeDlg(printed: Printed): void {
+  const split = !!printed.memberList;
+  const single = document.getElementById("mk-code-single");
+  const parts = document.getElementById("mk-code-split");
+  const intro = document.getElementById("mk-code-intro");
+  const introSplit = document.getElementById("mk-code-intro-split");
+  const out = document.getElementById("mk-code-out") as HTMLTextAreaElement | null;
+  const headOut = document.getElementById("mk-code-head") as HTMLTextAreaElement | null;
+  const rowsOut = document.getElementById("mk-code-rows") as HTMLTextAreaElement | null;
+  if (single) single.hidden = split;
+  if (parts) parts.hidden = !split;
+  if (intro) intro.hidden = split;
+  if (introSplit) introSplit.hidden = !split;
+  if (split && printed.memberList) {
+    if (headOut) headOut.value = printed.memberList.header;
+    if (rowsOut) rowsOut.value = printed.memberList.rows;
+    if (out) out.value = "";
+  } else if (out) out.value = printed.code;
+  for (const id of ["mk-copy-status", "mk-copy-head-status", "mk-copy-rows-status"]) {
+    const s = document.getElementById(id);
+    if (s) s.textContent = "";
+  }
+  for (const [id, words] of [["mk-copy", "Copy the code"], ["mk-copy-head", "Copy the header code"], ["mk-copy-rows", "Copy the rows code"]] as const) {
+    const b = document.getElementById(id);
+    if (b) b.textContent = words;
+  }
+}
+
 function draw(): void {
   if (!spec) return;
   if (picked && !item(picked)) clearPicked();
@@ -467,7 +499,7 @@ function draw(): void {
   if (!lockSide) side();
   updateUndo();
   const codeDlg = document.getElementById("mk-code") as HTMLDialogElement | null;
-  if (codeDlg?.open) ($("#mk-code-out") as HTMLTextAreaElement).value = printTemplate(spec).code;
+  if (codeDlg?.open) fillCodeDlg(printTemplate(spec));
 }
 const prefix = () => templatePrefix(spec!);
 
@@ -1586,8 +1618,8 @@ function pieceCard(it: Item): HTMLElement {
           "p",
           { class: "small" },
           it.kind === "framer"
-            ? "On the forum, each card puts the listed member's avatar inside this frame, from Jcink's Member List Rows HTML template. The maker keeps your sample pictures. The code uses Jcink's member avatar macro, so the frame image stays the same and each member has their own picture inside it."
-            : "On the forum, each card shows the listed member's avatar, from Jcink's Member List Rows HTML template. The maker keeps your sample pictures. The code uses Jcink's member avatar macro.",
+            ? "On the forum, each card puts the listed member's avatar inside this frame. The maker keeps your sample pictures. The code has a Member List Header part and one card row for Member List Rows, so the frame image stays the same and each member has their own picture inside it."
+            : "On the forum, each card shows the listed member's avatar. The maker keeps your sample pictures. The code has a Member List Header part and one card row for Member List Rows, so each member has their own picture.",
         ),
       );
     }
@@ -1647,7 +1679,7 @@ function pieceCard(it: Item): HTMLElement {
               "p",
               { class: "small" },
               it.memberPic
-                ? "In a list, the picture column holds sample pictures for the maker. With Use each member's own picture on, the code uses the listed member's avatar inside this frame for every card. The frame image is one address for every entry."
+                ? "In a list, the picture column holds sample pictures for the maker. With Use each member's own picture on, the printed Member List Rows part puts the listed member's avatar inside this frame, and that one card row repeats for each member. The frame image is one address for every entry."
                 : "In a list, each entry's picture goes in the list table under this piece's address column. The frame image is one address for every entry.",
             ),
           ]
@@ -2073,7 +2105,7 @@ function entriesEditor(it: Item, wide: boolean): HTMLElement[] {
       h(
         "p",
         { class: "small" },
-        "Member account pictures are on. On the forum each card shows the listed member's own avatar. The picture columns here are sample pictures for the maker, and the printed code uses the avatar macro instead.",
+        "Member account pictures are on. On the forum each card shows the listed member's own avatar. The picture columns here are sample pictures for the maker, and the printed code uses the avatar macro instead. The first entry is the card row that repeats in Member List Rows. The other entries stay for preview.",
       ),
     );
   }
@@ -2721,16 +2753,13 @@ function wire(): void {
   const codeDlg = document.getElementById("mk-code") as HTMLDialogElement;
   const openCode = () => {
     if (!spec) return;
-    const code = printTemplate(spec).code;
-    ($("#mk-code-out") as HTMLTextAreaElement).value = code;
+    const printed = printTemplate(spec);
+    fillCodeDlg(printed);
+    const code = printed.memberList ? `${printed.memberList.header}\n${printed.memberList.rows}` : printed.code;
     const problems = jcinkProblems(code);
     const p = $("#mk-problems");
     p.textContent = problems.length ? `Jcink may change these on save: ${problems.join(", ")}. Reword them to be safe.` : "";
     p.hidden = !problems.length;
-    const status = document.getElementById("mk-copy-status");
-    if (status) status.textContent = "";
-    const copyBtn = document.getElementById("mk-copy");
-    if (copyBtn) copyBtn.textContent = "Copy the code";
     if (!codeDlg.open) codeDlg.showModal();
   };
   $("#mk-get").addEventListener("click", openCode);
@@ -2738,25 +2767,35 @@ function wire(): void {
   codeDlg.addEventListener("click", (e) => {
     if (e.target === codeDlg) codeDlg.close();
   });
-  $("#mk-copy").addEventListener("click", async () => {
-    const out = $("#mk-code-out") as HTMLTextAreaElement;
-    const status = document.getElementById("mk-copy-status");
-    const copyBtn = $("#mk-copy") as HTMLButtonElement;
-    try {
-      await navigator.clipboard.writeText(out.value);
-      if (status) status.textContent = "Copied. Paste it where the directions say.";
-      copyBtn.textContent = "Copied";
-      setTimeout(() => {
-        if (copyBtn.textContent === "Copied") copyBtn.textContent = "Copy the code";
-      }, 2000);
-    } catch {
-      out.select();
-      if (status) status.textContent = "Selected. Press Ctrl+C or Cmd+C to copy.";
-    }
-  });
+  // Copy one code box. A template with member account pictures has two copy buttons.
+  const wireCopy = (btnId: string, fieldId: string, statusId: string, label: string) => {
+    $(`#${btnId}`).addEventListener("click", async () => {
+      const field = document.getElementById(fieldId) as HTMLTextAreaElement;
+      const status = document.getElementById(statusId);
+      const btn = document.getElementById(btnId) as HTMLButtonElement;
+      try {
+        await navigator.clipboard.writeText(field.value);
+        if (status) status.textContent = "Copied. Paste it where the directions say.";
+        btn.textContent = "Copied";
+        setTimeout(() => {
+          if (btn.textContent === "Copied") btn.textContent = label;
+        }, 2000);
+      } catch {
+        field.select();
+        if (status) status.textContent = "Selected. Press Ctrl+C or Cmd+C to copy.";
+      }
+    });
+  };
+  wireCopy("mk-copy", "mk-code-out", "mk-copy-status", "Copy the code");
+  wireCopy("mk-copy-head", "mk-code-head", "mk-copy-head-status", "Copy the header code");
+  wireCopy("mk-copy-rows", "mk-code-rows", "mk-copy-rows-status", "Copy the rows code");
   $("#mk-download").addEventListener("click", () => {
     if (!spec) return;
-    downloadText(`${fileBase(spec)}.txt`, printTemplate(spec).code);
+    const printed = printTemplate(spec);
+    const text = printed.memberList
+      ? `Member List Header (paste in Admin CP, HTML Templates, Member List Header)\n\n${printed.memberList.header}\n\nMember List Rows (paste in Admin CP, HTML Templates, Member List Rows)\n\n${printed.memberList.rows}`
+      : printed.code;
+    downloadText(`${fileBase(spec)}.txt`, text);
   });
   $("#mk-save").addEventListener("click", () => void save());
   $("#mk-open").addEventListener("change", () => {

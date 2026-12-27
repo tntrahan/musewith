@@ -61,7 +61,7 @@
           <ul class="small">
             <li>Pictures need an image host link that starts with https://. The maker has no uploads, so link every picture from your own image host.</li>
             <li><strong>Framed picture:</strong> link the frame PNG from your image host. The PNG has a see-through opening. Choose Find the opening, or drag the opening box on the frame preview. Choose Match frame image shape to fit the piece to the PNG. Then link the picture that goes inside the frame, or fill each list entry's address. For a list, pick the list box first and add the framed picture inside it, then fill each entry's picture in the list table. Match frame image shape grows the list box so the frame repeats in every card.</li>
-            <li><strong>Member account pictures:</strong> in a list, a picture or framed picture has a Use each member's own picture checkbox. The maker keeps showing your sample pictures. In the printed code, the picture source becomes Jcink's member list avatar macro. Paste the card in Admin CP, HTML Templates, Member List Rows, and Jcink fills each card with the listed member's own avatar. The frame image stays the same on every card.</li>
+            <li><strong>Member account pictures:</strong> in a list, a picture or framed picture has a Use each member's own picture checkbox. The maker keeps showing your sample pictures. In the printed code, the picture source becomes Jcink's member list avatar macro. Get the code gives two parts. Paste the first part in Admin CP, HTML Templates, Member List Header. It holds the styles, heading, search and tools once. Paste the second part in Member List Rows. It is one card, and Jcink repeats it for each member with that member's own avatar. The frame image stays the same on every card.</li>
             <li>Find the opening needs an image host that allows reading pixels. If the host blocks it, drag the opening box on the preview instead.</li>
           </ul>
           <div id="mk-local-wrap" hidden>
@@ -141,20 +141,50 @@
             <h2 id="mk-code-title">Your code</h2>
             <button type="button" class="mk-x mk-code-close" id="mk-code-close" aria-label="Close">×</button>
           </div>
-          <p class="small">Post templates: paste the full code into a new post with HTML on. Use the full editor, not Quick Edit, because Quick Edit does not start the list script. Page templates: paste it into a new page in Admin CP, Webpage Maker. Your draft stays in this browser.</p>
+          <p id="mk-code-intro" class="small">Post templates: paste the full code into a new post with HTML on. Use the full editor, not Quick Edit, because Quick Edit does not start the list script. Page templates: paste it into a new page in Admin CP, Webpage Maker. Your draft stays in this browser.</p>
+          <p id="mk-code-intro-split" class="small" hidden>Member account pictures are on, so the code has two parts. Paste the header part in Admin CP, HTML Templates, Member List Header. It holds the styles, heading, search and tools once. Paste the rows part in Member List Rows. It is one card, and Jcink repeats it for each member with that member's own avatar.</p>
           <p class="small">Profile and Message buttons print Jcink's own links from the member number you type in the maker. Fill every placeholder box before you copy. Pictures load from your image host links, except member account pictures, which use Jcink's Member List Rows avatar macro. Fonts load from Google Fonts.</p>
           <p id="mk-problems" class="small mk-note" role="alert" hidden></p>
-          <textarea id="mk-code-out" rows="14" readonly spellcheck="false" aria-label="Your template code"></textarea>
+          <div id="mk-code-single">
+            <textarea id="mk-code-out" rows="14" readonly spellcheck="false" aria-label="Your template code"></textarea>
+            <div class="mk-code-actions">
+              <button type="button" class="button" id="mk-copy">Copy the code</button>
+              <span id="mk-copy-status" class="small mk-copy-status" role="status"></span>
+            </div>
+          </div>
+          <div id="mk-code-split" class="mk-code-parts" hidden>
+            <div class="mk-code-part">
+              <div class="mk-code-part-head">
+                <h3>Part 1: Member List Header</h3>
+                <div class="mk-code-actions">
+                  <button type="button" class="button" id="mk-copy-head">Copy the header code</button>
+                  <span id="mk-copy-head-status" class="small mk-copy-status" role="status"></span>
+                </div>
+              </div>
+              <p class="small">Paste this part in Admin CP, HTML Templates, Member List Header. It holds the styles, heading, search and tools once.</p>
+              <textarea id="mk-code-head" rows="10" readonly spellcheck="false" aria-label="Member List Header code"></textarea>
+            </div>
+            <div class="mk-code-part">
+              <div class="mk-code-part-head">
+                <h3>Part 2: Member List Rows</h3>
+                <div class="mk-code-actions">
+                  <button type="button" class="button" id="mk-copy-rows">Copy the rows code</button>
+                  <span id="mk-copy-rows-status" class="small mk-copy-status" role="status"></span>
+                </div>
+              </div>
+              <p class="small">Paste this part in Member List Rows. It is one card. Jcink repeats it for each member and fills the avatar macro with that member's own avatar.</p>
+              <textarea id="mk-code-rows" rows="8" readonly spellcheck="false" aria-label="Member List Rows code"></textarea>
+            </div>
+          </div>
           <div class="mk-code-actions">
-            <button type="button" class="button" id="mk-copy">Copy the code</button>
             <button type="button" class="button button-quiet" id="mk-download">Download it</button>
-            <span id="mk-copy-status" class="small mk-copy-status" role="status"></span>
+            <span class="small">One text file. Templates with member account pictures include both parts.</span>
           </div>
         </div>
       </dialog>
     </div>
     <input type="file" id="mk-file-open" accept=".json,application/json" hidden>
-    <script src="/templates/maker/maker.js?v=4f29d4a581c5" defer></script>
+    <script src="/templates/maker/maker.js?v=a68d0f31e4c4" defer></script>
   </main>
   <footer class="site-footer">
     <div class="footer-inner">

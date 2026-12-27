@@ -320,6 +320,11 @@ export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
   }
   if (!Array.isArray(s.items) || s.items.length > MAKER_ITEMS_MAX) return `A template holds up to ${MAKER_ITEMS_MAX} pieces`;
   const ids = new Set<string>();
+  // Jcink's Member List Rows template holds one card that repeats for each member, so only
+  // one list can use member account pictures.
+  const kindOf = new Map(s.items.map((i) => [i.id, i.kind]));
+  const parentOf = parentsOf(s.items);
+  const memberPicLists = new Set<string>();
   for (const i of s.items) {
     if (!i || typeof i.id !== "string" || !/^i\d{1,4}$/.test(i.id) || ids.has(i.id)) return "Bad piece id";
     ids.add(i.id);
@@ -402,6 +407,10 @@ export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
     }
     if (i.shape && i.kind !== "shape" && k.holds !== "picture") return "Only shapes and pictures take a drawn shape";
     if (i.shape && checkShape(i.shape, ROLE_KEYS)) return checkShape(i.shape, ROLE_KEYS);
+    if (i.memberPic) {
+      const holder = parentOf.get(i.id);
+      if (holder && kindOf.get(holder) === "listbox") memberPicLists.add(holder);
+    }
     if (i.repeat) {
       if (i.kind !== "listbox") return "Only a list box repeats";
       if (!isInt(i.repeat.cols, 1, 4) || !Array.isArray(i.repeat.entries) || i.repeat.entries.length < 1 || i.repeat.entries.length > MAKER_ENTRIES_MAX) return `A list holds 1 to ${MAKER_ENTRIES_MAX} entries, 1 to 4 side by side`;
@@ -416,6 +425,7 @@ export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
       }
     }
   }
+  if (memberPicLists.size > 1) return "Only one list can use member account pictures, because Jcink's Member List Rows template repeats one card";
   return null;
 }
 
@@ -761,6 +771,11 @@ export interface Printed {
   css: string;
   html: string;
   script: string; // the list script without its tags, for the maker's look preview
+  // Set when a list uses member account pictures. The code then splits into Jcink's Member
+  // List Header template (header: styles, page, heading, search and tools once, with
+  // <% MEMBERLIST_ROWS %> standing in for the cards) and Member List Rows template (rows: one
+  // card that repeats for each member). code and html hold the Member List Header part.
+  memberList?: { header: string; rows: string };
 }
 // The template's code. edit: the maker's own view, with every item marked (data-mi). List boxes
 // show their entries at their real width, with the first entry marked for editing and the rest
@@ -772,6 +787,12 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean; sample?: 
   const parents = parentsOf(t.items);
   const kids = (boxId: string) => t.items.filter((i) => parents.get(i.id) === boxId).sort(byReading);
   const top = t.items.filter((i) => !parents.has(i.id)).sort(byReading);
+  // A list that uses member account pictures needs Jcink's Member List Rows template, which
+  // repeats one row for each member. The printed code splits so the page, heading, search and
+  // tools sit once in the Member List Header template and only one card sits in Member List
+  // Rows. The edit view and look preview keep every entry so the maker matches the sample list.
+  const memberListBox = (b: Item) => b.kind === "listbox" && !!b.repeat && kids(b.id).some((k) => k.memberPic && PIECES[k.kind]?.holds === "picture");
+  const splitMemberList = !opts.edit && !opts.sample && t.items.some(memberListBox);
   // Sort options for one list box. Each words piece gets its own option, keyed by piece id.
   // A name from an older save, keyed by piece kind, still works as a fallback.
   const sortOptsFor = (sortItem: Item) => {
@@ -800,8 +821,8 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean; sample?: 
     if (i.memberPic && k.holds === "picture" && parents.has(i.id)) {
       linkNotes.push(
         i.kind === "framer"
-          ? "/* Framed picture: in Jcink's Member List Rows HTML template, each card puts the listed member's own avatar inside the frame. The maker preview keeps your sample pictures. */"
-          : `/* ${k.label}: in Jcink's Member List Rows HTML template, each card shows the listed member's own avatar. The maker preview keeps your sample pictures. */`,
+          ? "/* Framed picture: in the printed code, Jcink's Member List Header HTML template holds the page once and its Member List Rows HTML template holds one card that repeats for each member, with the listed member's own avatar inside the frame. The maker preview keeps your sample pictures. */"
+          : `/* ${k.label}: in the printed code, Jcink's Member List Header HTML template holds the page once and its Member List Rows HTML template holds one card that repeats for each member, with the listed member's own avatar. The maker preview keeps your sample pictures. */`,
       );
     }
     if (k.holds !== "member") continue;
@@ -1132,6 +1153,7 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean; sample?: 
     }
   }
   const out: string[] = [];
+  let memberRow = "";
   for (const i of top) {
     desk.push(`.${P}-${i.id} { ${place(i, 0, 0)} }`);
     if (isBox(i) && i.layer) desk.push(`.${P}-grid > .${P}-${i.id} { z-index: ${i.layer}; }`);
@@ -1172,6 +1194,13 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean; sample?: 
       out.push(`<div class="${P}-${i.id} ${P}-list${tabbed ? ` ${P}-tabbed` : ""}"${mark(i)}>${cells.join("")}</div>`);
       continue;
     }
+    if (splitMemberList && memberListBox(i)) {
+      // Jcink repeats the Member List Rows template where this placeholder sits. The row is
+      // one card, built from the first entry, the card the buyer edits on the page.
+      out.push(`<div class="${P}-${i.id} ${P}-list"><% MEMBERLIST_ROWS %></div>`);
+      memberRow = `<div class="${P}-entry">${inner.map((k) => pieceEl(k, i.repeat!.entries[0])).join("")}</div>`;
+      continue;
+    }
     const entries = i.repeat.entries.map((e) => `<div class="${P}-entry">${inner.map((k) => pieceEl(k, e)).join("")}</div>`).join("");
     out.push(`<div class="${P}-${i.id} ${P}-list">${entries}</div>`);
   }
@@ -1182,6 +1211,10 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean; sample?: 
   const html = `<div class="${P}"><div class="${P}-grid">${out.join("")}</div><div class="${P}-credit"><a href="https://musewith.app">made with MuseWith</a></div></div>`;
   const styles = css.join("\n");
   const inner = `<style>\n${styles}\n</style>\n${html}${script ? `\n<script>${script}</script>` : ""}`;
+  if (splitMemberList) {
+    // Both parts go in Admin CP HTML Templates, so neither takes a [dohtml] wrapper.
+    return { css: styles, html, code: inner, script, memberList: { header: inner, rows: memberRow } };
+  }
   return { css: styles, html, code: t.kind === "post" ? `[dohtml]\n${inner}\n[/dohtml]` : inner, script };
 }
 
