@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { JSDOM } from "jsdom";
 import fontsFile from "../../library/fonts.json";
-import { addPiece, alignItems, applyLook, checkTemplate, copyItem, designAdvice, emptyTemplate, FRAMER_OPENING, isSafeLink, itemLook, listColumns, listForTool, MAKER_COLS, measureWindowFromAlpha, moveItems, parentsOf, pasteEntries, pictureTarget, placeItem, prefixOf, printTemplate, ratioOff, removeItem, setFrame, sortColumns, templatePrefix, underAnother, usedFonts, withTestEntries, type TemplateSpec } from "../maker/spec";
+import { addPiece, alignItems, applyLook, checkTemplate, copyItem, designAdvice, emptyTemplate, FRAMER_OPENING, isSafeLink, itemLook, listColumns, listForTool, MAKER_COLS, matchFrameShape, measureWindowFromAlpha, moveItems, parentsOf, pasteEntries, pictureTarget, pieceWidthPx, placeItem, prefixOf, printTemplate, ratioOff, removeItem, setFrame, sortColumns, templatePrefix, underAnother, usedFonts, withTestEntries, type TemplateSpec } from "../maker/spec";
 import { jcinkProblems } from "../lite/edit";
 
 const FONTS = new Set((fontsFile as { groups: { fonts: string[] }[] }).groups.flatMap((g) => g.fonts));
@@ -1247,6 +1247,26 @@ describe("framed pictures", () => {
     empty.items.find((i) => i.id === list.id)!.repeat!.entries = [{}];
     expect(printTemplate(empty).html).toContain(`${P}-pic ${P}-noimg">Picture`);
     expect(printTemplate(empty).html).toContain(`<img class="${P}-top" src="https://example.com/frame.png" alt="">`);
+    // Match frame image shape on a framed picture inside a 2-column list keeps it on the list,
+    // at the entry's real width, and grows the list box so the frame repeats in every entry.
+    const twoCol = structuredClone(t);
+    twoCol.items.find((i) => i.id === list.id)!.repeat!.cols = 2;
+    const frItem = twoCol.items.find((i) => i.id === fr.id)!;
+    expect(pieceWidthPx(twoCol, frItem)).toBeCloseTo((16 * ((1000 - 32) / 48)) / 2);
+    const matched = matchFrameShape(twoCol, fr.id, 300, 300);
+    const matchedPiece = matched.items.find((i) => i.id === fr.id)!;
+    const matchedList = matched.items.find((i) => i.id === list.id)!;
+    expect(parentsOf(matched.items).get(fr.id)).toBe(list.id);
+    expect(matchedPiece.frame.h).toBe(20);
+    expect(matchedList.frame.h).toBeGreaterThanOrEqual(matchedPiece.frame.y - matchedList.frame.y + matchedPiece.frame.h);
+    expect(matchedList.repeat!.entries.map((e) => e[`${fr.id}.src`])).toEqual(["https://example.com/ada.png", "https://example.com/bram.png"]);
+    expect(printTemplate(matched).html.match(new RegExp(`${P}-top`, "g"))).toHaveLength(2);
+    // A top-level framed picture keeps the page width and does not move any box.
+    const top = addPiece(emptyTemplate("page", "Top"), "framer", null).t;
+    const topId = top.items.find((i) => i.kind === "framer")!.id;
+    const topMatched = matchFrameShape(top, topId, 300, 400);
+    const topPiece = topMatched.items.find((i) => i.id === topId)!;
+    expect(topPiece.frame.h).toBe(Math.max(1, Math.round(pieceWidthPx(top, topPiece) / (300 / 400) / 8)));
     // Without a frame image the piece is a plain picture: no overlay and no opening rules.
     const noFrame = structuredClone(t);
     delete noFrame.items.find((i) => i.id === fr.id)!.frameSrc;

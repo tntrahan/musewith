@@ -1254,6 +1254,31 @@ export function setFrame(t: TemplateSpec, id: string, f: Frame, opts: { keepRide
   // Moving a piece out of a list drops its entry words, so saves do not keep orphans.
   return isBox(it) ? out : pruneEntries(out);
 }
+// The width of a piece in px on its real grid. A piece in a list entry shares the entry's
+// width, so its columns are narrower than the page's columns by the list's column count.
+export function pieceWidthPx(t: TemplateSpec, it: Item): number {
+  const pid = parentsOf(t.items).get(it.id);
+  const box = pid ? t.items.find((x) => x.id === pid) : undefined;
+  const cols = box?.kind === "listbox" ? Math.max(1, box.repeat?.cols ?? 1) : 1;
+  return (it.frame.w * colPx(t.kind)) / cols;
+}
+// Match frame image shape: the piece height that gives a framed picture the frame image's
+// width and height. Inside a box the box grows down when needed, so a framed picture on a list
+// stays on the list and repeats in every entry.
+export function matchFrameShape(t: TemplateSpec, id: string, imgW: number, imgH: number): TemplateSpec {
+  const it = t.items.find((i) => i.id === id);
+  if (!it || it.kind !== "framer" || !imgW || !imgH) return t;
+  const rows = Math.max(1, Math.round(pieceWidthPx(t, it) / (imgW / imgH) / MAKER_ROW));
+  const pid = parentsOf(t.items).get(id);
+  const box = pid ? t.items.find((x) => x.id === pid) : undefined;
+  // Grow the box first, so the piece never leaves it and a list keeps every entry's words.
+  let out = t;
+  if (box) {
+    const needH = it.frame.y + rows - box.frame.y;
+    if (needH > box.frame.h) out = setFrame(out, box.id, { ...box.frame, h: needH });
+  }
+  return setFrame(out, id, { ...it.frame, h: rows });
+}
 // Moves several picked pieces together by one step, clamped so none leaves the grid or changes
 // width. A picked box carries its own pieces, so a piece inside a picked box is not moved twice.
 export function moveItems(t: TemplateSpec, ids: string[], dx: number, dy: number): TemplateSpec {
