@@ -1040,8 +1040,10 @@ main { margin-bottom: 56px; }
 .mk-thumb-rule { background: var(--t-line); opacity: .9; }
 
 /* Editor shell: locked to the viewport, each panel scrolls on its own. */
-body.mk-editing { overflow: hidden; }
-body.mk-editing main:has(.mk-app) { display: flex; flex-direction: column; height: calc(100dvh - var(--mk-top, 61px)); margin: 0 auto; padding: 10px 16px 14px; overflow: hidden; }
+html.mk-editing { overflow: hidden; }
+body.mk-editing { position: fixed; inset: 0; width: 100%; overflow: hidden; }
+body.mk-editing footer { display: none; }
+body.mk-editing main:has(.mk-app) { display: flex; flex: none; flex-direction: column; height: calc(100dvh - var(--mk-top, 61px)); margin: 0 auto; padding: 10px 16px 14px; overflow: hidden; }
 .mk-app { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 .mk-bar { position: relative; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; flex: none; margin: 0 0 8px; }
 .mk-bar-left, .mk-bar-center, .mk-bar-right { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -1068,7 +1070,7 @@ body.mk-editing main:has(.mk-app) { display: flex; flex-direction: column; heigh
 .mk-note { flex: none; margin: 0 0 8px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
 .mk-drop { border-color: #16a34a; background: rgba(22, 163, 74, .08); }
 .mk-needs-desktop { display: none; }
-.mk-main { display: grid; grid-template-columns: 210px minmax(0, 1fr) 330px; gap: 12px; align-items: stretch; flex: 1 1 auto; min-height: 0; }
+.mk-main { display: grid; grid-template-columns: 250px minmax(0, 1fr) 330px; gap: 12px; align-items: stretch; flex: 1 1 auto; min-height: 0; }
 .mk-drawer, .mk-side { min-height: 0; overflow-y: auto; overflow-x: hidden; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
 .mk-center { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .mk-stage { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 8px; border: 1px solid var(--border); border-radius: 10px; background: repeating-conic-gradient(rgba(0, 0, 0, .03) 0 25%, transparent 0 50%) 0 0 / 20px 20px; }
@@ -1086,7 +1088,8 @@ main:has(.mk-app) { width: min(calc(100% - 32px), 1600px); }
 .mk-drawer details:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
 .mk-drawer summary { margin-bottom: 6px; cursor: pointer; font: 600 .86rem "Open Sans", system-ui, sans-serif; }
 .mk-add-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.mk-add { display: flex; align-items: flex-start; gap: 6px; min-height: 44px; padding: 7px 6px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: 500 .77rem/1.2 "Open Sans", system-ui, sans-serif; text-align: left; cursor: pointer; }
+.mk-add { display: flex; align-items: flex-start; gap: 5px; min-height: 44px; padding: 6px 5px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: 500 .77rem/1.2 "Open Sans", system-ui, sans-serif; text-align: left; cursor: pointer; }
+.mk-add > span { min-width: 0; overflow-wrap: break-word; }
 .mk-add:hover, .mk-add:focus-visible { border-color: var(--link); background: color-mix(in oklab, var(--link) 6%, var(--surface)); }
 .mk-ico { flex: none; width: 16px; height: 16px; margin-top: 1px; color: var(--muted); }
 .mk-add:hover .mk-ico, .mk-add:focus-visible .mk-ico { color: var(--link); }
