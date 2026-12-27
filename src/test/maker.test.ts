@@ -1540,6 +1540,68 @@ describe("framed pictures", () => {
     expect(entries.map((e) => !e.hidden)).toEqual([false, true]);
     dom.window.close();
   });
+
+  it("uses custom profile field macros for words pieces and each fact line in Member List Row", () => {
+    let t: TemplateSpec = emptyTemplate("page", "Directory");
+    const list = addPiece(t, "listbox", null);
+    t = list.t;
+    const box = () => t.items.find((i) => i.id === list.id)!;
+    for (const k of ["avatar", "name", "faceclaim", "occupation", "facts", "profilebtn", "messagebtn"]) t = addPiece(t, k, box()).t;
+    const at = (kind: string) => t.items.find((i) => i.kind === kind)!;
+    at("avatar").memberPic = true;
+    at("faceclaim").memberField = 3;
+    at("occupation").memberField = 5;
+    at("facts").memberLineFields = [7, 8, 0];
+    box().repeat!.entries = [
+      {
+        [at("name").id]: "Ada Vale",
+        [at("faceclaim").id]: "Anya Taylor-Joy",
+        [at("occupation").id]: "Witch",
+        [at("facts").id]: "Age: 27\nHome: Somewhere\nPlayed by: Writer",
+      },
+      { [at("name").id]: "Bea Holt" },
+    ];
+    expect(checkTemplate(t, FONTS)).toBeNull();
+    const P = prefixOf(t.name);
+    const out = printTemplate(t);
+    const { header, rows } = out.memberList!;
+    expect(checkMacros("memberlist_head", header)).toEqual([]);
+    expect(checkMacros("memberlist_row", rows)).toEqual([]);
+    expect(jcinkProblems(rows)).toEqual([]);
+    expect(rows).toContain(` ${P}-faceclaim" data-mw-text=""><!-- |field_3| --></div>`);
+    expect(rows).toContain(` ${P}-occupation" data-mw-text=""><!-- |field_5| --></div>`);
+    expect(rows).toContain("<dt>Age</dt><dd><!-- |field_7| --></dd>");
+    expect(rows).toContain("<dt>Home</dt><dd><!-- |field_8| --></dd>");
+    expect(rows).toContain("<dt>Played by</dt><dd>Writer</dd>");
+    expect(rows).not.toContain("Anya Taylor-Joy");
+    expect(rows).not.toContain("Witch");
+    expect(rows).not.toContain("Somewhere");
+    expect(header).not.toContain("<!-- |field_");
+    expect(header).toContain("custom profile field 3");
+    expect(header).toContain("custom profile fields 7, 8");
+    for (const opts of [{ edit: true }, { sample: true }]) {
+      const preview = printTemplate(t, opts);
+      expect(preview.memberList).toBeUndefined();
+      expect(preview.html).not.toContain("<!-- |field_");
+      expect(preview.html).toContain("Anya Taylor-Joy");
+      expect(preview.html).toContain("Somewhere");
+    }
+    const bad = structuredClone(t);
+    bad.items.find((i) => i.kind === "avatar")!.memberField = 2;
+    expect(checkTemplate(bad, FONTS)).toMatch(/custom profile field number/);
+    const badName = structuredClone(t);
+    badName.items.find((i) => i.kind === "name")!.memberField = 2;
+    expect(checkTemplate(badName, FONTS)).toMatch(/custom profile field number/);
+    const badHigh = structuredClone(t);
+    badHigh.items.find((i) => i.kind === "faceclaim")!.memberField = 10000;
+    expect(checkTemplate(badHigh, FONTS)).toMatch(/custom profile field number/);
+    const badLine = structuredClone(t);
+    badLine.items.find((i) => i.kind === "facts")!.memberLineFields = [1, -2];
+    expect(checkTemplate(badLine, FONTS)).toMatch(/custom profile field number/);
+    const badKind = structuredClone(t);
+    badKind.items.find((i) => i.kind === "occupation")!.memberLineFields = [1];
+    expect(checkTemplate(badKind, FONTS)).toMatch(/custom profile field number/);
+  });
 });
 
 describe("pre-release audit fixes", () => {
