@@ -119,6 +119,7 @@ const fail = (why: string): never => {
   // Pick the list box on an empty spot and fill it from a pasted list.
   const r = await shadowRect(box.id);
   await page.mouse.click(r.x + r.w * 0.6, r.y + 20);
+  await page.uncheck("text=This list shows the board's members"); // a typed list keeps every entry
   await page.fill(".mk-list textarea", " | Ada Vale | Zendaya | Witches\n | Bram Holt | Pedro Pascal | Hunters\n | Cora Lin | Jenna Ortega | Witches");
   await page.click("text=Fill the table from this list");
   await page.click("#mk-mode-preview");

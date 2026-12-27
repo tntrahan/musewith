@@ -568,7 +568,6 @@ ${brand}
       <summary>See the code</summary>
       <pre class="tpl-code"><code id="lite-code"></code></pre>
     </details>
-    <p>Want a whole skin to match? <a href="/skin-builder/">See the Skin Builder</a>.</p>
       </div>
     </div>
   </main>

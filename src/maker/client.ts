@@ -59,7 +59,7 @@ import {
   listColumns,
   listForTool,
   linesOf,
-  memberListBoxIds,
+  memberListBoxIds, memberListChoice,
   MEMBER_FIELD_MAX,
   pieceTakesMemberField,
   pieceTakesMemberLines,
@@ -2236,6 +2236,11 @@ function entriesEditor(it: Item, wide: boolean): HTMLElement[] {
     return out;
   }
   const memberList = memberListBoxIds(spec!).has(it.id);
+  const hasMemberPic = spec!.items.some((i) => parentsOf(spec!.items).get(i.id) === it.id && i.memberPic);
+  if (memberListChoice(spec!, it.id) && !hasMemberPic) {
+    out.push(check("This list shows the board's members (Jcink member list)", !it.typedList, (v) => edit(it.id, (i) => (i.typedList = v ? undefined : true))));
+    if (it.typedList) out.push(h("p", { class: "small" }, "Typed list: the code holds every entry you typed. Turn this on to make a member list that fills itself from the board."));
+  }
   if (memberList) {
     out.push(
       h(

@@ -10,7 +10,6 @@ export const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;")
 const TABS: { id: Tab; href: string; label: string; note?: string }[] = [
   { id: "home", href: "/", label: "Home" },
   { id: "templates", href: "/templates/", label: "Free templates" },
-  { id: "builder", href: "/skin-builder/", label: "Skin Builder", note: "Soon" },
 ];
 
 export interface PageOptions {
@@ -90,7 +89,6 @@ export function siteFooter(): string {
       </div>
       <nav aria-label="Footer">
         <a href="/templates/">Free templates</a>
-        <a href="/skin-builder/">Skin Builder</a>
         <a href="/account/">Your account</a>
         <a href="/privacy/">Privacy</a>
       </nav>
