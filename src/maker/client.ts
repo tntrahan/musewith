@@ -1606,6 +1606,8 @@ function pieceCard(it: Item): HTMLElement {
     const hint = { lines: " One per line.", words: it.kind === "chips" ? " Split them with commas." : "", link: "", member: "", picture: "", none: "" }[k.holds];
     card.append(field(`Words${hint}`, area));
     if (k.holds === "words" || k.holds === "lines") card.append(h("p", { class: "small" }, "Wrap words in **two stars** for bold or *one star* for italic. Three stars make both."));
+    if (spec!.kind === "post" && (it.kind === "text" || it.kind === "posttext" || it.kind === "quote"))
+      card.append(h("p", { class: "small" }, "Line breaks and blank lines show as you type them. No HTML tags are needed."));
     if (it.kind === "bars") card.append(h("p", { class: "small" }, 'Write each bar as "Label: 70" for 70%.'));
     if (it.kind === "facts") card.append(h("p", { class: "small" }, 'Write each fact as "Label: words".'));
     const holder = parentsOf(spec!.items).get(it.id);
