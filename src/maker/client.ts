@@ -90,6 +90,7 @@ import {
   lookFromSkin,
   STARTERS,
   starterTemplate,
+  stripHtmlComments,
   type Item,
   type Role,
   type TemplateSpec,
@@ -402,6 +403,18 @@ function fillCodeDlg(printed: Printed): void {
     if (rowsOut) rowsOut.value = printed.memberList.rows;
     if (out) out.value = "";
   } else if (out) out.value = printed.code;
+  // The HTML notes can break a Jcink post. Show the warning and its button only when the
+  // printed code has notes to remove. Jcink's member list macros stay in place.
+  const note = document.getElementById("mk-code-comments");
+  const strip = document.getElementById("mk-code-strip") as HTMLButtonElement | null;
+  const code = split && printed.memberList ? `${printed.memberList.header}\n${printed.memberList.rows}` : printed.code;
+  if (note) note.hidden = stripHtmlComments(code) === code;
+  if (strip) {
+    strip.disabled = false;
+    strip.textContent = "Remove HTML comments";
+  }
+  const stripStatus = document.getElementById("mk-code-strip-status");
+  if (stripStatus) stripStatus.textContent = "";
   for (const id of ["mk-copy-status", "mk-copy-head-status", "mk-copy-rows-status"]) {
     const s = document.getElementById(id);
     if (s) s.textContent = "";
@@ -2922,12 +2935,32 @@ function wire(): void {
   wireCopy("mk-copy", "mk-code-out", "mk-copy-status", "Copy the code");
   wireCopy("mk-copy-head", "mk-code-head", "mk-copy-head-status", "Copy the Part 1 code");
   wireCopy("mk-copy-rows", "mk-code-rows", "mk-copy-rows-status", "Copy the Part 2 code");
+  // Remove the HTML notes from the code boxes shown, so Copy takes the clean code. Jcink's
+  // member list macros are kept by stripHtmlComments.
+  document.getElementById("mk-code-strip")?.addEventListener("click", () => {
+    for (const id of ["mk-code-out", "mk-code-head", "mk-code-rows"]) {
+      const field = document.getElementById(id) as HTMLTextAreaElement | null;
+      if (field) field.value = stripHtmlComments(field.value);
+    }
+    const btn = document.getElementById("mk-code-strip") as HTMLButtonElement | null;
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "HTML comments removed";
+    }
+    const status = document.getElementById("mk-code-strip-status");
+    if (status) status.textContent = "Copy or download the code now. Jcink's member list macros stay.";
+  });
   $("#mk-download").addEventListener("click", () => {
     if (!spec) return;
-    const printed = printTemplate(spec);
-    const text = printed.memberList
-      ? `Part 1: Member List Headers\nPaste in Admin CP, Skins and Templates, HTML Templates, Member List Headers.\n\n${printed.memberList.header}\n\nPart 2: Member List Row\nPaste in Admin CP, Skins and Templates, HTML Templates, Member List Row.\n\n${printed.memberList.rows}`
-      : printed.code;
+    const parts = document.getElementById("mk-code-split");
+    const headOut = document.getElementById("mk-code-head") as HTMLTextAreaElement | null;
+    const rowsOut = document.getElementById("mk-code-rows") as HTMLTextAreaElement | null;
+    const out = document.getElementById("mk-code-out") as HTMLTextAreaElement | null;
+    const split = !!parts && !parts.hidden;
+    // Download what the code window shows, so Remove HTML comments applies here too.
+    const text = split
+      ? `Part 1: Member List Headers\nPaste in Admin CP, Skins and Templates, HTML Templates, Member List Headers.\n\n${headOut?.value ?? ""}\n\nPart 2: Member List Row\nPaste in Admin CP, Skins and Templates, HTML Templates, Member List Row.\n\n${rowsOut?.value ?? ""}`
+      : out?.value || printTemplate(spec).code;
     downloadText(`${fileBase(spec)}.txt`, text);
   });
   $("#mk-save").addEventListener("click", () => void save());

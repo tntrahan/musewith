@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { JSDOM } from "jsdom";
 import fontsFile from "../../library/fonts.json";
-import { addPiece, alignItems, applyLook, checkTemplate, copyItem, designAdvice, emptyTemplate, FRAMER_OPENING, isSafeLink, itemLook, listColumns, listForTool, MAKER_COLS, matchFrameShape, measureWindowFromAlpha, moveItems, parentsOf, pasteEntries, pictureTarget, pieceWidthPx, placeItem, prefixOf, printTemplate, ratioOff, removeItem, setFrame, sortColumns, templatePrefix, underAnother, usedFonts, withTestEntries, type TemplateSpec } from "../maker/spec";
+import { addPiece, alignItems, applyLook, checkTemplate, copyItem, designAdvice, emptyTemplate, FRAMER_OPENING, isSafeLink, itemLook, listColumns, listForTool, MAKER_COLS, matchFrameShape, measureWindowFromAlpha, moveItems, parentsOf, pasteEntries, pictureTarget, pieceWidthPx, placeItem, prefixOf,   printTemplate, ratioOff, removeItem, setFrame, sortColumns, stripHtmlComments, templatePrefix, underAnother, usedFonts, withTestEntries, type TemplateSpec } from "../maker/spec";
 import { jcinkProblems } from "../lite/edit";
 import { checkTemplate as checkMacros } from "../checks/macros";
 
@@ -1147,6 +1147,36 @@ describe("post template code", () => {
       expect(view.html).not.toContain("<!-- TEXT:");
       expect(view.code).not.toContain("<!-- EDIT HERE:");
     }
+  });
+
+  it("strips HTML notes for Jcink posts and keeps Jcink's member list macros", () => {
+    let t: TemplateSpec = emptyTemplate("post", "Bare");
+    const heading = addPiece(t, "heading", null);
+    t = heading.t;
+    const post = addPiece(t, "posttext", null);
+    t = post.t;
+    const out = printTemplate(t);
+    expect(out.code).toContain("<!-- EDIT HERE:");
+    expect(out.code).toContain("<!-- TEXT:");
+    const bare = stripHtmlComments(out.code);
+    expect(bare).not.toContain("<!-- EDIT HERE:");
+    expect(bare).not.toContain("<!-- TEXT:");
+    expect(bare).toContain("/* EDIT COLORS HERE. */");
+    expect(bare).toContain("<h2>Heading</h2>");
+    expect(bare).toContain("<style>");
+    expect(bare).not.toContain("\n    <div class=\"mwt-bare-grid\">\n\n");
+    expect(jcinkProblems(bare)).toEqual([]);
+    // Jcink's member list macros are HTML comments too. They stay in place.
+    let list: TemplateSpec = emptyTemplate("page", "Roster");
+    const lb = addPiece(list, "listbox", null);
+    list = lb.t;
+    const box = () => list.items.find((i) => i.id === lb.id)!;
+    for (const k of ["name", "profilebtn", "messagebtn"]) list = addPiece(list, k, box()).t;
+    const split = printTemplate(list);
+    expect(stripHtmlComments(split.memberList!.rows)).toBe(split.memberList!.rows);
+    expect(stripHtmlComments(split.memberList!.rows)).toContain("<!-- |name| -->");
+    expect(stripHtmlComments(split.memberList!.rows)).toContain("<!-- |pm| -->");
+    expect(stripHtmlComments("<!-- note -->\nkeep\n<!-- |field_3| -->\n  <!-- gone -->\nend")).toBe("keep\n<!-- |field_3| -->\nend");
   });
 });
 
