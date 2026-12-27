@@ -1406,6 +1406,16 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean; sample?: 
   return { css: styles, html, code: t.kind === "post" ? `[dohtml]\n${inner}\n[/dohtml]` : inner, script };
 }
 
+// Removes HTML comments from printed code, keeping Jcink's member list macros like
+// <!-- |name| -->. The [dohtml] tags hide CSS comments, but HTML comments can break a Jcink
+// post, so the code window has a button that calls this before copy or download.
+export function stripHtmlComments(code: string): string {
+  const keep = "(?!\\s*\\|[^|>]+\\|\\s*-->)";
+  return code
+    .replace(new RegExp(`^[ \\t]*<!--${keep}[\\s\\S]*?-->[ \\t]*\\r?\\n?`, "gm"), "")
+    .replace(new RegExp(`<!--${keep}[\\s\\S]*?-->`, "g"), "");
+}
+
 // Search, sort, group buttons and tabs for lists (TM4): they read the words each entry shows,
 // never the board. No one-letter name before a ")": Jcink turns "b)" and the like into smileys
 // (jcinkProblems). Tabs make one tab per entry and show one entry at a time. Sort reorders each

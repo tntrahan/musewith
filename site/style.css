@@ -1163,6 +1163,10 @@ main:has(.mk-app) { width: min(calc(100% - 32px), 1600px); }
 .mk-code textarea { width: 100%; flex: 1 1 auto; min-height: 200px; max-height: 46vh; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace; resize: vertical; }
 .mk-code-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .mk-code-actions .button { padding: 9px 18px; font-size: .95rem; }
+.mk-code-comments { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.mk-code-comments[hidden] { display: none; }
+.mk-code-comments p { flex: 1 1 320px; }
+.mk-code-comments .button { padding: 7px 14px; font-size: .9rem; }
 .mk-code-single, .mk-code-part { display: flex; flex-direction: column; gap: 10px; }
 .mk-code-parts { display: flex; flex-direction: column; gap: 14px; min-height: 0; overflow-y: auto; }
 .mk-code-part { border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
