@@ -61,6 +61,8 @@ import {
   linesOf,
   memberListBoxIds,
   MEMBER_FIELD_MAX,
+  pieceTakesMemberField,
+  pieceTakesMemberLines,
   MAKER_COLS,
   MAKER_ROW,
   MAKER_ROWS_MAX,
@@ -1608,7 +1610,10 @@ function pieceCard(it: Item): HTMLElement {
     if (it.kind === "facts") card.append(h("p", { class: "small" }, 'Write each fact as "Label: words".'));
     const holder = parentsOf(spec!.items).get(it.id);
     const inMemberRow = !!holder && memberListBoxIds(spec!).has(holder);
-    if (inMemberRow && (it.kind === "name" || it.kind === "group")) {
+    const useField = !!it.memberFieldOn || it.memberField !== undefined || (it.memberLineFields?.some((n) => n > 0) ?? false);
+    const takesField = pieceTakesMemberField(it.kind);
+    const takesLines = pieceTakesMemberLines(it.kind);
+    if (inMemberRow && !useField && (it.kind === "name" || it.kind === "group")) {
       card.append(
         h(
           "p",
@@ -1619,75 +1624,97 @@ function pieceCard(it: Item): HTMLElement {
         ),
       );
     }
-    if (inMemberRow && k.holds === "words" && it.kind !== "name" && it.kind !== "group") {
-      const digits = String(MEMBER_FIELD_MAX).length;
-      const inp = h("input", {
-        type: "text",
-        inputmode: "numeric",
-        pattern: "[0-9]*",
-        maxlength: String(digits),
-        placeholder: "None",
-        value: it.memberField ? String(it.memberField) : "",
-        "data-fk": `member-field-${it.id}`,
-      });
-      inp.addEventListener("change", () => {
-        const n = Number(inp.value.replace(/\D/g, "").slice(0, digits));
-        edit(it.id, (i) => {
-          if (n >= 1 && n <= MEMBER_FIELD_MAX) i.memberField = n;
-          else delete i.memberField;
-        });
-      });
+    if (inMemberRow && (takesField || takesLines)) {
       card.append(
-        field("Custom profile field number", inp),
-        h(
-          "p",
-          { class: "small" },
-          it.memberField
-            ? `In Jcink's Member List Row template this piece shows custom profile field ${it.memberField}, so the code puts <!-- |field_${it.memberField}| --> here. The maker keeps your sample words for the preview. Change the number or clear it to change this.`
-            : "In Jcink's Member List Row template this piece can show a custom profile field for each member. Type the field number from Admin CP, Users and Groups, Custom Profile Fields. The code then puts Jcink's field macro here. Leave it empty to keep your sample words on every card.",
+        check(
+          "Pull content from a custom profile field",
+          useField,
+          (v) =>
+            edit(it.id, (i) => {
+              if (v) i.memberFieldOn = true;
+              else {
+                delete i.memberFieldOn;
+                delete i.memberField;
+                delete i.memberLineFields;
+              }
+            }),
         ),
       );
-    }
-    if (inMemberRow && it.kind === "facts") {
-      const holderItem = holder ? item(holder) : null;
-      const factLines = linesOf(holderItem?.repeat?.entries[0]?.[it.id] ?? it.text ?? k.text ?? "");
-      if (factLines.length) {
-        card.append(subh("Custom profile fields for each fact"));
-        const saved = it.memberLineFields ?? [];
+      if (useField && takesField) {
         const digits = String(MEMBER_FIELD_MAX).length;
-        factLines.forEach((line, idx) => {
-          const at = line.indexOf(":");
-          const label = at > 0 ? line.slice(0, at).trim() : `Line ${idx + 1}`;
-          const inp = h("input", {
-            type: "text",
-            inputmode: "numeric",
-            pattern: "[0-9]*",
-            maxlength: String(digits),
-            placeholder: "None",
-            value: saved[idx] ? String(saved[idx]) : "",
-            "data-fk": `member-field-${it.id}-${idx}`,
-          });
-          inp.addEventListener("change", () => {
-            const n = Number(inp.value.replace(/\D/g, "").slice(0, digits));
-            edit(it.id, (i) => {
-              const vals = [...(i.memberLineFields ?? [])];
-              while (vals.length < factLines.length) vals.push(0);
-              vals.length = factLines.length;
-              vals[idx] = n >= 1 && n <= MEMBER_FIELD_MAX ? n : 0;
-              while (vals.length && !vals[vals.length - 1]) vals.pop();
-              if (vals.length) i.memberLineFields = vals;
-              else delete i.memberLineFields;
-            });
-          });
-          card.append(field(`${label} field number`, inp));
+        const inp = h("input", {
+          type: "text",
+          inputmode: "numeric",
+          pattern: "[0-9]*",
+          maxlength: String(digits),
+          placeholder: "None",
+          value: it.memberField ? String(it.memberField) : "",
+          "data-fk": `member-field-${it.id}`,
         });
+        inp.addEventListener("change", () => {
+          const n = Number(inp.value.replace(/\D/g, "").slice(0, digits));
+          edit(it.id, (i) => {
+            if (n >= 1 && n <= MEMBER_FIELD_MAX) i.memberField = n;
+            else delete i.memberField;
+          });
+        });
+        const buttonWords = k.holds === "link" || k.holds === "member";
         card.append(
+          field("Custom profile field number", inp),
           h(
             "p",
             { class: "small" },
-            "Each fact can show its own custom profile field for each member. Type the field number from Admin CP, Users and Groups, Custom Profile Fields. Jcink's field macro goes after that fact's label in the code. Leave a box empty to keep your sample words for that fact.",
+            it.memberField
+              ? `In Jcink's Member List Row template this piece shows custom profile field ${it.memberField}, so the code puts <!-- |field_${it.memberField}| --> ${buttonWords ? "in the button" : "here"}.${it.kind === "name" || it.kind === "group" ? ` That field replaces Jcink's ${it.kind === "name" ? "name" : "group"} macro.` : ""} The maker keeps your sample words for the preview.`
+              : "Type the field number from Admin CP, Users and Groups, Custom Profile Fields. The code then puts Jcink's field macro in this piece. Leave the number empty to keep your sample words on every card.",
           ),
         );
+      }
+      if (useField && takesLines) {
+        const holderItem = holder ? item(holder) : null;
+        const fieldLines = linesOf(holderItem?.repeat?.entries[0]?.[it.id] ?? it.text ?? k.text ?? "");
+        if (fieldLines.length) {
+          card.append(subh(it.kind === "facts" ? "Field number for each fact" : "Field number for each line"));
+          const saved = it.memberLineFields ?? [];
+          const digits = String(MEMBER_FIELD_MAX).length;
+          fieldLines.forEach((line, idx) => {
+            const at = line.indexOf(":");
+            const label = it.kind === "facts" && at > 0 ? line.slice(0, at).trim() : `Line ${idx + 1}`;
+            const inp = h("input", {
+              type: "text",
+              inputmode: "numeric",
+              pattern: "[0-9]*",
+              maxlength: String(digits),
+              placeholder: "None",
+              value: saved[idx] ? String(saved[idx]) : "",
+              "data-fk": `member-field-${it.id}-${idx}`,
+            });
+            inp.addEventListener("change", () => {
+              const n = Number(inp.value.replace(/\D/g, "").slice(0, digits));
+              edit(it.id, (i) => {
+                const vals = [...(i.memberLineFields ?? [])];
+                while (vals.length < fieldLines.length) vals.push(0);
+                vals.length = fieldLines.length;
+                vals[idx] = n >= 1 && n <= MEMBER_FIELD_MAX ? n : 0;
+                while (vals.length && !vals[vals.length - 1]) vals.pop();
+                if (vals.length) i.memberLineFields = vals;
+                else delete i.memberLineFields;
+              });
+            });
+            card.append(field(`${label} field number`, inp));
+          });
+          card.append(
+            h(
+              "p",
+              { class: "small" },
+              it.kind === "facts"
+                ? "Each fact can show its own custom profile field for each member. Type the field number from Admin CP, Users and Groups, Custom Profile Fields. Jcink's field macro goes after that fact's label in the code. Leave a box empty to keep your sample words for that fact."
+                : "Each line can show its own custom profile field for each member. Type the field number from Admin CP, Users and Groups, Custom Profile Fields. Jcink's field macro replaces that line in the code. Leave a box empty to keep your sample words for that line.",
+            ),
+          );
+        } else {
+          card.append(h("p", { class: "small" }, "Add at least one line first. Each line can then take its own field number."));
+        }
       }
     }
   }
@@ -2199,7 +2226,7 @@ function entriesEditor(it: Item, wide: boolean): HTMLElement[] {
       h(
         "p",
         { class: "small" },
-        "This list makes Jcink's two member list parts. Name, group tag, Profile and Message buttons use Jcink's Member List Row macros. Face claim, Occupation, Facts and other words can use custom profile fields set in each piece. The first entry is the card that repeats in Member List Row. The other entries stay for preview.",
+        "This list makes Jcink's two member list parts. Name, group tag, Profile and Message buttons use Jcink's Member List Row macros. Tick Pull content from a custom profile field on a content piece to use it in the card. The first entry is the card that repeats in Member List Row. The other entries stay for preview.",
       ),
     );
   }

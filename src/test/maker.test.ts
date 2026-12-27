@@ -1541,17 +1541,34 @@ describe("framed pictures", () => {
     dom.window.close();
   });
 
-  it("uses custom profile field macros for words pieces and each fact line in Member List Row", () => {
+  it("uses the custom profile field tick on content pieces in Member List Row", () => {
     let t: TemplateSpec = emptyTemplate("page", "Directory");
     const list = addPiece(t, "listbox", null);
     t = list.t;
     const box = () => t.items.find((i) => i.id === list.id)!;
-    for (const k of ["avatar", "name", "faceclaim", "occupation", "facts", "profilebtn", "messagebtn"]) t = addPiece(t, k, box()).t;
+    for (const k of ["avatar", "heading", "name", "group", "faceclaim", "occupation", "facts", "bullets", "button", "profilebtn", "messagebtn"]) t = addPiece(t, k, box()).t;
     const at = (kind: string) => t.items.find((i) => i.kind === kind)!;
     at("avatar").memberPic = true;
+    at("heading").memberFieldOn = true;
+    at("name").memberField = 2;
+    at("name").memberFieldOn = true;
+    at("group").memberField = 4;
+    at("group").memberFieldOn = true;
     at("faceclaim").memberField = 3;
+    at("faceclaim").memberFieldOn = true;
     at("occupation").memberField = 5;
+    at("occupation").memberFieldOn = true;
     at("facts").memberLineFields = [7, 8, 0];
+    at("facts").memberFieldOn = true;
+    at("bullets").memberLineFields = [9, 0, 10];
+    at("bullets").memberFieldOn = true;
+    at("button").href = "https://example.com/page";
+    at("button").memberField = 11;
+    at("button").memberFieldOn = true;
+    at("profilebtn").memberField = 6;
+    at("profilebtn").memberFieldOn = true;
+    at("messagebtn").memberField = 12;
+    at("messagebtn").memberFieldOn = true;
     box().repeat!.entries = [
       {
         [at("name").id]: "Ada Vale",
@@ -1568,30 +1585,46 @@ describe("framed pictures", () => {
     expect(checkMacros("memberlist_head", header)).toEqual([]);
     expect(checkMacros("memberlist_row", rows)).toEqual([]);
     expect(jcinkProblems(rows)).toEqual([]);
+    expect(rows).toContain(` ${P}-heading" data-mw-text=""><h2>Heading</h2></div>`);
+    expect(rows).toContain(` ${P}-name" data-mw-text=""><!-- |field_2| --></div>`);
+    expect(rows).toContain(`<span class="${P}-chip"><!-- |field_4| --></span>`);
     expect(rows).toContain(` ${P}-faceclaim" data-mw-text=""><!-- |field_3| --></div>`);
     expect(rows).toContain(` ${P}-occupation" data-mw-text=""><!-- |field_5| --></div>`);
     expect(rows).toContain("<dt>Age</dt><dd><!-- |field_7| --></dd>");
     expect(rows).toContain("<dt>Home</dt><dd><!-- |field_8| --></dd>");
     expect(rows).toContain("<dt>Played by</dt><dd>Writer</dd>");
+    expect(rows).toContain("<li><!-- |field_9| --></li><li>Second point</li><li><!-- |field_10| --></li>");
+    expect(rows).toContain(`<a class="${P}-btn" href="https://example.com/page"><!-- |field_11| --></a>`);
+    expect(rows).toContain(`<a class="${P}-btn" href="/index.php?showuser=<!-- |id| -->"><!-- |field_6| --></a>`);
+    expect(rows).toContain(`<a class="${P}-btn" href="<!-- |pm| -->"><!-- |field_12| --></a>`);
+    expect(rows).not.toContain("Ada Vale");
     expect(rows).not.toContain("Anya Taylor-Joy");
     expect(rows).not.toContain("Witch");
     expect(rows).not.toContain("Somewhere");
+    expect(rows).not.toContain(">Profile<");
+    expect(rows).not.toContain(">Message<");
+    expect(rows).not.toContain(">Link<");
     expect(header).not.toContain("<!-- |field_");
+    expect(header).toContain("custom profile field 2");
     expect(header).toContain("custom profile field 3");
     expect(header).toContain("custom profile fields 7, 8");
+    expect(header).toContain("custom profile fields 9, 10");
     for (const opts of [{ edit: true }, { sample: true }]) {
       const preview = printTemplate(t, opts);
       expect(preview.memberList).toBeUndefined();
       expect(preview.html).not.toContain("<!-- |field_");
+      expect(preview.html).toContain("Ada Vale");
       expect(preview.html).toContain("Anya Taylor-Joy");
       expect(preview.html).toContain("Somewhere");
+      expect(preview.html).toContain(">Profile<");
+      expect(preview.html).toContain("First point");
     }
     const bad = structuredClone(t);
     bad.items.find((i) => i.kind === "avatar")!.memberField = 2;
     expect(checkTemplate(bad, FONTS)).toMatch(/custom profile field number/);
-    const badName = structuredClone(t);
-    badName.items.find((i) => i.kind === "name")!.memberField = 2;
-    expect(checkTemplate(badName, FONTS)).toMatch(/custom profile field number/);
+    const badFlag = structuredClone(t);
+    (badFlag.items.find((i) => i.kind === "heading") as unknown as Record<string, unknown>).memberFieldOn = "yes";
+    expect(checkTemplate(badFlag, FONTS)).toMatch(/custom profile field/);
     const badHigh = structuredClone(t);
     badHigh.items.find((i) => i.kind === "faceclaim")!.memberField = 10000;
     expect(checkTemplate(badHigh, FONTS)).toMatch(/custom profile field number/);

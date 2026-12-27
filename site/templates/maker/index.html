@@ -57,7 +57,7 @@
             <li><strong>Post template:</strong> copy the code into a post, exactly as copied. It starts and ends with [dohtml] tags, so Jcink shows it as a template.</li>
             <li><strong>Page template:</strong> in Admin CP, paste the code into a new Webpage Maker page.</li>
             <li><strong>Member list template:</strong> a page built around one list box gives two parts, because Jcink needs two HTML templates. Both go in Admin CP, Skins and Templates, HTML Templates. Paste Part 1 in Member List Headers. It holds the styles, heading, search and tools once, with Jcink's rows placeholder where the cards go. Paste Part 2 in Member List Row. It is one card, and Jcink repeats it for every member. The card uses Jcink's macros for the member name, group, profile link, message link and account pictures.</li>
-            <li><strong>Custom profile fields:</strong> in a member list card, Face claim, Occupation, Facts and other words can show a custom profile field for each member. Click the piece and type its field number from Admin CP, Users and Groups, Custom Profile Fields. For Facts, type a field number for each fact line. The code puts Jcink's field macro in that place. Leave the number empty to keep your sample words.</li>
+            <li><strong>Custom profile fields:</strong> in a member list card, click a content piece and tick Pull content from a custom profile field. Words pieces, buttons, Facts, Numbered rules and Bullet lists can then show custom profile fields for each member. Type the field number from Admin CP, Users and Groups, Custom Profile Fields. For a line piece, type a field number for each line. The code puts Jcink's field macro in that place. Leave a number empty to keep your sample words. Picture addresses and link addresses cannot use custom fields, so pictures keep Use each member's own picture.</li>
           </ul>
           <h3>Pictures and frames</h3>
           <ul class="small">
@@ -145,7 +145,7 @@
           </div>
           <p id="mk-code-intro" class="small">Post templates: paste the full code into a new post with HTML on. Use the full editor, not Quick Edit, because Quick Edit does not start the list script. Page templates: paste it into a new page in Admin CP, Webpage Maker. Your draft stays in this browser.</p>
           <p id="mk-code-intro-split" class="small" hidden>This is a member list template, so the code has two parts. Both go in Admin CP, Skins and Templates, HTML Templates. Paste Part 1 in Member List Headers. Paste Part 2 in Member List Row. Jcink repeats Part 2 for each member inside Part 1.</p>
-          <p class="small">Outside a member list, Profile and Message buttons build Jcink's own links from the member number you type in the maker. In a member list template, Member List Row uses Jcink's macros for those links and for the custom profile field numbers you set on words pieces. Fill every placeholder box before you copy. Pictures load from your image host links, except member account pictures, which use Jcink's avatar macro in Member List Row. Fonts load from Google Fonts.</p>
+          <p class="small">Outside a member list, Profile and Message buttons build Jcink's own links from the member number you type in the maker. In a member list template, Member List Row uses Jcink's macros for those links and for custom profile fields you tick on content pieces. Fill every placeholder box before you copy. Pictures load from your image host links, except member account pictures, which use Jcink's avatar macro in Member List Row. Fonts load from Google Fonts.</p>
           <p id="mk-problems" class="small mk-note" role="alert" hidden></p>
           <div id="mk-code-single">
             <textarea id="mk-code-out" rows="14" readonly spellcheck="false" aria-label="Your template code"></textarea>
@@ -176,7 +176,7 @@
                 </div>
               </div>
               <p class="small mk-code-where"><strong>Paste in:</strong> Admin CP, Skins and Templates, HTML Templates, Member List Row</p>
-              <p class="small">Paste over the default code and save. It is one card. Jcink repeats it for each member. Name, group tag, Profile and Message buttons use Jcink's Member List Row macros. Face claim, Occupation, Facts and other words use the custom profile field numbers you set on each piece. Member account pictures fill each card with that member's own avatar.</p>
+              <p class="small">Paste over the default code and save. It is one card. Jcink repeats it for each member. Name, group tag, Profile and Message buttons use Jcink's Member List Row macros. A content piece you tick for a custom profile field uses the field number you set on it. Member account pictures fill each card with that member's own avatar.</p>
               <textarea id="mk-code-rows" rows="8" readonly spellcheck="false" aria-label="Member List Row code"></textarea>
             </div>
           </div>
@@ -188,7 +188,7 @@
       </dialog>
     </div>
     <input type="file" id="mk-file-open" accept=".json,application/json" hidden>
-    <script src="/templates/maker/maker.js?v=a2ab22f4c31e" defer></script>
+    <script src="/templates/maker/maker.js?v=345c416d7af0" defer></script>
   </main>
   <footer class="site-footer">
     <div class="footer-inner">
