@@ -376,9 +376,9 @@ function scrollEditorTop(): void {
   requestAnimationFrame(() => window.scrollTo(0, 0));
 }
 
-// Fill the code dialog. A template whose list uses member account pictures has two parts:
-// the Member List Header template (the styles, page and tools once) and the Member List Rows
-// template (one card that repeats for each member).
+// Fill the code dialog. A member list template has two parts: the Member List Header template
+// (the styles, page and tools once) and the Member List Rows template (one card that repeats for
+// each member). A page with one list box splits even without member account pictures.
 function fillCodeDlg(printed: Printed): void {
   const split = !!printed.memberList;
   const single = document.getElementById("mk-code-single");
