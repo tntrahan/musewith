@@ -393,7 +393,7 @@ function draw(): void {
   // Room above the canvas for the picked piece's toolbar, so it never covers a piece at the top.
   host.style.marginTop = view === "edit" ? "40px" : "";
   const shown = view === "look" && testData ? withTestEntries(spec) : spec;
-  const out = printTemplate(shown, { edit: view === "edit" });
+  const out = printTemplate(shown, { edit: view === "edit", sample: true });
   const testBtn = $("#mk-test") as HTMLButtonElement;
   const canTest = view === "look" && spec.items.some((i) => i.kind === "listbox");
   testBtn.hidden = !canTest;
@@ -1573,9 +1573,24 @@ function pieceCard(it: Item): HTMLElement {
     if (it.kind === "facts") card.append(h("p", { class: "small" }, 'Write each fact as "Label: words".'));
   }
   if (k.holds === "picture") {
+    const pid = parentsOf(spec!.items).get(it.id);
+    const inList = !!pid && item(pid)?.kind === "listbox";
     const src = h("input", { type: "url", placeholder: "https://", value: it.src ?? "" });
     src.addEventListener("change", () => edit(it.id, (i) => (i.src = src.value.trim())));
-    card.append(field(it.kind === "framer" ? "Picture address (inside the frame)" : "Picture address", src));
+    const picLabel = it.memberPic ? "Sample picture address (maker only)" : it.kind === "framer" ? "Picture address (inside the frame)" : "Picture address";
+    card.append(field(picLabel, src));
+    if (inList) {
+      card.append(
+        check("Use each member's own picture", !!it.memberPic, (v) => edit(it.id, (i) => (i.memberPic = v || undefined))),
+        h(
+          "p",
+          { class: "small" },
+          it.kind === "framer"
+            ? "On the forum, each card puts the listed member's avatar inside this frame, from Jcink's Member List Rows HTML template. The maker keeps your sample pictures. The code uses Jcink's member avatar macro, so the frame image stays the same and each member has their own picture inside it."
+            : "On the forum, each card shows the listed member's avatar, from Jcink's Member List Rows HTML template. The maker keeps your sample pictures. The code uses Jcink's member avatar macro.",
+        ),
+      );
+    }
   }
   if (it.kind === "framer") {
     const frameIn = h("input", { type: "url", placeholder: "https://", value: it.frameSrc ?? "" });
@@ -1626,7 +1641,17 @@ function pieceCard(it: Item): HTMLElement {
     card.append(
       field("Frame image address", frameIn),
       h("p", { class: "small" }, "Link the frame PNG from your image host. It lies over the picture. Its see-through middle shows the picture. Both images need https:// addresses."),
-      ...(inList ? [h("p", { class: "small" }, "In a list, each entry's picture goes in the list table under this piece's address column. The frame image is one address for every entry.")] : []),
+      ...(inList
+        ? [
+            h(
+              "p",
+              { class: "small" },
+              it.memberPic
+                ? "In a list, the picture column holds sample pictures for the maker. With Use each member's own picture on, the code uses the listed member's avatar inside this frame for every card. The frame image is one address for every entry."
+                : "In a list, each entry's picture goes in the list table under this piece's address column. The frame image is one address for every entry.",
+            ),
+          ]
+        : []),
       ...(preview ? [preview, h("p", { class: "small" }, "Drag the blue box on the frame preview to move the opening. Drag its corner dot to resize it. This works with any image host.")] : []),
       ratioNote,
       h("div", { class: "mk-row" }, refind, shapeBtn),
@@ -2041,6 +2066,16 @@ function entriesEditor(it: Item, wide: boolean): HTMLElement[] {
   if (!cols.length) {
     out.push(h("p", { class: "small" }, "Add pieces into this box first, like a name, a face claim and a picture. Each one becomes a column here."));
     return out;
+  }
+  const memberPics = spec!.items.filter((i) => parentsOf(spec!.items).get(i.id) === it.id && i.memberPic);
+  if (memberPics.length) {
+    out.push(
+      h(
+        "p",
+        { class: "small" },
+        "Member account pictures are on. On the forum each card shows the listed member's own avatar. The picture columns here are sample pictures for the maker, and the printed code uses the avatar macro instead.",
+      ),
+    );
   }
   if (!wide) out.push(h("p", { class: "small" }, "The first entry is the one you edit on the page. Every entry uses the same layout. See it as it will look shows the finished list."));
   const q = wide ? wideQuery.trim().toLowerCase() : "";

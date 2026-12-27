@@ -154,6 +154,10 @@ export interface Item {
   // A Profile or Message button outside a list: the member's number on the board (Admin CP,
   // Members). In a list, each entry carries its own under "mid".
   member?: string;
+  // A picture inside a list that shows the listed member's own avatar from Jcink's Member List
+  // Rows HTML template (Tracey, 2026-12-27). The printed code puts Jcink's avatar_url macro
+  // in the picture source, while the maker and its preview keep each entry's sample picture.
+  memberPic?: boolean;
   // A sort menu's direction: A to Z (the default) or Z to A.
   sortDir?: "asc" | "desc";
   // A sort menu's option words by piece kind. Empty or missing keeps the piece name.
@@ -335,6 +339,7 @@ export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
       if ((o.x as number) + (o.w as number) > 100 || (o.y as number) + (o.h as number) > 100) return "Bad frame opening";
     }
     if (i.fit !== undefined && (i.kind !== "framer" || (i.fit !== "cover" && i.fit !== "contain"))) return "A framed picture fills or fits its opening";
+    if (i.memberPic !== undefined && (typeof i.memberPic !== "boolean" || k.holds !== "picture")) return "Only a picture can show the member account picture";
     if (i.href !== undefined && (typeof i.href !== "string" || (i.href && !isSafeLink(i.href)))) return "A link must start with https://, / or #";
     if (i.member !== undefined && (typeof i.member !== "string" || !MEMBER_NO.test(i.member))) return "A member number is digits only";
     if (i.sortDir !== undefined && (i.kind !== "sort" || (i.sortDir !== "asc" && i.sortDir !== "desc"))) return "A sort menu sorts A to Z or Z to A";
@@ -643,15 +648,20 @@ function wordsHtml(v: string): string {
 // Jcink's own links for a member's profile and a new message, from their member number.
 // Board-relative, so they work on any board the template is pasted into.
 const memberLink = (kind: string, mid: string) => (!mid ? "#" : kind === "profilebtn" ? `/index.php?showuser=${mid}` : `/index.php?act=Msg&CODE=04&MID=${mid}`);
+// Jcink's Member List Rows HTML template fills this comment with the listed member's full
+// avatar URL. It is the one native way to show each member's own picture without scripting.
+const MEMBER_PIC = "<!-- |avatar_url| -->";
 // Edit-view placeholders for list tools: the printed code fills these with the list script.
 interface EditTools {
   groups: string[];
   tabTitle: string;
 }
-// One piece's inner markup, with an entry's words when it sits in a list.
-function pieceHtml(i: Item, P: string, words: Record<string, string> | undefined, sortOpts = "", editTools: EditTools | null = null): string {
+// One piece's inner markup, with an entry's words when it sits in a list. memberPic prints the
+// member list avatar macro in a list picture's place, so the visible code reflects the account
+// picture. The maker preview and edit view pass false and keep showing the sample pictures.
+function pieceHtml(i: Item, P: string, words: Record<string, string> | undefined, sortOpts = "", editTools: EditTools | null = null, memberPic = false): string {
   const text = words?.[i.id] ?? i.text ?? PIECES[i.kind]?.text ?? "";
-  const src = words?.[`${i.id}.src`] ?? i.src ?? "";
+  const src = memberPic && i.memberPic ? MEMBER_PIC : esc(words?.[`${i.id}.src`] ?? i.src ?? "");
   const href = words?.[`${i.id}.href`] ?? i.href ?? "";
   switch (i.kind) {
     case "heading":
@@ -664,9 +674,9 @@ function pieceHtml(i: Item, P: string, words: Record<string, string> | undefined
     case "picture":
     case "frame":
     case "avatar":
-      return src ? `<img src="${esc(src)}" alt="">` : `<span class="${P}-noimg">Picture</span>`;
+      return src ? `<img src="${src}" alt="">` : `<span class="${P}-noimg">Picture</span>`;
     case "framer": {
-      const under = src ? `<img class="${P}-pic" src="${esc(src)}" alt="">` : `<span class="${P}-pic ${P}-noimg">Picture</span>`;
+      const under = src ? `<img class="${P}-pic" src="${src}" alt="">` : `<span class="${P}-pic ${P}-noimg">Picture</span>`;
       return under + (i.frameSrc ? `<img class="${P}-top" src="${esc(i.frameSrc)}" alt="">` : "");
     }
     case "divider":
@@ -754,8 +764,9 @@ export interface Printed {
 }
 // The template's code. edit: the maker's own view, with every item marked (data-mi). List boxes
 // show their entries at their real width, with the first entry marked for editing and the rest
-// as display copies, so the edit view matches what the buyer pastes.
-export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): Printed {
+// as display copies, so the edit view matches what the buyer pastes. sample: the maker's look
+// preview, which keeps sample pictures where the printed code uses the member list avatar macro.
+export function printTemplate(t: TemplateSpec, opts: { edit?: boolean; sample?: boolean } = {}): Printed {
   const P = templatePrefix(t);
   const { colors, head, body, size, radius } = t.look;
   const parents = parentsOf(t.items);
@@ -784,6 +795,13 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
         i.href?.trim()
           ? "/* Link button: its Link address box in the maker sets this address. */"
           : "/* Link button: no link address yet. Add one under Link address in the maker so the button goes somewhere. */",
+      );
+    }
+    if (i.memberPic && k.holds === "picture" && parents.has(i.id)) {
+      linkNotes.push(
+        i.kind === "framer"
+          ? "/* Framed picture: in Jcink's Member List Rows HTML template, each card puts the listed member's own avatar inside the frame. The maker preview keeps your sample pictures. */"
+          : `/* ${k.label}: in Jcink's Member List Rows HTML template, each card shows the listed member's own avatar. The maker preview keeps your sample pictures. */`,
       );
     }
     if (k.holds !== "member") continue;
@@ -1076,7 +1094,10 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean } = {}): P
     // In the edit view, the list script does not run, so tools show their first look here.
     const edit = opts.edit ? (editTools ?? { groups: [], tabTitle: "Tab 1" }) : null;
     const attrs = marked ? mark(i) : "";
-    return `<div class="${P}-${i.id} ${P}-${i.kind}"${text}${toolAttrs}${attrs}>${pieceHtml(i, P, words, optsFor, edit)}</div>`;
+    // Only the printed code swaps in the member list avatar macro. The edit view and the look
+    // preview keep the sample pictures, because the maker cannot read the board's members.
+    const accountPic = !opts.edit && !opts.sample && parents.has(i.id);
+    return `<div class="${P}-${i.id} ${P}-${i.kind}"${text}${toolAttrs}${attrs}>${pieceHtml(i, P, words, optsFor, edit, accountPic)}</div>`;
   };
   // Entries drawn in the edit view. The rest still print and show in the look preview.
   const EDIT_LIST_SHOW = 24;
