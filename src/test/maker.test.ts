@@ -1074,6 +1074,82 @@ describe("template maker follow-ups", () => {
     expect(checkTemplate(test, FONTS)).toBeNull();
   });
 });
+describe("post template code", () => {
+  it("keeps line breaks in post words as plain text and needs no paragraph or break tags", () => {
+    let t: TemplateSpec = emptyTemplate("post", "Story");
+    const post = addPiece(t, "posttext", null);
+    t = post.t;
+    const quote = addPiece(t, "quote", null);
+    t = quote.t;
+    const text = addPiece(t, "text", null);
+    t = text.t;
+    t = {
+      ...t,
+      items: t.items.map((i) => {
+        if (i.kind === "posttext") return { ...i, text: "First line\nSecond <b>line</b>\n\nNew paragraph with **bold**" };
+        if (i.kind === "quote") return { ...i, text: "A quote line\nA second quote line" };
+        if (i.kind === "text") return { ...i, text: "One\n\nTwo" };
+        return i;
+      }),
+    };
+    expect(checkTemplate(t, FONTS)).toBeNull();
+    const out = printTemplate(t);
+    const P = prefixOf(t.name);
+    expect(out.css).toContain(`.${P}-text, .${P}-quote, .${P}-posttext { white-space: pre-line; }`);
+    expect(out.html).toContain("First line\nSecond &lt;b&gt;line&lt;/b&gt;\n\nNew paragraph with <strong>bold</strong></div>");
+    expect(out.html).toContain("<blockquote>A quote line\nA second quote line</blockquote>");
+    expect(out.html).toContain("One\n\nTwo</div>");
+    expect(out.html).not.toContain("<p>");
+    expect(out.html).not.toContain("<br>");
+    // The maker's preview uses the same plain lines.
+    const preview = printTemplate(t, { sample: true });
+    expect(preview.css).toContain("white-space: pre-line");
+    expect(preview.html).toContain("First line\nSecond &lt;b&gt;line&lt;/b&gt;");
+    // Page templates keep paragraphs and line breaks in their text pieces.
+    const page = { ...t, kind: "page" as const };
+    expect(printTemplate(page).css).not.toContain("white-space: pre-line");
+    expect(printTemplate(page).html).toContain("<p>One</p><p>Two</p>");
+  });
+
+  it("prints post code over lines with notes that name each spot to change", () => {
+    let t: TemplateSpec = emptyTemplate("post", "Notes");
+    const heading = addPiece(t, "heading", null);
+    t = heading.t;
+    const box = addPiece(t, "box", null);
+    t = box.t;
+    const boxItem = t.items.find((i) => i.id === box.id)!;
+    const quote = addPiece(t, "quote", boxItem);
+    t = quote.t;
+    const post = addPiece(t, "posttext", null);
+    t = post.t;
+    t = {
+      ...t,
+      items: t.items.map((i) => {
+        if (i.kind === "heading") return { ...i, text: "Character Name" };
+        if (i.kind === "quote") return { ...i, text: "Line one\nLine two" };
+        return i;
+      }),
+    };
+    expect(checkTemplate(t, FONTS)).toBeNull();
+    const out = printTemplate(t);
+    expect(out.code).toContain("<!-- EDIT HERE: look for the TEXT, IMAGE, BARS and BUTTON notes below. -->");
+    expect(out.code).toContain("<!-- TEXT: heading. Type your words between the tags. -->");
+    expect(out.code).toContain("<!-- TEXT: quote. Type or paste the words between the tags. Line breaks show as you type them. -->");
+    expect(out.code).toContain("<!-- TEXT: post text. Type or paste your post between the tags. Line breaks and blank lines show as you type them. Keep the text touching the tags. -->");
+    expect(out.code).toMatch(new RegExp(`\\n  <div class="mwt-notes-grid">\\n    <!-- TEXT: heading\\.`));
+    // Pieces inside a box are indented, but the quote lines stay unindented for pre-line.
+    expect(out.code).toMatch(new RegExp(`\\n    <div class="mwt-notes-${box.id} mwt-notes-box">\\n      <!-- TEXT: quote\\.`));
+    expect(out.code).toContain("<blockquote>Line one\nLine two</blockquote>");
+    expect(jcinkProblems(out.code)).toEqual([]);
+    // The maker's own views keep flat code, with no notes.
+    for (const opts of [{ edit: true }, { sample: true }]) {
+      const view = printTemplate(t, opts);
+      expect(view.html).not.toContain("<!-- TEXT:");
+      expect(view.code).not.toContain("<!-- EDIT HERE:");
+    }
+  });
+});
+
 describe("paste safety and per-piece customization", () => {
   it("gives unnamed templates their own prefix from their pieces", () => {
     const a = addPiece(emptyTemplate("page", ""), "heading", null).t;

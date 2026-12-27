@@ -54,7 +54,7 @@
           <p class="small">A post template fits inside a post, about 600 px wide. A page template fills a Webpage Maker page.</p>
           <h3>How to paste it</h3>
           <ul class="small">
-            <li><strong>Post template:</strong> copy the code into a post, exactly as copied. It starts and ends with [dohtml] tags, so Jcink shows it as a template.</li>
+            <li><strong>Post template:</strong> copy the code into a post, exactly as copied. It starts and ends with [dohtml] tags, so Jcink shows it as a template. In the code, a note above each spot names what to change, like TEXT for words and IMAGE for pictures. Type or paste post text as plain lines. Line breaks show on their own, so you need no paragraph or break tags.</li>
             <li><strong>Page template:</strong> in Admin CP, paste the code into a new Webpage Maker page.</li>
             <li><strong>Member list template:</strong> a page built around one list box gives two parts, because Jcink needs two HTML templates. Both go in Admin CP, Skins and Templates, HTML Templates. Paste Part 1 in Member List Headers. It holds the styles, heading, search and tools once, with Jcink's rows placeholder where the cards go. Paste Part 2 in Member List Row. It is one card, and Jcink repeats it for every member. The card uses Jcink's macros for the member name, group, profile link, message link and account pictures.</li>
             <li><strong>Custom profile fields:</strong> in a member list card, click a content piece and tick Pull content from a custom profile field. Words pieces, buttons, Facts, Numbered rules and Bullet lists can then show custom profile fields for each member. Type the field number from Admin CP, Users and Groups, Custom Profile Fields. For a line piece, type a field number for each line. The code puts Jcink's field macro in that place. Leave a number empty to keep your sample words. Picture addresses and link addresses cannot use custom fields, so pictures keep Use each member's own picture.</li>
@@ -143,7 +143,7 @@
             <h2 id="mk-code-title">Your code</h2>
             <button type="button" class="mk-x mk-code-close" id="mk-code-close" aria-label="Close">×</button>
           </div>
-          <p id="mk-code-intro" class="small">Post templates: paste the full code into a new post with HTML on. Use the full editor, not Quick Edit, because Quick Edit does not start the list script. Page templates: paste it into a new page in Admin CP, Webpage Maker. Your draft stays in this browser.</p>
+          <p id="mk-code-intro" class="small">Post templates: paste the full code into a new post with HTML on. In the code, a TEXT, IMAGE, BARS or BUTTON note sits above each spot you change. Type or paste post text as plain lines and line breaks show on their own. Use the full editor, not Quick Edit, because Quick Edit does not start the list script. Page templates: paste it into a new page in Admin CP, Webpage Maker. Your draft stays in this browser.</p>
           <p id="mk-code-intro-split" class="small" hidden>This is a member list template, so the code has two parts. Both go in Admin CP, Skins and Templates, HTML Templates. Paste Part 1 in Member List Headers. Paste Part 2 in Member List Row. Jcink repeats Part 2 for each member inside Part 1.</p>
           <p class="small">Outside a member list, Profile and Message buttons build Jcink's own links from the member number you type in the maker. In a member list template, Member List Row uses Jcink's macros for those links and for custom profile fields you tick on content pieces. Fill every placeholder box before you copy. Pictures load from your image host links, except member account pictures, which use Jcink's avatar macro in Member List Row. Fonts load from Google Fonts.</p>
           <p id="mk-problems" class="small mk-note" role="alert" hidden></p>
@@ -188,7 +188,7 @@
       </dialog>
     </div>
     <input type="file" id="mk-file-open" accept=".json,application/json" hidden>
-    <script src="/templates/maker/maker.js?v=bc130d045c99" defer></script>
+    <script src="/templates/maker/maker.js?v=03f8944696b9" defer></script>
   </main>
   <footer class="site-footer">
     <div class="footer-inner">

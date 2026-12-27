@@ -680,6 +680,11 @@ function wordsHtml(v: string): string {
     .map((p) => `<p>${inline(p.trim()).replace(/\n/g, "<br>")}</p>`)
     .join("");
 }
+// Post template words keep their line breaks as typed. With white-space: pre-line in the
+// printed CSS, a buyer can paste a post with lines and needs no paragraph or break tags.
+function proseHtml(v: string): string {
+  return inline(v.replace(/\r\n?/g, "\n").trim());
+}
 // Jcink's own links for a member's profile and a new message, from their member number.
 // Board-relative, so they work on any board the template is pasted into.
 const memberLink = (kind: string, mid: string) => (!mid ? "#" : kind === "profilebtn" ? `/index.php?showuser=${mid}` : `/index.php?act=Msg&CODE=04&MID=${mid}`);
@@ -692,6 +697,46 @@ const MEMBER_GROUP = "<!-- |group| -->";
 const MEMBER_ID = "<!-- |id| -->";
 const MEMBER_PM = "<!-- |pm| -->";
 const memberFieldMacro = (n: number) => `<!-- |field_${n}| -->`;
+// Short notes above the spots a buyer changes in a copied post template, like the notes in the
+// free post templates. They stay out of the maker's own views.
+function postNote(i: Item, words?: Record<string, string>): string {
+  const label = (PIECES[i.kind]?.label ?? "").toLowerCase();
+  const src = words?.[`${i.id}.src`] ?? i.src ?? "";
+  switch (i.kind) {
+    case "posttext":
+      return "TEXT: post text. Type or paste your post between the tags. Line breaks and blank lines show as you type them. Keep the text touching the tags.";
+    case "quote":
+      return "TEXT: quote. Type or paste the words between the tags. Line breaks show as you type them.";
+    case "text":
+      return "TEXT: text. Type or paste the words between the tags. Line breaks and blank lines show as you type them.";
+    case "chips":
+      return "TEXT: chips. Split the words with commas.";
+    case "facts":
+      return "TEXT: facts. Write one per line as Label: words.";
+    case "bars":
+      return "BARS: rename the labels and change each %.";
+    case "rules":
+      return "TEXT: numbered list. Write one item per line.";
+    case "bullets":
+      return "TEXT: bullet list. Write one item per line.";
+    case "picture":
+    case "avatar":
+    case "frame":
+      return src ? "IMAGE: paste your picture link between the quotes." : "";
+    case "framer":
+      if (!src && !i.frameSrc) return "";
+      return src && i.frameSrc
+        ? "IMAGE: paste your picture link between the quotes. Keep the frame image link."
+        : "IMAGE: paste your picture link between the quotes.";
+    case "button":
+      return "BUTTON: change the words and the link address.";
+    case "profilebtn":
+    case "messagebtn":
+      return "BUTTON: change the words. The link comes from the member number in the maker.";
+    default:
+      return PIECES[i.kind]?.holds === "words" ? `TEXT: ${label}. Type your words between the tags.` : "";
+  }
+}
 // Edit-view placeholders for list tools: the printed code fills these with the list script.
 interface EditTools {
   groups: string[];
@@ -702,7 +747,7 @@ interface EditTools {
 // picture. memberRow prints Jcink's Member List Row macros for the member name, group tag,
 // profile link and message link. The maker preview and edit view pass false and keep showing
 // the sample words and pictures.
-function pieceHtml(i: Item, P: string, words: Record<string, string> | undefined, sortOpts = "", editTools: EditTools | null = null, memberPic = false, memberRow = false): string {
+function pieceHtml(i: Item, P: string, words: Record<string, string> | undefined, sortOpts = "", editTools: EditTools | null = null, memberPic = false, memberRow = false, post = false): string {
   const sampleText = words?.[i.id] ?? i.text ?? PIECES[i.kind]?.text ?? "";
   // A ticked content piece can pull its words or button words from a custom profile field.
   // That field replaces the built-in name and group macros when the buyer chooses it.
@@ -716,9 +761,11 @@ function pieceHtml(i: Item, P: string, words: Record<string, string> | undefined
       return `<h2>${custom ?? inline(text)}</h2>`;
     case "text":
     case "posttext":
-      return custom ? `<p>${custom}</p>` : wordsHtml(text);
+      if (custom) return `<p>${custom}</p>`;
+      return post ? proseHtml(text) : wordsHtml(text);
     case "quote":
-      return `<blockquote>${custom ?? wordsHtml(text)}</blockquote>`;
+      if (custom) return `<blockquote>${custom}</blockquote>`;
+      return `<blockquote>${post ? proseHtml(text) : wordsHtml(text)}</blockquote>`;
     case "picture":
     case "frame":
     case "avatar":
@@ -854,6 +901,7 @@ export function memberListBoxIds(t: TemplateSpec): Set<string> {
 // preview, which keeps sample pictures where the printed code uses the member list avatar macro.
 export function printTemplate(t: TemplateSpec, opts: { edit?: boolean; sample?: boolean } = {}): Printed {
   const P = templatePrefix(t);
+  const post = t.kind === "post";
   const { colors, head, body, size, radius } = t.look;
   const parents = parentsOf(t.items);
   const kids = (boxId: string) => t.items.filter((i) => parents.get(i.id) === boxId).sort(byReading);
@@ -1016,6 +1064,12 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean; sample?: 
     `.${P}-list.${P}-tabbed { grid-template-columns: 1fr; }`,
     `.${P}-credit { margin-top: 12px; text-align: right; font-size: 12px; } .${P}-credit a { color: ${v("muted")}; }`,
   );
+  // Post templates keep the line breaks in prose pieces exactly as typed, so a buyer can
+  // paste a post with lines and needs no paragraph or break tags.
+  if (post) {
+    const prose = (["text", "quote", "posttext"] as const).filter((k) => t.items.some((i) => i.kind === k));
+    if (prose.length) css.push(`${prose.map((k) => `.${P}-${k}`).join(", ")} { white-space: pre-line; }`);
+  }
   // Where a piece sits, its turn and its layer. Pieces start at layer 1, so their z-index
   // is 1 + layer. Boxes keep z-index auto (no stacking context) unless they have a layer,
   // which the print loop writes on the grid child. On phones pieces stack in reading order,
@@ -1215,7 +1269,7 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean; sample?: 
     // Only the printed code swaps in the member list avatar macro. The edit view and the look
     // preview keep the sample pictures, because the maker cannot read the board's members.
     const accountPic = !opts.edit && !opts.sample && parents.has(i.id);
-    return `<div class="${P}-${i.id} ${P}-${i.kind}"${text}${toolAttrs}${attrs}>${pieceHtml(i, P, words, optsFor, edit, accountPic, memberRow)}</div>`;
+    return `<div class="${P}-${i.id} ${P}-${i.kind}"${text}${toolAttrs}${attrs}>${pieceHtml(i, P, words, optsFor, edit, accountPic, memberRow, post)}</div>`;
   };
   // Entries drawn in the edit view. The rest still print and show in the look preview.
   const EDIT_LIST_SHOW = 24;
@@ -1251,6 +1305,18 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean; sample?: 
   }
   const out: string[] = [];
   let memberRow = "";
+  let noted = false;
+  const pad = (n: number) => "  ".repeat(n);
+  // Post templates print one piece per line with short notes above the spots a buyer changes,
+  // like the free post templates. The maker's own views keep flat code and no notes. Prose
+  // pieces keep their lines unindented so white-space: pre-line shows them as typed.
+  const notesOn = post && !opts.edit && !opts.sample;
+  const postPiece = (i: Item, level: number, words?: Record<string, string>, editTools: EditTools | null = null) => {
+    const html = pieceEl(i, words, editTools);
+    const note = notesOn ? postNote(i, words) : "";
+    if (note) noted = true;
+    return `${note ? `${pad(level)}<!-- ${note} -->\n` : ""}${pad(level)}${html}`;
+  };
   for (const i of top) {
     desk.push(`.${P}-${i.id} { ${place(i, 0, 0)} }`);
     if (isBox(i) && i.layer) desk.push(`.${P}-grid > .${P}-${i.id} { z-index: ${i.layer}; }`);
@@ -1258,7 +1324,7 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean; sample?: 
       styleOf(i, `.${P}-${i.id}`);
       const target = TOOL_KINDS.has(i.kind) ? listForTool(t.items, i.id) : null;
       const tools = target ? listTools.get(target) ?? null : null;
-      out.push(pieceEl(i, undefined, tools));
+      out.push(post ? postPiece(i, 2, undefined, tools) : pieceEl(i, undefined, tools));
       continue;
     }
     const inner = kids(i.id);
@@ -1268,7 +1334,12 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean; sample?: 
     }
     if (!i.repeat) {
       boxLook(i, `.${P}-${i.id}`);
-      out.push(`<div class="${P}-${i.id} ${P}-box"${mark(i)}>${inner.map((k) => pieceEl(k, i.repeat?.entries[0])).join("")}</div>`);
+      if (post) {
+        const inside = inner.map((k) => postPiece(k, 3)).join("\n");
+        out.push(`${pad(2)}<div class="${P}-${i.id} ${P}-box"${mark(i)}>${inside ? `\n${inside}\n${pad(2)}` : ""}</div>`);
+      } else {
+        out.push(`<div class="${P}-${i.id} ${P}-box"${mark(i)}>${inner.map((k) => pieceEl(k)).join("")}</div>`);
+      }
       continue;
     }
     // A list: each entry is the box, its pieces on the box's own grid. The edit view draws
@@ -1294,8 +1365,22 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean; sample?: 
     if (splitMemberList && memberListBox(i)) {
       // Jcink repeats the Member List Row template where this placeholder sits. The row is one
       // card built from the first entry, with Jcink's row macros for member data.
-      out.push(`<div class="${P}-${i.id} ${P}-list"><% MEMBERLIST_ROWS %></div>`);
-      memberRow = `<div class="${P}-entry">${inner.map((k) => pieceEl(k, i.repeat!.entries[0], null, true, true)).join("")}</div>`;
+      out.push(`${post ? pad(2) : ""}<div class="${P}-${i.id} ${P}-list"><% MEMBERLIST_ROWS %></div>`);
+      const rowKids = inner.map((k) => pieceEl(k, i.repeat!.entries[0], null, true, true));
+      memberRow = post
+        ? `<div class="${P}-entry">\n${rowKids.map((s) => `${pad(1)}${s}`).join("\n")}\n</div>`
+        : `<div class="${P}-entry">${rowKids.join("")}</div>`;
+      continue;
+    }
+    if (post) {
+      // Lists in a post template get one entry per block, with no notes repeated for each entry.
+      const entries = i.repeat.entries
+        .map((e) => {
+          const cells = inner.map((k) => `${pad(4)}${pieceEl(k, e)}`).join("\n");
+          return `${pad(3)}<div class="${P}-entry">${cells ? `\n${cells}\n${pad(3)}` : ""}</div>`;
+        })
+        .join("\n");
+      out.push(`${pad(2)}<div class="${P}-${i.id} ${P}-list">${entries ? `\n${entries}\n${pad(2)}` : ""}</div>`);
       continue;
     }
     const entries = i.repeat.entries.map((e) => `<div class="${P}-entry">${inner.map((k) => pieceEl(k, e)).join("")}</div>`).join("");
@@ -1305,9 +1390,14 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean; sample?: 
   css.push(`@media (max-width: ${MAKER_PHONE}px) {\n  .${P}-grid, .${P}-box, .${P}-entry { display: flex; flex-direction: column; gap: 8px; }\n  .${P}-list { grid-template-columns: 1fr !important; }\n  .${P} img { height: auto; aspect-ratio: 1; }\n}`);
   const hasScript = t.items.some((i) => i.kind === "search" || i.kind === "sort" || i.kind === "groupbuttons" || i.kind === "tabs");
   const script = hasScript && !opts.edit ? listScript(P) : "";
-  const html = `<div class="${P}"><div class="${P}-grid">${out.join("")}</div><div class="${P}-credit"><a href="https://musewith.app">made with MuseWith</a></div></div>`;
+  const credit = `<div class="${P}-credit"><a href="https://musewith.app">made with MuseWith</a></div>`;
+  const html = post
+    ? `<div class="${P}">\n${pad(1)}<div class="${P}-grid">\n${out.join("\n")}\n${pad(1)}</div>\n${pad(1)}${credit}\n</div>`
+    : `<div class="${P}"><div class="${P}-grid">${out.join("")}</div>${credit}</div>`;
   const styles = css.join("\n");
-  const inner = `<style>\n${styles}\n</style>\n${html}${script ? `\n<script>${script}</script>` : ""}`;
+  // A short guide at the top of a copied post template points to the notes inside.
+  const guide = notesOn && noted ? "<!-- EDIT HERE: look for the TEXT, IMAGE, BARS and BUTTON notes below. -->\n" : "";
+  const inner = `<style>\n${styles}\n</style>\n${guide}${html}${script ? `\n<script>${script}</script>` : ""}`;
   if (splitMemberList) {
     // Both parts go in Admin CP, Skins and Templates, HTML Templates, so neither takes a
     // [dohtml] wrapper.
