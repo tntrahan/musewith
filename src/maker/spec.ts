@@ -159,9 +159,12 @@ export interface Item {
   // Row HTML template (Tracey, 2026-12-27). The printed code puts Jcink's avatar_url macro
   // in the picture source, while the maker and its preview keep each entry's sample picture.
   memberPic?: boolean;
-  // A custom profile field number for a words piece in Jcink's Member List Row template
-  // (Tracey, 2026-12-27). Each fact line takes its own field number. The printed row puts
-  // <!-- |field_N| --> in the piece's place, while the maker and previews keep sample words.
+  // Ticked in the maker when a content piece in Jcink's Member List Row template pulls its
+  // content from a custom profile field (Tracey, 2026-12-27). A words piece or button uses
+  // memberField. A line piece (Facts, Numbered rules or Bullet list) uses one field per line in
+  // memberLineFields. The printed row puts <!-- |field_N| --> in the piece's place, while the
+  // maker and previews keep sample words.
+  memberFieldOn?: boolean;
   memberField?: number;
   memberLineFields?: number[];
   // A sort menu's direction: A to Z (the default) or Z to A.
@@ -241,6 +244,15 @@ export const PIECES: Record<string, PieceKind> = {
   bullets: { label: "Bullet list", groups: ["Guidebooks and rules"], holds: "lines", text: "First point\nSecond point\nThird point", w: 24, h: 10 },
 };
 export const isBox = (i: Item) => i.kind === "box" || i.kind === "listbox";
+// Pieces that can pull their content from a custom profile field in Jcink's Member List Row
+// template. Link and member buttons take the field for their words. Line pieces take one
+// field for each line. Picture sources and link addresses stay out because Jcink field macros
+// are text, never attribute safe.
+export const pieceTakesMemberField = (kind: string): boolean => {
+  const k = PIECES[kind];
+  return !!k && (k.holds === "words" || k.holds === "link" || k.holds === "member");
+};
+export const pieceTakesMemberLines = (kind: string): boolean => kind === "facts" || kind === "rules" || kind === "bullets";
 // Pieces drawn as a button: the button look (Item.box) styles the link itself.
 export const BUTTON_KINDS = new Set(["button", "profilebtn", "messagebtn"]);
 
@@ -351,10 +363,11 @@ export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
     }
     if (i.fit !== undefined && (i.kind !== "framer" || (i.fit !== "cover" && i.fit !== "contain"))) return "A framed picture fills or fits its opening";
     if (i.memberPic !== undefined && (typeof i.memberPic !== "boolean" || k.holds !== "picture")) return "Only a picture can show the member account picture";
-    if (i.memberField !== undefined && (k.holds !== "words" || i.kind === "name" || i.kind === "group" || !isInt(i.memberField, 1, MEMBER_FIELD_MAX))) return `A custom profile field number is 1 to ${MEMBER_FIELD_MAX}`;
+    if (i.memberFieldOn !== undefined && typeof i.memberFieldOn !== "boolean") return "Bad custom profile field setting";
+    if (i.memberField !== undefined && (!pieceTakesMemberField(i.kind) || !isInt(i.memberField, 1, MEMBER_FIELD_MAX))) return `A custom profile field number is 1 to ${MEMBER_FIELD_MAX}`;
     if (
       i.memberLineFields !== undefined &&
-      (i.kind !== "facts" || !Array.isArray(i.memberLineFields) || i.memberLineFields.length > 100 || i.memberLineFields.some((v) => !isInt(v, 0, MEMBER_FIELD_MAX)))
+      (!pieceTakesMemberLines(i.kind) || !Array.isArray(i.memberLineFields) || i.memberLineFields.length > 100 || i.memberLineFields.some((v) => !isInt(v, 0, MEMBER_FIELD_MAX)))
     )
       return `A custom profile field number is 1 to ${MEMBER_FIELD_MAX}`;
     if (i.href !== undefined && (typeof i.href !== "string" || (i.href && !isSafeLink(i.href)))) return "A link must start with https://, / or #";
@@ -691,10 +704,11 @@ interface EditTools {
 // the sample words and pictures.
 function pieceHtml(i: Item, P: string, words: Record<string, string> | undefined, sortOpts = "", editTools: EditTools | null = null, memberPic = false, memberRow = false): string {
   const sampleText = words?.[i.id] ?? i.text ?? PIECES[i.kind]?.text ?? "";
-  // Name and group have their own Jcink row macros. Other words pieces can use a custom profile
-  // field number set in the maker, and each fact line can use its own field.
-  const custom = memberRow && i.memberField && i.kind !== "name" && i.kind !== "group" ? memberFieldMacro(i.memberField) : null;
+  // A ticked content piece can pull its words or button words from a custom profile field.
+  // That field replaces the built-in name and group macros when the buyer chooses it.
+  const custom = memberRow && i.memberField && pieceTakesMemberField(i.kind) ? memberFieldMacro(i.memberField) : null;
   const text = custom ?? sampleText;
+  const lineField = (idx: number) => (memberRow ? i.memberLineFields?.[idx] ?? 0 : 0);
   const src = memberPic && i.memberPic ? MEMBER_PIC : esc(words?.[`${i.id}.src`] ?? i.src ?? "");
   const href = words?.[`${i.id}.href`] ?? i.href ?? "";
   switch (i.kind) {
@@ -718,12 +732,12 @@ function pieceHtml(i: Item, P: string, words: Record<string, string> | undefined
     case "shape":
       return `<span class="${P}-shape"></span>`;
     case "button":
-      return `<a class="${P}-btn" href="${esc(href || "#")}">${inline(text)}</a>`;
+      return `<a class="${P}-btn" href="${esc(href || "#")}">${custom ?? inline(text)}</a>`;
     case "profilebtn":
     case "messagebtn": {
       if (memberRow) {
         const href = i.kind === "profilebtn" ? `/index.php?showuser=${MEMBER_ID}` : MEMBER_PM;
-        return `<a class="${P}-btn" href="${href}">${inline(text)}</a>`;
+        return `<a class="${P}-btn" href="${href}">${custom ?? inline(text)}</a>`;
       }
       const mid = (words ? words.mid : i.member)?.trim() ?? "";
       return `<a class="${P}-btn" href="${esc(memberLink(i.kind, mid))}">${inline(text)}</a>`;
@@ -737,8 +751,9 @@ function pieceHtml(i: Item, P: string, words: Record<string, string> | undefined
         .map((c) => `<span class="${P}-chip">${inline(c)}</span>`)
         .join("");
     case "name":
-      return memberRow ? MEMBER_NAME : inline(text);
+      return custom ?? (memberRow ? MEMBER_NAME : inline(text));
     case "group":
+      if (custom) return `<span class="${P}-chip">${custom}</span>`;
       if (memberRow) return `<span class="${P}-chip">${MEMBER_GROUP}</span>`;
       return `<span class="${P}-chip" data-group="${esc(text)}">${inline(text)}</span>`;
     case "bars":
@@ -750,20 +765,23 @@ function pieceHtml(i: Item, P: string, words: Record<string, string> | undefined
         })
         .join("");
     case "facts": {
-      const lineFields = memberRow ? i.memberLineFields ?? [] : [];
       return `<dl>${linesOf(sampleText)
         .map((l, idx) => {
           const at = l.indexOf(":");
-          const field = lineFields[idx] ?? 0;
+          const field = lineField(idx);
           const value = field > 0 ? memberFieldMacro(field) : inline(at > 0 ? l.slice(at + 1).trim() : l);
           return at > 0 ? `<dt>${inline(l.slice(0, at).trim())}</dt><dd>${value}</dd>` : `<dd>${value}</dd>`;
         })
         .join("")}</dl>`;
     }
     case "rules":
-      return `<ol>${linesOf(text).map((l) => `<li>${inline(l)}</li>`).join("")}</ol>`;
+      return `<ol>${linesOf(sampleText)
+        .map((l, idx) => `<li>${lineField(idx) > 0 ? memberFieldMacro(lineField(idx)) : inline(l)}</li>`)
+        .join("")}</ol>`;
     case "bullets":
-      return `<ul>${linesOf(text).map((l) => `<li>${inline(l)}</li>`).join("")}</ul>`;
+      return `<ul>${linesOf(sampleText)
+        .map((l, idx) => `<li>${lineField(idx) > 0 ? memberFieldMacro(lineField(idx)) : inline(l)}</li>`)
+        .join("")}</ul>`;
     case "search": {
       const words = text.trim() || "Search";
       return `<input type="search" class="${P}-search" placeholder="${esc(words)}" aria-label="${esc(words)}">`;
@@ -877,16 +895,16 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean; sample?: 
     const holder = parents.has(i.id) ? t.items.find((x) => x.id === parents.get(i.id)) : undefined;
     const inMemberRow = splitMemberList && !!holder && memberListBox(holder);
     if (inMemberRow) {
-      if (i.memberField && k.holds === "words" && i.kind !== "name" && i.kind !== "group") {
+      if (i.memberField && pieceTakesMemberField(i.kind)) {
         linkNotes.push(
           `/* ${k.label}: in Jcink's Member List Row HTML template this uses custom profile field ${i.memberField}. Set up field ${i.memberField} in Admin CP, Users and Groups, Custom Profile Fields. The maker keeps your sample words for the preview. */`,
         );
       }
-      if (i.kind === "facts") {
+      if (pieceTakesMemberLines(i.kind)) {
         const fields = [...new Set((i.memberLineFields ?? []).filter((n) => n > 0))];
         if (fields.length) {
           linkNotes.push(
-            `/* Facts: in Jcink's Member List Row HTML template these lines use custom profile fields ${fields.join(", ")}. Set up these fields in Admin CP, Users and Groups, Custom Profile Fields. Lines without a field keep your sample words. */`,
+            `/* ${k.label}: in Jcink's Member List Row HTML template these lines use custom profile fields ${fields.join(", ")}. Set up these fields in Admin CP, Users and Groups, Custom Profile Fields. Lines without a field keep your sample words. */`,
           );
         }
       }
