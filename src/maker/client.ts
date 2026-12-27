@@ -377,6 +377,8 @@ function draw(): void {
   if (!spec) return;
   if (picked && !item(picked)) clearPicked();
   extraPicked = extraPicked.filter((id) => id !== picked && !!item(id));
+  // The editor is locked to the viewport, so a stray scroll never hides the toolbar.
+  if (document.documentElement.classList.contains("mk-editing") && window.scrollY !== 0) window.scrollTo(0, 0);
   const app = document.getElementById("mk-app");
   app?.classList.toggle("mk-looking", view === "look");
   const phoneNote = document.getElementById("mk-phone-note");
@@ -2406,6 +2408,7 @@ function start(kind: "post" | "page"): void {
 // The intro stays open on the start screen and folds into its compact info bar while editing.
 function setEditing(on: boolean): void {
   document.body.classList.toggle("mk-editing", on);
+  document.documentElement.classList.toggle("mk-editing", on);
   const intro = document.getElementById("mk-intro") as HTMLDetailsElement | null;
   if (intro) intro.open = !on;
 }

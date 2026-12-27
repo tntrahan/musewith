@@ -188,6 +188,8 @@ Done on `dev` 2026-12-26. Preview and Phone hide both sidebars so the sample pos
 
 Main background follow-up (2026-12-26): the main background now takes a fill, None for see-through, a gradient with an angle, and a background picture, like a box. The controls sit in Look, Main background. Contrast advice skips words that sit straight on a see-through or picture background. A test covers each mode and bad values, and the default template output is unchanged.
 
+Editor scroll and drawer fit (2026-12-26): while editing, the body is fixed to the viewport and the site footer is hidden, so the window cannot scroll and the toolbar with Edit, Preview and Phone stays at the top. The Add drawer is 250 px wide and tile labels wrap inside the tile, so "Subheading" and the other long labels fit. Checked at 1440 px, 1280 px and 900 px.
+
 Release gates (not polish): real Jcink paste test by Tracey (including a framed list, Profile and Message links, full editor), install guide paste spots, Stripe and payment gates ($5 with a skin, $8 alone), paid credit removal, links from Free templates and the Skin Builder, remove beta and noindex, run the full test suite and `scripts/e2e-maker.ts` in an environment with Playwright browsers, and `/api/made` under `wrangler dev` with a large list.
 
 ## Order
