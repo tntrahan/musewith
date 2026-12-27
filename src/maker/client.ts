@@ -25,6 +25,7 @@ import {
   FRAMER_OPENING,
   fontHref,
   measureWindowFromAlpha,
+  matchFrameShape as fitFramerShape,
   moveItems,
   pictureTarget,
   ratioOff,
@@ -79,6 +80,7 @@ import {
   setFrame,
   copyItem,
   parentsOf,
+  pieceWidthPx,
   lookFromSkin,
   STARTERS,
   starterTemplate,
@@ -1541,10 +1543,13 @@ async function matchFrameShape(id: string, url: string): Promise<void> {
     note("Could not read the frame image size. Check the address and the image host.");
     return;
   }
-  const widthPx = it.frame.w * colPx(spec.kind);
-  const rows = Math.max(1, Math.round(widthPx / (info.width / info.height) / MAKER_ROW));
-  change(setFrame(spec, id, { ...it.frame, h: rows }));
-  note("The piece now has the frame image's width and height.");
+  const boxId = parentsOf(spec.items).get(id);
+  const boxBefore = boxId ? spec.items.find((x) => x.id === boxId) : undefined;
+  const next = fitFramerShape(spec, id, info.width, info.height);
+  const boxAfter = boxId ? next.items.find((x) => x.id === boxId) : undefined;
+  change(next);
+  const grew = !!boxBefore && !!boxAfter && boxAfter.frame.h > boxBefore.frame.h;
+  note(grew ? "The piece now has the frame image's width and height. Its box grew to keep it inside." : "The piece now has the frame image's width and height.");
 }
 
 function pieceCard(it: Item): HTMLElement {
@@ -1609,7 +1614,7 @@ function pieceCard(it: Item): HTMLElement {
     const ratioNote = h("p", { class: "small mk-warn", hidden: "hidden" }, "");
     if (it.frameSrc) {
       const url = it.frameSrc;
-      const wpx = it.frame.w * colPx(spec!.kind);
+      const wpx = pieceWidthPx(spec!, it);
       const hpx = it.frame.h * MAKER_ROW;
       void imageSize(url).then((sz) => {
         if (!sz || !ratioOff(wpx, hpx, sz.width, sz.height)) return;
@@ -1625,7 +1630,7 @@ function pieceCard(it: Item): HTMLElement {
       ...(preview ? [preview, h("p", { class: "small" }, "Drag the blue box on the frame preview to move the opening. Drag its corner dot to resize it. This works with any image host.")] : []),
       ratioNote,
       h("div", { class: "mk-row" }, refind, shapeBtn),
-      h("p", { class: "small" }, "Find the opening reads the frame PNG and keeps the picture inside its see-through part. Match frame image shape sets the piece height to the frame PNG's width and height. If the image host blocks reading, drag the opening box on the preview or set the numbers by hand."),
+      h("p", { class: "small" }, "Find the opening reads the frame PNG and keeps the picture inside its see-through part. Match frame image shape sets the piece height to the frame PNG's width and height. Inside a box, the box grows so the piece stays inside and repeats in every list entry. If the image host blocks reading, drag the opening box on the preview or set the numbers by hand."),
       h(
         "div",
         { class: "mk-row" },
