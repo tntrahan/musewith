@@ -58,6 +58,7 @@ import {
   BUTTON_KINDS,
   listColumns,
   listForTool,
+  memberListBoxIds,
   MAKER_COLS,
   MAKER_ROW,
   MAKER_ROWS_MAX,
@@ -376,8 +377,8 @@ function scrollEditorTop(): void {
   requestAnimationFrame(() => window.scrollTo(0, 0));
 }
 
-// Fill the code dialog. A member list template has two parts: the Member List Header template
-// (the styles, page and tools once) and the Member List Rows template (one card that repeats for
+// Fill the code dialog. A member list template has two parts: the Member List Headers template
+// (the styles, page and tools once) and the Member List Row template (one card that repeats for
 // each member). A page with one list box splits even without member account pictures.
 function fillCodeDlg(printed: Printed): void {
   const split = !!printed.memberList;
@@ -401,7 +402,7 @@ function fillCodeDlg(printed: Printed): void {
     const s = document.getElementById(id);
     if (s) s.textContent = "";
   }
-  for (const [id, words] of [["mk-copy", "Copy the code"], ["mk-copy-head", "Copy the header code"], ["mk-copy-rows", "Copy the rows code"]] as const) {
+  for (const [id, words] of [["mk-copy", "Copy the code"], ["mk-copy-head", "Copy the Part 1 code"], ["mk-copy-rows", "Copy the Part 2 code"]] as const) {
     const b = document.getElementById(id);
     if (b) b.textContent = words;
   }
@@ -1603,6 +1604,18 @@ function pieceCard(it: Item): HTMLElement {
     if (k.holds === "words" || k.holds === "lines") card.append(h("p", { class: "small" }, "Wrap words in **two stars** for bold or *one star* for italic. Three stars make both."));
     if (it.kind === "bars") card.append(h("p", { class: "small" }, 'Write each bar as "Label: 70" for 70%.'));
     if (it.kind === "facts") card.append(h("p", { class: "small" }, 'Write each fact as "Label: words".'));
+    const holder = parentsOf(spec!.items).get(it.id);
+    if (holder && memberListBoxIds(spec!).has(holder) && (it.kind === "name" || it.kind === "group")) {
+      card.append(
+        h(
+          "p",
+          { class: "small" },
+          it.kind === "name"
+            ? "In Jcink's Member List Row template this piece uses Jcink's name macro, so each card shows that member's linked name. The maker keeps your sample words for the preview."
+            : "In Jcink's Member List Row template this piece uses Jcink's group macro, so each card shows that member's group. The maker keeps your sample words for the preview.",
+        ),
+      );
+    }
   }
   if (k.holds === "picture") {
     const pid = parentsOf(spec!.items).get(it.id);
@@ -1618,8 +1631,8 @@ function pieceCard(it: Item): HTMLElement {
           "p",
           { class: "small" },
           it.kind === "framer"
-            ? "On the forum, each card puts the listed member's avatar inside this frame. The maker keeps your sample pictures. The code has a Member List Header part and one card row for Member List Rows, so the frame image stays the same and each member has their own picture inside it."
-            : "On the forum, each card shows the listed member's avatar. The maker keeps your sample pictures. The code has a Member List Header part and one card row for Member List Rows, so each member has their own picture.",
+            ? "On the forum, each card puts the listed member's avatar inside this frame. The maker keeps your sample pictures. The code has a Member List Headers part and one card for Member List Row, so the frame image stays the same and each member has their own picture inside it."
+            : "On the forum, each card shows the listed member's avatar. The maker keeps your sample pictures. The code has a Member List Headers part and one card for Member List Row, so each member has their own picture.",
         ),
       );
     }
@@ -1679,7 +1692,7 @@ function pieceCard(it: Item): HTMLElement {
               "p",
               { class: "small" },
               it.memberPic
-                ? "In a list, the picture column holds sample pictures for the maker. With Use each member's own picture on, the printed Member List Rows part puts the listed member's avatar inside this frame, and that one card row repeats for each member. The frame image is one address for every entry."
+                ? "In a list, the picture column holds sample pictures for the maker. With Use each member's own picture on, the printed Member List Row part puts the listed member's avatar inside this frame, and that one card repeats for each member. The frame image is one address for every entry."
                 : "In a list, each entry's picture goes in the list table under this piece's address column. The frame image is one address for every entry.",
             ),
           ]
@@ -1700,12 +1713,19 @@ function pieceCard(it: Item): HTMLElement {
     );
   }
   if (k.holds === "member") {
-    const inList = (() => {
-      const p = parentsOf(spec!.items).get(it.id);
-      return !!p && item(p)?.kind === "listbox";
-    })();
+    const pid = parentsOf(spec!.items).get(it.id);
+    const inList = !!pid && item(pid)?.kind === "listbox";
+    const inMemberRow = !!pid && memberListBoxIds(spec!).has(pid);
     const what = it.kind === "profilebtn" ? "opens the member's profile" : "starts a message to the member";
-    if (inList) card.append(h("p", { class: "small" }, `This button ${what}. Each entry's member number goes in the list's table, under Member number.`));
+    if (inMemberRow) {
+      card.append(
+        h(
+          "p",
+          { class: "small" },
+          `This button ${what}. In Jcink's Member List Row template it uses Jcink's ${it.kind === "profilebtn" ? "id macro for the member's profile link" : "pm macro for a new message to the member"}, so each card goes to its own member. The maker keeps your sample button for the preview.`,
+        ),
+      );
+    } else if (inList) card.append(h("p", { class: "small" }, `This button ${what}. Each entry's member number goes in the list's table, under Member number.`));
     else {
       const no = h("input", { type: "text", inputmode: "numeric", pattern: "[0-9]*", maxlength: "9", placeholder: "12", value: it.member ?? "" });
       no.addEventListener("change", () => edit(it.id, (i) => (i.member = no.value.replace(/\D/g, ""))));
@@ -2099,13 +2119,23 @@ function entriesEditor(it: Item, wide: boolean): HTMLElement[] {
     out.push(h("p", { class: "small" }, "Add pieces into this box first, like a name, a face claim and a picture. Each one becomes a column here."));
     return out;
   }
+  const memberList = memberListBoxIds(spec!).has(it.id);
+  if (memberList) {
+    out.push(
+      h(
+        "p",
+        { class: "small" },
+        "This list makes Jcink's two member list parts. Name, group tag, Profile and Message buttons use Jcink's Member List Row macros. The first entry is the card that repeats in Member List Row. The other entries stay for preview.",
+      ),
+    );
+  }
   const memberPics = spec!.items.filter((i) => parentsOf(spec!.items).get(i.id) === it.id && i.memberPic);
   if (memberPics.length) {
     out.push(
       h(
         "p",
         { class: "small" },
-        "Member account pictures are on. On the forum each card shows the listed member's own avatar. The picture columns here are sample pictures for the maker, and the printed code uses the avatar macro instead. The first entry is the card row that repeats in Member List Rows. The other entries stay for preview.",
+        "Member account pictures are on. On the forum each card shows the listed member's own avatar. The picture columns here are sample pictures for the maker, and the printed code uses the avatar macro instead.",
       ),
     );
   }
@@ -2787,13 +2817,13 @@ function wire(): void {
     });
   };
   wireCopy("mk-copy", "mk-code-out", "mk-copy-status", "Copy the code");
-  wireCopy("mk-copy-head", "mk-code-head", "mk-copy-head-status", "Copy the header code");
-  wireCopy("mk-copy-rows", "mk-code-rows", "mk-copy-rows-status", "Copy the rows code");
+  wireCopy("mk-copy-head", "mk-code-head", "mk-copy-head-status", "Copy the Part 1 code");
+  wireCopy("mk-copy-rows", "mk-code-rows", "mk-copy-rows-status", "Copy the Part 2 code");
   $("#mk-download").addEventListener("click", () => {
     if (!spec) return;
     const printed = printTemplate(spec);
     const text = printed.memberList
-      ? `Member List Header (paste in Admin CP, HTML Templates, Member List Header)\n\n${printed.memberList.header}\n\nMember List Rows (paste in Admin CP, HTML Templates, Member List Rows)\n\n${printed.memberList.rows}`
+      ? `Part 1: Member List Headers\nPaste in Admin CP, Skins and Templates, HTML Templates, Member List Headers.\n\n${printed.memberList.header}\n\nPart 2: Member List Row\nPaste in Admin CP, Skins and Templates, HTML Templates, Member List Row.\n\n${printed.memberList.rows}`
       : printed.code;
     downloadText(`${fileBase(spec)}.txt`, text);
   });
