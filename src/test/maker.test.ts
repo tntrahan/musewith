@@ -1137,6 +1137,9 @@ describe("paste safety and per-piece customization", () => {
     list = lb.t;
     list = addPiece(list, "messagebtn", list.items.find((i) => i.id === lb.id)!).t;
     expect(printTemplate(list).css).toContain("uses the listed member's pm macro");
+    // A button in a member list row needs no member number: Jcink's row macro fills it.
+    expect(designAdvice(list).some((s) => s.includes("Message button") && s.includes("member number"))).toBe(false);
+    expect(designAdvice({ ...list, kind: "post" }).some((s) => s.includes("Message button") && s.includes("member number"))).toBe(true);
     // In a post list that is not a member list, the button still builds its link from the entry.
     expect(printTemplate({ ...list, kind: "post" }).css).toContain("/index.php?act=Msg&CODE=04&MID=N");
   });
