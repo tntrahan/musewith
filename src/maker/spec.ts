@@ -1823,7 +1823,9 @@ export function designAdvice(t: TemplateSpec): string[] {
     }
   }
   // Placeholders to fill before pasting: a Profile or Message button with no member number,
-  // or a Link button with no address, prints href="#".
+  // or a Link button with no address, prints href="#". A button inside a member list row
+  // needs none: Member List Row prints Jcink's id and pm macros for each listed member.
+  const memberLists = memberListBoxIds(t);
   for (const i of t.items) {
     const k = PIECES[i.kind]!;
     const opens = i.kind === "profilebtn" ? "profile" : "message form";
@@ -1831,6 +1833,7 @@ export function designAdvice(t: TemplateSpec): string[] {
     if (k.holds !== "member") continue;
     if (parents.has(i.id)) {
       const holder = t.items.find((x) => x.id === parents.get(i.id));
+      if (holder && memberLists.has(holder.id)) continue;
       if (holder?.repeat && !holder.repeat.entries.some((e) => (e.mid ?? "").trim())) out.push(`${k.label}: add a member number in the list table so the button opens the ${opens}.`);
     } else if (!(i.member ?? "").trim()) out.push(`${k.label}: add a member number so the button opens the ${opens}.`);
   }
