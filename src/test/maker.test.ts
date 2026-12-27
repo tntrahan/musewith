@@ -4,6 +4,7 @@ import { JSDOM } from "jsdom";
 import fontsFile from "../../library/fonts.json";
 import { addPiece, alignItems, applyLook, checkTemplate, copyItem, designAdvice, emptyTemplate, FRAMER_OPENING, isSafeLink, itemLook, listColumns, listForTool, MAKER_COLS, matchFrameShape, measureWindowFromAlpha, moveItems, parentsOf, pasteEntries, pictureTarget, pieceWidthPx, placeItem, prefixOf, printTemplate, ratioOff, removeItem, setFrame, sortColumns, templatePrefix, underAnother, usedFonts, withTestEntries, type TemplateSpec } from "../maker/spec";
 import { jcinkProblems } from "../lite/edit";
+import { checkTemplate as checkMacros } from "../checks/macros";
 
 const FONTS = new Set((fontsFile as { groups: { fonts: string[] }[] }).groups.flatMap((g) => g.fonts));
 const build = () => {
@@ -50,15 +51,19 @@ describe("template maker", () => {
     const out = printTemplate(full);
     expect(prefixOf("Moon lit!")).toBe("mwt-moonlit");
     // A page with one list box is a member list template: the header holds the page once and
-    // the rows part holds one card with the first entry's escaped words.
+    // the rows part holds one card with Jcink's macros for the member name and group.
     expect(out.memberList).toBeDefined();
     const { header, rows } = out.memberList!;
     expect(header.match(/mwt-moonlit-entry"/g)).toBeNull();
     expect(header).toContain("<% MEMBERLIST_ROWS %>");
     expect(rows.match(/mwt-moonlit-entry"/g)).toHaveLength(1);
-    expect(rows).toContain("Ada &lt;b&gt;Vale&lt;/b&gt;");
-    expect(rows).not.toContain("<b>Vale");
+    expect(rows).toContain("<!-- |name| -->");
+    expect(rows).toContain("<!-- |group| -->");
+    expect(rows).not.toContain('data-group="');
+    expect(rows).not.toContain("Ada " );
     expect(rows).not.toContain("Bram Holt");
+    expect(checkMacros("memberlist_head", header)).toEqual([]);
+    expect(checkMacros("memberlist_row", rows)).toEqual([]);
     expect(out.code).toContain("<script>");
     expect(out.code.startsWith("<style>")).toBe(true);
     expect(printTemplate({ ...full, kind: "post" }).code.startsWith("[dohtml]")).toBe(true);
@@ -82,7 +87,7 @@ describe("template maker", () => {
 });
 
 describe("Profile and Message buttons", () => {
-  it("build Jcink's own links from each entry's member number, one number shared by both", () => {
+  it("uses Jcink's member macros in Member List Row and builds links from member numbers in other lists", () => {
     let t: TemplateSpec = emptyTemplate("page", "Members");
     const list = addPiece(t, "listbox", null);
     t = list.t;
@@ -93,9 +98,17 @@ describe("Profile and Message buttons", () => {
     box().repeat!.entries = [{ mid: "12" }, { mid: "" }];
     expect(checkTemplate(t, FONTS)).toBeNull();
     const out = printTemplate(t);
-    const { rows } = out.memberList!;
-    expect(rows).toContain('href="/index.php?showuser=12"');
-    expect(rows).toContain('href="/index.php?act=Msg&amp;CODE=04&amp;MID=12"');
+    const { header, rows } = out.memberList!;
+    expect(checkMacros("memberlist_head", header)).toEqual([]);
+    expect(checkMacros("memberlist_row", rows)).toEqual([]);
+    expect(rows).toContain('href="/index.php?showuser=<!-- |id| -->"');
+    expect(rows).toContain('href="<!-- |pm| -->"');
+    expect(rows).not.toContain("showuser=12");
+    // A list that is not a member list still uses each entry's member number for both links.
+    const post = printTemplate({ ...t, kind: "post" });
+    expect(post.memberList).toBeUndefined();
+    expect(post.html).toContain('href="/index.php?showuser=12"');
+    expect(post.html).toContain('href="/index.php?act=Msg&amp;CODE=04&amp;MID=12"');
     // The look preview shows every entry, including one with no number yet.
     const sample = printTemplate(t, { sample: true });
     expect(sample.html).toContain('href="/index.php?showuser=12"');
@@ -745,7 +758,9 @@ describe("editable widget words and piece styling", () => {
     expect(out.html).toContain("Next line <strong>strong</strong>");
     expect(out.html).toContain("<h2><strong>Title</strong> here</h2>");
     expect(out.html).toContain('placeholder="**Find** me"');
-    expect(out.memberList!.rows).toContain("<strong>Ada</strong> Vale");
+    // The card uses Jcink's name macro, and the look preview keeps the sample bold words.
+    expect(out.memberList!.rows).toContain("<!-- |name| -->");
+    expect(printTemplate(t, { sample: true }).html).toContain("<strong>Ada</strong> Vale");
     expect(out.html).not.toContain("<b>line");
     const dom = new JSDOM(out.code, { runScripts: "dangerously" });
     const doc = dom.window.document;
@@ -1116,12 +1131,14 @@ describe("paste safety and per-piece customization", () => {
     const noMid = structuredClone(old);
     noMid.items[0]!.member = "";
     expect(printTemplate(noMid).css).toContain("Profile button: no member number yet");
-    // A button inside a list says where the number goes and prints Jcink's link form.
+    // A button inside a member list uses Jcink's PM macro in the card.
     let list: TemplateSpec = emptyTemplate("page", "List buttons");
     const lb = addPiece(list, "listbox", null);
     list = lb.t;
     list = addPiece(list, "messagebtn", list.items.find((i) => i.id === lb.id)!).t;
-    expect(printTemplate(list).css).toContain("/index.php?act=Msg&CODE=04&MID=N");
+    expect(printTemplate(list).css).toContain("uses the listed member's pm macro");
+    // In a post list that is not a member list, the button still builds its link from the entry.
+    expect(printTemplate({ ...list, kind: "post" }).css).toContain("/index.php?act=Msg&CODE=04&MID=N");
   });
 
   it("sends words style and fill to the inner chip, search, sort, group button and tab controls", () => {
@@ -1349,8 +1366,11 @@ describe("framed pictures", () => {
     expect(header.match(/<% MEMBERLIST_ROWS %>/g)).toHaveLength(1);
     expect(header).not.toContain(`<div class="${P}-entry"`);
     expect(rows.match(new RegExp(`<div class="${P}-entry"`, "g"))).toHaveLength(1);
-    expect(rows).toContain("Ada Vale");
+    expect(rows).toContain("<!-- |name| -->");
+    expect(rows).not.toContain("Ada Vale");
     expect(rows).not.toContain("Bea Holt");
+    expect(checkMacros("memberlist_head", header)).toEqual([]);
+    expect(checkMacros("memberlist_row", rows)).toEqual([]);
     expect(jcinkProblems(header)).toEqual([]);
     expect(jcinkProblems(rows)).toEqual([]);
     // The look preview and edit view keep every sample entry.
@@ -1372,7 +1392,7 @@ describe("framed pictures", () => {
     expect(printTemplate(extra.t).html).toContain("Ada Vale");
   });
 
-  it("splits member account picture lists into Member List Header and one card row", () => {
+  it("splits member account picture lists into Member List Headers and one card row", () => {
     let t: TemplateSpec = emptyTemplate("page", "Face claims");
     const head = addPiece(t, "heading", null);
     t = head.t;
@@ -1417,11 +1437,13 @@ describe("framed pictures", () => {
     expect(header).not.toContain("https://example.com/sample.png");
     expect(header).not.toContain(`<img class="${P}-pic"`);
     expect(header).not.toContain(`<div class="${P}-entry"`);
-    expect(out.css).toContain("Member List Header HTML template");
-    expect(out.css).toContain("Member List Rows");
-    // The Member List Rows part is one card. Jcink repeats it for each member. Its pictures
-    // use the listed member's avatar, the frame image stays the same, and the first entry's
-    // words fill the card. No styles, script, heading, search or tools repeat with it.
+    expect(out.css).toContain("Member List Headers HTML template");
+    expect(out.css).toContain("Member List Row HTML template");
+    expect(checkMacros("memberlist_head", header)).toEqual([]);
+    expect(checkMacros("memberlist_row", rows)).toEqual([]);
+    // The Member List Row part is one card. Jcink repeats it for each member. Its pictures
+    // use the listed member's avatar, the frame image stays the same, and name and group use
+    // Jcink's macros. No styles, script, heading, search or tools repeat with it.
     expect(rows.match(new RegExp(`<div class="${P}-entry"`, "g"))).toHaveLength(1);
     expect(rows.match(/<!-- \|avatar_url\| -->/g)).toHaveLength(2);
     expect(rows).toContain(`<img class="${P}-pic" src="<!-- |avatar_url| -->" alt="">`);
@@ -1430,7 +1452,8 @@ describe("framed pictures", () => {
     expect(rows).not.toContain("https://example.com/sample.png");
     expect(rows).not.toContain(`${P}-noimg`);
     expect(rows.match(new RegExp(`<img class="${P}-top" src="https://example.com/frame.png" alt="">`, "g"))).toHaveLength(1);
-    expect(rows).toContain("Ada Vale");
+    expect(rows).toContain("<!-- |name| -->");
+    expect(rows).not.toContain("Ada Vale");
     expect(rows).not.toContain("Bea Holt");
     expect(rows).not.toContain(`class="${P}-search"`);
     expect(rows).not.toContain("<h2>Face claims</h2>");
@@ -1472,6 +1495,50 @@ describe("framed pictures", () => {
     const bad = structuredClone(t);
     (bad.items.find((i) => i.id === pic.id) as unknown as Record<string, unknown>).memberPic = "yes";
     expect(checkTemplate(bad, FONTS)).toMatch(/member account picture/);
+  });
+
+  it("uses documented macros in both parts and group buttons read the Jcink-rendered rows", () => {
+    let t: TemplateSpec = emptyTemplate("page", "Roster");
+    const list = addPiece(t, "listbox", null);
+    t = list.t;
+    const box = () => t.items.find((i) => i.id === list.id)!;
+    for (const k of ["avatar", "name", "group", "profilebtn", "messagebtn"]) t = addPiece(t, k, box()).t;
+    t = addPiece(t, "groupbuttons", box()).t;
+    const pic = t.items.find((i) => i.kind === "avatar")!;
+    pic.memberPic = true;
+    pic.src = "https://example.com/sample.png";
+    const P = prefixOf(t.name);
+    expect(checkTemplate(t, FONTS)).toBeNull();
+    const out = printTemplate(t);
+    const { header, rows } = out.memberList!;
+    expect(checkMacros("memberlist_head", header)).toEqual([]);
+    expect(checkMacros("memberlist_row", rows)).toEqual([]);
+    expect(header).toContain("<% MEMBERLIST_ROWS %>");
+    expect(rows).toContain("<!-- |name| -->");
+    expect(rows).toContain("<!-- |group| -->");
+    expect(rows).toContain(`<img src="<!-- |avatar_url| -->" alt="">`);
+    expect(rows).toContain('href="/index.php?showuser=<!-- |id| -->"');
+    expect(rows).toContain('href="<!-- |pm| -->"');
+    expect(rows).not.toContain("data-group");
+    // Jcink fills the row macros before the page reaches the browser. Two such rows must work
+    // with the header's group buttons, which read the group name the macro rendered.
+    const rowFor = (name: string, group: string, id: string) =>
+      rows
+        .replaceAll("<!-- |name| -->", name)
+        .replaceAll("<!-- |group| -->", group)
+        .replaceAll("<!-- |id| -->", id)
+        .replaceAll("<!-- |pm| -->", `/index.php?act=Msg&CODE=04&MID=${id}`)
+        .replaceAll("<!-- |avatar_url| -->", `https://example.com/${id}.png`);
+    const page = header.replace("<% MEMBERLIST_ROWS %>", rowFor("Ada Vale", "Witches", "2") + rowFor("Bram Holt", "Hunters", "3"));
+    const dom = new JSDOM(page, { runScripts: "dangerously" });
+    const doc = dom.window.document;
+    const entries = [...doc.querySelectorAll(`.${P}-entry`)] as HTMLElement[];
+    expect(entries.map((e) => e.querySelector(`.${P}-name`)!.textContent)).toEqual(["Ada Vale", "Bram Holt"]);
+    const buttons = [...doc.querySelectorAll(`.${P}-groups button`)] as HTMLButtonElement[];
+    expect(buttons.map((b) => b.textContent)).toEqual(["All", "Witches", "Hunters"]);
+    buttons.find((b) => b.textContent === "Hunters")!.click();
+    expect(entries.map((e) => !e.hidden)).toEqual([false, true]);
+    dom.window.close();
   });
 });
 

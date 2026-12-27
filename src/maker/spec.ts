@@ -155,7 +155,7 @@ export interface Item {
   // Members). In a list, each entry carries its own under "mid".
   member?: string;
   // A picture inside a list that shows the listed member's own avatar from Jcink's Member List
-  // Rows HTML template (Tracey, 2026-12-27). The printed code puts Jcink's avatar_url macro
+  // Row HTML template (Tracey, 2026-12-27). The printed code puts Jcink's avatar_url macro
   // in the picture source, while the maker and its preview keep each entry's sample picture.
   memberPic?: boolean;
   // A sort menu's direction: A to Z (the default) or Z to A.
@@ -320,7 +320,7 @@ export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
   }
   if (!Array.isArray(s.items) || s.items.length > MAKER_ITEMS_MAX) return `A template holds up to ${MAKER_ITEMS_MAX} pieces`;
   const ids = new Set<string>();
-  // Jcink's Member List Rows template holds one card that repeats for each member, so only
+  // Jcink's Member List Row template holds one card that repeats for each member, so only
   // one list can use member account pictures.
   const kindOf = new Map(s.items.map((i) => [i.id, i.kind]));
   const parentOf = parentsOf(s.items);
@@ -425,7 +425,7 @@ export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
       }
     }
   }
-  if (memberPicLists.size > 1) return "Only one list can use member account pictures, because Jcink's Member List Rows template repeats one card";
+  if (memberPicLists.size > 1) return "Only one list can use member account pictures, because Jcink's Member List Row template repeats one card";
   return null;
 }
 
@@ -658,9 +658,14 @@ function wordsHtml(v: string): string {
 // Jcink's own links for a member's profile and a new message, from their member number.
 // Board-relative, so they work on any board the template is pasted into.
 const memberLink = (kind: string, mid: string) => (!mid ? "#" : kind === "profilebtn" ? `/index.php?showuser=${mid}` : `/index.php?act=Msg&CODE=04&MID=${mid}`);
-// Jcink's Member List Rows HTML template fills this comment with the listed member's full
-// avatar URL. It is the one native way to show each member's own picture without scripting.
+// Jcink's Member List Row HTML template fills these comments from the listed member's account.
+// They are all documented memberlist_row macros (library/jcink/macros.json). Only the avatar URL,
+// member id and PM URL go in attributes. Name and group are text, so they stay inside the tag.
 const MEMBER_PIC = "<!-- |avatar_url| -->";
+const MEMBER_NAME = "<!-- |name| -->";
+const MEMBER_GROUP = "<!-- |group| -->";
+const MEMBER_ID = "<!-- |id| -->";
+const MEMBER_PM = "<!-- |pm| -->";
 // Edit-view placeholders for list tools: the printed code fills these with the list script.
 interface EditTools {
   groups: string[];
@@ -668,8 +673,10 @@ interface EditTools {
 }
 // One piece's inner markup, with an entry's words when it sits in a list. memberPic prints the
 // member list avatar macro in a list picture's place, so the visible code reflects the account
-// picture. The maker preview and edit view pass false and keep showing the sample pictures.
-function pieceHtml(i: Item, P: string, words: Record<string, string> | undefined, sortOpts = "", editTools: EditTools | null = null, memberPic = false): string {
+// picture. memberRow prints Jcink's Member List Row macros for the member name, group tag,
+// profile link and message link. The maker preview and edit view pass false and keep showing
+// the sample words and pictures.
+function pieceHtml(i: Item, P: string, words: Record<string, string> | undefined, sortOpts = "", editTools: EditTools | null = null, memberPic = false, memberRow = false): string {
   const text = words?.[i.id] ?? i.text ?? PIECES[i.kind]?.text ?? "";
   const src = memberPic && i.memberPic ? MEMBER_PIC : esc(words?.[`${i.id}.src`] ?? i.src ?? "");
   const href = words?.[`${i.id}.href`] ?? i.href ?? "";
@@ -697,6 +704,10 @@ function pieceHtml(i: Item, P: string, words: Record<string, string> | undefined
       return `<a class="${P}-btn" href="${esc(href || "#")}">${inline(text)}</a>`;
     case "profilebtn":
     case "messagebtn": {
+      if (memberRow) {
+        const href = i.kind === "profilebtn" ? `/index.php?showuser=${MEMBER_ID}` : MEMBER_PM;
+        return `<a class="${P}-btn" href="${href}">${inline(text)}</a>`;
+      }
       const mid = (words ? words.mid : i.member)?.trim() ?? "";
       return `<a class="${P}-btn" href="${esc(memberLink(i.kind, mid))}">${inline(text)}</a>`;
     }
@@ -707,7 +718,10 @@ function pieceHtml(i: Item, P: string, words: Record<string, string> | undefined
         .filter(Boolean)
         .map((c) => `<span class="${P}-chip">${inline(c)}</span>`)
         .join("");
+    case "name":
+      return memberRow ? MEMBER_NAME : inline(text);
     case "group":
+      if (memberRow) return `<span class="${P}-chip">${MEMBER_GROUP}</span>`;
       return `<span class="${P}-chip" data-group="${esc(text)}">${inline(text)}</span>`;
     case "bars":
       return linesOf(text)
@@ -772,12 +786,27 @@ export interface Printed {
   html: string;
   script: string; // the list script without its tags, for the maker's look preview
   // Set for a member list template: a template built around one list box, or any list that
-  // uses member account pictures. The code then splits into Jcink's Member List Header
+  // uses member account pictures. The code then splits into Jcink's Member List Headers
   // template (header: styles, page, heading, search and tools once, with <% MEMBERLIST_ROWS %>
-  // standing in for the cards) and Member List Rows template (rows: one card that repeats for
-  // each member). A page with one list box is a member list template and always splits, even
-  // without member account pictures. code and html hold the Member List Header part.
+  // standing in for the cards) and Member List Row template (rows: one card that repeats for
+  // each member, with Jcink's row macros for name, group, links and account pictures). A page
+  // with one list box is a member list template and always splits, even without member account
+  // pictures. code and html hold the Member List Headers part.
   memberList?: { header: string; rows: string };
+}
+// The list boxes that print as Jcink's two member list parts: any list using member account
+// pictures, and the one list box of a page template unless Tabs drives it.
+export function memberListBoxIds(t: TemplateSpec): Set<string> {
+  const parents = parentsOf(t.items);
+  const boxes = t.items.filter((b) => b.kind === "listbox" && !!b.repeat);
+  const sole = boxes.length === 1 ? boxes[0] : undefined;
+  const tabbed = !!sole && t.items.some((x) => x.kind === "tabs" && listForTool(t.items, x.id) === sole.id);
+  const out = new Set<string>();
+  for (const b of boxes) {
+    const memberPic = t.items.some((k) => parents.get(k.id) === b.id && k.memberPic && PIECES[k.kind]?.holds === "picture");
+    if (memberPic || (t.kind === "page" && b === sole && !tabbed)) out.add(b.id);
+  }
+  return out;
 }
 // The template's code. edit: the maker's own view, with every item marked (data-mi). List boxes
 // show their entries at their real width, with the first entry marked for editing and the rest
@@ -790,17 +819,14 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean; sample?: 
   const kids = (boxId: string) => t.items.filter((i) => parents.get(i.id) === boxId).sort(byReading);
   const top = t.items.filter((i) => !parents.has(i.id)).sort(byReading);
   // A member list template needs two parts in Jcink's HTML template system: Member List
-  // Header holds the page once and Member List Rows holds one card that repeats for each
+  // Headers holds the page once and Member List Row holds one card that repeats for each
   // member. Any template built around one list box is a member list template. A template with
   // several lists, or a list driven by Tabs (a page of sections, like a guidebook), keeps its
   // single page code unless a list uses member account pictures. The edit view and look
   // preview keep every entry so the maker matches the sample list.
-  const memberPicBox = (b: Item) => b.kind === "listbox" && !!b.repeat && kids(b.id).some((k) => k.memberPic && PIECES[k.kind]?.holds === "picture");
-  const listBoxes = t.items.filter((b) => b.kind === "listbox" && !!b.repeat);
-  const soleList = listBoxes.length === 1 ? listBoxes[0]! : undefined;
-  const tabDriven = !!soleList && t.items.some((x) => x.kind === "tabs" && listForTool(t.items, x.id) === soleList.id);
-  const memberListBox = (b: Item) => memberPicBox(b) || (t.kind === "page" && !!soleList && !tabDriven && b.id === soleList.id);
-  const splitMemberList = !opts.edit && !opts.sample && t.items.some(memberListBox);
+  const memberBoxes = memberListBoxIds(t);
+  const memberListBox = (b: Item) => memberBoxes.has(b.id);
+  const splitMemberList = !opts.edit && !opts.sample && memberBoxes.size > 0;
   // Sort options for one list box. Each words piece gets its own option, keyed by piece id.
   // A name from an older save, keyed by piece kind, still works as a fallback.
   const sortOptsFor = (sortItem: Item) => {
@@ -826,17 +852,25 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean; sample?: 
           : "/* Link button: no link address yet. Add one under Link address in the maker so the button goes somewhere. */",
       );
     }
+    const holder = parents.has(i.id) ? t.items.find((x) => x.id === parents.get(i.id)) : undefined;
+    const inMemberRow = splitMemberList && !!holder && memberListBox(holder);
     if (i.memberPic && k.holds === "picture" && parents.has(i.id)) {
       linkNotes.push(
         i.kind === "framer"
-          ? "/* Framed picture: in the printed code, Jcink's Member List Header HTML template holds the page once and its Member List Rows HTML template holds one card that repeats for each member, with the listed member's own avatar inside the frame. The maker preview keeps your sample pictures. */"
-          : `/* ${k.label}: in the printed code, Jcink's Member List Header HTML template holds the page once and its Member List Rows HTML template holds one card that repeats for each member, with the listed member's own avatar. The maker preview keeps your sample pictures. */`,
+          ? "/* Framed picture: in the printed code, Jcink's Member List Headers HTML template holds the page once and its Member List Row HTML template holds one card that repeats for each member, with the listed member's own avatar inside the frame. The maker preview keeps your sample pictures. */"
+          : `/* ${k.label}: in the printed code, Jcink's Member List Headers HTML template holds the page once and its Member List Row HTML template holds one card that repeats for each member, with the listed member's own avatar. The maker preview keeps your sample pictures. */`,
       );
     }
     if (k.holds !== "member") continue;
     const what = i.kind === "profilebtn" ? "Profile button" : "Message button";
     const opens = i.kind === "profilebtn" ? "profile" : "message form";
-    if (parents.has(i.id)) linkNotes.push(`/* ${what}: each entry's member number builds ${memberLink(i.kind, "N")}. Type it in the Member number column in the maker. */`);
+    if (inMemberRow) {
+      linkNotes.push(
+        i.kind === "profilebtn"
+          ? "/* Profile button: in Jcink's Member List Row HTML template this uses the listed member's id macro, so each card opens its own member's profile. The maker keeps your sample button for the preview. */"
+          : "/* Message button: in Jcink's Member List Row HTML template this uses the listed member's pm macro, so each card starts a message to its own member. The maker keeps your sample button for the preview. */",
+      );
+    } else if (parents.has(i.id)) linkNotes.push(`/* ${what}: each entry's member number builds ${memberLink(i.kind, "N")}. Type it in the Member number column in the maker. */`);
     else {
       const mid = (i.member ?? "").trim();
       linkNotes.push(
@@ -1113,7 +1147,7 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean; sample?: 
   };
   const mark = (i: Item) => (opts.edit ? ` data-mi="${i.id}"` : "");
   const TOOL_KINDS = new Set(["search", "sort", "groupbuttons", "tabs"]);
-  const pieceEl = (i: Item, words?: Record<string, string>, editTools: EditTools | null = null, marked = true) => {
+  const pieceEl = (i: Item, words?: Record<string, string>, editTools: EditTools | null = null, marked = true, memberRow = false) => {
     const k = PIECES[i.kind]!;
     const text = k.holds === "words" || k.holds === "lines" ? ' data-mw-text=""' : "";
     // A list tool names the list box it works on (data-mw-for), so the script scopes it.
@@ -1126,7 +1160,7 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean; sample?: 
     // Only the printed code swaps in the member list avatar macro. The edit view and the look
     // preview keep the sample pictures, because the maker cannot read the board's members.
     const accountPic = !opts.edit && !opts.sample && parents.has(i.id);
-    return `<div class="${P}-${i.id} ${P}-${i.kind}"${text}${toolAttrs}${attrs}>${pieceHtml(i, P, words, optsFor, edit, accountPic)}</div>`;
+    return `<div class="${P}-${i.id} ${P}-${i.kind}"${text}${toolAttrs}${attrs}>${pieceHtml(i, P, words, optsFor, edit, accountPic, memberRow)}</div>`;
   };
   // Entries drawn in the edit view. The rest still print and show in the look preview.
   const EDIT_LIST_SHOW = 24;
@@ -1203,10 +1237,10 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean; sample?: 
       continue;
     }
     if (splitMemberList && memberListBox(i)) {
-      // Jcink repeats the Member List Rows template where this placeholder sits. The row is
-      // one card, built from the first entry, the card the buyer edits on the page.
+      // Jcink repeats the Member List Row template where this placeholder sits. The row is one
+      // card built from the first entry, with Jcink's row macros for member data.
       out.push(`<div class="${P}-${i.id} ${P}-list"><% MEMBERLIST_ROWS %></div>`);
-      memberRow = `<div class="${P}-entry">${inner.map((k) => pieceEl(k, i.repeat!.entries[0])).join("")}</div>`;
+      memberRow = `<div class="${P}-entry">${inner.map((k) => pieceEl(k, i.repeat!.entries[0], null, true, true)).join("")}</div>`;
       continue;
     }
     const entries = i.repeat.entries.map((e) => `<div class="${P}-entry">${inner.map((k) => pieceEl(k, e)).join("")}</div>`).join("");
@@ -1220,7 +1254,8 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean; sample?: 
   const styles = css.join("\n");
   const inner = `<style>\n${styles}\n</style>\n${html}${script ? `\n<script>${script}</script>` : ""}`;
   if (splitMemberList) {
-    // Both parts go in Admin CP HTML Templates, so neither takes a [dohtml] wrapper.
+    // Both parts go in Admin CP, Skins and Templates, HTML Templates, so neither takes a
+    // [dohtml] wrapper.
     return { css: styles, html, code: inner, script, memberList: { header: inner, rows: memberRow } };
   }
   return { css: styles, html, code: t.kind === "post" ? `[dohtml]\n${inner}\n[/dohtml]` : inner, script };
@@ -1237,9 +1272,10 @@ var states=[];
 function target(el){var w=el;while(w&&w.getAttribute&&!w.getAttribute("data-mw-for"))w=w.parentNode;var id=w&&w.getAttribute?w.getAttribute("data-mw-for"):null;return id?root.querySelector("."+C+"-"+id):null;}
 function stateFor(el){if(!el)return null;for(var i=0;i<states.length;i++){if(states[i].el===el)return states[i];}var s={el:el,entries:[].slice.call(el.children),order:[].slice.call(el.children),q:[],g:"",sort:"",dir:1,active:null,tabCount:0,sync:[]};states.push(s);return s;}
 function hide(e,yes){e.hidden=yes;if(yes)e.style.setProperty("display","none","important");else e.style.removeProperty("display");}
-function show(s){s.entries.forEach(function(e){var t=e.textContent.toLowerCase();var tag=e.querySelector("[data-group]");var ok=!s.g||(!!tag&&tag.getAttribute("data-group")===s.g);for(var i=0;ok&&i<s.q.length;i++){if(s.q[i]&&t.indexOf(s.q[i])<0)ok=false;}if(s.active)ok=ok&&e===s.active;hide(e,!ok);});}
+function groupsOf(e){var ts=e.querySelectorAll("[data-group],."+C+"-group"),out=[];for(var j=0;j<ts.length;j++){var n=ts[j].getAttribute("data-group")||ts[j].textContent.trim();if(n&&out.indexOf(n)<0)out.push(n);}return out;}
+function show(s){s.entries.forEach(function(e){var t=e.textContent.toLowerCase();var gs=groupsOf(e);var ok=!s.g||gs.indexOf(s.g)>=0;for(var i=0;ok&&i<s.q.length;i++){if(s.q[i]&&t.indexOf(s.q[i])<0)ok=false;}if(s.active)ok=ok&&e===s.active;hide(e,!ok);});}
 root.querySelectorAll("input."+C+"-search").forEach(function(inp){var s=stateFor(target(inp));if(!s)return;var slot=s.q.length;s.q.push("");inp.addEventListener("input",function(){s.q[slot]=inp.value.toLowerCase().trim();show(s);});});
-root.querySelectorAll("."+C+"-groups").forEach(function(box){var s=stateFor(target(box));if(!s)return;var seen=[];s.entries.forEach(function(e){e.querySelectorAll("[data-group]").forEach(function(t){var n=t.getAttribute("data-group");if(n&&seen.indexOf(n)<0)seen.push(n);});});[box.getAttribute("data-mw-all")||"All"].concat(seen).forEach(function(n,k){var btn=document.createElement("button");btn.type="button";btn.textContent=n;btn.setAttribute("aria-pressed",k?"false":"true");btn.addEventListener("click",function(){s.g=k?n:"";box.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed",x===btn?"true":"false");});show(s);});box.appendChild(btn);});});
+root.querySelectorAll("."+C+"-groups").forEach(function(box){var s=stateFor(target(box));if(!s)return;var seen=[];s.entries.forEach(function(e){groupsOf(e).forEach(function(n){if(seen.indexOf(n)<0)seen.push(n);});});[box.getAttribute("data-mw-all")||"All"].concat(seen).forEach(function(n,k){var btn=document.createElement("button");btn.type="button";btn.textContent=n;btn.setAttribute("aria-pressed",k?"false":"true");btn.addEventListener("click",function(){s.g=k?n:"";box.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed",x===btn?"true":"false");});show(s);});box.appendChild(btn);});});
 function key(e,id){var el=e.getElementsByClassName(C+"-"+id)[0];return el?el.textContent.trim().toLowerCase():"";}
 function sortList(s){var es=s.sort?s.entries.slice():s.order.slice();if(s.sort)es.sort(function(a,d){return key(a,s.sort).localeCompare(key(d,s.sort),undefined,{numeric:true})*s.dir;});es.forEach(function(e){s.el.appendChild(e);});}
 root.querySelectorAll("select."+C+"-sort").forEach(function(sel){var s=stateFor(target(sel));if(!s)return;s.dir=sel.getAttribute("data-mw-dir")==="desc"?-1:1;sel.addEventListener("change",function(){s.sort=sel.value;sortList(s);show(s);});});
@@ -1831,12 +1867,12 @@ export const STARTERS: Record<string, Starter> = {
   faceclaims: {
     label: "Face claim list",
     kind: "page",
-    items: () => seedItems([["heading", 0, 0, 24, 6, { text: "Face claims", st: { align: "center" } }], ["search", 6, 7, 12, 5], ["groupbuttons", 0, 13, 24, 5], ["listbox", 0, 19, 24, 14, { repeat: listOf(3, 3), box: { fill: "panel" } }], ["avatar", 0, 19, 8, 14], ["faceclaim", 9, 20, 15, 4, { st: { font: "head", size: 18 } }], ["name", 9, 24, 15, 4, { st: { size: 14 } }], ["group", 9, 28, 8, 4]]),
+    items: () => seedItems([["heading", 0, 0, 24, 6, { text: "Face claims", st: { align: "center" } }], ["search", 6, 7, 12, 5], ["groupbuttons", 0, 13, 24, 5], ["listbox", 0, 19, 24, 14, { repeat: listOf(3, 3), box: { fill: "panel" } }], ["avatar", 0, 19, 8, 14, { memberPic: true }], ["faceclaim", 9, 20, 15, 4, { st: { font: "head", size: 18 } }], ["name", 9, 24, 15, 4, { st: { size: 14 } }], ["group", 9, 28, 8, 4]]),
   },
   directory: {
     label: "Member directory",
     kind: "page",
-    items: () => seedItems([["heading", 0, 0, 24, 6, { text: "Members", st: { align: "center" } }], ["search", 6, 7, 12, 5], ["listbox", 0, 13, 24, 22, { repeat: listOf(2, 2), box: { fill: "panel", line: "line" } }], ["avatar", 1, 14, 6, 18], ["name", 8, 14, 15, 5], ["occupation", 8, 19, 15, 3], ["facts", 8, 22, 15, 8], ["profilebtn", 8, 30, 7, 4], ["messagebtn", 16, 30, 7, 4]]),
+    items: () => seedItems([["heading", 0, 0, 24, 6, { text: "Members", st: { align: "center" } }], ["search", 6, 7, 12, 5], ["listbox", 0, 13, 24, 22, { repeat: listOf(2, 2), box: { fill: "panel", line: "line" } }], ["avatar", 1, 14, 6, 18, { memberPic: true }], ["name", 8, 14, 15, 5], ["occupation", 8, 19, 15, 3], ["facts", 8, 22, 15, 8], ["profilebtn", 8, 30, 7, 4], ["messagebtn", 16, 30, 7, 4]]),
   },
   guidebook: {
     label: "Guidebook",
@@ -1922,7 +1958,7 @@ const FREE: Record<string, Starter> = {
       ["search", 6, 17, 12, 3],
       ["groupbuttons", 0, 20, 24, 3],
       ["listbox", 0, 24, 24, 20, { repeat: listOf(3, 3), box: { fill: "panel", line: "line" } }],
-      ["avatar", 0, 24, 5, 12],
+      ["avatar", 0, 24, 5, 12, { memberPic: true }],
       ["faceclaim", 6, 24, 18, 4, { st: { color: "accent", font: "head", size: 18 } }],
       ["name", 6, 28, 18, 4, { st: { size: 14 } }],
       ["group", 6, 32, 10, 4],
@@ -1939,7 +1975,7 @@ const FREE: Record<string, Starter> = {
       ["text", 4, 11, 16, 6, { text: "Lorem ipsum dolor sit amet, consectetur adipiscing elit.", st: { align: "center", color: "panel" } }],
       ["search", 6, 18, 12, 4],
       ["listbox", 0, 23, 24, 18, { repeat: listOf(2, 3), box: { fill: "panel", line: "line", lineW: 2 } }],
-      ["avatar", 0, 23, 5, 12],
+      ["avatar", 0, 23, 5, 12, { memberPic: true }],
       ["faceclaim", 6, 23, 18, 4, { st: { color: "accent", font: "head", size: 18 } }],
       ["name", 6, 27, 18, 4, { st: { size: 14 } }],
       ["group", 6, 31, 10, 4],
@@ -1957,7 +1993,7 @@ const FREE: Record<string, Starter> = {
       ["search", 6, 15, 12, 3],
       ["divider", 0, 19, 24, 1],
       ["listbox", 0, 20, 24, 16, { repeat: listOf(2, 3), box: { fill: "panel", line: "line" } }],
-      ["avatar", 0, 20, 4, 10],
+      ["avatar", 0, 20, 4, 10, { memberPic: true }],
       ["faceclaim", 5, 20, 19, 4, { st: { color: "accent", font: "head", size: 18 } }],
       ["name", 5, 24, 19, 4, { st: { size: 14 } }],
       ["group", 5, 28, 10, 4],
@@ -1975,7 +2011,7 @@ const FREE: Record<string, Starter> = {
       ["search", 6, 16, 12, 3],
       ["groupbuttons", 0, 19, 24, 3],
       ["listbox", 0, 23, 24, 20, { repeat: listOf(3, 3), box: { fill: "panel", line: "line" } }],
-      ["avatar", 0, 23, 5, 12],
+      ["avatar", 0, 23, 5, 12, { memberPic: true }],
       ["faceclaim", 6, 23, 18, 4, { st: { color: "accent", font: "head", size: 18 } }],
       ["name", 6, 27, 18, 4, { st: { size: 14 } }],
       ["group", 6, 31, 10, 4],
@@ -1992,7 +2028,7 @@ const FREE: Record<string, Starter> = {
       ["text", 0, 9, 24, 4, { text: "Lorem ipsum dolor sit amet, consectetur adipiscing elit." }],
       ["search", 0, 14, 12, 3],
       ["listbox", 0, 18, 24, 26, { repeat: listOf(2, 2), box: { fill: "panel", line: "line" } }],
-      ["avatar", 0, 18, 6, 16],
+      ["avatar", 0, 18, 6, 16, { memberPic: true }],
       ["name", 7, 18, 16, 4, { st: { size: 18, font: "head" } }],
       ["occupation", 7, 22, 16, 3, { st: { color: "accent" } }],
       ["facts", 7, 25, 16, 8],
@@ -2010,7 +2046,7 @@ const FREE: Record<string, Starter> = {
       ["text", 0, 7, 24, 5, { text: "Lorem ipsum dolor sit amet, consectetur adipiscing elit." }],
       ["search", 0, 13, 12, 3],
       ["listbox", 0, 17, 24, 28, { repeat: listOf(2, 2), box: { fill: "panel", line: "line" } }],
-      ["avatar", 0, 17, 6, 14],
+      ["avatar", 0, 17, 6, 14, { memberPic: true }],
       ["name", 7, 17, 16, 4, { st: { size: 18, font: "head" } }],
       ["group", 7, 21, 8, 4],
       ["occupation", 7, 25, 16, 3],
@@ -2030,7 +2066,7 @@ const FREE: Record<string, Starter> = {
       ["search", 6, 12, 12, 3],
       ["listbox", 0, 16, 24, 30, { repeat: listOf(3, 3), box: { fill: "panel", line: "line" } }],
       ["group", 0, 16, 24, 3, { st: { align: "center", bg: "accent", color: "panel", font: "head" } }],
-      ["avatar", 0, 19, 24, 18],
+      ["avatar", 0, 19, 24, 18, { memberPic: true }],
       ["name", 0, 37, 24, 4, { st: { align: "center", size: 18, font: "head" } }],
       ["occupation", 0, 41, 24, 3, { st: { align: "center", size: 13 } }],
       ["facts", 0, 44, 24, 2],
