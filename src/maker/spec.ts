@@ -771,10 +771,12 @@ export interface Printed {
   css: string;
   html: string;
   script: string; // the list script without its tags, for the maker's look preview
-  // Set when a list uses member account pictures. The code then splits into Jcink's Member
-  // List Header template (header: styles, page, heading, search and tools once, with
-  // <% MEMBERLIST_ROWS %> standing in for the cards) and Member List Rows template (rows: one
-  // card that repeats for each member). code and html hold the Member List Header part.
+  // Set for a member list template: a template built around one list box, or any list that
+  // uses member account pictures. The code then splits into Jcink's Member List Header
+  // template (header: styles, page, heading, search and tools once, with <% MEMBERLIST_ROWS %>
+  // standing in for the cards) and Member List Rows template (rows: one card that repeats for
+  // each member). A page with one list box is a member list template and always splits, even
+  // without member account pictures. code and html hold the Member List Header part.
   memberList?: { header: string; rows: string };
 }
 // The template's code. edit: the maker's own view, with every item marked (data-mi). List boxes
@@ -787,11 +789,17 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean; sample?: 
   const parents = parentsOf(t.items);
   const kids = (boxId: string) => t.items.filter((i) => parents.get(i.id) === boxId).sort(byReading);
   const top = t.items.filter((i) => !parents.has(i.id)).sort(byReading);
-  // A list that uses member account pictures needs Jcink's Member List Rows template, which
-  // repeats one row for each member. The printed code splits so the page, heading, search and
-  // tools sit once in the Member List Header template and only one card sits in Member List
-  // Rows. The edit view and look preview keep every entry so the maker matches the sample list.
-  const memberListBox = (b: Item) => b.kind === "listbox" && !!b.repeat && kids(b.id).some((k) => k.memberPic && PIECES[k.kind]?.holds === "picture");
+  // A member list template needs two parts in Jcink's HTML template system: Member List
+  // Header holds the page once and Member List Rows holds one card that repeats for each
+  // member. Any template built around one list box is a member list template. A template with
+  // several lists, or a list driven by Tabs (a page of sections, like a guidebook), keeps its
+  // single page code unless a list uses member account pictures. The edit view and look
+  // preview keep every entry so the maker matches the sample list.
+  const memberPicBox = (b: Item) => b.kind === "listbox" && !!b.repeat && kids(b.id).some((k) => k.memberPic && PIECES[k.kind]?.holds === "picture");
+  const listBoxes = t.items.filter((b) => b.kind === "listbox" && !!b.repeat);
+  const soleList = listBoxes.length === 1 ? listBoxes[0]! : undefined;
+  const tabDriven = !!soleList && t.items.some((x) => x.kind === "tabs" && listForTool(t.items, x.id) === soleList.id);
+  const memberListBox = (b: Item) => memberPicBox(b) || (t.kind === "page" && !!soleList && !tabDriven && b.id === soleList.id);
   const splitMemberList = !opts.edit && !opts.sample && t.items.some(memberListBox);
   // Sort options for one list box. Each words piece gets its own option, keyed by piece id.
   // A name from an older save, keyed by piece kind, still works as a fallback.

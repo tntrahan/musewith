@@ -49,13 +49,26 @@ describe("template maker", () => {
     expect(checkTemplate(full, FONTS)).toBeNull();
     const out = printTemplate(full);
     expect(prefixOf("Moon lit!")).toBe("mwt-moonlit");
-    expect(out.html.match(/mwt-moonlit-entry"/g)).toHaveLength(2);
-    expect(out.html).toContain("Ada &lt;b&gt;Vale&lt;/b&gt;");
-    expect(out.html).not.toContain("<b>Vale");
+    // A page with one list box is a member list template: the header holds the page once and
+    // the rows part holds one card with the first entry's escaped words.
+    expect(out.memberList).toBeDefined();
+    const { header, rows } = out.memberList!;
+    expect(header.match(/mwt-moonlit-entry"/g)).toBeNull();
+    expect(header).toContain("<% MEMBERLIST_ROWS %>");
+    expect(rows.match(/mwt-moonlit-entry"/g)).toHaveLength(1);
+    expect(rows).toContain("Ada &lt;b&gt;Vale&lt;/b&gt;");
+    expect(rows).not.toContain("<b>Vale");
+    expect(rows).not.toContain("Bram Holt");
     expect(out.code).toContain("<script>");
     expect(out.code.startsWith("<style>")).toBe(true);
     expect(printTemplate({ ...full, kind: "post" }).code.startsWith("[dohtml]")).toBe(true);
     expect(jcinkProblems(out.code)).toEqual([]);
+    expect(jcinkProblems(rows)).toEqual([]);
+    // The look preview keeps every sample entry with the same escaped words.
+    const sample = printTemplate(full, { sample: true });
+    expect(sample.html.match(/mwt-moonlit-entry"/g)).toHaveLength(2);
+    expect(sample.html).toContain("Ada &lt;b&gt;Vale&lt;/b&gt;");
+    expect(sample.html).not.toContain("<b>Vale");
     // The maker's own view draws every entry at its real width, marks only the first for
     // dragging, and runs no script.
     const edit = printTemplate(full, { edit: true });
@@ -79,10 +92,15 @@ describe("Profile and Message buttons", () => {
     expect(cols.filter((c) => c.key === "mid")).toHaveLength(1);
     box().repeat!.entries = [{ mid: "12" }, { mid: "" }];
     expect(checkTemplate(t, FONTS)).toBeNull();
-    const { html } = printTemplate(t);
-    expect(html).toContain('href="/index.php?showuser=12"');
-    expect(html).toContain('href="/index.php?act=Msg&amp;CODE=04&amp;MID=12"');
-    expect(html).toContain('href="#"'); // the second entry has no number yet
+    const out = printTemplate(t);
+    const { rows } = out.memberList!;
+    expect(rows).toContain('href="/index.php?showuser=12"');
+    expect(rows).toContain('href="/index.php?act=Msg&amp;CODE=04&amp;MID=12"');
+    // The look preview shows every entry, including one with no number yet.
+    const sample = printTemplate(t, { sample: true });
+    expect(sample.html).toContain('href="/index.php?showuser=12"');
+    expect(sample.html).toContain('href="/index.php?act=Msg&amp;CODE=04&amp;MID=12"');
+    expect(sample.html).toContain('href="#"'); // the second entry has no number yet
     box().repeat!.entries = [{ mid: "12x" }];
     expect(checkTemplate(t, FONTS)).toMatch(/digits/);
   });
@@ -143,6 +161,7 @@ describe("sort menu and tabs", () => {
     const out = printTemplate(t);
     expect(jcinkProblems(out.code)).toEqual([]);
     expect(out.code).not.toMatch(/\b(fetch|XMLHttpRequest|WebSocket)\b/);
+    const page = printTemplate(t, { sample: true });
     const P = prefixOf(t.name);
     expect(out.html).toContain(`class="${P}-sort" aria-label="Sort the list"`);
     expect(out.html).toContain('<option value="">List order</option>');
@@ -150,10 +169,11 @@ describe("sort menu and tabs", () => {
     expect(out.html).toContain(`<option value="${faceId}">Face claim</option>`);
     expect(out.html).toContain(`<option value="${groupId}">Group tag</option>`);
     expect(out.html).not.toContain(`<option value="${idOf(t, "avatar")}">`);
-    expect(out.html).toContain(`data-mw-text=""`);
+    expect(out.memberList!.rows).toContain(`data-mw-text=""`);
     expect(printTemplate(t, { edit: true }).code).not.toContain("<script");
 
-    const dom = new JSDOM(out.code, { runScripts: "dangerously" });
+    // The look preview runs the list tools over every sample entry, as the maker shows them.
+    const dom = new JSDOM(page.code, { runScripts: "dangerously" });
     const doc = dom.window.document;
     expect(entriesOf(P, doc)).toEqual(["Cora Lin", "Ada Vale", "Bram Holt"]);
     const sort = doc.querySelector(`select.${P}-sort`) as HTMLSelectElement;
@@ -289,7 +309,9 @@ describe("starting layouts", () => {
       expect(checkTemplate(t, FONTS), key).toBeNull();
       const list = t.items.find((i) => i.kind === "listbox");
       if (list) expect([...parentsOf(t.items).values()].filter((b) => b === list.id).length, key).toBeGreaterThanOrEqual(3);
-      expect(jcinkProblems(printTemplate(t).code), key).toEqual([]);
+      const printed = printTemplate(t);
+      expect(jcinkProblems(printed.code), key).toEqual([]);
+      if (printed.memberList) expect(jcinkProblems(printed.memberList.rows), key).toEqual([]);
     }
   });
 
@@ -492,7 +514,7 @@ describe("two lists and their own tools", () => {
     expect(checkTemplate(t, FONTS)).toBeNull();
     const first = (tt: TemplateSpec) => {
       const P = prefixOf(tt.name);
-      const dom = new JSDOM(printTemplate(tt).code, { runScripts: "dangerously" });
+      const dom = new JSDOM(printTemplate(tt, { sample: true }).code, { runScripts: "dangerously" });
       const doc = dom.window.document;
       const sel = doc.querySelector(`select.${P}-sort`) as HTMLSelectElement;
       sel.value = tt.items.find((i) => i.kind === "name")!.id;
@@ -658,7 +680,7 @@ describe("editable widget words and piece styling", () => {
     expect(out.html).toContain(`<option value="${nameId}">Writer</option>`);
     expect(out.html).toContain(`<option value="${faceId}">Face &lt;claim&gt;</option>`);
     const P = prefixOf(t.name);
-    const dom = new JSDOM(out.code, { runScripts: "dangerously" });
+    const dom = new JSDOM(printTemplate(t, { sample: true }).code, { runScripts: "dangerously" });
     const doc = dom.window.document;
     const sel = doc.querySelector(`select.${P}-sort`) as HTMLSelectElement;
     expect([...sel.options].map((o) => o.textContent)).toEqual(["Original", "Writer", "Face <claim>"]);
@@ -723,7 +745,7 @@ describe("editable widget words and piece styling", () => {
     expect(out.html).toContain("Next line <strong>strong</strong>");
     expect(out.html).toContain("<h2><strong>Title</strong> here</h2>");
     expect(out.html).toContain('placeholder="**Find** me"');
-    expect(out.html).toContain("<strong>Ada</strong> Vale");
+    expect(out.memberList!.rows).toContain("<strong>Ada</strong> Vale");
     expect(out.html).not.toContain("<b>line");
     const dom = new JSDOM(out.code, { runScripts: "dangerously" });
     const doc = dom.window.document;
@@ -760,7 +782,7 @@ describe("template maker follow-ups", () => {
     expect(out.html).toContain(`<option value="${textIds[0]}">Text 1</option>`);
     expect(out.html).toContain(`<option value="${textIds[1]}">Second text</option>`);
     const P = prefixOf(t.name);
-    const dom = new JSDOM(out.code, { runScripts: "dangerously" });
+    const dom = new JSDOM(printTemplate(t, { sample: true }).code, { runScripts: "dangerously" });
     const doc = dom.window.document;
     const sel = doc.querySelector(`select.${P}-sort`) as HTMLSelectElement;
     sel.value = textIds[1]!;
@@ -1229,10 +1251,19 @@ describe("framed pictures", () => {
     const P = templatePrefix(t);
     const out = printTemplate(t);
     expect(jcinkProblems(out.code)).toEqual([]);
-    expect(out.html).toContain(`<img class="${P}-pic" src="https://example.com/ada.png" alt="">`);
-    expect(out.html).toContain(`<img class="${P}-pic" src="https://example.com/bram.png" alt="">`);
-    expect(out.html.match(new RegExp(`${P}-top`, "g"))).toHaveLength(2);
-    expect(out.html).toContain(`<img class="${P}-top" src="https://example.com/frame.png" alt="">`);
+    const { header, rows } = out.memberList!;
+    expect(header).toContain("<% MEMBERLIST_ROWS %>");
+    expect(header).not.toContain(`<img class="${P}-pic"`);
+    expect(rows).toContain(`<img class="${P}-pic" src="https://example.com/ada.png" alt="">`);
+    expect(rows).not.toContain("https://example.com/bram.png");
+    expect(rows.match(new RegExp(`${P}-top`, "g"))).toHaveLength(1);
+    expect(rows).toContain(`<img class="${P}-top" src="https://example.com/frame.png" alt="">`);
+    // The look preview repeats the frame and each sample picture in every entry.
+    const sample = printTemplate(t, { sample: true });
+    expect(sample.html).toContain(`<img class="${P}-pic" src="https://example.com/ada.png" alt="">`);
+    expect(sample.html).toContain(`<img class="${P}-pic" src="https://example.com/bram.png" alt="">`);
+    expect(sample.html.match(new RegExp(`${P}-top`, "g"))).toHaveLength(2);
+    expect(sample.html).toContain(`<img class="${P}-top" src="https://example.com/frame.png" alt="">`);
     expect(out.css).toMatch(new RegExp(`\\.${P}-${fr.id} \\{[^}]*position: relative`));
     expect(out.css).toContain(`.${P}-${fr.id} .${P}-pic { position: absolute; left: 8%; top: 6%; width: 84%; height: 88%; object-fit: contain; min-height: 0; }`);
     expect(out.css).toContain(`.${P}-${fr.id} .${P}-top { position: relative; display: block; width: 100%; height: 100%; object-fit: fill; pointer-events: none; aspect-ratio: auto; }`);
@@ -1245,8 +1276,8 @@ describe("framed pictures", () => {
     // An entry with no picture yet shows a placeholder under the frame.
     const empty = structuredClone(plain);
     empty.items.find((i) => i.id === list.id)!.repeat!.entries = [{}];
-    expect(printTemplate(empty).html).toContain(`${P}-pic ${P}-noimg">Picture`);
-    expect(printTemplate(empty).html).toContain(`<img class="${P}-top" src="https://example.com/frame.png" alt="">`);
+    expect(printTemplate(empty).memberList!.rows).toContain(`${P}-pic ${P}-noimg">Picture`);
+    expect(printTemplate(empty).memberList!.rows).toContain(`<img class="${P}-top" src="https://example.com/frame.png" alt="">`);
     // Match frame image shape on a framed picture inside a 2-column list keeps it on the list,
     // at the entry's real width, and grows the list box so the frame repeats in every entry.
     const twoCol = structuredClone(t);
@@ -1260,7 +1291,8 @@ describe("framed pictures", () => {
     expect(matchedPiece.frame.h).toBe(20);
     expect(matchedList.frame.h).toBeGreaterThanOrEqual(matchedPiece.frame.y - matchedList.frame.y + matchedPiece.frame.h);
     expect(matchedList.repeat!.entries.map((e) => e[`${fr.id}.src`])).toEqual(["https://example.com/ada.png", "https://example.com/bram.png"]);
-    expect(printTemplate(matched).html.match(new RegExp(`${P}-top`, "g"))).toHaveLength(2);
+    expect(printTemplate(matched).memberList!.rows.match(new RegExp(`${P}-top`, "g"))).toHaveLength(1);
+    expect(printTemplate(matched, { sample: true }).html.match(new RegExp(`${P}-top`, "g"))).toHaveLength(2);
     // A top-level framed picture keeps the page width and does not move any box.
     const top = addPiece(emptyTemplate("page", "Top"), "framer", null).t;
     const topId = top.items.find((i) => i.kind === "framer")!.id;
@@ -1295,6 +1327,49 @@ describe("framed pictures", () => {
     const wrongOpen = addPiece(t, "picture", null).t;
     wrongOpen.items.find((i) => i.kind === "picture")!.opening = { x: 10, y: 10, w: 50, h: 50 };
     expect(checkTemplate(wrongOpen, FONTS)).toMatch(/Bad frame opening/);
+  });
+
+  it("always gives a page with one list box the two Jcink member list parts", () => {
+    let t: TemplateSpec = emptyTemplate("page", "Member list");
+    const head = addPiece(t, "heading", null);
+    t = head.t;
+    t.items.find((i) => i.id === head.id)!.text = "Members";
+    const list = addPiece(t, "listbox", null);
+    t = list.t;
+    const box = () => t.items.find((i) => i.id === list.id)!;
+    const name = addPiece(t, "name", box());
+    t = name.t;
+    box().repeat!.entries = [{ [name.id]: "Ada Vale" }, { [name.id]: "Bea Holt" }];
+    const P = templatePrefix(t);
+    expect(checkTemplate(t, FONTS)).toBeNull();
+    const out = printTemplate(t);
+    expect(out.memberList).toBeDefined();
+    const { header, rows } = out.memberList!;
+    expect(header).toContain("<h2>Members</h2>");
+    expect(header.match(/<% MEMBERLIST_ROWS %>/g)).toHaveLength(1);
+    expect(header).not.toContain(`<div class="${P}-entry"`);
+    expect(rows.match(new RegExp(`<div class="${P}-entry"`, "g"))).toHaveLength(1);
+    expect(rows).toContain("Ada Vale");
+    expect(rows).not.toContain("Bea Holt");
+    expect(jcinkProblems(header)).toEqual([]);
+    expect(jcinkProblems(rows)).toEqual([]);
+    // The look preview and edit view keep every sample entry.
+    const sample = printTemplate(t, { sample: true });
+    expect(sample.memberList).toBeUndefined();
+    expect(sample.html.match(new RegExp(`<div class="${P}-entry"`, "g"))).toHaveLength(2);
+    expect(sample.html).toContain("Bea Holt");
+    // A post template with a list stays one post page with [dohtml].
+    const post = printTemplate({ ...t, kind: "post" });
+    expect(post.memberList).toBeUndefined();
+    expect(post.code.startsWith("[dohtml]")).toBe(true);
+    // A list driven by Tabs is a page of sections, like a guidebook, and keeps one page.
+    const tabbed = addPiece(t, "tabs", box());
+    expect(listForTool(tabbed.t.items, tabbed.id)).toBe(list.id);
+    expect(printTemplate(tabbed.t).memberList).toBeUndefined();
+    // Two list boxes are not one member list, so they keep one page of sample entries.
+    const extra = addPiece(t, "listbox", null);
+    expect(printTemplate(extra.t).memberList).toBeUndefined();
+    expect(printTemplate(extra.t).html).toContain("Ada Vale");
   });
 
   it("splits member account picture lists into Member List Header and one card row", () => {
@@ -1587,8 +1662,12 @@ describe("edit view matches the printed list", () => {
     expect(edit.html.match(new RegExp(`class="${P}-entry"`, "g"))).toHaveLength(1);
     expect(edit.html.match(new RegExp(`class="${P}-entry mk-clone"`, "g"))).toHaveLength(2);
     expect(edit.html.match(new RegExp(`data-mi="${tx.id}"`, "g"))).toHaveLength(1);
-    expect(fin.html.match(new RegExp(`class="${P}-entry"`, "g"))).toHaveLength(3);
-    expect(fin.html).not.toContain("mk-clone");
+    // The printed member list has one repeating card row, and the look preview shows all 3.
+    expect(fin.html.match(new RegExp(`class="${P}-entry"`, "g"))).toBeNull();
+    expect(fin.memberList!.rows.match(new RegExp(`class="${P}-entry"`, "g"))).toHaveLength(1);
+    const sample = printTemplate(t, { sample: true });
+    expect(sample.html.match(new RegExp(`class="${P}-entry"`, "g"))).toHaveLength(3);
+    expect(sample.html).not.toContain("mk-clone");
     // Group buttons show their first look in the edit view; the script fills the output.
     expect(edit.html).toMatch(new RegExp(`class="${P}-groups"[^>]*><button[^>]*>All</button><button[^>]*>Witches</button><button[^>]*>Hunters</button>`));
     expect(fin.html).toMatch(new RegExp(`class="${P}-groups"[^>]*></div>`));
@@ -1610,14 +1689,15 @@ describe("edit view matches the printed list", () => {
     expect(edit.html.match(new RegExp(`class="${P}-entry`, "g"))).toHaveLength(1);
   });
 
-  it("draws up to 24 entries in the edit view and prints them all", () => {
+  it("draws up to 24 entries in the edit view and keeps all 30 in the look preview", () => {
     const { t, box } = setup(30);
     const P = prefixOf(t.name);
     const edit = printTemplate(t, { edit: true });
     const fin = printTemplate(t);
     expect(edit.html.match(new RegExp(`class="${P}-entry`, "g"))).toHaveLength(24);
     expect(edit.html).toContain("Entries 25 to 30 show in See it as it will look.");
-    expect(fin.html.match(new RegExp(`class="${P}-entry"`, "g"))).toHaveLength(30);
+    expect(fin.memberList!.rows.match(new RegExp(`class="${P}-entry`, "g"))).toHaveLength(1);
+    expect(printTemplate(t, { sample: true }).html.match(new RegExp(`class="${P}-entry`, "g"))).toHaveLength(30);
     expect(box.repeat!.entries).toHaveLength(30);
   });
 });
