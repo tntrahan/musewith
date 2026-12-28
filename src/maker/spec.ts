@@ -190,6 +190,9 @@ export interface TemplateSpec {
   name: string;
   look: Look;
   items: Item[];
+  // The "made with MuseWith" credit is on unless this is true. Taking it off costs $1 more
+  // (Tracey, 2026-12-28).
+  noCredit?: boolean;
 }
 
 // What a piece holds: words, words on lines, a picture, a link, or nothing.
@@ -314,6 +317,7 @@ export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
   if (!s || typeof s !== "object" || s.v !== MAKER_VERSION) return "Not a template";
   if (s.kind !== "post" && s.kind !== "page") return "A template is a post or a page";
   if (typeof s.name !== "string" || s.name.length > MAKER_NAME_MAX || /[<>]/.test(s.name)) return `A name is up to ${MAKER_NAME_MAX} characters, with no < or >`;
+  if (s.noCredit !== undefined && s.noCredit !== true) return "The credit setting is broken";
   const l = s.look;
   if (!l || !ROLE_KEYS.every((r) => typeof l.colors?.[r] === "string" && HEX.test(l.colors[r]))) return "Colors are #rrggbb";
   if (!fonts.has(l.head) || !fonts.has(l.body)) return "Pick fonts from the list";
@@ -1400,9 +1404,9 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean; sample?: 
   css.push(`@media (max-width: ${MAKER_PHONE}px) {\n  .${P}-grid, .${P}-box, .${P}-entry { display: flex; flex-direction: column; gap: 8px; }\n  .${P}-list { grid-template-columns: 1fr !important; }\n  .${P} img { height: auto; aspect-ratio: 1; }\n}`);
   const hasScript = t.items.some((i) => i.kind === "search" || i.kind === "sort" || i.kind === "groupbuttons" || i.kind === "tabs");
   const script = hasScript && !opts.edit ? listScript(P) : "";
-  const credit = `<div class="${P}-credit"><a href="https://musewith.app">made with MuseWith</a></div>`;
+  const credit = t.noCredit ? "" : `<div class="${P}-credit"><a href="https://musewith.app">made with MuseWith</a></div>`;
   const html = post
-    ? `<div class="${P}">\n${pad(1)}<div class="${P}-grid">\n${out.join("\n")}\n${pad(1)}</div>\n${pad(1)}${credit}\n</div>`
+    ? `<div class="${P}">\n${pad(1)}<div class="${P}-grid">\n${out.join("\n")}\n${pad(1)}</div>\n${credit ? `${pad(1)}${credit}\n` : ""}</div>`
     : `<div class="${P}"><div class="${P}-grid">${out.join("")}</div>${credit}</div>`;
   const styles = css.join("\n");
   // A short guide at the top of a copied post template points to the notes inside.

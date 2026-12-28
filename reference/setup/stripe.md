@@ -2,7 +2,9 @@
 
 The code is on `dev` (2026-12-28). Nothing charges anyone until these steps are done and `dev` is merged into `main`.
 
-How it works: Get the code saves the template to the buyer's account. An unpaid template shows "This template's code is $5" and a Buy button. Buy opens Stripe Checkout with Managed Payments on, so Stripe is the merchant of record and handles sales tax and VAT. After payment, Stripe sends the buyer back to the maker, which checks the payment with Stripe and shows the code. The webhook records the payment too, in case the buyer closes the tab. Only the server prints the code. A paid template stays unlocked through later edits. An active discount from /admin/ lowers the price, 100% makes it free, and the owner's templates are free.
+How it works: Get the code saves the template to the buyer's account. An unpaid template shows "This template's code is $5" and a Buy button. Buy opens Stripe Checkout with Managed Payments on, so Stripe is the merchant of record and handles sales tax and VAT. After payment, Stripe sends the buyer back to the maker, which checks the payment with Stripe and shows the code. The webhook records the payment too, in case the buyer closes the tab. Only the server prints the code. A paid template stays unlocked through later edits. The "made with MuseWith" credit is on by default. Taking it off in the Look tab makes the template $6, or $1 more for a template already bought with the credit. An active discount from /admin/ lowers the price, 100% makes it free, and the owner's templates are free.
+
+Sandbox (done 2026-12-28): product "Template" `prod_VtHD5QVGbUKOjp`, tax code Digital Finished Artwork (`txcd_10505001`). A Checkout Session with Managed Payments on and the Worker's exact fields was accepted, $5, Stripe as tax party.
 
 ## 1. In the Stripe dashboard
 

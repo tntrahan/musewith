@@ -2471,6 +2471,12 @@ function lookCard(): HTMLElement {
   const name = h("input", { type: "text", maxlength: String(MAKER_NAME_MAX), value: t.name, "data-fk": "template-name" });
   name.addEventListener("change", () => change({ ...t, name: name.value.replace(/[<>]/g, "").trim() }));
   card.append(field("Template name (sets the code's class prefix. Give each template its own name.)", name));
+  card.append(check('Keep the "made with MuseWith" credit (taking it off adds $1)', !t.noCredit, (v) => {
+    const next = { ...t };
+    if (v) delete next.noCredit;
+    else next.noCredit = true;
+    change(next);
+  }));
   // Match my skin (TM6): the colors and fonts of the skin open in the Skin Builder in this browser.
   const skin = (() => {
     try {
@@ -2928,7 +2934,10 @@ function wire(): void {
     const r = await api(`/api/made/${encodeURIComponent(savedId)}/code${session ? `?session=${encodeURIComponent(session)}` : ""}`);
     if (r.status === 402) {
       const cents = Number(r.data.price ?? 500);
-      return buyView(`This template's code is $${(cents / 100).toFixed(2)}. You pay once for this template, and later edits to it stay unlocked.${session ? " Your payment is still on its way. Try Get the code again in a minute." : ""}`, "buy");
+      const words = r.data.upgrade
+        ? `Taking the credit off this template costs $${(cents / 100).toFixed(2)} more. Turn the credit back on in the Look tab to get the code with it at no charge.`
+        : `This template's code is $${(cents / 100).toFixed(2)}${spec.noCredit ? ", with the credit taken off" : ""}. You pay once for this template, and later edits to it stay unlocked.`;
+      return buyView(`${words}${session ? " Your payment is still on its way. Try Get the code again in a minute." : ""}`, "buy");
     }
     if (!r.ok) return buyView(String(r.data.error ?? "The code could not load. Please try again."), "none");
     $("#mk-buy").hidden = true;
