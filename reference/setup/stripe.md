@@ -14,7 +14,7 @@ Still yours:
 
 1. Settings, Business: change the product description. It still says you sell through Ko-fi.
 2. Developers, API keys: the secret key, or a restricted key with write access to Checkout Sessions, for step 2.
-3. The webhook: Claude adds it once `dev` is merged, so its endpoint exists. Its signing secret (starts with `whsec_`) goes in step 2.
+3. The webhook: added by Claude 2026-12-28 (`we_1UrmBBIdnNpYIgQcpRdPI2Cf`, musewith.app/api/stripe/webhook). Reveal its signing secret in Developers, Webhooks and put it in step 2.
 
 Always-free member: once she signs up, open /admin/, find her, and give her a 100% discount with no end date. Her templates then never charge.
 
