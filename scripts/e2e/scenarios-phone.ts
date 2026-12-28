@@ -44,6 +44,13 @@ export const PHONE: Scenario[] = [
       const r = await b.rectOf("index/c1/forumtitle");
       await b.page.mouse.click(r.x + 4, r.y + r.h / 2);
       await b.page.waitForTimeout(300);
+      // A tap selects the deepest thing under it, like a click: with the real web fonts (CI) that
+      // is the title's link. Step out to the piece, as the select helper does.
+      if (!(await b.selRef())) throw new Error("a tap selected nothing");
+      for (let i = 0; i < 6 && (await b.selRef()) !== "p:index/c1/forumtitle"; i++) {
+        await b.page.keyboard.press("Escape");
+        await b.page.waitForTimeout(120);
+      }
       expectEqual("selected", await b.selRef(), "p:index/c1/forumtitle");
       const tools = await (await b.frame()).frame.evaluate(() => {
         const root = document.querySelector("mw-overlay")!.shadowRoot!;
