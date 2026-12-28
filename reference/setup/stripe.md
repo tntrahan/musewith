@@ -8,18 +8,15 @@ Sandbox (done 2026-12-28): product "Template" `prod_VtHD5QVGbUKOjp`, tax code Di
 
 ## 1. In the Stripe dashboard
 
-1. Settings, Business: change the product description. It still says you sell through Ko-fi. Describe MuseWith's digital design tools instead, like the Skin Builder page does.
-2. Settings, Managed Payments: check that it is on.
-3. Product catalog, Create product:
-   - Name: Template (or what you like buyers to see).
-   - Product category (tax code): pick one labeled "Eligible for Managed Payments" that fits a downloaded digital design. Stripe only lets eligible codes use Managed Payments.
-   - Price: $5 one time. The code sets the amount itself, so this price is only for the dashboard.
-   - Copy the product id (starts with `prod_`).
-4. Developers, Webhooks, Add endpoint:
-   - URL: `https://musewith.app/api/stripe/webhook`
-   - Events: `checkout.session.completed` and `checkout.session.async_payment_succeeded`
-   - Copy the signing secret (starts with `whsec_`).
-5. Developers, API keys: use the secret key, or a restricted key with write access to Checkout Sessions.
+Done by Claude on 2026-12-28 (live): product "Template" `prod_VtYkJv1eVaFmWy`, tax code `txcd_10505001`, $5. Coupon "Beta tester: one free template" (100% off that product, once) with 10 single-use promotion codes. The codes are in Stripe, Product catalog, Coupons. They are never written in this public repo. Checkout shows a promo code box. A 100% code makes a $0 checkout, which the Worker accepts ("no_payment_required").
+
+Still yours:
+
+1. Settings, Business: change the product description. It still says you sell through Ko-fi.
+2. Developers, API keys: the secret key, or a restricted key with write access to Checkout Sessions, for step 2.
+3. The webhook: Claude adds it once `dev` is merged, so its endpoint exists. Its signing secret (starts with `whsec_`) goes in step 2.
+
+Always-free member: once she signs up, open /admin/, find her, and give her a 100% discount with no end date. Her templates then never charge.
 
 ## 2. In Cloudflare (Workers and Pages, musewith, Settings, Variables and Secrets)
 
@@ -27,7 +24,7 @@ Add three, as secrets:
 
 - `STRIPE_SECRET_KEY`: the key from step 5
 - `STRIPE_WEBHOOK_SECRET`: the `whsec_` secret from step 4
-- `STRIPE_TEMPLATE_PRODUCT`: the `prod_` id from step 3
+- `STRIPE_TEMPLATE_PRODUCT`: `prod_VtYkJv1eVaFmWy`
 
 Until all three are set, Buy answers "Checkout is not open yet".
 

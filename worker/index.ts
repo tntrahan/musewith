@@ -573,10 +573,15 @@ async function madeSpec(env: Env, id: string, userId: string): Promise<TemplateS
   return row ? (upgradeTemplate(JSON.parse(row.spec)) as TemplateSpec) : null;
 }
 
+// A beta tester's 100% code makes a $0 checkout, which Stripe finishes as "no_payment_required".
+function settled(status: unknown): boolean {
+  return status === "paid" || status === "no_payment_required";
+}
+
 // A checkout session that paid for this member's template.
 function sessionPays(s: Record<string, unknown>, madeId: string, userId: string): boolean {
   const meta = (s.metadata ?? {}) as Record<string, string>;
-  return s.status === "complete" && s.payment_status === "paid" && meta.made_id === madeId && s.client_reference_id === userId;
+  return s.status === "complete" && settled(s.payment_status) && meta.made_id === madeId && s.client_reference_id === userId;
 }
 
 // Starts a Stripe Checkout for one saved template. Answers { paid: true } when it costs nothing
@@ -605,6 +610,8 @@ async function madeCheckout(req: Request, env: Env, id: string): Promise<Respons
     mode: "payment",
     "managed_payments[enabled]": "true",
     "line_items[0][quantity]": "1",
+    // Beta testers' one-time codes (Stripe promotion codes, 100% off one template).
+    allow_promotion_codes: "true",
     "line_items[0][price_data][currency]": "usd",
     "line_items[0][price_data][product]": env.STRIPE_TEMPLATE_PRODUCT,
     "line_items[0][price_data][unit_amount]": String(amount),
@@ -657,7 +664,7 @@ async function stripeWebhook(req: Request, env: Env): Promise<Response> {
     return json({ error: "Bad request" }, 400);
   }
   const s = event.data?.object ?? {};
-  if ((event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") && s.payment_status === "paid") {
+  if ((event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") && settled(s.payment_status)) {
     const madeId = String(((s.metadata ?? {}) as Record<string, string>).made_id ?? "");
     const userId = String(s.client_reference_id ?? "");
     if (madeId && userId) {
