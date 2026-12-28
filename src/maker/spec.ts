@@ -159,6 +159,9 @@ export interface Item {
   // Row HTML template (Tracey, 2026-12-27). The printed code puts Jcink's avatar_url macro
   // in the picture source, while the maker and its preview keep each entry's sample picture.
   memberPic?: boolean;
+  // A page's one list box prints as Jcink's member list unless the buyer turns that off for a
+  // list that is not about members (factions, places). Off prints every typed entry.
+  typedList?: boolean;
   // Ticked in the maker when a content piece in Jcink's Member List Row template pulls its
   // content from a custom profile field (Tracey, 2026-12-27). A words piece or button uses
   // memberField. A line piece (Facts, Numbered rules or Bullet list) uses one field per line in
@@ -187,6 +190,9 @@ export interface TemplateSpec {
   name: string;
   look: Look;
   items: Item[];
+  // The "made with MuseWith" credit is on unless this is true. Taking it off costs $1 more
+  // (Tracey, 2026-12-28).
+  noCredit?: boolean;
 }
 
 // What a piece holds: words, words on lines, a picture, a link, or nothing.
@@ -311,6 +317,7 @@ export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
   if (!s || typeof s !== "object" || s.v !== MAKER_VERSION) return "Not a template";
   if (s.kind !== "post" && s.kind !== "page") return "A template is a post or a page";
   if (typeof s.name !== "string" || s.name.length > MAKER_NAME_MAX || /[<>]/.test(s.name)) return `A name is up to ${MAKER_NAME_MAX} characters, with no < or >`;
+  if (s.noCredit !== undefined && s.noCredit !== true) return "The credit setting is broken";
   const l = s.look;
   if (!l || !ROLE_KEYS.every((r) => typeof l.colors?.[r] === "string" && HEX.test(l.colors[r]))) return "Colors are #rrggbb";
   if (!fonts.has(l.head) || !fonts.has(l.body)) return "Pick fonts from the list";
@@ -363,6 +370,7 @@ export function checkTemplate(t: unknown, fonts: Set<string>): string | null {
     }
     if (i.fit !== undefined && (i.kind !== "framer" || (i.fit !== "cover" && i.fit !== "contain"))) return "A framed picture fills or fits its opening";
     if (i.memberPic !== undefined && (typeof i.memberPic !== "boolean" || k.holds !== "picture")) return "Only a picture can show the member account picture";
+    if (i.typedList !== undefined && (i.typedList !== true || i.kind !== "listbox")) return "Only a list box can be a typed list";
     if (i.memberFieldOn !== undefined && typeof i.memberFieldOn !== "boolean") return "Bad custom profile field setting";
     if (i.memberField !== undefined && (!pieceTakesMemberField(i.kind) || !isInt(i.memberField, 1, MEMBER_FIELD_MAX))) return `A custom profile field number is 1 to ${MEMBER_FIELD_MAX}`;
     if (
@@ -883,6 +891,12 @@ export interface Printed {
 }
 // The list boxes that print as Jcink's two member list parts: any list using member account
 // pictures, and the one list box of a page template unless Tabs drives it.
+// True when this list box is the page's one list, so the buyer may pick member list or typed list.
+export function memberListChoice(t: TemplateSpec, id: string): boolean {
+  const boxes = t.items.filter((b) => b.kind === "listbox" && !!b.repeat);
+  if (t.kind !== "page" || boxes.length !== 1 || boxes[0]?.id !== id) return false;
+  return !t.items.some((x) => x.kind === "tabs" && listForTool(t.items, x.id) === id);
+}
 export function memberListBoxIds(t: TemplateSpec): Set<string> {
   const parents = parentsOf(t.items);
   const boxes = t.items.filter((b) => b.kind === "listbox" && !!b.repeat);
@@ -891,7 +905,7 @@ export function memberListBoxIds(t: TemplateSpec): Set<string> {
   const out = new Set<string>();
   for (const b of boxes) {
     const memberPic = t.items.some((k) => parents.get(k.id) === b.id && k.memberPic && PIECES[k.kind]?.holds === "picture");
-    if (memberPic || (t.kind === "page" && b === sole && !tabbed)) out.add(b.id);
+    if (memberPic || (t.kind === "page" && b === sole && !tabbed && !b.typedList)) out.add(b.id);
   }
   return out;
 }
@@ -1390,9 +1404,9 @@ export function printTemplate(t: TemplateSpec, opts: { edit?: boolean; sample?: 
   css.push(`@media (max-width: ${MAKER_PHONE}px) {\n  .${P}-grid, .${P}-box, .${P}-entry { display: flex; flex-direction: column; gap: 8px; }\n  .${P}-list { grid-template-columns: 1fr !important; }\n  .${P} img { height: auto; aspect-ratio: 1; }\n}`);
   const hasScript = t.items.some((i) => i.kind === "search" || i.kind === "sort" || i.kind === "groupbuttons" || i.kind === "tabs");
   const script = hasScript && !opts.edit ? listScript(P) : "";
-  const credit = `<div class="${P}-credit"><a href="https://musewith.app">made with MuseWith</a></div>`;
+  const credit = t.noCredit ? "" : `<div class="${P}-credit"><a href="https://musewith.app">made with MuseWith</a></div>`;
   const html = post
-    ? `<div class="${P}">\n${pad(1)}<div class="${P}-grid">\n${out.join("\n")}\n${pad(1)}</div>\n${pad(1)}${credit}\n</div>`
+    ? `<div class="${P}">\n${pad(1)}<div class="${P}-grid">\n${out.join("\n")}\n${pad(1)}</div>\n${credit ? `${pad(1)}${credit}\n` : ""}</div>`
     : `<div class="${P}"><div class="${P}-grid">${out.join("")}</div>${credit}</div>`;
   const styles = css.join("\n");
   // A short guide at the top of a copied post template points to the notes inside.

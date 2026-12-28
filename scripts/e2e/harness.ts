@@ -107,7 +107,14 @@ export class Builder {
       const [shown, newest] = now.split(" ");
       if (now && shown === newest && now === last) calm++;
       else calm = 0;
-      if (calm >= 4) return;
+      if (calm >= 4) {
+        // Web fonts can finish after the frame is calm (slow CI machines), and shift the layout a
+        // few pixels: wait for them too, so measurements match what the buyer sees.
+        const { frame } = await this.frame();
+        await frame.evaluate(() => document.fonts.ready.then(() => undefined)).catch(() => undefined);
+        await this.page.waitForTimeout(100);
+        return;
+      }
       last = now;
       await this.page.waitForTimeout(100);
     }

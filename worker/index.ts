@@ -25,7 +25,7 @@
 
 import { EmailMessage } from "cloudflare:email";
 import { themeSpecSchema } from "../src/spec/schema";
-import { checkTemplate } from "../src/maker/spec";
+import { checkTemplate, printTemplate, upgradeTemplate, type TemplateSpec } from "../src/maker/spec";
 import fontsFile from "../library/fonts.json";
 import { migrate, MigrateError } from "../src/spec/migrate";
 import type { LibraryIndex } from "../src/spec/arrangement";
@@ -43,6 +43,12 @@ export interface Env {
   ADMIN_EMAILS?: string;
   AFFILIATE_EMAIL_TO?: string;
   AFFILIATE_MAIL?: { send(message: EmailMessage): Promise<void> };
+  // Stripe (template maker checkout, 2026-12-28). Secrets set in Cloudflare, never in this repo.
+  // STRIPE_TEMPLATE_PRODUCT is the product id of the template in Stripe (its tax code must be
+  // eligible for Managed Payments). Without these, checkout answers that it is not open yet.
+  STRIPE_SECRET_KEY?: string;
+  STRIPE_WEBHOOK_SECRET?: string;
+  STRIPE_TEMPLATE_PRODUCT?: string;
 }
 
 // The parts of Cloudflare's D1 API this file uses.
@@ -85,6 +91,11 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS skins_user ON skins (user_id, updated_at)`,
   `CREATE TABLE IF NOT EXISTS made_templates (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, name TEXT NOT NULL, spec TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS made_templates_user ON made_templates (user_id, updated_at)`,
+  // Paid templates (Tracey, 2026-12-28: the template maker is never free, $5 per template). One
+  // row per saved template once paid. session_id is Stripe's checkout session, or "owner" or
+  // "discount" for a template that cost nothing. The template stays unlocked through later edits.
+  // no_credit is 1 once the buyer paid to take the "made with MuseWith" credit off ($1 more).
+  `CREATE TABLE IF NOT EXISTS made_purchases (made_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, session_id TEXT NOT NULL, amount INTEGER NOT NULL, at TEXT NOT NULL, no_credit INTEGER NOT NULL DEFAULT 0)`,
   // Affiliation requests from /affiliates/ (Tracey, 2026-12-09). Members only. emailed is 1 once
   // the request reached the inbox.
   `CREATE TABLE IF NOT EXISTS affiliate_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, name TEXT NOT NULL, site TEXT NOT NULL, button TEXT NOT NULL, note TEXT, at TEXT NOT NULL, emailed INTEGER NOT NULL DEFAULT 0)`,
@@ -184,6 +195,9 @@ export default {
       if (p === "/api/made" && req.method === "POST") return saveMade(req, env);
       if ((m = p.match(/^\/api\/made\/([\w-]{1,40})$/)) && req.method === "GET") return getMade(req, env, m[1]!);
       if ((m = p.match(/^\/api\/made\/([\w-]{1,40})$/)) && req.method === "DELETE") return deleteMade(req, env, m[1]!);
+      if ((m = p.match(/^\/api\/made\/([\w-]{1,40})\/checkout$/)) && req.method === "POST") return madeCheckout(req, env, m[1]!);
+      if ((m = p.match(/^\/api\/made\/([\w-]{1,40})\/code$/)) && req.method === "GET") return madeCode(req, env, m[1]!);
+      if (p === "/api/stripe/webhook" && req.method === "POST") return stripeWebhook(req, env);
       return json({ error: "Not found" }, 404);
     } catch (e) {
       console.error(e);
@@ -514,6 +528,164 @@ async function deleteMade(req: Request, env: Env, id: string): Promise<Response>
   return json({ ok: true });
 }
 
+// ---------- Paying for a template (Stripe Managed Payments) ----------
+
+// $5 per template, in cents (Tracey, 2026-12-28). A member's active discount lowers it. Stripe
+// charges at least 50 cents, so a lower price is free.
+const TEMPLATE_PRICE = 500;
+// Taking the "made with MuseWith" credit off adds $1 (Tracey, 2026-12-28).
+const NO_CREDIT_PRICE = 100;
+const STRIPE_API = "https://api.stripe.com/v1";
+const STRIPE_VERSION = "2025-03-31.basil";
+
+function templatePrice(base: number, percent: number): number {
+  const cents = Math.round((base * (100 - Math.max(0, Math.min(100, percent)))) / 100);
+  return cents < 50 ? 0 : cents;
+}
+
+async function stripe(env: Env, method: "GET" | "POST", path: string, form?: Record<string, string>): Promise<{ ok: boolean; data: Record<string, unknown> }> {
+  const r = await fetch(`${STRIPE_API}${path}`, {
+    method,
+    headers: { authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, "stripe-version": STRIPE_VERSION, ...(form ? { "content-type": "application/x-www-form-urlencoded" } : {}) },
+    body: form ? new URLSearchParams(form).toString() : undefined,
+  });
+  return { ok: r.ok, data: (await r.json().catch(() => ({}))) as Record<string, unknown> };
+}
+
+// What the buyer still owes for a template as it stands: "none", the whole template ("full",
+// $5 or $6), or only the credit removal ("upgrade", $1) when it was bought with the credit on.
+async function owed(env: Env, madeId: string, noCredit: boolean): Promise<{ what: "none" | "full" | "upgrade"; base: number }> {
+  const row = await env.DB.prepare(`SELECT no_credit FROM made_purchases WHERE made_id = ?`).bind(madeId).first<{ no_credit: number }>();
+  if (!row) return { what: "full", base: TEMPLATE_PRICE + (noCredit ? NO_CREDIT_PRICE : 0) };
+  if (noCredit && !row.no_credit) return { what: "upgrade", base: NO_CREDIT_PRICE };
+  return { what: "none", base: 0 };
+}
+
+async function recordPaid(env: Env, madeId: string, userId: string, sessionId: string, amount: number, noCredit: boolean): Promise<void> {
+  await env.DB.prepare(
+    `INSERT INTO made_purchases (made_id, user_id, session_id, amount, at, no_credit) VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT (made_id) DO UPDATE SET amount = CASE WHEN session_id = excluded.session_id THEN amount ELSE amount + excluded.amount END, session_id = excluded.session_id, no_credit = MAX(no_credit, excluded.no_credit)`,
+  ).bind(madeId, userId, sessionId, amount, now(), noCredit ? 1 : 0).run();
+}
+
+async function madeSpec(env: Env, id: string, userId: string): Promise<TemplateSpec | null> {
+  const row = await env.DB.prepare(`SELECT spec FROM made_templates WHERE id = ? AND user_id = ?`).bind(id, userId).first<{ spec: string }>();
+  return row ? (upgradeTemplate(JSON.parse(row.spec)) as TemplateSpec) : null;
+}
+
+// A beta tester's 100% code makes a $0 checkout, which Stripe finishes as "no_payment_required".
+function settled(status: unknown): boolean {
+  return status === "paid" || status === "no_payment_required";
+}
+
+// A checkout session that paid for this member's template.
+function sessionPays(s: Record<string, unknown>, madeId: string, userId: string): boolean {
+  const meta = (s.metadata ?? {}) as Record<string, string>;
+  return s.status === "complete" && settled(s.payment_status) && meta.made_id === madeId && s.client_reference_id === userId;
+}
+
+// Starts a Stripe Checkout for one saved template. Answers { paid: true } when it costs nothing
+// (the owner, a 100% discount, or already paid), otherwise { url } to send the buyer to.
+async function madeCheckout(req: Request, env: Env, id: string): Promise<Response> {
+  if (!sameOrigin(req)) return json({ error: "Forbidden" }, 403);
+  const user = await currentUser(req, env);
+  if (!user) return json({ error: "Log in to buy a template" }, 401);
+  const t = await madeSpec(env, id, user.id);
+  if (!t) return json({ error: "No such template" }, 404);
+  const noCredit = !!t.noCredit;
+  const due = await owed(env, id, noCredit);
+  if (due.what === "none") return json({ paid: true });
+  if (isAdmin(env, user)) {
+    await recordPaid(env, id, user.id, "owner", 0, noCredit);
+    return json({ paid: true });
+  }
+  const amount = templatePrice(due.base, (await activeDiscount(env, user.id))?.percent ?? 0);
+  if (!amount) {
+    await recordPaid(env, id, user.id, "discount", 0, noCredit);
+    return json({ paid: true });
+  }
+  if (!env.STRIPE_SECRET_KEY || !env.STRIPE_TEMPLATE_PRODUCT) return json({ error: "Checkout is not open yet" }, 503);
+  const back = `${new URL(req.url).origin}/templates/maker/?made=${encodeURIComponent(id)}`;
+  const r = await stripe(env, "POST", "/checkout/sessions", {
+    mode: "payment",
+    "managed_payments[enabled]": "true",
+    "line_items[0][quantity]": "1",
+    // Beta testers' one-time codes (Stripe promotion codes, 100% off one template).
+    allow_promotion_codes: "true",
+    "line_items[0][price_data][currency]": "usd",
+    "line_items[0][price_data][product]": env.STRIPE_TEMPLATE_PRODUCT,
+    "line_items[0][price_data][unit_amount]": String(amount),
+    client_reference_id: user.id,
+    "metadata[made_id]": id,
+    "metadata[no_credit]": noCredit ? "1" : "0",
+    success_url: `${back}&paid={CHECKOUT_SESSION_ID}`,
+    cancel_url: back,
+  });
+  if (!r.ok || typeof r.data.url !== "string") {
+    console.error("stripe checkout", JSON.stringify((r.data.error as Record<string, unknown> | undefined)?.message ?? r.data));
+    return json({ error: "Checkout could not start. Please try again." }, 502);
+  }
+  return json({ url: r.data.url });
+}
+
+// The printed code of a paid template, from the copy saved on the account. With ?session=,
+// a just finished checkout is checked with Stripe first, so the buyer never waits on the webhook.
+async function madeCode(req: Request, env: Env, id: string): Promise<Response> {
+  const user = await currentUser(req, env);
+  if (!user) return json({ error: "Log in to get the code" }, 401);
+  const t = await madeSpec(env, id, user.id);
+  if (!t) return json({ error: "No such template" }, 404);
+  const noCredit = !!t.noCredit;
+  let due = await owed(env, id, noCredit);
+  const session = new URL(req.url).searchParams.get("session") ?? "";
+  if (due.what !== "none" && /^cs_[\w]{8,200}$/.test(session) && env.STRIPE_SECRET_KEY) {
+    const s = await stripe(env, "GET", `/checkout/sessions/${session}`);
+    if (s.ok && sessionPays(s.data, id, user.id)) {
+      await recordPaid(env, id, user.id, session, Number(s.data.amount_total ?? 0), ((s.data.metadata ?? {}) as Record<string, string>).no_credit === "1");
+      due = await owed(env, id, noCredit);
+    }
+  }
+  if (due.what !== "none") return json({ error: "This template is not paid for yet", price: templatePrice(due.base, (await activeDiscount(env, user.id))?.percent ?? 0), upgrade: due.what === "upgrade" }, 402);
+  if (checkTemplate(t, MADE_FONTS)) return json({ error: "This template needs fixing in the maker first" }, 400);
+  const p = printTemplate(t);
+  return json({ code: p.code, memberList: p.memberList ?? null });
+}
+
+// Stripe tells us about finished checkouts here. The signature is checked with the webhook
+// secret (HMAC SHA-256 over "timestamp.body", within 5 minutes), as Stripe documents.
+async function stripeWebhook(req: Request, env: Env): Promise<Response> {
+  if (!env.STRIPE_WEBHOOK_SECRET) return json({ error: "Not set up" }, 503);
+  const body = await req.text();
+  if (!(await stripeSigned(body, req.headers.get("stripe-signature") ?? "", env.STRIPE_WEBHOOK_SECRET))) return json({ error: "Bad signature" }, 400);
+  let event: { type?: string; data?: { object?: Record<string, unknown> } } = {};
+  try {
+    event = JSON.parse(body) as typeof event;
+  } catch {
+    return json({ error: "Bad request" }, 400);
+  }
+  const s = event.data?.object ?? {};
+  if ((event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") && settled(s.payment_status)) {
+    const madeId = String(((s.metadata ?? {}) as Record<string, string>).made_id ?? "");
+    const userId = String(s.client_reference_id ?? "");
+    if (madeId && userId) {
+      const owned = await env.DB.prepare(`SELECT id FROM made_templates WHERE id = ? AND user_id = ?`).bind(madeId, userId).first();
+      if (owned) await recordPaid(env, madeId, userId, String(s.id ?? ""), Number(s.amount_total ?? 0), ((s.metadata ?? {}) as Record<string, string>).no_credit === "1");
+    }
+  }
+  return json({ received: true });
+}
+
+async function stripeSigned(body: string, header: string, secret: string): Promise<boolean> {
+  const parts = header.split(",").map((x) => x.split("="));
+  const t = parts.find(([k]) => k === "t")?.[1] ?? "";
+  const sigs = parts.filter(([k]) => k === "v1").map(([, v]) => v ?? "");
+  if (!t || !sigs.length || Math.abs(Date.now() / 1000 - Number(t)) > 300) return false;
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${t}.${body}`)));
+  const hex = [...mac].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return sigs.some((s) => s.length === hex.length && [...s].reduce((d, c, i) => d | (c.charCodeAt(0) ^ hex.charCodeAt(i)), 0) === 0);
+}
+
 async function deleteAccount(req: Request, env: Env): Promise<Response> {
   if (!sameOrigin(req)) return json({ error: "Forbidden" }, 403);
   const user = await currentUser(req, env);
@@ -522,6 +694,7 @@ async function deleteAccount(req: Request, env: Env): Promise<Response> {
     env.DB.prepare(`DELETE FROM favorites WHERE user_id = ?`).bind(user.id),
     env.DB.prepare(`DELETE FROM skins WHERE user_id = ?`).bind(user.id),
     env.DB.prepare(`DELETE FROM made_templates WHERE user_id = ?`).bind(user.id),
+    env.DB.prepare(`DELETE FROM made_purchases WHERE user_id = ?`).bind(user.id),
     env.DB.prepare(`DELETE FROM affiliate_requests WHERE user_id = ?`).bind(user.id),
     env.DB.prepare(`DELETE FROM copies_cleared WHERE user_id = ?`).bind(user.id),
     env.DB.prepare(`DELETE FROM user_flags WHERE user_id = ?`).bind(user.id),
