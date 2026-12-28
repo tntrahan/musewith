@@ -22,8 +22,8 @@ Always-free member: once she signs up, open /admin/, find her, and give her a 10
 
 Add three, as secrets:
 
-- `STRIPE_SECRET_KEY`: the key from step 5
-- `STRIPE_WEBHOOK_SECRET`: the `whsec_` secret from step 4
+- `STRIPE_SECRET_KEY`: the key from step 1, item 2
+- `STRIPE_WEBHOOK_SECRET`: the `whsec_` secret from step 1, item 3
 - `STRIPE_TEMPLATE_PRODUCT`: `prod_VtYkJv1eVaFmWy`
 
 Until all three are set, Buy answers "Checkout is not open yet".
