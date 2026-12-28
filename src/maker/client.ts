@@ -385,7 +385,7 @@ function scrollEditorTop(): void {
 // Fill the code dialog. A member list template has two parts: the Member List Headers template
 // (the styles, page and tools once) and the Member List Row template (one card that repeats for
 // each member). A page with one list box splits even without member account pictures.
-function fillCodeDlg(printed: Printed): void {
+function fillCodeDlg(printed: { code: string; memberList?: { header: string; rows: string } | null }): void {
   const split = !!printed.memberList;
   const single = document.getElementById("mk-code-single");
   const parts = document.getElementById("mk-code-split");
@@ -2673,8 +2673,8 @@ async function account(): Promise<void> {
   }
   $("#mk-delete").hidden = !savedId;
 }
-async function save(): Promise<void> {
-  if (!spec) return;
+async function save(quiet = false): Promise<boolean> {
+  if (!spec) return false;
   if (!spec.name.trim()) {
     // Use the Look tab's name field, not prompt(): some browsers block prompt windows.
     sideTab = "look";
@@ -2684,16 +2684,23 @@ async function save(): Promise<void> {
       nameInput.focus();
       nameInput.scrollIntoView({ block: "center" });
     }
-    note("Type a template name in the Look tab under Template name, then choose Save to my account again.");
-    return;
+    note(quiet ? "Type a template name in the Look tab under Template name, then choose Get the code again." : "Type a template name in the Look tab under Template name, then choose Save to my account again.");
+    return false;
   }
   const body = JSON.stringify({ id: savedId ?? undefined, name: spec.name, spec });
-  if (new Blob([body]).size > ACCOUNT_MAX_BYTES) return note("This template is over the 200 KB account limit. Shorten the lists, or use Save a template file and open it later.");
+  if (new Blob([body]).size > ACCOUNT_MAX_BYTES) {
+    note("This template is over the 200 KB account limit. Shorten the lists, or use Save a template file and open it later.");
+    return false;
+  }
   const r = await api("/api/made", { method: "POST", body });
-  if (!r.ok) return note(String(r.data.error ?? "It could not be saved."));
+  if (!r.ok) {
+    note(String(r.data.error ?? "It could not be saved."));
+    return false;
+  }
   savedId = String(r.data.id);
-  note("Saved to your account.");
+  if (!quiet) note("Saved to your account.");
   await account();
+  return true;
 }
 async function openSaved(id: string): Promise<void> {
   if (!id) return;
@@ -2902,9 +2909,31 @@ function wire(): void {
     if (f) void importTemplateFile(f);
   });
   const codeDlg = document.getElementById("mk-code") as HTMLDialogElement;
-  const openCode = () => {
+  // The template maker is never free (Tracey, 2026-12-28): $5 per template. Get the code saves
+  // the template to the account, then the server prints the code only once it is paid for. A
+  // paid template stays unlocked through later edits.
+  const buyView = (words: string, buy: "buy" | "login" | "none") => {
+    $("#mk-code-body").hidden = true;
+    $("#mk-buy").hidden = false;
+    $("#mk-buy-words").textContent = words;
+    $("#mk-buy-btn").hidden = buy !== "buy";
+    $("#mk-buy-login").hidden = buy !== "login";
+    if (!codeDlg.open) codeDlg.showModal();
+  };
+  const openCode = async (session = "") => {
     if (!spec) return;
-    const printed = printTemplate(spec);
+    const me = await api("/api/made");
+    if (me.status === 401) return buyView("Each template's code is $5. Log in to buy it. Your draft stays in this browser.", "login");
+    if (!(await save(true)) || !savedId) return;
+    const r = await api(`/api/made/${encodeURIComponent(savedId)}/code${session ? `?session=${encodeURIComponent(session)}` : ""}`);
+    if (r.status === 402) {
+      const cents = Number(r.data.price ?? 500);
+      return buyView(`This template's code is $${(cents / 100).toFixed(2)}. You pay once for this template, and later edits to it stay unlocked.${session ? " Your payment is still on its way. Try Get the code again in a minute." : ""}`, "buy");
+    }
+    if (!r.ok) return buyView(String(r.data.error ?? "The code could not load. Please try again."), "none");
+    $("#mk-buy").hidden = true;
+    $("#mk-code-body").hidden = false;
+    const printed = { code: String(r.data.code ?? ""), memberList: (r.data.memberList as { header: string; rows: string } | null) ?? null };
     fillCodeDlg(printed);
     const code = printed.memberList ? `${printed.memberList.header}\n${printed.memberList.rows}` : printed.code;
     const problems = jcinkProblems(code);
@@ -2913,7 +2942,29 @@ function wire(): void {
     p.hidden = !problems.length;
     if (!codeDlg.open) codeDlg.showModal();
   };
-  $("#mk-get").addEventListener("click", openCode);
+  $("#mk-get").addEventListener("click", () => void openCode());
+  $("#mk-buy-btn").addEventListener("click", async () => {
+    if (!savedId) return;
+    const btn = $("#mk-buy-btn") as HTMLButtonElement;
+    btn.disabled = true;
+    const r = await api(`/api/made/${encodeURIComponent(savedId)}/checkout`, { method: "POST" });
+    btn.disabled = false;
+    if (r.ok && r.data.paid) return void openCode();
+    if (r.ok && typeof r.data.url === "string") return void (location.href = r.data.url);
+    $("#mk-buy-words").textContent = String(r.data.error ?? "Checkout could not start. Please try again.");
+  });
+  // Back from Stripe: ?made=<id>&paid=<session> opens that saved template and its code.
+  {
+    const q = new URLSearchParams(location.search);
+    const made = q.get("made") ?? "";
+    if (/^[\w-]{1,40}$/.test(made)) {
+      history.replaceState(null, "", location.pathname);
+      void (async () => {
+        if (savedId !== made) await openSaved(made);
+        if (savedId === made && q.get("paid")) await openCode(q.get("paid") ?? "");
+      })();
+    }
+  }
   document.getElementById("mk-code-close")?.addEventListener("click", () => codeDlg.close());
   codeDlg.addEventListener("click", (e) => {
     if (e.target === codeDlg) codeDlg.close();

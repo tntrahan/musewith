@@ -125,10 +125,10 @@ const fail = (why: string): never => {
   await page.click("#mk-mode-preview");
   const shown = await page.evaluate(() => document.querySelector("#mk-host")!.shadowRoot!.querySelectorAll('[class*="-entry"]').length);
   if (shown !== 3) fail(`${shown} entries show, not 3`);
-  await page.click("#mk-get");
-  const code = await page.inputValue("#mk-code-out");
-  if (!code.includes("Cora Lin") || !code.startsWith("<style>")) fail("the code is missing the list");
-  await page.click("#mk-code-close");
+  // The code itself comes from the server once the template is paid for (2026-12-28), so this
+  // static run checks the typed list in the look view instead.
+  const listed = await page.evaluate(() => document.querySelector("#mk-host")!.shadowRoot!.textContent ?? "");
+  if (!listed.includes("Cora Lin")) fail("the list is missing an entry");
   // Live words: the page updates while typing and the field keeps focus (2026-12-20).
   await page.click("#mk-mode-edit");
   const hr = await shadowRect("i1");
