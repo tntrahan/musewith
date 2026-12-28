@@ -1,0 +1,118 @@
+{
+  "app": "musewith-template",
+  "v": 2,
+  "spec": {
+    "v": 2,
+    "kind": "page",
+    "name": "Board Test Faces",
+    "look": {
+      "colors": {
+        "bg": "#f6f1e9",
+        "panel": "#ffffff",
+        "text": "#2b2622",
+        "muted": "#6b625a",
+        "accent": "#8a4b3c",
+        "line": "#d8cfc4"
+      },
+      "head": "Playfair Display",
+      "body": "Lora",
+      "size": 15,
+      "radius": 8
+    },
+    "items": [
+      {
+        "id": "i1",
+        "kind": "heading",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 48,
+          "h": 6
+        },
+        "text": "Lorem ipsum"
+      },
+      {
+        "id": "i2",
+        "kind": "search",
+        "frame": {
+          "x": 0,
+          "y": 7,
+          "w": 22,
+          "h": 5
+        }
+      },
+      {
+        "id": "i3",
+        "kind": "groupbuttons",
+        "frame": {
+          "x": 24,
+          "y": 7,
+          "w": 24,
+          "h": 5
+        }
+      },
+      {
+        "id": "i4",
+        "kind": "listbox",
+        "frame": {
+          "x": 0,
+          "y": 13,
+          "w": 48,
+          "h": 16
+        },
+        "repeat": {
+          "cols": 3,
+          "entries": [
+            {},
+            {},
+            {}
+          ]
+        },
+        "box": {
+          "fill": "panel"
+        }
+      },
+      {
+        "id": "i5",
+        "kind": "avatar",
+        "frame": {
+          "x": 1,
+          "y": 14,
+          "w": 10,
+          "h": 14
+        },
+        "memberPic": true
+      },
+      {
+        "id": "i6",
+        "kind": "name",
+        "frame": {
+          "x": 12,
+          "y": 14,
+          "w": 34,
+          "h": 4
+        }
+      },
+      {
+        "id": "i7",
+        "kind": "faceclaim",
+        "frame": {
+          "x": 12,
+          "y": 19,
+          "w": 34,
+          "h": 3
+        }
+      },
+      {
+        "id": "i8",
+        "kind": "group",
+        "frame": {
+          "x": 12,
+          "y": 23,
+          "w": 20,
+          "h": 3
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,82 @@
+===== Post (paste in a reply) =====
+[dohtml]
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display&family=Lora&display=swap');
+/* EDIT COLORS HERE. */
+.mwt-boardtestpost {
+  --mwt-boardtestpost-bg: #f6f1e9;
+  --mwt-boardtestpost-panel: #ffffff;
+  --mwt-boardtestpost-text: #2b2622;
+  --mwt-boardtestpost-muted: #6b625a;
+  --mwt-boardtestpost-accent: #8a4b3c;
+  --mwt-boardtestpost-line: #d8cfc4;
+}
+.mwt-boardtestpost { max-width: 600px; margin: 24px auto; padding: 16px; background: var(--mwt-boardtestpost-bg); color: var(--mwt-boardtestpost-text); font: 15px/1.6 'Lora', serif; text-align: left; box-sizing: border-box; overflow-wrap: anywhere; }
+.mwt-boardtestpost * { box-sizing: border-box; }
+.mwt-boardtestpost p { margin: 0 0 .7em; } .mwt-boardtestpost p:last-child { margin-bottom: 0; }
+.mwt-boardtestpost h2 { margin: 0; font: inherit; }
+.mwt-boardtestpost-grid { display: grid; grid-template-columns: repeat(48, minmax(0, 1fr)); grid-auto-rows: minmax(8px, auto); isolation: isolate; }
+.mwt-boardtestpost-grid > * { min-width: 0; position: relative; z-index: 1; }
+.mwt-boardtestpost-grid > .mwt-boardtestpost-box, .mwt-boardtestpost-grid > .mwt-boardtestpost-list { z-index: auto; }
+.mwt-boardtestpost-box { display: grid; grid-template-columns: subgrid; grid-template-rows: subgrid; border-radius: 8px; }
+.mwt-boardtestpost-list { display: grid; gap: 12px; align-content: start; }
+.mwt-boardtestpost-entry { display: grid; grid-auto-rows: minmax(8px, auto); border-radius: 8px; }
+.mwt-boardtestpost img { display: block; width: 100%; height: 100%; object-fit: cover; margin: 0; border: 0; max-width: none; border-radius: inherit; }
+.mwt-boardtestpost-noimg { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; min-height: 40px; background: var(--mwt-boardtestpost-line); color: var(--mwt-boardtestpost-muted); font-size: 12px; }
+.mwt-boardtestpost hr { border: 0; border-top: 1px solid currentColor; margin: 8px 0; }
+.mwt-boardtestpost blockquote { margin: 0; }
+.mwt-boardtestpost-shape { display: block; width: 100%; height: 100%; min-height: 8px; background: currentColor; }
+.mwt-boardtestpost-btn { display: inline-block; padding: 6px 16px; border-radius: 999px; background: var(--mwt-boardtestpost-accent); color: var(--mwt-boardtestpost-panel); text-decoration: none; font-weight: bold; }
+.mwt-boardtestpost-chip { display: inline-block; margin: 0 6px 6px 0; padding: 2px 10px; border: 1px solid var(--mwt-boardtestpost-line); border-radius: 999px; font-size: 12px; }
+.mwt-boardtestpost-bar { display: grid; gap: 2px; margin-bottom: 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--mwt-boardtestpost-muted); }
+.mwt-boardtestpost-bar i { display: block; height: 8px; background: var(--mwt-boardtestpost-line); border-radius: 4px; overflow: hidden; } .mwt-boardtestpost-bar b { display: block; height: 100%; background: var(--mwt-boardtestpost-accent); }
+.mwt-boardtestpost dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; } .mwt-boardtestpost dt { color: var(--mwt-boardtestpost-muted); } .mwt-boardtestpost dd { margin: 0; }
+.mwt-boardtestpost ol, .mwt-boardtestpost ul { margin: 0; padding-left: 1.4em; } .mwt-boardtestpost li { margin-bottom: .4em; }
+input.mwt-boardtestpost-search { width: 100%; padding: 6px 10px; border: 1px solid var(--mwt-boardtestpost-line); border-radius: 999px; background: var(--mwt-boardtestpost-panel); color: var(--mwt-boardtestpost-text); font: inherit; }
+.mwt-boardtestpost-groups button { margin: 0 6px 6px 0; padding: 4px 12px; border: 1px solid var(--mwt-boardtestpost-line); border-radius: 999px; background: var(--mwt-boardtestpost-panel); color: var(--mwt-boardtestpost-text); font: inherit; font-size: 13px; cursor: pointer; } .mwt-boardtestpost-groups button[aria-pressed="true"] { background: var(--mwt-boardtestpost-accent); color: var(--mwt-boardtestpost-panel); }
+select.mwt-boardtestpost-sort { width: 100%; padding: 6px 10px; border: 1px solid var(--mwt-boardtestpost-line); border-radius: 999px; background: var(--mwt-boardtestpost-panel); color: var(--mwt-boardtestpost-text); font: inherit; }
+.mwt-boardtestpost-tabs[role="tablist"] { display: flex; flex-wrap: wrap; gap: 6px; }
+.mwt-boardtestpost-tabs[role="tablist"] button { padding: 4px 12px; border: 1px solid var(--mwt-boardtestpost-line); border-radius: 999px; background: var(--mwt-boardtestpost-panel); color: var(--mwt-boardtestpost-text); font: inherit; cursor: pointer; } .mwt-boardtestpost-tabs[role="tablist"] button[aria-selected="true"] { background: var(--mwt-boardtestpost-accent); color: var(--mwt-boardtestpost-panel); }
+.mwt-boardtestpost-list.mwt-boardtestpost-tabbed { grid-template-columns: 1fr; }
+.mwt-boardtestpost-credit { margin-top: 12px; text-align: right; font-size: 12px; } .mwt-boardtestpost-credit a { color: var(--mwt-boardtestpost-muted); }
+.mwt-boardtestpost-quote, .mwt-boardtestpost-posttext { white-space: pre-line; }
+.mwt-boardtestpost-i1 { font-family: 'Playfair Display', serif; font-size: 30px; line-height: 1.25; }
+.mwt-boardtestpost-i2 { font-size: 12px; line-height: 1.25; text-transform: uppercase; letter-spacing: .08em; color: var(--mwt-boardtestpost-muted); }
+.mwt-boardtestpost-i7 { font-family: 'Playfair Display', serif; font-size: 20px; line-height: 1.25; font-style: italic; text-align: center; }
+@media (min-width: 641px) {
+  .mwt-boardtestpost-i1 { grid-column: 1 / span 48; grid-row: 1 / span 6; }
+  .mwt-boardtestpost-i2 { grid-column: 1 / span 48; grid-row: 7 / span 3; }
+  .mwt-boardtestpost-i3 { grid-column: 1 / span 16; grid-row: 11 / span 24; }
+  .mwt-boardtestpost-i3 { position: relative; height: 192px; }
+  .mwt-boardtestpost-i3 > img, .mwt-boardtestpost-i3 > .mwt-boardtestpost-noimg { position: absolute; inset: 0; min-height: 0; }
+  .mwt-boardtestpost-i4 { grid-column: 19 / span 30; grid-row: 11 / span 10; }
+  .mwt-boardtestpost-i5 { grid-column: 19 / span 30; grid-row: 22 / span 4; }
+  .mwt-boardtestpost-i6 { grid-column: 1 / span 48; grid-row: 37 / span 16; }
+  .mwt-boardtestpost-i7 { grid-column: 1 / span 48; grid-row: 54 / span 6; }
+}
+@media (max-width: 640px) {
+  .mwt-boardtestpost-grid, .mwt-boardtestpost-box, .mwt-boardtestpost-entry { display: flex; flex-direction: column; gap: 8px; }
+  .mwt-boardtestpost-list { grid-template-columns: 1fr !important; }
+  .mwt-boardtestpost img { height: auto; aspect-ratio: 1; }
+}
+</style>
+<!-- EDIT HERE: look for the TEXT, IMAGE, BARS and BUTTON notes below. -->
+<div class="mwt-boardtestpost">
+  <div class="mwt-boardtestpost-grid">
+    <!-- TEXT: heading. Type your words between the tags. -->
+    <div class="mwt-boardtestpost-i1 mwt-boardtestpost-heading" data-mw-text=""><h2>Lorem ipsum</h2></div>
+    <!-- TEXT: small label. Type your words between the tags. -->
+    <div class="mwt-boardtestpost-i2 mwt-boardtestpost-label" data-mw-text="">Dolor sit amet</div>
+    <div class="mwt-boardtestpost-i3 mwt-boardtestpost-picture"><span class="mwt-boardtestpost-noimg">Picture</span></div>
+    <!-- TEXT: facts. Write one per line as Label: words. -->
+    <div class="mwt-boardtestpost-i4 mwt-boardtestpost-facts" data-mw-text=""><dl><dt>Age</dt><dd>27</dd><dt>Home</dt><dd>Somewhere</dd><dt>Played by</dt><dd>Writer</dd></dl></div>
+    <!-- TEXT: chips. Split the words with commas. -->
+    <div class="mwt-boardtestpost-i5 mwt-boardtestpost-chips" data-mw-text=""><span class="mwt-boardtestpost-chip">Location</span><span class="mwt-boardtestpost-chip">Time</span><span class="mwt-boardtestpost-chip">With</span></div>
+    <!-- TEXT: post text. Type or paste your post between the tags. Line breaks and blank lines show as you type them. Keep the text touching the tags. -->
+    <div class="mwt-boardtestpost-i6 mwt-boardtestpost-posttext" data-mw-text="">Lorem ipsum dolor sit amet, consectetur adipiscing elit.</div>
+    <!-- TEXT: quote. Type or paste the words between the tags. Line breaks show as you type them. -->
+    <div class="mwt-boardtestpost-i7 mwt-boardtestpost-quote" data-mw-text=""><blockquote>Lorem ipsum dolor sit amet.</blockquote></div>
+  </div>
+  <div class="mwt-boardtestpost-credit"><a href="https://musewith.app">made with MuseWith</a></div>
+</div>
+[/dohtml]
