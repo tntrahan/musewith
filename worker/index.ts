@@ -694,6 +694,7 @@ async function deleteAccount(req: Request, env: Env): Promise<Response> {
     env.DB.prepare(`DELETE FROM favorites WHERE user_id = ?`).bind(user.id),
     env.DB.prepare(`DELETE FROM skins WHERE user_id = ?`).bind(user.id),
     env.DB.prepare(`DELETE FROM made_templates WHERE user_id = ?`).bind(user.id),
+    env.DB.prepare(`DELETE FROM made_purchases WHERE user_id = ?`).bind(user.id),
     env.DB.prepare(`DELETE FROM affiliate_requests WHERE user_id = ?`).bind(user.id),
     env.DB.prepare(`DELETE FROM copies_cleared WHERE user_id = ?`).bind(user.id),
     env.DB.prepare(`DELETE FROM user_flags WHERE user_id = ?`).bind(user.id),

@@ -30,5 +30,5 @@ Until all three are set, Buy answers "Checkout is not open yet".
 
 ## 3. Before it goes live
 
-- Update the privacy policy (`site/privacy/`): payments through Stripe, and which templates a member paid for (`made_purchases`). See `privacy-policy-outline.md`.
+- Privacy policy updated 2026-12-28: Stripe payments and `made_purchases`, removed with the account.
 - Test once with a Stripe sandbox if you can add one. Otherwise buy one template yourself with a discount below 100% on your own test account, then refund it in Stripe.
